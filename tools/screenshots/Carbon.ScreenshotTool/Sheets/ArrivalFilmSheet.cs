@@ -62,7 +62,7 @@ internal sealed class ArrivalFilmSheet : IShowcaseSheet
                 RectangleF panel = new(10f + (col * width) + 1f, Top + (row * height) + 1f, width - 2f, height - 2f);
                 geom.FillRectangle(panel, black ? s_paper : s_meadow);
                 Vector2 foot = new(panel.X + (panel.Width * 0.5f), panel.Y + panel.Height - 22f);
-                Figure(geom, art, archetype, boss, duration * (col + 0.5f) / moments, foot, Scale, black);
+                Figure(surface, (archetype, boss), duration * (col + 0.5f) / moments, foot, Scale, black);
             }
         }
 
@@ -101,7 +101,7 @@ internal sealed class ArrivalFilmSheet : IShowcaseSheet
             RectangleF panel = new(10f + (i % columns * width) + 1f, Top + (i / columns * height) + 1f, width - 2f, height - 2f);
             geom.FillRectangle(panel, s_meadow);
             Vector2 foot = new(panel.X + (panel.Width * 0.5f), panel.Y + panel.Height - 26f);
-            Figure(geom, art, archetype, boss, boss ? 1.05f : 0.33f, foot, boss ? 0.95f : 1.25f, black: false);
+            Figure(surface, (archetype, boss), boss ? 1.05f : 0.33f, foot, boss ? 0.95f : 1.25f, false);
         }
 
         geom.End();
@@ -119,8 +119,11 @@ internal sealed class ArrivalFilmSheet : IShowcaseSheet
     }
 
     private static void Figure(
-        GeometryBatch geom, VectorArtLibrary art, ushort archetype, bool boss, float seconds, Vector2 foot, float scale, bool black)
+        SheetSurface surface, (ushort Archetype, bool Boss) monster, float seconds, Vector2 foot, float scale, bool black)
     {
+        GeometryBatch geom = surface.Geometry;
+        VectorArtLibrary art = surface.Art;
+        (ushort archetype, bool boss) = monster;
         if (!art.TryGetMonster(archetype, out CompiledVectorRig? rig) || rig.Arrival is not ArrivalKind way)
         {
             return;

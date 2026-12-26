@@ -31,14 +31,14 @@ internal sealed class PropFallSheet : IShowcaseSheet
     private static readonly Vector2 s_spot = new(1000f, 1000f);
     private static readonly float[] s_ages = [0f, 0.06f, 0.2f, 0.34f, 0.48f, 0.64f, 0.76f, 0.83f];
 
-    private static readonly (MapPropKind Kind, TreeGrowthStage Stage, string Label, bool ReduceMotion, bool Low)[] s_rows =
+    private static readonly FallRow[] s_rows =
     [
-        (MapPropKind.OakTree, TreeGrowthStage.Mature, "Oak", false, false),
-        (MapPropKind.PineTree, TreeGrowthStage.Young, "Young pine", false, false),
-        (MapPropKind.Bush, TreeGrowthStage.Mature, "Bush", false, false),
-        (MapPropKind.IronVein, TreeGrowthStage.Mature, "Iron vein", false, false),
-        (MapPropKind.OakTree, TreeGrowthStage.Mature, "Oak\nReduce Motion", true, false),
-        (MapPropKind.OakTree, TreeGrowthStage.Mature, "Oak\nLow", false, true),
+        new(MapPropKind.OakTree, TreeGrowthStage.Mature, "Oak", false, false),
+        new(MapPropKind.PineTree, TreeGrowthStage.Young, "Young pine", false, false),
+        new(MapPropKind.Bush, TreeGrowthStage.Mature, "Bush", false, false),
+        new(MapPropKind.IronVein, TreeGrowthStage.Mature, "Iron vein", false, false),
+        new(MapPropKind.OakTree, TreeGrowthStage.Mature, "Oak\nReduce Motion", true, false),
+        new(MapPropKind.OakTree, TreeGrowthStage.Mature, "Oak\nLow", false, true),
     ];
 
     public void Draw(SheetSurface surface)
@@ -63,13 +63,12 @@ internal sealed class PropFallSheet : IShowcaseSheet
         // Every cell draws the one prop at the one spot, moved there, so that all show the same tree.
         for (int row = 0; row < s_rows.Length; row++)
         {
-            (MapPropKind kind, TreeGrowthStage stage, _, bool reduceMotion, bool low) = s_rows[row];
             for (int col = 0; col < s_ages.Length; col++)
             {
                 Vector2 at = new((LabelWidth + (col * ColWidth) + (ColWidth * 0.36f)) / Zoom, (FirstRowY + (row * RowHeight) + (RowHeight * 0.82f)) / Zoom);
                 Vector2 shift = at - s_spot;
                 geom.Begin(Matrix4x4.CreateTranslation(shift.X, shift.Y, 0f) * sheet);
-                Cell(geom, art, colors, s_spot, kind, stage, s_ages[col], reduceMotion, low);
+                Cell(geom, art, colors, s_rows[row], s_ages[col]);
                 geom.End();
             }
         }
@@ -91,8 +90,10 @@ internal sealed class PropFallSheet : IShowcaseSheet
         surface.Save("anim_fall.bmp");
     }
 
-    private static void Cell(GeometryBatch geom, VectorArtLibrary art, PropChipColors colors, Vector2 at, MapPropKind kind, TreeGrowthStage stage, float t, bool reduceMotion, bool low)
+    private static void Cell(GeometryBatch geom, VectorArtLibrary art, PropChipColors colors, in FallRow row, float t)
     {
+        (MapPropKind kind, TreeGrowthStage stage, _, bool reduceMotion, bool low) = row;
+        Vector2 at = s_spot;
         float radius = MapProp.IsTree(kind) ? 16f : 9f;
         MapProp prop = MapProp.Create(kind, 0, 0, at.X, at.Y - 8f, radius, true, 0u, 0u) with { GrowthStage = stage };
         MapProp gone = prop with { Destructibility = prop.Destructibility with { CurrentDurability = 0f, IsDestroyed = true } };
@@ -149,4 +150,6 @@ internal sealed class PropFallSheet : IShowcaseSheet
 
         debris.Draw(geom);
     }
+
+    private readonly record struct FallRow(MapPropKind Kind, TreeGrowthStage Stage, string Label, bool ReduceMotion, bool Low);
 }

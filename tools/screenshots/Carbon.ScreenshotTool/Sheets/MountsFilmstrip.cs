@@ -97,23 +97,23 @@ internal sealed class MountsFilmstrip : IShowcaseSheet
                 for (int col = 0; col < s_columns.Length; col++)
                 {
                     (_, Pose pose, float at, _) = s_columns[col];
-                    Draw(geom, art, hero, mount, stride, pose, at, s_rows[row].Direction, FootAt(col, row), false, true);
+                    Draw(geom, new Model(art, hero, mount, stride), new Shot(pose, at, false), s_rows[row].Direction, FootAt(col, row));
                 }
             }
 
             // The fourth row: solid black standing and at the gallop, then a standing animal and a mounting with reduced motion.
             for (int side = 0; side < s_rows.Length; side++)
             {
-                Draw(geom, shadows, null, silhouette, stride, Pose.Stand, 0f, s_rows[side].Direction, FootAt(side, 3), false, true);
-                Draw(geom, shadows, null, silhouette, stride, Pose.Gallop, 0.7f, s_rows[side].Direction, FootAt(3 + side, 3), false, true);
+                Draw(geom, new Model(shadows, null, silhouette, stride), new Shot(Pose.Stand, 0f, false), s_rows[side].Direction, FootAt(side, 3));
+                Draw(geom, new Model(shadows, null, silhouette, stride), new Shot(Pose.Gallop, 0.7f, false), s_rows[side].Direction, FootAt(3 + side, 3));
             }
 
-            Draw(geom, art, hero, mount, stride, Pose.Graze, 0f, Direction8.East, FootAt(6, 3), false, true);
-            Draw(geom, art, hero, mount, stride, Pose.Graze, 0f, Direction8.South, FootAt(7, 3), false, true);
-            Draw(geom, art, hero, mount, stride, Pose.Stand, 0f, Direction8.East, FootAt(8, 3), true, true);
-            Draw(geom, art, hero, mount, stride, Pose.Mount, 0.07f, Direction8.East, FootAt(9, 3), true, true);
-            Draw(geom, art, hero, mount, stride, Pose.Thrown, 0.35f, Direction8.East, FootAt(10, 3), false, true);
-            Draw(geom, art, hero, mount, stride, Pose.Thrown, 0.55f, Direction8.East, FootAt(11, 3), false, true);
+            Draw(geom, new Model(art, hero, mount, stride), new Shot(Pose.Graze, 0f, false), Direction8.East, FootAt(6, 3));
+            Draw(geom, new Model(art, hero, mount, stride), new Shot(Pose.Graze, 0f, false), Direction8.South, FootAt(7, 3));
+            Draw(geom, new Model(art, hero, mount, stride), new Shot(Pose.Stand, 0f, true), Direction8.East, FootAt(8, 3));
+            Draw(geom, new Model(art, hero, mount, stride), new Shot(Pose.Mount, 0.07f, true), Direction8.East, FootAt(9, 3));
+            Draw(geom, new Model(art, hero, mount, stride), new Shot(Pose.Thrown, 0.35f, false), Direction8.East, FootAt(10, 3));
+            Draw(geom, new Model(art, hero, mount, stride), new Shot(Pose.Thrown, 0.55f, false), Direction8.East, FootAt(11, 3));
             geom.End();
             geom.MinLineThickness = 0f;
 
@@ -135,8 +135,10 @@ internal sealed class MountsFilmstrip : IShowcaseSheet
         new((FirstX + (col * Column)) / Zoom, (FirstY + (row * Row)) / Zoom);
 
     // Plays the presenter up to the moment, then draws it, exactly as the world would.
-    private static void Draw(GeometryBatch geom, VectorArtLibrary art, CompiledVectorRig? hero, CompiledRideArt mount, float stride, Pose pose, float at, Direction8 direction, Vector2 foot, bool reduced, bool detailed)
+    private static void Draw(GeometryBatch geom, in Model model, in Shot shot, Direction8 direction, Vector2 foot)
     {
+        (VectorArtLibrary art, CompiledVectorRig? hero, CompiledRideArt mount, float stride) = model;
+        (Pose pose, float at, bool reduced) = shot;
         ActorAnimationTracker tracker = new();
         MountChoreography presenter = new(art, tracker);
         ImpactFeelOptions feel = new(ReduceMotion: reduced);
@@ -152,7 +154,7 @@ internal sealed class MountsFilmstrip : IShowcaseSheet
         MountScene Frame(CompiledRideArt? ridden, float time, ActorVisualEffectMask effects = ActorVisualEffectMask.None)
         {
             RiderMoment rider = new(Rider, ridden, foot, direction, velocity, false, effects, true);
-            return presenter.Prepare(in rider, feel, detailed, time);
+            return presenter.Prepare(in rider, feel, detailed: true, time);
         }
 
         float now = 10f;
@@ -232,4 +234,8 @@ internal sealed class MountsFilmstrip : IShowcaseSheet
 
         return root;
     }
+
+    private readonly record struct Model(VectorArtLibrary Art, CompiledVectorRig? Hero, CompiledRideArt Mount, float Stride);
+
+    private readonly record struct Shot(Pose Pose, float At, bool Reduced);
 }

@@ -73,7 +73,6 @@ internal sealed class VillagerSheet : IShowcaseSheet
     {
         GeometryBatch geom = surface.Geometry;
         SpriteBatch sprites = surface.Sprites;
-        VectorArtLibrary art = surface.Art;
         const float colWidth = 124f;
         const float rowHeight = 112f;
         const int perRow = 10;
@@ -83,14 +82,14 @@ internal sealed class VillagerSheet : IShowcaseSheet
         for (int i = first; i < last; i++)
         {
             float x = ((i - first) * colWidth) + (colWidth * 0.5f) + 20f;
-            Draw(geom, art, s_villagers[i].Id, new Vector2(x, rowHeight), Direction8.South, "idle", 0f);
-            Draw(geom, art, s_villagers[i].Id, new Vector2(x, rowHeight * 2f), Direction8.East, "idle", 0f);
-            Draw(geom, art, s_villagers[i].Id, new Vector2(x, rowHeight * 3f), Direction8.North, "idle", 0f);
+            Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x, rowHeight), Direction8.South, "idle", 0f));
+            Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x, rowHeight * 2f), Direction8.East, "idle", 0f));
+            Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x, rowHeight * 3f), Direction8.North, "idle", 0f));
             if (s_villagers[i].Id == WorldActorCatalog.VillageGuard)
             {
-                Draw(geom, art, s_villagers[i].Id, new Vector2(x + (colWidth * 5f), rowHeight), Direction8.South, "idle", 0f, overlays: RigOverlay.AfterDark);
-                Draw(geom, art, s_villagers[i].Id, new Vector2(x + (colWidth * 5f), rowHeight * 2f), Direction8.East, "idle", 0f, overlays: RigOverlay.AfterDark);
-                Draw(geom, art, s_villagers[i].Id, new Vector2(x + (colWidth * 5f), rowHeight * 3f), Direction8.West, "idle", 0f, overlays: RigOverlay.AfterDark);
+                Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x + (colWidth * 5f), rowHeight), Direction8.South, "idle", 0f), overlays: RigOverlay.AfterDark);
+                Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x + (colWidth * 5f), rowHeight * 2f), Direction8.East, "idle", 0f), overlays: RigOverlay.AfterDark);
+                Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x + (colWidth * 5f), rowHeight * 3f), Direction8.West, "idle", 0f), overlays: RigOverlay.AfterDark);
             }
         }
 
@@ -103,7 +102,7 @@ internal sealed class VillagerSheet : IShowcaseSheet
         {
             float x = (i % perRow * colWidth) + 82f;
             float y = (rowHeight * 3f) + 122f + (i / perRow * 122f);
-            Draw(geom, art, s_villagers[i].Id, new Vector2(x, y), Direction8.South, "idle", 0f, shadow: false);
+            Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x, y), Direction8.South, "idle", 0f), shadow: false);
         }
 
         geom.End();
@@ -143,7 +142,7 @@ internal sealed class VillagerSheet : IShowcaseSheet
                 float t = walking ? col % walkPhases * (WalkSeconds(art, id) / walkPhases) : seconds[col];
                 Direction8 direction = walking && col >= walkPhases ? Direction8.East : Direction8.South;
                 Vector2 foot = new((i / perBlock * blockWidth) + (col * colWidth) + (colWidth * 0.5f), (i % perBlock * rowHeight) + 124f);
-                Draw(geom, art, id, foot, direction, clip, t);
+                Draw(surface, new Stance(id, foot, direction, clip, t));
             }
         }
 
@@ -170,10 +169,11 @@ internal sealed class VillagerSheet : IShowcaseSheet
     }
 
     // foot is in screen pixels.
-    private static void Draw(
-        GeometryBatch geom, VectorArtLibrary art, ushort archetype, Vector2 foot, Direction8 direction, string clip, float time, bool shadow = true,
-        RigOverlay overlays = RigOverlay.None)
+    private static void Draw(SheetSurface surface, in Stance stance, bool shadow = true, RigOverlay overlays = RigOverlay.None)
     {
+        GeometryBatch geom = surface.Geometry;
+        VectorArtLibrary art = surface.Art;
+        (ushort archetype, Vector2 foot, Direction8 direction, string clip, float time) = stance;
         if (!art.TryGetNpc(archetype, out CompiledVectorRig? rig))
         {
             return;
@@ -187,4 +187,6 @@ internal sealed class VillagerSheet : IShowcaseSheet
 
         VectorRigRenderer.DrawEntityRig(geom, rig, at, direction, clip, time, isNormalized: false, art: art, overlayTime: time, overlays: overlays);
     }
+
+    private readonly record struct Stance(ushort Archetype, Vector2 Foot, Direction8 Direction, string Clip, float Time);
 }

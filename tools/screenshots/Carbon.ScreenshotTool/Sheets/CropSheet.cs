@@ -109,20 +109,20 @@ internal sealed class CropSheet : IShowcaseSheet
         geom.FillRectangle(new RectangleF(0f, 0f, surface.Width / FieldScale, surface.Height / FieldScale), s_grass);
 
         // Wet, drying and dry.
-        DrawField(geom, art, new Vector2(16f, 24f), 3, 3, 30, watered: true, minutes: 30, time: 0f, still: true);
-        DrawField(geom, art, new Vector2(128f, 24f), 3, 3, 30, watered: true, minutes: 1, time: 0f, still: true);
-        DrawField(geom, art, new Vector2(240f, 24f), 3, 3, 30, watered: false, minutes: 0, time: 0f, still: true);
+        DrawField(surface, new Field(new Vector2(16f, 24f), 3, 3, 30, true, 30), 0f, true);
+        DrawField(surface, new Field(new Vector2(128f, 24f), 3, 3, 30, true, 1), 0f, true);
+        DrawField(surface, new Field(new Vector2(240f, 24f), 3, 3, 30, false, 0), 0f, true);
 
         // The Low preset: no least line width.
         geom.MinLineThickness = 0f;
-        DrawField(geom, art, new Vector2(400f, 24f), 3, 3, 30, watered: true, minutes: 30, time: 0f, still: true);
+        DrawField(surface, new Field(new Vector2(400f, 24f), 3, 3, 30, true, 30), 0f, true);
         Sprinkler(geom, art, new Vector2(544f, 56f), 0f, still: true);
         geom.MinLineThickness = Pixel;
 
         // A gust passing four times a third of a second apart.
         for (int i = 0; i < 4; i++)
         {
-            DrawField(geom, art, new Vector2(16f + (156f * i), 148f), 4, 2, 10, watered: false, minutes: 0, time: 0.6f + (i * 0.33f), still: false);
+            DrawField(surface, new Field(new Vector2(16f + (156f * i), 148f), 4, 2, 10, false, 0), 0.6f + (i * 0.33f), false);
         }
 
         // The spray at 0, 200 and 400 ms.
@@ -145,9 +145,11 @@ internal sealed class CropSheet : IShowcaseSheet
     }
 
     // A field of plots side by side; the crops run through every kind and the stages from young to ripe.
-    private static void DrawField(
-        GeometryBatch geom, VectorArtLibrary art, Vector2 corner, int columns, int rows, int first, bool watered, int minutes, float time, bool still)
+    private static void DrawField(SheetSurface surface, in Field field, float time, bool still)
     {
+        GeometryBatch geom = surface.Geometry;
+        VectorArtLibrary art = surface.Art;
+        (Vector2 corner, int columns, int rows, int first, bool watered, int minutes) = field;
         for (int y = 0; y < rows; y++)
         {
             for (int x = 0; x < columns; x++)
@@ -203,4 +205,6 @@ internal sealed class CropSheet : IShowcaseSheet
 
     private static void Label(SheetSurface surface, string text, float x, float y) =>
         surface.Label(text, new Vector2(x * FieldScale, (y * FieldScale) - 20f), s_text, 0.9f);
+
+    private readonly record struct Field(Vector2 Corner, int Columns, int Rows, int First, bool Watered, int Minutes);
 }

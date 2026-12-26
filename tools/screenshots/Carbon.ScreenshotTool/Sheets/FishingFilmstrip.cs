@@ -64,7 +64,6 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
 
     public void Draw(SheetSurface surface)
     {
-        GeometryBatch geom = surface.Geometry;
         VectorArtLibrary art = surface.Art;
         if (art.DefaultCharacterRig is not { } hero || !art.TryGetItem(IronRod, out CompiledItemVectorArt? iron))
         {
@@ -76,7 +75,7 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
         {
             for (int col = 0; col < s_first.Length; col++)
             {
-                Cell(geom, art, hero, iron, FootAt(col, row, s_rows[row]), s_rows[row], s_first[col], s_fish[0]);
+                Cell(surface, hero, iron, FootAt(col, row, s_rows[row]), s_rows[row], s_first[col], s_fish[0]);
             }
         }
 
@@ -85,22 +84,22 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
         Begin(surface);
         for (int col = 0; col < s_second.Length; col++)
         {
-            Cell(geom, art, hero, iron, FootAt(col, 0, Direction8.East), Direction8.East, s_second[col], s_fish[0]);
-            Cell(geom, art, hero, iron, FootAt(col, 1, Direction8.West), Direction8.West, s_second[col], s_fish[0]);
+            Cell(surface, hero, iron, FootAt(col, 0, Direction8.East), Direction8.East, s_second[col], s_fish[0]);
+            Cell(surface, hero, iron, FootAt(col, 1, Direction8.West), Direction8.West, s_second[col], s_fish[0]);
         }
 
         for (int i = 0; i < s_fish.Length; i++)
         {
-            Cell(geom, art, hero, iron, FootAt(i * 2, 2, Direction8.East), Direction8.East, s_first[6], s_fish[i]);
-            Cell(geom, art, hero, iron, FootAt((i * 2) + 1, 2, Direction8.East), Direction8.East, s_second[0], s_fish[i]);
+            Cell(surface, hero, iron, FootAt(i * 2, 2, Direction8.East), Direction8.East, s_first[6], s_fish[i]);
+            Cell(surface, hero, iron, FootAt((i * 2) + 1, 2, Direction8.East), Direction8.East, s_second[0], s_fish[i]);
         }
 
         for (int i = 0; i < s_rods.Length; i++)
         {
             if (art.TryGetItem(s_rods[i], out CompiledItemVectorArt? rod))
             {
-                Cell(geom, art, hero, rod, FootAt(i * 2, 3, Direction8.East), Direction8.East, s_first[0], s_fish[0]);
-                Cell(geom, art, hero, rod, FootAt((i * 2) + 1, 3, Direction8.East), Direction8.East, s_first[5], s_fish[0]);
+                Cell(surface, hero, rod, FootAt(i * 2, 3, Direction8.East), Direction8.East, s_first[0], s_fish[0]);
+                Cell(surface, hero, rod, FootAt((i * 2) + 1, 3, Direction8.East), Direction8.East, s_first[5], s_fish[0]);
             }
         }
 
@@ -142,8 +141,7 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
 
     // Tells the director what the server would have, at the times it would have, then draws the last of it.
     private static void Cell(
-        GeometryBatch geom,
-        VectorArtLibrary art,
+        SheetSurface surface,
         CompiledVectorRig hero,
         CompiledItemVectorArt rod,
         Vector2 foot,
@@ -151,6 +149,8 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
         in Shot shot,
         (uint Fish, ItemRarity Rarity) catchOf)
     {
+        GeometryBatch geom = surface.Geometry;
+        VectorArtLibrary art = surface.Art;
         geom.MinLineThickness = shot.Low ? 0f : ArtPixel;
         float reach = direction == Direction8.South ? 30f : direction == Direction8.North ? 40f : 42f;
         Vector2 water = foot + (direction.ToVector() * reach);

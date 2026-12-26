@@ -51,8 +51,8 @@ internal sealed class PetSheet : IShowcaseSheet
             for (int i = 0; i < ways.Length; i++)
             {
                 float x = 70f + (i * 150f);
-                Draw(geom, art, row, new Vector2(x, Foot(row)), ways[i], "idle", 0f);
-                Draw(geom, art, row, new Vector2(x + 75f, Foot(row)), ways[i], Sits(art, row, ways[i]), 0f);
+                Draw(surface, row, new Vector2(x, Foot(row)), ways[i], "idle", 0f);
+                Draw(surface, row, new Vector2(x + 75f, Foot(row)), ways[i], Sits(art, row, ways[i]), 0f);
             }
         }
 
@@ -63,7 +63,7 @@ internal sealed class PetSheet : IShowcaseSheet
         {
             for (int i = 0; i < ways.Length; i++)
             {
-                Draw(geom, art, row, new Vector2(560f + (i * 110f), Foot(row)), ways[i], Sits(art, row, ways[i]), 0f);
+                Draw(surface, row, new Vector2(560f + (i * 110f), Foot(row)), ways[i], Sits(art, row, ways[i]), 0f);
             }
         }
 
@@ -75,15 +75,14 @@ internal sealed class PetSheet : IShowcaseSheet
     private static void RenderShake(SheetSurface surface, string file)
     {
         GeometryBatch geom = surface.Geometry;
-        VectorArtLibrary art = surface.Art;
         float[] moments = [0f, 0.125f, 0.25f, 0.375f, 0.5f, 0.625f, 0.75f, 1f];
         Begin(surface);
         for (int row = 0; row < s_species.Length; row++)
         {
             for (int i = 0; i < moments.Length; i++)
             {
-                Draw(geom, art, row, new Vector2(70f + (i * 80f), Foot(row)), Direction8.South, "shake", moments[i], normalized: true);
-                Draw(geom, art, row, new Vector2(720f + (i * 70f), Foot(row)), Direction8.East, "shake", moments[i], normalized: true);
+                Draw(surface, row, new Vector2(70f + (i * 80f), Foot(row)), Direction8.South, "shake", moments[i], normalized: true);
+                Draw(surface, row, new Vector2(720f + (i * 70f), Foot(row)), Direction8.East, "shake", moments[i], normalized: true);
             }
         }
 
@@ -117,8 +116,10 @@ internal sealed class PetSheet : IShowcaseSheet
 
     // foot is in screen pixels.
     private static void Draw(
-        GeometryBatch geom, VectorArtLibrary art, int row, Vector2 foot, Direction8 direction, string clip, float time, bool normalized = false)
+        SheetSurface surface, int row, Vector2 foot, Direction8 direction, string clip, float time, bool normalized = false)
     {
+        GeometryBatch geom = surface.Geometry;
+        VectorArtLibrary art = surface.Art;
         if (art.TryGetMonster(s_species[row].Id, out CompiledVectorRig? rig))
         {
             VectorRigRenderer.DrawEntityRig(geom, rig, foot / Zoom, direction, clip, time, normalized, art: art);

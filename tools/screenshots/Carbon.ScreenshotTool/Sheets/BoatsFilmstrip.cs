@@ -76,20 +76,20 @@ internal sealed class BoatsFilmstrip : IShowcaseSheet
             for (int row = 0; row < s_rows.Length; row++)
             {
                 Direction8 direction = s_rows[row].Direction;
-                Draw(geom, art, hero, boat, direction, FootAt(0, row), 0f, false, 0f, true);
+                Draw(geom, new Model(art, hero, boat), direction, FootAt(0, row), new Shot(0f, false, 0f, true));
                 for (int i = 0; i < 4; i++)
                 {
                     // Four moments of a stroke, or slack, half, full and full again of the sail.
                     float amount = boat.Drive == RideDrive.Oars ? new[] { 0.05f, 0.3f, 0.6f, 0.85f }[i] : new[] { 0f, 0.5f, 1f, 1f }[i];
-                    Draw(geom, art, hero, boat, direction, FootAt(1 + i, row), amount, true, 0f, true);
+                    Draw(geom, new Model(art, hero, boat), direction, FootAt(1 + i, row), new Shot(amount, true, 0f, true));
                 }
 
-                Draw(geom, art, hero, boat, direction, FootAt(5, row), 0f, false, 0.08f, true);
+                Draw(geom, new Model(art, hero, boat), direction, FootAt(5, row), new Shot(0f, false, 0.08f, true));
                 geom.MinLineThickness = 0f;
-                Draw(geom, art, hero, boat, direction, FootAt(6, row), 0.3f, true, 0f, false);
+                Draw(geom, new Model(art, hero, boat), direction, FootAt(6, row), new Shot(0.3f, true, 0f, false));
                 geom.MinLineThickness = ArtPixel;
-                Draw(geom, shadows, null, silhouette, direction, FootAt(7, row), 0.3f, true, 0f, true);
-                Draw(geom, shadows, null, silhouette, direction, FootAt(8, row), 0f, false, 0f, true);
+                Draw(geom, new Model(shadows, null, silhouette), direction, FootAt(7, row), new Shot(0.3f, true, 0f, true));
+                Draw(geom, new Model(shadows, null, silhouette), direction, FootAt(8, row), new Shot(0f, false, 0f, true));
             }
 
             geom.End();
@@ -113,18 +113,10 @@ internal sealed class BoatsFilmstrip : IShowcaseSheet
         new((FirstX + (col * Column)) / Zoom, (FirstY + (row * Row)) / Zoom);
 
     // Plays the choreography up to the moment, then draws it, exactly as the world would.
-    private static void Draw(
-        GeometryBatch geom,
-        VectorArtLibrary art,
-        CompiledVectorRig? hero,
-        CompiledRideArt boat,
-        Direction8 direction,
-        Vector2 foot,
-        float amount,
-        bool underway,
-        float boarding,
-        bool detailed)
+    private static void Draw(GeometryBatch geom, in Model model, Direction8 direction, Vector2 foot, in Shot shot)
     {
+        (VectorArtLibrary art, CompiledVectorRig? hero, CompiledRideArt boat) = model;
+        (float amount, bool underway, float boarding, bool detailed) = shot;
         BoatChoreography choreography = new();
         ImpactFeelOptions feel = new();
         Vector2 heading = direction.ToVector();
@@ -230,4 +222,8 @@ internal sealed class BoatsFilmstrip : IShowcaseSheet
 
         return root;
     }
+
+    private readonly record struct Model(VectorArtLibrary Art, CompiledVectorRig? Hero, CompiledRideArt Boat);
+
+    private readonly record struct Shot(float Amount, bool Underway, float Boarding, bool Detailed);
 }
