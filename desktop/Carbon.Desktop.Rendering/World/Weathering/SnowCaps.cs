@@ -38,7 +38,7 @@ internal sealed class SnowCaps
         bool holds = prop.GrowthStage == TreeGrowthStage.Stump || prop.Category == PropCategory.Mineral
             || prop.Type is MapPropKind.Bush or MapPropKind.DryBush;
         if (holds && this.LiesAt(world, in prop)
-            && VectorPropRenderer.TryGetBodyDrawing(in prop, art, out CompiledVectorShape[] shapes, out Vector2 origin, out Vector2 scale))
+            && PropStance.TryGetBodyDrawing(in prop, art, out CompiledVectorShape[] shapes, out Vector2 origin, out Vector2 scale))
         {
             this.Draw(batch, shapes, origin + shake, scale, 255);
         }
@@ -48,7 +48,7 @@ internal sealed class SnowCaps
     public void OnRemnant(GeometryBatch batch, ChunkWorld2D world, in MapProp prop, IVectorArtLibrary? art)
     {
         if (prop.GrowthStage == TreeGrowthStage.Mature && this.LiesAt(world, in prop)
-            && VectorPropRenderer.TryGetRemnantDrawing(in prop, art, out CompiledVectorShape[] shapes, out Vector2 origin, out Vector2 scale))
+            && PropStance.TryGetRemnantDrawing(in prop, art, out CompiledVectorShape[] shapes, out Vector2 origin, out Vector2 scale))
         {
             this.Draw(batch, shapes, origin, scale, 255);
         }
@@ -59,7 +59,7 @@ internal sealed class SnowCaps
         GeometryBatch batch, ChunkWorld2D world, in MapProp prop, IVectorArtLibrary? art, float sway, byte alpha)
     {
         if (this.LiesAt(world, in prop)
-            && VectorPropRenderer.TryGetCrownDrawing(in prop, art, out CompiledVectorShape[] shapes, out Vector2 origin, out Vector2 scale))
+            && PropStance.TryGetCrownDrawing(in prop, art, out CompiledVectorShape[] shapes, out Vector2 origin, out Vector2 scale))
         {
             this.Draw(batch, shapes, origin + new Vector2(sway, 0f), scale, alpha);
         }

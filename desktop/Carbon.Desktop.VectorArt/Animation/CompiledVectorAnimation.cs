@@ -48,4 +48,81 @@ public sealed class CompiledVectorAnimation
 
     /// <summary>Ordered keyframes sorted by normalized timestamp.</summary>
     public CompiledKeyframe[] Keyframes { get; }
+
+    /// <summary>Samples the clip into <paramref name="outBones"/> with zero allocations.</summary>
+    /// <param name="timeOrNormalizedProgress">Seconds, or normalized progress when <paramref name="isNormalized"/>.</param>
+    /// <param name="isNormalized">Whether the time is normalized.</param>
+    /// <param name="outBones">Pose output, indexed by <see cref="VectorBoneId"/>.</param>
+    public void Sample(float timeOrNormalizedProgress, bool isNormalized, Span<BonePose> outBones)
+    {
+        for (int b = 0; b < outBones.Length; b++)
+        {
+            outBones[b] = BonePose.Identity;
+        }
+
+        if (this.Keyframes.Length == 0)
+        {
+            return;
+        }
+
+        float normT = this.NormalizedTime(timeOrNormalizedProgress, isNormalized);
+        CompiledKeyframe[] kfs = this.Keyframes;
+        if (kfs.Length == 1 || normT <= kfs[0].Time)
+        {
+            kfs[0].Bones.AsSpan(0, Math.Min(outBones.Length, kfs[0].Bones.Length)).CopyTo(outBones);
+            return;
+        }
+
+        CompiledKeyframe last = kfs[^1];
+        if (normT >= last.Time)
+        {
+            last.Bones.AsSpan(0, Math.Min(outBones.Length, last.Bones.Length)).CopyTo(outBones);
+            return;
+        }
+
+        for (int i = 0; i < kfs.Length - 1; i++)
+        {
+            CompiledKeyframe a = kfs[i];
+            CompiledKeyframe b = kfs[i + 1];
+            if (normT >= a.Time && normT <= b.Time)
+            {
+                float span = MathF.Max(0.0001f, b.Time - a.Time);
+                float linearAlpha = Math.Clamp((normT - a.Time) / span, 0f, 1f);
+                // Per-key easing (default smoothstep, which keeps breathing and limb reversal soft).
+                float alpha = KeyframeEasing.Apply(a.Ease, linearAlpha);
+                int count = Math.Min(outBones.Length, (int)VectorBoneId.Count);
+                for (int boneIdx = 0; boneIdx < count; boneIdx++)
+                {
+                    outBones[boneIdx] = BonePose.Lerp(a.Bones[boneIdx], b.Bones[boneIdx], alpha);
+                }
+
+                return;
+            }
+        }
+    }
+
+    /// <summary>Gets the normalized <c>[0..1]</c> clip time for a time in seconds or a normalized progress.</summary>
+    /// <param name="timeOrNormalizedProgress">Seconds, or normalized progress when <paramref name="isNormalized"/>.</param>
+    /// <param name="isNormalized">Whether the time is normalized.</param>
+    /// <returns>Normalized clip time.</returns>
+    public float NormalizedTime(float timeOrNormalizedProgress, bool isNormalized)
+    {
+        if (isNormalized)
+        {
+            return Math.Clamp(timeOrNormalizedProgress, 0f, 1f);
+        }
+
+        if (this.Loop)
+        {
+            float m = timeOrNormalizedProgress % this.Duration;
+            if (m < 0f)
+            {
+                m += this.Duration;
+            }
+
+            return m / this.Duration;
+        }
+
+        return Math.Clamp(timeOrNormalizedProgress / this.Duration, 0f, 1f);
+    }
 }

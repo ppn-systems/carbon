@@ -253,7 +253,7 @@ public sealed class GearEffectsTests
         ArmorFinish.AuraLight(enchants.GetGlow(byLines[3]).Pack(), 0f).A
             .Should().BeGreaterThan(0, "an enchanted piece carries its aura colour on the lit edge");
         ArmorFinish.AuraLight(0, 0f).A.Should().Be(0, "a plain piece has no aura");
-        ArmorFinish.PieceOutline(0f).Should().Be(RigSpace.Outline, "forge and enchant colours never replace the outline");
+        ArmorFinish.PieceOutline(0f).Should().Be(RigInk.Outline, "forge and enchant colours never replace the outline");
 
         static float Piece(byte level, byte glow, float t)
         {

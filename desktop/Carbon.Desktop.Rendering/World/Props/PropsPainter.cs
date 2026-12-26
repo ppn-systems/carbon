@@ -39,7 +39,7 @@ internal sealed class PropsPainter(
             return;
         }
 
-        float radians = VectorPropRenderer.DamageLean(fallen.Prop) + (fallen.Side * pose.Radians);
+        float radians = PropStance.LeanOf(fallen.Prop) + (fallen.Side * pose.Radians);
         float flash = impacts.TryGetHit(fallen.TileX, fallen.TileY, out PropHitState hit) ? StruckPropLook.Flash(in hit, frame.Feel) : 0f;
         VectorPropRenderer.DrawFalling(batch, fallen.Prop, art.Library, radians, pose.ScaleY, (byte)(255f * pose.Opacity), flash);
     }
@@ -58,6 +58,6 @@ internal sealed class PropsPainter(
 
     // A trunk that stands before the hero lets them show through.
     private byte TrunkAlpha(in MapProp prop) => prop.HasCanopy
-        ? sight.Trunk(SightKeys.Of(in prop, trunk: true), VectorPropRenderer.TrunkBox(in prop, art.Library), prop.GroundFootprintY)
+        ? sight.Trunk(SightKeys.Of(in prop, trunk: true), PropStance.TrunkBox(in prop, art.Library), prop.GroundFootprintY)
         : byte.MaxValue;
 }

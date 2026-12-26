@@ -63,9 +63,9 @@ internal static class ForgeRim
         }
 
         ItemArtTint rim = ItemArtTint.Silhouette(new ColorRgba(style.Accent.R, style.Accent.G, style.Accent.B, rimAlpha));
-        RigShapePainter.DrawItemShapes(batch, item, center + new Vector2(px, 0f), scale, rotationRad, in rim, alpha: alpha);
-        RigShapePainter.DrawItemShapes(batch, item, center - new Vector2(px, 0f), scale, rotationRad, in rim, alpha: alpha);
-        RigShapePainter.DrawItemShapes(batch, item, center + new Vector2(0f, px), scale, rotationRad, in rim, alpha: alpha);
-        RigShapePainter.DrawItemShapes(batch, item, center - new Vector2(0f, px), scale, rotationRad, in rim, alpha: alpha);
+        ItemShapePainter.Draw(batch, item, center + new Vector2(px, 0f), scale, rotationRad, in rim, alpha: alpha);
+        ItemShapePainter.Draw(batch, item, center - new Vector2(px, 0f), scale, rotationRad, in rim, alpha: alpha);
+        ItemShapePainter.Draw(batch, item, center + new Vector2(0f, px), scale, rotationRad, in rim, alpha: alpha);
+        ItemShapePainter.Draw(batch, item, center - new Vector2(0f, px), scale, rotationRad, in rim, alpha: alpha);
     }
 }

@@ -48,11 +48,11 @@ public sealed class LivingWildsTests : IDisposable
         for (int i = 0; i < 400; i++)
         {
             MapProp tree = Tree(new Vector2(i * 32f, i * 7f));
-            sizes.Add(VectorPropRenderer.CanopyScale(in tree));
-            VectorPropRenderer.CanopyTint(in tree).Should().BeInRange(0.90f, 1.08f);
+            sizes.Add(PropStance.CanopyScaleOf(in tree));
+            PropStance.CanopyTintOf(in tree).Should().BeInRange(0.90f, 1.08f);
             MapProp again = tree;
-            VectorPropRenderer.CanopyScale(in again).Should().Be(VectorPropRenderer.CanopyScale(in tree), "the hash is of the position");
-            CanopyShade.Radius(in tree).Should().BeApproximately(tree.CanopyRadius * VectorPropRenderer.CanopyScale(in tree) * 1.1f, 1e-3f);
+            PropStance.CanopyScaleOf(in again).Should().Be(PropStance.CanopyScaleOf(in tree), "the hash is of the position");
+            CanopyShade.Radius(in tree).Should().BeApproximately(tree.CanopyRadius * PropStance.CanopyScaleOf(in tree) * 1.1f, 1e-3f);
         }
 
         sizes.Should().BeEquivalentTo([0.86f, 1f, 1.14f]);
