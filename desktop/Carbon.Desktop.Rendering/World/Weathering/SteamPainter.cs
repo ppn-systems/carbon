@@ -67,7 +67,7 @@ internal static class SteamPainter
 
         Vector2 origin = WildPixels.Snap(at, Cell);
         ColorRgba color = s_steam with { A = (byte)alpha };
-        for (int row = 0; row < 4; row++)
+        for (int row = 0; row < 3; row++)
         {
             int lean = (int)MathF.Round(MathF.Sin((row * 1.7f) + (spent * 5f)) * 2f);
             WildPixels.Block(batch, origin, lean - 3, -3 * row, 4, 1, color, Cell);

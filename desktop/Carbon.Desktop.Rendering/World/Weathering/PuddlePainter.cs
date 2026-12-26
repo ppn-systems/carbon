@@ -28,17 +28,12 @@ internal static class PuddlePainter
         ArgumentNullException.ThrowIfNull(shape);
         ColorRgba water = Toward(sky, s_deep, Depth) with { A = WaterAlpha };
         ColorRgba lip = Lighten(sky, 0.2f) with { A = 75 };
+        Body(batch, in spot, shape, water);
         for (int row = 0; row < shape.Rows; row++)
         {
-            for (int run = 0; run < 2; run++)
+            (int from, int to) = shape.Run(row);
+            if (to > from)
             {
-                (int from, int to) = shape.Run(row, run);
-                if (to <= from)
-                {
-                    continue;
-                }
-
-                Band(batch, in spot, from, to, row, water);
                 Edge(batch, in spot, shape, from, to, row, row - 1, s_bank);
                 Edge(batch, in spot, shape, from, to, row, row + 1, lip);
             }
@@ -47,6 +42,29 @@ internal static class PuddlePainter
         ColorRgba glint = Lighten(sky, 0.4f) with { A = 140 };
         Glint(batch, in spot, shape, (int)(shape.Rows * 0.36f), time, 0u, glint);
         Glint(batch, in spot, shape, (int)(shape.Rows * 0.68f), time, 1u, glint);
+    }
+
+    // The water itself; rows that reach as far as the one above are one quad with it.
+    private static void Body(GeometryBatch batch, in PuddleSpot spot, PuddleShape shape, ColorRgba water)
+    {
+        int top = 0;
+        for (int row = 1; row <= shape.Rows; row++)
+        {
+            (int from, int to) = shape.Run(top);
+            if (row < shape.Rows && shape.Run(row) == (from, to))
+            {
+                continue;
+            }
+
+            if (to > from)
+            {
+                batch.FillRectangle(
+                    new RectangleF(spot.Corner.X + (from * Cell), spot.Corner.Y + (top * Cell), (to - from) * Cell, (row - top) * Cell),
+                    water);
+            }
+
+            top = row;
+        }
     }
 
     // The part of a run that has no water beside it on row <paramref name="other"/>.

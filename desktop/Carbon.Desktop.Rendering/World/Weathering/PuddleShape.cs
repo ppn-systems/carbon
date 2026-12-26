@@ -13,36 +13,23 @@ internal sealed class PuddleShape
     /// <summary>The most rows a puddle has.</summary>
     public const int MostRows = 28;
 
-    private const int Runs = 2;
     private const float Uneven = 0.16f;
     private const float Dry = 0.1f;
 
-    // Start and end column of each run of each row; an empty run ends before it starts.
-    private readonly short[] _runs = new short[MostRows * Runs * 2];
+    // Start and end column of the water of each row; an empty row ends where it starts.
+    private readonly short[] _runs = new short[MostRows * 2];
 
     /// <summary>Gets the rows of the puddle built last.</summary>
     public int Rows { get; private set; }
 
-    /// <summary>Gets run <paramref name="run"/> (0 or 1) of <paramref name="row"/>; it is empty when nothing lies there.</summary>
-    public (int From, int To) Run(int row, int run)
-    {
-        int at = ((row * Runs) + run) * 2;
-        return (uint)row < (uint)this.Rows ? (_runs[at], _runs[at + 1]) : (0, 0);
-    }
+    /// <summary>Gets the water of <paramref name="row"/> from one column to before another; both zero where none lies.</summary>
+    public (int From, int To) Run(int row) => (uint)row < (uint)this.Rows ? (_runs[row * 2], _runs[(row * 2) + 1]) : (0, 0);
 
     /// <summary>Gets whether water lies in the cell.</summary>
     public bool Holds(int column, int row)
     {
-        for (int run = 0; run < Runs; run++)
-        {
-            (int from, int to) = this.Run(row, run);
-            if (column >= from && column < to)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        (int from, int to) = this.Run(row);
+        return column >= from && column < to;
     }
 
     /// <summary>Lays the water of <paramref name="spot"/> at <paramref name="level"/> (0..1) of the puddles.</summary>
@@ -54,24 +41,22 @@ internal sealed class PuddleShape
         Array.Clear(_runs);
         for (int row = 0; row < this.Rows && fill > 0f; row++)
         {
-            int run = -1;
-            int end = 0;
+            // From the first wet cell to the last: a deeper level only ever widens it, so drying never adds a cell.
+            int from = -1;
+            int to = 0;
             for (int column = 0; column < spot.Columns; column++)
             {
-                if (Depth(in spot, column, row) <= shallowest)
+                if (Depth(in spot, column, row) > shallowest)
                 {
-                    continue;
+                    from = from < 0 ? column : from;
+                    to = column + 1;
                 }
+            }
 
-                // A gap of one cell is a ripple of the edge, not a second water.
-                if (run < 0 || (column > end + 1 && run < Runs - 1))
-                {
-                    run++;
-                    _runs[((row * Runs) + run) * 2] = (short)column;
-                }
-
-                end = column + 1;
-                _runs[(((row * Runs) + run) * 2) + 1] = (short)end;
+            if (from >= 0)
+            {
+                _runs[row * 2] = (short)from;
+                _runs[(row * 2) + 1] = (short)to;
             }
         }
     }
@@ -83,7 +68,7 @@ internal sealed class PuddleShape
         float y = ((row + 0.5f) / spot.Rows) - 0.5f;
         float left = 1f - (Square((x + 0.16f) / 0.34f) + Square((y + 0.05f) / 0.47f));
         float right = 1f - (Square((x - 0.15f) / 0.36f) + Square((y - 0.09f) / 0.41f));
-        float edge = (WeatherHash.Share(column / 3, row / 2, spot.Seed) - 0.5f) * 2f * Uneven;
+        float edge = (WeatherHash.Share(column / 4, row / 3, spot.Seed) - 0.5f) * 2f * Uneven;
         return MathF.Max(left, right) + edge;
     }
 

@@ -127,7 +127,7 @@ public sealed class PuddleTests
 
         for (int row = 0; row < shape.Rows; row++)
         {
-            (int from, int to) = shape.Run(row, 0);
+            (int from, int to) = shape.Run(row);
             if (to <= from)
             {
                 continue;
