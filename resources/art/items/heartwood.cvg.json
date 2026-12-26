@@ -14,13 +14,201 @@
   "heldVisible": false,
   "shapes": [
     {
-      "kind": "ellipse",
+      "kind": "polygon",
       "bone": "root",
       "facing": "any",
-      "x": 0.0,
-      "y": 0.0,
-      "rx": 9.3,
-      "ry": 9.0,
+      "points": [
+        [
+          -9.6,
+          -4.4
+        ],
+        [
+          -3.6,
+          -9.4
+        ],
+        [
+          9.0,
+          1.8
+        ],
+        [
+          3.0,
+          6.8
+        ]
+      ],
+      "color": "#5B3415",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.8,
+          -4.6
+        ],
+        [
+          -3.8,
+          -8.0
+        ],
+        [
+          6.8,
+          1.4
+        ],
+        [
+          5.0,
+          2.8
+        ]
+      ],
+      "color": "#8A5A2A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -9.6,
+          -4.4
+        ],
+        [
+          3.0,
+          6.8
+        ],
+        [
+          1.2,
+          9.6
+        ],
+        [
+          -8.0,
+          4.4
+        ]
+      ],
+      "color": "#D98A3A",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          3.0,
+          6.8
+        ],
+        [
+          9.0,
+          1.8
+        ],
+        [
+          9.6,
+          5.4
+        ],
+        [
+          1.2,
+          9.6
+        ]
+      ],
+      "color": "#F0B060",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -8.6,
+          -2.4
+        ],
+        [
+          -6.4,
+          -0.4
+        ],
+        [
+          -6.8,
+          3.4
+        ],
+        [
+          -7.8,
+          2.8
+        ]
+      ],
+      "color": "#F0B060"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.2,
+          0.6
+        ],
+        [
+          -2.6,
+          2.4
+        ],
+        [
+          0.6,
+          6.4
+        ],
+        [
+          -2.0,
+          7.2
+        ],
+        [
+          -5.4,
+          4.4
+        ]
+      ],
+      "color": "#B91C1C"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -5.0,
+      "y": 1.8,
+      "x2": -1.0,
+      "y2": 6.0,
+      "thickness": 0.8,
+      "color": "#F87171"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.0,
+      "y": -6.0,
+      "x2": 1.0,
+      "y2": -4.2,
+      "thickness": 0.9,
+      "color": "#5B3415"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 2.0,
+      "y": -1.0,
+      "x2": 4.4,
+      "y2": 1.2,
+      "thickness": 0.9,
+      "color": "#5B3415"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -0.6,
+      "y": -7.0,
+      "x2": 2.4,
+      "y2": -9.2,
+      "thickness": 1.6,
       "color": "#5B3415",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
@@ -29,62 +217,13 @@
       "kind": "ellipse",
       "bone": "root",
       "facing": "any",
-      "x": 0.0,
-      "y": 0.0,
-      "rx": 7.6,
-      "ry": 7.3,
-      "color": "#B45309"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "root",
-      "facing": "any",
-      "x": -1.6,
-      "y": -2.0,
-      "rx": 5.6,
-      "ry": 4.6,
-      "color": "#D98A3A"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "root",
-      "facing": "any",
-      "x": 0.0,
-      "y": 0.0,
-      "rx": 4.6,
-      "ry": 4.4,
-      "color": "#9A4A0E"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "root",
-      "facing": "any",
-      "x": 0.0,
-      "y": 0.0,
-      "rx": 2.4,
-      "ry": 2.3,
-      "color": "#F59E0B"
-    },
-    {
-      "kind": "ellipse",
-      "bone": "root",
-      "facing": "any",
-      "x": -0.6,
-      "y": -0.8,
-      "rx": 0.9,
-      "ry": 0.8,
-      "color": "#FDE68A"
-    },
-    {
-      "kind": "line",
-      "bone": "root",
-      "facing": "any",
-      "x": 2.6,
-      "y": 3.4,
-      "x2": 6.2,
-      "y2": 6.0,
-      "thickness": 0.6,
-      "color": "#5B3415"
+      "x": 4.0,
+      "y": -8.8,
+      "rx": 1.8,
+      "ry": 1.1,
+      "color": "#4D7C0F",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
     }
   ]
 }

@@ -246,7 +246,6 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     // Why a session is not in the table above.
     private static readonly Dictionary<string, string> s_holdsNothingOfACharacter = new(StringComparer.Ordinal)
     {
-        ["BuildingSession"] = "markers and rooms of the world",
         ["ConstructionSession"] = "markers of the world",
         ["EnteredElsewhereSession"] = "stops the reconnect",
         ["GameConfigSession"] = "the server's config",

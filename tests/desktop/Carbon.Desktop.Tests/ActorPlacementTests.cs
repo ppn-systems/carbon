@@ -23,6 +23,7 @@ using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Festivals;
 using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Props;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
@@ -315,7 +316,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         {
             HeroSight sight = new();
             PropImpactPresenter impacts = new(new CombatFeedbackTracker(), _impact, _art.Library, _loot);
-            PropsPainter props = new(_art, new PropsInView(_art, impacts), impacts, _grass, sight);
+            PropsPainter props = new(_art, new PropsInView(_art, impacts), impacts, _grass, sight, new WeatherMarks());
             FiguresPainter figures = new(_art, _figures, _impact, new FestivalHatPainter(_art));
             new StandingPass(props, figures, new HousesPass(new BoundWorld(), _art), sight, _art, _grass).Draw(in _frame, batch, [], _order);
         }

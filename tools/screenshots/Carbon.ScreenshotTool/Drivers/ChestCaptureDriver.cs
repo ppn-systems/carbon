@@ -48,7 +48,7 @@ internal sealed class ChestCaptureDriver(CaptureSetup setup) : StagedWindowDrive
             if (found > 0 && _tries % 2 == 0)
             {
                 (int sx, int sy) = s_around[_tries / 2 / found % 4];
-                _ = _session.TryPlaceStructure(_chests[_tries / 2 % found].X + sx, _chests[_tries / 2 % found].Y + sy, StructureKind.WoodChest);
+                _ = _session.Building.TryPlaceStructure(_chests[_tries / 2 % found].X + sx, _chests[_tries / 2 % found].Y + sy, StructureKind.WoodChest);
                 _tries++;
                 return;
             }
@@ -56,7 +56,7 @@ internal sealed class ChestCaptureDriver(CaptureSetup setup) : StagedWindowDrive
             float tile = _session.ChunkWorld.TileSize;
             Vector2 me = _session.LocalPlayerInterpolatedPosition;
             (int dx, int dy) = s_around[_tries++ % s_around.Length];
-            _ = _session.TryPlaceStructure((int)MathF.Floor(me.X / tile) + dx, (int)MathF.Floor(me.Y / tile) + dy, StructureKind.WoodChest);
+            _ = _session.Building.TryPlaceStructure((int)MathF.Floor(me.X / tile) + dx, (int)MathF.Floor(me.Y / tile) + dy, StructureKind.WoodChest);
         }
         else if (_hud.ChestWindow.Content is null)
         {

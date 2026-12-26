@@ -83,7 +83,7 @@ internal sealed class ActFilmstrip : IShowcaseSheet
         SpriteBatch sprites = surface.Sprites;
         VectorArtLibrary art = surface.Art;
         ItemRules rules = surface.Items;
-        BitmapFont font = surface.Font;
+        BitmapFont font = surface.Fonts.Ui;
         (CompiledVectorRig rig, Direction8 facing, float zoom, bool solid, string stem, string title) = film;
         surface.Clear(solid ? new Vector4(0.92f, 0.92f, 0.92f, 1f) : SheetColours.Page);
         geom.MinLineThickness = ArtPixel;

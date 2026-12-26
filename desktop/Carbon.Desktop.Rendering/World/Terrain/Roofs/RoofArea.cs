@@ -22,6 +22,9 @@ internal sealed class RoofArea(float tileSize, HousesInView houses, IrregularRoo
     public RectangleF RectOf(in RoofRun run) =>
         new(run.X0 * tileSize, (run.Row * tileSize) - RoofGeometry.Lift + 1f, (run.X1 - run.X0) * tileSize, layout.HeightOf(in run));
 
+    /// <summary>Gets the runs the roof of an irregular room is made of.</summary>
+    public ReadOnlySpan<RoofRun> RunsOf(int room) => layout.RunsOf(room);
+
     /// <summary>Gets the foot line of the roof of a rectangular room, and the line its house stands on.</summary>
     public float FootLineOf(in RoofRoom room) => (room.MaxY + 1) * tileSize;
 

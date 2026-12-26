@@ -13,13 +13,13 @@ internal sealed class TowerParts
         TowerLedger ledger = built.Ground.Shared.TowerLedger;
         TowerKeeperReach reach = new(built.Ground.Players, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Npcs, built.Ground.Tables);
         TowerPayout payout = new(built.Ground.Tables, built.Ground.RewardDelivery, built.Character.Changes, built.Character.BagLocks);
-        this.Keeper = new TowerKeeperService(built.Gate, reach, payout, ledger, built.Ground.Tables, built.Ground.Time, built.Ground.Logger);
+        this.Keeper = new TowerKeeperService(built.Gate, reach, payout, ledger, built.Character.BagLocks, built.Ground.Time, built.Ground.Logger);
         if (!built.Ground.Traits.IsTower)
         {
             return;
         }
 
-        TowerTicks ticks = new(built.Ground.Clock, built.Dependencies.TickRate);
+        ArenaTicks ticks = new(built.Ground.Clock, built.Dependencies.TickRate);
         TowerRuns runs = new(built.Dependencies.TileSize);
         TowerWaves waves = new(arenas, built.Ground.Entropy, ticks);
         TowerReports reports = new(built.Ground.Outbound, ticks);

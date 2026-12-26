@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Props;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Props;
@@ -10,7 +11,7 @@ using Carbon.Maps.Props;
 namespace Carbon.Desktop.Rendering.World.Passes;
 
 /// <summary>Draws the sun shadows of trees and props and what is left of the broken ones.</summary>
-internal sealed class ShadowPass(PropsInView props, LoadedArt art)
+internal sealed class ShadowPass(PropsInView props, LoadedArt art, WeatherMarks marks)
 {
     public void Draw(in WorldFrame frame, GeometryBatch batch)
     {
@@ -35,6 +36,7 @@ internal sealed class ShadowPass(PropsInView props, LoadedArt art)
         for (int i = 0; i < remnants.Length; i++)
         {
             VectorPropRenderer.DrawDestroyedRemnant(batch, in remnants[i], art.Library);
+            marks.Caps.OnRemnant(batch, frame.Chunks, in remnants[i], art.Library);
         }
     }
 }

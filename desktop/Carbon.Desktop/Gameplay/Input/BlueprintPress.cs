@@ -19,7 +19,7 @@ internal sealed class BlueprintPress(IWorldSession session, BuildPaletteState pa
 
         if (palette.DrawMode == BuildDrawMode.SingleTile)
         {
-            _ = session.TryPlaceStructure(press.TileX, press.TileY, type, palette.RotationFor(session.StructureDefinitions, type));
+            _ = session.Building.TryPlaceStructure(press.TileX, press.TileY, type, palette.RotationFor(session.StructureDefinitions, type));
         }
         else
         {

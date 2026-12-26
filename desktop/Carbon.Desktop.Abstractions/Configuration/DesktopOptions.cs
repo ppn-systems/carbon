@@ -40,6 +40,9 @@ public sealed class DesktopOptions
     /// <summary>Gets or sets the optional atmosphere rain override (<c>rain</c> / <c>clear</c>).</summary>
     public bool? WeatherRainOverride { get; init; }
 
+    /// <summary>Gets the weather the ground has had before the first frame (<c>CARBON_WEATHER_PAST=rain,since</c> in seconds).</summary>
+    public WeatherPast? WeatherPast { get; init; }
+
     /// <summary>Gets or sets the atmospheric time acceleration multiplier.</summary>
     public float TimeScale { get; init; } = 1f;
 
@@ -349,6 +352,10 @@ public sealed class DesktopOptions
             _ => null,
         };
 
+        WeatherPast? weatherPast = ParsePoint(get("CARBON_WEATHER_PAST")) is (float rainFor, float since)
+            ? new WeatherPast(rainFor, since)
+            : null;
+
         float timeScale = float.TryParse(get("CARBON_TIME_SCALE"), NumberStyles.Float, CultureInfo.InvariantCulture, out float parsedScale)
             ? Math.Clamp(parsedScale, 0.1f, 1000f)
             : 1f;
@@ -404,6 +411,7 @@ public sealed class DesktopOptions
             StartHour = startHour,
             DayLengthSeconds = dayLength,
             WeatherRainOverride = rain,
+            WeatherPast = weatherPast,
             TimeScale = timeScale,
             ScreenshotPath = screenshotPath,
             CaptureFrames = captureFrames,
