@@ -9,5 +9,5 @@ namespace Carbon.Desktop.Gameplay.Input;
 internal sealed class BuildPalettePress(IWorldSession session, HudOverlayRenderer hud) : IPressHandler
 {
     public bool TryHandle(in WorldPress press) =>
-        press.HudShown && hud.BuildPalette.TryHandleBuildPaletteClick(session, press.Input.MouseScreenPosition, press.Width, press.Height);
+        press.HudShown && hud.Elements.BuildPalette.TryHandleBuildPaletteClick(session, press.Input.MouseScreenPosition, press.Width, press.Height);
 }

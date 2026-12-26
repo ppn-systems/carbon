@@ -165,7 +165,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 this.Press(Key.E);
                 return this.FindPoint(p => _scene.HudRenderer!.State.Windows.Current!.HitCloseButton(p, 1280, 720));
             case PressedOn.HudButton:
-                return this.FindPoint(p => _scene.HudRenderer!.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+                return this.FindPoint(p => _scene.HudRenderer!.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
             case PressedOn.ChatTab:
                 // The closed chat takes no click; the pointer over it brings its box and tabs.
                 RectangleF full = ChatPanelLayout.GetPanelRect(1280, 720);

@@ -15,7 +15,7 @@ namespace Carbon.Host.Tests;
 public sealed class DebugContentCheckTests
 {
     private static readonly Lazy<ServerGameConfig> s_content = new(static () =>
-        ServerGameConfig.Load(GameConfigStore.Load(RepositoryPaths.ConfigDirectory, Program.ServerOnlyDocuments).Catalog));
+        ServerGameConfig.Load(GameConfigStore.Load(RepositoryPaths.ConfigDirectory, ContentStep.ServerOnlyDocuments).Catalog));
 
     [Theory]
     [InlineData("poisoned:1000:1;slowed:500:2")]

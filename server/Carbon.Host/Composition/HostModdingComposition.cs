@@ -51,26 +51,26 @@ internal static class HostModdingComposition
     }
 
     public static HostModdingRuntime Create(
-        GameConfigStore config,
+        HostContent content,
         WorldDirectory world,
         ISystemNoticeService notices,
         ICommandOutboundSink outboundSink,
         IGameplayEntropy entropy,
         ILogger logger)
     {
-        ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(notices);
         ArgumentNullException.ThrowIfNull(outboundSink);
         ArgumentNullException.ThrowIfNull(logger);
 
-        ReloadableScriptRuntime scripts = new(ScriptRuntime.LoadFromMods(config.LoadedMods));
+        ReloadableScriptRuntime scripts = new(content.Scripts);
         IScriptContext context = new WorldScriptContext(world, notices, outboundSink, () => world.CurrentTick, logger);
         ModScriptRolls rolls = new(entropy);
         IWorldLifecycleObserver observer = new WorldScriptObserver(scripts, context, () => world.CurrentTick, rolls);
         world.Shared.LifecycleObserver.Set(observer);
 
-        return new HostModdingRuntime(config, scripts, context, rolls, observer);
+        return new HostModdingRuntime(content.Config, scripts, context, rolls, observer);
     }
 
     /// <summary>

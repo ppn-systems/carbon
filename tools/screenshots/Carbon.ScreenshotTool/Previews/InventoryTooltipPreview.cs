@@ -10,5 +10,5 @@ internal sealed class InventoryTooltipPreview(PreviewSeed seed) : InventoryPrevi
 {
     public override string? Failure => NamedSlot.Failure(this.Seed);
 
-    protected override Vector2? OnSlot(int slot, in PreviewFrame frame) => this.Seed.Hud.GetInventorySlotCenter(slot, frame.Width, frame.Height);
+    protected override Vector2? OnSlot(int slot, in PreviewFrame frame) => this.Seed.Hud.InventoryTab.SlotCenter(slot, frame.Width, frame.Height);
 }

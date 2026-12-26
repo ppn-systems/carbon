@@ -10,7 +10,7 @@ internal sealed class MinimapPress(IWorldSession session, HudOverlayRenderer hud
 {
     public bool TryHandle(in WorldPress press)
     {
-        if (!press.HudShown || !hud.MinimapPanel.TryHitTestMinimap(press.Input.MouseScreenPosition, press.Width))
+        if (!press.HudShown || !hud.Elements.Minimap.TryHitTestMinimap(press.Input.MouseScreenPosition, press.Width))
         {
             return false;
         }

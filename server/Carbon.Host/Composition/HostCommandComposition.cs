@@ -1,19 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading;
-using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
-using Carbon.Abstractions.Persistence;
-using Carbon.Application.Chat;
 using Carbon.Application.Commands;
-using Carbon.Application.Identity;
-using Carbon.Application.Permissions;
-using Carbon.Application.World;
 using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
-using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Composition;
@@ -26,63 +18,49 @@ internal static class HostCommandComposition
 {
     /// <summary>Creates the server <see cref="CommandDispatcher"/> and singleplayer/parent watchdog.</summary>
     internal static (CommandDispatcher Dispatcher, ParentProcessWatchdog Watchdog) Create(
-        SingleplayerSettings? singleplayer,
-        int? parentPid,
-        WorldDirectory world,
-        ChatParts chat,
-        ICommandOutboundSink outboundSink,
-        RoleCommandAuthorization authorization,
-        ConnectionRoleTracker roleTracker,
-        IAccountStore accounts,
-        IRememberTokenStore rememberTokens,
-        SessionTransportRegistry transportRegistry,
-        GameConfigStore config,
-        CancellationTokenSource shutdownCts,
-        ILogger logger,
-        HostModdingRuntime? modding = null,
-        KickedAccounts? kicked = null,
-        StopCountdown? countdown = null,
-        IServerStatusPort? status = null,
-        IServerBackupPort? backup = null,
-        IChatEvidence? evidence = null)
+        CommandSession session,
+        CommandWorld game,
+        CommandAccounts accounts,
+        CommandOperations operations,
+        ILogger logger)
     {
-        RoleCatalogLoader.BindHotReload(config, authorization, roleTracker);
-        ServerLifecyclePort lifecycle = new(new ConfigReloader(config, logger), shutdownCts);
+        RoleCatalogLoader.BindHotReload(game.Config, accounts.Authorization, accounts.Roles);
+        ServerLifecyclePort lifecycle = new(new ConfigReloader(game.Config, logger), session.Stop);
         CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = world,
-            Loop = world,
-            Sessions = world,
-            ZoneTransfer = world,
-            Roster = chat.Roster,
-            ChatModeration = chat.Moderator,
-            ChatEvidence = evidence,
-            Notices = chat.Notices,
-            OutboundSink = outboundSink,
-            Authorization = authorization,
-            RoleTracker = roleTracker,
-            Accounts = accounts,
-            RememberTokens = rememberTokens,
+            World = game.World,
+            Loop = game.World,
+            Sessions = game.World,
+            ZoneTransfer = game.World,
+            Roster = game.Chat.Roster,
+            ChatModeration = game.Chat.Moderator,
+            ChatEvidence = game.Evidence,
+            Notices = game.Chat.Notices,
+            OutboundSink = game.Outbound,
+            Authorization = accounts.Authorization,
+            RoleTracker = accounts.Roles,
+            Accounts = accounts.Accounts,
+            RememberTokens = accounts.RememberTokens,
             Logger = logger,
-            DisconnectPort = transportRegistry,
-            Kicked = kicked,
+            DisconnectPort = accounts.Transports,
+            Kicked = accounts.Kicked,
             ServerLifecycle = lifecycle,
-            StopCountdown = countdown,
-            ServerStatus = status,
-            ServerBackup = backup,
-            ModCatalog = modding?.ModCatalog ?? config,
-            ModScripts = modding?.Scripts,
-            ModScriptContext = modding?.Context,
-            ModScriptRolls = modding?.Rolls,
+            StopCountdown = operations.Countdown,
+            ServerStatus = operations.Status,
+            ServerBackup = operations.Backup,
+            ModCatalog = game.Modding.ModCatalog,
+            ModScripts = game.Modding.Scripts,
+            ModScriptContext = game.Modding.Context,
+            ModScriptRolls = game.Modding.Rolls,
         });
 
-        SingleplayerControlChannel? controlChannel = singleplayer is not null
-            ? new SingleplayerControlChannel(roleTracker, commandDispatcher, logger, world, singleplayer.GameMode)
+        SingleplayerControlChannel? controlChannel = session.Singleplayer is { } local
+            ? new SingleplayerControlChannel(accounts.Roles, commandDispatcher, logger, game.World, local.GameMode)
             : null;
         ParentProcessWatchdog parentWatchdog = new(
-            parentPid,
-            watchStdinEof: singleplayer is not null,
-            shutdownCts,
+            session.ParentPid,
+            watchStdinEof: session.Singleplayer is not null,
+            session.Stop,
             onControlLine: controlChannel is not null ? controlChannel.HandleLine : null,
             logger: logger);
 

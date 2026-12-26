@@ -110,7 +110,7 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
         };
         using SpriteBatch sprites = new(device);
         using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault());
-        hud.Update(world, width, height, Step);
+        hud.Stepper.Update(world, width, height, Step);
         CameraRig2D camera = new(new Camera2D(width, height), macroView: false);
         camera.Camera.Position = world.LocalPlayerInterpolatedPosition;
 

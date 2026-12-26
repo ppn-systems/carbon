@@ -11,7 +11,7 @@ internal sealed class QuickMovePress(IWorldSession session, HudOverlayRenderer h
     public bool TryHandle(in WorldPress press)
     {
         if (!press.HudShown ||
-            !hud.Hotbar.TryHitTestHotbar(press.Input.MouseScreenPosition, press.Width, press.Height, out byte slot))
+            !hud.Elements.Hotbar.TryHitTestHotbar(press.Input.MouseScreenPosition, press.Width, press.Height, out byte slot))
         {
             return false;
         }

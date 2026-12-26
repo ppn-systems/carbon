@@ -100,7 +100,7 @@ public sealed partial class OutboundSinkBytesTests
 
     private static void SendWorld(StreamSender sender, Action<string, Action> pin)
     {
-        WorldSinks sinks = Program.CreateWorldSinks(sender, NullLogger.Instance);
+        WorldSinks sinks = global::Carbon.Host.Composition.WireStep.CreateSinks(sender, NullLogger.Instance);
         ulong[] to = [Connection];
         SendEntities(sinks.Entities, pin);
         SendCombat(sinks.Combat, sinks.Statuses, pin, to);
