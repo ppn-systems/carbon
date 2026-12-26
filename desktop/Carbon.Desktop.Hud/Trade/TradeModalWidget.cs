@@ -66,7 +66,7 @@ public sealed class TradeModalWidget
 
     /// <summary>Lays the window out for what is staged and how far both lists are scrolled.</summary>
     internal static TradeModalLayout Layout(int viewportWidth, int viewportHeight, TraderView trader, TradeBasket basket, int stockScrollOffset) =>
-        TradeModalLayout.For(viewportWidth, viewportHeight, trader.ItemIds.Length, stockScrollOffset, basket.SellLines.Count, basket.SellScroll);
+        TradeModalLayout.For(viewportWidth, viewportHeight, trader.ItemIds.Length, stockScrollOffset, basket.Sale.Lines.Count, basket.Sale.Scroll);
 
     /// <summary>Finds the item under <paramref name="mouse"/>: a good (as the piece a purchase gives) or an occupied bag cell.</summary>
     internal static bool TryGetHovered(

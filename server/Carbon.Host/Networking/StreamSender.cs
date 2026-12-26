@@ -26,7 +26,6 @@ internal sealed class StreamSender
 {
     private readonly SessionTransportRegistry _transportRegistry;
     private readonly ILogger<StreamSender> _logger;
-    private volatile IConnectionHub? _hub;
     private volatile IBufferPoolManager? _bufferPool;
 
     /// <summary>Initializes a new instance of the <see cref="StreamSender"/> class.</summary>
@@ -41,14 +40,13 @@ internal sealed class StreamSender
     /// <summary>Finds the stream connection of a session.</summary>
     public bool TryResolveConnection(ulong connectionId, out IConnection? connection)
     {
-        IConnectionHub? hub = _hub ?? _transportRegistry.ResolveHub();
+        IConnectionHub? hub = _transportRegistry.ResolveHub();
         if (hub is null)
         {
             connection = null;
             return false;
         }
 
-        _hub = hub;
         connection = hub.GetConnection(connectionId);
         if (connection is null && _logger.IsEnabled(LogLevel.Debug))
         {

@@ -139,37 +139,37 @@ internal sealed class OutboundTickBuffer
         for (int i = 0; i < batch.TreasureStatuses.Count; i++)
         {
             OutboundTreasureStatus status = batch.TreasureStatuses[i];
-            sinks.Players.SendTreasureStatus(status.ConnectionId, status.Event, status.Tier, status.CentreX, status.CentreY, status.RadiusTiles);
+            sinks.Treasure.SendTreasureStatus(status.ConnectionId, status.Event, status.Tier, status.CentreX, status.CentreY, status.RadiusTiles);
         }
 
         for (int i = 0; i < batch.DefenceStatuses.Count; i++)
         {
             OutboundDefenceStatus defence = batch.DefenceStatuses[i];
-            sinks.Players.SendDefenceStatus(defence.ConnectionId, defence.Status);
+            sinks.Defences.SendDefenceStatus(defence.ConnectionId, defence.Status);
         }
 
         for (int i = 0; i < batch.QuestStatuses.Count; i++)
         {
             OutboundQuestStatus quest = batch.QuestStatuses[i];
-            sinks.Players.SendQuestStatus(quest.ConnectionId, quest.Quest);
+            sinks.Quests.SendQuestStatus(quest.ConnectionId, quest.Quest);
         }
 
         for (int i = 0; i < batch.FishingStatuses.Count; i++)
         {
             OutboundFishingStatus status = batch.FishingStatuses[i];
-            sinks.Players.SendFishingStatus(status.ConnectionId, status.Phase, status.TileX, status.TileY, status.ItemId);
+            sinks.Fishing.SendFishingStatus(status.ConnectionId, status.Phase, status.TileX, status.TileY, status.ItemId);
         }
 
         for (int i = 0; i < batch.RiftStatuses.Count; i++)
         {
             (ulong connectionId, RiftStatusSnapshot status) = batch.RiftStatuses[i];
-            sinks.Players.SendRiftStatus(connectionId, in status);
+            sinks.Rifts.SendRiftStatus(connectionId, in status);
         }
 
         for (int i = 0; i < batch.TowerStatuses.Count; i++)
         {
             (ulong connectionId, TowerStatusSnapshot status) = batch.TowerStatuses[i];
-            sinks.Players.SendTowerStatus(connectionId, in status);
+            sinks.Towers.SendTowerStatus(connectionId, in status);
         }
 
         for (int i = 0; i < batch.WorldBossStatuses.Count; i++)
@@ -182,19 +182,19 @@ internal sealed class OutboundTickBuffer
         for (int i = 0; i < batch.SeasonStatuses.Count; i++)
         {
             OutboundSeasonStatus status = batch.SeasonStatuses[i];
-            sinks.Players.SendSeasonStatus(status.ConnectionId, status.Season, status.EndsAtUnixSeconds);
+            sinks.Seasons.SendSeasonStatus(status.ConnectionId, status.Season, status.EndsAtUnixSeconds);
         }
 
         for (int i = 0; i < batch.ShrineStatuses.Count; i++)
         {
             OutboundShrineStatus shrine = batch.ShrineStatuses[i];
-            sinks.Players.SendShrineStatus(shrine.ConnectionId, shrine.Phase, shrine.BlessingId, shrine.TileXs, shrine.TileYs);
+            sinks.Shrines.SendShrineStatus(shrine.ConnectionId, shrine.Phase, shrine.BlessingId, shrine.TileXs, shrine.TileYs);
         }
 
         for (int i = 0; i < batch.LightningWarnings.Count; i++)
         {
             OutboundLightningWarning warning = batch.LightningWarnings[i];
-            sinks.Players.SendLightningWarning(warning.ConnectionId, warning.X, warning.Y, warning.StrikeTick);
+            sinks.Lightning.SendLightningWarning(warning.ConnectionId, warning.X, warning.Y, warning.StrikeTick);
         }
 
         for (int i = 0; i < batch.DurabilityAlerts.Count; i++)

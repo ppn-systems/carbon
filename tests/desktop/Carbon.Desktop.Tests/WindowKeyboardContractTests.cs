@@ -613,10 +613,10 @@ public sealed class WindowKeyboardContractTests : IDisposable
 
         public bool TryRespond(ulong requesterNetworkId, bool accept) => this.Record("respond");
 
-        public bool TrySetOffer(long gold, ReadOnlySpan<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines) =>
-            this.Record(lines.Length == 1 ? $"offer {lines[0].BagSlot}x{lines[0].Quantity}" : "offer");
+        public bool TrySetOffer(PlayerTradeView shown, long gold, ReadOnlySpan<PlayerTradeLine> lines) =>
+            this.Record(lines.Length == 1 ? $"offer {lines[0].BagSlot}x{lines[0].Item.Quantity}" : "offer");
 
-        public bool TrySend(PlayerTradeAction action) => this.Record(action.ToString());
+        public bool TrySend(PlayerTradeView shown, PlayerTradeAction action) => this.Record(action.ToString());
 
         private bool Record(string call)
         {

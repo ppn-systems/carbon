@@ -142,7 +142,7 @@ internal sealed class CombatEventSink : ICombatEventSink
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            StreamSender.Release(targets);
         }
     }
 
@@ -176,7 +176,7 @@ internal sealed class CombatEventSink : ICombatEventSink
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            StreamSender.Release(targets);
         }
     }
 
@@ -206,7 +206,7 @@ internal sealed class CombatEventSink : ICombatEventSink
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            StreamSender.Release(targets);
         }
     }
 

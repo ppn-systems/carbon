@@ -30,7 +30,7 @@ internal sealed class TradeGoodsCard
             ItemCellState item = Item(in f, in view, stock);
             bool soldOut = TradeWindowRules.IsSoldOut(view.Trader, view.Basket, stock);
             ItemRow.Draw(f.SpriteBatch, f.Skin, in row, in item, !soldOut && view.Over(in row), chosen: false);
-            int inCart = view.Basket.InCartAt(stock);
+            int inCart = view.Basket.Cart.InCartAt(stock);
             if (inCart > 0)
             {
                 f.Skin.DrawEdge(f.SpriteBatch, in row, UiSide.Left, UiRow.ChosenBarWidth, UiPalette.ReservedMark);
@@ -79,7 +79,7 @@ internal sealed class TradeGoodsCard
             MoneyText.DrawText(
                 f.SpriteBatch, f.Skin, f.Font, price, new Vector2(PriceLeft(in row), PriceMiddle(in row)), view.Trader.UsesDiamonds, affordable, UiMetrics.CaptionScale);
 
-            int left = Math.Max(0, view.Trader.Remaining[stock] - view.Basket.InCartAt(stock));
+            int left = Math.Max(0, view.Trader.Remaining[stock] - view.Basket.Cart.InCartAt(stock));
             bool soldOut = view.Trader.Remaining[stock] == 0;
             string text = soldOut
                 ? GameText.Get("trade.sold_out")
@@ -92,7 +92,7 @@ internal sealed class TradeGoodsCard
 
             if (ShowsStepper(in view, in row, stock))
             {
-                int length = GameText.Numbers.Quantity(view.Basket.InCartAt(stock), number);
+                int length = GameText.Numbers.Quantity(view.Basket.Cart.InCartAt(stock), number);
                 UiStepper.DrawText(f.SpriteBatch, f.Font, TradeModalLayout.StockStepper(in row), number[..length], default);
             }
         }
@@ -101,7 +101,7 @@ internal sealed class TradeGoodsCard
     }
 
     // The stepper of a row shows where the player is, and stays on what is already in the cart.
-    private static bool ShowsStepper(in TradeView view, in RectangleF row, int stock) => view.Basket.InCartAt(stock) > 0 || view.Over(in row);
+    private static bool ShowsStepper(in TradeView view, in RectangleF row, int stock) => view.Basket.Cart.InCartAt(stock) > 0 || view.Over(in row);
 
     private static ItemCellState Item(in HudWindowFrame f, in TradeView view, int stock) =>
         ItemCellState.OfStack(f.World.Items.Rules, view.Trader.ItemIds[stock]) with

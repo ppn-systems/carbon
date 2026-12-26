@@ -1,0 +1,44 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Handlers.Items;
+using Nalix.Abstractions.Networking;
+using Nalix.Codec.Pooling;
+
+namespace Carbon.Host.Networking.Sinks;
+
+/// <summary>Rift offers and runs (ADR-106).</summary>
+internal sealed class RiftOutboundSink : IRiftOutboundSink
+{
+    private readonly StreamSender _sender;
+
+    public RiftOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
+    /// <inheritdoc/>
+    public void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status)
+    {
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchRiftStatusAsync(conn, status, _sender);
+        }
+    }
+
+    private static async Task DispatchRiftStatusAsync(IConnection connection, RiftStatusSnapshot status, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<RiftStatus> lease = PacketFactory<RiftStatus>.Acquire();
+            RiftStatus packet = lease.Value;
+            RiftStatusPackets.Populate(packet, in status);
+            await StreamSender.WriteAsync(connection, packet).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(RiftStatus), ex);
+        }
+    }
+}

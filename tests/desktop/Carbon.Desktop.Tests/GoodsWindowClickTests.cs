@@ -85,7 +85,7 @@ public sealed class GoodsWindowClickTests : IDisposable
 
         interaction.HandleWindowInput(this.Press(layout.Materials), Width, Height);
 
-        _hud.TradeWindow.Basket.SellLines.Should().NotBeEmpty();
+        _hud.TradeWindow.Basket.Sale.Lines.Should().NotBeEmpty();
     }
 
     [Fact]

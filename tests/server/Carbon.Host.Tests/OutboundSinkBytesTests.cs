@@ -105,7 +105,7 @@ public sealed partial class OutboundSinkBytesTests
         SendEntities(sinks.Entities, pin);
         SendCombat(sinks.Combat, sinks.Statuses, pin, to);
         SendMutations(sinks.Mutations, pin, to);
-        SendPlayerState(sinks.Players, pin);
+        SendPlayerState(sinks, pin);
         SendItemWindows(
             sinks.Commerce, sinks.Furnaces, sinks.Chests, sinks.Trades,
             new AuctionOutboundSink(sender), new MailOutboundSink(sender), pin, to);
@@ -145,8 +145,9 @@ public sealed partial class OutboundSinkBytesTests
         pin("MapConstructionChanged", () => sink.SendConstructionChanged(to, 3, 4, 5, 1, 2, 3, 0.5f, true));
     }
 
-    private static void SendPlayerState(IPlayerStateSink sink, Action<string, Action> pin)
+    private static void SendPlayerState(WorldSinks sinks, Action<string, Action> pin)
     {
+        IPlayerStateSink sink = sinks.Players;
         pin("InventorySlotChanged", () => sink.SendInventorySlotChanged(Connection, 3, 7U, 4, 55f, 2, 30f, 0x0102UL, 2, 5));
         pin("ItemDurabilityAlert", () => sink.SendItemDurabilityAlert(Connection, (DurabilityAlertKind)1, 7U, 2));
         pin("PlayerStatsSync", () => sink.SendPlayerStatsSync(
@@ -160,11 +161,11 @@ public sealed partial class OutboundSinkBytesTests
         pin("MutationResult", () => sink.SendActionRefused(Connection, 42, (OpStatus)3));
         pin("PlayerDeath", () => sink.SendPlayerDeath(Connection, new PlayerDeathSnapshot((DeathCause)1, 4, 5UL, 60L, 70, 8)));
         pin("PlayerOxygenSync", () => sink.SendPlayerOxygen(Connection, new PlayerOxygenSnapshot(1, 2, 300U, 400U)));
-        pin("FishingStatus", () => sink.SendFishingStatus(Connection, (FishingPhase)1, 3, 4, 9U));
-        pin("QuestStatus", () => sink.SendQuestStatus(Connection, new CharacterQuest(2, true, 5L, false)));
-        pin("TowerStatus", () => sink.SendTowerStatus(Connection, new TowerStatusSnapshot(
+        pin("FishingStatus", () => sinks.Fishing.SendFishingStatus(Connection, (FishingPhase)1, 3, 4, 9U));
+        pin("QuestStatus", () => sinks.Quests.SendQuestStatus(Connection, new CharacterQuest(2, true, 5L, false)));
+        pin("TowerStatus", () => sinks.Towers.SendTowerStatus(Connection, new TowerStatusSnapshot(
             (OpStatus)1, (TowerError)1, true, (TowerPhase)1, (TowerEndReason)1, 3, 4, 50, 6, 7, [1, 2], [3, 4], [5, 6])));
-        pin("RiftStatus", () => sink.SendRiftStatus(Connection, new RiftStatusSnapshot
+        pin("RiftStatus", () => sinks.Rifts.SendRiftStatus(Connection, new RiftStatusSnapshot
         {
             Status = (OpStatus)1,
             Error = (RiftError)1,
@@ -197,11 +198,11 @@ public sealed partial class OutboundSinkBytesTests
             Member3 = "d",
             Member4 = "e",
         }));
-        pin("DefenceStatus", () => sink.SendDefenceStatus(Connection, new DefenceSnapshot((DefencePhase)1, 3, 4, 2, 5, 6, 70f, 80)));
-        pin("LightningWarning", () => sink.SendLightningWarning(Connection, 3f, 4f, 90UL));
-        pin("SeasonStatus", () => sink.SendSeasonStatus(Connection, (SeasonKind)1, 1234L));
-        pin("TreasureStatus", () => sink.SendTreasureStatus(Connection, (TreasureEvent)1, 2, 3, 4, 5));
-        pin("ShrineStatus", () => sink.SendShrineStatus(Connection, (ShrinePhase)1, 2, [3, 4], [5, 6]));
+        pin("DefenceStatus", () => sinks.Defences.SendDefenceStatus(Connection, new DefenceSnapshot((DefencePhase)1, 3, 4, 2, 5, 6, 70f, 80)));
+        pin("LightningWarning", () => sinks.Lightning.SendLightningWarning(Connection, 3f, 4f, 90UL));
+        pin("SeasonStatus", () => sinks.Seasons.SendSeasonStatus(Connection, (SeasonKind)1, 1234L));
+        pin("TreasureStatus", () => sinks.Treasure.SendTreasureStatus(Connection, (TreasureEvent)1, 2, 3, 4, 5));
+        pin("ShrineStatus", () => sinks.Shrines.SendShrineStatus(Connection, (ShrinePhase)1, 2, [3, 4], [5, 6]));
     }
 
     private static void SendItemWindows(

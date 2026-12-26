@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Items;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Abstractions.World.PlayerTrade;
 
@@ -32,14 +33,16 @@ public interface IPlayerTradeSession
     /// <returns><see langword="true"/> when the answer was sent.</returns>
     bool TryRespond(ulong requesterNetworkId, bool accept);
 
-    /// <summary>Replaces the own offer of the open trade.</summary>
+    /// <summary>Replaces the own offer of the trade the player was shown.</summary>
+    /// <param name="shown">The trade as the player saw it; what is sent names it.</param>
     /// <param name="gold">Gold offered.</param>
-    /// <param name="lines">Bag lines offered: slot, expected item id, units.</param>
+    /// <param name="lines">Bag lines offered, each with the expected item and the offered units.</param>
     /// <returns><see langword="true"/> when the offer was sent.</returns>
-    bool TrySetOffer(long gold, ReadOnlySpan<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines);
+    bool TrySetOffer(PlayerTradeView shown, long gold, ReadOnlySpan<PlayerTradeLine> lines);
 
-    /// <summary>Presses Lock, Unlock, Confirm or Cancel for the open trade (at the revision the window shows).</summary>
+    /// <summary>Presses Lock, Unlock, Confirm or Cancel for the trade the player was shown, at the revision it had.</summary>
+    /// <param name="shown">The trade as the player saw it.</param>
     /// <param name="action">The button.</param>
     /// <returns><see langword="true"/> when the press was sent.</returns>
-    bool TrySend(PlayerTradeAction action);
+    bool TrySend(PlayerTradeView shown, PlayerTradeAction action);
 }

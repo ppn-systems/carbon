@@ -123,7 +123,7 @@ public sealed class CaptureSceneTests
     [InlineData("invite", false)]
     [InlineData("request", true)]
     public void TradeSceneShown_NoPlayerTargeted(string mode, bool shown) =>
-        PlayerTradeInteraction.IsSceneShown(mode, new HudUiState(), Substitute.For<IPlayerTradeSession>()).Should().Be(shown);
+        PlayerTradeCaptureAutomation.IsSceneShown(mode, new HudUiState(), Substitute.For<IPlayerTradeSession>()).Should().Be(shown);
 
     [Fact]
     public void TradeSceneShown_OnePlayerTargeted_IsTheTargetScene_NotTheInvite()
@@ -131,8 +131,8 @@ public sealed class CaptureSceneTests
         HudUiState state = new();
         state.FocusPlayerTarget(7UL);
 
-        PlayerTradeInteraction.IsSceneShown("target", state, Substitute.For<IPlayerTradeSession>()).Should().BeTrue();
-        PlayerTradeInteraction.IsSceneShown("invite", state, Substitute.For<IPlayerTradeSession>()).Should().BeFalse();
+        PlayerTradeCaptureAutomation.IsSceneShown("target", state, Substitute.For<IPlayerTradeSession>()).Should().BeTrue();
+        PlayerTradeCaptureAutomation.IsSceneShown("invite", state, Substitute.For<IPlayerTradeSession>()).Should().BeFalse();
     }
 
     [Theory]
