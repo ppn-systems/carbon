@@ -98,7 +98,7 @@ public sealed class ConstructionPhase1BuildTests
         world.Chunks.Buildings.TryGetStructure(ax, ay + 1, out StructureTile bottom).Should().BeTrue();
         top.Type.Should().Be(StructureKind.Workbench);
         bottom.Type.Should().Be(StructureKind.Workbench);
-        world.Chunks.Construction.TryGetRecord(ax, ay + 1, out StructureRecord rec).Should().BeTrue();
+        world.Chunks.Records.TryGetRecord(ax, ay + 1, out StructureRecord rec).Should().BeTrue();
         rec.Rotation.Should().Be(StructureRotation.East);
         rec.AnchorOffsetY.Should().Be(1);
     }

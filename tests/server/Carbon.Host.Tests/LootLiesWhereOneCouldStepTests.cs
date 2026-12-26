@@ -155,7 +155,7 @@ public sealed class LootLiesWhereOneCouldStepTests
             this.Commerce = new EconomyService(
                 TestGameplayEntropy.Create(42UL), 30, tables, _clock, loot.Drops, new BagReplicator(new OutboundTickBuffer()));
             this.Treasure = new TreasureLoot(loot.Drops, tables, _clock, 30);
-            this.Bag = new BagRig(new BuildingGrid(TestStructures.Shipped), tables, _clock, loot.Drops);
+            this.Bag = new BagRig(new BuildingGrid(TestStructures.Shipped, PieceListeners.None), tables, _clock, loot.Drops);
             ConnectedPlayerSession session = new(1UL, Guid.NewGuid(), Guid.NewGuid(), "Killer", 900UL, 0, 0);
             CharacterRecord character = new(session.CharacterId, session.AccountId, "Killer", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
             this.Killer = new PlayerState(

@@ -225,7 +225,7 @@ internal sealed class RaidGround(TranscriptSink text, ManualClock clock, GameEco
                     continue;
                 }
 
-                _ = this.World.Chunks.Construction.TryGetRecord(tx, ty, out StructureRecord record);
+                _ = this.World.Chunks.Records.TryGetRecord(tx, ty, out StructureRecord record);
                 FurnaceState furnace = default;
                 if (this.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty), out ChunkDelta? delta) && delta is not null)
                 {

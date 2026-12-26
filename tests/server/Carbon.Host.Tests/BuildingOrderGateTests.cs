@@ -76,7 +76,7 @@ public sealed class BuildingOrderGateTests
         world.EnqueueAttackInput(Conn, 0UL, Centre(x, y), 0).Should().Be(OpStatus.Ok);
         world.StepFixedTick();
 
-        world.Chunks.Construction.TryGetSiteAt(x, y, out _, out _, out _).Should().BeFalse();
+        world.Chunks.SiteBook.TryGetSiteAt(x, y, out _, out _, out _).Should().BeFalse();
     }
 
     private static AuthoritativeWorld Arena() => TestWorld.Create(new RecordingOutboundSink(), d => d with

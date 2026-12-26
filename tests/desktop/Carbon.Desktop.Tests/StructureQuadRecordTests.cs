@@ -332,7 +332,7 @@ public sealed class StructureQuadRecordTests
                 {
                     (int nx, int ny) = (4 + s_sides[side].X, 4 + s_sides[side].Y);
                     Place(world, nx, ny, StructureKind.RoofPillar);
-                    world.Construction.SetRecord(nx, ny, new StructureRecord(1UL, 0, 0, StructureRotation.North, StructureKind.WoodBridge));
+                    world.Records.SetRecord(nx, ny, new StructureRecord(1UL, 0, 0, StructureRotation.North, StructureKind.WoodBridge));
                 }
             }
 
@@ -399,7 +399,7 @@ public sealed class StructureQuadRecordTests
                     for (byte offset = 0; offset < 2; offset++)
                     {
                         world.Buildings.PlaceStructure(4, 4, in tile);
-                        world.Construction.SetRecord(4, 4, new StructureRecord(1UL, offset, 0, rotation, beneath));
+                        world.Records.SetRecord(4, 4, new StructureRecord(1UL, offset, 0, rotation, beneath));
                         quads.Add(Bake(world, art, 4, 4));
                         Clear(world, 4, 4);
                     }
@@ -493,8 +493,8 @@ public sealed class StructureQuadRecordTests
     private static void Clear(ChunkWorld2D world, int x, int y)
     {
         _ = world.Buildings.TryDemolishStructure(x, y);
-        world.Construction.RemoveRecord(x, y);
-        _ = world.Construction.ForgetSite(x, y);
+        world.Records.RemoveRecord(x, y);
+        _ = world.SiteBook.ForgetSite(x, y);
     }
 
     private static void ClearSides(ChunkWorld2D world, int x, int y)
@@ -523,7 +523,7 @@ public sealed class StructureQuadRecordTests
         {
             if ((mask & (1 << side)) != 0)
             {
-                world.Construction.ImportSite(
+                world.SiteBook.ImportSite(
                     kinds[side], StructureRotation.North, Footprint.Tile(x + s_sides[side].X, y + s_sides[side].Y), ConstructionStage.Frame, 1f);
             }
         }
@@ -543,7 +543,7 @@ public sealed class StructureQuadRecordTests
             Place(world, nx, ny, flavour == 0 ? StructureKind.WoodFloor : flavour == 1 ? StructureKind.WoodWall : StructureKind.Campfire);
             if (flavour == 2)
             {
-                world.Construction.SetRecord(nx, ny, new StructureRecord(1UL, 0, 0, StructureRotation.North, StructureKind.StoneFloor));
+                world.Records.SetRecord(nx, ny, new StructureRecord(1UL, 0, 0, StructureRotation.North, StructureKind.StoneFloor));
             }
         }
     }

@@ -172,7 +172,7 @@ public sealed class DeathGoldDropTests
             GroundLootRig loot = new(this.Simulation, tables, _ids, this.Clock, this.World);
             this.GroundLoot = loot.Drops;
             this.Book = loot.Book;
-            this.Bag = new BagRig(new BuildingGrid(TestStructures.Shipped), tables, this.Clock, this.GroundLoot);
+            this.Bag = new BagRig(new BuildingGrid(TestStructures.Shipped, PieceListeners.None), tables, this.Clock, this.GroundLoot);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,

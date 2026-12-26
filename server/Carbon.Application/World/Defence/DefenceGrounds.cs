@@ -44,7 +44,7 @@ internal sealed class DefenceGrounds(
     /// </summary>
     public DefenceBattle? PlotAt(int tileX, int tileY)
     {
-        if (this.Battles.Count == 0 || !chunkWorld.Construction.TryGetRecord(tileX, tileY, out StructureRecord record))
+        if (this.Battles.Count == 0 || !chunkWorld.Records.TryGetRecord(tileX, tileY, out StructureRecord record))
         {
             return null;
         }

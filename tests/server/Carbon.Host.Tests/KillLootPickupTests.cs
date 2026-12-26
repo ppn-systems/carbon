@@ -266,7 +266,7 @@ public sealed class KillLootPickupTests
             this.Book = loot.Book;
             this.Identity = new LootSpawnIdentity(
                 loot.Book, tables, this.Clock, characterId => this.OnlineNetworkIds.GetValueOrDefault(characterId), TickRate);
-            this.Bag = new BagRig(new BuildingGrid(TestStructures.Shipped), tables, this.Clock, this.GroundLoot);
+            this.Bag = new BagRig(new BuildingGrid(TestStructures.Shipped, PieceListeners.None), tables, this.Clock, this.GroundLoot);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,

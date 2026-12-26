@@ -173,6 +173,6 @@ public sealed class BuildingRightsWorldTests
         home.World.TryDemolishStructure(op, sx, sy).Status.Should().Be(OpStatus.Ok);
 
         home.At(3, 4).Should().BeNull();
-        home.World.Chunks.Construction.TryGetSiteAt(sx, sy, out _, out _, out _).Should().BeFalse();
+        home.World.Chunks.SiteBook.TryGetSiteAt(sx, sy, out _, out _, out _).Should().BeFalse();
     }
 }

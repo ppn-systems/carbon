@@ -424,7 +424,7 @@ public sealed class RoofRendererTests
     // The roof over a tile for a hero standing at a position, as the next frame would draw it.
     private static float AlphaAt(Houses houses, int tileX, int tileY, Vector2 player)
     {
-        Step(houses, new BuildingGrid(s_structures), player, 0f, reduceMotion: true);
+        Step(houses, new BuildingGrid(s_structures, PieceListeners.None), player, 0f, reduceMotion: true);
         return houses.Opacity.OfTile(tileX, tileY);
     }
 

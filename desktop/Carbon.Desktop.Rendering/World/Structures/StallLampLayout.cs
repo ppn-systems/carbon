@@ -52,7 +52,7 @@ internal sealed class StallLampLayout
         {
             // The record says who built it: a player's pillar stays dark, also inside a village.
             bool town = world == WorldKind.TownHub ||
-                (chunkWorld.Construction.TryGetRecord(tx, ty, out StructureRecord record) && record.OwnerId == StructureOwners.Village);
+                (chunkWorld.Records.TryGetRecord(tx, ty, out StructureRecord record) && record.OwnerId == StructureOwners.Village);
             if (town)
             {
                 _lanterns.Add((tx, ty));

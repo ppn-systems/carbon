@@ -167,11 +167,11 @@ internal sealed class ConstructionSession(
             float work = _structures.Current is { } catalog && catalog.TryGet(marker.Type, out StructureDefinition definition)
                 ? definition.WorkAmount
                 : 0f;
-            world.Construction.ImportSite(marker.Type, marker.Rotation, new Footprint(marker.AnchorX, marker.AnchorY, marker.Width, marker.Height), marker.Stage, marker.Progress * work);
+            world.SiteBook.ImportSite(marker.Type, marker.Rotation, new Footprint(marker.AnchorX, marker.AnchorY, marker.Width, marker.Height), marker.Stage, marker.Progress * work);
         }
         else
         {
-            _ = world.Construction.ForgetSite(marker.AnchorX, marker.AnchorY);
+            _ = world.SiteBook.ForgetSite(marker.AnchorX, marker.AnchorY);
         }
     }
 

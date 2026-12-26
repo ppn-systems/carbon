@@ -255,7 +255,7 @@ public sealed class BagWorkTests
 
         public WorldSimulation Simulation { get; } = new();
 
-        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped);
+        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped, PieceListeners.None);
 
         public OutboundTickBuffer Outbound { get; } = new();
 

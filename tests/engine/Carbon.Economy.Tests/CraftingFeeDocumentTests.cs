@@ -47,7 +47,7 @@ public sealed class CraftingFeeDocumentTests
     [InlineData(CraftingStation.Alchemy, StructureKind.AlchemyBench)]
     public void IsAvailable_StationBuilt_IsReachedUpToFiveTiles(CraftingStation station, StructureKind built)
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
         grid.ForcePlaceStructure(5, 0, built);
         Vector2 origin = new(16f, 16f);
 
@@ -60,7 +60,7 @@ public sealed class CraftingFeeDocumentTests
     [InlineData(CraftingStation.Alchemy, NpcCapabilities.Shrine)]
     public void IsAvailable_StationNpcInReach_Serves(CraftingStation station, NpcCapabilities serving)
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
 
         CraftingVenueRule.IsAvailable(station, grid, Vector2.Zero, 32f, (_, radiusSquared, asked) =>
             asked == serving && radiusSquared == StationReach.NpcPx * StationReach.NpcPx).Should().BeTrue();
@@ -70,7 +70,7 @@ public sealed class CraftingFeeDocumentTests
     [Fact]
     public void IsAvailable_HandAndFurnace_NeedNothingAndNeverServe()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
 
         CraftingVenueRule.IsAvailable(CraftingStation.None, grid, Vector2.Zero, 32f, static (_, _, _) => false).Should().BeTrue();
         CraftingVenueRule.IsAvailable(CraftingStation.Furnace, grid, Vector2.Zero, 32f, static (_, _, _) => true).Should().BeFalse();
