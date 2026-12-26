@@ -196,6 +196,10 @@ rain_film          | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR
 village_roof_near    | CARBON_DEBUG_SPAWN_POI=RiverVillage:House CARBON_DEBUG_START_HOUR=11         | CARBON_WEATHER=clear
 village_roof_in      | CARBON_DEBUG_SPAWN_POI=RiverVillage:House:inside CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear
 village_forge_in     | CARBON_DEBUG_SPAWN_POI=SnowVillage:Smithy:inside CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+# Heroes standing by the sign at a village entrance (ADR-152): the sign and the village's name over it.
+sign_temperate     | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_SPAWN_OFFSET=8,1 CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear
+sign_desert        | CARBON_DEBUG_SPAWN_POI=DesertVillage CARBON_DEBUG_SPAWN_OFFSET=0,-14 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+sign_swamp         | CARBON_WORLD_SEED=2 CARBON_DEBUG_SPAWN_POI=SwampVillage CARBON_DEBUG_SPAWN_OFFSET=4,-12 CARBON_DEBUG_START_HOUR=11 | CARBON_SEED=2 CARBON_WEATHER=clear
 roof_behind        | CARBON_DEBUG_SPAWN_POI=RiverVillage:OreExchange CARBON_DEBUG_SPAWN_OFFSET=3,-3 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
 # stone roofs outside the cold lands (prompt 183): a stone ore exchange stands in every village; stood back so the roof is opaque
 roof_stone           | CARBON_DEBUG_SPAWN_POI=RiverVillage:OreExchange CARBON_DEBUG_SPAWN_OFFSET=7,1 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear

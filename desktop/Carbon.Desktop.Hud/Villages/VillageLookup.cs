@@ -1,0 +1,24 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
+
+namespace Carbon.Desktop.Hud.Villages;
+
+/// <summary>Which village a world tile stands in, as the generator of this world places them.</summary>
+internal static class VillageLookup
+{
+    /// <summary>Finds the village whose ground covers a tile; a world without landmarks has none.</summary>
+    public static bool TryGetAt(IWorldReadModel world, int tileX, int tileY, out PointOfInterest village)
+    {
+        if (world.ChunkWorld.Generator is ProceduralWorldGenerator generator &&
+            generator.Landmarks.TryGetAt(tileX, tileY, out village) && village.Type.IsVillage())
+        {
+            return true;
+        }
+
+        village = default;
+        return false;
+    }
+}

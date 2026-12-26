@@ -171,6 +171,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 this.TowerRunDisplay = new TowerRunElement(_surface),
                 this.RiftRunDisplay,
                 this.SkillBar,
+                new VillageSignElement(_surface),
                 new InteractPromptElement(_surface),
                 _levelUp,
                 _achievement,
