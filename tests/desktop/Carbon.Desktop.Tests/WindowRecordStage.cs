@@ -90,6 +90,15 @@ internal sealed class WindowRecordStage : IDisposable
         return FrameRecorder.Record(() => this.Draw(tab, width, height, mouse, _time + 1.1f));
     }
 
+    /// <summary>Draws one frame of <paramref name="window"/>.</summary>
+    public void Draw(HudWindow window, int width, int height)
+    {
+        HudWindowFrame frame = new(
+            this.World, this.Art, _sprites, _geometry, _skin, _fontSet, Matrix4x4.Identity, Matrix4x4.Identity, width, height, null,
+            AnimTime: _time, TransitionAlpha: 1f);
+        window.Render(in frame);
+    }
+
     /// <summary>A short name for a long list of answers.</summary>
     public static string Digest(StringBuilder answers) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(answers.ToString())), 0, 8);

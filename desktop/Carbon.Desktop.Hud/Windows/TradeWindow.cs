@@ -82,7 +82,7 @@ public sealed class TradeWindow : HudViewWindow<TraderView>
         if (taken)
         {
             this.StockScrollOffset = firstStock;
-            basket.ScrollSell(firstSale - layout.FirstSale, TradeModalLayout.MaxSaleRows);
+            basket.Sale.ScrollBy(firstSale - layout.FirstSale, TradeModalLayout.MaxSaleRows);
         }
 
         return taken;
@@ -96,7 +96,7 @@ public sealed class TradeWindow : HudViewWindow<TraderView>
             TradeModalLayout layout = TradeModalWidget.Layout(p.ViewportWidth, p.ViewportHeight, trader, basket, this.StockScrollOffset);
             if (layout.Sale.Contains(p.Mouse))
             {
-                basket.ScrollSell(notches, TradeModalLayout.MaxSaleRows);
+                basket.Sale.ScrollBy(notches, TradeModalLayout.MaxSaleRows);
             }
             else
             {
@@ -159,7 +159,7 @@ public sealed class TradeWindow : HudViewWindow<TraderView>
             }
 
             // The stepper of a row in the cart is always there, so keys can take units back.
-            if (basket.InCartAt(stock) > 0)
+            if (basket.Cart.InCartAt(stock) > 0)
             {
                 RectangleF stepper = TradeModalLayout.StockStepper(in row);
                 targets.Add(UiStepper.MinusRect(in stepper));
@@ -174,7 +174,7 @@ public sealed class TradeWindow : HudViewWindow<TraderView>
             targets.Add(TradeScrollBars.BottomEnd(in track));
         }
 
-        CollectFooterFocus(targets, layout.ClearBuy, layout.Buy, basket.BuyLines.Count, basket.IsBuyPending, isBuy: true, basket.BuyTotal, balance);
+        CollectFooterFocus(targets, layout.ClearBuy, layout.Buy, basket.Cart.Lines.Count, basket.Cart.IsPending, isBuy: true, basket.Cart.Total, balance);
     }
 
     private static void CollectSaleFocus(HudFocusTargets targets, in TradeModalLayout layout, TradeBasket basket, long balance)
@@ -199,7 +199,7 @@ public sealed class TradeWindow : HudViewWindow<TraderView>
             targets.Add(TradeScrollBars.BottomEnd(in track));
         }
 
-        CollectFooterFocus(targets, layout.ClearSale, layout.Sell, basket.SellLines.Count, basket.IsSellPending, isBuy: false, basket.SellTotal, balance);
+        CollectFooterFocus(targets, layout.ClearSale, layout.Sell, basket.Sale.Lines.Count, basket.Sale.IsPending, isBuy: false, basket.Sale.Total, balance);
     }
 
     private static void CollectFooterFocus(HudFocusTargets targets, RectangleF clear, RectangleF action, int lines, bool isPending, bool isBuy, long total, long balance)

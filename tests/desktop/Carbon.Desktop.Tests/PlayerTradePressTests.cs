@@ -1,0 +1,230 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Gameplay.PlayerTrade;
+using Carbon.Desktop.Hud.Invitations;
+using Carbon.Desktop.Hud.PlayerTrade;
+using Carbon.Desktop.Input;
+using Carbon.Desktop.Networking.PlayerTrade;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Containers;
+using Carbon.Testing;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>A press in the trade window names what the player was shown (ADR-059 D6), and a refusal takes nothing away.</summary>
+[Collection("GameText")]
+public sealed class PlayerTradePressTests : IDisposable
+{
+    private const int Width = 1280;
+    private const int Height = 720;
+
+    private readonly WindowRecordStage _stage = new();
+    private readonly ManualClock _clock = new();
+    private readonly PressRecorder _trade = new();
+    private readonly PlayerTradeInteraction _interaction;
+    private int _frame;
+
+    public PlayerTradePressTests()
+    {
+        _stage.World.Inner.PlayerTrade.Returns(_trade);
+        _stage.World.Inner.RemoteEntities.Returns([]);
+        _interaction = new PlayerTradeInteraction(_stage.World, _stage.Hud, new DesktopOptions(), _clock);
+    }
+
+    public void Dispose() => _stage.Dispose();
+
+    [Fact]
+    public void Lock_AfterAStatusCameInSinceTheDrawing_NamesTheDrawnRevision()
+    {
+        this.Shown(View(revision: 1U));
+        this.Arrives(View(revision: 2U) with { MyGold = 5L });
+
+        this.PressLock();
+
+        _trade.Presses.Should().Equal("Lock@1");
+    }
+
+    [Fact]
+    public void Lock_WhereUnlockStoodAMomentAgo_TakesNoPressUntilThePauseIsOver()
+    {
+        this.Shown(View(revision: 1U) with { MyLocked = true });
+        this.Shown(View(revision: 2U) with { TheirGold = 9L });
+
+        this.PressLock();
+        _trade.Presses.Should().BeEmpty();
+
+        _clock.Now += TimeSpan.FromSeconds(1);
+        this.PressLock();
+        _trade.Presses.Should().Equal("Lock@2");
+    }
+
+    [Fact]
+    public void Lock_AfterThePartnerOfferedSomethingElse_TakesNoPressForAMoment()
+    {
+        this.Shown(View(revision: 1U));
+        this.Shown(View(revision: 2U) with { TheirLines = [new PlayerTradeLine(0, new ItemSlot(7, 1))] });
+
+        this.PressLock();
+
+        _trade.Presses.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Lock_AfterMyOwnOfferChanged_IsNotHeldBack()
+    {
+        PlayerTradeLine[] theirs = [new(0, new ItemSlot(7, 1))];
+        this.Shown(View(revision: 1U) with { TheirLines = theirs });
+        this.Shown(View(revision: 2U) with { MyGold = 3L, TheirLines = [theirs[0]] });
+
+        this.PressLock();
+
+        _trade.Presses.Should().Equal("Lock@2");
+    }
+
+    [Fact]
+    public void Confirm_IsTakenByTheFrameClock_AsItIsDrawn()
+    {
+        PlayerTradeView locked = View(revision: 1U) with
+        {
+            Phase = PlayerTradePhase.Locked,
+            MyLocked = true,
+            TheirLocked = true,
+            ConfirmOpensAt = _clock.GetUtcNow().AddSeconds(3),
+        };
+        this.Shown(locked);
+
+        this.Press(PlayerTradeTarget.Confirm);
+        _trade.Presses.Should().BeEmpty("the countdown still runs");
+
+        _clock.Now += TimeSpan.FromSeconds(3);
+        this.Shown(locked);
+        this.Press(PlayerTradeTarget.Confirm);
+        _trade.Presses.Should().Equal("Confirm@1");
+    }
+
+    [Fact]
+    public void ARefusalThatNamesARequester_LeavesTheirRequestAndItsChatLine()
+    {
+        PlayerTradeSession session = new(Outbox.Offline, _clock);
+        _stage.World.Inner.PlayerTrade.Returns(session);
+        using PlayerTradeInvite invite = new() { RequesterNetworkId = 5, RequesterName = "Ann", ExpiresInSeconds = 20 };
+        session.OnInvite(invite);
+        ChatLine line = new() { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.TradeInvite, Args = ["Ann"], NoticeId = 1U };
+        _stage.State.Chat.Add(line);
+        _interaction.Sync(++_frame);
+
+        using PlayerTradeStatus busy = new() { SessionId = 0, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.Busy, PartnerNetworkId = 5 };
+        session.OnStatus(busy);
+        _interaction.Sync(++_frame);
+
+        session.Invites.Should().ContainSingle().Which.RequesterName.Should().Be("Ann");
+        line.HasOpenOffer.Should().BeTrue();
+    }
+
+    [Fact]
+    public void TakingBackARequestThatJustEnded_DoesNotDeclineThePartner()
+    {
+        this.Arrives(View(revision: 1U) with { Phase = PlayerTradePhase.Requested });
+        InvitationFeed.Offer(_stage.State, _clock.GetUtcNow(), _stage.State.Invitations);
+        _stage.State.Invitations.Arrange(InvitationStack.EnterSeconds);
+        _stage.Hud.UiScale.Resize(Width, Height);
+        RectangleF card = InvitationLayout.Card(_stage.Hud.UiScale.CanvasWidth, 0);
+
+        // The request ends after the card was drawn and before the click on it.
+        _trade.Active = null;
+        _interaction.Sync(++_frame);
+        DesktopInputFrame click = this.ClickOn(InvitationLayout.Dismiss(in card));
+        _ = _interaction.Requests.HandleCard(in click, Width, Height);
+
+        _trade.Presses.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ALineWhoseSlotHoldsAnotherItemByNow_CanStillBeTakenOff()
+    {
+        _stage.World.Inventory[0] = new ItemSlot(9, 1);
+        this.Shown(View(revision: 1U) with { MyLines = [new PlayerTradeLine(0, new ItemSlot(7, 1))] });
+
+        _interaction.HandleWindowInput(this.ClickOn(PlayerTradeLayout.For(Width, Height).Offer(mine: true).SlotRect(0)), Width, Height);
+
+        _trade.Presses.Should().Equal("Offer(0, 0 lines)@1");
+    }
+
+    private static PlayerTradeView View(uint revision) =>
+        new(1U, PlayerTradePhase.Open, 2UL, "Partner", revision, default, false, false, false, false, 0L, 0L, [], []);
+
+    private void Arrives(PlayerTradeView view)
+    {
+        _trade.Active = view;
+        _stage.State.FrameTime = _clock.GetUtcNow();
+        _interaction.Sync(++_frame);
+    }
+
+    // A frame: the push is mirrored and the window drawn.
+    private void Shown(PlayerTradeView view)
+    {
+        this.Arrives(view);
+        _stage.Draw(_stage.Hud.PlayerTradeWindow, Width, Height);
+    }
+
+    private void PressLock() => this.Press(PlayerTradeTarget.Lock);
+
+    private void Press(PlayerTradeTarget button) =>
+        _interaction.HandleWindowInput(this.ClickOn(PlayerTradeLayout.For(Width, Height).Button(button)), Width, Height);
+
+    // A left click in the middle of a canvas rectangle.
+    private DesktopInputFrame ClickOn(RectangleF at)
+    {
+        _stage.Hud.UiScale.Resize(Width, Height);
+        float perPixel = _stage.Hud.UiScale.ToCanvas(new Vector2(Width, 0f)).X / Width;
+        return default(DesktopInputFrame) with
+        {
+            LeftClickPressed = true,
+            MouseScreenPosition = new Vector2(at.X + (at.Width * 0.5f), at.Y + (at.Height * 0.5f)) / perPixel,
+        };
+    }
+
+    private sealed class PressRecorder : IPlayerTradeSession
+    {
+        public List<string> Presses { get; } = [];
+
+        public PlayerTradeView? Active { get; set; }
+
+        public IReadOnlyList<PlayerTradeInviteView> Invites => [];
+
+        public (PlayerTradeResult Result, DateTimeOffset At) LastEnd => default;
+
+        public bool TryRequest(ulong targetNetworkId) => false;
+
+        public bool TryRespond(ulong requesterNetworkId, bool accept)
+        {
+            this.Presses.Add($"Respond({accept})");
+            return true;
+        }
+
+        public bool TrySetOffer(PlayerTradeView shown, long gold, ReadOnlySpan<PlayerTradeLine> lines)
+        {
+            this.Presses.Add($"Offer({gold}, {lines.Length} lines)@{shown.Revision}");
+            return true;
+        }
+
+        public bool TrySend(PlayerTradeView shown, PlayerTradeAction action)
+        {
+            this.Presses.Add($"{action}@{shown.Revision}");
+            return true;
+        }
+    }
+}

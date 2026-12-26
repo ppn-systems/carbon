@@ -24,13 +24,13 @@ internal readonly record struct TradeSide(
 {
     public static TradeSide Buying(in TradeView view) => new(
         view.Layout.BuyTotal, view.Layout.ClearBuy, view.Layout.Buy, view.Layout.GoodsStatus,
-        view.Basket.BuyLines.Count, view.Basket.BuyTotal, true, view.Basket.IsBuyPending, view.Basket.BuyPricesChanged, false, false,
+        view.Basket.Cart.Lines.Count, view.Basket.Cart.Total, true, view.Basket.Cart.IsPending, view.Basket.Cart.PricesChanged, false, false,
         view.Trader.UsesDiamonds);
 
     public static TradeSide Selling(in TradeView view) => new(
         view.Layout.SellTotal, view.Layout.ClearSale, view.Layout.Sell, view.Layout.SaleStatus,
-        view.Basket.SellLines.Count, view.Basket.SellTotal, false, view.Basket.IsSellPending, view.Basket.SellPricesChanged,
-        view.Basket.SellNeedsEnhancedConfirm, view.Basket.SellNeedsFavoriteConfirm, view.Trader.UsesDiamonds);
+        view.Basket.Sale.Lines.Count, view.Basket.Sale.Total, false, view.Basket.Sale.IsPending, view.Basket.Sale.PricesChanged,
+        view.Basket.Sale.Warnings.NeedsEnhancedConfirm, view.Basket.Sale.Warnings.NeedsFavoriteConfirm, view.Trader.UsesDiamonds);
 
     /// <summary>Gets whether the next press answers a question instead of staging anew.</summary>
     public bool Asks => this.PricesChanged || this.NeedsEnhancedConfirm || this.NeedsFavoriteConfirm;
@@ -46,6 +46,6 @@ internal readonly record struct TradeSide(
         : this.PricesChanged ? (GameText.Get("trade_basket.prices_changed"), UiPalette.TextWarm)
         : this.NeedsFavoriteConfirm ? (GameText.Get("trade_basket.favorite_warning"), UiPalette.TextWarm)
         : this.NeedsEnhancedConfirm ? (GameText.Get("trade_basket.enhanced_warning"), UiPalette.TextWarm)
-        : !this.Affords(balance) ? (TradeBasket.DescribeTooLittle(this.UsesDiamonds), UiPalette.DangerText)
+        : !this.Affords(balance) ? (TradeRefusalTexts.TooLittle(this.UsesDiamonds), UiPalette.DangerText)
         : (null, UiPalette.TextMuted);
 }

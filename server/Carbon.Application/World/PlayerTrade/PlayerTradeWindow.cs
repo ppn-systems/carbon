@@ -44,7 +44,7 @@ internal sealed class PlayerTradeWindow(
         }
 
         Span<PlayerTradeLine> lines = stackalloc PlayerTradeLine[TradeAgreement.MaxLines];
-        PlayerTradeResult refusal = PlayerTradeOfferCheck.Read(state, gold, bagSlots, itemIds, quantities, lines);
+        PlayerTradeResult refusal = Read(state, gold, bagSlots, itemIds, quantities, lines);
         if (refusal != PlayerTradeResult.None)
         {
             announcer.Status(trade, side, refusal);
@@ -108,6 +108,29 @@ internal sealed class PlayerTradeWindow(
 
         announcer.Both(trade, PlayerTradeResult.None);
         return PlayerTradeResult.None;
+    }
+
+    // The packet names its lines in three columns; columns that do not line up name no offer.
+    private static PlayerTradeResult Read(
+        PlayerState state,
+        long gold,
+        ReadOnlySpan<ushort> bagSlots,
+        ReadOnlySpan<ushort> itemIds,
+        ReadOnlySpan<ushort> quantities,
+        Span<PlayerTradeLine> lines)
+    {
+        int count = bagSlots.Length;
+        if (count > TradeAgreement.MaxLines || itemIds.Length != count || quantities.Length != count)
+        {
+            return gold > state.Wallet.Gold ? PlayerTradeResult.GoldLimit : PlayerTradeResult.Invalid;
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            lines[i] = new PlayerTradeLine(bagSlots[i], new ItemSlot(itemIds[i], quantities[i]));
+        }
+
+        return PlayerTradeOfferCheck.Read(state.Inventory.Slots, state.Wallet.Gold, gold, lines[..count], lines);
     }
 
     // The pair is checked once more before anything moves.
