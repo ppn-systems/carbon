@@ -20,15 +20,18 @@ internal static class FootprintArt
 {
     private static readonly ColorRgba s_textOutline = new(10, 12, 18, 255);
 
-    /// <summary>Draws the art of a structure on every tile of its footprint.</summary>
+    /// <summary>
+    /// Draws a piece of art once, at its anchor, in the facing <paramref name="rotation"/> gives it: the same drawing as the
+    /// baked tile.
+    /// </summary>
     public static void Draw(
         GeometryBatch batch,
         IVectorArtLibrary? art,
         StructureKind type,
+        StructureRotation rotation,
+        StructureCategory category,
         int anchorX,
         int anchorY,
-        int width,
-        int height,
         float tileSize,
         byte alpha)
     {
@@ -37,20 +40,26 @@ internal static class FootprintArt
             return;
         }
 
-        BonePose pose = BonePose.Identity;
+        StructureDrawing drawing = StructureDrawing.Of(structArt, rotation, category, open: false);
+        BonePose pose = TurnedPose(in drawing);
         float scale = tileSize / 32f;
-        for (int dy = 0; dy < height; dy++)
+        Vector2 origin = new(anchorX * tileSize, anchorY * tileSize);
+        for (int i = 0; i < drawing.Shapes.Length; i++)
         {
-            for (int dx = 0; dx < width; dx++)
-            {
-                Vector2 origin = new((anchorX + dx) * tileSize, (anchorY + dy) * tileSize);
-                CompiledVectorShape[] shapes = structArt.Shapes;
-                for (int i = 0; i < shapes.Length; i++)
-                {
-                    RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, scale, scale, hitFlash: 0f, alpha: alpha);
-                }
-            }
+            RigShapePainter.DrawShapeAt(batch, in drawing.Shapes[i], in pose, origin, scale, scale, hitFlash: 0f, alpha: alpha);
         }
+    }
+
+    // The turn VectorMeshBaker gives a footprint: rotate about the anchor, then push the art back into the positive quadrant.
+    private static BonePose TurnedPose(in StructureDrawing drawing)
+    {
+        float width = drawing.TilesWide * 32f;
+        float height = drawing.TilesHigh * 32f;
+        BonePose pose = BonePose.Identity;
+        pose.RotRad = drawing.Turns * (MathF.PI / 2f);
+        pose.Dx = drawing.Turns switch { 1 => height, 2 => width, _ => 0f };
+        pose.Dy = drawing.Turns switch { 2 => height, 3 => width, _ => 0f };
+        return pose;
     }
 
     /// <summary>Draws the outline of a rectangle in dashes.</summary>
