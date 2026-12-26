@@ -71,7 +71,7 @@ Work on taking a piece down belongs to that piece: walking away keeps it, and an
 
 - **No-Roof & Permissions**: `MapRoofToggle` (`0x110B`) toggles open-sky tiles (kept in the chunk's `ChunkDelta`), and everybody near is told (`MapStructureChanged.NoRoof`); on a bare tile in a closed room the right is asked of the owners of its walls, more than half of the owned wall being enough; `MapBuildPermissionUpdate` (`0x110A`) persists guest access. In chat `/trust <name>` grants it and `/untrust <name>` takes it back; the named character must be online, in any world, and the change counts at once in every world.
 - **Arrival ground**: on a server nobody can place anything within 10 tiles of the Overworld's spawn tile, or within 3 tiles of the arrival tile at a cave mouth or under a cave ladder, so nobody can be walled in. The answer is the one around the event boss's spot. What already stands there stays and can be taken down. A local world for one player has no closed ground.
-- **Sync**: `MapConstructionChanged` (`0x1133`) pushes stage changes and 10% progress steps to client `ConstructionMarkerBook`. Deconstruction progress is in-memory only.
+- **Sync**: `MapConstructionChanged` (`0x1133`) pushes stage changes and 10% progress steps to client `ConstructionMarkerBook`. Deconstruction progress is in-memory only; a builder who dies, loses the link or leaves the world ends the bar of a piece half taken down, unless another builder is at it, and what was worked off stays.
 
 ## 3. Base defence
 

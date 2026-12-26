@@ -25,6 +25,9 @@ Stored in `Wallet` (not inventory slots): **Gold** (cap `2,000,000,000`) and **D
 Tables in `loot.json` (keyed by `lootTableId`, themed + `generic` tags only) roll on zero-allocation `Span<LootDrop>`.
 A table's `maxLevel` is the last level for which the income estimate (`GameEconomy.EstimateBandKillGoldPerHour`) counts
 it, not where the drop ends: a species without an upper end rolls its table at every level.
+
+Everything thrown to the ground (kills and their bonus rolls, defence rewards, treasure, maps, festival tokens, death gold and a stack thrown out of a bag) lies only where one could step from the place it is thrown from; otherwise it lies at that place.
+
 1. **Guaranteed** entries matching `[minLevel, maxLevel]`.
 2. **Weighted** draws (`rolls` + `eliteExtraRolls` [1] / `bossExtraRolls` [3] + rank bonus rolls) against eligible entries + `nothingWeight`.
 3. **Gold**:
