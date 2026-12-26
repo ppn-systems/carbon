@@ -1701,7 +1701,7 @@ view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 impact {AttackerNetworkId=701 DefenderNetworkId=800 WorldPosition=(56 0) Damage=7 DefenderMaxHealth=50 }
-number {WorldPosition=(56 0) Amount=7 TargetNetworkId=800 }
+number {WorldPosition=(56 0) Amount=7 TargetNetworkId=800 AttackerNetworkId=701 }
 firework 2 (5 0)
 == blow 9 on 801 for 9
 view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.833 Power=900 ArrivalSeconds=Infinity }
@@ -1718,7 +1718,7 @@ view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.833 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 impact {AttackerNetworkId=9 DefenderNetworkId=801 WorldPosition=(70 20) Damage=9 DefenderMaxHealth=80 IsCritical=True IsLocalAttacker=True }
-number {WorldPosition=(70 20) Amount=9 IsCritical=True TargetNetworkId=801 }
+number {WorldPosition=(70 20) Amount=9 IsCritical=True TargetNetworkId=801 AttackerNetworkId=9 IsLocalAttacker=True }
 firework 2 (5 0)
 == 2 frames
 view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=108 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
@@ -1749,7 +1749,7 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
-number {WorldPosition=(70 20) Label=Miss TargetNetworkId=801 }
+number {WorldPosition=(70 20) Label=Miss TargetNetworkId=801 AttackerNetworkId=9 IsLocalAttacker=True }
 firework 2 (5 0)
 == blow 700 on 700 for -12
 view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=120 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
@@ -1765,7 +1765,7 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
-number {WorldPosition=(100 40) Amount=12 IsHeal=True TargetNetworkId=700 }
+number {WorldPosition=(100 40) Amount=12 IsHeal=True TargetNetworkId=700 AttackerNetworkId=700 }
 firework 2 (5 0)
 == blow 801 on 700 for 4
 view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=104 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 HitFlashRemaining=0.16 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
@@ -1782,7 +1782,7 @@ view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 impact {AttackerNetworkId=801 DefenderNetworkId=700 WorldPosition=(100 40) Damage=4 DefenderMaxHealth=150 }
-number {WorldPosition=(100 40) Amount=4 StatusEffectId=1 StatusEffectLevel=2 TargetNetworkId=700 }
+number {WorldPosition=(100 40) Amount=4 StatusEffectId=1 StatusEffectLevel=2 TargetNetworkId=700 AttackerNetworkId=801 }
 firework 2 (5 0)
 == blow 801 on 700 for 40
 view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 HitFlashRemaining=0.16 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
@@ -1800,7 +1800,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 target 802 hp 77/130 flash 0 vignette 0
 vfx {ClipId=StunnedStars Position=(100 18) Scale=0.95 TintRgba=4294967295 DurationOverrideSeconds=0.5 }
 impact {AttackerNetworkId=801 DefenderNetworkId=700 WorldPosition=(100 40) Damage=40 DefenderMaxHealth=150 }
-number {WorldPosition=(100 40) Amount=40 StatusEffectId=4 StatusEffectLevel=1 TargetNetworkId=700 }
+number {WorldPosition=(100 40) Amount=40 StatusEffectId=4 StatusEffectLevel=1 TargetNetworkId=700 AttackerNetworkId=801 }
 firework 2 (5 0)
 == blow 901 on 800 for 3
 view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 HitFlashRemaining=0.16 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.9 Power=900 ArrivalSeconds=Infinity }
@@ -1817,7 +1817,7 @@ view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
 impact {AttackerNetworkId=901 DefenderNetworkId=800 WorldPosition=(56 0) Damage=3 DefenderMaxHealth=50 }
-number {WorldPosition=(56 0) Amount=3 TargetNetworkId=800 }
+number {WorldPosition=(56 0) Amount=3 TargetNetworkId=800 AttackerNetworkId=901 }
 firework 2 (5 0)
 == 2 frames
 view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 HitFlashRemaining=0.093 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=5.967 Power=900 ArrivalSeconds=Infinity }
@@ -1849,7 +1849,7 @@ view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.967 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 66/130 flash 0.16 vignette 0.45
 impact {AttackerNetworkId=800 DefenderNetworkId=9 Damage=11 DefenderMaxHealth=130 IsLocalVictim=True }
-number {Amount=11 IsLocalVictim=True TargetNetworkId=9 }
+number {Amount=11 IsLocalVictim=True TargetNetworkId=9 AttackerNetworkId=800 }
 firework 2 (5 0)
 == 5 frames
 view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.133 Power=900 ArrivalSeconds=Infinity }
@@ -1880,7 +1880,7 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0.838 -0.546) AttackAnimRemaining=0.007 AttackAnimDuration=0.24 Level=3 ActiveActionKind=MonsterStrike Attack={PhaseProgress=1 } SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.133 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 66/130 flash 0 vignette 0.283
-number {Label=Miss IsLocalVictim=True TargetNetworkId=9 }
+number {Label=Miss IsLocalVictim=True TargetNetworkId=9 AttackerNetworkId=800 }
 firework 2 (5 0)
 == target the veteran
 view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.133 Power=900 ArrivalSeconds=Infinity }
@@ -1912,7 +1912,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 dying 801 0 x (70 20)
 target 0 hp 66/130 flash 0 vignette 0.283
 impact {AttackerNetworkId=9 DefenderNetworkId=801 WorldPosition=(70 20) Damage=80 DefenderMaxHealth=80 IsKilled=True IsLocalAttacker=True }
-number {WorldPosition=(70 20) Amount=80 TargetNetworkId=801 }
+number {WorldPosition=(70 20) Amount=80 TargetNetworkId=801 AttackerNetworkId=9 IsLocalAttacker=True }
 firework 2 (5 0)
 == 1 frames
 view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.167 Power=900 ArrivalSeconds=Infinity }
@@ -2001,7 +2001,7 @@ view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDir
 dying 801 0.1 x (70 20)
 target 0 hp 66/130 flash 0 vignette 0.183
 impact {AttackerNetworkId=9 DefenderNetworkId=802 WorldPosition=(90 -30) Damage=3 DefenderMaxHealth=200 IsLocalAttacker=True }
-number {WorldPosition=(90 -30) Amount=3 TargetNetworkId=802 }
+number {WorldPosition=(90 -30) Amount=3 TargetNetworkId=802 AttackerNetworkId=9 IsLocalAttacker=True }
 firework 2 (5 0)
 == blow 9 on 802 for 90 killing
 view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.233 Power=900 ArrivalSeconds=Infinity }
@@ -2018,7 +2018,7 @@ dying 801 0.1 x (70 20)
 dying 802 0 x (90 -30)
 target 0 hp 66/130 flash 0 vignette 0.183
 impact {AttackerNetworkId=9 DefenderNetworkId=802 WorldPosition=(90 -30) Damage=90 DefenderMaxHealth=200 IsKilled=True IsLocalAttacker=True }
-number {WorldPosition=(90 -30) Amount=90 TargetNetworkId=802 }
+number {WorldPosition=(90 -30) Amount=90 TargetNetworkId=802 AttackerNetworkId=9 IsLocalAttacker=True }
 firework 2 (5 0)
 == 1 frames
 view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.267 Power=900 ArrivalSeconds=Infinity }
@@ -2050,7 +2050,7 @@ dying 802 0.033 x (90 -30)
 dying 803 0 x (120 10)
 target 0 hp 66/130 flash 0 vignette 0.15
 impact {AttackerNetworkId=9 DefenderNetworkId=803 WorldPosition=(120 10) Damage=400 DefenderMaxHealth=300 IsKilled=True IsLocalAttacker=True }
-number {WorldPosition=(120 10) Amount=400 TargetNetworkId=803 }
+number {WorldPosition=(120 10) Amount=400 TargetNetworkId=803 AttackerNetworkId=9 IsLocalAttacker=True }
 firework 2 (5 0)
 == 2 frames
 view {NetworkId=700 Name=ann Position=(100 40) Velocity=(58.5 0) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } JumpHeight=0.585 SpawnAgeSeconds=6.333 Power=900 ArrivalSeconds=Infinity }
@@ -2139,7 +2139,7 @@ dying 803 0.1 x (120 10)
 dying 804 0.033 x (200 200)
 target 0 hp 66/130 flash 0 vignette 0.05
 impact {AttackerNetworkId=805 DefenderNetworkId=701 WorldPosition=(-60 30) Damage=90 DefenderMaxHealth=90 IsKilled=True }
-number {WorldPosition=(-60 30) Amount=90 TargetNetworkId=701 }
+number {WorldPosition=(-60 30) Amount=90 TargetNetworkId=701 AttackerNetworkId=805 }
 firework 2 (5 0)
 == 2 frames
 view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.433 Power=900 ArrivalSeconds=Infinity }
@@ -2198,7 +2198,7 @@ dying 804 0.167 x (200 200)
 target 0 hp 0/130 flash 0.16 vignette 0.45
 impact {AttackerNetworkId=805 DefenderNetworkId=9 Damage=80 DefenderMaxHealth=130 IsKilled=True IsLocalVictim=True }
 number {WorldPosition=(0 -20) IsCritical=True Label=SLAIN! }
-number {Amount=80 IsLocalVictim=True TargetNetworkId=9 }
+number {Amount=80 IsLocalVictim=True TargetNetworkId=9 AttackerNetworkId=805 }
 firework 2 (5 0)
 == 20 frames
 view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=7.167 Power=900 ArrivalSeconds=Infinity }

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Ui.Skin;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -24,20 +26,24 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 internal sealed class ConstructionSiteRenderer
 {
     private const float LabelRadiusPx = 260f;
+
+    // Units of the bar's width, how far over the site it starts, and how far over it the label ends.
+    private const float BarWidth = 56f;
+    private const float BarOver = 18f;
+    private const float LabelOver = 22f;
     private static readonly ColorRgba s_blueprintFill = new(59, 130, 246, 40);
     private static readonly ColorRgba s_blueprintBorder = new(96, 165, 250, 220);
     private static readonly ColorRgba s_frameBorder = new(217, 160, 82, 230);
     private static readonly ColorRgba s_scaffold = new(180, 130, 70, 170);
-    private static readonly ColorRgba s_barBack = new(15, 23, 42, 210);
-    private static readonly ColorRgba s_buildBar = new(34, 197, 94, 255);
-    private static readonly ColorRgba s_deconstructBar = new(249, 115, 22, 255);
     private readonly List<ConstructionMarker> _markers = new(32);
+    private readonly List<int> _shown = new(32);
 
     private StructureCatalog? _structures;
 
     /// <summary>Snapshots the markers known to the client for this frame.</summary>
     public void BeginFrame(IWorldConstructionView world)
     {
+        _shown.Clear();
         _structures = world.StructureDefinitions;
         world.CopyConstructionMarkers(_markers);
     }
@@ -63,7 +69,7 @@ internal sealed class ConstructionSiteRenderer
             {
                 byte pulse = (byte)(150 + (int)(80f * (0.5f + (0.5f * MathF.Sin(animTime * 6f)))));
                 batch.DrawRectangle(FootprintArt.Inset(area, 1f), new ColorRgba(249, 115, 22, pulse), 1.6f);
-                DrawProgressBar(batch, area, m.Progress, s_deconstructBar);
+                _shown.Add(i);
                 continue;
             }
 
@@ -80,12 +86,31 @@ internal sealed class ConstructionSiteRenderer
                 FootprintArt.DrawDashedRectangle(batch, FootprintArt.Inset(area, 1f), s_blueprintBorder, 1.4f, dash: 5f, gap: 3f);
             }
 
-            DrawProgressBar(batch, area, m.Progress, s_buildBar);
+            _shown.Add(i);
+        }
+    }
+
+    /// <summary>
+    /// Draws the bar of every site <see cref="DrawMarkers"/> showed, on the screen under its label, where the night does not
+    /// darken it.
+    /// </summary>
+    public void DrawBars(GeometryBatch batch, CameraRig2D cameraRig, OverlayScale scale, float tileSize)
+    {
+        foreach (int i in _shown)
+        {
+            ConstructionMarker m = _markers[i];
+            Vector2 top = new((m.AnchorX + (m.Width * 0.5f)) * tileSize, m.AnchorY * tileSize);
+            Vector2 screen = cameraRig.Camera.WorldToScreen(in top);
+            float width = scale.Round(BarWidth);
+            RectangleF inner = new(
+                MathF.Floor(screen.X - (width * 0.5f)), MathF.Floor(screen.Y - scale.Round(BarOver)), width, scale.Line(5f));
+            BarSpec bar = new(inner, m.Progress, m.IsDeconstruction ? UiPalette.DangerBorder : UiPalette.Ember);
+            BarPainter.Draw(batch, in bar, scale);
         }
     }
 
     /// <summary>Draws the labels of the sites and deconstructions near the player (screen space).</summary>
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, CameraRig2D cameraRig, Vector2 playerPos, float tileSize)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, OverlayScale scale, CameraRig2D cameraRig, Vector2 playerPos, float tileSize)
     {
         Span<char> labelBuf = stackalloc char[64];
         float radiusSq = LabelRadiusPx * LabelRadiusPx;
@@ -105,7 +130,7 @@ internal sealed class ConstructionSiteRenderer
                     ? FormatPercentLabel("build.progress", percent, labelBuf)
                     : GameText.Get("build.needs_materials");
             ColorRgba color = m.IsDeconstruction ? new ColorRgba(253, 186, 116, 255) : new ColorRgba(191, 219, 254, 255);
-            FootprintArt.DrawCenteredLabel(spriteBatch, font, cameraRig, top, label, color, offsetY: 22f);
+            FootprintArt.DrawCenteredLabel(spriteBatch, font, scale, cameraRig.Camera.WorldToScreen(in top), label, color, offsetY: LabelOver);
         }
     }
 
@@ -132,18 +157,6 @@ internal sealed class ConstructionSiteRenderer
             float x1 = MathF.Min(right, left + offset);
             float y1 = top + MathF.Max(0f, offset - (right - left));
             batch.DrawLine(new Vector2(x0, y0), new Vector2(x1, y1), s_scaffold, 1f);
-        }
-    }
-
-    private static void DrawProgressBar(GeometryBatch batch, RectangleF area, float progress, ColorRgba fill)
-    {
-        float width = MathF.Max(8f, area.Width - 6f);
-        RectangleF back = new(area.X + 3f, area.Y - 7f, width, 4f);
-        batch.FillRectangle(back, s_barBack);
-        float filled = width * Math.Clamp(progress, 0f, 1f);
-        if (filled > 0.5f)
-        {
-            batch.FillRectangle(new RectangleF(back.X, back.Y, filled, back.Height), fill);
         }
     }
 

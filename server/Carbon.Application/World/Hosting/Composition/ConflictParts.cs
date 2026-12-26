@@ -30,7 +30,7 @@ internal sealed class ConflictParts
             built.Character.Changes);
 
         Combat.KillClaims claims = new(built.Environment.BossFight, built.Treasure.TreasureGuards);
-        Combat.KillSpoils spoils = new(built.Treasure.MapSources, built.Settlement.Seasons);
+        Combat.KillSpoils spoils = new(built.Treasure.MapSources, built.Settlement.TokenDrop);
         this.Rewards = new Combat.MonsterRewardService(
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Commerce, built.Ground.Environment, built.Creature.Creatures, built.Ground.Entropy, built.Ground.Tables, built.Ground.PartyShare,
             built.Settlement.BountyKills, built.Character.Codex, built.Ground.LifecycleEvents, () => built.Ground.Shared.LifecycleObserver.OrNull is not null, built.Creature.MonsterIdByArchetype, built.Ground.Clock, built.Character.Power, built.Character.PlayerDeeds, built.Character.Changes,

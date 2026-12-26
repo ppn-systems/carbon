@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -70,18 +70,13 @@ internal static class FootprintArt
         DrawDashedLine(batch, new Vector2(rect.X, rect.Y + rect.Height), new Vector2(rect.X, rect.Y), color, thickness, dash, gap);
     }
 
-    /// <summary>Draws an outlined label, centred over a point of the world.</summary>
-    public static void DrawCenteredLabel(SpriteBatch spriteBatch, BitmapFont font, CameraRig2D cameraRig, Vector2 worldTop, ReadOnlySpan<char> label, ColorRgba color, float offsetY)
+    /// <summary>Draws an outlined label, centred <paramref name="offsetY"/> units over a point of the screen.</summary>
+    public static void DrawCenteredLabel(
+        SpriteBatch spriteBatch, BitmapFont font, OverlayScale scale, Vector2 screenTop, ReadOnlySpan<char> label, ColorRgba color, float offsetY)
     {
-        Vector2 screen = cameraRig.Camera.WorldToScreen(in worldTop);
         TextMeasureOutcome size = font.MeasureString(label, TextLayoutOptions.Default, 1f);
-        spriteBatch.DrawOutlinedString(
-            font,
-            label,
-            new Vector2(MathF.Floor(screen.X - (size.Width * 0.5f)), MathF.Floor(screen.Y - offsetY - size.Height)),
-            color,
-            s_textOutline,
-            1f);
+        Vector2 at = scale.Units(screenTop.X - (size.Width * scale.Pixels * 0.5f), screenTop.Y - scale.Round(offsetY) - scale.Span(size.Height));
+        spriteBatch.DrawOutlinedString(font, label, at, color, s_textOutline, 1f);
     }
 
     /// <summary>Shrinks a rectangle on every side.</summary>
