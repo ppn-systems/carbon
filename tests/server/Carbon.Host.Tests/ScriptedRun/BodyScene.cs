@@ -18,6 +18,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
@@ -100,7 +101,7 @@ internal sealed class BodyScene(TranscriptSink text, ManualClock clock, GameEcon
         {
             Entity entity = ScriptStage.State(world, connection).Entity;
             float max = world.Simulation.Entities.GetHealth(entity).Max;
-            world.Simulation.Entities.SetHealth(entity, new Carbon.Simulation.ECS.Components.HealthComponent(max, max));
+            world.Simulation.Entities.SetHealth(entity, new HealthComponent(max, max));
         }
 
         void Body(string label, ulong connection)
@@ -133,7 +134,8 @@ internal sealed class BodyScene(TranscriptSink text, ManualClock clock, GameEcon
         // Ends in a kitchen and outside.
         Eat(Ada, kitchen, 1);
         stage.Step(8 * TestWorld.TickRate);
-        Body("ate in the kitchen", Ada);
+        float fed = world.Simulation.Entities.GetComponent<NeedsComponent>(ScriptStage.State(world, Ada).Entity).Food;
+        Body($"ate in the kitchen, food eaten {fed > 10f}", Ada);
         Eat(Ada, stand, 1);
         stage.Step(8 * TestWorld.TickRate);
         Body("ate outside", Ada);
@@ -149,7 +151,9 @@ internal sealed class BodyScene(TranscriptSink text, ManualClock clock, GameEcon
         Entity biter = Bite(stand + new Vector2(16f, 0f));
         stage.Step(2 * TestWorld.TickRate);
         world.Simulation.DespawnEntity(biter);
-        Body("bitten", Ada);
+        PlayerState bitten = ScriptStage.State(world, Ada);
+        HealthComponent health = world.Simulation.Entities.GetHealth(bitten.Entity);
+        Body($"bitten, meal stopped {bitten.EatingSlot < 0}, health lost {health.Current < health.Max}", Ada);
         Heal(Ada);
         stage.Step(12 * TestWorld.TickRate);
 
@@ -201,18 +205,17 @@ internal sealed class BodyScene(TranscriptSink text, ManualClock clock, GameEcon
         await DuelAsync().ConfigureAwait(false);
         Hunger(Ben, 0f, 0f);
         Entity hungry = ScriptStage.State(world, Ben).Entity;
-        world.Simulation.Entities.SetHealth(hungry, new Carbon.Simulation.ECS.Components.HealthComponent(0.3f, world.Simulation.Entities.GetHealth(hungry).Max));
+        world.Simulation.Entities.SetHealth(hungry, new HealthComponent(0.3f, world.Simulation.Entities.GetHealth(hungry).Max));
         for (int i = 0; i < 60 && world.IsDueling(Ben); i++)
         {
             stage.Step(TestWorld.TickRate);
         }
 
-        Body("starved in a duel", Ben);
-        text.Note("duel over", world.IsDueling(Ben));
+        Body($"starved in a duel, duel over {!world.IsDueling(Ada) && !world.IsDueling(Ben)}", Ben);
         Hunger(Ben, 100f, 100f);
         Heal(Ben);
         Hunger(Ben, 0f, 0f);
-        world.Simulation.Entities.SetHealth(hungry, new Carbon.Simulation.ECS.Components.HealthComponent(0.3f, world.Simulation.Entities.GetHealth(hungry).Max));
+        world.Simulation.Entities.SetHealth(hungry, new HealthComponent(0.3f, world.Simulation.Entities.GetHealth(hungry).Max));
         for (int i = 0; i < 60 && !world.IsPlayerDead(Ben); i++)
         {
             stage.Step(TestWorld.TickRate);
@@ -232,7 +235,7 @@ internal sealed class BodyScene(TranscriptSink text, ManualClock clock, GameEcon
         await AdminAsync(WorldAdminActionKind.ApplyStatusEffect, Ada, Ben, "no_such_effect", 6f).ConfigureAwait(false);
         text.Note("still dueling", world.IsDueling(Ben));
         await AdminAsync(WorldAdminActionKind.KillTarget, Ada, Ben).ConfigureAwait(false);
-        Body("killed in a duel", Ben);
+        Body($"killed in a duel, duel over {!world.IsDueling(Ada) && !world.IsDueling(Ben)}", Ben);
         text.Note("dueling", world.IsDueling(Ada), world.IsDueling(Ben));
 
         // A dead player takes no effect.
@@ -276,7 +279,10 @@ internal sealed class BodyScene(TranscriptSink text, ManualClock clock, GameEcon
         stage.Step(2);
 
         foreach (string mark in (string[])
-            ["ate in the kitchen", "bitten", "lingering True", "bed gone True", "starved in a duel", "duel over False", "killed in a duel"])
+            [
+                "ate in the kitchen, food eaten True", "bitten, meal stopped True, health lost True", "lingering True", "bed gone True",
+                "starved in a duel, duel over True", "killed in a duel, duel over True",
+            ])
         {
             marks.Add(mark);
         }

@@ -1,12 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Application.World.Players;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Streaming;
-using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Admin;
 
@@ -18,8 +16,6 @@ internal sealed class AdminLandmarkSearch(
     Lock gate,
     IWorldGenerator generator,
     AdminTargets targets,
-    WorldSimulation simulation,
-    ChunkWorld2D chunkWorld,
     float tileSize) : IAdminAct
 {
     public ReadOnlySpan<WorldAdminActionKind> Kinds => [WorldAdminActionKind.LocatePoi];
@@ -45,10 +41,7 @@ internal sealed class AdminLandmarkSearch(
 
     private (int X, int Y) OriginTileLocked(ulong actorConnId)
     {
-        PlayerState? anchor = targets.ResolveTargetPlayerLocked(actorConnId, 0UL);
-        return anchor is not null && simulation.Entities.HasTransform(anchor.Entity)
-            ? ((int)MathF.Floor(simulation.Entities.GetTransform(anchor.Entity).Position.X / tileSize),
-               (int)MathF.Floor(simulation.Entities.GetTransform(anchor.Entity).Position.Y / tileSize))
-            : chunkWorld.SpawnTile;
+        Vector2 origin = targets.OriginLocked(actorConnId);
+        return ((int)MathF.Floor(origin.X / tileSize), (int)MathF.Floor(origin.Y / tileSize));
     }
 }

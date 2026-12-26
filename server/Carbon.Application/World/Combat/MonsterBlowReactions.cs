@@ -16,7 +16,6 @@ internal sealed class MonsterBlowReactions(
     TowerFates? tower,
     BoatService boats,
     MountService mounts,
-    PlayerRest rest,
     BlowInterruption interruption,
     RiftModifierEffects? rift,
     ChunkWorld2D chunkWorld)
@@ -24,20 +23,15 @@ internal sealed class MonsterBlowReactions(
     /// <summary>Gets whether the player is past harming, such as on the way out of the tower.</summary>
     public bool Spares(PlayerState victim) => tower is not null && tower.IsLeavingTowerLocked(victim);
 
-    /// <summary>A monster's blow got through: what the player rides, sails or was doing suffers for it.</summary>
+    /// <summary>A monster's blow got through: what the player rides, sails or was doing suffers for it, and a resting player wakes.</summary>
     public void Lands(PlayerState victim)
     {
         this.ShakeMount(victim);
         interruption.InterruptLocked(victim);
     }
 
-    /// <summary>A blow from elsewhere, such as lightning: as <see cref="Lands"/>, and a resting player wakes.</summary>
-    public void OnHit(PlayerState state)
-    {
-        this.ShakeMount(state);
-        rest.WakeLocked(state);
-        interruption.InterruptLocked(state);
-    }
+    /// <summary>A blow from elsewhere, such as lightning: as <see cref="Lands"/>, so a resting player wakes here too.</summary>
+    public void OnHit(PlayerState state) => this.Lands(state);
 
     /// <summary>A monster's attack dealt <paramref name="dealt"/> damage.</summary>
     public void Struck(Entity attacker, float dealt) => rift?.MonsterHit(attacker, dealt);

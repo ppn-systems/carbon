@@ -27,7 +27,7 @@ internal sealed class CommandParts
             built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.Players, built.Ground.ActorsByNetworkId, built.Creature.CreatureCatalog, adminTargets);
         Admin.AdminBagChanges bagChanges = new(built.Ground.BagReplicator, built.Character.Changes);
         Admin.AdminLandmarkSearch landmarks = new(
-            built.Gate, built.Ground.Generator, adminTargets, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize);
+            built.Gate, built.Ground.Generator, adminTargets, built.Dependencies.TileSize);
         Admin.AdminActionTable acts = new(
             new Admin.WorldAdminNavigationService(built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.ChunkWorld, adminTargets, selectors, built.Settlement.Population, built.Character.Changes, built.Defence.Duels),
             new Admin.AdminGear(adminTargets, built.Ground.Tables, bagChanges, built.Hand.Gear, built.Character.Updates),
