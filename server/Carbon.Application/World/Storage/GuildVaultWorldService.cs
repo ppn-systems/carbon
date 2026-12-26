@@ -39,7 +39,6 @@ internal sealed class GuildVaultWorldService
     private readonly LivingPlayers _living;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly CharacterSaveQueue _saves;
-    private readonly CharacterRecords _records;
     private readonly CharacterSaveHolds _holds;
     private readonly WorldTables _tables;
     private readonly Action<PlayerState> _markInventoryDirty;
@@ -57,7 +56,6 @@ internal sealed class GuildVaultWorldService
         ChunkWorld2D chunkWorld,
         float tileSize,
         CharacterSaveQueue saves,
-        CharacterRecords records,
         CharacterSaveHolds holds,
         HeldCharacterSettlement settlement,
         BagReplicator replicator,
@@ -72,7 +70,6 @@ internal sealed class GuildVaultWorldService
         _chunkWorld = chunkWorld;
         _tileSize = tileSize;
         _saves = saves;
-        _records = records;
         _holds = holds;
         _tables = tables;
         _markInventoryDirty = markInventoryDirty;
@@ -269,7 +266,7 @@ internal sealed class GuildVaultWorldService
         }
         else
         {
-            ticket.Character = _records.Build(state, serializeInventory: true);
+            ticket.Character = _settlement.BuildRecord(state);
             _ = _replicator.Stage(state, bagBefore);
             _markInventoryDirty(state);
         }

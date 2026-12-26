@@ -35,7 +35,6 @@ internal sealed class MailWorldService
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly CharacterSaveQueue _saves;
-    private readonly CharacterRecords _records;
     private readonly WorldTables _tables;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly NeedsService _needs;
@@ -47,7 +46,6 @@ internal sealed class MailWorldService
         PlayerRegistry players,
         WorldSimulation simulation,
         CharacterSaveQueue saves,
-        CharacterRecords records,
         HeldCharacterSettlement settlement,
         BagReplicator replicator,
         WorldTables tables,
@@ -60,7 +58,6 @@ internal sealed class MailWorldService
         _players = players;
         _simulation = simulation;
         _saves = saves;
-        _records = records;
         _settlement = settlement;
         _replicator = replicator;
         _tables = tables;
@@ -210,7 +207,7 @@ internal sealed class MailWorldService
         ticket.Moved = moved;
         ticket.Held = true;
         ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
-        ticket.Character = _records.Build(state, serializeInventory: true);
+        ticket.Character = _settlement.BuildRecord(state);
         _ = _replicator.Stage(state, before);
         _replicator.StageWallet(state);
         _markInventoryDirty(state);

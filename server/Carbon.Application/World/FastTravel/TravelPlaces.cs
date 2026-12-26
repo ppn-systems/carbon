@@ -19,9 +19,9 @@ internal sealed class TravelPlaces(
     ChunkWorld2D chunkWorld,
     HomeBedRule homeBeds,
     WaystoneNames names,
-    WorldSurface surface) : IWaystoneWorldEndpoint
+    float frequency) : IWaystoneWorldEndpoint
 {
-    private readonly ArrivalSpot _arrival = new(chunkWorld, surface.TileSize);
+    private readonly ArrivalSpot _arrival = new(chunkWorld, chunkWorld.TileSize);
 
     /// <inheritdoc/>
     public string Id => worldId;
@@ -88,5 +88,5 @@ internal sealed class TravelPlaces(
     public string WaystoneNameAt(int tileX, int tileY) => names.NameAt(tileX, tileY);
 
     /// <inheritdoc/>
-    public byte BiomeAt(int tileX, int tileY) => (byte)chunkWorld.Generator.SampleTile(tileX, tileY, surface.Frequency).Biome;
+    public byte BiomeAt(int tileX, int tileY) => (byte)chunkWorld.Generator.SampleTile(tileX, tileY, frequency).Biome;
 }

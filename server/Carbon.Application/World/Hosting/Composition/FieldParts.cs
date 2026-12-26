@@ -69,15 +69,15 @@ internal sealed class FieldParts
             built.Gate, built.Ground.Players, built.Ground.ChunkWorld, this.StationAccess, built.Dependencies.NameMask, built.Ground.Flusher.MarkTileDirty);
         this.TravelPlaces = new FastTravel.TravelPlaces(
             built.Gate, built.Dependencies.WorldId, built.Ground.Players, built.Ground.ChunkWorld, built.Environment.HomeBeds, this.WaystoneNames,
-            new Players.WorldSurface(built.Dependencies.WorldSeed, built.Dependencies.TileSize, built.Dependencies.Frequency, built.Dependencies.TickRate));
+            built.Dependencies.Frequency);
         this.HomeRecalls = new FastTravel.HomeRecalls(
             built.Gate, this.Travel,
             recall => this.Settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), built.Ground.Outbound, built.Ground.Logger);
         this.Auction = new Auction.AuctionWorldService(
-            built.Ground.LivingPlayers, built.Character.SaveQueue, built.Character.Records, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.NpcReach.IsNearAuctioneer,
+            built.Ground.LivingPlayers, built.Character.SaveQueue, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.NpcReach.IsNearAuctioneer,
             built.Character.Needs, s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Character.BagLocks.IsBagLocked, built.Ground.Clock);
         this.Mail = new Mail.MailWorldService(
-            built.Ground.Players, built.Ground.Simulation, built.Character.SaveQueue, built.Character.Records, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.ChunkWorld,
+            built.Ground.Players, built.Ground.Simulation, built.Character.SaveQueue, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.ChunkWorld,
             built.Character.Needs, s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Character.BagLocks.IsBagLocked, built.Ground.Clock);
         this.GuildVault = new GuildVaultWorldService(
             built.Dependencies.WorldId,
@@ -86,7 +86,6 @@ internal sealed class FieldParts
             built.Ground.ChunkWorld,
             built.Dependencies.TileSize,
             built.Character.SaveQueue,
-            built.Character.Records,
             built.Character.SaveHolds,
             settlement, built.Ground.BagReplicator,
             built.Ground.Tables,

@@ -31,7 +31,6 @@ internal sealed class AuctionWorldService
     private readonly BagReplicator _replicator;
     private readonly LivingPlayers _living;
     private readonly CharacterSaveQueue _saves;
-    private readonly CharacterRecords _records;
     private readonly WorldTables _tables;
     private readonly Func<Vector2, bool> _isNearAuctioneer;
     private readonly NeedsService _needs;
@@ -42,7 +41,6 @@ internal sealed class AuctionWorldService
     public AuctionWorldService(
         LivingPlayers living,
         CharacterSaveQueue saves,
-        CharacterRecords records,
         HeldCharacterSettlement settlement,
         BagReplicator replicator,
         WorldTables tables,
@@ -54,7 +52,6 @@ internal sealed class AuctionWorldService
     {
         _living = living;
         _saves = saves;
-        _records = records;
         _settlement = settlement;
         _replicator = replicator;
         _tables = tables;
@@ -255,7 +252,7 @@ internal sealed class AuctionWorldService
     {
         ticket.Held = true;
         ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
-        ticket.Character = _records.Build(state, serializeInventory: true);
+        ticket.Character = _settlement.BuildRecord(state);
         _ = _replicator.Stage(state, before);
         _replicator.StageWallet(state);
         _markInventoryDirty(state);

@@ -91,6 +91,9 @@ internal sealed partial class HeldCharacterSettlement
         return harvest.IsCompleted ? writes : Task.WhenAll(harvest, writes);
     }
 
+    /// <summary>Builds the record of the player as it is now, inventory included.</summary>
+    public CharacterRecord BuildRecord(PlayerState state) => _records.Build(state, serializeInventory: true);
+
     /// <summary>Builds the record as it will be once <paramref name="stack"/> and <paramref name="gold"/> are received.</summary>
     public CharacterRecord BuildRecord(PlayerState state, ItemSlot stack, int bagSlot, long gold)
     {
@@ -102,7 +105,7 @@ internal sealed partial class HeldCharacterSettlement
             _ = StackTransfer.PutInBag(bag, in stack, bagSlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId));
         }
 
-        CharacterRecord record = _records.Build(state, serializeInventory: true);
+        CharacterRecord record = this.BuildRecord(state);
         if (before is not null)
         {
             for (int i = 0; i < before.Length; i++)
