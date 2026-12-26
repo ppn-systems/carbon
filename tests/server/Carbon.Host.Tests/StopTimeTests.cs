@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -58,6 +59,54 @@ public sealed partial class StopTimeTests
 
         ok.Should().BeTrue("a backup that has begun is not cancelled by the stop");
         log.Entries.Should().ContainSingle(entry => entry.Line.Contains("carbon-backup-x.db", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(9)]
+    [InlineData(10)]
+    public async Task Stop_ABackupThatNeedsMoreThanItsShare_IsWarnedOfAndNoneBeginsAfterIt(int seconds)
+    {
+        using CancellationTokenSource stop = new();
+        TaskCompletionSource copying = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        RecordingLogger log = new();
+        TimerClock clock = new(ManualClock.DefaultStart);
+        int copies = 0;
+        DatabaseBackupService service = new(
+            async _ =>
+            {
+                copies++;
+                copying.TrySetResult();
+                await release.Task.ConfigureAwait(false);
+                return "carbon-backup-x.db";
+            },
+            _ => Task.CompletedTask,
+            ServerTexts.Load(),
+            log,
+            TimeSpan.Zero,
+            clock,
+            stop.Token);
+        Task<(bool Ok, string Message)> asked = service.BackupAsync();
+        await copying.Task.WaitAsync(Eventually.Limit).ConfigureAwait(true);
+        await stop.CancelAsync().ConfigureAwait(true);
+
+        Task finished = service.FinishAsync(StopShares.Backup);
+        await clock.NextTimerAsync().ConfigureAwait(true);
+        clock.Advance(TimeSpan.FromSeconds(seconds));
+        bool gaveUp = seconds >= StopShares.Backup.TotalSeconds;
+        if (!gaveUp)
+        {
+            finished.IsCompleted.Should().BeFalse("the share is not over");
+            release.SetResult();
+        }
+
+        await finished.WaitAsync(Eventually.Limit).ConfigureAwait(true);
+
+        log.Entries.Count(entry => entry.Line.Contains("was not finished", StringComparison.Ordinal)).Should().Be(gaveUp ? 1 : 0);
+        (await service.BackupAsync().WaitAsync(Eventually.Limit).ConfigureAwait(true)).Ok.Should().BeFalse("none begins once the stop has");
+        copies.Should().Be(1);
+        release.TrySetResult();
+        (await asked.WaitAsync(Eventually.Limit).ConfigureAwait(true)).Ok.Should().BeTrue("a copy that has begun is not cancelled");
     }
 
     [GeneratedRegex(@"stop_grace_period:\s*(\d+)s")]

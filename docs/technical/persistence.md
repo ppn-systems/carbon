@@ -48,7 +48,7 @@ A backup holds everything the server keeps, the gameplay secret included ([ADR-0
 
 ### SQLite
 
-`/backup` (the owner and the console) saves the world, then copies the database into `carbon-backup-<UTC time>.db` with `VACUUM INTO`, while the server runs. One backup is written at a time, under a temporary name until it is whole. A local world is backed up the same way: the host saves what it holds in memory into its one database file before the copy.
+`/backup` (the owner and the console) saves the world, then copies the database into `carbon-backup-<UTC time>.db` with `VACUUM INTO`, while the server runs. One backup is written at a time, under a temporary name until it is whole. A stop waits for one that has begun, scheduled or asked for, for 10 seconds, and begins none; one that needs longer is named in a warning ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md) D4). A local world is backed up the same way: the host saves what it holds in memory into its one database file before the copy.
 
 | Variable | Default | Meaning |
 | :--- | :--- | :--- |

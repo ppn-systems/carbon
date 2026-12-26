@@ -7,7 +7,7 @@ namespace Carbon.Host.Lifecycle;
 /// <summary>What each <see cref="HostExitCode"/> means, and which one a tick run ends with.</summary>
 internal static class HostExitCodes
 {
-    /// <summary>The sentence of the operator's table in <c>docs/persistence.md</c>.</summary>
+    /// <summary>The sentence of the operator's table in <c>docs/technical/persistence.md</c>.</summary>
     public static string Sentence(this HostExitCode code) => code switch
     {
         HostExitCode.Stopped =>
@@ -16,7 +16,7 @@ internal static class HostExitCodes
         HostExitCode.Refused => "A setting, an argument or a config file the server does not accept; the message names it",
         HostExitCode.WorldInUse => "The local world is open in another game",
         HostExitCode.SchemaMismatch => "The database has another schema version",
-        HostExitCode.TerrainMismatch => "The database holds a world with another seed, frequency or tile size",
+        HostExitCode.TerrainMismatch => "The database holds a world with another seed, frequency, tile size or generator",
         HostExitCode.SaveFailed => "The final save failed",
         HostExitCode.PortTaken => "A TCP, UDP or WebSocket port is taken; the log names it and its setting",
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Not a code of the host."),

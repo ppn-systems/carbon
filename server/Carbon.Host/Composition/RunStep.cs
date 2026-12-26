@@ -23,6 +23,9 @@ internal static class RunStep
         HostExitCode code = await HostLifetime.RunAsync(
             network.RunAsync, ticks, stop.Source, () => BusyPortReport.Write(logger, network.Ports), logger).ConfigureAwait(false);
         await operations.ConfigureAwait(false);
+
+        // ADR-175 D4: its share comes after the others, and the stores are closed only after it.
+        await monitoring.Backups.FinishAsync(StopShares.Backup).ConfigureAwait(false);
         return code;
     }
 }
