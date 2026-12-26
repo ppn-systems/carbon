@@ -216,6 +216,16 @@ while the client starts, so it holds the compiling of the new methods: 16 chunks
 At 1920×1080 the whole-frame test (`The_marks_of_the_weather_stay_in_their_budget_and_allocate_nothing`) holds the
 marks to 1,200 quads over the same ground gone dry, one more draw call at most and no byte.
 
+### The drawing of shapes
+
+`ShapeDrawingBenchmarks` before and after the drawing of shapes was split (prompt 322): range of three alternating runs
+of each side on one cloud container with 4 vCPU, mean times, nothing allocated on either side. The armed hero is the one
+case that got slower.
+
+| Change | Armed hero (µs) | Twenty monsters (µs) | Wood of forty trees (µs) | A chunk's details, baked (µs) |
+| :--- | :--- | :--- | :--- | :--- |
+| Shapes in parts, before → after | 11.5–11.7 → 11.9–12.4 | 85.7–86.5 → 83.1–85.2 | 504–515 → 451–473 | 37.2–39.4 → 34.7–35.6 |
+
 ### Client start
 
 Before (`master` at `6a1dc9d`) and after the client stopped decoding sounds, compiling vector art and building its

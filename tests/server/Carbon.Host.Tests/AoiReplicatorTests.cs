@@ -46,7 +46,7 @@ public sealed class AoiReplicatorTests
         Harness h = new();
         Entity mob = h.Simulation.SpawnNetworkEntity(MobNetId, new Vector2(50f, 0f), 9f);
         _ = h.Replicate();
-        h.Replication.ClearDirtyFlags();
+        h.Changes.ClearDirtyFlags();
         h.Outbound.Swap();
 
         h.Simulation.MarkDirty(mob, EntityDirtyMask.Health);
@@ -56,7 +56,7 @@ public sealed class AoiReplicatorTests
         delta.Count.Should().Be(1);
         h.Outbound.Pending.DeltaEntries[delta.Offset].NetworkId.Should().Be(MobNetId);
 
-        h.Replication.ClearDirtyFlags();
+        h.Changes.ClearDirtyFlags();
         h.Outbound.Swap();
         EntityDirtyMask selfDirty = h.Replicate();
         selfDirty.Should().Be(EntityDirtyMask.None);
@@ -99,7 +99,9 @@ public sealed class AoiReplicatorTests
         // batch is a slice of it. A wrong offset or count would hand observer B the entities observer A sees.
         WorldSimulation simulation = new();
         OutboundTickBuffer outbound = new();
-        AoiReplicator replication = new(simulation, outbound, new SpatialAoiTracker(768f), defaultRadius: 7f, _ => SpawnIdentity.Unknown);
+        EntityPicture picture = new(simulation, defaultRadius: 7f, _ => SpawnIdentity.Unknown);
+        TickChanges changes = new(simulation, picture);
+        AoiReplicator replication = new(simulation, outbound, new SpatialAoiTracker(768f), picture, changes);
         const ulong connA = 21UL, connB = 22UL, observerA = 300UL, observerB = 301UL, mobNearA = 400UL, mobNearB = 401UL;
         Vector2 posA = Vector2.Zero;
         Vector2 posB = new(5_000f, 0f);
@@ -110,7 +112,7 @@ public sealed class AoiReplicatorTests
         replication.Track(connA);
         replication.Track(connB);
         ReplicateBoth();
-        replication.ClearDirtyFlags();
+        changes.ClearDirtyFlags();
         outbound.Swap();
 
         simulation.MarkDirty(mobA, EntityDirtyMask.Health);
@@ -157,21 +159,21 @@ public sealed class AoiReplicatorTests
     {
         Harness h = new();
 
-        h.Replication.TryBuildSpawnSnapshot(999UL, out _).Should().BeFalse();
+        h.Picture.TryBuildSpawnSnapshot(999UL, out _).Should().BeFalse();
     }
 
     private sealed class Harness
     {
         public Harness()
         {
-            this.Replication = new AoiReplicator(
+            this.Picture = new EntityPicture(
                 this.Simulation,
-                this.Outbound,
-                new SpatialAoiTracker(768f),
                 defaultRadius: 7f,
                 netId => netId == MobNetId
                     ? SpawnIdentity.Unknown with { Kind = EntityKind.Monster, Name = "Slime" }
                     : SpawnIdentity.Unknown);
+            this.Changes = new TickChanges(this.Simulation, this.Picture);
+            this.Replication = new AoiReplicator(this.Simulation, this.Outbound, new SpatialAoiTracker(768f), this.Picture, this.Changes);
             this.Observer = this.Simulation.SpawnNetworkEntity(ObserverNetId, Vector2.Zero, 7f);
             this.Replication.Track(Connection);
         }
@@ -181,6 +183,10 @@ public sealed class AoiReplicatorTests
         public OutboundTickBuffer Outbound { get; } = new();
 
         public AoiReplicator Replication { get; }
+
+        public EntityPicture Picture { get; }
+
+        public TickChanges Changes { get; }
 
         public Entity Observer { get; }
 

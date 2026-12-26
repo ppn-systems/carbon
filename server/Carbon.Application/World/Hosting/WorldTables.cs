@@ -17,8 +17,11 @@ namespace Carbon.Application.World.Hosting;
 /// </summary>
 internal sealed class WorldTables
 {
-    // A world without an economy still lays things on the ground.
+    // A world without an economy runs on the defaults: it still lays things on the ground.
     private static readonly GroundLootConfig s_groundLootWithoutEconomy = new();
+    private static readonly AuctionConfig s_auctionWithoutEconomy = new();
+    private static readonly MailConfig s_mailWithoutEconomy = new();
+    private static readonly GuildConfig s_guildWithoutEconomy = new();
 
     public WorldTables(
         ItemRules itemRules,
@@ -45,6 +48,15 @@ internal sealed class WorldTables
 
     /// <summary>How long what lies on the ground stays, and whose it is (<c>economy.json</c> <c>groundLoot</c>).</summary>
     public GroundLootConfig GroundLoot => this.Economy?.Config.GroundLoot ?? s_groundLootWithoutEconomy;
+
+    /// <summary>The auction house terms (<c>economy.json</c> <c>auction</c>).</summary>
+    public AuctionConfig AuctionTerms => this.Economy?.Config.Auction ?? s_auctionWithoutEconomy;
+
+    /// <summary>The mail terms (<c>economy.json</c> <c>mail</c>).</summary>
+    public MailConfig MailTerms => this.Economy?.Config.Mail ?? s_mailWithoutEconomy;
+
+    /// <summary>The guild tunables (<c>economy.json</c> <c>guild</c>, ADR-060).</summary>
+    public GuildConfig Guild => this.Economy?.Config.Guild ?? s_guildWithoutEconomy;
 
     public DefinitionRegistry<ushort, SkillDefinition> Skills { get; private set; }
 

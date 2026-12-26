@@ -93,7 +93,7 @@ public sealed class CreativeRulesWorldTests
         PlayerState walker = f.Enter(PartnerConn, Old);
         flyer.IsGodMode = true;
 
-        OpStatus status = f.World.EnforceSingleplayerGameModePolicy(allowCheats, mode, requested);
+        OpStatus status = f.World.Features.CreativeModes.EnforceSingleplayerPolicy(allowCheats, mode, requested);
 
         status.Should().Be(expected);
         (flyer.IsCreative, flyer.IsCreativeFlying, flyer.IsGodMode).Should().Be((creative, flying, god));
@@ -109,7 +109,7 @@ public sealed class CreativeRulesWorldTests
         HealthComponent health = f.World.Simulation.Entities.GetHealth(state.Entity);
         f.World.Simulation.Entities.SetHealth(state.Entity, new HealthComponent(1f, health.Max));
 
-        f.World.EnforceSingleplayerGameModePolicy(allowCheats: true, GameMode.Survival, GameMode.Creative).Should().Be(OpStatus.Ok);
+        f.World.Features.CreativeModes.EnforceSingleplayerPolicy(allowCheats: true, GameMode.Survival, GameMode.Creative).Should().Be(OpStatus.Ok);
 
         f.World.Simulation.Entities.GetHealth(state.Entity).Current.Should().Be(health.Max);
         state.SourceCharacter.Flags.Should().HaveFlag(CharacterTraits.CreativeMode);

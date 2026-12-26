@@ -38,7 +38,7 @@ internal static class WorldHandlerBindings
         return builder
             .MapHandlers(() => new ChunkHandlers(ports.Chunks, ports.Farming, transportRegistry))
             .MapHandlers(() => new BuildingHandlers(ports.Building, ports.BuildRights, transportRegistry))
-            .MapHandlers(() => new TravelHandlers(ports.Travel, transportRegistry, world, visibility: world))
+            .MapHandlers(() => new TravelHandlers(ports.Travel, transportRegistry, world.Operator, visibility: world))
             .MapHandlers(() => new MovementHandlers(ports.Input, transportRegistry))
             .MapHandlers(() => new ProgressionHandlers(ports.Progression, transportRegistry))
             .MapHandlers(() => new SurvivalHandlers(ports.Survival, transportRegistry))

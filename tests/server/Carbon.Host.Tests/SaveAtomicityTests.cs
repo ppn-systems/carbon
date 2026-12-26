@@ -117,7 +117,7 @@ public sealed class SaveAtomicityTests
         f.Power.WritesLeft = writes;
         try
         {
-            _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+            _ = await f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is IOException or AggregateException)
         {
@@ -146,7 +146,7 @@ public sealed class SaveAtomicityTests
         Task flush = f.TryFlushAsync();
         await f.Power.Waiting.Task.ConfigureAwait(true);
         await f.MoveChestAsync(ConnA, take: true, bagSlot: ushort.MaxValue, quantity: 4).ConfigureAwait(true);
-        Task transfer = f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").AsTask();
+        Task transfer = f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, "overworld").AsTask();
 
         f.Power.WritesLeft = 1 + writes;
         gate.SetResult();
@@ -209,13 +209,13 @@ public sealed class SaveAtomicityTests
     {
         using F f = await F.CreateAsync().ConfigureAwait(true);
         CharacterRecord alda = await f.JoinAsync(ConnA, "Alda", (0, f.Log, 15)).ConfigureAwait(true);
-        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+        _ = await f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
         await f.TryFlushAsync().ConfigureAwait(true);
         f.PlaceChest();
 
         TaskCompletionSource gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
         f.Power.Gate = gate;
-        Task transfer = f.World.SubmitAdminWorldTransferAsync(ConnA, F.Town).AsTask();
+        Task transfer = f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, F.Town).AsTask();
         await f.Power.Waiting.Task.ConfigureAwait(true);
         f.Step(4);
         await f.MoveChestAsync(ConnA, take: false, bagSlot: 0, quantity: 4).ConfigureAwait(true);
@@ -235,7 +235,7 @@ public sealed class SaveAtomicityTests
     {
         using F f = await F.CreateAsync().ConfigureAwait(true);
         CharacterRecord alda = await f.JoinAsync(ConnA, "Alda", (0, f.Log, 15)).ConfigureAwait(true);
-        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+        _ = await f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
         await f.TryFlushAsync().ConfigureAwait(true);
         f.PlaceChest();
         AuthoritativeWorld left = f.WorldNamed("overworld");
@@ -245,7 +245,7 @@ public sealed class SaveAtomicityTests
         f.Power.Gate = gate;
         Task old = left.FlushDirtyPersistenceAsync();
         await f.Power.Waiting.Task.ConfigureAwait(true);
-        Task transfer = f.World.SubmitAdminWorldTransferAsync(ConnA, F.Town).AsTask();
+        Task transfer = f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, F.Town).AsTask();
         f.Step(4);
         await f.MoveChestAsync(ConnA, take: false, bagSlot: 0, quantity: 4).ConfigureAwait(true);
         Task newer = f.TownWorld.FlushDirtyPersistenceAsync();
@@ -268,11 +268,11 @@ public sealed class SaveAtomicityTests
         using F f = await F.CreateAsync().ConfigureAwait(true);
         _ = await f.JoinAsync(ConnA, "Alda").ConfigureAwait(true);
         CharacterRecord bren = await f.JoinAsync(ConnB, "Bren").ConfigureAwait(true);
-        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+        _ = await f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
         AuthoritativeWorld land = f.WorldNamed("overworld");
         (int x, int y) = FindBushBeside(land, ConnA);
         Vector2 tile = new((x + 0.5f) * land.TileSize, (y + 0.5f) * land.TileSize);
-        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld", tile + new Vector2(45f, 0f)).ConfigureAwait(true);
+        _ = await f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, "overworld", tile + new Vector2(45f, 0f)).ConfigureAwait(true);
         for (int tick = 0; tick < 900 && land.Chunks.TryPeekPropAt(x, y, out _); tick++)
         {
             _ = land.TryHarvestProp(ConnA, x, y);
@@ -280,7 +280,7 @@ public sealed class SaveAtomicityTests
         }
 
         land.Chunks.TryPeekPropAt(x, y, out _).Should().BeFalse("Alda felled the bush");
-        _ = await f.World.SubmitAdminWorldTransferAsync(ConnB, "overworld", tile).ConfigureAwait(true);
+        _ = await f.World.Operator.SubmitAdminWorldTransferAsync(ConnB, "overworld", tile).ConfigureAwait(true);
         f.Step(2 * 30);
         f.Bag(ConnB).Should().NotBeEmpty("Bren walked onto what Alda's bush dropped");
         uint drop = f.Bag(ConnB).Values.First().ItemId;
@@ -288,7 +288,7 @@ public sealed class SaveAtomicityTests
         f.Power.WritesLeft = writes;
         try
         {
-            _ = await f.World.SubmitAdminWorldTransferAsync(ConnB, F.Town).ConfigureAwait(true);
+            _ = await f.World.Operator.SubmitAdminWorldTransferAsync(ConnB, F.Town).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is IOException or AggregateException)
         {
@@ -376,7 +376,7 @@ public sealed class SaveAtomicityTests
     private static async Task<CharacterRecord> JoinAtAGuardPostAsync(F f)
     {
         CharacterRecord alda = await f.JoinAsync(ConnA, "Alda", (0, Horn(f), 1)).ConfigureAwait(true);
-        _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
+        _ = await f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true);
         AuthoritativeWorld land = f.WorldNamed("overworld");
         land.Players.TryGetByConnection(ConnA, out PlayerState? player).Should().BeTrue();
         Vector2 at = land.Simulation.Entities.GetTransform(player!.Entity).Position;
@@ -397,7 +397,7 @@ public sealed class SaveAtomicityTests
     {
         try
         {
-            _ = await f.World.SubmitAdminWorldTransferAsync(ConnA, F.Town).ConfigureAwait(true);
+            _ = await f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, F.Town).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is IOException or AggregateException)
         {
@@ -418,7 +418,7 @@ public sealed class SaveAtomicityTests
 
         // The store is down while the player leaves, so the town still owes them when they are back.
         f.Power.WritesLeft = 0;
-        (await f.World.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, "overworld").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         f.Power.WritesLeft = int.MaxValue;
         _ = f.World.ApplyDebugOverrides(new WorldDebugOverrides { SpawnWorld = F.Town, SpawnTile = (f.ChestX - 1, f.ChestY) });
         f.Enter(ConnA, alda);
@@ -464,7 +464,7 @@ public sealed class SaveAtomicityTests
             Kind = MailRequestKind.Claim,
             Mail = new MailRecord(1L, Guid.NewGuid(), "Sender", owner, "Grower", string.Empty, 5L, [], long.MaxValue),
         };
-        Task answered = f.World.PrepareMailAsync(claim).AsTask();
+        Task answered = f.World.Features.Mail.PrepareAsync(claim).AsTask();
         await Eventually.UntilAsync(() => answered.IsCompleted, "the ticked world must answer", f.World.StepFixedTick, pauseMilliseconds: 2).ConfigureAwait(true);
 
         await answered.ConfigureAwait(true);

@@ -68,7 +68,7 @@ internal sealed class MountStage
     {
         Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
         _ = hero.TryGetAnimation(scene.RiderClip!, out CompiledVectorAnimation? clip);
-        CompiledVectorRig.SampleClip(clip!, 0f, isNormalized: false, bones);
+        clip!.Sample(0f, isNormalized: false, bones);
         for (int i = 0; i < bones.Length; i++)
         {
             bones[i].TiltRadians = scene.RiderTilt;
@@ -76,23 +76,10 @@ internal sealed class MountStage
 
         HeadlessGeometry geometry = new(ArtPixel);
         float scale = hero.WorldHeight / hero.DesignHeight;
-        RigShapePainter.DrawPassShapes(
-            geometry.Batch,
-            hero,
-            hero.Shapes.Where(s => parts.Contains(s.Bone)).ToArray(),
-            in bones,
-            scene.RiderFoot,
-            scene.Mirrored ? -scale : scale,
-            scale,
-            isSouth: scene.View == RigView.Front,
-            isSide: scene.View == RigView.Side,
-            isNorth: scene.View == RigView.Back,
-            capePass: false,
-            hitFlash: 0f,
-            CharacterPalette.Default,
-            hero.SupportsModularHuman,
-            255,
-            RigOverlay.None);
+        ShapeColouring colouring = new(0f, 255) { Palette = CharacterPalette.Default, SupportsModularHuman = hero.SupportsModularHuman };
+        RigFigure figure = new(
+            hero, bones, scene.RiderFoot, new Vector2(scene.Mirrored ? -scale : scale, scale), scene.View, in colouring);
+        RigPass.Draw(geometry.Batch, in figure, hero.Shapes.Where(s => parts.Contains(s.Bone)).ToArray());
         return geometry;
     }
 

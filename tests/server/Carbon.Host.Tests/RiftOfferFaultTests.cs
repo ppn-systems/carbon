@@ -100,7 +100,7 @@ public sealed class RiftOfferFaultTests
                 f.Parties.Service.Command(party[2].Connection, PartyAction.Leave, null);
                 break;
             case "leaves Skyhaven":
-                await f.Directory.SubmitAdminWorldTransferAsync(party[2].Connection, "overworld");
+                await f.Directory.Operator.SubmitAdminWorldTransferAsync(party[2].Connection, "overworld");
                 break;
             default:
                 await f.DisconnectAsync(party[2]);

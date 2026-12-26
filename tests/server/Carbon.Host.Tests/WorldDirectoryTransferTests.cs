@@ -234,7 +234,7 @@ public sealed class WorldDirectoryTransferTests
 
             AuthoritativeWorld cavernWorld = directory.ResolveForConnection(88UL);
             cavernWorld.WorldKind.Should().Be(WorldKind.Dungeon);
-            ValueTask<WorldAdminOutcome> killTask = cavernWorld.SubmitAdminActionAsync(
+            ValueTask<WorldAdminOutcome> killTask = cavernWorld.Features.Admin.SubmitAdminActionAsync(
                 new WorldAdminRequest(WorldAdminActionKind.KillTarget, ActorConnectionId: 88UL, TargetConnectionId: 88UL));
             for (int tick = 0; tick < 5 && !killTask.IsCompleted; tick++)
             {
@@ -272,18 +272,18 @@ public sealed class WorldDirectoryTransferTests
             descend.WorldId.Should().Be("overworld");
 
             // /locate Cavern & /locate CaveEntrance on Overworld, direct /zone caverns landing on walkable CaveExit pad, and /locate CaveExit underground.
-            WorldAdminOutcome locateCavern = await directory.ResolveForConnection(88UL).SubmitAdminActionAsync(
+            WorldAdminOutcome locateCavern = await directory.ResolveForConnection(88UL).Features.Admin.SubmitAdminActionAsync(
                 new Carbon.Abstractions.World.Admin.WorldAdminRequest(Carbon.Abstractions.World.Admin.WorldAdminActionKind.LocatePoi, 88UL, StringArg0: "Cavern"));
             locateCavern.Status.Should().Be(OpStatus.Ok);
             locateCavern.Arg0.Should().Be("CaveEntrance");
 
-            WorldTransferOutcome zoneCaverns = await directory.SubmitAdminWorldTransferAsync(88UL, "caverns");
+            WorldTransferOutcome zoneCaverns = await directory.Operator.SubmitAdminWorldTransferAsync(88UL, "caverns");
             zoneCaverns.Status.Should().Be(OpStatus.Ok);
             int landedTx = (int)MathF.Floor(zoneCaverns.PositionX / zoneCaverns.TileSize);
             int landedTy = (int)MathF.Floor(zoneCaverns.PositionY / zoneCaverns.TileSize);
             directory.ResolveForConnection(88UL).Generator.SampleTile(landedTx, landedTy).IsSolid.Should().BeFalse("direct /zone caverns must land on a walkable CaveExit pad");
 
-            WorldAdminOutcome locateExit = await directory.ResolveForConnection(88UL).SubmitAdminActionAsync(
+            WorldAdminOutcome locateExit = await directory.ResolveForConnection(88UL).Features.Admin.SubmitAdminActionAsync(
                 new Carbon.Abstractions.World.Admin.WorldAdminRequest(Carbon.Abstractions.World.Admin.WorldAdminActionKind.LocatePoi, 88UL, StringArg0: "CaveExit"));
             locateExit.Status.Should().Be(OpStatus.Ok);
             locateExit.Arg0.Should().Be("CaveExit");
@@ -348,13 +348,13 @@ public sealed class WorldDirectoryTransferTests
             directory.TryEnterWorld(99UL, starter).Status.Should().Be(OpStatus.Ok);
 
             AuthoritativeWorld overworld = directory.ResolveForConnection(99UL);
-            WorldAdminOutcome locate = await overworld.SubmitAdminActionAsync(
+            WorldAdminOutcome locate = await overworld.Features.Admin.SubmitAdminActionAsync(
                 new WorldAdminRequest(WorldAdminActionKind.LocatePoi, 99UL, StringArg0: "Cavern"));
             locate.Status.Should().Be(OpStatus.Ok);
             int targetX = int.Parse(locate.Arg1, System.Globalization.CultureInfo.InvariantCulture);
             int targetY = int.Parse(locate.Arg2, System.Globalization.CultureInfo.InvariantCulture);
 
-            ValueTask<WorldAdminOutcome> tpTask = overworld.SubmitAdminActionAsync(
+            ValueTask<WorldAdminOutcome> tpTask = overworld.Features.Admin.SubmitAdminActionAsync(
                 new WorldAdminRequest(
                     WorldAdminActionKind.TeleportToCoords,
                     ActorConnectionId: 99UL,

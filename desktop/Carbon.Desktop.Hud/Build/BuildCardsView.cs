@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -42,7 +41,6 @@ internal static class BuildCardsView
 
     public static void DrawGeometry(GeometryBatch batch, BuildSnapshot snapshot, IVectorArtLibrary? art, in RectangleF panel)
     {
-        BonePose pose = BonePose.Identity;
         for (int i = 0; i < snapshot.Pieces.Shown.Count; i++)
         {
             StructureDefinition piece = snapshot.Pieces.Shown[i];
@@ -56,12 +54,7 @@ internal static class BuildCardsView
                 Vector2 origin = new(
                     card.X + ((card.Width - (32f * drawing.FootprintWidth * scale)) * 0.5f),
                     card.Y + PictureTop + ((PictureSize - (32f * drawing.FootprintHeight * scale)) * 0.5f));
-                CompiledVectorShape[] shapes = drawing.Shapes;
-                for (int s = 0; s < shapes.Length; s++)
-                {
-                    RigShapePainter.DrawShapeAt(
-                        batch, in shapes[s], in pose, origin, scale, scale, hitFlash: 0f, alpha: buildable ? (byte)255 : UnbuildableAlpha);
-                }
+                ShapeListPainter.Draw(batch, drawing.Shapes, origin, scale, scale, alpha: buildable ? (byte)255 : UnbuildableAlpha);
             }
 
             if (buildable && !snapshot.HasMaterials(i))

@@ -36,7 +36,8 @@ internal static class NetworkStep
                 community.Social.Requests,
                 community.Party.Service,
                 community.Auction,
-                community.Mail),
+                community.Mail,
+                community.Achievements),
             new CommandPorts(commands.Dispatcher, community.Chat.Roster, new CommandAnswerPort(worlds.Wire.Sender)),
             worlds.Config,
             logger);

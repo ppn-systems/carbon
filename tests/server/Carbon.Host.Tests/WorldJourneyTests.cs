@@ -39,7 +39,7 @@ public sealed class WorldJourneyTests
         LingerIn(directory, Other);
         long writes = directory.GetCharacterSaveStamp(traveller.Id);
 
-        WorldTransferOutcome outcome = await directory.SubmitAdminWorldTransferAsync(Conn, "overworld");
+        WorldTransferOutcome outcome = await directory.Operator.SubmitAdminWorldTransferAsync(Conn, "overworld");
 
         outcome.Status.Should().Be(OpStatus.Conflict);
         WorldOf(directory, Conn).Should().Be("skyhaven");
@@ -57,7 +57,7 @@ public sealed class WorldJourneyTests
         long writes = directory.GetCharacterSaveStamp(traveller.Id);
         time.Reading = static () => throw new InvalidOperationException("the world cannot take anyone");
 
-        WorldTransferOutcome outcome = await directory.SubmitAdminWorldTransferAsync(Conn, "overworld");
+        WorldTransferOutcome outcome = await directory.Operator.SubmitAdminWorldTransferAsync(Conn, "overworld");
 
         outcome.Status.Should().Be(OpStatus.Conflict);
         WorldOf(directory, Conn).Should().Be("skyhaven");
@@ -73,8 +73,8 @@ public sealed class WorldJourneyTests
         directory.TryEnterWorld(Conn, traveller).Status.Should().Be(OpStatus.Ok);
         long writes = directory.GetCharacterSaveStamp(traveller.Id);
 
-        Task<WorldTransferOutcome> first = directory.SubmitAdminWorldTransferAsync(Conn, "overworld").AsTask();
-        Task<WorldTransferOutcome> second = directory.SubmitAdminWorldTransferAsync(Conn, "caverns").AsTask();
+        Task<WorldTransferOutcome> first = directory.Operator.SubmitAdminWorldTransferAsync(Conn, "overworld").AsTask();
+        Task<WorldTransferOutcome> second = directory.Operator.SubmitAdminWorldTransferAsync(Conn, "caverns").AsTask();
         first.IsCompleted.Should().BeFalse("its save is still running");
         save.SetResult();
 
@@ -93,9 +93,9 @@ public sealed class WorldJourneyTests
         Guid account = Guid.NewGuid();
         directory.TryEnterWorld(Conn, Record(account, "Traveller", "skyhaven")).Status.Should().Be(OpStatus.Ok);
 
-        Task<WorldTransferOutcome> journey = directory.SubmitAdminWorldTransferAsync(Conn, "overworld").AsTask();
+        Task<WorldTransferOutcome> journey = directory.Operator.SubmitAdminWorldTransferAsync(Conn, "overworld").AsTask();
         // What a kick does: the account is expelled, then its connection is dropped.
-        directory.ExpelAccount(account);
+        directory.Operator.ExpelAccount(account);
         directory.LeaveWorld(Conn).Should().BeTrue();
         save.SetResult();
 
@@ -106,7 +106,7 @@ public sealed class WorldJourneyTests
 
     private static string WorldOf(WorldDirectory directory, ulong connectionId)
     {
-        directory.TryGetPlayerContext(connectionId, out string worldId, out _).Should().BeTrue();
+        directory.Operator.TryGetPlayerContext(connectionId, out string worldId, out _).Should().BeTrue();
         return worldId;
     }
 
