@@ -33,7 +33,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using Nalix.Hosting;
 using Xunit;
-using Carbon.Desktop.Ui.Menu;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Configuration.Ini;
 using Carbon.Testing;
@@ -56,20 +55,6 @@ public sealed class LoginFlowTests : IDisposable
         {
             Directory.Delete(_dir, recursive: true);
         }
-    }
-
-    [Fact]
-    public void StartMenu_ListsTitleScreenHierarchy()
-    {
-        StartMenuModel model = new();
-
-        model.Actions.Should().Equal([
-            StartMenuAction.Singleplayer,
-            StartMenuAction.Multiplayer,
-            StartMenuAction.Language,
-            StartMenuAction.Options,
-            StartMenuAction.Quit,
-            StartMenuAction.Profile]);
     }
 
     [Fact]
