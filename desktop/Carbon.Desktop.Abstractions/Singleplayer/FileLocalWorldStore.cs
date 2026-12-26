@@ -8,7 +8,6 @@ using System.IO;
 using System.Text;
 using Carbon.Configuration.Files;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Abstractions.Singleplayer;
@@ -29,7 +28,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
     private readonly TimeProvider _time;
 
     /// <summary>Initializes a new instance of the <see cref="FileLocalWorldStore"/> class.</summary>
-    /// <param name="rootDirectory">Root worlds directory (see <see cref="DesktopOptions.WorldsDirectory"/>).</param>
+    /// <param name="rootDirectory">Root worlds directory (see <see cref="Configuration.Launch.PathOptions.WorldsDirectory"/>).</param>
     /// <param name="time">Optional clock (defaults to <see cref="TimeProvider.System"/>).</param>
     public FileLocalWorldStore(string rootDirectory, TimeProvider? time = null)
     {

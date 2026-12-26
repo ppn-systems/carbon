@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
@@ -18,12 +18,12 @@ namespace Carbon.Desktop.Gameplay.Rifts;
 /// </summary>
 /// <param name="session">World session.</param>
 /// <param name="hud">HUD whose rift window the leader opens.</param>
-/// <param name="options">Desktop options.</param>
-internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options)
+/// <param name="options">What the client does by itself.</param>
+internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer hud, AutomationOptions options)
 {
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
-    private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly AutomationOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private int _nextFrame;
     private int _seenFrame;
 

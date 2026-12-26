@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
@@ -11,17 +11,19 @@ namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// The screenshot tool's schedule for the world scene (<c>tools/screenshots</c>): one capture once the world has settled
-/// (later when the scene still waits for something, e.g. a trader window), then <see cref="DesktopOptions.CaptureFrames"/>
-/// consecutive frames, then the window closes when <see cref="DesktopOptions.AutoExit"/> is set (after the frame-stats
-/// window too, <see cref="DesktopOptions.FrameStatsFrames"/>).
+/// (later when the scene still waits for something, e.g. a trader window), then <see cref="AutomationOptions.CaptureFrames"/>
+/// consecutive frames, then the window closes when <see cref="AutomationOptions.AutoExit"/> is set (after the frame-stats
+/// window too, <see cref="AutomationOptions.FrameStatsFrames"/>).
 /// </summary>
 /// <param name="options">Desktop options.</param>
-internal sealed class AutoCapture(DesktopOptions options)
+/// <param name="words">The tool's own words.</param>
+internal sealed class AutoCapture(AutomationOptions options, ToolWords words)
 {
     /// <summary>First frame the capture may happen on.</summary>
     private const int FirstFrame = 20;
 
-    private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly AutomationOptions _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly ToolWords _words = words ?? throw new ArgumentNullException(nameof(words));
     private int _capturedAtFrame = -1;
     private bool _failed;
 
@@ -46,13 +48,13 @@ internal sealed class AutoCapture(DesktopOptions options)
                 if (missing() is { } reason)
                 {
                     _failed = true;
-                    MissingScene.Report(_options, reason);
+                    MissingScene.Report(_words, reason);
                     context.Window.Close();
                     return;
                 }
 
                 _capturedAtFrame = frame;
-                Capture(context.Window, _options.ScreenshotPath);
+                Capture(context.Window, _words.ScreenshotPath);
             }
 
             return;
@@ -61,8 +63,8 @@ internal sealed class AutoCapture(DesktopOptions options)
         if (frame > _capturedAtFrame && frame <= _capturedAtFrame + _options.CaptureFrames)
         {
             string path = Path.Combine(
-                Path.GetDirectoryName(_options.ScreenshotPath) ?? string.Empty,
-                $"{Path.GetFileNameWithoutExtension(_options.ScreenshotPath)}_{frame - _capturedAtFrame:D3}.bmp");
+                Path.GetDirectoryName(_words.ScreenshotPath) ?? string.Empty,
+                $"{Path.GetFileNameWithoutExtension(_words.ScreenshotPath)}_{frame - _capturedAtFrame:D3}.bmp");
             ScreenshotCapture.Capture(context.Device.Gl, context.WindowWidth, context.WindowHeight, path);
         }
         else if (_options.AutoExit && frame >= _capturedAtFrame + 5 + Math.Max(_options.CaptureFrames, _options.FrameStatsFrames))

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Globalization;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Singleplayer;
 
@@ -11,7 +11,7 @@ namespace Carbon.Desktop.Menu;
 /// <summary>Where the player plays: the chosen server, or the local world that is running (ADR-064).</summary>
 internal sealed class PlayTarget
 {
-    public PlayTarget(DesktopOptions options, ServerDirectory servers)
+    public PlayTarget(ServerOptions options, ServerDirectory servers)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(servers);

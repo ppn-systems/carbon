@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Hud.Character.Skills;
 using NSubstitute;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -104,7 +105,7 @@ public sealed class WindowAllocationTests : IDisposable
     private readonly NineSliceUiSkin _skin;
     private readonly Texture2D _atlasTexture;
     private readonly BitmapFont _font;
-    private readonly MultiplayerSession _world = new(new DesktopOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
     private readonly CodexModalWidget _codex = new();
     private readonly CharacterSheetModalWidget _sheet = new();
     private readonly LuckyWheelModalWidget _wheel = new();

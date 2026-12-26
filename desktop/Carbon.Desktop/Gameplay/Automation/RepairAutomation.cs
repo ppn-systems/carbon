@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Globalization;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Windows;
 
@@ -12,8 +12,8 @@ namespace Carbon.Desktop.Gameplay.Automation;
 /// <summary>The screenshot tool's <c>CARBON_OPEN_REPAIR</c> and <c>CARBON_REPAIR_PREVIEW</c>.</summary>
 /// <param name="session">World session.</param>
 /// <param name="window">The repair window.</param>
-/// <param name="options">Desktop options.</param>
-internal sealed class RepairAutomation(IWorldSession session, RepairWindow window, DesktopOptions options)
+/// <param name="options">What the client does by itself.</param>
+internal sealed class RepairAutomation(IWorldSession session, RepairWindow window, AutomationOptions options)
 {
     // Long enough for the window to have faded in before a screenshot is taken.
     private const int CaptureSettleFrames = 20;

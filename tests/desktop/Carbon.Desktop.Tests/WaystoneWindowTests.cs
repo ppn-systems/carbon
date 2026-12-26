@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.S2C;
@@ -25,7 +26,7 @@ public sealed class WaystoneWindowTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly MultiplayerSession _world = new(new DesktopOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
     private readonly HudUiState _state = new();
     private readonly UiScaleState _ui = new(() => null);
     private readonly HudOverlayRenderer _hud;

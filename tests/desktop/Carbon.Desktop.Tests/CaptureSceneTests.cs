@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
@@ -52,7 +52,7 @@ public sealed class CaptureSceneTests
     [MemberData(nameof(Modals))]
     public void Scenario_Window_IsOneTheCheckOrADriverAnswersFor(string scenario, string modal)
     {
-        CaptureSetup setup = new(QuietWorld.For<IWorldSession>(), Hud: null!, new DesktopOptions { CaptureModal = modal },
+        CaptureSetup setup = new(QuietWorld.For<IWorldSession>(), Hud: null!, new AutomationOptions { CaptureModal = modal }, new PathOptions(),
             ToolWords.Read(static _ => null));
         CaptureDrivers drivers = new(DriverList.Create(setup, PreviewList.Create(Seed(""))));
 
@@ -116,26 +116,26 @@ public sealed class CaptureSceneTests
     public void Failure_NoCastAsked_IsNull() => new SkillCastCaptureDriver(QuietWorld.For<IWorldSession>(), requested: null).Failure.Should().BeNull();
 
     [Fact]
-    public void Missing_PlainWorldScenario_IsReached() => Missing(new DesktopOptions()).Should().BeNull();
+    public void Missing_PlainWorldScenario_IsReached() => Missing(new AutomationOptions()).Should().BeNull();
 
     [Fact]
     public void Missing_MenuScenarioThatEnteredTheWorld_NamesTheScreen() =>
-        Missing(new DesktopOptions { CaptureScene = "profile" }).Should().Contain("profile");
+        Missing(new AutomationOptions(), new ToolWords { CaptureScene = "profile" }).Should().Contain("profile");
 
     [Fact]
     public void Missing_UnknownPreview_NamesIt() =>
-        Missing(new DesktopOptions { UiPreview = "signed-in" }).Should().Contain("signed-in");
+        Missing(new AutomationOptions { UiPreview = "signed-in" }).Should().Contain("signed-in");
 
     [Theory]
     [InlineData("skills")]
     [InlineData("map")]
     [InlineData("nothing")]
     public void Missing_WindowThatIsNotOpen_NamesIt(string modal) =>
-        Missing(new DesktopOptions { CaptureModal = modal }).Should().Contain(modal);
+        Missing(new AutomationOptions { CaptureModal = modal }).Should().Contain(modal);
 
     [Fact]
     public void Missing_TraderThatNeverAnswered_NamesTheWindow() =>
-        Missing(new DesktopOptions { OpenTrader = true }).Should().Contain("trader");
+        Missing(new AutomationOptions { OpenTrader = true }).Should().Contain("trader");
 
     [Theory]
     [InlineData("target", false)]
@@ -164,8 +164,8 @@ public sealed class CaptureSceneTests
     private static PreviewSeed Seed(string name) =>
         new(QuietWorld.For<IWorldSession>(), Hud: null!, ToolWords.Read(static _ => null), name, Argument: string.Empty);
 
-    private static string? Missing(DesktopOptions options) =>
-        SceneCheck.Missing(options, new HudUiState(), QuietWorld.For<IWorldSession>(), chatOffer: false, windowReported: false);
+    private static string? Missing(AutomationOptions options, ToolWords? words = null) =>
+        SceneCheck.Missing(words ?? new ToolWords(), options, new HudUiState(), QuietWorld.For<IWorldSession>(), chatOffer: false, windowReported: false);
 
     private static string Words(string env) =>
         string.Join(' ', env.Split(' ', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal));

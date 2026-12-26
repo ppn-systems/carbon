@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Items.Catalog;
 using System;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Trade;
@@ -16,8 +16,8 @@ namespace Carbon.Desktop.Gameplay.Automation;
 /// <param name="session">World session.</param>
 /// <param name="window">The trader window.</param>
 /// <param name="traders">Finds the nearest trader.</param>
-/// <param name="options">Desktop options.</param>
-internal sealed class TradeAutomation(IWorldSession session, TradeWindow window, TraderSearch traders, DesktopOptions options)
+/// <param name="options">What the client does by itself.</param>
+internal sealed class TradeAutomation(IWorldSession session, TradeWindow window, TraderSearch traders, AutomationOptions options)
 {
     private bool _previewed;
 

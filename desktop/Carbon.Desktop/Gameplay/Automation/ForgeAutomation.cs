@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Globalization;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Windows;
 
 namespace Carbon.Desktop.Gameplay.Automation;
@@ -19,7 +19,7 @@ internal sealed class ForgeAutomation
     private readonly ForgeWindow _window;
     private string? _preview;
 
-    public ForgeAutomation(HudWindowRegistry windows, ForgeWindow window, DesktopOptions options)
+    public ForgeAutomation(HudWindowRegistry windows, ForgeWindow window, AutomationOptions options)
     {
         _windows = windows;
         _window = window;
