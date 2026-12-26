@@ -95,7 +95,7 @@ public sealed class FireLightTests
     [Fact]
     public void Composite_TheShaderPassesTheFlameColoursThroughAsTheCopyDoes()
     {
-        string shader = WorldPostPipeline.FragmentSource;
+        string shader = CompositeShader.FragmentSource;
 
         shader.Should().Contain("vec3(194.0, 66.0, 13.0) / 255.0").And.Contain("vec3(254.0, 249.0, 194.0) / 255.0");
         // The whole block: without the return the flame is graded like the paving.
@@ -133,8 +133,7 @@ public sealed class FireLightTests
     [Fact]
     public void Composite_TheShaderStepsTheGradeBackAsTheCopyDoes()
     {
-        string root = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
-        string shader = File.ReadAllText(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "PostProcessing", "WorldPostPipeline.cs"));
+        string shader = CompositeShader.FragmentSource;
 
         shader.Should().Contain("vec3 lift = uLift * (1.0 - (0.6 * lit));").And.Contain("vec3 gain = mix(uGain, vec3(1.0), 0.6 * lit);");
     }
@@ -613,7 +612,7 @@ public sealed class FireLightTests
         return false;
     }
 
-    // The composite shader of WorldPostPipeline without its bloom, vignette and dither.
+    // CompositeShader without its bloom, vignette and dither.
     private static Vector3 Composite(Vector3 scene, Vector3 light, Vector3 ambient, in ColorGrade grade, bool stepBack)
     {
         foreach (ColorRgba flame in FlamePalette.Colors)

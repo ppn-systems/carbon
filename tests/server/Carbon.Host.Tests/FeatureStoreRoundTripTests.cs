@@ -139,7 +139,7 @@ public sealed class FeatureStoreRoundTripTests
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         FarmPlotRecord plot = new("skyhaven", int.MinValue, int.MaxValue, ulong.MaxValue, byte.MaxValue, 1L, 2L, 3L, long.MaxValue);
         FarmPlotRecord other = plot with { TileX = 1, TileY = 2 };
-        ChunkDeltaRecord chunk = new(int.MinValue, int.MaxValue, uint.MaxValue, ushort.MaxValue, [9, 0, 9], s_time, "skyhaven");
+        ChunkDeltaRecord chunk = new(int.MinValue, int.MaxValue, uint.MaxValue, ushort.MaxValue, [9, 0, 9], "skyhaven");
 
         await stores.FarmPlots.CommitAsync(new FarmCommit("skyhaven", [plot with { Crop = 1 }, other], [], [], [])).ConfigureAwait(true);
         await stores.FarmPlots.CommitAsync(new FarmCommit("skyhaven", [plot], [(other.TileX, other.TileY)], [chunk], [])).ConfigureAwait(true);
@@ -163,16 +163,16 @@ public sealed class FeatureStoreRoundTripTests
         GuildRecord guild = new(Guid.NewGuid(), "Rồng", "RG", s_time, [member], "Boss", 0);
         GuildApplicationRecord application = new(guild.GuildId, ann.Id, "Ann", s_time);
 
-        await stores.Social.AddFriendshipAsync(new FriendRecord(ann.Id, "Ann"), new FriendRecord(bob.Id, "Bob")).ConfigureAwait(true);
-        await stores.Social.SaveGuildAsync(guild).ConfigureAwait(true);
-        await stores.Social.UpsertGuildApplicationAsync(application).ConfigureAwait(true);
+        await stores.Social.Friends.AddFriendshipAsync(new FriendRecord(ann.Id, "Ann"), new FriendRecord(bob.Id, "Bob")).ConfigureAwait(true);
+        await stores.Social.Guilds.SaveGuildAsync(guild).ConfigureAwait(true);
+        await stores.Social.Applications.UpsertGuildApplicationAsync(application).ConfigureAwait(true);
 
-        (await stores.Social.LoadFriendsAsync(bob.Id).ConfigureAwait(true))
+        (await stores.Social.Friends.LoadFriendsAsync(bob.Id).ConfigureAwait(true))
             .Should().Equal(new FriendRecord(ann.Id, "Ann", 900UL, (byte)HeroArchetypeClass.Ranger, Now / 1000L));
-        GuildRecord loaded = (await stores.Social.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Subject;
+        GuildRecord loaded = (await stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Subject;
         loaded.Should().BeEquivalentTo(guild, o => o.ComparingByMembers<GuildRecord>().Excluding(g => g.Members));
         loaded.Members.Should().Equal(member with { Power = 900UL, ClassId = (byte)HeroArchetypeClass.Ranger, LastOnlineUnixSeconds = Now / 1000L });
-        (await stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(true))
+        (await stores.Social.Applications.LoadGuildApplicationsAsync().ConfigureAwait(true))
             .Should().Equal(application with { Power = 900UL, ClassId = (byte)HeroArchetypeClass.Ranger });
     }
 
@@ -190,7 +190,7 @@ public sealed class FeatureStoreRoundTripTests
 
         (await stores.GuildWar.LoadResultsSinceAsync(Now).ConfigureAwait(true)).Should().Equal(result);
         (await stores.GuildWar.LoadResultsSinceAsync(Now + 1L).ConfigureAwait(true)).Should().BeEmpty();
-        (await stores.Social.LoadGuildsAsync().ConfigureAwait(true))
+        (await stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(true))
             .Should().Contain(g => g.GuildId == first && g.Renown == 25).And.Contain(g => g.GuildId == second && g.Renown == 10);
     }
 
@@ -309,7 +309,7 @@ public sealed class FeatureStoreRoundTripTests
     private static async Task<Guid> GuildAsync(PersistenceStores stores, string name, string tag, Guid leader)
     {
         Guid id = Guid.NewGuid();
-        await stores.Social.SaveGuildAsync(new GuildRecord(id, name, tag, s_time, [new GuildMember(leader, name, GuildRank.Leader)]))
+        await stores.Social.Guilds.SaveGuildAsync(new GuildRecord(id, name, tag, s_time, [new GuildMember(leader, name, GuildRank.Leader)]))
             .ConfigureAwait(true);
         return id;
     }

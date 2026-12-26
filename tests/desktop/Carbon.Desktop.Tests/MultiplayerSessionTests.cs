@@ -34,6 +34,7 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -152,7 +153,7 @@ public sealed class MultiplayerSessionTests
         try
         {
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(dbFactory);
+            DatabaseSchema schema = new(dbFactory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqlAccountStore accounts = new(new SqliteDatabase(dbFactory));

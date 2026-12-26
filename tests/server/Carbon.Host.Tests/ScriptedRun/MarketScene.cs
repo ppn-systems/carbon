@@ -267,7 +267,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         using SocialParts social = new(
             new SocialRules(), _services, notices, new ChatProfanityMask([]), stores.Social, () => 100L, time: clock,
             vault: stores.GuildVault, vaultWorld: directory, vaultConfig: () => economy.Config.Guild, gold: directory);
-        social.Load(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
+        social.Load(await stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(false));
         foreach ((ulong connection, CharacterRecord record) in new[] { (Leader, leader), (Member, member) })
         {
             social.Presence.OnPlayerEntered(connection, record.Id, record.Name, connection);
