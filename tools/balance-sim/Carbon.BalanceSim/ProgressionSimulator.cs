@@ -42,6 +42,7 @@ internal sealed class ProgressionSimulator
     private readonly ReagentBench _reagents;
     private readonly Supplies _supplies;
     private readonly Gathering _gathering;
+    private readonly OreShortage _shortage;
     private readonly Hunting _hunting;
 
     public ProgressionSimulator(BalanceContent content, BalanceProfile profile)
@@ -60,7 +61,8 @@ internal sealed class ProgressionSimulator
         _purse = new Purse(profile, economy, _state, _ledger);
         _training = new Training(profile, _progression, _state);
         _record = new RunRecord(profile, _progression, _state);
-        _farmPlan = new FarmPlan(content, profile, _ladder, planner, _state);
+        VeinField veins = new(content, profile);
+        _farmPlan = new FarmPlan(content, _ladder, planner, _state, veins);
         Workshop workshop = new(economy, planner, _state, _purse, _farmPlan);
         _bench = new RepairBench(economy, _state, workshop);
         _milestones = new GearMilestones(_ladder, planner, _state);
@@ -68,7 +70,8 @@ internal sealed class ProgressionSimulator
         _forging = new Forging(profile, economy, _ladder, planner, _state, _purse, workshop, _wardrobe, key);
         _reagents = new ReagentBench(economy, _ladder, planner, _state, _purse, workshop, _farmPlan, _wardrobe);
         _supplies = new Supplies(economy, _ladder, _state, _purse, workshop, _wardrobe);
-        _gathering = new Gathering(profile, economy, _ladder, _state);
+        _gathering = new Gathering(profile, economy, _ladder, _state, veins);
+        _shortage = new OreShortage(economy, _ladder, _state, _wardrobe, _forging, veins);
         Spoils spoils = new(content, _state, _training, new KillPower(content.Creatures.Spawning.Ranks, content.Progression), key);
         _hunting = new Hunting(content, profile, _combat, _ladder, _state, _record, _farmPlan, _gathering, spoils);
     }
@@ -135,7 +138,7 @@ internal sealed class ProgressionSimulator
         _training.Advance();
         _training.SpendPotential();
 
-        _gathering.Gather(level, _wardrobe.LowestWorn, hours);
+        _gathering.Gather(level, _wardrobe.LowestWorn, hours, _shortage.ByVein());
         _hunting.Die(level, hours);
         _hunting.FightBosses(level, hours, afterFight);
         _purse.SellSurplus();

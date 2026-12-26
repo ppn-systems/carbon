@@ -9,6 +9,8 @@ using Carbon.Configuration.Catalog;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Economy;
+using Carbon.Maps.Props;
+using Carbon.Maps.Props.Growth;
 using Carbon.Data.Registry;
 using Carbon.Progression.Config;
 using Carbon.Progression.Skills;
@@ -30,6 +32,9 @@ internal sealed class BalanceContent
         this.Creatures = creatures;
         this.Progression = progression;
         this.Scaling = new MonsterScaling(creatures.Spawning);
+        string props = Read(catalog, "props.json");
+        this.Harvest = PropHarvestTable.LoadFromJson(props);
+        this.Trees = PropRegrowthRules.LoadFromJson(props).Trees;
     }
 
     /// <summary>Gets the raw config catalog.</summary>
@@ -46,6 +51,12 @@ internal sealed class BalanceContent
 
     /// <summary>Gets the skill definitions, whose passive masteries scale damage.</summary>
     public DefinitionRegistry<ushort, SkillDefinition> Skills { get; }
+
+    /// <summary>Gets what each harvestable prop gives.</summary>
+    public PropHarvestTable Harvest { get; }
+
+    /// <summary>Gets how trees grow and what a felled one gives.</summary>
+    public TreeGrowthRules Trees { get; }
 
     /// <summary>Gets the monster level and stat scaling.</summary>
     public MonsterScaling Scaling { get; }

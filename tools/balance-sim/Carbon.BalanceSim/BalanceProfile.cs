@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Maps.Props;
 
 namespace Carbon.BalanceSim;
 
@@ -64,17 +65,20 @@ internal sealed record BalanceProfile
     /// </summary>
     public IReadOnlyList<double> AttributeSplit { get; init; } = [0.24d, 0.03d, 0.36d, 0.0d, 0.14d, 0.03d, 0.04d, 0.08d, 0.08d];
 
-    /// <summary>Gets the world harvestables &amp; vein ores gathered per gathering hour and the stage a player can reach them.</summary>
+    /// <summary>
+    /// Gets the veins, bushes and trees the player works, the stage it reaches each and how many it finishes per gathering
+    /// hour. What each gives is the yield of <c>props.json</c> (<see cref="VeinField"/>).
+    /// </summary>
     public IReadOnlyList<VeinRate> Veins { get; init; } =
     [
-        new("plant_fiber", 1, 90d),
-        new("wood_log", 1, 60d),
-        new("copper_ore", 1, 60d),
-        new("iron_ore", 8, 48d),
-        new("gold_ore", 20, 24d),
-        new("silverthorn_ore", 35, 32d),
-        new("emberite_ore", 55, 16d),
-        new("starfall_ore", 75, 4d),
+        new(MapPropKind.DryBush, 1, 45d),
+        new(MapPropKind.OakTree, 1, 20d),
+        new(MapPropKind.CopperVein, 1, 30d),
+        new(MapPropKind.IronVein, 8, 24d),
+        new(MapPropKind.GoldVein, 20, 12d),
+        new(MapPropKind.SilverVein, 35, 16d),
+        new(MapPropKind.EmberiteVein, 55, 8d),
+        new(MapPropKind.StarfallVein, 75, 2d),
     ];
 
     /// <summary>

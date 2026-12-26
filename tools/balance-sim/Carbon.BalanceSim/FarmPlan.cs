@@ -11,9 +11,9 @@ using Carbon.Items.Definitions;
 namespace Carbon.BalanceSim;
 
 /// <summary>Where the character gets the materials it misses: the monsters and veins to farm and the boss to seek.</summary>
-internal sealed class FarmPlan(BalanceContent content, BalanceProfile profile, GearLadder ladder, CraftPlanner planner, CharacterState state)
+internal sealed class FarmPlan(BalanceContent content, GearLadder ladder, CraftPlanner planner, CharacterState state, VeinField veins)
 {
-    /// <summary>The target index that means a vein; its level is the vein's index in the profile.</summary>
+    /// <summary>The target index that means a vein; its level is the vein's index in the field.</summary>
     public const ushort MiningTarget = ushort.MaxValue;
 
     /// <summary>How many stages above its own the character still reaches a monster or a vein.</summary>
@@ -126,9 +126,9 @@ internal sealed class FarmPlan(BalanceContent content, BalanceProfile profile, G
     public (ushort Index, int Level)? FarmSource(uint itemId)
     {
         int maxReach = state.Hero.Level + ReachStages;
-        for (int v = 0; v < profile.Veins.Count; v++)
+        for (int v = 0; v < veins.Veins.Count; v++)
         {
-            if (profile.Veins[v].MinLevel <= maxReach && _economy.Items.ResolveId(profile.Veins[v].Ore) == itemId)
+            if (veins.Veins[v].MinLevel <= maxReach && _economy.Items.ResolveId(veins.Veins[v].Ore) == itemId)
             {
                 return (MiningTarget, v);
             }
