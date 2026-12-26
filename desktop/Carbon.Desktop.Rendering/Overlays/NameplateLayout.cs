@@ -18,7 +18,8 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// </summary>
 internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMemories memories)
 {
-    private const ulong LocalPlateId = ulong.MaxValue;
+    /// <summary>The id of the hero's own plate.</summary>
+    public const ulong LocalPlateId = ulong.MaxValue;
 
     // Screen pixels a plate keeps from the sail beside its owner.
     private const float SailGap = 6f;
@@ -39,12 +40,12 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
     /// </summary>
     public float TextTopOf(ulong id)
     {
-        RectangleF box = this.BoxOf(id);
+        RectangleF box = this.PlateBoxOf(id);
         return box.Width > 0f ? box.Y : float.PositiveInfinity;
     }
 
     /// <summary>Gets the box of the hero's own plate on screen, as last placed; empty when it has none.</summary>
-    public RectangleF HeroPlateBox => this.BoxOf(LocalPlateId);
+    public RectangleF HeroPlateBox => this.PlateBoxOf(LocalPlateId);
 
     /// <summary>Gets the head of the target as <see cref="Ask"/> saw it; empty without a target.</summary>
     public RectangleF TargetHead => _targetHead;
@@ -82,7 +83,8 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
         }
     }
 
-    private RectangleF BoxOf(ulong id)
+    /// <summary>Gets the box of the plate of <paramref name="id"/> on screen, as last placed; empty without one.</summary>
+    public RectangleF PlateBoxOf(ulong id)
     {
         for (int i = 0; i < _count; i++)
         {

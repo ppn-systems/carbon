@@ -112,9 +112,9 @@ internal static class CombatTextRenderer
         Vector2 world = text.Position;
         Vector2 screen = cameraRig.Camera.WorldToScreen(in world) +
             ((new Vector2(0f, text.Lift) + CombatTextMotion.Offset(text.Kind, text.Age, text.Side, reduceMotion)) * scale.Pixels);
-        if (text.Kind == CombatTextKind.Taken)
+        if (text.Stand == NumberStand.Beside)
         {
-            screen.X += text.Side * ((HeroOutline.HalfWidth * cameraRig.Camera.Zoom) + (width * 0.5f));
+            screen.X += text.Side * width * 0.5f;
         }
 
         return new Vector2(MathF.Floor(screen.X), MathF.Floor(screen.Y));

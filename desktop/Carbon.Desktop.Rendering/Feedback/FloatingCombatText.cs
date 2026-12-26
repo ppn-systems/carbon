@@ -17,6 +17,8 @@ namespace Carbon.Desktop.Rendering.Feedback;
 /// <param name="Age">Seconds since it appeared or last took a hit.</param>
 /// <param name="Summed">Whether later hits add into it; a word label stands for itself.</param>
 /// <param name="Lift">How far in layout units it starts above its place, over the numbers it joined (zero or less).</param>
+/// <param name="OnHero">Whether it is about the hero.</param>
+/// <param name="Stand">How <paramref name="Position"/> stands to the figure.</param>
 internal readonly record struct FloatingCombatText(
     Vector2 Position,
     string Text,
@@ -28,4 +30,6 @@ internal readonly record struct FloatingCombatText(
     ushort StatusEffectId = 0,
     float Age = 0f,
     float Lift = 0f,
-    bool Summed = false);
+    bool Summed = false,
+    bool OnHero = false,
+    NumberStand Stand = NumberStand.Unplaced);

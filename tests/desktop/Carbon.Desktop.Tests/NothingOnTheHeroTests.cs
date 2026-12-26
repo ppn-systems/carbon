@@ -71,6 +71,43 @@ public sealed class NothingOnTheHeroTests
         }
     }
 
+    [Theory]
+    [InlineData(false, 7f)] // a slime
+    [InlineData(true, 7f)] // the hero
+    [InlineData(false, 26f)] // a boss
+    public void A_number_starts_beside_the_head_of_whoever_was_hit(bool hero, float radius)
+    {
+        StillWorld world = new();
+        Vector2 at = new(40f * 32f, 40f * 32f);
+        world.StandHero(at);
+        world.Entities.Clear();
+        Vector2 foe = at + new Vector2(120f, 0f);
+        world.Entities.Add(Monster(7UL, foe) with { Radius = radius });
+        CameraRig2D camera = new(new Camera2D(1280, 720), false);
+        camera.SnapTo(at);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using GameFontSet fonts = new(font);
+        CombatFeedbackTracker tracker = new();
+        CombatFeedbackEvent blow = hero
+            ? new CombatFeedbackEvent(at, 7f, false, false, IsLocalVictim: true)
+            : new CombatFeedbackEvent(foe, 7f, false, false, TargetNetworkId: 7UL);
+        tracker.Texts.Add(in blow, ColorRgba.White);
+        NumberStarts.Place(TestOverlay.Frame(world, tracker, camera, fonts) with { Art = HeroArt.Library }, names: null);
+
+        RectangleF number = CombatTextRenderer.BoxOf(
+            in tracker.Texts.FromOldest(CombatTextFeed.Capacity - 1), font, camera, OverlayScale.One, reduceMotion: true);
+
+        RectangleF figure = hero
+            ? HeroOutline.LocalBox(world, HeroArt.Library)
+            : new RectangleF(
+                foe.X - HeroOutline.HalfWidth, foe.Y + radius - FigureCrown.Height(world.Entities[0], HeroArt.Library, world),
+                HeroOutline.HalfWidth * 2f, FigureCrown.Height(world.Entities[0], HeroArt.Library, world));
+        Vector2 min = camera.Camera.WorldToScreen(new Vector2(figure.X, figure.Y));
+        Vector2 max = camera.Camera.WorldToScreen(new Vector2(figure.X + figure.Width, figure.Y + figure.Height));
+        (number.X >= max.X - 1f || number.X + number.Width <= min.X + 1f).Should().BeTrue($"{number} beside {min}..{max}");
+        (number.Y + (number.Height * 0.5f)).Should().BeInRange(min.Y, max.Y - ((max.Y - min.Y) * 0.4f), "at the head");
+    }
+
     [Fact]
     public void The_heros_name_leaves_in_a_fight_and_comes_back()
     {
@@ -273,12 +310,8 @@ public sealed class NothingOnTheHeroTests
         StillWorld world = new();
         Vector2 hero = new(40f * 32f, 40f * 32f);
         world.StandHero(hero);
-        CombatTextFeed feed = new();
         CombatFeedbackEvent poison = new(hero, 7f, false, false, StatusEffectId: 1, IsLocalVictim: true, StatusEffectLevel: 2);
         CombatFeedbackEvent bleed = poison with { Amount = 3f, StatusEffectId = 2, StatusEffectLevel = 3 };
-        feed.Add(in poison, ColorRgba.White);
-        feed.Update(0.05f);
-        feed.Add(in bleed, ColorRgba.White);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(hero);
         RectangleF body = HeroOutline.LocalBox(world, HeroArt.Library);
@@ -286,6 +319,13 @@ public sealed class NothingOnTheHeroTests
         Vector2 chest = camera.Camera.WorldToScreen(new Vector2(body.X + body.Width, body.Y + (body.Height * 0.66f)));
         RectangleF head = new(top.X, top.Y, chest.X - top.X, chest.Y - top.Y);
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using GameFontSet fonts = new(font);
+        CombatFeedbackTracker tracker = new();
+        tracker.Texts.Add(in poison, ColorRgba.White);
+        tracker.Texts.Update(0.05f);
+        tracker.Texts.Add(in bleed, ColorRgba.White);
+        CombatTextFeed feed = tracker.Texts;
+        NumberStarts.Place(TestOverlay.Frame(world, tracker, camera, fonts) with { Art = HeroArt.Library }, names: null);
 
         for (int step = 0; step < 8; step++)
         {

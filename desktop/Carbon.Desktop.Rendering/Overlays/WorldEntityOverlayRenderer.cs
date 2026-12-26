@@ -60,6 +60,7 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt
         _layout.Loot.DrawGeometry(batch, frame.Fonts, frame.World);
         if (frame.CombatNumbers)
         {
+            NumberStarts.Place(in frame, _layout.Names);
             CombatTextRenderer.DrawGeometry(batch, in frame);
         }
     }
