@@ -17,11 +17,11 @@ internal sealed class PetDistraction
 {
     private readonly WorldSimulation _simulation;
     private readonly LivingMonsters _monsters;
-    private readonly WorldBossService _boss;
+    private readonly WorldBossFight _boss;
     private readonly IWorldClock _clock;
     private readonly ushort _tickRate;
 
-    public PetDistraction(WorldSimulation simulation, LivingMonsters monsters, WorldBossService boss, IWorldClock clock, ushort tickRate)
+    public PetDistraction(WorldSimulation simulation, LivingMonsters monsters, WorldBossFight boss, IWorldClock clock, ushort tickRate)
     {
         _simulation = simulation;
         _monsters = monsters;

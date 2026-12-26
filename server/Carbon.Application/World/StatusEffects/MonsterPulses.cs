@@ -8,14 +8,14 @@ using Carbon.Simulation.ECS;
 namespace Carbon.Application.World.StatusEffects;
 
 /// <summary>Credits what a player's damage pulses did to a monster. Call under the world lock.</summary>
-internal sealed class MonsterPulses(WorldBossService worldBoss, MonsterRewardService rewards, MonsterDeathService deaths)
+internal sealed class MonsterPulses(WorldBossFight boss, MonsterRewardService rewards, MonsterDeathService deaths)
 {
     public void Hurt(PlayerState caster, ulong monsterNetworkId, float damage, bool killed)
     {
         deaths.NoteHurt(caster, monsterNetworkId);
 
         // The event boss counts its damage apart (ADR-102).
-        if (!worldBoss.TryRecordPulseLocked(caster, monsterNetworkId, damage))
+        if (!boss.TryRecordPulseLocked(caster, monsterNetworkId, damage))
         {
             rewards.OnDamaged(caster, monsterNetworkId, damage, killed);
         }

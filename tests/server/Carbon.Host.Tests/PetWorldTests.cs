@@ -315,12 +315,12 @@ public sealed class PetWorldTests
         hero.Pets.TryAdd(123).Should().BeTrue("the boar draws monsters away");
         hero.Pets.TryChoose(0).Should().BeTrue();
         f.Step(1);
-        hero.Companion.Aim.NoteStruck(f.World.WorldBoss.WorldBossEntity, ulong.MaxValue);
+        hero.Companion.Aim.NoteStruck(f.World.BossFight.Entity, ulong.MaxValue);
         float before = f.BossHealth;
 
         f.Step(5 * 30);
 
-        BossContribution share = f.World.WorldBoss.WorldBossShareOf(hero.SourceCharacter.Id);
+        BossContribution share = f.World.BossFight.ShareOf(hero.SourceCharacter.Id);
         share.Damage.Should().BeGreaterThan(0f).And.BeApproximately(before - f.BossHealth, 0.5f);
         share.Hits.Should().Be(0, "a bite is not one of the owner's blows");
         hero.Pets[0].Health.Should().Be(1f);

@@ -106,7 +106,7 @@ public sealed class MonsterThinkingRateWorldTests
         WorldBossFixture f = new();
         f.Raise();
 
-        f.World.Simulation.Entities.GetComponent<AiBrainComponent>(f.World.WorldBoss.WorldBossEntity).SlowsWhenUnwatched.Should().BeFalse();
+        f.World.Simulation.Entities.GetComponent<AiBrainComponent>(f.World.BossFight.Entity).SlowsWhenUnwatched.Should().BeFalse();
     }
 
     [Fact]
