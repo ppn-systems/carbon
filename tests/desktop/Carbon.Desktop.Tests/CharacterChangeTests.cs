@@ -266,41 +266,69 @@ public sealed class CharacterChangeTests : IAsyncDisposable
 
     // What empties each entry above besides a sign-out, which empties all of them. A session that is not listed here keeps
     // what it holds over a lost connection, a zone change and a new config.
-    private static readonly Dictionary<string, ClearedBy> s_clearedBy = new(StringComparer.Ordinal)
-    {
-        ["AchievementSession"] = ClearedBy.ConnectionLost,
-        ["ActionSession"] = ClearedBy.ConnectionLost,
-        ["AuctionSession"] = ClearedBy.ConnectionLost,
-        ["BountySession"] = ClearedBy.ConnectionLost,
-        ["ChestSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
-        ["CodexSession"] = ClearedBy.ConnectionLost,
-        ["DeathSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
-        ["DefenceSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
-        ["DuelSession"] = ClearedBy.ConnectionLost,
-        ["EnvironmentSession"] = ClearedBy.ConnectionLost,
-        ["FarmingSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
-        ["FishingSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
-        ["ForgeSession"] = ClearedBy.ConnectionLost,
-        ["FurnaceSession"] = ClearedBy.ConnectionLost,
-        ["GuildVaultSession"] = ClearedBy.ConnectionLost,
-        ["GuildWarSession"] = ClearedBy.ConnectionLost,
-        ["LightningSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
-        ["LuckyWheelSession"] = ClearedBy.ConnectionLost,
-        ["PartySession"] = ClearedBy.ConnectionLost,
-        ["PetSession"] = ClearedBy.ConnectionLost,
-        ["PlayerTradeSession"] = ClearedBy.ConnectionLost,
-        ["QuestSession"] = ClearedBy.ConnectionLost,
-        ["RiftSession"] = ClearedBy.ConnectionLost,
-        ["SeasonSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
-        ["SocialSession"] = ClearedBy.ConnectionLost,
-        ["StatusEffectSession"] = ClearedBy.ConnectionLost,
-        ["TowerSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
-        ["TraderSession"] = ClearedBy.ConnectionLost,
-        ["TravelSession"] = ClearedBy.ConnectionLost,
-        ["TreasureSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
-        ["WaterSession"] = ClearedBy.ConnectionLost,
-        ["WorldBossSession"] = ClearedBy.ConnectionLost | ClearedBy.ZoneLeft,
-    };
+    // Who forgets when, in the order the lines run: the features first, without the world's lock, then what is forgotten
+    // in one hold of it. A change of the list is made here too, knowingly.
+    private static readonly (string Who, Partings At)[] s_lines =
+    [
+        ("GameConfigSession", Partings.SignOut),
+        ("StatusEffectSession", Partings.LinkLost | Partings.SignOut | Partings.Entry),
+        ("LocomotionSession", Partings.LinkLost | Partings.SignOut),
+        ("ActionSession", Partings.LinkLost | Partings.SignOut),
+        ("ForgeSession", Partings.LinkLost | Partings.SignOut),
+        ("LuckyWheelSession", Partings.LinkLost | Partings.SignOut),
+        ("EnvironmentSession", Partings.LinkLost | Partings.SignOut),
+        ("ChatSession", Partings.SignOut),
+        ("AchievementSession", Partings.LinkLost | Partings.SignOut | Partings.Entry | Partings.Return),
+        ("BountySession", Partings.LinkLost | Partings.SignOut),
+        ("SocialSession", Partings.LinkLost | Partings.SignOut),
+        ("open mail", Partings.LinkLost),
+        ("MailSession", Partings.SignOut),
+        ("AuctionSession", Partings.LinkLost | Partings.SignOut),
+        ("TraderSession", Partings.LinkLost | Partings.SignOut),
+        ("FurnaceSession", Partings.LinkLost | Partings.SignOut),
+        ("ChestSession", Partings.LinkLost | Partings.SignOut),
+        ("ChestSession", Partings.Arrival),
+        ("ChestSession", Partings.Arrival),
+        ("CodexSession", Partings.LinkLost | Partings.SignOut),
+        ("PlayerTradeSession", Partings.LinkLost | Partings.SignOut),
+        ("DuelSession", Partings.LinkLost | Partings.SignOut),
+        ("GuildWarSession", Partings.LinkLost | Partings.SignOut),
+        ("PartySession", Partings.LinkLost | Partings.SignOut),
+        ("party pings", Partings.Journey),
+        ("PetSession", Partings.LinkLost | Partings.SignOut),
+        ("DeathSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
+        ("FishingSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
+        ("FarmingSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
+        ("QuestSession", Partings.LinkLost | Partings.SignOut),
+        ("TreasureSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
+        ("WorldBossSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
+        ("SeasonSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
+        ("TowerSession", Partings.LinkLost | Partings.SignOut),
+        ("TowerSession", Partings.Journey),
+        ("RiftSession", Partings.LinkLost | Partings.SignOut),
+        ("TravelSession", Partings.LinkLost | Partings.SignOut),
+        ("DefenceSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
+        ("LightningSession", Partings.LinkLost | Partings.SignOut | Partings.Journey),
+        ("queued world events", Partings.SignOut),
+        ("generation", Partings.SignOut),
+        ("figures", Partings.LinkLost | Partings.SignOut | Partings.Entry | Partings.Return | Partings.Journey),
+        ("purse", Partings.Entry),
+        ("needs", Partings.Return),
+        ("zone", Partings.SignOut),
+        ("events to draw and notices", Partings.SignOut),
+        ("changed chunks", Partings.SignOut | Partings.Arrival),
+        ("chunk requests", Partings.Arrival),
+        ("bag", Partings.SignOut),
+        ("prediction", Partings.SignOut),
+        ("world", Partings.SignOut),
+        ("construction", Partings.SignOut),
+        ("comfort", Partings.SignOut),
+        ("own figure", Partings.SignOut),
+        ("correction", Partings.SignOut | Partings.Arrival),
+        ("stamina", Partings.SignOut),
+        ("hero", Partings.SignOut),
+        ("sky of an earlier tick", Partings.Arrival),
+    ];
 
     public static TheoryData<string, ClearedBy> Events
     {
@@ -339,12 +367,22 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         sessions.Should().BeEquivalentTo(s_holdings.Keys.Concat(s_holdsNothingOfACharacter.Keys));
     }
 
+    [Fact]
+    public async Task PartingList_EveryLine_ForgetsAtExactlyItsPartings()
+    {
+        MultiplayerSession client = new(new DesktopOptions { ConfigCacheDirectory = _cache });
+        await using (client.ConfigureAwait(true))
+        {
+            client.PartingList.Lines.Should().Equal(s_lines);
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Events))]
     public async Task Event_EmptiesExactlyWhatTheTableSays(string session, ClearedBy happened)
     {
         Holding holding = s_holdings[session];
-        bool cleared = happened == ClearedBy.WorldLeft || (s_clearedBy.GetValueOrDefault(session) & happened) != 0;
+        bool cleared = happened == ClearedBy.WorldLeft || IsCleared(session, happened);
         MultiplayerSession client = new(new DesktopOptions { ConfigCacheDirectory = _cache });
         await using (client.ConfigureAwait(true))
         {
@@ -358,6 +396,26 @@ public sealed class CharacterChangeTests : IAsyncDisposable
 
             holding.Read(client).Should().BeEquivalentTo(cleared ? fresh : filled);
         }
+    }
+
+    // Signing out empties every view. A view a feature keeps inside another is forgotten on that feature's lines.
+    private static bool IsCleared(string session, ClearedBy happened)
+    {
+        string who = session switch
+        {
+            "GuildVaultSession" => "SocialSession",
+            "WaterSession" => "LocomotionSession",
+            _ => session,
+        };
+        Partings raised = happened switch
+        {
+            ClearedBy.ConnectionLost => Partings.LinkLost,
+            ClearedBy.ZoneLeft => Partings.Journey | Partings.Arrival,
+            ClearedBy.WorldLeft or ClearedBy.None or ClearedBy.ConfigApplied => Partings.None,
+            _ => Partings.None,
+        };
+
+        return s_lines.Any(line => string.Equals(line.Who, who, StringComparison.Ordinal) && (line.At & raised) != 0);
     }
 
     private static async Task RaiseAsync(MultiplayerSession client, ClearedBy happened)

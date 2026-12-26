@@ -87,13 +87,8 @@ internal sealed class LuckyWheelSession(
         return true;
     }
 
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Forget();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Forget();
-
-    private void Forget()
+    /// <summary>Lets go of a spin still waited for.</summary>
+    public void Forget()
     {
         lock (_world.Gate)
         {

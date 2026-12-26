@@ -283,13 +283,8 @@ internal sealed class LocomotionSession : SessionFeature
         subscriptions.Add(tcp.On<PlayerOxygenSync>(this.Oxygen.OnPlayerOxygenSync));
     }
 
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.ForgetOxygen();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.ForgetOxygen();
-
-    private void ForgetOxygen()
+    /// <summary>Forgets the air under water.</summary>
+    public void ForgetOxygen()
     {
         lock (_world.Gate)
         {

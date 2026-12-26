@@ -70,6 +70,7 @@ using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
@@ -165,6 +166,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly Func<Task> _reconnect;
     private readonly ReplicatedWorld _world = new();
     private readonly SessionFeatures _features;
+    private readonly SessionPartings _partings;
     private int _disposedFlag;
 
     /// <inheritdoc/>
@@ -361,10 +363,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _rift = new RiftSession(() => outbox.Ready);
         _travel = new TravelSession(() => outbox.Ready, () => _world.Id, _feedback.Notify, ActAtTile);
         StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
+        _partings = new SessionPartings(_world.Gate);
         _entry = new WorldEntrySession(
             _world, _avatar, _local, _clock, _connection, _roster, _gameData, _zone, _movement, _correction, _bag, _filling, _locomotion,
-            _action, statusEffects, _forge, _luckyWheel, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
-            () => _features!.OnZoneLeft());
+            _action, _forge, _luckyWheel, _feedback, _bounties, _partings, options.CharacterName);
         HeroRejoin hero = new(() => _avatar.IsReady && _avatar.CharacterId != Guid.Empty, _entry.RejoinAsync);
         _reconnect = () => _connection.Reconnect.RunAsync(hero);
         _lightning = new LightningSession(TimeProvider.System, _clock);
@@ -377,7 +379,89 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _chat, _achievements, _bounties, new EnteredElsewhereSession(_connection), _social, _mail, _auction, _trading, _furnace, _chest, _codex, _playerTrade, _duels,
             _guildWars, _party, _pets, _death, _fishing, _farming, _quests, _treasure, _worldBoss, _season, _tower, _rift, _travel,
             _defence, _lightning);
+        this.ListPartings(statusEffects);
     }
+
+    // Who forgets when: one line each, the features in their order and then what no feature keeps. SessionPartings says
+    // how a parting runs them. What a way in or out leaves standing has no line for it.
+    private void ListPartings(StatusEffectSession statusEffects)
+    {
+        const Partings Gone = Partings.LinkLost | Partings.SignOut;
+        const Partings Zone = Gone | Partings.Journey;
+
+        _ = _partings
+            .Free(nameof(GameConfigSession), Partings.SignOut, _gameData.ModAssets.ClearSessionAssets)
+            .Free(nameof(StatusEffectSession), Gone | Partings.Entry, statusEffects.Clear)
+            .Free(nameof(LocomotionSession), Gone, _locomotion.ForgetOxygen)
+            .Free(nameof(ActionSession), Gone, _actions.Forget)
+            .Free(nameof(ForgeSession), Gone, _forge.Forget)
+            .Free(nameof(LuckyWheelSession), Gone, _luckyWheel.Forget)
+            .Free(nameof(EnvironmentSession), Gone, _sky.Forget)
+            .Free(nameof(ChatSession), Partings.SignOut, _chat.Reset)
+            .Free(nameof(AchievementSession), Gone | Partings.Entry | Partings.Return, _achievements.Reset)
+            .Free(nameof(BountySession), Gone, _bounties.Reset)
+            .Free(nameof(SocialSession), Gone, _social.Reset)
+            .Free("open mail", Partings.LinkLost, _mail.Close) // the unread count is polled again
+            .Free(nameof(MailSession), Partings.SignOut, _mail.Reset)
+            .Free(nameof(AuctionSession), Gone, _auction.Close)
+            .Free(nameof(TraderSession), Gone, _trading.Reset)
+            .Free(nameof(FurnaceSession), Gone, _furnace.Close)
+            .Free(nameof(ChestSession), Gone, _chest.Reset)
+            .Free(nameof(ChestSession), Partings.Arrival, _chest.Close)
+            .Free(nameof(ChestSession), Partings.Arrival, _chest.ForgetWatch)
+            .Free(nameof(CodexSession), Gone, _codex.Reset)
+            .Free(nameof(PlayerTradeSession), Gone, _playerTrade.Reset)
+            .Free(nameof(DuelSession), Gone, _duels.Reset)
+            .Free(nameof(GuildWarSession), Gone, _guildWars.Reset)
+            .Free(nameof(PartySession), Gone, _party.Reset)
+            .Free("party pings", Partings.Journey, _party.ClearPings)
+            .Free(nameof(PetSession), Gone, _pets.Reset)
+            .Free(nameof(DeathSession), Zone, _death.Reset)
+            .Free(nameof(FishingSession), Zone, _fishing.Reset)
+            .Free(nameof(FarmingSession), Zone, _farming.Reset)
+            .Free(nameof(QuestSession), Gone, _quests.Reset)
+            .Free(nameof(TreasureSession), Zone, _treasure.Reset)
+            .Free(nameof(Bosses.WorldBossSession), Zone, _worldBoss.Reset)
+            .Free(nameof(SeasonSession), Zone, _season.Reset)
+            .Free(nameof(TowerSession), Gone, _tower.Reset)
+            .Free(nameof(TowerSession), Partings.Journey, (in to) =>
+            {
+                if (!string.Equals(to.WorldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal))
+                {
+                    _tower.LeaveArena();
+                }
+            })
+            .Free(nameof(RiftSession), Gone, _rift.Reset)
+            .Free(nameof(TravelSession), Gone, _travel.Reset)
+            .Free(nameof(DefenceSession), Zone, _defence.Reset)
+            .Free(nameof(LightningSession), Zone, _lightning.Reset)
+            .Locked("queued world events", Partings.SignOut, _world.DiscardPending)
+            .Locked("generation", Partings.SignOut, () => _ = _world.AdvanceGeneration())
+            .Locked("figures", Gone | Partings.Entry | Partings.Return | Partings.Journey, _world.Entities.ForgetEverybody)
+            .Locked("purse", Partings.Entry, _local.ResetWalletAndNeeds)
+            .Locked("needs", Partings.Return, _local.ForgetWalletNumberAndNeeds)
+            .Locked("zone", Partings.SignOut, _zone.ResetLocked)
+            .Locked("events to draw and notices", Partings.SignOut, _feedback.ClearLocked)
+            .Locked("changed chunks", Partings.SignOut | Partings.Arrival, _world.Changed.Clear)
+            .Locked("chunk requests", Partings.Arrival, _zone.ResetRequests)
+            .Locked("bag", Partings.SignOut, _filling.ForgetLocked)
+            .Locked("prediction", Partings.SignOut, _movement.ResetLocked)
+            .Locked("world", Partings.SignOut, _world.LeaveLocked)
+            .Locked("construction", Partings.SignOut, _construction.ClearLocked)
+            .Locked("comfort", Partings.SignOut, _comfort.ForgetLocked)
+            .Locked("own figure", Partings.SignOut, () =>
+            {
+                _avatar.LeaveWorldLocked();
+                _avatar.VisualOffset = Vector2.Zero;
+            })
+            .Locked("correction", Partings.SignOut | Partings.Arrival, _correction.Discard)
+            .Locked("stamina", Partings.SignOut, () => _locomotion.Stamina.Reset(100f))
+            .Locked("hero", Partings.SignOut, _local.Reset)
+            .Locked("sky of an earlier tick", Partings.Arrival, (in to) => _sky.DropOlderThan(to.ServerTick));
+    }
+
+    /// <summary>Gets who forgets when (tests).</summary>
+    internal SessionPartings PartingList => _partings;
 
     /// <inheritdoc/>
     public ChunkWorld2D ChunkWorld =>
@@ -765,10 +849,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
     private void OnConnectionLost()
     {
-        _features.OnConnectionLost();
+        Departure lost = new(Partings.LinkLost);
+        _partings.RunFree(in lost);
         lock (_world.Gate)
         {
-            _world.Entities.ForgetEverybody();
+            _partings.RunLocked(in lost);
             _feedback.Notices.Add(HudNotice.Error(GameText.Get("net.connection_lost")));
         }
     }
@@ -846,30 +931,5 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _gameData.ModAssets.DiscardPendingManifest();
     }
 
-    private void ClearWorldState()
-    {
-        _features.OnWorldLeft();
-        lock (_world.Gate)
-        {
-            _world.DiscardPending();
-            _ = _world.AdvanceGeneration();
-
-            _world.Entities.ForgetEverybody();
-            _zone.ResetLocked();
-            _feedback.ClearLocked();
-            _world.Changed.Clear();
-            _filling.ForgetLocked();
-            _movement.ResetLocked();
-            _world.ChunkWorld = null;
-            _construction.ClearLocked();
-            _comfort.ForgetLocked();
-            _world.Simulation = null;
-            _avatar.LeaveWorldLocked();
-            _world.Seed = 0UL;
-            _correction.Consume();
-            _avatar.VisualOffset = Vector2.Zero;
-            _locomotion.Stamina.Reset(100f);
-            _local.Reset();
-        }
-    }
+    private void ClearWorldState() => _partings.Part(new Departure(Partings.SignOut));
 }

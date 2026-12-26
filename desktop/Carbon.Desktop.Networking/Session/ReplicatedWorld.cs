@@ -66,6 +66,14 @@ internal sealed class ReplicatedWorld
         }
     }
 
+    /// <summary>Lets go of the world's chunks, simulation and seed; the caller holds the lock.</summary>
+    public void LeaveLocked()
+    {
+        this.ChunkWorld = null;
+        this.Simulation = null;
+        this.Seed = 0UL;
+    }
+
     /// <summary>
     /// Applies the queued changes in order on the calling (main) thread, under <see cref="Gate"/>. Chunk deltas are
     /// imported here; the other events go to <paramref name="handler"/>.

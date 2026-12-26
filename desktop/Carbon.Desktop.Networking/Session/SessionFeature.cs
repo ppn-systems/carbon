@@ -7,8 +7,9 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Session;
 
 /// <summary>
-/// One part of the client session: the packets it takes, and what it drops or takes over when the session changes.
-/// A feature overrides what concerns it and is named once, in <see cref="SessionFeatures"/>.
+/// One part of the client session: the packets it takes, and what it takes over when the config changes.
+/// A feature overrides what concerns it and is named once, in <see cref="SessionFeatures"/>; when it forgets is
+/// listed in <see cref="SessionPartings"/>.
 /// </summary>
 internal abstract class SessionFeature
 {
@@ -19,21 +20,6 @@ internal abstract class SessionFeature
 
     /// <summary>Takes the pushes of a new UDP channel. Everything sent over it also arrives over TCP when it is down.</summary>
     public virtual void SubscribeDatagrams(DatagramSession udp, CompositeSubscription subscriptions)
-    {
-    }
-
-    /// <summary>The connection is gone and the session will try to come back; the server sends again what still holds.</summary>
-    public virtual void OnConnectionLost()
-    {
-    }
-
-    /// <summary>The character is left: a sign-out, another sign-in or the end of the client.</summary>
-    public virtual void OnWorldLeft()
-    {
-    }
-
-    /// <summary>The server moves the character to another zone; runs on the network thread.</summary>
-    public virtual void OnZoneLeft()
     {
     }
 

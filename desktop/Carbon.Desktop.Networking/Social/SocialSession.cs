@@ -386,10 +386,4 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
         subscriptions.Add(tcp.On<GuildDirectorySync>(this.OnGuildDirectorySync));
         subscriptions.Add(tcp.On<GuildApplicationsSync>(this.OnGuildApplicationsSync));
     }
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
 }

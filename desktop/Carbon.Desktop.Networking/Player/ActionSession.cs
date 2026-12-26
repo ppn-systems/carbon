@@ -445,13 +445,8 @@ internal sealed class ActionSession : SessionFeature
         }
     }
 
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Forget();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Forget();
-
-    private void Forget()
+    /// <summary>Lets go of the pose and the combo.</summary>
+    public void Forget()
     {
         lock (_world.Gate)
         {

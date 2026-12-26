@@ -236,13 +236,8 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
         this.LastSucceeded = false;
     }
 
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Forget();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Forget();
-
-    private void Forget()
+    /// <summary>Clears the pulse, taking the lock.</summary>
+    public void Forget()
     {
         lock (_bag.Gate)
         {

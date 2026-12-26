@@ -10,7 +10,6 @@ using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Achievements;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;
@@ -20,8 +19,6 @@ using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Networking.Storage;
-using Carbon.Maps.Generators;
 using Carbon.Simulation.World;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
@@ -53,17 +50,12 @@ internal sealed class WorldEntrySession : SessionFeature
     private readonly InventoryFilling _filling;
     private readonly LocomotionSession _locomotion;
     private readonly LocalActionState _action;
-    private readonly StatusEffectSession _statusEffects;
     private readonly ForgeSession _forge;
     private readonly LuckyWheelSession _luckyWheel;
     private readonly SessionFeedback _feedback;
-    private readonly EnvironmentSession _sky;
-    private readonly AchievementSession _achievements;
     private readonly BountySession _bounties;
-    private readonly ChestSession _chest;
-    private readonly TowerSession _tower;
     private readonly string _fallbackCharacterName;
-    private readonly Action _leaveZone;
+    private readonly SessionPartings _partings;
 
     /// <summary>Initializes the way into a world.</summary>
     /// <param name="world">The replicated world.</param>
@@ -80,17 +72,12 @@ internal sealed class WorldEntrySession : SessionFeature
     /// <param name="filling">Fills the bag from the server.</param>
     /// <param name="locomotion">Stamina.</param>
     /// <param name="action">The player's pose.</param>
-    /// <param name="statusEffects">The effects on the player.</param>
     /// <param name="forge">The anvil's results.</param>
     /// <param name="luckyWheel">The wheel's results.</param>
     /// <param name="feedback">Where events and notices go.</param>
-    /// <param name="sky">Weather and time of day.</param>
-    /// <param name="achievements">Titles and progress.</param>
     /// <param name="bounties">The bounty board.</param>
-    /// <param name="chest">The open chest.</param>
-    /// <param name="tower">The tower arena.</param>
+    /// <param name="partings">Who forgets when.</param>
     /// <param name="fallbackCharacterName">The name shown when the roster has none.</param>
-    /// <param name="leaveZone">Tells the features that the zone is being left.</param>
     public WorldEntrySession(
         ReplicatedWorld world,
         LocalAvatar avatar,
@@ -106,17 +93,12 @@ internal sealed class WorldEntrySession : SessionFeature
         InventoryFilling filling,
         LocomotionSession locomotion,
         LocalActionState action,
-        StatusEffectSession statusEffects,
         ForgeSession forge,
         LuckyWheelSession luckyWheel,
         SessionFeedback feedback,
-        EnvironmentSession sky,
-        AchievementSession achievements,
         BountySession bounties,
-        ChestSession chest,
-        TowerSession tower,
-        string fallbackCharacterName,
-        Action leaveZone)
+        SessionPartings partings,
+        string fallbackCharacterName)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
@@ -132,17 +114,12 @@ internal sealed class WorldEntrySession : SessionFeature
         _filling = filling ?? throw new ArgumentNullException(nameof(filling));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
         _action = action ?? throw new ArgumentNullException(nameof(action));
-        _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _forge = forge ?? throw new ArgumentNullException(nameof(forge));
         _luckyWheel = luckyWheel ?? throw new ArgumentNullException(nameof(luckyWheel));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
-        _sky = sky ?? throw new ArgumentNullException(nameof(sky));
-        _achievements = achievements ?? throw new ArgumentNullException(nameof(achievements));
         _bounties = bounties ?? throw new ArgumentNullException(nameof(bounties));
-        _chest = chest ?? throw new ArgumentNullException(nameof(chest));
-        _tower = tower ?? throw new ArgumentNullException(nameof(tower));
+        _partings = partings ?? throw new ArgumentNullException(nameof(partings));
         _fallbackCharacterName = fallbackCharacterName ?? throw new ArgumentNullException(nameof(fallbackCharacterName));
-        _leaveZone = leaveZone ?? throw new ArgumentNullException(nameof(leaveZone));
     }
 
     /// <summary>Selects a character and builds the world the server puts it in.</summary>
@@ -211,18 +188,8 @@ internal sealed class WorldEntrySession : SessionFeature
             selectLease.Value.AppearanceOptions = [];
         }
 
-        // Clear any stale entities before sending CharacterSelect so initial EntitySpawn packets arriving
-        // concurrently with CharacterEnterWorld are not wiped by the post-await continuation. The same holds for the
-        // wallet and needs, which the server pushes on entry.
-        lock (_world.Gate)
-        {
-            _world.Entities.ForgetEverybody();
-            _local.ResetWalletAndNeeds();
-        }
-
-        // Titles, progress and the effects on the character are pushed before the reply too.
-        _achievements.Reset();
-        _statusEffects.Clear();
+        // Before the question: what the server pushes on entry may come before its reply.
+        _partings.Part(new Departure(Partings.Entry));
 
         using CharacterEnterWorld enter = await tcp.RequestAsync<CharacterEnterWorld>(
             selectLease.Value,
@@ -281,13 +248,7 @@ internal sealed class WorldEntrySession : SessionFeature
         selectLease.Value.CharacterId = _avatar.CharacterId;
 
         // Wallet and needs are pushed again on entry, possibly before the reply.
-        lock (_world.Gate)
-        {
-            _world.Entities.ForgetEverybody();
-            _local.ForgetWalletNumberAndNeeds();
-        }
-
-        _achievements.Reset();
+        _partings.Part(new Departure(Partings.Return));
 
         using CharacterEnterWorld enter = await tcp.RequestAsync<CharacterEnterWorld>(
             selectLease.Value,
@@ -373,17 +334,14 @@ internal sealed class WorldEntrySession : SessionFeature
     /// <summary>Clears the zone being left and queues the move to the next one; runs on the network thread.</summary>
     public void OnWorldZoneTransfer(WorldZoneTransfer transfer)
     {
-        _leaveZone();
-        if (!string.Equals(transfer.WorldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal))
-        {
-            _tower.LeaveArena();
-        }
+        Departure journey = new(Partings.Journey, transfer.WorldId);
+        _partings.RunFree(in journey);
 
         int generation;
         lock (_world.Gate)
         {
+            _partings.RunLocked(in journey);
             _avatar.NetworkId = transfer.PlayerNetworkId;
-            _world.Entities.ForgetEverybody();
             generation = _world.AdvanceGeneration();
         }
 
@@ -403,6 +361,8 @@ internal sealed class WorldEntrySession : SessionFeature
     /// <summary>Builds the next zone's world; runs under the inbox drain.</summary>
     public void ApplyZoneTransfer(in WorldInboxEvent evt)
     {
+        Departure arrival = new(Partings.Arrival, evt.WorldId, evt.ServerTick);
+        _partings.RunFree(in arrival);
         lock (_world.Gate)
         {
             _avatar.NetworkId = evt.PlayerNetworkId;
@@ -416,15 +376,11 @@ internal sealed class WorldEntrySession : SessionFeature
                 _world.Entities.ForgetAllButTheFigures(evt.PlayerNetworkId);
             }
 
-            _zone.ResetRequests();
-            _world.Changed.Clear();
-            _correction.Discard();
+            _partings.RunLocked(in arrival);
             if (evt.ServerTick > 0UL && _clock.TickRate > 0)
             {
                 _clock.Time = evt.ServerTick / (double)_clock.TickRate;
             }
-
-            _sky.DropOlderThan(evt.ServerTick);
 
             _zone.InitializeZoneWorldLocked(
                 evt.WorldId ?? "skyhaven",
@@ -435,8 +391,6 @@ internal sealed class WorldEntrySession : SessionFeature
                 evt.RejoinPosition);
         }
 
-        _chest.Close();
-        _chest.ForgetWatch();
         _zone.RequestMissingChunkDeltasAround(evt.RejoinPosition);
     }
 
