@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -49,6 +48,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private bool _primed;
     private bool _remotesPrimed;
     private float _stepTimer;
+
     private float _swimTimer;
     private float _combatTimer;
     private ulong _bossId;
@@ -63,6 +63,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly ActorVoices _voices;
     private readonly BossEntranceVoice _bossVoice;
     private readonly ThunderQueue _thunder = new();
+    private readonly CastVoice _cast = new();
     private BiomeBed _bed;
     private bool _lowHealth;
     private float _beatTimer;
@@ -103,6 +104,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
         this.UpdateMovement(in frame, dt);
         this.UpdateEdges(in frame);
+        _cast.Update(_audio, in frame, _previous.Fishing.Phase, dt);
         this.UpdateThunder(in frame, dt);
         this.UpdateHeartbeat(in frame, dt);
         _voices.Advance(dt);
@@ -307,12 +309,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         if (IsHeard(in action, in before) && WorldSoundCues.ActionCue(action.Kind, frame.Consumed, action.OnTile) is string actionCue)
         {
             _audio.Play(actionCue);
-        }
-
-        // ADR-083: the server said a fish took the bait; the splash is the only cue the client adds.
-        if (frame.Fishing.Phase == FishingPhase.Bite && _previous.Fishing.Phase != FishingPhase.Bite)
-        {
-            _audio.PlayAt(AudioCueIds.Splash, frame.FloatPosition);
         }
 
         if (frame.Dead && !_previous.Dead)

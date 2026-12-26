@@ -1766,6 +1766,51 @@
       "priority": 40
     },
     {
+      "id": "fishing_land",
+      "files": [
+        "sfx/world/splash_1.ogg",
+        "sfx/world/splash_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.3,
+      "pitchMin": 1.2,
+      "pitchMax": 1.35,
+      "volumeJitter": 0.1,
+      "maxInstances": 2,
+      "cooldownMs": 250,
+      "priority": 40
+    },
+    {
+      "id": "fishing_lift",
+      "files": [
+        "sfx/world/splash_1.ogg",
+        "sfx/world/splash_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.55,
+      "pitchMin": 0.82,
+      "pitchMax": 0.92,
+      "volumeJitter": 0.1,
+      "maxInstances": 2,
+      "cooldownMs": 250,
+      "priority": 45
+    },
+    {
+      "id": "fishing_snap",
+      "files": [
+        "sfx/combat/bow_twang_1.ogg",
+        "sfx/combat/bow_twang_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.45,
+      "pitchMin": 1.35,
+      "pitchMax": 1.5,
+      "volumeJitter": 0.1,
+      "maxInstances": 2,
+      "cooldownMs": 250,
+      "priority": 45
+    },
+    {
       "id": "move_splash",
       "files": [
         "sfx/world/splash_1.ogg",

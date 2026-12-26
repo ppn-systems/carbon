@@ -15,11 +15,7 @@ using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Gameplay.Auction;
-using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Gameplay.Smelting;
-using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Auction;
@@ -89,7 +85,7 @@ public sealed class GoodsWindowClickTests : IDisposable
 
         interaction.HandleWindowInput(this.Press(layout.Materials), Width, Height);
 
-        _hud.TradeWindow.Basket.SellLines.Should().NotBeEmpty();
+        _hud.TradeWindow.Basket.Sale.Lines.Should().NotBeEmpty();
     }
 
     [Fact]
@@ -97,8 +93,7 @@ public sealed class GoodsWindowClickTests : IDisposable
     {
         _hud.ChestWindow.Show(new ChestView(0, 0, 27, new ItemSlot[27]));
 
-        new ChestInteraction(_session, _hud).HandleWindowInput(
-            this.Press(ChestLayout.For(this.CanvasWidth, this.CanvasHeight, 27).Close), Width, Height);
+        this.Deliver(this.Press(ChestLayout.For(this.CanvasWidth, this.CanvasHeight, 27).Close));
 
         _hud.ChestWindow.Content.Should().BeNull();
     }
@@ -108,8 +103,7 @@ public sealed class GoodsWindowClickTests : IDisposable
     {
         _hud.FurnaceWindow.Show(new FurnaceView(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0f, 0f, false, DateTimeOffset.UnixEpoch));
 
-        new FurnaceInteraction(_session, _hud, new DesktopOptions()).HandleWindowInput(
-            this.Press(FurnaceLayout.For(this.CanvasWidth, this.CanvasHeight).Close), Width, Height);
+        this.Deliver(this.Press(FurnaceLayout.For(this.CanvasWidth, this.CanvasHeight).Close));
 
         _hud.FurnaceWindow.Content.Should().BeNull();
     }
@@ -120,8 +114,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         _session.Social = Substitute.For<ISocialSession>();
         _hud.GuildVaultWindow.Show(new GuildVaultContents(2, 27, 10_000L, 10_000L, 35_000L, 5, new ItemSlot[54], []));
 
-        new GuildVaultInteraction(_session, _hud).HandleWindowInput(
-            this.Press(GuildVaultLayout.For(this.CanvasWidth, this.CanvasHeight).Donate(1)), Width, Height);
+        this.Deliver(this.Press(GuildVaultLayout.For(this.CanvasWidth, this.CanvasHeight).Donate(1)));
 
         _hud.GuildVaultWindow.View.ConfirmDonate.Should().Be(1);
     }
@@ -146,8 +139,7 @@ public sealed class GoodsWindowClickTests : IDisposable
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1, [], [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)], []));
         _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
 
-        new AuctionInteraction(_session, _hud).HandleWindowInput(
-            this.Press(AuctionLayout.For(this.CanvasWidth, this.CanvasHeight).Cancel(0)), Width, Height);
+        this.Deliver(this.Press(AuctionLayout.For(this.CanvasWidth, this.CanvasHeight).Cancel(0)));
 
         _hud.AuctionWindow.View.ConfirmCancel.Should().Be(7UL);
     }
@@ -158,8 +150,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         _hud.MailWindow.Show(new MailContents(0, 1, [new MailEntry(3UL, true, false, "Ann", "hi", 50L, 60, [])], 20L, 30L, 2, 100_000L));
         _hud.MailWindow.View.Selected = 3UL;
 
-        new MailInteraction(_session, _hud).HandleWindowInput(
-            this.Press(MailLayout.For(this.CanvasWidth, this.CanvasHeight).Claim), Width, Height);
+        this.Deliver(this.Press(MailLayout.For(this.CanvasWidth, this.CanvasHeight).Claim));
 
         _ = _session.Inner.Mail.Received(1).TryClaim(3UL);
     }
@@ -192,6 +183,8 @@ public sealed class GoodsWindowClickTests : IDisposable
 
         _ = _session.Inner.LuckyWheel.Received(1).TrySpin(3UL, 1);
     }
+
+    private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(_session, StationFrames.Of(in input, Width, Height));
 
     private void Click(IGameplayController controller, RectangleF drawn) =>
         _ = _hud.Input.RouteWindowClick(

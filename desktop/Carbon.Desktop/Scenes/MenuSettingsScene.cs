@@ -5,6 +5,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -75,21 +76,12 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
     }
 
     /// <inheritdoc/>
-    protected override bool UseFullWidthBandLayout => true;
-
-    /// <inheritdoc/>
-    protected override float BandTop => 76f;
-
-    /// <inheritdoc/>
-    protected override float BandBottom(int canvasHeight) => canvasHeight - 98f;
+    protected override MenuShape Shape => MenuShape.Bands(76f, 98f);
 
     /// <inheritdoc/>
     protected override string? Header => GameText.Get(this.OnHub ? "settings.title"
         : _widget.CurrentPage == SettingsPage.Options ? "options.display_interface"
         : _widget.Open.HeadingKey);
-
-    /// <inheritdoc/>
-    protected override string? FooterHint => null;
 
     private SettingsModalContext ModalContext => new(Window: this.Flow.Window);
 
@@ -120,7 +112,7 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
 
     /// <inheritdoc/>
     protected override RectangleF Layout(int width, int height) => this.OnHub
-        ? _hub.Layout(width, this.BandTop, this.BandBottom(height))
+        ? _hub.Layout(width, this.Shape.BandTop, this.Shape.BandBottom(height))
         : _widget.Open.Panel(width, height);
 
     /// <inheritdoc/>
@@ -131,7 +123,7 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
         MouseSnapshot mouse = context.Input.Mouse;
         bool leftDown = mouse.IsButtonDown(MouseButton.Left);
         bool leftPressed = mouse.IsButtonPressed(MouseButton.Left);
-        Vector2 mousePos = this.PointerPosition(in mouse);
+        Vector2 mousePos = this.Screen.PointerPosition(in mouse);
         _hoverPos = mousePos;
         _widget.Display.Context = this.ModalContext;
 
@@ -147,7 +139,7 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
         }
 
         // A row waiting for a key takes the whole frame: Escape cancels it, Tab and Enter can be bound.
-        if (_widget.Controls.Poll(in kb, in mouse, mousePos, this.CanvasWidth, this.CanvasHeight, inWorld: false))
+        if (_widget.Controls.Poll(in kb, in mouse, mousePos, this.Screen.CanvasWidth, this.Screen.CanvasHeight, inWorld: false))
         {
             return;
         }
@@ -162,7 +154,7 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
         {
             if (activated >= 0)
             {
-                RectangleF row = _widget.FocusRect(activated, this.CanvasWidth, this.CanvasHeight);
+                RectangleF row = _widget.FocusRect(activated, this.Screen.CanvasWidth, this.Screen.CanvasHeight);
                 this.ClickPage(new Vector2(row.X + (row.Width * 0.5f), row.Y + (row.Height * 0.5f)));
             }
 
@@ -175,7 +167,7 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
         }
         else
         {
-            _widget.Audio.Hold(mousePos, leftDown, this.CanvasWidth, this.CanvasHeight);
+            _widget.Audio.Hold(mousePos, leftDown, this.Screen.CanvasWidth, this.Screen.CanvasHeight);
         }
     }
 
@@ -188,7 +180,7 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
         }
         else
         {
-            _widget.DrawSkin(spriteBatch, skin, this.CanvasWidth, this.CanvasHeight, _hoverPos, this.ModalContext);
+            _widget.DrawSkin(spriteBatch, skin, this.Screen.CanvasWidth, this.Screen.CanvasHeight, _hoverPos, this.ModalContext);
         }
     }
 
@@ -201,7 +193,7 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
         }
         else if (_keys.Focus >= 0)
         {
-            RectangleF row = _widget.FocusRect(_keys.Focus, this.CanvasWidth, this.CanvasHeight);
+            RectangleF row = _widget.FocusRect(_keys.Focus, this.Screen.CanvasWidth, this.Screen.CanvasHeight);
             MenuButton.DrawFocusRing(geometry, in row, this.Elapsed);
         }
     }
@@ -215,14 +207,14 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
         }
         else
         {
-            _widget.DrawText(spriteBatch, font, this.CanvasWidth, this.CanvasHeight, this.ModalContext, showTitle: false);
+            _widget.DrawText(spriteBatch, font, this.Screen.CanvasWidth, this.Screen.CanvasHeight, this.ModalContext, showTitle: false);
         }
     }
 
     // Done, or the cross, leaves the page for the hub.
     private void ClickPage(Vector2 mousePos)
     {
-        _ = _widget.HandleClick(mousePos, this.CanvasWidth, this.CanvasHeight, this.ModalContext);
+        _ = _widget.HandleClick(mousePos, this.Screen.CanvasWidth, this.Screen.CanvasHeight, this.ModalContext);
         if (this.OnHub)
         {
             this.SelectHubView(SettingsPage.Menu);
@@ -233,7 +225,7 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
     {
         if (_context is { } context)
         {
-            ChangeTo(context, scene);
+            MenuSwitch.To(context, scene);
         }
     }
 }

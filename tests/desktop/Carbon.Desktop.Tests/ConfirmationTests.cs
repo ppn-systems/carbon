@@ -9,9 +9,6 @@ using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Abstractions.World.Treasure;
-using Carbon.Desktop.Gameplay.Auction;
-using Carbon.Desktop.Gameplay.Mail;
-using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Auction;
@@ -52,8 +49,10 @@ public sealed class ConfirmationTests : IDisposable
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100_000L);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state);
+            Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
     }
+
+    private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(_session, StationFrames.Of(in input, Width, Height));
 
     public void Dispose()
     {
@@ -64,14 +63,13 @@ public sealed class ConfirmationTests : IDisposable
     [Fact]
     public void AuctionBuyCancelAndSell_DoubleClick_DoNotAct()
     {
-        AuctionInteraction auction = new(_session, _hud, _clock);
         _session.Inventory[0] = new ItemSlot(4U, 3);
         _hud.AuctionWindow.Show(new AuctionContents(
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1,
             [new AuctionEntry(9UL, 50L, 60, "Ann", false, ItemSlot.Empty)],
             [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)], []));
         AuctionLayout layout = AuctionLayout.For(Width, Height);
-        void Click(RectangleF rect) => auction.HandleWindowInput(At(rect), Width, Height);
+        void Click(RectangleF rect) => this.Deliver(At(rect));
 
         this.DoubleClick(() => Click(layout.Buy(0)));
         _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
@@ -92,7 +90,6 @@ public sealed class ConfirmationTests : IDisposable
     [Fact]
     public void AuctionSell_AChangedPrice_AsksAgain()
     {
-        AuctionInteraction auction = new(_session, _hud, _clock);
         _session.Inventory[0] = new ItemSlot(4U, 3);
         _hud.AuctionWindow.Show(new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []));
         _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
@@ -100,10 +97,10 @@ public sealed class ConfirmationTests : IDisposable
         AuctionLayout layout = AuctionLayout.For(Width, Height);
         _hud.AuctionWindow.View.Price.SetText("40");
 
-        auction.HandleWindowInput(At(layout.Sell), Width, Height);
+        this.Deliver(At(layout.Sell));
         _clock.Advance(TimeSpan.FromSeconds(1.0));
         _hud.AuctionWindow.View.Price.SetText("400");
-        auction.HandleWindowInput(At(layout.Sell), Width, Height);
+        this.Deliver(At(layout.Sell));
 
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
         _hud.AuctionWindow.View.ConfirmSell.Should().BeTrue();
@@ -112,13 +109,12 @@ public sealed class ConfirmationTests : IDisposable
     [Fact]
     public void MailSend_DoubleClick_DoesNotSend_AndAChangedLetterAsksAgain()
     {
-        MailInteraction mail = new(_session, _hud, time: _clock);
         _hud.MailWindow.Show(new MailContents(0, 0, [], 20L, 30L, 2, 100_000L));
         _hud.MailWindow.View.Tab = MailTab.Write;
         _hud.MailWindow.View.Recipient.SetText("Ann");
         _hud.MailWindow.View.Gold.SetText("10");
         MailLayout layout = MailLayout.For(Width, Height);
-        void Click() => mail.HandleWindowInput(At(layout.Send), Width, Height);
+        void Click() => this.Deliver(At(layout.Send));
 
         this.DoubleClick(Click);
         _hud.MailWindow.View.Gold.SetText("1000");
@@ -134,19 +130,18 @@ public sealed class ConfirmationTests : IDisposable
     [Fact]
     public void MailClaim_ASecondPressAfterTheAnswer_DeletesNothing()
     {
-        MailInteraction mail = new(_session, _hud, time: _clock);
         _hud.MailWindow.Show(Letter(gold: 50L));
         _hud.MailWindow.View.Selected = 3UL;
         MailLayout layout = MailLayout.For(Width, Height);
         DesktopInputFrame press = At(layout.Claim);
 
-        mail.HandleWindowInput(press, Width, Height);
+        this.Deliver(press);
         _hud.MailWindow.Show(Letter(gold: 0L));
-        mail.HandleWindowInput(press, Width, Height);
+        this.Deliver(press);
 
         _ = _session.Inner.Mail.Received(1).TryClaim(3UL);
         _ = _session.Inner.Mail.DidNotReceiveWithAnyArgs().TryDelete(default);
-        mail.HandleWindowInput(At(layout.Delete), Width, Height);
+        this.Deliver(At(layout.Delete));
         _ = _session.Inner.Mail.Received(1).TryDelete(3UL);
     }
 
@@ -155,11 +150,10 @@ public sealed class ConfirmationTests : IDisposable
     {
         ISocialSession social = Substitute.For<ISocialSession>();
         _session.Social = social;
-        GuildVaultInteraction vault = new(_session, _hud, _clock);
         _hud.GuildVaultWindow.Show(Vault(next: 35_000L));
         GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
         // The next level's button asks; Confirm, across the first two places, answers.
-        void Click() => vault.HandleWindowInput(At(_hud.GuildVaultWindow.View.ConfirmDonate < 0 ? layout.Donate(2) : layout.Confirm), Width, Height);
+        void Click() => this.Deliver(At(_hud.GuildVaultWindow.View.ConfirmDonate < 0 ? layout.Donate(2) : layout.Confirm));
 
         this.DoubleClick(Click);
         _hud.GuildVaultWindow.Show(Vault(next: 90_000L));
@@ -201,14 +195,14 @@ public sealed class ConfirmationTests : IDisposable
         TradeBasket basket = new();
         ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         bag[0] = new ItemSlot(4U, 3, UpgradeLevel: 2);
-        basket.AddFromBag(0, bag[0], view, wholeStack: false).Should().BeTrue();
+        basket.Sale.AddFromBag(0, bag[0], view, wholeStack: false).Should().BeTrue();
 
-        basket.PressSell(trader, Trader, 10.0).Should().Be(TradeBasketStep.ConfirmEnhanced);
-        basket.PressSell(trader, Trader, 10.1).Should().Be(TradeBasketStep.Nothing, "a double click is one press");
-        basket.AddFromBag(0, bag[0], view, wholeStack: false).Should().BeTrue();
-        basket.SellNeedsEnhancedConfirm.Should().BeTrue("the amount changed");
-        basket.PressSell(trader, Trader, 11.0).Should().Be(TradeBasketStep.ConfirmEnhanced);
-        basket.PressSell(trader, Trader, 12.0).Should().Be(TradeBasketStep.Sent);
+        basket.Sale.Press(trader, Trader, 10.0).Should().Be(TradeBasketStep.ConfirmEnhanced);
+        basket.Sale.Press(trader, Trader, 10.1).Should().Be(TradeBasketStep.Nothing, "a double click is one press");
+        basket.Sale.AddFromBag(0, bag[0], view, wholeStack: false).Should().BeTrue();
+        basket.Sale.Warnings.NeedsEnhancedConfirm.Should().BeTrue("the amount changed");
+        basket.Sale.Press(trader, Trader, 11.0).Should().Be(TradeBasketStep.ConfirmEnhanced);
+        basket.Sale.Press(trader, Trader, 12.0).Should().Be(TradeBasketStep.Sent);
     }
 
     private static MailContents Letter(long gold) =>

@@ -86,7 +86,6 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Networking/Player/InventorySession.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Networking/Player/SkillVfx.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Networking/Replication/EnvironmentSession.cs|WorldProgression",
-        "desktop/Carbon.Desktop.Networking/Replication/RemoteEntitySession.cs|WorldActorCatalog",
     };
 
     /// <summary>

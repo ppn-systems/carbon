@@ -18,10 +18,10 @@ internal sealed class ActionParts
         built.Creature.LateDamage.Set(this.Damage);
         this.ProjectileImpacts = new Combat.ProjectileImpactService(
             built.Ground.Players, built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Ground.Entropy, this.Damage, built.Ground.Clock, built.Conflict.Bouts, this.Blows, AuthoritativeWorld.DefaultEntityRadius);
-        this.SkillStatuses = new Combat.SkillStatusService(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
+        Combat.SkillStatusService skillStatuses = new(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
         PlayerActionContext actionContext = new(
             built.Character.Changes, built.Character.Persistence, built.Environment.Survival, built.Hand.Protection, built.Hand.Boats, built.Hand.Mounts, built.Ground.Tables, built.Command.Building, built.Field.FastTravel, built.Defence.WarHorn,
-            built.Character.ProgressionService, built.Ground.Simulation, built.Character.Updates, built.Character.Combat, built.Pet.PetTaming, built.Treasure.MapUse, built.Character.Codex, built.Conflict.Bouts, this.SkillStatuses);
+            built.Character.ProgressionService, built.Ground.Simulation, built.Character.Updates, built.Character.Combat, built.Pet.PetTaming, built.Treasure.MapUse, built.Character.Codex, built.Conflict.Bouts, skillStatuses);
         this.Actions = new PlayerActionService(
             built.Ground.Simulation,
             built.Dependencies.TickRate,
@@ -58,6 +58,4 @@ internal sealed class ActionParts
     internal Combat.ProjectileImpactService ProjectileImpacts { get; }
 
     internal Construction.MonsterSiegeService Siege { get; }
-
-    internal Combat.SkillStatusService SkillStatuses { get; }
 }

@@ -134,7 +134,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         for (int i = 0; i < entities.Count; i++)
         {
             RemoteEntityView loot = entities[i];
-            if (loot.NetworkId == lootNetworkId && !LootRoom.Fits(inventory.Slots, items.GetMaxStackSize(loot.ArchetypeId), in loot))
+            if (loot.NetworkId == lootNetworkId && !LootRoom.Fits(inventory.Slots, items.Rules.GetMaxStackSize(loot.ArchetypeId), in loot))
             {
                 this.Show("refusal.bag_full");
                 return;
@@ -157,7 +157,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
             if (loot.Kind == EntityKind.LootDrop &&
                 !loot.IsLootLocked &&
                 Vector2.DistanceSquared(position, loot.Position) <= AutoPickupRadius * AutoPickupRadius &&
-                !LootRoom.Fits(inventory.Slots, items.GetMaxStackSize(loot.ArchetypeId), in loot))
+                !LootRoom.Fits(inventory.Slots, items.Rules.GetMaxStackSize(loot.ArchetypeId), in loot))
             {
                 _autoWarned = now;
                 this.Show("refusal.bag_full");
@@ -177,6 +177,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         ItemOpCode.ChestTransfer => "chest_transfer",
         ItemOpCode.QuickStack => "quick_stack",
         ItemOpCode.TraderOpen => "trader",
+        ItemOpCode.PlayerTradeRequest or ItemOpCode.PlayerTradeRespond or ItemOpCode.PlayerTradeOffer or ItemOpCode.PlayerTradeCommand => "player_trade",
         ItemOpCode.FurnaceOpen or ItemOpCode.FurnaceTransfer => "furnace",
         MapOpCode.StructurePlace or MapOpCode.StructurePlaceBatch => "place",
         MapOpCode.RoofToggle => "roof",

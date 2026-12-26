@@ -14,7 +14,7 @@ using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>Characterization of <see cref="AuthoritativeWorld.TryUpdateBuildPermission"/> refusals (ADR-046 D3).</summary>
+/// <summary>Characterization of <see cref="WorldActions.TryUpdateBuildPermission"/> refusals (ADR-046 D3).</summary>
 public sealed class BuildPermissionUpdateTests
 {
     private const ulong OwnerConn = 9501UL;

@@ -21,6 +21,10 @@ internal static class GableRoofPainter
         float h = roof.Height;
         bool ridgeX = w >= h;
         float half = MathF.Floor((ridgeX ? h : w) * 0.5f);
+        if (snowed)
+        {
+            budget -= (int)(w / 4f) + 24; // the snow that goes over the shingles
+        }
         if (ridgeX)
         {
             batch.Fill(left, top, w, half, p.Light);
@@ -32,37 +36,33 @@ internal static class GableRoofPainter
             batch.Fill(left + half, top, w - half, h, p.Dark);
         }
 
-        // Snow lies on the lit slope of a long roof; a tall one holds it across the top, deeper on the lit side.
-        float depth = snowed ? MathF.Floor(h * RoofSnowPainter.DepthShare(ridgeX)) : 0f;
-        float shadeDepth = ridgeX ? depth : MathF.Floor(depth * 0.6f);
-        if (snowed)
-        {
-            budget -= RoofSnowPainter.Cap(batch, left, top, w, ridgeX ? w : MathF.Floor(w * 0.5f), depth, shadeDepth, alpha);
-        }
-
         bool thatch = style == RoofStyle.Thatch;
-        ShingleSize size = ShingleSize.Fit(w * (h - depth), h - depth, budget, joints, p.LinesPerRow);
+        ShingleSize size = ShingleSize.Fit(w * h, h, budget, joints, p.LinesPerRow);
         if (ridgeX)
         {
-            ShinglePainter.Draw(batch, new RectangleF(left, top + depth, w, h - depth - 2f), size, joints, thatch, in p, ref budget);
+            ShinglePainter.Draw(batch, new RectangleF(left, top, w, h - 2f), size, joints, thatch, in p, ref budget);
         }
         else
         {
-            ShinglePainter.Draw(batch, new RectangleF(left, top + depth, half, h - depth - 2f), size, joints, thatch, in p, ref budget);
-            ShinglePainter.Draw(
-                batch, new RectangleF(left + half, top + shadeDepth, w - half, h - shadeDepth - 2f), size, joints, thatch, in p, ref budget);
+            ShinglePainter.Draw(batch, new RectangleF(left, top, half, h - 2f), size, joints, thatch, in p, ref budget);
+            ShinglePainter.Draw(batch, new RectangleF(left + half, top, w - half, h - 2f), size, joints, thatch, in p, ref budget);
+        }
+
+        if (snowed)
+        {
+            _ = RoofSnowPainter.Cover(batch, roof, new SnowSlopes(ridgeX, (ridgeX ? top : left) + half), SnowEdge.All, alpha);
+            return;
         }
 
         // Ridge cap: a lit side and a dark one.
-        ColorRgba litSide = snowed ? RoofSnowPainter.Snow.WithAlphaFactor(alpha) : p.Ridge;
         if (ridgeX)
         {
-            batch.Fill(left, top + half - 2f, w, 2f, litSide);
+            batch.Fill(left, top + half - 2f, w, 2f, p.Ridge);
             batch.Fill(left, top + half, w, 2f, p.Fascia);
         }
         else
         {
-            batch.Fill(left + half - 2f, top, 2f, h, litSide);
+            batch.Fill(left + half - 2f, top, 2f, h, p.Ridge);
             batch.Fill(left + half, top, 2f, h, p.Fascia);
         }
     }

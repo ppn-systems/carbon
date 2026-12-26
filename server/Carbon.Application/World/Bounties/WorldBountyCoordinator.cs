@@ -40,7 +40,7 @@ namespace Carbon.Application.World.Bounties;
 /// Hydrates character day state outside the world lock; accept, abandon and claim are commands of the world that run on
 /// its tick, like kills, and dirty records are flushed asynchronously.
 /// </summary>
-internal sealed class WorldBountyCoordinator : IWorldBountyService
+internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldCommandHandler
 {
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
@@ -168,6 +168,21 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
                 state.Holder = null;
                 _book.DropIfSavedLocked(characterId);
             }
+        }
+    }
+
+    /// <inheritdoc/>
+    public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.BountyAccept, WorldCommandKind.BountyAbandon, WorldCommandKind.BountyClaim];
+
+    /// <inheritdoc/>
+    public WorldMutationOutcome Run(in WorldCommand command)
+    {
+        BountyActionKind action = command.Kind == WorldCommandKind.BountyAccept ? BountyActionKind.Accept
+            : command.Kind == WorldCommandKind.BountyAbandon ? BountyActionKind.Abandon
+            : BountyActionKind.Claim;
+        lock (_gate)
+        {
+            return new(this.TryActLocked(command.ConnectionId, action, (byte)command.Arg0, command.TileX, command.TileY, command.Arg2), 0);
         }
     }
 

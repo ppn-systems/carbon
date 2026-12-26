@@ -190,13 +190,7 @@ internal static class VectorMeshBaker
     {
         public Vector2 Map(Vector2 p)
         {
-            Vector2 r = this.Turns switch
-            {
-                1 => new Vector2(this.Height - p.Y, p.X),
-                2 => new Vector2(this.Width - p.X, this.Height - p.Y),
-                3 => new Vector2(p.Y, this.Width - p.X),
-                _ => p,
-            };
+            Vector2 r = new FootprintTurn(this.Width, this.Height, this.Turns).Apply(p);
             return new Vector2(this.OriginX + (r.X * this.Scale), this.OriginY + (r.Y * this.Scale));
         }
     }

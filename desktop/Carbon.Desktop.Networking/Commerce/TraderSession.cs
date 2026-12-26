@@ -165,7 +165,7 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
             _replies.Enqueue(answer);
             if (!answer.IsOk)
             {
-                _notify(answer.Status == OpStatus.RateLimited ? GameText.Get(RequestRejections.TooFastKey) : TradeBasket.DescribeFailure(answer, usesDiamonds));
+                _notify(answer.Status == OpStatus.RateLimited ? GameText.Get(RequestRejections.TooFastKey) : TradeRefusalTexts.Failure(answer, usesDiamonds));
             }
         };
     }
@@ -173,7 +173,7 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
     private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
 
     private bool CanCommit(ulong traderNetworkId, ReadOnlySpan<TradeBasketLine> lines) =>
-        traderNetworkId != 0UL && !lines.IsEmpty && lines.Length <= TradeBasket.MaxSellLines && this.ActiveTrader?.TraderNetworkId == traderNetworkId;
+        traderNetworkId != 0UL && !lines.IsEmpty && lines.Length <= SaleBasket.MaxLines && this.ActiveTrader?.TraderNetworkId == traderNetworkId;
 
     // Sends a basket or cart and queues the server's answer for the window; a lost request answers as a plain failure,
     // so the window never waits forever.

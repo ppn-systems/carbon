@@ -127,16 +127,8 @@ internal sealed class FishingSession(
             return true;
         }
 
-        int limit = maxStack(fishId);
-        for (int i = 0; i < slots.Length && i < PlayerInventoryLayout.BagLimit; i++)
-        {
-            if (slots[i].IsEmpty || (slots[i].ItemId == fishId && slots[i].Quantity < limit))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        ItemSlot fish = new(fishId, 1);
+        return StackTransfer.HasRoom(slots.AsSpan(0, Math.Min(slots.Length, PlayerInventoryLayout.BagLimit)), in fish, maxStack(fishId));
     }
 
     /// <summary>Forgets the line: the world it was cast in is gone.</summary>

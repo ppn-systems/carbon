@@ -18,10 +18,10 @@ import subprocess
 import sys
 import tempfile
 
-TIERS = ("contracts", "engine", "graphics", "server", "desktop", "benchmarks", "architecture", "smoke")
+TIERS = ("contracts", "engine", "graphics", "server", "desktop", "architecture", "smoke")
 EXTRAS = ("lint_workflows", "image")
 # The tiers whose jobs read the build output.
-BUILT = ("contracts", "engine", "graphics", "server", "desktop", "benchmarks", "architecture")
+BUILT = ("contracts", "engine", "graphics", "server", "desktop", "architecture")
 ALL = frozenset(TIERS + EXTRAS)
 # A run of everything that a path asks for leaves the image and the workflow lint to their own rules.
 EVERY_TIER = frozenset(TIERS)
@@ -35,7 +35,7 @@ RULES = (
     (("tools/ci/scope.py", "tools/ci/trx.py", "tools/ci/shards.py", "tools/ci/test-seconds.json"), EVERY_TIER),
     ((".github/*",), {"lint_workflows"}),
     (("contracts/*",), EVERY_TIER),
-    (("engine/*",), {"engine", "graphics", "server", "desktop", "benchmarks", "architecture"}),
+    (("engine/*",), {"engine", "graphics", "server", "desktop", "architecture"}),
     (("deploy/*", ".dockerignore"), {"architecture"}),
     (("graphics/*",), {"graphics", "desktop", "architecture", "smoke"}),
     # Desktop tests reference Carbon.Host.
@@ -45,7 +45,7 @@ RULES = (
     (("tools/balance-sim/*", "tools/worldgen-preview/*", "tools/mod-tool/*"), {"engine", "architecture"}),
     # Load bots play the real client against the real host, and their tests are built with the desktop tier.
     (("tools/load-bots/*", "tests/tools/Carbon.LoadBots.Tests/*"), {"desktop", "architecture"}),
-    (("tools/benchmarks/*",), {"benchmarks", "architecture"}),
+    (("tools/benchmarks/*",), {"architecture"}),
     (("tools/ci/postgres_tests.py",), {"server", "architecture"}),
     (("tools/ci/*",), {"architecture"}),
     (("tests/contracts/*",), {"contracts", "architecture"}),
@@ -188,7 +188,7 @@ def self_test():
     check(".github/workflows/release.yml", ["lint_workflows"])
     # A contract runs every layer.
     check("contracts/Carbon.Contracts.Common/A.cs", every_tier | {"image"})
-    check("engine/Carbon.Maps/A.cs", ["engine", "server", "desktop", "graphics", "benchmarks", "architecture", "image"])
+    check("engine/Carbon.Maps/A.cs", ["engine", "server", "desktop", "graphics", "architecture", "image"])
     check("deploy/Dockerfile.host", ["architecture", "image"])
     check(".dockerignore", ["architecture", "image"])
     check("graphics/Carbon.Graphics.Core/A.cs", ["graphics", "desktop", "architecture", "smoke"])
@@ -201,7 +201,7 @@ def self_test():
         check(path, ["engine", "architecture"])
     for path in ("tools/load-bots/A.cs", "tests/tools/Carbon.LoadBots.Tests/A.cs"):
         check(path, ["desktop", "architecture"])
-    check("tools/benchmarks/A.cs", ["benchmarks", "architecture"])
+    check("tools/benchmarks/A.cs", ["architecture"])
     check("tools/ci/postgres_tests.py", ["server", "architecture"])
     check("tools/ci/verify.sh", ["architecture"])
     check("tests/contracts/A.cs", ["contracts", "architecture"])

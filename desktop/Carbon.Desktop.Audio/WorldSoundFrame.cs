@@ -129,6 +129,12 @@ public struct WorldSoundFrame
     /// <summary>Gets or sets the float position in world pixels, meaningful while <see cref="Fishing"/> is active.</summary>
     public Vector2 FloatPosition { get; set; }
 
+    /// <summary>Gets or sets the seconds from a cast until its float is seen on the water.</summary>
+    public float FloatLandsAfter { get; set; }
+
+    /// <summary>Gets or sets the seconds from a catch until the fish is seen to break the water.</summary>
+    public float FishBreaksAfter { get; set; }
+
     /// <summary>Gets or sets how many lightning strikes have landed (a change is a strike's sound).</summary>
     public uint LandedStrikes { get; set; }
 

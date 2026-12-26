@@ -11,12 +11,10 @@ namespace Carbon.Desktop.Gameplay.Interaction;
 /// <param name="session">World session.</param>
 /// <param name="hud">HUD that draws the windows.</param>
 /// <param name="openForge">Opens the forge window; returns whether it opened.</param>
-/// <param name="openBountyBoard">Opens the bounty board at a tile; returns whether it opened.</param>
 internal sealed class InteractionWindows(
     IWorldSession session,
     HudOverlayRenderer hud,
-    Func<bool> openForge,
-    Func<int, int, bool>? openBountyBoard) : IWindowOpener
+    Func<bool> openForge) : IWindowOpener
 {
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
@@ -32,7 +30,9 @@ internal sealed class InteractionWindows(
             case InteractionKind.Auction:
                 return _session.Auction.TryOpen();
             case InteractionKind.BountyBoard:
-                return openBountyBoard is not null && openBountyBoard(target.TileX, target.TileY);
+                _ = _session.Bounties.TryQuery(target.TileX, target.TileY);
+                _hud.BountyBoardWindow.Open(target.TileX, target.TileY);
+                return true;
             case InteractionKind.SkillMaster:
                 _hud.SkillMasterWindow.Open(target.NetworkId);
                 return true;

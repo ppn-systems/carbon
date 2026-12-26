@@ -59,7 +59,7 @@ public sealed class PartyPingClientTests : IDisposable
             new InventoryInputController(_session),
             new InteractionController(_session),
             new TradeInteraction(_session, _hud, new DesktopOptions(), static (in _) => false, static () => false, static () => { }, _clock),
-            new InteractionWindows(_session, _hud, static () => false, openBountyBoard: null));
+            new InteractionWindows(_session, _hud, static () => false));
     }
 
     public void Dispose()
@@ -145,7 +145,7 @@ public sealed class PartyPingClientTests : IDisposable
     public void TheWorldMap_GivesTheTileUnderTheCursor_OnlyOverItsTerrain()
     {
         _hud.State.Windows.Open(_hud.WorldMapWindow);
-        _hud.WorldMapWindow.Map.CenterOnTile(100f, -40f);
+        _hud.WorldMapWindow.Map.Camera.Place(new Vector2(100f, -40f));
 
         _hud.WorldMapWindow.TryGetTileAt(new Vector2(0f, 0f), Width, Height, out _, out _).Should().BeFalse();
         bool centre = _hud.WorldMapWindow.TryGetTileAt(new Vector2(560f, 370f), Width, Height, out int x, out int y);
@@ -159,7 +159,7 @@ public sealed class PartyPingClientTests : IDisposable
     public void AMiddleClickOnTheWorldMap_PingsTheTileThere()
     {
         _hud.State.Windows.Open(_hud.WorldMapWindow);
-        _hud.WorldMapWindow.Map.CenterOnTile(100f, -40f);
+        _hud.WorldMapWindow.Map.Camera.Place(new Vector2(100f, -40f));
         Vector2 onTerrain = new(560f, 370f);
         _hud.WorldMapWindow.TryGetTileAt(onTerrain, Width, Height, out int x, out int y).Should().BeTrue();
         WorldModalInputRouter router = new(

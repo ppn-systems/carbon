@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Handlers.Maps;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -10,7 +11,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.C2S;
-using Carbon.Handlers.Maps;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
@@ -139,15 +139,16 @@ public sealed class ConstructionPhase3BuildTests
     }
 
     [Fact]
-    public async Task MapHandlers_BuildPermissionAndRoofToggle_SubmitToWorldService()
+    public async Task BuildingHandlers_BuildPermissionAndRoofToggle_SubmitToWorldService()
     {
         using ObjectPoolManager pool = new();
         PacketRegistry.Configure(pool);
         try
         {
-            IWorldMapService world = Substitute.For<IWorldMapService>();
+            IWorldBuildingService world = Substitute.For<IWorldBuildingService>();
+            IWorldBuildRightsService rights = Substitute.For<IWorldBuildRightsService>();
 #pragma warning disable CA2012
-            _ = world.SubmitBuildPermissionUpdateAsync(42UL, "Alice", true).Returns(_ => ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Ok, 0U)));
+            _ = rights.SubmitBuildPermissionUpdateAsync(42UL, "Alice", true).Returns(_ => ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Ok, 0U)));
             _ = world.SubmitToggleNoRoofAsync(42UL, 7, 8, true).Returns(_ => ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Ok, 15U)));
 #pragma warning restore CA2012
 
@@ -156,7 +157,9 @@ public sealed class ConstructionPhase3BuildTests
             _ = transports.ResolveLogicalConnectionId(conn).Returns(42UL);
             IPacketSender sender = Substitute.For<IPacketSender>();
 
-            MapHandlers handlers = new(world, transports);
+            IConnectionPort<IWorldBuildingService> building = Substitute.For<IConnectionPort<IWorldBuildingService>>();
+            _ = building.Resolve(Arg.Any<ulong>()).Returns(world);
+            BuildingHandlers handlers = new(building, rights, transports);
 
             IPacketContext<MapBuildPermissionUpdate> permCtx = Substitute.For<IPacketContext<MapBuildPermissionUpdate>>();
             using MapBuildPermissionUpdate permPkt = new() { TargetCharacterName = "Alice", Allow = true };
@@ -173,7 +176,7 @@ public sealed class ConstructionPhase3BuildTests
             await handlers.HandleRoofToggleAsync(roofCtx).ConfigureAwait(true);
 
 #pragma warning disable CA2012
-            _ = world.Received(1).SubmitBuildPermissionUpdateAsync(42UL, "Alice", true);
+            _ = rights.Received(1).SubmitBuildPermissionUpdateAsync(42UL, "Alice", true);
             _ = world.Received(1).SubmitToggleNoRoofAsync(42UL, 7, 8, true);
 #pragma warning restore CA2012
         }

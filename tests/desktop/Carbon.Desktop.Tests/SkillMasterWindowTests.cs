@@ -3,11 +3,9 @@
 using System;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Input;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Abstractions.World;
@@ -116,7 +114,7 @@ public sealed class SkillMasterWindowTests
         _ = hud.Input.RouteWindowClick(_world, controller, Substitute.For<ITraderSession>(), Substitute.For<Carbon.Desktop.Abstractions.Social.ISocialSession>(), new Vector2(cancel.X + 1f, cancel.Y + 1f), leftClickPressed: true, Width, Height);
         IWorldSession session = QuietWorld.For<IWorldSession>();
         GameplayHotkeyRouter router = new(
-            session, hud, state, new InventoryInputController(session), new RepairInteraction(session, state.Windows, hud.RepairWindow, new DesktopOptions(), hud.UiScale), static () => { });
+            session, hud, state, new InventoryInputController(session), static () => { });
         DesktopInputFrame escape = default(DesktopInputFrame) with { EscapePressed = true };
 
         router.RouteEscape(in escape);

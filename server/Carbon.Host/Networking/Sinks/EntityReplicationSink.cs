@@ -295,7 +295,7 @@ internal sealed class EntityReplicationSink : IEntityReplicationSink
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            StreamSender.Release(targets);
         }
     }
 

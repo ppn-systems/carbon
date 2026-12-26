@@ -28,7 +28,6 @@ internal static class BiomeArtCompiler
             Colour(dto.MinimapColor, dto),
             Colour(dto.CliffBase, dto),
             Colour(dto.CliffStrata, dto),
-            Colour(dto.CliffHighlight, dto),
             Colour(dto.CliffShadow, dto),
             dto.DetailChancePercent,
             variants,

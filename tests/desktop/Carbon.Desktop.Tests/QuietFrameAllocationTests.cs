@@ -99,6 +99,20 @@ public sealed class QuietFrameAllocationTests
     }
 
     [Fact]
+    public async Task RemoteEntities_TwoHundredInView_RebuildEveryFrameWithoutAllocating()
+    {
+        using CrowdedWorld crowd = new();
+        await using (crowd.Session.ConfigureAwait(true))
+        {
+            int seen = 0;
+            AllocationResult result = AllocationProbe.Measure(600, warmupIterations: 240, _ => seen = crowd.Frame());
+
+            seen.Should().Be(CrowdedWorld.Figures);
+            result.Bytes.Should().Be(0L, result.ToString());
+        }
+    }
+
+    [Fact]
     public void MatchClock_ASecondNotShownYet_CostsNothing()
     {
         _ = MatchClock.Format(TimeSpan.Zero);
@@ -172,7 +186,7 @@ public sealed class QuietFrameAllocationTests
     public void RemoteEntities_TheFrameWalksThem_WithAnEnumeratorThatIsAValue()
     {
         // Whether the compiler keeps a heap enumerator off the heap changes from run to run; a value never goes there.
-        Type entities = typeof(ReplicatedWorld).GetProperty(nameof(ReplicatedWorld.RemoteEntities))!.PropertyType;
+        Type entities = typeof(EntityRoster);
 
         entities.GetMethod(nameof(IEnumerable.GetEnumerator), Type.EmptyTypes)!.ReturnType.IsValueType.Should().BeTrue();
     }
@@ -192,6 +206,19 @@ public sealed class QuietFrameAllocationTests
         long turning = Quietest(() => _ = turn.Steer(Vector2.Zero));
 
         resting.Should().BeLessThanOrEqualTo(turning);
+    }
+
+    [Fact]
+    public void FishingDriver_AScenarioThatDoesNotFish_SteersForNothing()
+    {
+        FishingCaptureDriver driver = new(QuietWorld.For<IWorldSession>(), plan: null);
+        Vector2 steered = Vector2.Zero;
+
+        // Every scene CI measures steers through this driver on every frame.
+        AllocationResult result = AllocationProbe.Measure(10, warmupIterations: 1, _ => steered = driver.Steer(Vector2.UnitX));
+
+        result.Bytes.Should().Be(0L, result.ToString());
+        steered.Should().Be(Vector2.UnitX);
     }
 
     // The least a call of several windows costs: a send that went asynchronous does not count.

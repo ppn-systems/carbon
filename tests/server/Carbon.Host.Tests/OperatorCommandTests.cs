@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Host.Tests.Fakes;
 using System;
 using System.Globalization;
 using System.IO;
@@ -434,7 +435,7 @@ public sealed class OperatorCommandTests
 
         public async Task<DuelResult> DuelCommandAsync(ulong from, DuelAction action, ulong other)
         {
-            Task<WorldMutationOutcome> pending = this.Fixture.Directory.Duels
+            Task<WorldMutationOutcome> pending = this.Fixture.Directory.DuelsOf(from)
                 .SubmitDuelCommandAsync(from, action, this.Fixture.Player(other).Session.PlayerNetworkId).AsTask();
             this.Step(1);
             return (DuelResult)(await pending.ConfigureAwait(true)).Revision;
@@ -448,6 +449,8 @@ public sealed class OperatorCommandTests
         private CommandDispatcher Build(KickedAccounts? kicked) => BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = this.Fixture.Directory,
+            Loop = this.Fixture.Directory,
+            Sessions = this.Fixture.Directory,
             ZoneTransfer = this.Fixture.Directory,
             Roster = _chat.Roster,
             ChatModeration = _chat.Moderator,
@@ -509,9 +512,12 @@ public sealed class OperatorCommandTests
             using System.Threading.CancellationTokenSource shutdown = new();
             HostCommandComposition.ServerLifecyclePort port = new(new ConfigReloader(this.Config, NullLogger.Instance), shutdown);
             ConnectionRoleTracker tracker = new(this.Authorization);
+            ICommandWorld commandWorld = Substitute.For<ICommandWorld>();
             CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
             {
-                World = Substitute.For<IAuthoritativeWorld>(),
+                World = commandWorld,
+                Loop = commandWorld,
+                Sessions = commandWorld,
                 Roster = Substitute.For<IOnlinePlayerRoster>(),
                 ChatModeration = Substitute.For<IChatModerationService>(),
                 OutboundSink = Substitute.For<ICommandOutboundSink>(),

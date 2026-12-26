@@ -19,6 +19,6 @@ internal static class WorldMapZoomLimit
     public static float MaxRadius(in RectangleF mapRect)
     {
         float aspect = MathF.Max(1f, mapRect.Width / MathF.Max(1f, mapRect.Height));
-        return MathF.Min(WorldMapUiState.MaxRadiusTiles, MaxSpanTiles / (2f * aspect));
+        return MathF.Min(WorldMapCamera.MaxRadiusTiles, MaxSpanTiles / (2f * aspect));
     }
 }

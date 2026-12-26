@@ -14,22 +14,29 @@ using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Treasure;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 
 /// <summary>Gathers the marks of the World Map, each with its rank, its box and its name.</summary>
 internal sealed class WorldMapMarkCollector
 {
-    // Village and shrine names show from this zoom on (about 400 tiles across a 480-pixel map).
+    // Village and shrine names show from this zoom on (about 400 tiles across a 480-pixel map), a cave's from the pins'.
     private const float PlaceNameMinPixelsPerTile = 0.6f;
     private const float PinNameMinPixelsPerTile = 1.2f;
-
 
     // How far inside the plot a place has to lie for its sign to be drawn.
     internal const float PlaceMargin = 10f;
 
+    private const int CaveServed = 0;
+    private const int ShrineServed = 1;
+    private const int VillageServed = 2;
+
+    // How far inside the plot the hero, and any other mark of one point, has to lie to be drawn where it is.
+    internal const float HeroMargin = 4f;
+    internal const float MarkMargin = 8f;
+
     private const float HeroHalf = 12f;
-    private const float RimInset = 16f;
 
     private readonly BalloonLocator _balloon = new();
     private readonly QuestMarkText _questText = new();
@@ -39,7 +46,7 @@ internal sealed class WorldMapMarkCollector
     {
         ArgumentNullException.ThrowIfNull(list);
         list.Clear();
-        this.AddHero(list, from.World, in view, in plot);
+        AddHero(list, from.World, in view, in plot);
         AddPins(list, in from, in view, in plot);
         this.AddGoals(list, in from, in view, in plot);
         AddBoss(list, from.World, in view, in plot);
@@ -49,19 +56,31 @@ internal sealed class WorldMapMarkCollector
         list.Order();
     }
 
-    private void AddHero(MapMarkList list, IWorldReadModel world, in WorldMapView view, in WorldMapPlot plot)
+    private static void AddHero(MapMarkList list, IWorldReadModel world, in WorldMapView view, in WorldMapPlot plot)
     {
         Vector2 at = view.ProjectWorld(world.LocalPlayerInterpolatedPosition, MathF.Max(1f, world.ChunkWorld.TileSize));
-        if (plot.Contains(at, 4f))
+        if (plot.Contains(at, HeroMargin))
         {
             list.Add(new MapMark(MapMarkKind.Hero, MapMarkRank.Hero, at, new Vector2(HeroHalf)) { Direction = world.LocalFacingDirection });
-            return;
         }
-
-        Vector2 rim = WorldMapRim.Clamp(in plot, at, RimInset);
-        Vector2 toward = at - rim;
-        list.Add(new MapMark(MapMarkKind.HeroRim, MapMarkRank.Hero, rim, new Vector2(HeroHalf)) { Direction = toward });
+        else
+        {
+            WorldMapRimArrows.Add(list, new MapMark(MapMarkKind.HeroRim, MapMarkRank.Hero, at, new Vector2(HeroHalf)), in plot);
+        }
     }
+
+    // What one looks for and the plot does not hold, as the arrow class takes it.
+    private static void AddBeyond(MapMarkList list, MapMarkRank rank, Vector2 at, ColorRgba color, string? name, in WorldMapPlot plot) =>
+        WorldMapRimArrows.Add(
+            list,
+            new MapMark(MapMarkKind.Rim, rank, at, new Vector2(WorldMapRimArrows.Size))
+            {
+                Tint = color,
+                Name = name,
+                NameColor = color,
+                NameScale = UiMetrics.CaptionScale,
+            },
+            in plot);
 
     private static void AddPins(MapMarkList list, in MapSources from, in WorldMapView view, in WorldMapPlot plot)
     {
@@ -75,12 +94,17 @@ internal sealed class WorldMapMarkCollector
         {
             MapPinEntry pin = all[i];
             Vector2 at = view.Project(pin.TileX, pin.TileY);
-            if (!plot.Contains(at, 8f))
+            bool route = pin.Id == from.Way.ActivePinId;
+            if (!plot.Contains(at, MarkMargin))
             {
+                if (route)
+                {
+                    AddBeyond(list, MapMarkRank.Chosen, at, MapPinGlyphs.GetPinColor(pin.Icon), null, in plot);
+                }
+
                 continue;
             }
 
-            bool route = pin.Id == from.Way.ActivePinId;
             bool chosen = pin.Id == from.State.SelectedPinId;
             float half = route || chosen ? 13f : 9f;
             list.Add(new MapMark(MapMarkKind.Pin, route || chosen ? MapMarkRank.Chosen : MapMarkRank.Pin, at, new Vector2(half))
@@ -97,12 +121,16 @@ internal sealed class WorldMapMarkCollector
         if (from.Way.LastDeathTile is (float x, float y))
         {
             Vector2 at = view.Project(x, y);
-            if (plot.Contains(at, 8f))
+            if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Death, from.Way.IsTrackingDeath ? MapMarkRank.Chosen : MapMarkRank.Pin, at, new Vector2(from.Way.IsTrackingDeath ? 10f : 7f))
                 {
                     IsRoute = from.Way.IsTrackingDeath,
                 });
+            }
+            else if (from.Way.IsTrackingDeath)
+            {
+                AddBeyond(list, MapMarkRank.Chosen, at, MapPinGlyphs.GetPinColor(MapPinIconKind.Danger), null, in plot);
             }
         }
     }
@@ -113,7 +141,7 @@ internal sealed class WorldMapMarkCollector
         {
             PartyPingView ping = from.Pings[i];
             Vector2 at = view.Project(ping.TileX + 0.5f, ping.TileY + 0.5f);
-            if (plot.Contains(at, 8f))
+            if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Ping, MapMarkRank.Goal, at, new Vector2(10f))
                 {
@@ -128,7 +156,7 @@ internal sealed class WorldMapMarkCollector
         if (from.World.Quests.TryGetMarker(out QuestMarker quest))
         {
             Vector2 at = view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f);
-            if (plot.Contains(at, 8f))
+            if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Quest, MapMarkRank.Goal, at, new Vector2(9f))
                 {
@@ -136,6 +164,10 @@ internal sealed class WorldMapMarkCollector
                     NameColor = QuestGoalGlyph.Color,
                     NameScale = UiMetrics.CaptionScale,
                 });
+            }
+            else
+            {
+                AddBeyond(list, MapMarkRank.Goal, at, QuestGoalGlyph.Color, null, in plot);
             }
         }
 
@@ -159,7 +191,7 @@ internal sealed class WorldMapMarkCollector
         if (world.WorldBoss.View is { IsOnMap: true } boss)
         {
             Vector2 at = view.ProjectWorld(boss.Position, MathF.Max(1f, world.ChunkWorld.TileSize));
-            if (plot.Contains(at, 8f))
+            if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Boss, MapMarkRank.Boss, at, new Vector2(12f))
                 {
@@ -182,7 +214,7 @@ internal sealed class WorldMapMarkCollector
 
             PartyMemberView member = group.Members[i];
             Vector2 at = view.ProjectWorld(new Vector2(member.X, member.Y), MathF.Max(1f, from.World.ChunkWorld.TileSize));
-            if (plot.Contains(at, 8f))
+            if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Party, MapMarkRank.Party, at, PartyMapMarkers.HalfSize(PartyMapMarkers.Cell))
                 {
@@ -190,6 +222,10 @@ internal sealed class WorldMapMarkCollector
                     NameColor = PartyMapMarkers.Color,
                     NameScale = UiMetrics.CaptionScale,
                 });
+            }
+            else
+            {
+                AddBeyond(list, MapMarkRank.Party, at, PartyMapMarkers.Color, member.Name, in plot);
             }
         }
     }
@@ -201,25 +237,10 @@ internal sealed class WorldMapMarkCollector
             return;
         }
 
-        bool named = view.PixelsPerTile >= PlaceNameMinPixelsPerTile;
-        IReadOnlyList<MapLandmark> places = from.Chunks.Landmarks;
-        for (int i = 0; i < places.Count; i++)
+        // A list serves the last added of a rank first: caves go in first, villages last.
+        for (int served = CaveServed; served <= VillageServed; served++)
         {
-            MapLandmark place = places[i];
-            Vector2 at = view.Project(place.TileX + 0.5f, place.TileY + 0.5f);
-            if (!plot.Contains(at, PlaceMargin))
-            {
-                continue;
-            }
-
-            (MapMarkKind kind, Vector2 half) = PlaceMark(place.Type);
-            list.Add(new MapMark(kind, MapMarkRank.Village, at, half)
-            {
-                Variant = (byte)place.Type,
-                Name = named ? GameText.Get(WorldMapLandmarkNames.Key(place.Type)) : null,
-                NameColor = UiPalette.TextWarm,
-                NameScale = UiMetrics.CaptionScale,
-            });
+            AddPlacesServed(list, from.Chunks.Landmarks, served, in view, in plot);
         }
 
         if (_balloon.Find(from.World.ChunkWorld) is (int x, int y))
@@ -227,23 +248,56 @@ internal sealed class WorldMapMarkCollector
             Vector2 at = view.Project(x + 0.5f, y + 0.5f);
             if (plot.Contains(at, PlaceMargin))
             {
-                list.Add(new MapMark(MapMarkKind.Airship, MapMarkRank.Village, at, new Vector2(9f, 11f)));
+                list.Add(new MapMark(MapMarkKind.Airship, MapMarkRank.Village, at, LandmarkGlyphs.AirshipHalfSize(LandmarkGlyphs.WorldMapCell)));
             }
         }
     }
 
-    private static (MapMarkKind Kind, Vector2 Half) PlaceMark(MapLandmarkKind type)
+    private static void AddPlacesServed(MapMarkList list, IReadOnlyList<MapLandmark> places, int served, in WorldMapView view, in WorldMapPlot plot)
+    {
+        for (int i = 0; i < places.Count; i++)
+        {
+            MapLandmark place = places[i];
+            Vector2 at = view.Project(place.TileX + 0.5f, place.TileY + 0.5f);
+            if (ServedAs(place.Type) != served || !plot.Contains(at, PlaceMargin))
+            {
+                continue;
+            }
+
+            float namedFrom = served == CaveServed ? PinNameMinPixelsPerTile : PlaceNameMinPixelsPerTile;
+            list.Add(new MapMark(KindOf(place.Type), MapMarkRank.Village, at, LandmarkGlyphs.HalfSize(place.Type, LandmarkGlyphs.WorldMapCell))
+            {
+                Variant = (byte)place.Type,
+                Name = view.PixelsPerTile >= namedFrom ? WorldMapLandmarkNames.Name(in place) : null,
+                NameColor = UiPalette.TextWarm,
+                NameScale = UiMetrics.CaptionScale,
+            });
+        }
+    }
+
+    // Who gets room for a name first among places: the village, then the shrine, then the cave.
+    private static int ServedAs(MapLandmarkKind type)
     {
         if (type.IsVillage())
         {
-            return (MapMarkKind.Village, new Vector2(16f, 11f));
+            return VillageServed;
+        }
+
+        return type == MapLandmarkKind.MountainShrine ? ShrineServed : CaveServed;
+    }
+
+    private static MapMarkKind KindOf(MapLandmarkKind type)
+    {
+        if (type.IsVillage())
+        {
+            return MapMarkKind.Village;
         }
 
         if (type == MapLandmarkKind.MountainShrine)
         {
-            return (MapMarkKind.Shrine, new Vector2(7f, 8f));
+            return MapMarkKind.Shrine;
         }
 
-        return (type == MapLandmarkKind.CaveExit ? MapMarkKind.CaveExit : MapMarkKind.CaveEntrance, new Vector2(8f, 8f));
+        return type == MapLandmarkKind.CaveExit ? MapMarkKind.CaveExit : MapMarkKind.CaveEntrance;
     }
 }

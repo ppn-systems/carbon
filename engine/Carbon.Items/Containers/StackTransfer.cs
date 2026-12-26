@@ -23,6 +23,23 @@ public static class StackTransfer
         : target.ItemId == incoming.ItemId && target.IsStackable && incoming.IsStackable ? Math.Max(0, maxStack - target.Quantity)
         : 0;
 
+    /// <summary>Gets whether one of the slots takes at least one more unit of <paramref name="incoming"/>.</summary>
+    /// <param name="targets">The slots asked.</param>
+    /// <param name="incoming">The stack offered; its quantity is not looked at.</param>
+    /// <param name="maxStack">Largest stack of the item.</param>
+    public static bool HasRoom(ReadOnlySpan<ItemSlot> targets, in ItemSlot incoming, int maxStack)
+    {
+        for (int i = 0; i < targets.Length; i++)
+        {
+            if (Room(in targets[i], in incoming, maxStack) > 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Moves up to <paramref name="wanted"/> units of <paramref name="incoming"/> into the slot, as many as it has
     /// <see cref="Room"/> for. A merged stack keeps the stalest freshness.

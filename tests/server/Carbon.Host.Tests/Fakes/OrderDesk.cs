@@ -42,7 +42,7 @@ internal sealed class OrderDesk
         _accounts = accounts ?? new InMemoryAccountStore();
         _tokens = tokens ?? new InMemoryRememberTokenStore();
 
-        this.World = Substitute.For<IAuthoritativeWorld, IWorldZoneTransferService>();
+        this.World = Substitute.For<ICommandWorld, IWorldZoneTransferService>();
         this.World.TileSize.Returns(32f);
         this.World.CurrentTick.Returns(100UL);
         this.World.FlushDirtyPersistenceAsync(default).ReturnsForAnyArgs(Task.CompletedTask);
@@ -55,6 +55,8 @@ internal sealed class OrderDesk
         this.Dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = this.World,
+            Loop = this.World,
+            Sessions = this.World,
             ZoneTransfer = (IWorldZoneTransferService)this.World,
             Roster = _chat.Roster,
             ChatModeration = _chat.Moderator,
@@ -75,7 +77,7 @@ internal sealed class OrderDesk
 
     public RoleCatalog Catalog { get; }
 
-    public IAuthoritativeWorld World { get; }
+    public ICommandWorld World { get; }
 
     public IServerLifecyclePort Lifecycle { get; }
 

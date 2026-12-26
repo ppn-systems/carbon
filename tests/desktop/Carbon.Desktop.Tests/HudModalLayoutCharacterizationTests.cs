@@ -8,6 +8,7 @@ using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Ui.Skin;
 
 namespace Carbon.Desktop.Tests;
 
@@ -39,10 +40,10 @@ public sealed class HudModalLayoutCharacterizationTests
     {
         TradeModalLayout layout = TradeModalLayout.For(1280, 720, 12, 2, saleLines: 7, saleScroll: 1);
 
-        Expect(layout.Window, 232f, 100f, 816f, 520f);
-        Expect(layout.Goods, 248f, 146f, 324f, 458f);
-        Expect(layout.Bag.Card, 580f, 146f, 452f, 242f);
-        Expect(layout.Sale, 580f, 396f, 452f, 208f);
+        Expect(layout.Window, 232f, 94f, 816f, 532f);
+        Expect(layout.Goods, 248f, 140f, 324f, 470f);
+        Expect(layout.Bag.Card, 580f, 140f, 452f, 242f);
+        Expect(layout.Sale, 580f, 390f, 452f, 220f);
         layout.StockRows.Should().Be(8);
         layout.FirstStock.Should().Be(2);
         layout.SaleRows.Should().Be(5);
@@ -52,6 +53,20 @@ public sealed class HudModalLayoutCharacterizationTests
         layout.SaleRow(4).Bottom.Should().BeLessThanOrEqualTo(layout.SaleStatus.Y);
         layout.Buy.Bottom.Should().BeLessThanOrEqualTo(layout.Goods.Bottom);
         layout.Sell.Bottom.Should().BeLessThanOrEqualTo(layout.Sale.Bottom);
+    }
+
+    [Fact]
+    public void TradeModalLayout_CaptionsAndButtonRows_StandInLine()
+    {
+        TradeModalLayout layout = TradeModalLayout.For(1280, 720, 12, 0);
+
+        (layout.GoodsCaption.Y - layout.Goods.Y).Should().Be(UiMetrics.CardInset);
+        (layout.Bag.Grid.Origin.Y - layout.Bag.Card.Y).Should().Be(UiMetrics.CardInset);
+        (layout.SaleCaption.Y - layout.Sale.Y).Should().Be(UiMetrics.CardInset);
+        (layout.Goods.Bottom - layout.Buy.Bottom).Should().Be(10f);
+        (layout.Sale.Bottom - layout.Sell.Bottom).Should().Be(10f);
+        layout.Window.Height.Should().BeLessThanOrEqualTo(540f);
+        layout.Sale.Bottom.Should().Be(layout.Goods.Bottom);
     }
 
     [Fact]

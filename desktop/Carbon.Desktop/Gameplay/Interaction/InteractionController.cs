@@ -14,7 +14,7 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Actors;
-using Carbon.Desktop.Gameplay.Storage;
+using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Graphics.Batching.Common;
 
@@ -235,7 +235,7 @@ internal sealed class InteractionController(IWorldSession session)
                 (InteractionKind kind, float radius) = this.Classify(in e);
                 if (kind != InteractionKind.None && StationReach.CanReachPosition(buildings, player, e.Position, tile, radius))
                 {
-                    if (kind == InteractionKind.PickUp && !LootRoom.Fits(bag, _session.Items.GetMaxStackSize(e.ArchetypeId), in e))
+                    if (kind == InteractionKind.PickUp && !LootRoom.Fits(bag, _session.Items.Rules.GetMaxStackSize(e.ArchetypeId), in e))
                     {
                         kind = InteractionKind.PickUpFull;
                     }

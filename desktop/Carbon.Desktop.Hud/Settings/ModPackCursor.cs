@@ -15,8 +15,7 @@ internal sealed class ModPackCursor(ModPackList packs)
 {
     private const int Columns = 2;
 
-    private string? _id;
-    private ModPackEmblemKind _kind;
+    private (string Id, ModPackEmblemKind Kind) _on;
 
     /// <summary>Gets the column the cursor is in.</summary>
     public ModPackColumn Column { get; private set; }
@@ -37,29 +36,28 @@ internal sealed class ModPackCursor(ModPackList packs)
     {
         ArgumentNullException.ThrowIfNull(row);
         this.Column = row.IsChosen ? ModPackColumn.Chosen : ModPackColumn.Available;
-        _id = row.Id;
-        _kind = row.Kind;
+        _on = row.Identity;
     }
 
     /// <summary>
-    /// Returns the stop Tab goes to from <paramref name="current"/> (-1 for none) in a ring of <paramref name="before"/>
-    /// stops, the two columns and <paramref name="after"/> stops, passing over an empty column.
+    /// Returns the stop Tab goes to from <paramref name="current"/> (-1 for none) in a ring of the two columns and
+    /// <paramref name="after"/> stops, passing over an empty column.
     /// </summary>
-    public int Tab(int current, bool reverse, int before, int after)
+    public int Tab(int current, bool reverse, int after)
     {
-        int count = before + Columns + after;
+        int count = Columns + after;
         int stop = current < 0 && reverse ? 0 : current;
         do
         {
             stop = (stop + (reverse ? count - 1 : 1)) % count;
         }
-        while ((stop == before && packs.Available.Count == 0) || (stop == before + 1 && packs.Chosen.Count == 0));
+        while ((stop == 0 && packs.Available.Count == 0) || (stop == 1 && packs.Chosen.Count == 0));
 
-        if (stop == before)
+        if (stop == 0)
         {
             this.Enter(ModPackColumn.Available);
         }
-        else if (stop == before + 1)
+        else if (stop == 1)
         {
             this.Enter(ModPackColumn.Chosen);
         }
@@ -152,7 +150,7 @@ internal sealed class ModPackCursor(ModPackList packs)
         return -1;
     }
 
-    private bool IsSame(ModPackRow row) => row.Kind == _kind && string.Equals(row.Id, _id, StringComparison.Ordinal);
+    private bool IsSame(ModPackRow row) => row.Identity == _on;
 
     private IReadOnlyList<ModPackRow> RowsOf(ModPackColumn column) => column switch
     {

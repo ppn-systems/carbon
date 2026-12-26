@@ -527,6 +527,48 @@ public sealed class AudioSettingsAndDirectorTests
         backend.VoicesStarted.Should().Be(waiting + 1, "one bite, one splash");
     }
 
+    [Fact]
+    public void Director_FishingCast_IsHeardWhenItIsSeen()
+    {
+#pragma warning disable CA2000 // GameAudio owns the engine, which disposes backend.
+        SpyAudioBackend backend = new();
+        AudioCatalog catalog = AudioCatalog.Parse(File.ReadAllText(Path.Combine(s_audioRoot, "audio.json")));
+        using GameAudio audio = GameAudio.FromEngine(new AudioEngine(backend, catalog, new OggAssetSource(s_audioRoot)));
+#pragma warning restore CA2000
+        audio.Engine.LoadClips();
+        WorldSoundDirector director = new(audio);
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeKind.LushPlains);
+        director.Update(frame, [], 0.016f);
+        int quiet = backend.VoicesStarted;
+
+        frame.Fishing = new FishingView(FishingPhase.Waiting, 2, 0);
+        frame.FloatLandsAfter = 0.5f;
+        director.Update(frame, [], 0.016f);
+        director.Update(frame, [], 0.2f);
+        backend.VoicesStarted.Should().Be(quiet, "the float is still in the air");
+        director.Update(frame, [], 0.31f);
+        director.Update(frame, [], 0.5f);
+        backend.VoicesStarted.Should().Be(quiet + 1, "one landing");
+
+        frame.Fishing = new FishingView(FishingPhase.Bite, 2, 0);
+        director.Update(frame, [], 0.016f);
+        frame.Fishing = new FishingView(FishingPhase.Caught, 2, 0);
+        frame.FishBreaksAfter = 0.25f;
+        director.Update(frame, [], 0.016f);
+        int drawnIn = backend.VoicesStarted;
+        director.Update(frame, [], 0.3f);
+        director.Update(frame, [], 0.3f);
+        backend.VoicesStarted.Should().Be(drawnIn + 1, "one lift, as the fish breaks out");
+
+        frame.Fishing = new FishingView(FishingPhase.Bite, 2, 0);
+        director.Update(frame, [], 0.016f);
+        int bitten = backend.VoicesStarted;
+        frame.Fishing = new FishingView(FishingPhase.Missed, 2, 0);
+        director.Update(frame, [], 0.016f);
+        director.Update(frame, [], 0.016f);
+        backend.VoicesStarted.Should().Be(bitten + 1, "one snap");
+    }
+
     private sealed class SpyAudioBackend : IAudioBackend
     {
         private int _nextClipId = 1;

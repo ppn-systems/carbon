@@ -28,6 +28,9 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTr
     private const float RearRadians = 22f * MathF.PI / 180f;
     private const float RearLift = 5f;
 
+    // How much of the shadow goes while all four hooves are off the ground.
+    private const float ShadowShrink = 0.15f;
+
     private readonly MountChange _changes = new();
     private readonly BonePose[] _bones = new BonePose[(int)VectorBoneId.Count];
 
@@ -36,6 +39,12 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTr
 
     /// <summary>Gets the bones the last <see cref="Prepare"/> wrote, shared by both rigs.</summary>
     internal ReadOnlySpan<BonePose> Bones => _bones;
+
+    /// <summary>
+    /// Gets the size of the shadow under a rider's animal, 1 while a hoof is down. The ground is painted before the riders
+    /// are prepared, so it answers for the frame before.
+    /// </summary>
+    public float ShadowScale(ulong rider) => 1f - (ShadowShrink * animStates.Flight(MountKey(rider)));
 
     /// <summary>Resolves the animal and the rider's place for this frame.</summary>
     /// <param name="rider">The rider.</param>
@@ -87,6 +96,7 @@ internal sealed class MountChoreography(IVectorArtLibrary? art, ActorAnimationTr
         MountPose.Write(_bones, rig, view, new MountPoseInput(clip!, time, layers, life, sink, brace));
 
         float scale = rig.WorldHeight / rig.DesignHeight;
+        animStates.NoteFlight(key, Math.Clamp(MountPose.HoofRise(_bones, rig) * scale / MountPose.FrontHoofRoom, 0f, 1f));
         Vector2 origin = thrown ? change.Foot + Ahead(view, sign, change.Run) : rider.Foot;
         float rear = thrown ? change.Rear : 0f;
         float tilt = view == RigView.Side ? -sign * rear * RearRadians : 0f;

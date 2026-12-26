@@ -23,6 +23,33 @@ public sealed record WorldSinks
     /// <summary>Gets the sink of: what one player's own state shows.</summary>
     public required IPlayerStateSink Players { get; init; }
 
+    /// <summary>Gets the sink of: fishing casts.</summary>
+    public required IFishingOutboundSink Fishing { get; init; }
+
+    /// <summary>Gets the sink of: the quest chain.</summary>
+    public required IQuestOutboundSink Quests { get; init; }
+
+    /// <summary>Gets the sink of: treasure hunts.</summary>
+    public required ITreasureOutboundSink Treasure { get; init; }
+
+    /// <summary>Gets the sink of: base defence.</summary>
+    public required IDefenceOutboundSink Defences { get; init; }
+
+    /// <summary>Gets the sink of: rifts.</summary>
+    public required IRiftOutboundSink Rifts { get; init; }
+
+    /// <summary>Gets the sink of: the tower.</summary>
+    public required ITowerOutboundSink Towers { get; init; }
+
+    /// <summary>Gets the sink of: seasons.</summary>
+    public required ISeasonOutboundSink Seasons { get; init; }
+
+    /// <summary>Gets the sink of: shrines.</summary>
+    public required IShrineOutboundSink Shrines { get; init; }
+
+    /// <summary>Gets the sink of: lightning warnings.</summary>
+    public required ILightningOutboundSink Lightning { get; init; }
+
     /// <summary>Gets the sink of: wallets, traders and forge news.</summary>
     public required ICommerceOutboundSink Commerce { get; init; }
 

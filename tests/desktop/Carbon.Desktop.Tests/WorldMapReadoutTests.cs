@@ -9,6 +9,8 @@ using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -42,10 +44,11 @@ public sealed class WorldMapReadoutTests : IDisposable
         IWorldTerrainView world = Substitute.For<IWorldTerrainView>();
         world.ChunkWorld.Returns(chunks);
         WorldMapUiState state = new();
-        state.CenterOnTile(16f, 16f);
+        state.Camera.Place(new Vector2(16f, 16f));
         WorldMapLayout layout = WorldMapLayout.Compute(Width, Height);
         Vector2 mouse = new(layout.MapViewport.X + (layout.MapViewport.Width * 0.5f), layout.MapViewport.Y + (layout.MapViewport.Height * 0.5f));
-        WorldMapModalWidget.TryGetTile(mouse, archive.Pins, archive.Way, state, Width, Height, out int tileX, out int tileY).Should().BeTrue();
+        using WorldMapModalWidget map = new(Substitute.For<IGraphicsDevice>()) { Time = new ManualClock() };
+        map.TryGetTile(mouse, archive.Pins, archive.Way, state, Width, Height, out int tileX, out int tileY).Should().BeTrue();
         archive.Chunks.TryGetBiome(tileX, tileY, out BiomeKind biome).Should().BeTrue();
 
         string readout = new WorldMapStatusPainter().Readout(world, archive.Chunks, (tileX, tileY), out bool explored);

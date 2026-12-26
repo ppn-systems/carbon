@@ -165,7 +165,31 @@ internal sealed class WorldFeatures
     public required BagLocks BagLocks { get; init; }
     public IBuildPermissionStore? BuildPermissionStore { get; init; }
     public required BurningFurnaces BurningFurnaces { get; init; }
-    public required FishingCast Cast { get; init; }
+    public required SeasonRequests SeasonRequests { get; init; }
+
+    public required FarmRequests FarmRequests { get; init; }
+
+    public required ShrineRequests ShrineRequests { get; init; }
+
+    public required FishingRequests FishingRequests { get; init; }
+
+    public required Inventory.InventoryRequests InventoryRequests { get; init; }
+
+    public required Inventory.ForgeRequests ForgeRequests { get; init; }
+
+    public required Creative.CreativeRequests CreativeRequests { get; init; }
+
+    public required Players.PlayerInputs InputRequests { get; init; }
+
+    public required Progression.ProgressionRequests ProgressionRequests { get; init; }
+
+    public required Death.SurvivalRequests SurvivalRequests { get; init; }
+
+    public required Construction.BuildingRequests BuildingRequests { get; init; }
+
+    public required Construction.BuildRightsRequests BuildRightsRequests { get; init; }
+
+    public required FastTravel.WaystoneRequests WaystoneRequests { get; init; }
     public required Persistence.CharacterChanges Changes { get; init; }
     public required CharacterWriteLedger CharacterWrites { get; init; }
     public required IChunkDeltaStore ChunkDeltaStore { get; init; }
@@ -217,7 +241,6 @@ internal sealed class WorldFeatures
     public required QuestRequests QuestRequests { get; init; }
     public required RaidRecovery RaidRecovery { get; init; }
     public required DepartureRecord Record { get; init; }
-    public required FishingReel Reel { get; init; }
     public required WorldReload Reload { get; init; }
     public required Combat.MonsterRewardService Rewards { get; init; }
     public required RunningHunts RunningHunts { get; init; }

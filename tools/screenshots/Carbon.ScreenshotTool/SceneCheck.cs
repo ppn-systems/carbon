@@ -6,7 +6,7 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Gameplay.Mail;
+using Carbon.Desktop.Gameplay.Automation;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Mail;
@@ -63,9 +63,9 @@ internal static class SceneCheck
             return "the repair window";
         }
 
-        bool tradeShown = PlayerTradeInteraction.IsSceneShown(options.PlayerTradeAuto, state, session.PlayerTrade);
+        bool tradeShown = PlayerTradeCaptureAutomation.IsSceneShown(options.PlayerTradeAuto, state, session.PlayerTrade);
         MailWindow? mail = state.Windows.Current as MailWindow;
-        bool mailShown = MailInteraction.IsSceneShown(options.MailAuto, mail?.Content, mail?.View ?? new MailViewState());
+        bool mailShown = MailAutomation.IsSceneShown(options.MailAuto, mail?.Content, mail?.View ?? new MailViewState());
         bool partyShown = options.PartyCapture switch
         {
             null => true,
@@ -111,6 +111,7 @@ internal static class SceneCheck
         "waystone" => state.Windows.Current is WaystoneWindow,
         "map_pins" or "map_far" or "map_panned" => state.Windows.Current is WorldMapWindow,
         "gems" => state.Windows.Current is ForgeWindow,
+        "map_legend" => state.Windows.Current is WorldMapWindow { Map.ShowLegend: true },
         "skill_master" => state.Windows.Current is SkillMasterWindow,
         "build" => state.BuildPalette.IsOpen,
         "festival" => state.Windows.Current is FestivalWindow,

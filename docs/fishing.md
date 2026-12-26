@@ -18,12 +18,17 @@ A catch goes to the bag. With a full bag it drops at the fisher's feet, claimed 
 ## What one sees
 
 - Whatever can fish is a rod: its line shows however the art carries it. Nobody sits or sleeps with a line out.
-- A rod rests on the shoulder, tip up and behind (`heldRest` = `rod`). With a line out both hands hold it before the body, pointing at the float.
-- The line starts at the tip of the rod as it is drawn. It hangs in a curve while waiting and is straight when a fish pulls.
-- A cast whips the rod and throws the float in an arc of 0.3 s. A waiting float bobs; a bite takes it under, bends the tip and raises a mark; a catch sends the fish, drawn from its item art, into the angler's hands; a missed or cancelled cast is wound in.
-- Only one's own line is known to the client and drawn. Nothing on screen says more than the server has.
+- A rod rests on the shoulder, tip up and behind (`heldRest` = `rod`), and never crosses the face. With a line out both hands hold it before the body and it points over the water.
+- The line starts at the far end of the rod as it is drawn.
+- **A cast:** the rod goes back and whips, the float flies an arc for 0.45 s and lands in a ring with a few drops and a quiet splash.
+- **Waiting:** the float bobs and the line hangs slack. Now and then, never in the first 2.5 s, the float twitches: a nibble. It is only a picture, drawn from the float's tile and the clock. It is no sign of the bite, it has no sound, and a player who reels on it gets nothing.
+- **A bite:** the float goes under, drops and quick rings break the water, a mark stands over the float and a splash plays. The line pulls taut and trembles, the rod's tip bends to the water and a shadow circles under the float.
+- **A catch:** the shadow, sized by the fish's rarity, is drawn in; the fish breaks out of the water and arcs to the angler, who holds it above their head for 1.4 s under a plate with its name and rarity. Walking or casting again ends this at once.
+- **No fish:** a reel before the bite brings the line back with a bare hook; a reel too late snaps the line, the rod springs straight and the float drifts off and sinks; a cancelled cast is wound in quietly. The notices say which it was.
+- Under `ReduceMotion` there is no arc, nibble, tremble or drop, and float, line, mark, shadow and held fish stand still. `ReduceFlashes` leaves out a rare catch's glints. `Low` draws the rod, line, float, mark, held fish and plate only.
+- Only one's own line is known to the client and drawn. Apart from the nibble, nothing on screen says more than the server has.
 
-A rod's art lists in `shapes` what the hand holds and in `iconShapes` what only the icon shows (the coiled line and float). The code is in `desktop/Carbon.Desktop.Rendering/World/Fishing/`; `tools/screenshots/filmstrip.sh` draws `fishing.png`.
+A rod's art lists in `shapes` what the hand holds and in `iconShapes` what only the icon shows (the coiled line and float). The code is in `desktop/Carbon.Desktop.Rendering/World/Fishing/`; `tools/screenshots/filmstrip.sh` draws `fishing.png` and `fishing_ends.png`.
 
 ## Server authority
 

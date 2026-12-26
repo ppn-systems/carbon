@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Menu.Launching;
 using Carbon.Desktop.Scenes.Loading;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -72,13 +73,7 @@ internal sealed class WorldLoadingScene : MenuScene
     internal RectangleF ChunkGridBounds => _gridRect;
 
     /// <inheritdoc/>
-    protected override bool ShowCardWindow => false;
-
-    /// <inheritdoc/>
-    protected override bool ShowGlobalTitle => false;
-
-    /// <inheritdoc/>
-    protected override ColorRgba BackdropScrim => s_backdropScrim;
+    protected override MenuShape Shape => MenuShape.Free(s_backdropScrim);
 
     private bool HasFailed => _start.Phase == LocalStartPhase.Failed;
 
@@ -129,7 +124,7 @@ internal sealed class WorldLoadingScene : MenuScene
             {
                 _transitioned = true;
                 this.EnteringWorld = true;
-                ChangeTo(context, () => new WorldGameplayScene(this.Flow));
+                MenuSwitch.To(context, () => new WorldGameplayScene(this.Flow));
             }
         }
     }
@@ -216,10 +211,10 @@ internal sealed class WorldLoadingScene : MenuScene
         KeyboardSnapshot kb = context.Input.Keyboard;
         MouseSnapshot mouse = context.Input.Mouse;
         _backButton.IsEnabled = true;
-        Vector2 pointer = this.PointerPosition(in mouse);
+        Vector2 pointer = this.Screen.PointerPosition(in mouse);
         if (kb.IsKeyPressed(Key.Escape) || _backButton.Update(pointer, mouse.IsButtonDown(MouseButton.Left), mouse.IsButtonPressed(MouseButton.Left), dt))
         {
-            ChangeTo(context, () => new SingleplayerWorldScene(this.Flow));
+            MenuSwitch.To(context, () => new SingleplayerWorldScene(this.Flow));
         }
     }
 }

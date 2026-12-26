@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Handlers.Maps;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -10,7 +11,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.C2S;
-using Carbon.Handlers.Maps;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -104,17 +104,19 @@ public sealed class ConstructionPhase1BuildTests
     }
 
     [Fact]
-    public async Task MapHandlers_StructurePlaceBatch_RejectsOversizedWithoutCallingWorld()
+    public async Task BuildingHandlers_StructurePlaceBatch_RejectsOversizedWithoutCallingWorld()
     {
         using ObjectPoolManager pool = new();
         PacketRegistry.Configure(pool);
         try
         {
-            IWorldMapService world = Substitute.For<IWorldMapService>();
+            IWorldBuildingService world = Substitute.For<IWorldBuildingService>();
             ISessionTransportRegistry transports = Substitute.For<ISessionTransportRegistry>();
             _ = transports.ResolveLogicalConnectionId(Arg.Any<IConnection>()).Returns(Conn);
 
-            MapHandlers handlers = new(world, transports);
+            IConnectionPort<IWorldBuildingService> building = Substitute.For<IConnectionPort<IWorldBuildingService>>();
+            _ = building.Resolve(Arg.Any<ulong>()).Returns(world);
+            BuildingHandlers handlers = new(building, Substitute.For<IWorldBuildRightsService>(), transports);
             using SynchronousConnection conn = new(Conn);
 
             List<OpStatus> statuses = [];

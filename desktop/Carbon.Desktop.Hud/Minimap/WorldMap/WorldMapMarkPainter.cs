@@ -64,19 +64,19 @@ internal static class WorldMapMarkPainter
                 MapPinGlyphs.DrawDeathMarker(batch, at, 5.5f);
                 break;
             case MapMarkKind.Village:
-                LandmarkGlyphs.DrawVillage(batch, at, (MapLandmarkKind)mark.Variant);
+                LandmarkGlyphs.DrawVillage(batch, at, (MapLandmarkKind)mark.Variant, LandmarkGlyphs.WorldMapCell);
                 break;
             case MapMarkKind.Shrine:
-                LandmarkGlyphs.DrawShrine(batch, at, 6f);
+                LandmarkGlyphs.DrawShrine(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
             case MapMarkKind.CaveEntrance:
-                LandmarkGlyphs.DrawCaveEntrance(batch, at, 6.2f);
+                LandmarkGlyphs.DrawCaveEntrance(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
             case MapMarkKind.CaveExit:
-                LandmarkGlyphs.DrawCaveExit(batch, at, 6.2f);
+                LandmarkGlyphs.DrawCaveExit(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
             case MapMarkKind.Airship:
-                LandmarkGlyphs.DrawAirship(batch, at, 7f);
+                LandmarkGlyphs.DrawAirship(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
             case MapMarkKind.Party:
                 PartyMapMarkers.Draw(batch, at);
@@ -97,6 +97,9 @@ internal static class WorldMapMarkPainter
                 break;
             case MapMarkKind.HeroRim:
                 MapPinGlyphs.DrawDirectionArrow(batch, at, mark.Direction, RimArrowSize, HeroMark.Ember);
+                break;
+            case MapMarkKind.Rim:
+                MapPinGlyphs.DrawDirectionArrow(batch, at, mark.Direction, WorldMapRimArrows.Size, mark.Tint);
                 break;
             case MapMarkKind.Label:
             default:

@@ -76,7 +76,7 @@ public sealed class AuctionBusyBagTests
     {
         using AuctionFixture f = await JoinTwoAsync(provider).ConfigureAwait(true);
         await OpenTradeAsync(f).ConfigureAwait(true);
-        await TradeAsync(f, f.World.PlayerTrade.SubmitTradeOfferAsync(Seller, SessionId(f), 0L, [1], [(ushort)f.Log], [5])).ConfigureAwait(true);
+        await TradeAsync(f, f.World.PlayerTradeOf(Seller).SubmitTradeOfferAsync(Seller, SessionId(f), 0L, [1], [(ushort)f.Log], [5])).ConfigureAwait(true);
         await CommandBothAsync(f, PlayerTradeAction.Lock).ConfigureAwait(true);
         f.Step(90);
         await CommandBothAsync(f, PlayerTradeAction.Confirm).ConfigureAwait(true);
@@ -114,8 +114,8 @@ public sealed class AuctionBusyBagTests
 
     private static async Task OpenTradeAsync(AuctionFixture f)
     {
-        await TradeAsync(f, f.World.PlayerTrade.SubmitTradeRequestAsync(Seller, Player(f, Partner).Session.PlayerNetworkId)).ConfigureAwait(true);
-        await TradeAsync(f, f.World.PlayerTrade.SubmitTradeRespondAsync(Partner, Player(f, Seller).Session.PlayerNetworkId, true)).ConfigureAwait(true);
+        await TradeAsync(f, f.World.PlayerTradeOf(Seller).SubmitTradeRequestAsync(Seller, Player(f, Partner).Session.PlayerNetworkId)).ConfigureAwait(true);
+        await TradeAsync(f, f.World.PlayerTradeOf(Partner).SubmitTradeRespondAsync(Partner, Player(f, Seller).Session.PlayerNetworkId, true)).ConfigureAwait(true);
     }
 
     private static async Task CommandBothAsync(AuctionFixture f, PlayerTradeAction action)
@@ -123,7 +123,7 @@ public sealed class AuctionBusyBagTests
         foreach (ulong connection in new[] { Seller, Partner })
         {
             uint revision = f.Outbound.PlayerTradeStatuses.Last(s => s.ConnectionId == connection).Status.Revision;
-            await TradeAsync(f, f.World.PlayerTrade.SubmitTradeCommandAsync(connection, SessionId(f), action, revision)).ConfigureAwait(true);
+            await TradeAsync(f, f.World.PlayerTradeOf(connection).SubmitTradeCommandAsync(connection, SessionId(f), action, revision)).ConfigureAwait(true);
         }
     }
 

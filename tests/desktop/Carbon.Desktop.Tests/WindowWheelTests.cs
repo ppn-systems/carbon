@@ -159,7 +159,7 @@ public sealed class WindowWheelTests : IDisposable
                 return (middle, () => _hud.CodexWindow.State.BestiaryScroll.First);
             default:
                 _hud.State.Windows.Open(_hud.WorldMapWindow);
-                return (Centre(WorldMapLayout.Compute(Width, Height).MapViewport), () => _hud.WorldMapWindow.Map.RadiusTiles);
+                return (Centre(WorldMapLayout.Compute(Width, Height).MapViewport), () => _hud.WorldMapWindow.Map.Camera.Radius);
         }
     }
 

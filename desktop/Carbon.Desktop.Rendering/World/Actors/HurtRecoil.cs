@@ -23,7 +23,7 @@ internal static class HurtRecoil
             return (Vector2.Zero, null);
         }
 
-        // HitFlashRemaining counts down from the 0.16 s hit window set on the defender (RemoteEntitySession.cs);
+        // HitFlashRemaining counts down from the 0.16 s hit window set on the defender (HitFlash.Seconds);
         // the 0.16–0.18 s recoil tail is under 0.02 world units, so it is cut rather than tracked on a second timer.
         float hitAge = MonsterHurtPose.HitWindowSeconds - hitFlashRemaining;
         (float distance, Vector2 scale) = MonsterHurtPose.Sample(hitAge, amplitude);
