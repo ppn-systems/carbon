@@ -604,22 +604,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         this.ResolveForConnection(connectionId).TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, packet);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId) =>
-        this.ResolveForConnection(connectionId).SubmitQuestAcceptAsync(connectionId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId) =>
-        this.ResolveForConnection(connectionId).SubmitQuestTurnInAsync(connectionId, npcNetworkId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
-        this.ResolveForConnection(connectionId).SubmitQuestTrackAsync(connectionId, tracked);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId) =>
-        this.ResolveForConnection(connectionId).SubmitQuestSkipAsync(connectionId);
-
-    /// <inheritdoc/>
     public ValueTask<RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier) =>
         _riftOffers?.SubmitAsync(connectionId, action, npcNetworkId, tier)
             ?? ValueTask.FromResult(RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable));

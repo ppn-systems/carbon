@@ -15,7 +15,8 @@ internal sealed class RequestParts
             built.Hand.Acts,
             new TargetWorldCommands(built.Target),
             this.FishingRequests,
-            built.Treasure.TreasureRequests);
+            built.Treasure.TreasureRequests,
+            built.Character.QuestRequests);
     }
 
     internal WorldCommandExecutor CommandExecutor { get; }

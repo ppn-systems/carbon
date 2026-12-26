@@ -31,4 +31,27 @@ internal static class WorldActions
 
     public static OpStatus TryTreasureAction(this AuthoritativeWorld world, ulong connectionId, TreasureAction action) =>
         world.Features.TreasureRequests.TryTreasureAction(connectionId, action);
+
+
+    public static ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(this AuthoritativeWorld world, ulong connectionId) =>
+        world.Features.QuestRequests.SubmitQuestAcceptAsync(connectionId);
+
+    public static ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId) =>
+        world.Features.QuestRequests.SubmitQuestTurnInAsync(connectionId, npcNetworkId);
+
+    public static ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(this AuthoritativeWorld world, ulong connectionId, bool tracked) =>
+        world.Features.QuestRequests.SubmitQuestTrackAsync(connectionId, tracked);
+
+    public static ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(this AuthoritativeWorld world, ulong connectionId) =>
+        world.Features.QuestRequests.SubmitQuestSkipAsync(connectionId);
+
+    public static OpStatus TryAcceptQuest(this AuthoritativeWorld world, ulong connectionId) => world.Features.QuestRequests.TryAccept(connectionId);
+
+    public static OpStatus TryTurnInQuest(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId) =>
+        world.Features.QuestRequests.TryTurnIn(connectionId, npcNetworkId);
+
+    public static OpStatus TryTrackQuest(this AuthoritativeWorld world, ulong connectionId, bool tracked) =>
+        world.Features.QuestRequests.TryTrack(connectionId, tracked);
+
+    public static OpStatus TrySkipQuest(this AuthoritativeWorld world, ulong connectionId) => world.Features.QuestRequests.TrySkip(connectionId);
 }

@@ -313,13 +313,6 @@ public sealed class WorldCommandExecutorTests
 
         public OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY) => this.Slot($"Farm {connectionId} {action} {tileX} {tileY}");
 
-        public OpStatus TryAcceptQuest(ulong connectionId) => this.Slot($"AcceptQuest {connectionId}");
-
-        public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => this.Slot($"TurnInQuest {connectionId} {npcNetworkId}");
-
-        public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => this.Slot($"TrackQuest {connectionId} {tracked}");
-        public OpStatus TrySkipQuest(ulong connectionId) => this.Slot($"SkipQuest {connectionId}");
-
 
         public OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
             this.Slot($"SeasonExchange {connectionId} {keeperNetworkId} {itemId} {quantity}");

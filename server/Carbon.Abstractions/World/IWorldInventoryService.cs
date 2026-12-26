@@ -128,15 +128,4 @@ public interface IWorldInventoryService
     /// <summary>Queues an administrator's event switch (ADR-109 D6); <see langword="null"/> follows the calendar again.</summary>
     ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, Carbon.Contracts.Common.SeasonKind? season);
 
-    /// <summary>Queues accepting the current quest (ADR-107).</summary>
-    ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId);
-
-    /// <summary>Queues turning the accepted quest in; <paramref name="npcNetworkId"/> is the NPC talked to, or 0.</summary>
-    ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId);
-
-    /// <summary>Queues showing or hiding the quest tracker.</summary>
-    ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked);
-
-    /// <summary>Queues passing over the current quest, when it needs other players (ADR-121 D3).</summary>
-    ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId);
 }

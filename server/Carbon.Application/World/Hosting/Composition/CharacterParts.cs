@@ -100,7 +100,7 @@ internal sealed class CharacterParts
         this.QuestEntry = new Quests.QuestEntry(quests, questJournal, questAcceptance, this.QuestBest);
         QuestReward questReward = new(quests, built.Ground.Tables, built.Ground.Outbound, built.Ground.Clock, this.Power, this.Updates, this.Chat);
         QuestHandIn questHandIn = new(quests, questReward, questJournal, this.Changes, built.Ground.ActorsByNetworkId, built.Ground.Simulation);
-        this.QuestRequests = new Quests.QuestRequests(built.Gate, built.Ground.Players, this.BagLocks, quests, questAcceptance, questHandIn, questJournal);
+        this.QuestRequests = new Quests.QuestRequests(built.Gate, built.Ground.Players, this.BagLocks, quests, questAcceptance, questHandIn, questJournal, built.Ground.Commands);
 
         this.PlayerDeeds = new Deeds.PlayerDeeds(this.AchievementRecorder, this.QuestGoals);
         PlayerTrade.TradeAftermath tradeAftermath = new(this.ProgressionService, this.Changes, this.Persistence, this.Updates, this.AchievementRecorder, built.Ground.Simulation);

@@ -56,10 +56,6 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
         WorldCommandKind.FarmHarvest,
         WorldCommandKind.FarmClear,
         WorldCommandKind.PetCommand,
-        WorldCommandKind.QuestAccept,
-        WorldCommandKind.QuestTurnIn,
-        WorldCommandKind.QuestTrack,
-        WorldCommandKind.QuestSkip,
         WorldCommandKind.SeasonExchange,
         WorldCommandKind.SeasonSwitch,
     ];
@@ -124,10 +120,6 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
         WorldCommandKind.FarmHarvest => this.Farm(command, FarmActionKind.Harvest),
         WorldCommandKind.FarmClear => this.Farm(command, FarmActionKind.Clear),
         WorldCommandKind.PetCommand => new(target.TryPetCommand(command.ConnectionId, (PetAction)command.Arg0, (byte)command.Arg1, (byte)command.Arg2), 0),
-        WorldCommandKind.QuestAccept => new(target.TryAcceptQuest(command.ConnectionId), 0),
-        WorldCommandKind.QuestTurnIn => new(target.TryTurnInQuest(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX), 0),
-        WorldCommandKind.QuestSkip => new(target.TrySkipQuest(command.ConnectionId), 0),
-        WorldCommandKind.QuestTrack => new(target.TryTrackQuest(command.ConnectionId, command.Arg0 != 0), 0),
         WorldCommandKind.SeasonExchange => new(
             target.TrySeasonExchange(
                 command.ConnectionId,
@@ -140,6 +132,7 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
         WorldCommandKind.HarvestProp => target.TryHarvestProp(command.ConnectionId, command.TileX, command.TileY),
 
         // Run by the request class of their feature, or queued on a feature's own queue.
+        WorldCommandKind.QuestAccept or WorldCommandKind.QuestTurnIn or WorldCommandKind.QuestTrack or WorldCommandKind.QuestSkip or
         WorldCommandKind.TreasureDig or
         WorldCommandKind.TraderOpen or WorldCommandKind.TraderSellBatch or WorldCommandKind.TraderBuyBatch or
         WorldCommandKind.FurnaceOpen or WorldCommandKind.FurnaceTransfer or WorldCommandKind.ChestOpen or WorldCommandKind.ChestTransfer or

@@ -789,25 +789,6 @@ public sealed partial class AuthoritativeWorld :
 
     // Quests.
 
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.QuestAccept, connectionId, arg0: 0);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId) =>
-        _parts.Commands.SubmitEntityCommandAsync(WorldCommandKind.QuestTurnIn, connectionId, npcNetworkId, 0);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.QuestTrack, connectionId, arg0: tracked ? (ushort)1 : (ushort)0);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.QuestSkip, connectionId, arg0: 0);
-
-    /// <inheritdoc cref="QuestRequests.TrySkip"/>
-    public OpStatus TrySkipQuest(ulong connectionId) => _parts.QuestRequests.TrySkip(connectionId);
-
     /// <summary>Gets the last read of a stored tower or rift best that a quest started (tests wait on it).</summary>
     internal Task QuestBestRead => _parts.QuestBest.LastRead;
 
@@ -828,15 +809,6 @@ public sealed partial class AuthoritativeWorld :
             return _parts.WorldBounties.TryActLocked(connectionId, action, slotIndex, tileX, tileY, dayNumber);
         }
     }
-
-    /// <inheritdoc cref="QuestRequests.TryAccept"/>
-    public OpStatus TryAcceptQuest(ulong connectionId) => _parts.QuestRequests.TryAccept(connectionId);
-
-    /// <inheritdoc cref="QuestRequests.TryTurnIn"/>
-    public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => _parts.QuestRequests.TryTurnIn(connectionId, npcNetworkId);
-
-    /// <inheritdoc cref="QuestRequests.TryTrack"/>
-    public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => _parts.QuestRequests.TryTrack(connectionId, tracked);
 
     // Chat.
 
