@@ -4,6 +4,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
 
@@ -74,6 +75,19 @@ public sealed class UndergroundLightTests
         arrival.Advance(new UndergroundSpot(UndergroundPlace.RiftRoom, 1), 0.1f);
         arrival.Advance(new UndergroundSpot(UndergroundPlace.RiftRoom, 2), 0.1f);
         arrival.Age.Should().Be(0f);
+    }
+
+    [Fact]
+    public void The_way_out_shows_the_daylight_of_the_hour_outside()
+    {
+        ColorRgba noon = OutsideDaylight.ColorAt(12f);
+        ColorRgba dusk = OutsideDaylight.ColorAt(18.1f);
+        ColorRgba night = OutsideDaylight.ColorAt(23f);
+
+        ((int)noon.B - noon.R).Should().BeInRange(-10, 15);
+        dusk.R.Should().BeGreaterThan((byte)(dusk.B + 80));
+        night.B.Should().BeGreaterThan((byte)(night.R + 60));
+        OutsideDaylight.StrengthAt(23f).Should().BeLessThan(OutsideDaylight.StrengthAt(12f));
     }
 
     private static SkyConditions Under(float hour, bool arena) =>

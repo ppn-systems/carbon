@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Passes;
@@ -77,7 +78,10 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         feedback.DrawDebrisParticles(batch);
         feedback.DrawLeaves(batch, world);
         WorldActorRenderer.DrawActionTrails(batch, world, world, frame.Hero, frame.Feel.ReduceMotion, frame.Feel.ReduceFlashes);
-        CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, frame.View, collectLights);
+        CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), tileSize, frame.View, collectLights);
+        CaveExitDaylight.Draw(
+            batch, lights, _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, frame.View,
+            frame.World.Sky.TimeHour ?? 12f, frame.Time, frame.Feel.ReduceMotion, collectLights);
         BalloonSky air = new(
             frame.Time, frame.Sky.Night, frame.Sky.Rain, frame.Feel.ReduceMotion || frame.Plain, frame.Feel.ReduceFlashes);
         _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, frame.View, in air, sight);
