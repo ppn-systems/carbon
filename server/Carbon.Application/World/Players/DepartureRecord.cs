@@ -14,7 +14,7 @@ namespace Carbon.Application.World.Players;
 /// departure; what ran before the snapshot stays before it. Call under the world lock.
 /// </summary>
 internal sealed class DepartureRecord(
-    SurvivalService survival,
+    PlayerRest rest,
     AbilityCooldowns cooldowns,
     CooldownLedger cooldownLedger,
     CharacterSaveQueue saves,
@@ -26,7 +26,7 @@ internal sealed class DepartureRecord(
     public void SnapshotLocked(PlayerState state)
     {
         // Leaving stands the player up first, so a sleeper's Rested buff is in the record.
-        survival.WakeLocked(state);
+        rest.WakeLocked(state);
         cooldowns.Keep(cooldownLedger, state.SourceCharacter.Id, state.Entity, tickRate, time.GetUtcNow());
         saves.SnapshotOnLeave(state);
         owed.Replace(state.SourceCharacter);

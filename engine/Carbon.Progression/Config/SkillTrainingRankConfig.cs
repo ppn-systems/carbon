@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
+
 namespace Carbon.Progression.Config;
 
 /// <summary>
@@ -9,7 +11,8 @@ namespace Carbon.Progression.Config;
 public sealed class SkillTrainingRankConfig
 {
     /// <summary>Target rank (<c>1..7</c>).</summary>
-    public byte TargetRank { get; init; } = 1;
+    [JsonInclude]
+    public byte TargetRank { get; internal set; } = 1;
 
     /// <summary>Base minimum Power (SM) required to learn or upgrade to <see cref="TargetRank"/>.</summary>
     public ulong RequiredPower { get; init; }
@@ -24,5 +27,6 @@ public sealed class SkillTrainingRankConfig
     public int MaxSkipDiamonds { get; init; }
 
     /// <summary>Number of matching skill scrolls required to advance instantly without waiting.</summary>
-    public int ScrollCount { get; init; } = 1;
+    [JsonInclude]
+    public int ScrollCount { get; internal set; } = 1;
 }

@@ -22,9 +22,10 @@ internal static class SettingsOptionLabels
     internal static string ZoomLabelKey(int preset) =>
         s_zoomLabels[Math.Clamp(preset, 0, s_zoomLabels.Length - 1)];
 
-    /// <summary>Gets the localization key for graphics quality <paramref name="quality"/>.</summary>
-    internal static string GraphicsQualityLabelKey(GraphicsQuality quality) =>
-        s_qualityLabels[Math.Clamp((int)quality, 0, s_qualityLabels.Length - 1)];
+    /// <summary>Gets the localization key for graphics quality <paramref name="choice"/>.</summary>
+    internal static string GraphicsQualityLabelKey(GraphicsQuality? choice) => choice is { } quality
+        ? s_qualityLabels[Math.Clamp((int)quality, 0, s_qualityLabels.Length - 1)]
+        : "settings.quality.auto";
 
     /// <summary>Gets the localization key for UI scale <paramref name="choice"/>.</summary>
     internal static string UiScaleLabelKey(float? choice) => choice switch

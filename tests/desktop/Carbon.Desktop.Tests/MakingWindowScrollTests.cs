@@ -16,6 +16,7 @@ using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using NSubstitute;
@@ -63,21 +64,21 @@ public sealed class MakingWindowScrollTests : IDisposable
     [Fact]
     public void Forge_PressOutsideTheBarAfterAThumbDrag_DoesNotMoveTheList()
     {
-        this.Damage(ForgeAnvilLayout.MaxVisibleGearRows + 4);
+        this.Damage(PlayerInventoryLayout.BagLimit, first: 0);
         ForgeAnvilModalWidget widget = new();
         _ = widget.ResolveTargetSlot(_world);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF track = ForgeAnvilLayout.GetScrollTrackRect(ox, oy);
         Vector2 grab = new(Center(track).X, track.Y + 2f);
-        _ = widget.TrySelectGearAt(grab, _world, Width, Height);
+        _ = widget.Click(grab, _world, Width, Height);
         widget.Drag(grab + new Vector2(0f, track.Height), Width, Height);
 
         widget.BeginPress();
         widget.Scroll(-100);
         widget.Drag(grab + new Vector2(0f, track.Height), Width, Height);
 
-        widget.TrySelectGearAt(Center(ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), 0)), _world, Width, Height).Should().BeTrue();
-        widget.ResolveTargetSlot(_world).Should().Be(BagStart, "the list stayed at its top");
+        _ = widget.Click(Center(ForgeAnvilLayout.GetGearCellRect(ox, oy, 0)), _world, Width, Height);
+        widget.ResolveTargetSlot(_world).Should().Be(0, "the list stayed at its top");
     }
 
     [Fact]
@@ -125,12 +126,12 @@ public sealed class MakingWindowScrollTests : IDisposable
         LeftMouseDown = true,
     };
 
-    private void Damage(int count)
+    private void Damage(int count, int first = BagStart)
     {
         uint sword = _items.Rules.ItemCatalog.ResolveId("iron_sword");
         for (int i = 0; i < count; i++)
         {
-            _world.Inventory[BagStart + i] = new ItemSlot(sword, 1, InstanceId: (ulong)(i + 1), Durability: 20f);
+            _world.Inventory[first + i] = new ItemSlot(sword, 1, InstanceId: (ulong)(i + 1), Durability: 20f);
         }
     }
 }

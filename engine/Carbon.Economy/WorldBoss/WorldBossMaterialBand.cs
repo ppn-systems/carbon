@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace Carbon.Economy.WorldBoss;
 
@@ -11,5 +12,6 @@ public sealed class WorldBossMaterialBand
     public int MinStage { get; init; }
 
     /// <summary>Item codes, rolled evenly.</summary>
-    public IReadOnlyList<string> Items { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<string> Items { get; internal set; } = [];
 }

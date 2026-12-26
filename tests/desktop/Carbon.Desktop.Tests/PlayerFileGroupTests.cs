@@ -69,8 +69,8 @@ public sealed class PlayerFileGroupTests
     {
         DisplaySettings display = new() { GraphicsQuality = null };
 
-        display.CycleGraphicsQuality(GraphicsQuality.Medium);
-        display.GraphicsQuality.Should().Be(GraphicsQuality.High);
+        display.CycleGraphicsQuality();
+        display.GraphicsQuality.Should().Be(GraphicsQuality.Low);
         display.CycleCameraZoom();
         display.CameraZoomPreset.Should().Be(0);
     }

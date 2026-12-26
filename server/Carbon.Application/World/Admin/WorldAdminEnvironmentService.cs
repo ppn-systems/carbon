@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Application.World.Replication;
 using System.Collections.Generic;
 using System.Globalization;
@@ -17,7 +18,7 @@ namespace Carbon.Application.World.Admin;
 /// <summary>
 /// Tick-locked world time, weather, lunar, and night-event admin handler for <see cref="AuthoritativeWorld"/> (ADR-065, ADR-068).
 /// </summary>
-internal sealed class WorldAdminEnvironmentService
+internal sealed class WorldAdminEnvironmentService : IAdminAct
 {
     private readonly ushort _tickRate;
     private readonly WorldEnvironmentState _environment;
@@ -39,7 +40,29 @@ internal sealed class WorldAdminEnvironmentService
         _clock = clock;
     }
 
-    public WorldAdminOutcome SetTimeLocked(WorldAdminRequest req)
+    public ReadOnlySpan<WorldAdminActionKind> Kinds =>
+    [
+        WorldAdminActionKind.SetTime,
+        WorldAdminActionKind.AddTime,
+        WorldAdminActionKind.FreezeTime,
+        WorldAdminActionKind.QueryTime,
+        WorldAdminActionKind.SetWeather,
+        WorldAdminActionKind.QueryMoon,
+        WorldAdminActionKind.SetMoon,
+        WorldAdminActionKind.SetNightEvent,
+    ];
+
+    public WorldAdminOutcome RunLocked(WorldAdminRequest request) =>
+        request.Kind == WorldAdminActionKind.SetTime ? this.SetTimeLocked(request)
+        : request.Kind == WorldAdminActionKind.AddTime ? this.AddTimeLocked(request)
+        : request.Kind == WorldAdminActionKind.FreezeTime ? this.FreezeTimeLocked(request)
+        : request.Kind == WorldAdminActionKind.QueryTime ? this.QueryTimeLocked()
+        : request.Kind == WorldAdminActionKind.SetWeather ? this.SetWeatherLocked(request)
+        : request.Kind == WorldAdminActionKind.QueryMoon ? this.QueryMoonLocked()
+        : request.Kind == WorldAdminActionKind.SetMoon ? this.SetMoonLocked(request)
+        : this.SetNightEventLocked(request);
+
+    private WorldAdminOutcome SetTimeLocked(WorldAdminRequest req)
     {
         _environment.SetTimeOfDayHours(req.FloatArg0, _clock.CurrentTick, _tickRate);
         this.QueueEnvironmentSyncForAllPlayersLocked();
@@ -47,7 +70,7 @@ internal sealed class WorldAdminEnvironmentService
         return new WorldAdminOutcome(OpStatus.Ok, hour.ToString("0.0", CultureInfo.InvariantCulture));
     }
 
-    public WorldAdminOutcome AddTimeLocked(WorldAdminRequest req)
+    private WorldAdminOutcome AddTimeLocked(WorldAdminRequest req)
     {
         _environment.AddTimeTicks(req.IntArg0, _tickRate);
         this.QueueEnvironmentSyncForAllPlayersLocked();
@@ -55,7 +78,7 @@ internal sealed class WorldAdminEnvironmentService
         return new WorldAdminOutcome(OpStatus.Ok, hour.ToString("0.0", CultureInfo.InvariantCulture));
     }
 
-    public WorldAdminOutcome FreezeTimeLocked(WorldAdminRequest req)
+    private WorldAdminOutcome FreezeTimeLocked(WorldAdminRequest req)
     {
         _environment.SetFreeze(req.BoolArg, _clock.CurrentTick, _tickRate);
         this.QueueEnvironmentSyncForAllPlayersLocked();
@@ -63,7 +86,7 @@ internal sealed class WorldAdminEnvironmentService
         return new WorldAdminOutcome(OpStatus.Ok, hour.ToString("0.0", CultureInfo.InvariantCulture), Flag: _environment.IsTimeFrozen);
     }
 
-    public WorldAdminOutcome QueryTimeLocked()
+    private WorldAdminOutcome QueryTimeLocked()
     {
         float hour = _environment.ComputeTimeOfDayHours(_clock.CurrentTick, _tickRate);
         return new WorldAdminOutcome(
@@ -73,14 +96,14 @@ internal sealed class WorldAdminEnvironmentService
             Flag: _environment.IsTimeFrozen);
     }
 
-    public WorldAdminOutcome SetWeatherLocked(WorldAdminRequest req)
+    private WorldAdminOutcome SetWeatherLocked(WorldAdminRequest req)
     {
         _environment.SetWeather(req.Weather);
         this.QueueEnvironmentSyncForAllPlayersLocked();
         return new WorldAdminOutcome(OpStatus.Ok, req.Weather.ToString().ToLowerInvariant());
     }
 
-    public WorldAdminOutcome QueryMoonLocked()
+    private WorldAdminOutcome QueryMoonLocked()
     {
         int day = _environment.ComputeDayNumber(_clock.CurrentTick, _tickRate);
         MoonPhase moon = _environment.ResolveMoonPhase(_clock.CurrentTick, _tickRate);
@@ -92,7 +115,7 @@ internal sealed class WorldAdminEnvironmentService
             Flag: isManual);
     }
 
-    public WorldAdminOutcome SetMoonLocked(WorldAdminRequest req)
+    private WorldAdminOutcome SetMoonLocked(WorldAdminRequest req)
     {
         byte raw = req.IntArg0 is >= 1 and <= 8 ? (byte)req.IntArg0 : WorldEnvironmentSync.AutoMoonPhase;
         _environment.SetMoonPhaseOverride(raw);
@@ -105,7 +128,7 @@ internal sealed class WorldAdminEnvironmentService
             Flag: isManual);
     }
 
-    public WorldAdminOutcome SetNightEventLocked(WorldAdminRequest req)
+    private WorldAdminOutcome SetNightEventLocked(WorldAdminRequest req)
     {
         NightEventKind kind = req.IntArg0 == (long)NightEventKind.BloodMoon ? NightEventKind.BloodMoon : NightEventKind.None;
         _environment.SetNightEventManual(kind, _clock.CurrentTick, _tickRate);

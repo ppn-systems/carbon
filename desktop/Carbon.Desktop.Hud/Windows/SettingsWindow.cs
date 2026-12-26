@@ -75,8 +75,7 @@ public sealed class SettingsWindow : HudWindow
             state.LocalCheatsUsed,
             f.World.IsLocalPlayerCreative ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival,
             InWorld: true,
-            Window: _surface.Window,
-            QualityInUse: _surface.QualityInUse);
+            Window: _surface.Window);
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         _widget.DrawSkin(f.SpriteBatch, f.Skin, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);
         f.SpriteBatch.End();
@@ -174,8 +173,7 @@ public sealed class SettingsWindow : HudWindow
                     _surface.State.LocalCheatsUsed,
                     _surface.State.IsCreativeMode ? Contracts.Common.GameMode.Creative : Contracts.Common.GameMode.Survival,
                     InWorld: true,
-                    Window: _surface.Window,
-                    QualityInUse: _surface.QualityInUse))
+                    Window: _surface.Window))
             : SettingsModalAction.None;
     }
 

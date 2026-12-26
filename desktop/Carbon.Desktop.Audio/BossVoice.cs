@@ -10,12 +10,16 @@ namespace Carbon.Desktop.Audio;
 
 /// <summary>
 /// The boss (ADR-134): it roars at its entrance, or else at its first wound, and at each new phase; the nearest wounded one
-/// within reach is engaged. Who has roared is remembered until the world changes. Allocation-free after construction.
+/// within reach is engaged, and is let go of
+/// only farther off than it took hold. Who has roared is remembered until the world changes. Allocation-free after construction.
 /// </summary>
 internal sealed class BossVoice(GameAudio audio)
 {
     /// <summary>Distance (world pixels) at which a wounded boss counts as engaged.</summary>
     public const float EngageDistance = 640f;
+
+    /// <summary>Distance (world pixels) up to which an engaged boss stays engaged.</summary>
+    public const float ReleaseDistance = 800f;
 
     // The blow that kills a boss is presented after the boss has left view, so it is remembered for a moment.
     private const float MemorySeconds = 3f;
@@ -62,7 +66,8 @@ internal sealed class BossVoice(GameAudio audio)
         float distance = Vector2.Distance(entity.Position, hero);
         bool near = distance < EngageDistance;
         this.HearTurningPoint(in entity, near, here);
-        if (entity.CurrentHealth < entity.MaxHealth && near && distance < _nearestDistance)
+        bool inReach = near || (entity.NetworkId == _engaged && distance <= ReleaseDistance);
+        if (entity.CurrentHealth < entity.MaxHealth && inReach && distance < _nearestDistance)
         {
             _nearest = entity.NetworkId;
             _nearestDistance = distance;

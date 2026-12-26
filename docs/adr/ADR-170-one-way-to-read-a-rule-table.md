@@ -15,6 +15,7 @@ The rules of the game stand in JSON documents. The large tables read them in dif
 - **D2 — One reader.** `RuleDocumentReader` in `Carbon.Primitives/Validation` takes the text, the `JsonTypeInfo<T>` of a generated context and the file name, and gives the document or an `InvalidDataException`: `<file> is malformed: …`, or `<file> is empty.` unless the table says it in other words. `LowerSnakeCode` beside it is the one check of a lower-snake code; each caller keeps its own length and first letter. The loaders of mods and scripts name a pack or a script and keep their own handling.
 - **D3 — One kind of refusal.** Every refusal of the tables of prompt 331 (repair, enhancement, races, monsters, spawning) is an `InvalidDataException` that begins with the file. A `null` in a list and a thing listed twice are refused like any other fault, with their place. Not yet done: needs, food and structures still refuse in other ways.
 - **D4 — A default that survives a missing key.** The `System.Text.Json` source generator sets every `init` property when it builds an object, so a key that is left out replaces the property's initializer with `default` or `null`. A document property that has an initializer is therefore written `[JsonInclude] public T Name { get; internal set; } = value;`. A property without one stays `{ get; init; }`. A record of such properties is copied with `with` inside its assembly and its test projects.
+  *2026-12-26, prompt 341:* `DocumentDefaultGuardTests` keeps this for every type a generated context reads; a key that must be named says so with `[JsonRequired]` or `required`.
 
 ## Alternatives considered
 
@@ -24,4 +25,4 @@ The rules of the game stand in JSON documents. The large tables read them in dif
 
 ## Consequences
 
-A new rule table is a document, a compiler and a catalog. A caller cannot make a table from parts, so a test that needs another table changes the JSON, and a test that needs other settings makes a copy with `with`. A server or a client that reloads a refused document keeps what it has, for each of these tables alike. The rule of D4 is kept by the recordings of the refusals, which also load the shipped document with keys left out; a new document with defaults needs such lines.
+A new rule table is a document, a compiler and a catalog. A caller cannot make a table from parts, so a test that needs another table changes the JSON, and a test that needs other settings makes a copy with `with`. A server or a client that reloads a refused document keeps what it has, for each of these tables alike. The rule of D4 is kept by `DocumentDefaultGuardTests` in the architecture tests.

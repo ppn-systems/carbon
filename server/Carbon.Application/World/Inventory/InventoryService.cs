@@ -366,7 +366,7 @@ internal sealed class InventoryService
             _clock.CurrentTick,
             _tickRate,
             clearOwnerWhenUnprotected: false);
-        _groundLoot.SpawnDropped(playerPos + new Vector2(28f, 6f), in dropStack, in claim);
+        _groundLoot.SpawnDropped(playerPos, new Vector2(28f, 6f), in dropStack, in claim);
         return OpStatus.Ok;
     }
 }

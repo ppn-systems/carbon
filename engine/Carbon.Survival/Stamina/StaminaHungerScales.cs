@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
 using Carbon.Survival.Components;
 
 namespace Carbon.Survival.Stamina;
@@ -8,13 +9,16 @@ namespace Carbon.Survival.Stamina;
 public sealed class StaminaHungerScales
 {
     /// <summary>Gets the multiplier while <see cref="HungerState.Hungry"/>.</summary>
-    public float Hungry { get; init; } = 1f;
+    [JsonRequired]
+    public float Hungry { get; init; }
 
     /// <summary>Gets the multiplier while <see cref="HungerState.UrgentlyHungry"/>.</summary>
-    public float UrgentlyHungry { get; init; } = 1f;
+    [JsonRequired]
+    public float UrgentlyHungry { get; init; }
 
     /// <summary>Gets the multiplier while <see cref="HungerState.Starving"/>.</summary>
-    public float Starving { get; init; } = 1f;
+    [JsonRequired]
+    public float Starving { get; init; }
 
     /// <summary>Gets the multiplier for <paramref name="state"/> (1 when fed).</summary>
     /// <param name="state">Hunger band.</param>

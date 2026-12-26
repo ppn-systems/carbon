@@ -24,6 +24,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
         <InternalsVisibleTo Include="Carbon.Items.Tests" />
         <InternalsVisibleTo Include="Carbon.Progression.Tests" />
     </ItemGroup>

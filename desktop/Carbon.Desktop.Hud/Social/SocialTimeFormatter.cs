@@ -95,7 +95,6 @@ internal static class SocialTimeFormatter
             return "-";
         }
 
-        DateTimeOffset dt = DateTimeOffset.FromUnixTimeSeconds(createdUnixSeconds).ToLocalTime();
-        return dt.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        return DurationTextFormatter.Day(DateTimeOffset.FromUnixTimeSeconds(createdUnixSeconds).ToLocalTime());
     }
 }

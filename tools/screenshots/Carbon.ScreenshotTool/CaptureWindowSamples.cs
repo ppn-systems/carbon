@@ -90,6 +90,10 @@ internal static class CaptureWindowSamples
             case "map_panned":
                 ShowPannedMap(hud, world);
                 return true;
+            case "forge":
+                hud.State.Windows.CloseAll();
+                hud.State.Windows.Open(hud.ForgeWindow);
+                return true;
             case "gems":
                 hud.State.Windows.CloseAll();
                 hud.State.Windows.Open(hud.ForgeWindow);

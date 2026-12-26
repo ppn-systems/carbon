@@ -42,7 +42,8 @@ public sealed class HeroStore
     public TrainingMarks Trainings { get; } = new();
 
     /// <summary>Writes the name and look.</summary>
-    public void Save(HeroProfile profile) => _file.Save(profile);
+    /// <returns>Whether they are written; a hero kept in memory only always is.</returns>
+    public bool Save(HeroProfile profile) => _file.Save(profile);
 
     /// <summary>
     /// Writes what one of the marks above keeps of <paramref name="characterId"/>. The lines of other characters stay as

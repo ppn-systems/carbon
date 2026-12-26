@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace Carbon.Progression.Config;
 
@@ -11,16 +12,20 @@ namespace Carbon.Progression.Config;
 public sealed class SkillTrainingConfig
 {
     /// <summary>Base rank entries for target ranks <c>1..7</c>.</summary>
-    public IReadOnlyList<SkillTrainingRankConfig> Ranks { get; init; } = [];
+    [JsonRequired, JsonInclude]
+    public IReadOnlyList<SkillTrainingRankConfig> Ranks { get; internal set; } = [];
 
     /// <summary>Multipliers indexed by <c>trainingTier - 1</c> (<c>1.0, 2.5, 5.0</c>).</summary>
-    public IReadOnlyList<float> TierMultipliers { get; init; } = [1f, 2.5f, 5f];
+    [JsonRequired, JsonInclude]
+    public IReadOnlyList<float> TierMultipliers { get; internal set; } = [1f, 2.5f, 5f];
 
     /// <summary>Maximum training duration in seconds after tier scaling (14 days).</summary>
-    public int MaxDurationSeconds { get; init; } = 1_209_600;
+    [JsonInclude]
+    public int MaxDurationSeconds { get; internal set; } = 1_209_600;
 
     /// <summary>Maximum Diamond skip cost after tier scaling.</summary>
-    public int MaxSkipDiamondsCap { get; init; } = 400;
+    [JsonInclude]
+    public int MaxSkipDiamondsCap { get; internal set; } = 400;
 
     /// <summary>Resolves scaled training requirements for <paramref name="targetRank"/> and <paramref name="trainingTier"/>.</summary>
     public bool TryGetScaled(

@@ -20,14 +20,14 @@ namespace Carbon.Application.World.Admin;
 /// <summary>
 /// Tick-locked navigation and player selector evaluation handler (ADR-065).
 /// </summary>
-internal sealed class WorldAdminNavigationService
+internal sealed class WorldAdminNavigationService : IAdminAct
 {
     private readonly List<(ulong ConnectionId, string Name, float DistSq)> _selectorScratch = new(32);
     private readonly string _worldId;
     private readonly float _tileSize;
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly IAdminTargets _targets;
+    private readonly AdminTargets _targets;
     private readonly WorldSelectorEvaluator _selectors;
     private readonly WorldPopulation _population;
     private readonly ICharacterChanges _characters;
@@ -38,7 +38,7 @@ internal sealed class WorldAdminNavigationService
         float tileSize,
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
-        IAdminTargets targets,
+        AdminTargets targets,
         WorldSelectorEvaluator selectors,
         WorldPopulation population,
         ICharacterChanges characters,
@@ -55,7 +55,23 @@ internal sealed class WorldAdminNavigationService
         _duels = duels;
     }
 
-    public WorldAdminOutcome QueryPositionLocked(WorldAdminRequest req)
+    public ReadOnlySpan<WorldAdminActionKind> Kinds =>
+    [
+        WorldAdminActionKind.QueryPosition,
+        WorldAdminActionKind.TeleportToCoords,
+        WorldAdminActionKind.TeleportToPlayer,
+        WorldAdminActionKind.TeleportToSpawn,
+        WorldAdminActionKind.ResolvePlayerSelector,
+    ];
+
+    public WorldAdminOutcome RunLocked(WorldAdminRequest request) =>
+        request.Kind == WorldAdminActionKind.QueryPosition ? this.QueryPositionLocked(request)
+        : request.Kind == WorldAdminActionKind.TeleportToCoords ? this.TeleportCoordsLocked(request)
+        : request.Kind == WorldAdminActionKind.TeleportToPlayer ? this.TeleportPlayerLocked(request)
+        : request.Kind == WorldAdminActionKind.TeleportToSpawn ? this.TeleportSpawnLocked(request)
+        : _selectors.ResolvePlayersLocked(request, _selectorScratch);
+
+    private WorldAdminOutcome QueryPositionLocked(WorldAdminRequest req)
     {
         PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
@@ -74,7 +90,7 @@ internal sealed class WorldAdminNavigationService
             tileY.ToString(CultureInfo.InvariantCulture));
     }
 
-    public WorldAdminOutcome TeleportCoordsLocked(WorldAdminRequest req)
+    private WorldAdminOutcome TeleportCoordsLocked(WorldAdminRequest req)
     {
         PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
@@ -118,7 +134,7 @@ internal sealed class WorldAdminNavigationService
             _worldId);
     }
 
-    public WorldAdminOutcome TeleportPlayerLocked(WorldAdminRequest req)
+    private WorldAdminOutcome TeleportPlayerLocked(WorldAdminRequest req)
     {
         PlayerState? mover = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         PlayerState? anchor = _targets.ResolveTargetPlayerLocked((ulong)req.IntArg0, 0UL);
@@ -140,7 +156,7 @@ internal sealed class WorldAdminNavigationService
             _worldId);
     }
 
-    public WorldAdminOutcome TeleportSpawnLocked(WorldAdminRequest req)
+    private WorldAdminOutcome TeleportSpawnLocked(WorldAdminRequest req)
     {
         PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
@@ -160,9 +176,6 @@ internal sealed class WorldAdminNavigationService
             ty.ToString(CultureInfo.InvariantCulture),
             _worldId);
     }
-
-    public WorldAdminOutcome ResolvePlayerSelectorLocked(WorldAdminRequest req) =>
-        _selectors.ResolvePlayersLocked(req, _selectorScratch);
 
     private void TeleportPlayerLocked(PlayerState target, Vector2 destWorldPos)
     {

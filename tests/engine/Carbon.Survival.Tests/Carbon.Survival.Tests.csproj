@@ -6,6 +6,7 @@
 
     <ItemGroup>
         <Compile Include="..\..\shared\TestGameplayKeys.cs" Link="shared\TestGameplayKeys.cs" />
+        <Compile Include="..\..\shared\LeftOutKey.cs" Link="shared\LeftOutKey.cs" />
         <ProjectReference Include="..\..\..\engine\Carbon.Survival\Carbon.Survival.csproj" />
     </ItemGroup>
 </Project>

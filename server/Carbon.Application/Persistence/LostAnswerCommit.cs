@@ -5,22 +5,36 @@ using System.Threading.Tasks;
 
 namespace Carbon.Application.Persistence;
 
-/// <summary>Finds out what a commit did when its answer was lost (ADR-085, ADR-086): the reply waits until it is known.</summary>
+/// <summary>
+/// A commit whose answer may be lost (ADR-085, ADR-086): when it fails, the store is asked until it says what happened,
+/// and only then is there an answer.
+/// </summary>
 internal static class LostAnswerCommit
 {
-    /// <summary>Asks the store until it answers, backing off up to five seconds.</summary>
+    /// <summary>Commits; when the answer is lost, asks the store until it answers, backing off up to five seconds.</summary>
+    /// <param name="commit">Commits and says what came of it.</param>
     /// <param name="isCommitted">Looks the operation id up.</param>
-    /// <param name="logFailure">Reports a failed look-up.</param>
+    /// <param name="answer">What the commit came to, from whether it was found.</param>
+    /// <param name="logFailure">Reports a failed commit or look-up.</param>
     /// <param name="time">Clock of the back-off.</param>
-    /// <returns>Whether the transaction committed.</returns>
-    public static async Task<bool> ResolveAsync(Func<Task<bool>> isCommitted, Action<Exception> logFailure, TimeProvider time)
+    public static async Task<TResult> CommitAsync<TResult>(
+        Func<Task<TResult>> commit, Func<Task<bool>> isCommitted, Func<bool, TResult> answer, Action<Exception> logFailure, TimeProvider time)
     {
+        try
+        {
+            return await commit().ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            logFailure(ex);
+        }
+
         TimeSpan delay = TimeSpan.FromMilliseconds(100);
         while (true)
         {
             try
             {
-                return await isCommitted().ConfigureAwait(false);
+                return answer(await isCommitted().ConfigureAwait(false));
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {

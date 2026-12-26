@@ -10,7 +10,6 @@ namespace Carbon.Desktop.Hud.Settings;
 /// <param name="LocalCheatsUsed">Whether cheats have already been activated once this world session.</param>
 /// <param name="InWorld">Whether the settings are opened over a world, and so use the in-world frame (docs/art/hud-ui.md).</param>
 /// <param name="Window">The game window the display rows act on; <see langword="null"/> shows the defaults and ignores clicks.</param>
-/// <param name="QualityInUse">The graphics quality the renderer draws with; <see langword="null"/> in the menu, where auto counts as High.</param>
 /// <param name="ActiveGameMode">Current local world game mode (Survival or Creative, ADR-078).</param>
 internal readonly record struct SettingsModalContext(
     bool IsSingleplayer = false,
@@ -18,5 +17,4 @@ internal readonly record struct SettingsModalContext(
     bool LocalCheatsUsed = false,
     Carbon.Contracts.Common.GameMode ActiveGameMode = Carbon.Contracts.Common.GameMode.Survival,
     bool InWorld = false,
-    Carbon.Graphics.Windowing.Abstractions.IGameWindow? Window = null,
-    Carbon.Desktop.Abstractions.Configuration.GraphicsQuality? QualityInUse = null);
+    Carbon.Graphics.Windowing.Abstractions.IGameWindow? Window = null);

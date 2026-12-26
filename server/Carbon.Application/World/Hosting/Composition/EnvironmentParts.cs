@@ -76,13 +76,17 @@ internal sealed class EnvironmentParts
             built.Character.PlayerDeeds, built.Treasure.MapSources, built.Hand.Wear, this.FishingLines);
         this.Reel = new Fishing.FishingReel(built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, landing, built.Ground.Clock, built.Dependencies.TickRate);
         this.HomeBeds = new(built.Ground.ChunkWorld.Buildings, built.Ground.ChunkWorld.Construction, built.Ground.BuildRights.Table);
-        this.Survival = new Needs.SurvivalService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.Needs, built.Ground.Tables, built.Character.StatusEffects, built.Ground.BagReplicator, built.Character.Codex, built.Hand.Consumables,
-            new Needs.RoomComfort(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Character.Needs, built.Dependencies.TileSize), built.Dependencies.TileSize, built.Dependencies.TickRate,
-            built.Ground.Traits.IsArena, built.Ground.Clock, built.Character.Changes, built.Character.PlayerDeeds, built.Character.Combat, this.FishingLines, built.Hand.Vehicles,
-            new Needs.HomeClaim(this.HomeBeds, built.Character.Changes, built.Character.Chat, built.Dependencies.WorldId));
+        this.Meals = new(built.Ground.Simulation, built.Character.Needs);
+        this.Rest = new(
+            built.Ground.Simulation, built.Character.Needs, built.Character.StatusEffects, built.Hand.Vehicles,
+            new Needs.HomeClaim(this.HomeBeds, built.Character.Changes, built.Character.Chat, built.Dependencies.WorldId),
+            built.Character.PlayerDeeds, built.Ground.Traits.IsArena);
+        this.Interruption = new(this.Meals, this.FishingLines, this.Rest);
+        this.Spoilage = new(built.Ground.Players, built.Character.Needs, built.Ground.BagReplicator, built.Character.Changes);
 
-        this.Revival = new Death.PlayerRevival(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.WorldKind, this.Survival, built.Character.Changes);
+        this.Revival = new Death.PlayerRevival(
+            built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.WorldKind, this.Meals, this.Rest, built.Character.Needs,
+            built.Character.Changes);
     }
 
     internal FishingCast Cast { get; }
@@ -91,13 +95,19 @@ internal sealed class EnvironmentParts
 
     internal FastTravel.HomeBedRule HomeBeds { get; }
 
+    internal BlowInterruption Interruption { get; }
+
     internal LuckyWheelQueue LuckyWheel { get; }
+
+    internal PlayerMeals Meals { get; }
 
     internal FishingReel Reel { get; }
 
+    internal PlayerRest Rest { get; }
+
     internal Death.PlayerRevival Revival { get; }
 
-    internal SurvivalService Survival { get; }
+    internal BagSpoilage Spoilage { get; }
 
     internal WeatherService Weather { get; }
 

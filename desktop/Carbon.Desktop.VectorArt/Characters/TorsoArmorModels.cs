@@ -141,7 +141,7 @@ internal static class TorsoArmorModels
         ArmourStyle.Scale => Pick(view, s_scaleFrontSide, s_scaleBack),
         ArmourStyle.Robe => Pick(view, s_robeFrontSide, s_robeBack),
         ArmourStyle.Tunic or ArmourStyle.Cap or ArmourStyle.Hood or ArmourStyle.Greathelm or ArmourStyle.Crown or ArmourStyle.Circlet or
-            ArmourStyle.Horned or ArmourStyle.Chitin or ArmourStyle.Wrap or ArmourStyle.Greaves or ArmourStyle.Plate or
+            ArmourStyle.Horned or ArmourStyle.Chitin or ArmourStyle.Wrap or ArmourStyle.Greaves or ArmourStyle.Plate or ArmourStyle.Skirt or ArmourStyle.Apron or
             ArmourStyle.Shoe or ArmourStyle.TallBoot or ArmourStyle.Sabaton or ArmourStyle.None or _ => Pick(view, s_tunicFrontSide, s_tunicBack),
     };
 
@@ -152,7 +152,7 @@ internal static class TorsoArmorModels
         ArmourStyle.Scale => s_scaleShoulder,
         ArmourStyle.Robe => s_robeShoulder,
         ArmourStyle.Tunic or ArmourStyle.Cap or ArmourStyle.Hood or ArmourStyle.Greathelm or ArmourStyle.Crown or ArmourStyle.Circlet or
-            ArmourStyle.Horned or ArmourStyle.Chitin or ArmourStyle.Wrap or ArmourStyle.Greaves or ArmourStyle.Plate or
+            ArmourStyle.Horned or ArmourStyle.Chitin or ArmourStyle.Wrap or ArmourStyle.Greaves or ArmourStyle.Plate or ArmourStyle.Skirt or ArmourStyle.Apron or
             ArmourStyle.Shoe or ArmourStyle.TallBoot or ArmourStyle.Sabaton or ArmourStyle.None or _ => s_tunicShoulder,
     };
 

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
+
 namespace Carbon.Progression.Config;
 
 /// <summary>
@@ -10,17 +12,22 @@ namespace Carbon.Progression.Config;
 public sealed class LevelDifferenceConfig
 {
     /// <summary>Gets the levels below the player that still pay full experience.</summary>
-    public int GraceLevels { get; init; } = 5;
+    [JsonInclude]
+    public int GraceLevels { get; internal set; } = 5;
 
     /// <summary>Gets the penalty per level beyond the grace window.</summary>
-    public float PenaltyPerLevel { get; init; } = 0.1f;
+    [JsonInclude]
+    public float PenaltyPerLevel { get; internal set; } = 0.1f;
 
     /// <summary>Gets the lowest multiplier for far lower-level monsters.</summary>
-    public float MinMultiplier { get; init; } = 0.1f;
+    [JsonInclude]
+    public float MinMultiplier { get; internal set; } = 0.1f;
 
     /// <summary>Gets the bonus per level the monster is above the player.</summary>
-    public float BonusPerLevel { get; init; } = 0.05f;
+    [JsonInclude]
+    public float BonusPerLevel { get; internal set; } = 0.05f;
 
     /// <summary>Gets the highest multiplier for higher-level monsters.</summary>
-    public float MaxMultiplier { get; init; } = 1.25f;
+    [JsonInclude]
+    public float MaxMultiplier { get; internal set; } = 1.25f;
 }

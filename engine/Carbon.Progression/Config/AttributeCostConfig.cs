@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using System.Text.Json.Serialization;
 
 namespace Carbon.Progression.Config;
 
@@ -12,13 +13,16 @@ namespace Carbon.Progression.Config;
 public sealed class AttributeCostConfig
 {
     /// <summary>Gets the base Potential cost for step 0.</summary>
-    public ulong BaseCost { get; init; } = 100UL;
+    [JsonInclude]
+    public ulong BaseCost { get; internal set; } = 100UL;
 
     /// <summary>Gets the linear Potential cost increment per existing step.</summary>
-    public ulong LinearCost { get; init; } = 35UL;
+    [JsonInclude]
+    public ulong LinearCost { get; internal set; } = 35UL;
 
     /// <summary>Gets the quadratic Potential cost increment per existing step squared.</summary>
-    public ulong QuadraticCost { get; init; } = 2UL;
+    [JsonInclude]
+    public ulong QuadraticCost { get; internal set; } = 2UL;
 
     /// <summary>Gets the maximum allocatable steps (<c>0</c> = unlimited).</summary>
     public uint MaxSteps { get; init; }

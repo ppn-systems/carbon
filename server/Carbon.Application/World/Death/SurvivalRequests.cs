@@ -3,14 +3,24 @@
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Needs;
+using Carbon.Application.World.Players;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Simulation.World;
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Carbon.Application.World.Death;
 
 /// <summary>What a player asks of their own body in one world.</summary>
-internal sealed class SurvivalRequests(SurvivalService survival, PlayerDeathService death, WorldCommandQueue commands) : IWorldSurvivalService, IWorldCommandHandler
+internal sealed class SurvivalRequests(
+    Lock gate,
+    PlayerRegistry players,
+    WorldSimulation simulation,
+    PlayerRest rest,
+    PlayerDeathService death,
+    WorldCommandQueue commands) : IWorldSurvivalService, IWorldCommandHandler
 {
     /// <inheritdoc/>
     public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.SetResting, WorldCommandKind.Respawn];
@@ -26,7 +36,27 @@ internal sealed class SurvivalRequests(SurvivalService survival, PlayerDeathServ
     /// <inheritdoc/>
     public WorldMutationOutcome Run(in WorldCommand command) => new(
         command.Kind == WorldCommandKind.SetResting
-            ? survival.TrySetResting(command.ConnectionId, command.Arg0 != 0)
+            ? this.TrySetResting(command.ConnectionId, command.Arg0 != 0)
             : death.TryRespawn(command.ConnectionId, (RespawnMode)command.Arg0),
         0);
+
+    /// <summary>
+    /// Starts resting or stands the player up (ADR-018). Runs synchronously; packet handlers queue it so it executes
+    /// inside the tick.
+    /// </summary>
+    /// <returns><see cref="OpStatus.Ok"/>, or <see cref="OpStatus.Forbidden"/> when not in the world or dead.</returns>
+    public OpStatus TrySetResting(ulong connectionId, bool resting)
+    {
+        lock (gate)
+        {
+            if (!players.TryGetByConnection(connectionId, out PlayerState? state) ||
+                !simulation.Entities.HasTransform(state.Entity) ||
+                (simulation.Entities.HasHealth(state.Entity) && simulation.Entities.GetHealth(state.Entity).IsDead))
+            {
+                return OpStatus.Forbidden;
+            }
+
+            return rest.TrySetLocked(state, resting);
+        }
+    }
 }

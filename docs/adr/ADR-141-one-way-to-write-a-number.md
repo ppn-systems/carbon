@@ -18,6 +18,8 @@ The Vietnamese client wrote numbers the English way and in several dialects: a c
 - **D5: one owner of time.** `DurationTextFormatter`: a clock for the running countdowns that are clocks, words from the `[time]` keys in up to two units for a length of time, never rounded to a longer unit than it is. The labels under icons stay short.
 - **D6: cached text follows the language.** A cache of a written number also turns on `ILocalizer.Version`.
 
+Added 2026-12-26 (prompt 327, D9): a day is written by the owner of written time too. Each `[locale.<code>]` states a `date` format, required like `group` (`en`: `yyyy-MM-dd`; `vi`: `dd/MM/yyyy`); the list of worlds adds the hour to it.
+
 A guard in the architecture tests keeps number formats and cultures in `desktop/` inside the owners and a list of files with a reason each.
 
 ## Alternatives considered

@@ -21,7 +21,7 @@ namespace Carbon.Application.World.Caverns;
 internal sealed class CavernHazardStrike(
     DuelService duels,
     WorldSimulation simulation,
-    SurvivalService survival,
+    BlowInterruption blows,
     StatusEffectService statusEffects,
     CombatService combat,
     PlayerDeathService death,
@@ -38,7 +38,7 @@ internal sealed class CavernHazardStrike(
         simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
         state.LastCombatDamageTick = clock.CurrentTick;
         state.IsStatsDirty = true;
-        survival.InterruptMealOnDamageLocked(state);
+        blows.InterruptLocked(state);
 
         bool hasDungeonWard = statusEffects.HasDungeonWard(state.Entity);
         StatusDurationWard ward = StatusDurationWard.Of(state, hasDungeonWard);

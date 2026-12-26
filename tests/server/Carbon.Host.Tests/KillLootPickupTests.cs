@@ -28,8 +28,6 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
-using Carbon.Maps.Generators;
-using Carbon.Maps.Streaming;
 using Xunit;
 using Carbon.Economy.Loot;
 
@@ -287,7 +285,7 @@ public sealed class KillLootPickupTests
                 static (_, _) => true,
                 new BagPickup(tables, loot.Book, new BagReplicator(this.Outbound), new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static _ => false, static (_, _) => { }),
                 new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static (_, _, amount) => amount));
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, new BagReplicator(this.Outbound), new ChunkWorld2D(new ProceduralWorldGenerator(42UL), tileSize: 32f).NavGrid);
+            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, new BagReplicator(this.Outbound));
             this.Killer = this.CreatePlayer(1UL, 900UL, "Killer");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
         }

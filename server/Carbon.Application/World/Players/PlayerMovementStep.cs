@@ -21,7 +21,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerMovementStep(
     WorldSimulation simulation,
     StatusEffectService statusEffects,
-    SurvivalService survival,
+    PlayerRest rest,
     BoatService boats,
     MountService mounts,
     StaminaService stamina,
@@ -44,13 +44,13 @@ internal sealed class PlayerMovementStep(
             pendingJump = !movementLocked && state.IsPendingJump;
             if (inputMoving || state.IsPendingJump)
             {
-                survival.WakeLocked(state);
+                rest.WakeLocked(state);
             }
 
             wantsSprint = !movementLocked && inputMoving && state.IsPendingSprint;
         }
 
-        bool isMoving = !movementLocked && (inputMoving || survival.IsPlayerMovingLocked(state));
+        bool isMoving = !movementLocked && (inputMoving || BodyMotion.IsMoving(simulation, state));
 
         // ADR-094 D2/D3: on board there is no sprint, no jump and no swimming.
         float hullSpeed = boats.HullSpeedLocked(state);

@@ -5,104 +5,14 @@ using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Players;
-using Carbon.Application.World.Progression;
 using Carbon.Contracts.Common;
-using Carbon.Economy.Currency;
-using Carbon.Maps.Generators;
-using Carbon.Maps.Streaming;
-using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Admin;
 
 /// <summary>Admin commands (ADR-065): they queue off the lock and run on the tick.</summary>
-internal sealed class WorldAdminService
+internal sealed class WorldAdminService(string hostedWorldId, AdminActionTable acts, AdminLandmarkSearch landmarks)
 {
     private readonly ConcurrentQueue<PendingAdminAction> _pendingAdminActions = new();
-
-    private readonly Lock _gate;
-    private readonly string _worldId;
-    private readonly float _tileSize;
-    private readonly PlayerRegistry _players;
-    private readonly WorldSimulation _simulation;
-    private readonly ChunkWorld2D _chunkWorld;
-    private readonly IWorldGenerator _generator;
-    private readonly WorldEnvironmentState _environment;
-    private readonly CharacterProgressionService _progression;
-    private readonly IWorldClock _clock;
-    private readonly IAdminTargets _targets;
-    private readonly WorldAdminNavigationService _navigation;
-    private readonly WorldAdminInventoryService _inventory;
-    private readonly WorldAdminCombatService _combat;
-    private readonly WorldAdminEnvironmentService _environmentAdmin;
-
-    public WorldAdminService(
-        Lock gate,
-        string worldId,
-        float tileSize,
-        PlayerRegistry players,
-        WorldSimulation simulation,
-        ChunkWorld2D chunkWorld,
-        IWorldGenerator generator,
-        WorldEnvironmentState environment,
-        CharacterProgressionService progression,
-        IWorldClock clock,
-        IAdminTargets targets,
-        WorldAdminNavigationService navigation,
-        WorldAdminInventoryService inventory,
-        WorldAdminCombatService combat,
-        WorldAdminEnvironmentService environmentAdmin)
-    {
-        _gate = gate;
-        _worldId = worldId;
-        _tileSize = tileSize;
-        _players = players;
-        _simulation = simulation;
-        _chunkWorld = chunkWorld;
-        _generator = generator;
-        _environment = environment;
-        _progression = progression;
-        _clock = clock;
-        _targets = targets;
-        _navigation = navigation;
-        _inventory = inventory;
-        _combat = combat;
-        _environmentAdmin = environmentAdmin;
-    }
-
-    /// <summary>The world's environment as of the current tick.</summary>
-    public WorldEnvironmentSnapshot GetEnvironmentSnapshot()
-    {
-        lock (_gate)
-        {
-            return _environment.Snapshot(_clock.CurrentTick);
-        }
-    }
-
-    /// <summary>The world and level of a connected player.</summary>
-    public bool TryGetPlayerContext(ulong connectionId, out string worldId, out int playerLevel)
-    {
-        worldId = _worldId;
-        if (connectionId == 0UL)
-        {
-            playerLevel = 1;
-            return false;
-        }
-
-        lock (_gate)
-        {
-            if (_players.TryGetByConnection(connectionId, out PlayerState? player))
-            {
-                playerLevel = (ushort)_progression.Config.StagePower.GetEquivalentStage(player.Power);
-                return true;
-            }
-        }
-
-        playerLevel = 1;
-        return false;
-    }
 
     /// <summary>Queues an admin command for the next tick; locating a point of interest runs off the lock.</summary>
     public ValueTask<WorldAdminOutcome> SubmitAdminActionAsync(
@@ -116,14 +26,14 @@ internal sealed class WorldAdminService
             return ValueTask.FromCanceled<WorldAdminOutcome>(ct);
         }
 
-        if (!string.IsNullOrWhiteSpace(worldId) && !string.Equals(worldId.Trim(), _worldId, StringComparison.OrdinalIgnoreCase))
+        if (!string.IsNullOrWhiteSpace(worldId) && !string.Equals(worldId.Trim(), hostedWorldId, StringComparison.OrdinalIgnoreCase))
         {
             return ValueTask.FromResult(WorldAdminOutcome.Failed(OpStatus.NotFound, worldId));
         }
 
         if (request.Kind == WorldAdminActionKind.LocatePoi)
         {
-            return ValueTask.FromResult(this.ExecuteLocatePoiOffLock(request));
+            return ValueTask.FromResult(landmarks.Search(request));
         }
 
         PendingAdminAction pending = new(request);
@@ -133,6 +43,7 @@ internal sealed class WorldAdminService
             : new ValueTask<WorldAdminOutcome>(pending.Completion.Task);
     }
 
+    /// <summary>Answers everything still queued when the world stops.</summary>
     public void FailPending()
     {
         while (_pendingAdminActions.TryDequeue(out PendingAdminAction? pending))
@@ -141,6 +52,7 @@ internal sealed class WorldAdminService
         }
     }
 
+    /// <summary>Runs what was queued. Call under the world lock.</summary>
     public void DrainLocked()
     {
         if (_pendingAdminActions.IsEmpty)
@@ -150,75 +62,9 @@ internal sealed class WorldAdminService
 
         while (_pendingAdminActions.TryDequeue(out PendingAdminAction? pending))
         {
-            WorldAdminOutcome outcome = this.ExecuteAdminActionLocked(pending.Request);
+            WorldAdminOutcome outcome = acts.RunLocked(pending.Request);
             _ = pending.Completion.TrySetResult(outcome);
         }
-    }
-
-    private WorldAdminOutcome ExecuteAdminActionLocked(WorldAdminRequest req)
-    {
-        return req.Kind switch
-        {
-            WorldAdminActionKind.QueryPosition => _navigation.QueryPositionLocked(req),
-            WorldAdminActionKind.TeleportToCoords => _navigation.TeleportCoordsLocked(req),
-            WorldAdminActionKind.TeleportToPlayer => _navigation.TeleportPlayerLocked(req),
-            WorldAdminActionKind.TeleportToSpawn => _navigation.TeleportSpawnLocked(req),
-            WorldAdminActionKind.ResolvePlayerSelector => _navigation.ResolvePlayerSelectorLocked(req),
-            WorldAdminActionKind.GiveItem => _inventory.GiveItemLocked(req),
-            WorldAdminActionKind.ClearInventory => _inventory.ClearInventoryLocked(req),
-            WorldAdminActionKind.ModifyGold => _inventory.ModifyCurrencyLocked(req, CurrencyKind.Gold),
-            WorldAdminActionKind.ModifyDiamond => _inventory.ModifyCurrencyLocked(req, CurrencyKind.Diamond),
-            WorldAdminActionKind.RepairAll => _inventory.RepairAllLocked(req),
-            WorldAdminActionKind.EnchantHeldItem => _inventory.EnchantHeldLocked(req),
-            WorldAdminActionKind.AddExperience => _inventory.AddXpLocked(req),
-            WorldAdminActionKind.SetLevel => _inventory.SetLevelLocked(req),
-            WorldAdminActionKind.SummonCreature => _combat.SummonCreatureLocked(req),
-            WorldAdminActionKind.KillTarget => _combat.KillTargetLocked(req),
-            WorldAdminActionKind.HealPlayer => _combat.HealPlayerLocked(req),
-            WorldAdminActionKind.FeedPlayer => _combat.FeedPlayerLocked(req),
-            WorldAdminActionKind.ApplyStatusEffect => _combat.ApplyStatusEffectLocked(req),
-            WorldAdminActionKind.ClearStatusEffects => _combat.ClearStatusEffectsLocked(req),
-            WorldAdminActionKind.ToggleGodMode => _combat.ToggleGodModeLocked(req),
-            WorldAdminActionKind.SetGameMode => _combat.SetGameModeLocked(req),
-            WorldAdminActionKind.RevokePrivileges => _combat.RevokePrivilegesLocked(req),
-            WorldAdminActionKind.SetTime => _environmentAdmin.SetTimeLocked(req),
-            WorldAdminActionKind.AddTime => _environmentAdmin.AddTimeLocked(req),
-            WorldAdminActionKind.FreezeTime => _environmentAdmin.FreezeTimeLocked(req),
-            WorldAdminActionKind.QueryTime => _environmentAdmin.QueryTimeLocked(),
-            WorldAdminActionKind.SetWeather => _environmentAdmin.SetWeatherLocked(req),
-            WorldAdminActionKind.QueryMoon => _environmentAdmin.QueryMoonLocked(),
-            WorldAdminActionKind.SetMoon => _environmentAdmin.SetMoonLocked(req),
-            WorldAdminActionKind.SetNightEvent => _environmentAdmin.SetNightEventLocked(req),
-            WorldAdminActionKind.LocatePoi => this.ExecuteLocatePoiCore(req),
-            _ => WorldAdminOutcome.Failed(OpStatus.Invalid),
-        };
-    }
-
-    private WorldAdminOutcome ExecuteLocatePoiOffLock(WorldAdminRequest req)
-    {
-        int fromX;
-        int fromY;
-        lock (_gate)
-        {
-            (fromX, fromY) = this.ResolveLocateOriginLocked(req.ActorConnectionId);
-        }
-
-        return WorldLandmarkLocator.LocateTarget(_generator, req.StringArg0, fromX, fromY);
-    }
-
-    private WorldAdminOutcome ExecuteLocatePoiCore(WorldAdminRequest req)
-    {
-        (int fromX, int fromY) = this.ResolveLocateOriginLocked(req.ActorConnectionId);
-        return WorldLandmarkLocator.LocateTarget(_generator, req.StringArg0, fromX, fromY);
-    }
-
-    private (int X, int Y) ResolveLocateOriginLocked(ulong actorConnId)
-    {
-        PlayerState? anchor = _targets.ResolveTargetPlayerLocked(actorConnId, 0UL);
-        return anchor is not null && _simulation.Entities.HasTransform(anchor.Entity)
-            ? ((int)MathF.Floor(_simulation.Entities.GetTransform(anchor.Entity).Position.X / _tileSize),
-               (int)MathF.Floor(_simulation.Entities.GetTransform(anchor.Entity).Position.Y / _tileSize))
-            : _chunkWorld.SpawnTile;
     }
 
     private sealed class PendingAdminAction(WorldAdminRequest request)

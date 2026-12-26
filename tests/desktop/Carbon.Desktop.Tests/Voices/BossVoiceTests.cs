@@ -113,6 +113,59 @@ public sealed class BossVoiceTests
         _stage.Heard().Should().Equal("boss_roar");
     }
 
+    [Fact]
+    public void The_boss_music_does_not_change_between_630_and_650()
+    {
+        BossVoice voice = new(_stage.Audio);
+        Frame(voice, At(630f));
+
+        for (int i = 0; i < 4; i++)
+        {
+            Frame(voice, At(650f));
+            voice.Engaged.Should().BeTrue("the boss has taken hold and has not gone far");
+            Frame(voice, At(630f));
+            voice.Engaged.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public void The_boss_takes_hold_only_within_640()
+    {
+        BossVoice voice = new(_stage.Audio);
+
+        Frame(voice, At(650f));
+
+        voice.Engaged.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(799f, true)]
+    [InlineData(801f, false)]
+    public void The_boss_lets_go_beyond_800(float distance, bool engaged)
+    {
+        BossVoice voice = new(_stage.Audio);
+        Frame(voice, At(630f));
+
+        Frame(voice, At(distance));
+
+        voice.Engaged.Should().Be(engaged);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_boss_lets_go_when_it_is_dead_or_gone(bool dead)
+    {
+        BossVoice voice = new(_stage.Audio);
+        Frame(voice, At(630f));
+
+        Frame(voice, dead ? [At(650f) with { CurrentHealth = 0f }] : []);
+
+        voice.Engaged.Should().BeFalse();
+    }
+
+    private static RemoteEntityView At(float distance) => Boss(400f) with { Position = new Vector2(distance, 0f) };
+
     private static void Frame(BossVoice voice, params RemoteEntityView[] seen)
     {
         voice.Look();

@@ -189,8 +189,7 @@ internal sealed class MonsterRewardService
             }
             for (int r = 0; r < bonusRolls; r++)
             {
-                Vector2 offset = new((r - 0.5f) * 14f, (r % 2 == 0 ? 1 : -1) * 10f);
-                _ = _commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position + offset, attackerStage, share, bonusRoll: r + 1);
+                _ = _commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position, attackerStage, share, bonusRoll: r + 1);
             }
         }
 
@@ -208,7 +207,7 @@ internal sealed class MonsterRewardService
                 {
                     ItemSlot gearLoot = _tables.ItemRules.FreshStack(droppedItemId, 1);
                     // In turn for a party, else the killer's (ADR-019 D3, ADR-101 D5).
-                    _commerce.SpawnKillDrop(share.NextLootOwner(attacker), position + new Vector2(8f, -6f), in gearLoot);
+                    _commerce.SpawnKillDrop(share.NextLootOwner(attacker), position, new Vector2(8f, -6f), in gearLoot);
                 }
             }
         }

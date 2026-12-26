@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using Carbon.Data.Abstractions;
 
 namespace Carbon.Items.Definitions;
@@ -130,10 +131,12 @@ public sealed record ItemCatalogEntry : IDataDefinition<uint>
     public float GrantsStatusDurationSeconds { get; init; }
 
     /// <summary>Gets the status effect level granted when consuming this item.</summary>
-    public int GrantsStatusLevel { get; init; } = 1;
+    [JsonInclude]
+    public int GrantsStatusLevel { get; internal set; } = 1;
 
     /// <summary>Gets the status effect keys cleansed when consuming this item.</summary>
-    public IReadOnlyList<string> CleansesStatusEffects { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<string> CleansesStatusEffects { get; internal set; } = [];
 
     /// <summary>Gets the fractional Blindness attenuation granted while held or equipped (<c>0..1</c>).</summary>
     public float BlindnessWard { get; init; }

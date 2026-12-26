@@ -52,7 +52,6 @@ public sealed partial class NumberWritingTests
         ["desktop/Carbon.Desktop.Hud/Mail/LetterDraft.cs"] = "reads a typed amount",
         ["desktop/Carbon.Desktop.Hud/Mail/MailLabels.cs"] = "reads a typed amount",
         ["desktop/Carbon.Desktop.Hud/Minimap/ExploredMapFileName.cs"] = "a file name",
-        ["desktop/Carbon.Desktop.Hud/Social/SocialTimeFormatter.cs"] = "a date",
         ["desktop/Carbon.Desktop.Hud/Storage/GuildVaultText.cs"] = "a time of day of a log line",
         ["desktop/Carbon.Desktop.Networking/Singleplayer/LocalHostLaunchOptions.cs"] = "arguments and environment of the server process",
         ["desktop/Carbon.Desktop.Rendering/Capture/PictureFolder.cs"] = "a file name",
@@ -69,7 +68,7 @@ public sealed partial class NumberWritingTests
         ["desktop/Carbon.Desktop/Menu/Browsing/ServerEntry.cs"] = "a port in an address",
         ["desktop/Carbon.Desktop/Menu/Browsing/WorldDraft.cs"] = "a world seed",
         ["desktop/Carbon.Desktop/Menu/PlayTarget.cs"] = "id of a server",
-        ["desktop/Carbon.Desktop/Scenes/LocalWorldRowPainter.cs"] = "a date and a world seed",
+        ["desktop/Carbon.Desktop/Scenes/LocalWorldRowPainter.cs"] = "a world seed",
         ["desktop/Carbon.Desktop/Scenes/WorldSceneTelemetry.cs"] = "a log line",
     };
 

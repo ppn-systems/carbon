@@ -15,6 +15,7 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Biomes;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
@@ -216,6 +217,32 @@ public sealed class WorldSoundProbeTests : IDisposable
         this.Read().Stance.Aboard.Should().Be(aboard);
     }
 
+    [Fact]
+    public void Rain_is_softer_under_a_roof()
+    {
+        this.House();
+        this.StandAt(HeroX - 6, HeroY);
+        float open = this.RainGain();
+
+        this.StandAt(HeroX, HeroY);
+        float roofed = this.RainGain();
+        this.StandAt(HeroX - 6, HeroY);
+        float outAgain = this.RainGain();
+
+        roofed.Should().BeApproximately(open * 0.2f / 0.55f, 0.001f);
+        outAgain.Should().Be(open, "a step out of the door brings the rain back");
+    }
+
+    [Fact]
+    public void Snow_is_not_heard_as_rain()
+    {
+        this.StandInSnow();
+
+        this.Look(rain: 0.8f);
+
+        _sound.Count("rain").Should().Be(0);
+    }
+
     public void Dispose()
     {
         ((IAsyncDisposable)_session).DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -235,6 +262,44 @@ public sealed class WorldSoundProbeTests : IDisposable
             doors.Look(i % 2 == 0 ? _world.Buildings : opened, HeroX, HeroY, _world.TileSize, "overworld"));
 
         window.Bytes.Should().Be(0, $"the doors are looked at every frame ({window})");
+    }
+
+    // Stands where the hero is and returns how loud the rain is that starts there.
+    private float RainGain()
+    {
+        _sound.Started.Clear();
+        _sound.Gains.Clear();
+        this.Look(rain: 0.8f);
+        _sound.Started.Should().Equal("rain_loop");
+        return _sound.Gains[0];
+    }
+
+    private void House()
+    {
+        for (int y = -2; y <= 2; y++)
+        {
+            for (int x = -3; x <= 3; x++)
+            {
+                bool wall = Math.Abs(x) == 3 || Math.Abs(y) == 2;
+                _world.Buildings.ForcePlaceStructure(HeroX + x, HeroY + y, wall ? StructureKind.WoodWall : StructureKind.WoodFloor);
+            }
+        }
+
+        _world.Buildings.Roofs.IsRoofedAt(HeroX, HeroY).Should().BeTrue();
+    }
+
+    private void StandInSnow()
+    {
+        for (int x = 0; x < 20000; x += 8)
+        {
+            this.StandAt(x, HeroY);
+            if (_world.GetTileAtWorld(x, HeroY).Biome is BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks)
+            {
+                return;
+            }
+        }
+
+        throw new InvalidOperationException("no snow on the way east");
     }
 
     private void StandOnOpenWater()
@@ -274,11 +339,11 @@ public sealed class WorldSoundProbeTests : IDisposable
     private void Set(int tileX, int tileY, DoorState state) =>
         _world.Buildings.SetDoorState(tileX, tileY, state, out _).Should().BeTrue();
 
-    private WorldSoundFrame Read() => _probe.Read(_session, _hud, _hero, night: false, rain: 0f);
+    private WorldSoundFrame Read(float rain = 0f) => _probe.Read(_session, _hud, _hero, night: false, rain);
 
-    private void Look()
+    private void Look(float rain = 0f)
     {
-        WorldSoundFrame frame = this.Read();
+        WorldSoundFrame frame = this.Read(rain);
         _director.Update(frame, [], Frame);
         _sound.Audio.Update(Frame);
     }

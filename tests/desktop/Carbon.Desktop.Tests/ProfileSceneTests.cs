@@ -139,6 +139,31 @@ public sealed class ProfileSceneTests : IDisposable
     }
 
     [Fact]
+    public void A_profile_that_cannot_be_written_keeps_the_page_open()
+    {
+        string heroes = SettingsFiles.HeroPathBeside(_settingsPath);
+        _ = Directory.CreateDirectory(heroes);
+        try
+        {
+            using ProfileScene scene = new(_flow, races: TestRaces.Synced().Current);
+            scene.Enter(_context);
+            scene.Update(_context, 0.016);
+            scene.Page.NameField.Text = "kestrel";
+
+            this.Click(CenterOf(scene.Page.SaveButtonBounds));
+            scene.Update(_context, 0.016);
+
+            _changes.Should().BeEmpty("the page stays open");
+            scene.Page.NameField.FeedbackMessage.Should().Be("Your hero could not be saved on this computer.");
+            _flow.Files.Heroes.Profile.Name.Should().Be("kestrel", "the hero stays in memory");
+        }
+        finally
+        {
+            Directory.Delete(heroes, recursive: true);
+        }
+    }
+
+    [Fact]
     public void ProfileScene_InvalidShortName_BlocksSaveUntilCorrected()
     {
         using ProfileScene scene = new(_flow, races: TestRaces.Synced().Current);

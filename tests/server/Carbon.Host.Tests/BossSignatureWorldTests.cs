@@ -59,7 +59,7 @@ public sealed class BossSignatureWorldTests
         WorldEnvironmentState environment = WorldProbe.Environment(world);
         environment.SetTimeOfDayHours(22f, world.CurrentTick, 30);
         environment.SetNightEventManual(NightEventKind.BloodMoon, world.CurrentTick, 30);
-        world.Features.Admin.GetEnvironmentSnapshot().NightEventPhase.Should().Be(NightEventPhase.Active);
+        world.Features.AdminReads.GetEnvironmentSnapshot().NightEventPhase.Should().Be(NightEventPhase.Active);
         creatures.Spawning.BloodMoon.BonusLootRolls.Should().BePositive();
 
         ushort archetype = (ushort)Enumerable.Range(0, creatures.Catalog.Definitions.Length)

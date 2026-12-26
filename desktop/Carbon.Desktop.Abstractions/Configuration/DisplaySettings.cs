@@ -12,7 +12,7 @@ public sealed class DisplaySettings : IPlayerFileGroup
     public const int CameraZoomPresets = 3;
 
     private int _zoom = 2;
-    private GraphicsQuality? _quality = Configuration.GraphicsQuality.High;
+    private GraphicsQuality? _quality;
     private int? _pixelScale;
     private float? _uiScale;
 
@@ -80,8 +80,14 @@ public sealed class DisplaySettings : IPlayerFileGroup
     /// <summary>Returns the next camera zoom preset.</summary>
     public static int NextCameraZoomPreset(int current) => (Math.Clamp(current, -1, CameraZoomPresets - 1) + 1) % CameraZoomPresets;
 
-    /// <summary>Returns the next graphics quality preset in Low -&gt; Medium -&gt; High order.</summary>
-    public static GraphicsQuality NextGraphicsQuality(GraphicsQuality current) => (GraphicsQuality)(((int)current + 1) % 3);
+    /// <summary>Returns the next graphics quality choice in Auto -&gt; Low -&gt; Medium -&gt; High order.</summary>
+    public static GraphicsQuality? NextGraphicsQualityChoice(GraphicsQuality? current) => current switch
+    {
+        null => Configuration.GraphicsQuality.Low,
+        Configuration.GraphicsQuality.Low => Configuration.GraphicsQuality.Medium,
+        Configuration.GraphicsQuality.Medium => Configuration.GraphicsQuality.High,
+        Configuration.GraphicsQuality.High or _ => null,
+    };
 
     /// <summary>Returns the next UI scale choice in Auto -&gt; 1 -&gt; 1.25 -&gt; 1.5 -&gt; 2 order.</summary>
     public static float? NextUiScaleChoice(float? current)
@@ -104,8 +110,8 @@ public sealed class DisplaySettings : IPlayerFileGroup
     /// <summary>Takes the next camera zoom.</summary>
     public void CycleCameraZoom() => this.CameraZoomPreset = NextCameraZoomPreset(this.CameraZoomPreset);
 
-    /// <summary>Takes the preset after the chosen one, or on auto after <paramref name="inUse"/>.</summary>
-    public void CycleGraphicsQuality(GraphicsQuality inUse) => this.GraphicsQuality = NextGraphicsQuality(this.GraphicsQuality ?? inUse);
+    /// <summary>Takes the next graphics quality choice.</summary>
+    public void CycleGraphicsQuality() => this.GraphicsQuality = NextGraphicsQualityChoice(this.GraphicsQuality);
 
     /// <summary>Takes the next UI scale.</summary>
     public void CycleUiScale() => this.UiScaleChoice = NextUiScaleChoice(this.UiScaleChoice);
@@ -153,7 +159,7 @@ public sealed class DisplaySettings : IPlayerFileGroup
                 this.PixelScaleChoice = pixelScale;
                 return pixelRead;
             case "graphics_quality":
-                // An unknown preset falls back to the GPU default, not to the preset of a new install.
+                // An unknown preset falls back to auto.
                 bool known = GraphicsQualityPolicy.TryParse(value, out GraphicsQuality quality);
                 this.GraphicsQuality = known ? quality : null;
                 return known || string.Equals(value.Trim(), "auto", StringComparison.OrdinalIgnoreCase);

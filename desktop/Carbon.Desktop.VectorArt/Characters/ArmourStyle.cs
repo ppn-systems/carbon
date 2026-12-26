@@ -56,6 +56,12 @@ internal enum ArmourStyle : byte
     /// <summary>Legs: broad thigh plates.</summary>
     Plate,
 
+    /// <summary>Legs: a split skirt with a faceted hem.</summary>
+    Skirt,
+
+    /// <summary>Legs: an apron of scales.</summary>
+    Apron,
+
     /// <summary>Feet: a low shoe.</summary>
     Shoe,
 

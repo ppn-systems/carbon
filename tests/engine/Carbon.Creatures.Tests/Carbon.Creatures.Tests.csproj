@@ -8,6 +8,7 @@
         <Compile Include="..\..\shared\RefusalRecording.cs" Link="shared\RefusalRecording.cs" />
         <Compile Include="..\..\shared\TestGameplayKeys.cs" Link="shared\TestGameplayKeys.cs" />
         <Compile Include="..\..\shared\TileObstacleGrid.cs" Link="shared\TileObstacleGrid.cs" />
+        <Compile Include="..\..\shared\LeftOutKey.cs" Link="shared\LeftOutKey.cs" />
         <ProjectReference Include="..\..\..\contracts\Carbon.Contracts.Entities\Carbon.Contracts.Entities.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Creatures\Carbon.Creatures.csproj" />
     </ItemGroup>

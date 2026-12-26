@@ -330,7 +330,7 @@ public sealed class UiScaleTests : IDisposable
             ("settings.vsync", []),
             ("singleplayer.field.allow_cheats", []),
             ("settings.camera_zoom", ["settings.zoom.wide", "settings.zoom.standard", "settings.zoom.close"]),
-            ("settings.graphics_quality", ["settings.quality.low", "settings.quality.medium", "settings.quality.high"]),
+            ("settings.graphics_quality", ["settings.quality.auto", "settings.quality.low", "settings.quality.medium", "settings.quality.high"]),
             ("settings.ui_scale", ["settings.ui_scale.auto", "settings.ui_scale.x1", "settings.ui_scale.x1_25", "settings.ui_scale.x1_5", "settings.ui_scale.x2"]),
             ("settings.pixel_scale", ["settings.ui_scale.auto"]),
             ("settings.window_mode", ["settings.window_mode.windowed", "settings.window_mode.borderless", "settings.window_mode.fullscreen"]),

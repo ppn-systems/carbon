@@ -527,9 +527,9 @@ public sealed partial class WorldMessageStreamTests
             // ---- admin commands ----
             Place(Ada, stand);
             Place(Ben, stand + new Vector2(64f, 0f));
-            this.Sink.Note("context", world.Features.Admin.TryGetPlayerContext(Ada, out string context, out int level), context, level);
-            this.Sink.Note("context", world.Features.Admin.TryGetPlayerContext(0UL, out _, out _), world.Features.Admin.TryGetPlayerContext(999UL, out _, out _));
-            this.Sink.Note("ids", new[] { world.WorldId }, world.WorldSeed, world.Features.Admin.GetEnvironmentSnapshot());
+            this.Sink.Note("context", world.Features.AdminReads.TryGetPlayerContext(Ada, out string context, out int level), context, level);
+            this.Sink.Note("context", world.Features.AdminReads.TryGetPlayerContext(0UL, out _, out _), world.Features.AdminReads.TryGetPlayerContext(999UL, out _, out _));
+            this.Sink.Note("ids", new[] { world.WorldId }, world.WorldSeed, world.Features.AdminReads.GetEnvironmentSnapshot());
             this.Sink.Note("elsewhere", await world.Features.Admin.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.QueryTime, Ada), "nowhere").ConfigureAwait(true));
             await AdminAsync(WorldAdminActionKind.QueryPosition, Ada).ConfigureAwait(true);
             await AdminAsync(WorldAdminActionKind.TeleportToCoords, Ada, f0: standX + 3, f1: standY + 3).ConfigureAwait(true);

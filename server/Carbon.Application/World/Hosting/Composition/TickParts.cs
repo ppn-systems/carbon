@@ -32,11 +32,16 @@ internal sealed class TickParts
             new Progression.SkillTrainingPulse(built.Character.ProgressionService, built.Ground.Time, built.Ground.Clock, built.Dependencies.TickRate));
         CavernHazardStep cavernHazards = new(
             built.Ground.Traits, built.Ground.Clock, built.Dependencies.TileSize, built.Ground.ChunkWorld, built.Ground.Simulation,
-            new CavernHazardStrike(built.Defence.Duels, built.Ground.Simulation, built.Environment.Survival, built.Character.StatusEffects, built.Character.Combat, built.Conflict.Death, built.Ground.Clock));
+            new CavernHazardStrike(built.Defence.Duels, built.Ground.Simulation, built.Environment.Interruption, built.Character.StatusEffects, built.Character.Combat, built.Conflict.Death, built.Ground.Clock));
         this.Preparation = new(
             built.Ground.Players, built.Hand.Protection, built.Hand.Gear,
-            new PlayerMovementStep(built.Ground.Simulation, built.Character.StatusEffects, built.Environment.Survival, built.Hand.Boats, built.Hand.Mounts, built.Hand.Stamina, built.Character.Needs),
-            new PlayerRecovery(built.Command.Enchanting, built.Ground.Simulation, built.Environment.Survival),
+            new PlayerMovementStep(built.Ground.Simulation, built.Character.StatusEffects, built.Environment.Rest, built.Hand.Boats, built.Hand.Mounts, built.Hand.Stamina, built.Character.Needs),
+            new PlayerRecovery(
+                built.Command.Enchanting, built.Ground.Simulation, built.Environment.Rest,
+                new Needs.NeedsActivityReport(built.Ground.Simulation, built.Character.Needs, built.Ground.Clock, built.Dependencies.TickRate),
+                built.Character.StatusEffects,
+                new Needs.RoomComfort(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Character.Needs, built.Dependencies.TileSize),
+                built.Environment.Meals),
             cavernHazards, new QueuedPickupStep(built.Arena.LootPickup, built.Hand.Acts, built.Ground.Simulation));
     }
 

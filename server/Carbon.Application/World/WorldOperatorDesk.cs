@@ -83,12 +83,12 @@ public sealed class WorldOperatorDesk : IWorldAdminService, IWorldZoneTransferSe
     /// <inheritdoc/>
     public WorldEnvironmentSnapshot GetEnvironmentSnapshot(string? worldId = null) =>
         (!string.IsNullOrWhiteSpace(worldId) && _sessions.TryGetWorld(worldId.Trim(), out AuthoritativeWorld? named) ? named : _default)
-            .Features.Admin.GetEnvironmentSnapshot();
+            .Features.AdminReads.GetEnvironmentSnapshot();
 
     /// <inheritdoc/>
     public bool TryGetPlayerContext(ulong connectionId, out string worldId, out int playerLevel)
     {
-        if (connectionId != 0UL && _sessions.WorldOf(connectionId).Features.Admin.TryGetPlayerContext(connectionId, out worldId, out playerLevel))
+        if (connectionId != 0UL && _sessions.WorldOf(connectionId).Features.AdminReads.TryGetPlayerContext(connectionId, out worldId, out playerLevel))
         {
             return true;
         }

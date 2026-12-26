@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Hud.Crafting;
 
 /// <summary>
 /// The words of a material's compact item row, for crafting and the forge alike: the name, and have and need at the right.
-/// Only a material that is short has the pixel cross, the red count and, where there is room, where to find it.
+/// Only a material that is short has the pixel cross, a marked count and, where there is room, where to find it.
 /// </summary>
 internal static class MaterialRow
 {
@@ -33,7 +33,8 @@ internal static class MaterialRow
         string name,
         string count,
         bool enough,
-        string note = "")
+        string note = "",
+        ColorRgba? shortfall = null)
     {
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(font);
@@ -41,7 +42,7 @@ internal static class MaterialRow
         ArgumentNullException.ThrowIfNull(note);
         float countLeft = MathF.Floor(row.Right - UiMetrics.Space1 - font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.BodyScale).Width);
         float textY = MathF.Floor(row.Y + ((row.Height - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, count, new Vector2(countLeft, textY), enough ? UiPalette.SuccessText : Missing, UiPalette.TextOutline, UiMetrics.BodyScale);
+        spriteBatch.DrawOutlinedString(font, count, new Vector2(countLeft, textY), enough ? UiPalette.SuccessText : shortfall ?? Missing, UiPalette.TextOutline, UiMetrics.BodyScale);
         float nameRight = countLeft - UiMetrics.Space2;
         if (!enough)
         {

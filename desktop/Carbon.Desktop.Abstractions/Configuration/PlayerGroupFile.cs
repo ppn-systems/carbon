@@ -50,20 +50,21 @@ internal sealed class PlayerGroupFile(string? path, TextWriter? diagnostics, Fun
     /// Writes the lines of <paramref name="group"/>. Unusable lines go with the save and stand in the <c>.bak</c> copy; a
     /// file that cannot be opened is left as it is.
     /// </summary>
-    public void Save(IPlayerFileGroup group) => this.Replace(group, name: null);
+    /// <returns><see langword="false"/> when the file could not be written.</returns>
+    public bool Save(IPlayerFileGroup group) => this.Replace(group, name: null);
 
     /// <summary>
     /// Writes the line <paramref name="name"/> of <paramref name="group"/> as <see cref="Save(IPlayerFileGroup)"/> writes all
     /// of them, or removes it when the group has none; the group's other lines stay as they stand in the file.
     /// </summary>
-    public void Save(IPlayerFileGroup group, string name) => this.Replace(group, name);
+    public void Save(IPlayerFileGroup group, string name) => _ = this.Replace(group, name);
 
-    private void Replace(IPlayerFileGroup group, string? name)
+    private bool Replace(IPlayerFileGroup group, string? name)
     {
         ArgumentNullException.ThrowIfNull(group);
         if (_file is null)
         {
-            return;
+            return true;
         }
 
         try
@@ -101,10 +102,12 @@ internal sealed class PlayerGroupFile(string? path, TextWriter? diagnostics, Fun
             // A file that was never read is kept aside also when every line of it can be used.
             _file.Write(lines, keepCopy: unusable || _missed);
             _missed = false;
+            return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _diagnostics.WriteLine($"[Files] {Path.GetFileName(path)} not saved: {ex.Message}");
+            return false;
         }
     }
 

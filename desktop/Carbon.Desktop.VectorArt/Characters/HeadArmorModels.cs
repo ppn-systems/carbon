@@ -18,7 +18,7 @@ internal static class HeadArmorModels
         ArmourStyle.Chitin => -29.0f,
         ArmourStyle.Crown or ArmourStyle.Circlet => float.NegativeInfinity,
         ArmourStyle.None or ArmourStyle.Greathelm or ArmourStyle.Tunic or ArmourStyle.Jerkin or ArmourStyle.Cuirass or ArmourStyle.Scale or
-            ArmourStyle.Robe or ArmourStyle.Wrap or ArmourStyle.Greaves or ArmourStyle.Plate or ArmourStyle.Shoe or
+            ArmourStyle.Robe or ArmourStyle.Wrap or ArmourStyle.Greaves or ArmourStyle.Plate or ArmourStyle.Skirt or ArmourStyle.Apron or ArmourStyle.Shoe or
             ArmourStyle.TallBoot or ArmourStyle.Sabaton or _ => -29.0f,
     };
 
@@ -211,7 +211,7 @@ internal static class HeadArmorModels
         ArmourStyle.Horned => Pick(view, s_hornedFront, s_hornedSide, s_hornedBack),
         ArmourStyle.Chitin => Pick(view, s_chitinFront, s_chitinSide, s_chitinBack),
         ArmourStyle.Hood or ArmourStyle.Tunic or ArmourStyle.Jerkin or ArmourStyle.Cuirass or ArmourStyle.Scale or ArmourStyle.Robe or
-            ArmourStyle.Wrap or ArmourStyle.Greaves or ArmourStyle.Plate or ArmourStyle.Shoe or ArmourStyle.TallBoot or
+            ArmourStyle.Wrap or ArmourStyle.Greaves or ArmourStyle.Plate or ArmourStyle.Skirt or ArmourStyle.Apron or ArmourStyle.Shoe or ArmourStyle.TallBoot or
             ArmourStyle.Sabaton or ArmourStyle.None or _ => Pick(view, s_hoodFront, s_hoodSide, s_hoodBack),
     };
 

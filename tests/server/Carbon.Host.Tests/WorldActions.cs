@@ -243,7 +243,7 @@ internal static class WorldActions
         world.Features.ProgressionRequests.Run(in command).Status;
 
     public static OpStatus TrySetResting(this AuthoritativeWorld world, ulong connectionId, bool rest) =>
-        world.Features.Survival.TrySetResting(connectionId, rest);
+        world.Features.SurvivalRequests.TrySetResting(connectionId, rest);
 
     public static OpStatus TryRespawn(this AuthoritativeWorld world, ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) =>
         world.Features.Death.TryRespawn(connectionId, mode);

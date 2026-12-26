@@ -102,8 +102,8 @@ internal sealed class MailFixture : IDisposable
         f.Moderation = new HeldModerationStore(f.Stores.ChatModeration);
         f.Chat = new ChatParts(new ChatRules(), new SocialDesk.Recorder(), f.Moderation, () => 1UL, f.Time);
         f.Mail = new MailService(
-            f.Store, f.World.MailSteps, f.Sink, f.Chat.Moderation, ["darn"], () => f.Economy.Config.Mail,
-            name => f._online.GetValueOrDefault(name), f.Log, f.Time);
+            f.Store, f.World.MailSteps, new MailPost(f.Sink, name => f._online.GetValueOrDefault(name)),
+            new MailChatRules(f.Chat.Moderation, ["darn"]), () => f.Economy.Config.Mail, f.Log, f.Time);
         return f;
     }
 
@@ -172,6 +172,10 @@ internal sealed class MailFixture : IDisposable
         return this.Sink.Page(connection);
     }
 
+    /// <summary>A letter from the game to a character.</summary>
+    public Task DeliverAsync(Guid characterId, string characterName, params ItemSlot[] items) =>
+        this.PumpAsync(this.Mail.Letters.DeliverAsync(characterId, characterName, items));
+
     public async Task PumpAsync(Task task)
     {
         await Eventually.UntilAsync(() => task.IsCompleted, "the mail request must be answered", () => this.Step(1), pauseMilliseconds: 2).ConfigureAwait(true);
@@ -239,11 +243,22 @@ internal sealed class MailFixture : IDisposable
         }
     }
 
+    /// <summary>Hears what the mail tells a client.</summary>
+    internal interface ISent
+    {
+        void Page(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs);
+
+        void Notice(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread);
+    }
+
     internal sealed class MailSink : IMailOutboundSink
     {
         private readonly Lock _gate = new();
         private readonly List<(ulong Connection, MailRequestKind Request, MailResultCode Result, long Id, int Unread)> _notices = [];
         private readonly List<(ulong Connection, MailInbox Inbox)> _pages = [];
+
+        /// <summary>Gets or sets who hears every page and notice, in the order they go out.</summary>
+        public ISent? Hears { get; set; }
 
         public (ulong Connection, MailRequestKind Request, MailResultCode Result, long Id, int Unread) Last(ulong connectionId)
         {
@@ -266,6 +281,7 @@ internal sealed class MailFixture : IDisposable
             lock (_gate)
             {
                 _pages.Add((connectionId, inbox));
+                this.Hears?.Page(connectionId, page, inbox, terms, nowUnixMs);
             }
         }
 
@@ -274,6 +290,7 @@ internal sealed class MailFixture : IDisposable
             lock (_gate)
             {
                 _notices.Add((connectionId, request, result, mailId, unread));
+                this.Hears?.Notice(connectionId, request, result, mailId, unread);
             }
         }
     }
@@ -349,7 +366,13 @@ internal sealed class MailFixture : IDisposable
 
         public Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default) => this.Seen().DeliverAsync(mail, nowUnixMs, ct);
 
-        public async Task<MailResultCode> CommitAsync(MailCommit commit, CancellationToken ct = default)
+        public Task<MailResultCode> SendAsync(MailSendCommit send, CancellationToken ct = default) =>
+            this.CommitAsync(store => store.SendAsync(send, ct));
+
+        public Task<MailResultCode> ClaimAsync(MailClaimCommit claim, CancellationToken ct = default) =>
+            this.CommitAsync(store => store.ClaimAsync(claim, ct));
+
+        private async Task<MailResultCode> CommitAsync(Func<IMailStore, Task<MailResultCode>> commit)
         {
             IMailStore store = this.Seen();
             if (_release is { } release)
@@ -359,7 +382,7 @@ internal sealed class MailFixture : IDisposable
                 await release.Task.ConfigureAwait(false);
             }
 
-            MailResultCode result = await store.CommitAsync(commit, ct).ConfigureAwait(false);
+            MailResultCode result = await commit(store).ConfigureAwait(false);
             return this.LoseTheAnswer ? throw new IOException("The connection dropped after the commit.") : result;
         }
 

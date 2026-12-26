@@ -11,7 +11,7 @@ internal sealed class ActionParts
     {
 
         Combat.MonsterBlowReader blows = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Creature.Creatures, built.Creature.CreatureCatalog);
-        this.Blows = new Combat.MonsterBlowReactions(built.Arena.Tower.Fates, built.Hand.Boats, built.Hand.Mounts, built.Environment.Survival, built.Arena.Rift.Effects, built.Ground.ChunkWorld);
+        this.Blows = new Combat.MonsterBlowReactions(built.Arena.Tower.Fates, built.Hand.Boats, built.Hand.Mounts, built.Environment.Interruption, built.Arena.Rift.Effects, built.Ground.ChunkWorld);
         this.Damage = new Combat.PlayerDamageService(
             built.Ground.Players, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Combat, built.Defence.Duels, built.Hand.Wear, built.Character.MonsterHits, built.Creature.Creatures,
             built.Creature.CreatureCatalog, blows, built.Hand.Projectiles, built.Ground.Clock, built.Conflict.Death, this.Blows, built.Pet.PetAttention);
@@ -23,7 +23,7 @@ internal sealed class ActionParts
         Progression.SkillScrollService scrolls = new(
             built.Ground.Tables, built.Character.ProgressionService, built.Hand.Gear, held, built.Character.Combat, built.Ground.Simulation, built.Ground.BagReplicator);
         ConsumableUseService consumables = new(
-            built.Environment.Survival,
+            built.Environment.Meals,
             new FireworkLaunch(built.Ground.Cooldowns, built.Ground.Simulation, built.Character.Combat, built.Ground.Tables, held, built.Dependencies.TickRate),
             new ConsumableWait(built.Ground.Cooldowns, built.Ground.Tables, built.Dependencies.TickRate),
             new ScrollMapAndBaitUse(built.Pet.PetTaming, built.Treasure.MapUse, scrolls),
@@ -35,7 +35,7 @@ internal sealed class ActionParts
         Combat.CriticalRolls criticals = new(built.Ground.Clock, built.Ground.Entropy, built.Character.ProgressionService);
         Combat.StrikeTargets targets = new(built.Ground.Simulation, built.Character.Combat, built.Ground.Tables);
         Combat.DuelBlows duelBlows = new(targets, built.Conflict.Bouts);
-        PlayerRousing rousing = new(built.Environment.Survival, built.Hand.Protection);
+        PlayerRousing rousing = new(built.Environment.Rest, built.Hand.Protection);
         Combat.WeaponAttackService weapons = new(
             targets,
             built.Hand.SwingTarget,

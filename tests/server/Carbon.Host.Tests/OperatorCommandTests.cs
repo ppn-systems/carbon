@@ -259,8 +259,8 @@ public sealed class OperatorCommandTests
         (await op.RunAsync("/event bloodmoon").ConfigureAwait(true)).IsError.Should().BeFalse();
         op.Step(2);
 
-        overworld.Features.Admin.GetEnvironmentSnapshot().Weather.Should().Be(WeatherKind.Thunder);
-        overworld.Features.Admin.GetEnvironmentSnapshot().IsTimeFrozen.Should().BeTrue();
+        overworld.Features.AdminReads.GetEnvironmentSnapshot().Weather.Should().Be(WeatherKind.Thunder);
+        overworld.Features.AdminReads.GetEnvironmentSnapshot().IsTimeFrozen.Should().BeTrue();
         WorldAdminEnvironment.Of(op.Fixture.Town).Should().Be(town);
         (await op.RunAsync("/time query").ConfigureAwait(true)).Args[2].Should().Be("frozen");
     }
@@ -330,7 +330,7 @@ public sealed class OperatorCommandTests
     private readonly record struct WorldAdminEnvironment(WeatherKind Weather, bool Frozen)
     {
         public static WorldAdminEnvironment Of(AuthoritativeWorld world) =>
-            new(world.Features.Admin.GetEnvironmentSnapshot().Weather, world.Features.Admin.GetEnvironmentSnapshot().IsTimeFrozen);
+            new(world.Features.AdminReads.GetEnvironmentSnapshot().Weather, world.Features.AdminReads.GetEnvironmentSnapshot().IsTimeFrozen);
     }
 
     /// <summary>The console, or a player with a role, running commands against the shipped worlds.</summary>

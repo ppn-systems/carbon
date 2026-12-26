@@ -34,6 +34,8 @@ internal static class StaminaTestConfig
         RegenPerSecondMoving = RegenMoving,
         ExhaustedRecoverFraction = ExhaustedRecoverFraction,
         MinimumRegenScale = 0.1f,
+        FatigueRegenScale = new() { Tired = 1f, VeryTired = 1f, Exhausted = 1f },
+        HungerRegenScale = new() { Hungry = 1f, UrgentlyHungry = 1f, Starving = 1f },
         SwingCosts = new() { BareHand = 0f, Melee = 0f, Tool = 0f, Ranged = 0f, Spell = 0f },
     };
 

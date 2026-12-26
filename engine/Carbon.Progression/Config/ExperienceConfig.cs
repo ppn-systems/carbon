@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace Carbon.Progression.Config;
 
@@ -8,8 +9,10 @@ namespace Carbon.Progression.Config;
 public sealed class ExperienceConfig
 {
     /// <summary>Gets the experience curve anchors, strictly increasing in level and experience.</summary>
-    public IReadOnlyList<XpAnchor> XpToNext { get; init; } = [];
+    [JsonRequired, JsonInclude]
+    public IReadOnlyList<XpAnchor> XpToNext { get; internal set; } = [];
 
     /// <summary>Gets the kill experience formula.</summary>
-    public KillExperienceConfig Kill { get; init; } = new();
+    [JsonRequired, JsonInclude]
+    public KillExperienceConfig Kill { get; internal set; } = new();
 }

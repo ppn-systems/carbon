@@ -104,7 +104,7 @@ internal sealed class LocalWorldRowPainter(int slots)
             cache.Seed = world.Seed;
             cache.DefaultGameMode = world.DefaultGameMode;
             cache.LocaleVersion = localeVersion;
-            cache.PlayedText = world.LastPlayedUtc.ToLocalTime().ToString(GameText.Get("singleplayer.date_format"), CultureInfo.InvariantCulture);
+            cache.PlayedText = DurationTextFormatter.DayAndTime(world.LastPlayedUtc.ToLocalTime());
             cache.ModeText = GameText.Get(world.DefaultGameMode == GameMode.Creative ? "singleplayer.mode_creative" : "singleplayer.mode_survival");
             cache.SeedLine = GameText.Format("singleplayer.seed_line", new TextArg("seed", world.Seed.ToString(CultureInfo.InvariantCulture)));
         }

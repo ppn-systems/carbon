@@ -1,0 +1,92 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Sockets;
+
+namespace Carbon.Desktop.Hud.Crafting;
+
+/// <summary>
+/// The rules of the gem tab (ADR-093): which of the four actions the chosen piece or gem offers, what it costs and why
+/// it cannot run. Nothing is drawn here; the server does the work.
+/// </summary>
+internal static class GemPlanner
+{
+    /// <summary>Reads the piece in <paramref name="target"/>.</summary>
+    /// <param name="rules">The synced rules.</param>
+    /// <param name="slots">What is carried.</param>
+    /// <param name="target">The chosen piece.</param>
+    /// <param name="socket">The picked socket.</param>
+    /// <param name="gem">The picked gem.</param>
+    /// <param name="economy">The gold and the station.</param>
+    public static GemPlan Plan(ItemRules rules, ReadOnlySpan<ItemSlot> slots, in ItemSlot target, int socket, Gem gem, IWorldEconomyView economy)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(economy);
+        if (target.IsEmpty)
+        {
+            return new GemPlan(target, 0, 0, default, 0, "forge.socket.none", -1, 0, 0, default);
+        }
+
+        GemPlan plan = rules.Gems.GetSocketCount(target.ItemId) > 0
+            ? PlanSocket(rules, slots, in target, socket, gem, economy.LocalPlayerGold)
+            : PlanLoose(rules, slots, in target);
+        return economy.IsNearForgeStation() ? plan : plan with { Reason = "forge.station_missing" };
+    }
+
+    /// <summary>Gets how many of an item the bag holds.</summary>
+    public static int Carried(ReadOnlySpan<ItemSlot> slots, uint itemId) =>
+        InventoryContainer.CountItem(slots[..PlayerInventoryLayout.BagLimit], itemId);
+
+    private static GemPlan PlanSocket(ItemRules rules, ReadOnlySpan<ItemSlot> slots, in ItemSlot target, int socket, Gem gem, long gold)
+    {
+        int sockets = rules.Gems.GetSocketCount(target.ItemId);
+        int picked = Math.Clamp(socket, 0, sockets - 1);
+        int tier = rules.GetItemTier(target.ItemId);
+        if (target.Sockets[picked].IsValid)
+        {
+            long remove = rules.Gems.GetRemoveGold(tier);
+            return new GemPlan(target, sockets, picked, SocketAction.Remove, remove, gold >= remove ? null : "forge.not_enough_gold", -1, 0, 0, default);
+        }
+
+        long insert = rules.Gems.GetInsertGold(tier);
+        int gemSlot = gem.IsValid ? FindInBag(slots, gem.ItemId) : -1;
+        string? reason = gold < insert ? "forge.not_enough_gold" : gemSlot < 0 ? "forge.socket.pick_gem" : null;
+        return new GemPlan(target, sockets, picked, SocketAction.Insert, insert, reason, gemSlot, 0, 0, default);
+    }
+
+    private static GemPlan PlanLoose(ItemRules rules, ReadOnlySpan<ItemSlot> slots, in ItemSlot target)
+    {
+        Gem loose = Gem.FromItem(target.ItemId);
+        int held = Carried(slots, target.ItemId);
+        if (!loose.IsValid)
+        {
+            return new GemPlan(target, 0, 0, SocketAction.Cut, 0, null, -1, held, 0, default);
+        }
+
+        // A gem of the last level goes no higher: the server refuses to combine it.
+        if (loose.Level >= Gem.Levels)
+        {
+            return new GemPlan(target, 0, 0, SocketAction.Combine, 0, "forge.socket.none", -1, held, 0, loose);
+        }
+
+        int need = rules.Gems.CombineCount;
+        return new GemPlan(target, 0, 0, SocketAction.Combine, 0, held >= need ? null : "forge.socket.need_gems", -1, held, need, loose);
+    }
+
+    private static int FindInBag(ReadOnlySpan<ItemSlot> slots, uint itemId)
+    {
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            if (!slots[i].IsEmpty && slots[i].ItemId == itemId)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+}

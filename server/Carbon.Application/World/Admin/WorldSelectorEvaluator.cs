@@ -12,7 +12,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
-using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
@@ -26,24 +25,21 @@ internal sealed class WorldSelectorEvaluator
 {
     private readonly float _tileSize;
     private readonly WorldSimulation _simulation;
-    private readonly ChunkWorld2D _chunkWorld;
     private readonly PlayerRegistry _players;
     private readonly Dictionary<ulong, NpcActorProfile> _actors;
     private readonly MonsterCatalog _creatureCatalog;
-    private readonly IAdminTargets _targets;
+    private readonly AdminTargets _targets;
 
     public WorldSelectorEvaluator(
         float tileSize,
         WorldSimulation simulation,
-        ChunkWorld2D chunkWorld,
         PlayerRegistry players,
         Dictionary<ulong, NpcActorProfile> actors,
         MonsterCatalog creatureCatalog,
-        IAdminTargets targets)
+        AdminTargets targets)
     {
         _tileSize = tileSize;
         _simulation = simulation;
-        _chunkWorld = chunkWorld;
         _players = players;
         _actors = actors;
         _creatureCatalog = creatureCatalog;
@@ -83,15 +79,11 @@ internal sealed class WorldSelectorEvaluator
             return new WorldAdminOutcome(OpStatus.Ok, "0", string.Empty);
         }
 
-        PlayerState? anchor = req.ActorConnectionId != 0UL ? _targets.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL) : null;
-        if (req.ActorConnectionId != 0UL && anchor is null)
+        if (!_targets.TrySelectorOriginLocked(req.ActorConnectionId, out Vector2 origin))
         {
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
-        Vector2 origin = anchor is not null
-            ? _simulation.Entities.GetTransform(anchor.Entity).Position
-            : _chunkWorld.SpawnWorldPosition;
         this.CollectMatchingPlayersLocked(selector, origin, includeDead: true, scratch);
         SortOrShuffleMatches(selector.Kind, scratch);
 
