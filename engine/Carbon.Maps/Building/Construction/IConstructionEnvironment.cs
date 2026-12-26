@@ -9,6 +9,9 @@ namespace Carbon.Maps.Building.Construction;
 /// </summary>
 public interface IConstructionEnvironment
 {
+    /// <summary>Gets whether the world keeps the tile for itself, so nobody builds there (a balloon's camp, ADR-187 D12).</summary>
+    bool IsKeptClear(int worldTileX, int worldTileY);
+
     /// <summary>Reads the terrain tile (biome, cliff flag, height level) without generating chunks.</summary>
     /// <param name="worldTileX">World tile X.</param>
     /// <param name="worldTileY">World tile Y.</param>

@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Host.Composition;
 using Carbon.Infrastructure.Persistence;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;
@@ -22,8 +23,8 @@ namespace Carbon.Host.Tests;
 /// <summary>A database keeps what its stored worlds grow from, and a server with other values does not start on it (ADR-175 D1).</summary>
 public sealed class WorldSettingsTests
 {
-    private static readonly WorldSettingsRecord s_overworld = new("overworld", 1001UL, 0.0008f, 32f, "procedural");
-    private static readonly WorldSettingsRecord s_skyhaven = new("skyhaven", 50501UL, 0.02f, 32f, "skyhaven");
+    private static readonly WorldSettingsRecord s_overworld = new("overworld", 1001UL, 0.0008f, 32f, "procedural", ProceduralWorldGenerator.GeneratorVersion);
+    private static readonly WorldSettingsRecord s_skyhaven = new("skyhaven", 50501UL, 0.02f, 32f, "skyhaven", ProceduralWorldGenerator.GeneratorVersion);
 
     [Theory]
     [OnEachProvider]
@@ -49,10 +50,27 @@ public sealed class WorldSettingsTests
         WorldSettingsRecord stored = s_overworld with { Seed = 7UL };
 
         WorldSettingsComparison compared = WorldSettingsComparison.Of(
-            [stored], [new("overworld", seed, frequency, tileSize, generator), s_skyhaven], new HashSet<string>());
+            [stored], [new("overworld", seed, frequency, tileSize, generator, stored.GeneratorVersion), s_skyhaven], new HashSet<string>());
 
         compared.Differing.Should().ContainSingle().Which.Should().Match(message);
         compared.Unknown.Should().Equal(s_skyhaven);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task Check_AWorldStoredByAnotherGeneratorVersion_IsRefused_AndNothingIsWritten(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        WorldSettingsRecord older = s_overworld with { GeneratorVersion = ProceduralWorldGenerator.GeneratorVersion - 1 };
+        await stores.WorldSettings.AddAsync([older]).ConfigureAwait(true);
+
+        Func<Task> start = () => WorldSettingsStep.CheckAsync(stores.WorldSettings, WorldTemplateCatalog.LoadEmbedded(), 1001UL);
+
+        RefusedStartException refused = (await start.Should().ThrowAsync<RefusedStartException>().ConfigureAwait(true)).Which;
+        refused.Code.Should().Be(HostExitCode.TerrainMismatch);
+        refused.Message.Should().Contain("world 'overworld' with generator version 1, not 2 (this build of the server)");
+        (await stores.WorldSettings.LoadAllAsync().ConfigureAwait(true)).Should().Equal(older);
     }
 
     [Theory]
@@ -76,7 +94,7 @@ public sealed class WorldSettingsTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-        WorldSettingsRecord gone = new("moon", 1UL, 0.5f, 8f, "procedural");
+        WorldSettingsRecord gone = new("moon", 1UL, 0.5f, 8f, "procedural", 1);
         await stores.WorldSettings.AddAsync([gone]).ConfigureAwait(true);
 
         await WorldSettingsStep.CheckAsync(stores.WorldSettings, WorldTemplateCatalog.LoadEmbedded(), 1001UL).ConfigureAwait(true);

@@ -50,6 +50,9 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     /// <summary>Gets or sets the party whose members are marked (ADR-101).</summary>
     public PartyView? Party { get; set; }
 
+    /// <summary>Gets or sets the explored map, whose places the radar marks as seen.</summary>
+    public ExploredChunks? Explored { get; set; }
+
     private int _zoomLevel = MinimapView.DefaultZoomLevel;
     private bool _disposed;
 
@@ -199,6 +202,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             batch.FillCircle(map.Center, map.Width * 0.5f, wash, WashSegments);
         }
 
+        _overlay.Seen = this.Explored?.Landmarks;
         _overlay.Draw(batch, in _view, world, lockedTargetNetworkId, art, in map, this.Party, this.Pings, pins, way, in look);
         MinimapBezelPainter.DrawGeometry(batch, in map);
     }
