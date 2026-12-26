@@ -20,6 +20,9 @@ internal enum MapMarkKind : byte
     Hero,
     HeroRim,
 
+    /// <summary>An arrow on the rim of the plot toward something one looks for.</summary>
+    Rim,
+
     /// <summary>A name with nothing drawn at it (the treasure circle's).</summary>
     Label,
 }

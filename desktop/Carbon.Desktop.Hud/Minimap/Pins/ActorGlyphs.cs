@@ -62,7 +62,7 @@ internal static class ActorGlyphs
         switch (kind)
         {
             case MinimapIconKind.Shrine:
-                LandmarkGlyphs.DrawShrine(batch, position, 4.6f * scale);
+                LandmarkGlyphs.DrawShrine(batch, position, MathF.Round(scale));
                 break;
             case MinimapIconKind.Trader:
                 DrawTraderMarker(batch, position, 2.6f * scale);
@@ -79,7 +79,7 @@ internal static class ActorGlyphs
                 batch.FillCircle(position, 2.2f * scale, s_npcColor, 8);
                 break;
             case MinimapIconKind.Village:
-                LandmarkGlyphs.DrawVillage(batch, position, MapLandmarkKind.RiverVillage);
+                LandmarkGlyphs.DrawVillage(batch, position, MapLandmarkKind.RiverVillage, MathF.Round(scale));
                 break;
             case MinimapIconKind.Player:
                 batch.FillCircle(position, 3.2f * scale, s_outline, 10);
@@ -92,13 +92,13 @@ internal static class ActorGlyphs
                 DrawEliteMarker(batch, position, 3.3f * scale);
                 break;
             case MinimapIconKind.CaveEntrance:
-                LandmarkGlyphs.DrawCaveEntrance(batch, position, 4.6f * scale);
+                LandmarkGlyphs.DrawCaveEntrance(batch, position, MathF.Round(scale));
                 break;
             case MinimapIconKind.CaveExit:
-                LandmarkGlyphs.DrawCaveExit(batch, position, 4.8f * scale);
+                LandmarkGlyphs.DrawCaveExit(batch, position, MathF.Round(scale));
                 break;
             case MinimapIconKind.Airship:
-                LandmarkGlyphs.DrawAirship(batch, position, 5f * scale);
+                LandmarkGlyphs.DrawAirship(batch, position, MathF.Round(scale));
                 break;
             case MinimapIconKind.Monster:
             default:
