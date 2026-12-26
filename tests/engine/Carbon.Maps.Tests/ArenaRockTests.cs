@@ -73,7 +73,7 @@ public sealed class ArenaRockTests
                 {
                     // From a place a body could stand in before: the cut corners were out of bounds.
                     Vector2 start = new((tx + 0.5f) * TileSize, (ty + 0.5f) * TileSize);
-                    _ = before.ResolveCircleCollision(ref start, Radius, TerrainMask.Grounded | TerrainMask.LandWalker, out _);
+                    _ = before.Physics.ResolveCircleCollision(ref start, Radius, TerrainMask.Grounded | TerrainMask.LandWalker, out _);
                     Vector2 old = Walk(before, start, heading);
                     Vector2 now = Walk(rock, start, heading);
                     // A walk along the south row or down an outer column ends in one of those corners.
@@ -109,7 +109,7 @@ public sealed class ArenaRockTests
             for (int tx = -4; tx < 26; tx++)
             {
                 Vector2 to = new((tx + 0.5f) * TileSize, (ty + 0.5f) * TileSize);
-                Assert.Equal(LineOfSight.IsClear(before, eye, to), LineOfSight.IsClear(rock, eye, to));
+                Assert.Equal(LineOfSight.IsClear(before.Physics, eye, to), LineOfSight.IsClear(rock.Physics, eye, to));
             }
         }
     }
@@ -125,7 +125,7 @@ public sealed class ArenaRockTests
         for (int i = 0; i < Steps * 5; i++)
         {
             position += heading * Step;
-            _ = world.ResolveCircleCollision(ref position, Radius, TerrainMask.Grounded | TerrainMask.LandWalker, out _);
+            _ = world.Physics.ResolveCircleCollision(ref position, Radius, TerrainMask.Grounded | TerrainMask.LandWalker, out _);
         }
 
         return position;

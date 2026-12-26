@@ -56,6 +56,9 @@ internal static class ArenaFloorEffects
     private static void Crack(GeometryBatch batch, Vector2 origin, int room, List<PointLight> lights, bool collectLights)
     {
         ColorRgba glow = RiftCrack.ColorOf(room);
+        Vector2 start = default;
+        bool wide = false;
+        float run = 0f;
         for (int i = 0; i + 1 < RiftCrack.Points; i++)
         {
             Vector2 from = origin + RiftCrack.PointAt(room, i);
@@ -64,17 +67,38 @@ internal static class ArenaFloorEffects
             for (int s = 0; s < steps; s++)
             {
                 Vector2 at = WildPixels.Snap(Vector2.Lerp(from, to, s / (float)steps), Cell);
-                bool wide = ((i * 7) + s) % 5 < 2;
-                batch.FillRectangle(new RectangleF(at.X, at.Y - Cell, Cell, Cell * (wide ? 4f : 3f)), s_lip);
-                batch.FillRectangle(new RectangleF(at.X, at.Y, Cell, wide ? Cell * 2f : Cell), glow);
+                bool thick = ((i * 7) + s) % 11 < 4;
+                if (run > 0f && at.Y == start.Y && thick == wide)
+                {
+                    run = at.X + Cell - start.X;
+                    continue;
+                }
+
+                Run(batch, start, run, wide, glow);
+                start = at;
+                wide = thick;
+                run = Cell;
             }
         }
 
+        Run(batch, start, run, wide, glow);
         for (int i = 0; collectLights && i < CrackLights; i++)
         {
             int point = 4 + (i * 6);
             lights.Add(new PointLight(origin + RiftCrack.PointAt(room, point), 90f, glow, 0.45f, Coreless: true, Unnaming: true));
         }
+    }
+
+    // Steps of one height and one width are one stretch of the crack: its dark lip and the glow in it.
+    private static void Run(GeometryBatch batch, Vector2 at, float length, bool wide, ColorRgba glow)
+    {
+        if (length <= 0f)
+        {
+            return;
+        }
+
+        batch.FillRectangle(new RectangleF(at.X, at.Y - Cell, length, Cell * (wide ? 4f : 3f)), s_lip);
+        batch.FillRectangle(new RectangleF(at.X, at.Y, length, wide ? Cell * 2f : Cell), glow);
     }
 
     // Sparks come up out of the crack, each from its own place, and go out.
