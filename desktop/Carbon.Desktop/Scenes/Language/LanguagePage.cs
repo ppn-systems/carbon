@@ -157,17 +157,7 @@ internal sealed class LanguagePage : IMenuPage
     public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
         _searchField.DrawSkin(spriteBatch, skin);
-        int inUse = -1;
-        for (int i = 0; i < _selection.Listed.Count; i++)
-        {
-            if (LanguageSelection.IsInUse(_selection.Listed[i]))
-            {
-                inUse = i;
-                break;
-            }
-        }
-
-        _list.DrawSkins(spriteBatch, skin, inUse);
+        _list.DrawSkins(spriteBatch, skin, _selection.InUseRow);
         _doneButton.DrawSkin(spriteBatch, skin);
     }
 

@@ -23,6 +23,23 @@ internal sealed class LanguageSelection(UiSettingsStore settings, bool isFirstSt
     /// <summary>Gets or sets the marked row of <see cref="Listed"/>.</summary>
     public int Marked { get; set; }
 
+    /// <summary>Gets the row of <see cref="Listed"/> with the language in use; -1 when it is not listed.</summary>
+    public int InUseRow
+    {
+        get
+        {
+            for (int i = 0; i < _listed.Count; i++)
+            {
+                if (IsInUse(_listed[i]))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+    }
+
     /// <summary>Gets whether <paramref name="locale"/> is the language in use.</summary>
     public static bool IsInUse(LocaleInfo locale) => string.Equals(locale.Code, GameText.Current.Language, StringComparison.Ordinal);
 
@@ -44,15 +61,7 @@ internal sealed class LanguageSelection(UiSettingsStore settings, bool isFirstSt
             }
         }
 
-        this.Marked = 0;
-        for (int i = 0; i < _listed.Count; i++)
-        {
-            if (IsInUse(_listed[i]))
-            {
-                this.Marked = i;
-                break;
-            }
-        }
+        this.Marked = Math.Max(0, this.InUseRow);
     }
 
     /// <summary>Takes <paramref name="locale"/> into use and saves it; returns whether it was taken.</summary>
