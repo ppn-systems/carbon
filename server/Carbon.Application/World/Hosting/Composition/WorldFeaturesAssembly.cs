@@ -110,6 +110,7 @@ internal static class WorldFeaturesAssembly
         RiftSaves = built.Arena.Rift.Saves,
         RiftPayouts = built.Tick.RiftPayoutStep,
         PropRegrowth = built.Hand.PropRegrowth,
+        PropScenes = built.Hand.PropScenes,
         Observation = built.Tick.Observation,
         Shrines = built.Command.Shrines,
         Linger = built.Lifecycle.Linger,

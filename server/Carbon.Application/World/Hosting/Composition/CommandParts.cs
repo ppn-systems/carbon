@@ -69,9 +69,13 @@ internal sealed class CommandParts
             works, built.Character.Venues, built.Ground.Tables, built.Ground.Clock, built.Ground.Entropy, built.Character.PlayerDeeds, built.Character.Chat);
         this.Shrines = new Shrines.ShrineService(
             built.Ground.Players, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Field.Stillness, built.Dependencies.TickRate);
-        this.Harvest = new Props.PropHarvestCommandService(
-            built.Gate, built.Ground.ChunkWorld, built.Hand.PropStrikes, built.Hand.PropNotice, built.Hand.Reach, built.Hand.Stamina, built.Hand.Cadence, built.Ground.BagReplicator,
-            built.Ground.Tables, built.Hand.Vehicles, built.Ground.Traits.IsBuildingForbidden, built.Ground.Commands);
+        this.Harvest = new Props.HarvestRequests(
+            built.Gate,
+            built.Ground.Traits.IsBuildingForbidden,
+            new Props.HarvestSwing(
+                built.Hand.Reach, new Props.HarvestHand(built.Hand.Vehicles, built.Hand.Cadence, built.Hand.Stamina, built.Ground.Tables),
+                built.Ground.ChunkWorld, built.Hand.PropBlow, built.Hand.PropNotice),
+            built.Ground.Commands);
         this.ChunkDeltas = new Replication.ChunkDeltaServer(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Settlement.VillageSites, built.Settlement.CavePortals, built.Ground.Flusher, built.Ground.Logger, built.Ground.Clock, built.Dependencies.TileSize, built.Dependencies.TickRate,
             AuthoritativeWorld.ChunkRequestReach);
@@ -107,7 +111,7 @@ internal sealed class CommandParts
 
     internal Sockets.SocketWork SocketWork { get; }
 
-    internal Props.PropHarvestCommandService Harvest { get; }
+    internal Props.HarvestRequests Harvest { get; }
 
     internal Shrines.ShrineService Shrines { get; }
 }
