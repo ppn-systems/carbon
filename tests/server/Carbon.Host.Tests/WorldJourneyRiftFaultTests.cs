@@ -2,7 +2,14 @@
 
 using System;
 using System.Collections.Generic;
-using System.Reflection;
+using System.Numerics;
+using System.Threading;
+using Carbon.Abstractions.Chat;
+using Carbon.Abstractions.World;
+using Carbon.Application.Parties;
+using Carbon.Application.World.Arenas;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Rift;
 using System.Threading.Tasks;
 using Carbon.Contracts.Items;
 using Carbon.Testing;
@@ -22,19 +29,34 @@ public sealed class WorldJourneyRiftFaultTests
         using RiftWorldFixture f = new();
         Hero[] party = f.Party("Ash", "Birch");
         RecordingLogger log = new();
-        object offers = Field(f.Directory, "_riftOffers")!;
-        Set(offers, "_logger", log);
-        object rift = Field(offers, "_rift")!;
+        RiftOffers offers = new();
+        Late<PartyRoster> roster = new();
+        roster.Set(f.Parties.Roster);
+        Late<ISystemNoticeService> notices = new();
+        notices.Set(f.Notices);
+        RiftAttendance attendance = new(new Journeys(f), f.Town.Features.RiftDesk, f.Town.WorldId, roster);
+        RiftTelling telling = new(f.Sink, notices, f.Rift.RiftLedger, f.Time, new ArenaTicks(f.Rift.Features.Clock, RiftWorldFixture.TickRate));
+        RiftSetOut setOut = new(
+            offers, attendance, new FailingSeats(), new ArenaEntry(new Journeys(f), f.Rift.WorldId, WorldTransferPurpose.Rift, log), telling, log);
+        Assert.True(attendance.TryGetLedParty(party[0].Record.Id, out long partyId));
+        RiftOffer offer = new(partyId, party[0].Record.Id, 1, RiftModifier.Swift, RiftModifier.Volatile, 100UL, attendance.WhoCanBeAsked(party[0].Record.Id));
+        offer.Agree(party[0].Record.Id, party[0].Connection);
+        offer.Agree(party[1].Record.Id, party[1].Connection);
+        lock (offers.Gate)
+        {
+            offers.AddLocked(offer);
+            offers.SetOutLocked(offer);
+        }
 
-        (await f.SendAsync(party[0], RiftAction.Open, 1)).Error.Should().Be(RiftError.None);
-        Set(offers, "_rift", null); // The rift world fails to reserve a zone.
-        (await f.SendAsync(party[1], RiftAction.Agree)).Error.Should().Be(RiftError.None);
-        Set(offers, "_rift", rift);
+        await setOut.RunAsync(offer);
 
         log.Errors.Should().ContainSingle();
         f.LastStatus(party[0]).Phase.Should().Be(RiftPhase.Ended);
         f.LastStatus(party[1]).Phase.Should().Be(RiftPhase.Ended);
-        (await f.SendAsync(party[0], RiftAction.Open, 1)).Error.Should().Be(RiftError.None, "the party is free to be offered again");
+        lock (offers.Gate)
+        {
+            offers.IsTakenLocked(partyId).Should().BeFalse("the party is free to be offered again");
+        }
     }
 
     [Fact]
@@ -64,11 +86,25 @@ public sealed class WorldJourneyRiftFaultTests
         f.Statuses(party[0]).Should().NotContain(status => status.Phase == RiftPhase.Ended);
     }
 
-    private static object? Field(object owner, string name) =>
-        owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(owner);
+    // Says where everyone is; nobody travels, the zone is never reserved.
+    private sealed class Journeys(RiftWorldFixture fixture) : IWorldJourneys
+    {
+        public string WorldIdOf(ulong connectionId) => fixture.Directory.ResolveForConnection(connectionId).WorldId;
 
-    private static void Set(object owner, string name, object? value) =>
-        owner.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(owner, value);
+        public ValueTask<WorldTransferOutcome> TravelAsync(WorldJourney journey, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+    }
+
+    private sealed class FailingSeats : IRiftSeats
+    {
+        public int TryReserveRift(
+            long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members,
+            out Vector2[] entries) => throw new InvalidOperationException("the rift world cannot take a party");
+
+        public void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived)
+        {
+        }
+    }
 
     private sealed class RecordingLogger : ILogger
     {

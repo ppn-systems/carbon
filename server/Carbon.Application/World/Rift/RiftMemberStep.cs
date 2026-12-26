@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Players;
-using Carbon.Maps.Rift;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Rift;
@@ -68,8 +67,7 @@ internal sealed class RiftMemberStep(
         Vector2 position = simulation.Entities.GetTransform(state.Entity).Position;
         if (!runs.TryGetRoomAt(position, out int zone, out int room) || zone != run.Zone || room != run.Room)
         {
-            (int x, int y) = RiftArenaLayout.GetEntryTile(run.Zone, run.Room, Array.IndexOf(run.Members, member));
-            simulation.EnqueueCommand(SimulationCommand.Teleport(state.Entity, new Vector2((x + 0.5f) * runs.TileSize, (y + 0.5f) * runs.TileSize)));
+            simulation.EnqueueCommand(SimulationCommand.Teleport(state.Entity, runs.EntryOf(run.Zone, run.Room, Array.IndexOf(run.Members, member))));
             return;
         }
 

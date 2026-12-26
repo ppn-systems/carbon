@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Threading;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Hosting;
@@ -18,22 +19,8 @@ internal sealed class RiftAdmission(
     RiftExits exits,
     PlayerRegistry players,
     WorldTables tables,
-    ArenaTicks ticks,
-    RiftWaves waves)
+    ArenaTicks ticks) : IRiftSeats
 {
-    /// <summary>Gets or sets how many rooms of a run empty themselves (<c>CARBON_DEBUG_RIFT_CLEAR</c>, screenshot tool).</summary>
-    public byte DebugRiftClearRooms
-    {
-        get => waves.DebugClearRooms;
-        set
-        {
-            lock (gate)
-            {
-                waves.DebugClearRooms = value;
-            }
-        }
-    }
-
     /// <summary>Whether the character has a place in a run, connected or not.</summary>
     public bool HasRiftMember(Guid characterId)
     {
@@ -43,17 +30,25 @@ internal sealed class RiftAdmission(
         }
     }
 
-    /// <summary>Takes a free zone for a run whose members are still on the way.</summary>
-    /// <returns>The zone, or -1 when all are in use.</returns>
-    public int TryReserveRift(long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members)
+    /// <inheritdoc/>
+    public int TryReserveRift(
+        long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members,
+        out Vector2[] entries)
     {
         lock (gate)
         {
-            return runs.TryReserve(partyId, tier, first, second, members);
+            int zone = runs.TryReserve(partyId, tier, first, second, members);
+            entries = zone < 0 ? [] : new Vector2[members.Count];
+            for (int seat = 0; seat < entries.Length; seat++)
+            {
+                entries[seat] = runs.EntryOf(zone, 0, seat);
+            }
+
+            return zone;
         }
     }
 
-    /// <summary>Starts the clock once the members have been brought in; fewer than two call the run off.</summary>
+    /// <inheritdoc/>
     public void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived)
     {
         lock (gate)
