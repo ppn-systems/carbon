@@ -105,7 +105,7 @@ internal sealed class JourneyCaptureDriver : CaptureDriver
         if (_how is "recall" or "recall-seen")
         {
             _session.Bag.SelectHotbarSlot(0);
-            _ = _session.TryTriggerPrimaryAction(player + new Vector2(64f, 0f), out _);
+            _ = _session.TryTriggerPrimaryAction(player + new Vector2(64f, 0f));
             return;
         }
 
