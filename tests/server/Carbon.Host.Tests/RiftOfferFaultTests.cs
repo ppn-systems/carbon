@@ -3,6 +3,7 @@
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Items;
+using Carbon.Contracts.Social;
 using FluentAssertions;
 using Xunit;
 using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
@@ -40,5 +41,25 @@ public sealed class RiftOfferFaultTests
 
         reply.Status.Should().Be(Carbon.Contracts.Common.OpStatus.Ok);
         (reply.Phase, reply.EndReason).Should().Be((phase, reason));
+    }
+
+    [Fact]
+    public async Task Offer_AMemberWhoChangedParty_CanAgreeToTheNewOneAtOnce()
+    {
+        using RiftWorldFixture f = new();
+        Hero[] old = f.Party("An", "Binh", "Chi");
+        Hero leader = f.Join("Dung");
+        await f.SendAsync(old[0], RiftAction.Open, 1);
+        f.Parties.Service.Command(old[1].Connection, PartyAction.Leave, null);
+        f.Parties.Service.Command(leader.Connection, PartyAction.Invite, "Binh");
+        f.Notices.Answer(old[1].Connection, accept: true);
+        f.Step(1);
+        (await f.SendAsync(leader, RiftAction.Open, 1)).Error.Should().Be(RiftError.None);
+
+        RiftStatusSnapshot mine = await f.SendAsync(old[1], RiftAction.Query);
+        RiftStatusSnapshot agreed = await f.SendAsync(old[1], RiftAction.Agree);
+
+        mine.Member0.Should().Be("Dung");
+        agreed.Error.Should().Be(RiftError.None);
     }
 }

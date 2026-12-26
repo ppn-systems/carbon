@@ -315,16 +315,25 @@ internal sealed class RiftOfferService
         return false;
     }
 
+    // The offer of the party the character is in now, if it lists them: a party left behind may still list them.
     private RiftOffer? FindRiftOfferLocked(Guid characterId, out int self)
     {
-        foreach (RiftOffer offer in _riftOffers)
+        if (this.Parties!.TryGetPartyId(characterId, out long partyId))
         {
-            for (int i = 0; i < offer.Members.Count; i++)
+            foreach (RiftOffer offer in _riftOffers)
             {
-                if (offer.Members[i].CharacterId == characterId)
+                if (offer.PartyId != partyId)
                 {
-                    self = i;
-                    return offer;
+                    continue;
+                }
+
+                for (int i = 0; i < offer.Members.Count; i++)
+                {
+                    if (offer.Members[i].CharacterId == characterId)
+                    {
+                        self = i;
+                        return offer;
+                    }
                 }
             }
         }
@@ -340,7 +349,7 @@ internal sealed class RiftOfferService
         lock (_riftGate)
         {
             RiftOffer? offer = this.FindRiftOfferLocked(characterId, out int self);
-            if (offer is null || !this.Parties!.TryGetPartyId(characterId, out long partyId) || partyId != offer.PartyId)
+            if (offer is null)
             {
                 return RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
             }

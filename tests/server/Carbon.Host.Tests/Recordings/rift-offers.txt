@@ -2591,11 +2591,14 @@ Other0: Open 1
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Vampiric, SecondModifier=Volatile, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, Member0=Other0, Member1=Binh
      at An=skyhaven[Vampiric+Volatile] Binh=skyhaven[Vampiric+Volatile] Chi=skyhaven[Vampiric+Volatile] Other0=skyhaven[Vampiric+Volatile]
 Binh: Query 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Vampiric, SecondModifier=Volatile, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=3, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
+  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Vampiric, SecondModifier=Volatile, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=1, Member0=Other0, Member1=Binh
      at An=skyhaven[Vampiric+Volatile] Binh=skyhaven[Vampiric+Volatile] Chi=skyhaven[Vampiric+Volatile] Other0=skyhaven[Vampiric+Volatile]
 Binh: Agree 0
-  <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
-     at An=skyhaven[Vampiric+Volatile] Binh=skyhaven[Vampiric+Volatile] Chi=skyhaven[Vampiric+Volatile] Other0=skyhaven[Vampiric+Volatile]
+  <- reply: Status=Ok, IsReply=True
+     at An=skyhaven[Vampiric+Volatile] Binh=rift[Vampiric+Volatile] Chi=skyhaven[Vampiric+Volatile] Other0=rift[Vampiric+Volatile]
+tick 2
+  -> Other0 Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Vampiric, SecondModifier=Volatile, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=Other0, Member1=Binh
+  -> Binh Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Vampiric, SecondModifier=Volatile, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, Member0=Other0, Member1=Binh
 == closed doors over a waiting offer
 An: Open 1
   .. Binh RiftOffered An
