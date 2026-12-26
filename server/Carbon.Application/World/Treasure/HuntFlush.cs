@@ -3,30 +3,18 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Application.World.Persistence;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Treasure;
 
-/// <summary>Writes the pending hunt rows, outside the world lock.</summary>
-internal sealed class HuntFlush(Lock gate, TreasureHuntLedger ledger, ILogger logger)
+/// <summary>Writes the pending hunt rows, outside the world lock, in the world's save turn.</summary>
+internal sealed class HuntFlush(Lock gate, FlushTurns turns, TreasureHuntLedger ledger, ILogger logger)
 {
     public async Task FlushAsync(CancellationToken ct)
     {
-        await ledger.EnterAsync(ct).ConfigureAwait(false);
-        try
-        {
-            TreasureHuntLedger.Batch batch;
-            lock (gate)
-            {
-                batch = ledger.CollectLocked();
-            }
-
-            await ledger.SaveAsync(batch, ct).ConfigureAwait(false);
-        }
-        finally
-        {
-            ledger.Exit();
-        }
+        ct.ThrowIfCancellationRequested();
+        await turns.RunAsync(this.WriteAsync, ct).ConfigureAwait(false);
     }
 
     /// <summary>Gets the flush started by the latest won hunt; the earlier ones may still be running (tests).</summary>
@@ -36,6 +24,17 @@ internal sealed class HuntFlush(Lock gate, TreasureHuntLedger ledger, ILogger lo
     /// Flushes on the thread pool, so that a won treasure drops soon. A failure is logged. Call under the world lock.
     /// </summary>
     public void Start() => this.Started = Task.Run(this.FlushSafeAsync);
+
+    private Task WriteAsync(CancellationToken ct)
+    {
+        TreasureHuntLedger.Batch batch;
+        lock (gate)
+        {
+            batch = ledger.CollectLocked();
+        }
+
+        return ledger.SaveAsync(batch, ct);
+    }
 
     private async Task FlushSafeAsync()
     {
