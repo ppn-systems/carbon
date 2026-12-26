@@ -1,26 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.IO;
 using System.Numerics;
-using Silk.NET.OpenGL;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Maps.Building.Structures;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// <c>stall_facings.bmp</c> from <c>--showcase</c>: the market stall in its four facings on its footprint, placed in the
 /// upper row and as a placement ghost in the lower one, both drawn as the world draws them.
 /// </summary>
-internal static class StallSheet
+internal sealed class StallSheet : IShowcaseSheet
 {
     private const float Zoom = 3f;
     private const float Tile = 32f;
@@ -31,18 +26,18 @@ internal static class StallSheet
     private static readonly (StructureRotation Rotation, string Name)[] s_facings =
         [(StructureRotation.North, "south"), (StructureRotation.East, "west"), (StructureRotation.South, "north"), (StructureRotation.West, "east")];
 
-    /// <summary>Renders the sheet into <paramref name="outputDir"/>.</summary>
-    public static void Render(
-        IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string outputDir)
+    public void Draw(SheetSurface surface)
     {
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        VectorArtLibrary art = surface.Art;
         if (!StructureCatalog.LoadEmbedded().TryGet(StructureKind.MarketStall, out StructureDefinition stall))
         {
             return;
         }
 
-        window.Device.SetClearColor(new Vector4(s_backdrop.R / 255f, s_backdrop.G / 255f, s_backdrop.B / 255f, 1f));
-        window.Device.Clear(ClearBufferMask.ColorBufferBit);
-        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
+        surface.Clear(s_backdrop);
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen);
         for (int row = 0; row < 2; row++)
         {
             for (int i = 0; i < s_facings.Length; i++)
@@ -57,15 +52,15 @@ internal static class StallSheet
         }
 
         geom.End();
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
         for (int i = 0; i < s_facings.Length; i++)
         {
             Vector2 at = new((1 + (i * 3)) * Tile * Zoom, 24f);
-            sprites.DrawOutlinedString(font, "front " + s_facings[i].Name, at, ColorRgba.White, ColorRgba.Black, 1, 1f);
+            surface.Label("front " + s_facings[i].Name, at, ColorRgba.White, 1f);
         }
 
-        sprites.DrawOutlinedString(font, "placed above, ghost below", new Vector2(8f, window.Height - 32f), ColorRgba.White, ColorRgba.Black, 1, 1f);
+        surface.Label("placed above, ghost below", new Vector2(8f, surface.Height - 32f), ColorRgba.White, 1f);
         sprites.End();
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, Path.Combine(outputDir, "stall_facings.bmp"));
+        surface.Save("stall_facings.bmp");
     }
 }

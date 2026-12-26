@@ -37,10 +37,6 @@ internal sealed class SheetSurface : IDisposable
         this.Screen = Matrix4x4.CreateOrthographicOffCenter(0f, window.Width, window.Height, 0f, -1f, 1f);
     }
 
-    public IGameWindow Window => _window;
-
-    public string OutputDir => _outputDir;
-
     public GeometryBatch Geometry { get; }
 
     public SpriteBatch Sprites { get; }
@@ -69,6 +65,9 @@ internal sealed class SheetSurface : IDisposable
         _window.Device.SetClearColor(colour);
         _window.Device.Clear(ClearBufferMask.ColorBufferBit);
     }
+
+    /// <summary>Fills the window with <paramref name="colour"/>.</summary>
+    public void Clear(ColorRgba colour) => this.Clear(new Vector4(colour.R / 255f, colour.G / 255f, colour.B / 255f, 1f));
 
     /// <summary>Writes a label with a black outline; the sprite batch is already begun.</summary>
     public void Label(string text, Vector2 at, ColorRgba colour, float scale) =>

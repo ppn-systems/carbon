@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using System.IO;
-using Carbon.Desktop.VectorArt.Compilation;
 
 using Carbon.ScreenshotTool.Sheets.Animation;
 
@@ -22,22 +20,22 @@ internal static class SheetList
         new BossPageSheet(BossLineups.Lair, "WORLD BOSSES - ANIMATION, VFX & ENRAGE", "bosses_showcase.bmp"),
         new BossPageSheet(BossLineups.Phased, "PHASED BOSSES - ANIMATION, VFX & ENRAGE", "bosses_showcase_2.bmp"),
         new BossPageSheet(BossLineups.CoreLand, "LAND LAIR BOSSES - ANIMATION, VFX & ENRAGE", "bosses_showcase_3.bmp"),
-        new InlineSheet(s => ArrivalFilmSheet.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, s.Screen, s.OutputDir)),
+        new ArrivalFilmSheet(),
         new DayNightEliteSheet(),
-        new InlineSheet(s => ActFilmstrip.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, s.Screen, s.OutputDir)),
-        new InlineSheet(s => HeroAttackFilmstrip.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, s.Screen, Path.Combine(s.OutputDir, "hero_attacks.bmp"))),
-        new InlineSheet(s => HeroImpactFilmstrip.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, s.Screen, Path.Combine(s.OutputDir, "hero_impact.bmp"))),
-        new InlineSheet(s => ActorsLootFilmstrip.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, s.Screen, Path.Combine(s.OutputDir, "actors_loot.bmp"))),
-        new InlineSheet(s => FireWeatherSheet.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Screen, Path.Combine(s.OutputDir, "fire_weather.bmp"))),
-        new InlineSheet(s => ArenaFilmstrip.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Screen, s.OutputDir)),
-        new InlineSheet(s => FlightSheet.Render(s.Window, s.Geometry, s.Art, s.Screen, s.OutputDir)),
-        new InlineSheet(s => MountsFilmstrip.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, VectorArtValidator.TryFindArtRootDirectory()!, s.Screen, s.OutputDir)),
-        new InlineSheet(s => BoatsFilmstrip.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, VectorArtValidator.TryFindArtRootDirectory()!, s.Screen, s.OutputDir)),
-        new InlineSheet(s => FishingFilmstrip.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, s.Screen, s.OutputDir)),
-        new InlineSheet(s => HeroBodySheet.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, s.Screen, Path.Combine(s.OutputDir, "hero_bodies.bmp"))),
-        new InlineSheet(s => VillagerSheet.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, s.Screen, s.OutputDir)),
-        new InlineSheet(s => PetSheet.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, s.Screen, s.OutputDir)),
-        new InlineSheet(s => StallSheet.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, s.Screen, s.OutputDir)),
+        new ActFilmstrip(),
+        new HeroAttackFilmstrip(),
+        new HeroImpactFilmstrip(),
+        new ActorsLootFilmstrip(),
+        new FireWeatherSheet(),
+        new ArenaFilmstrip(),
+        new FlightSheet(),
+        new MountsFilmstrip(),
+        new BoatsFilmstrip(),
+        new FishingFilmstrip(),
+        new HeroBodySheet(),
+        new VillagerSheet(),
+        new PetSheet(),
+        new StallSheet(),
         new HurtSheet(),
         DeathSheet.Styles(),
         DeathSheet.Boss(),
@@ -47,8 +45,9 @@ internal static class SheetList
         new LocomotionSheet(),
         new WalkCycleSheet(),
         new SecondaryMotionSheet(),
-        new InlineSheet(s => CropSheet.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, s.Screen, s.OutputDir)),
-        new InlineSheet(s => HeroStyleSheet.Render(s.Window, s.Geometry, s.Sprites, s.Font, s.Art, s.Screen, Path.Combine(s.OutputDir, "hero_styles.bmp"), Path.Combine(s.OutputDir, "hero_armour.bmp"))),
+        new CropSheet(),
+        new HeroStylesSheet(),
+        new HeroArmourSheet(),
         new GearIconSheet(),
         new ItemCellSheet(),
         new HeldGearSheet(),

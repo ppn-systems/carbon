@@ -1,12 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.IO;
 using System.Numerics;
-using Silk.NET.OpenGL;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.World.Farming;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -15,18 +12,16 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Maps.Building.Structures;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// The field film pages of <c>--showcase</c> (prompt 187), painted by the game's own classes: every crop at every stage
 /// in colour and in solid black, wet, drying and dry fields, a gust in four pictures, the spray of a sprinkler and the
 /// forms of the Low preset.
 /// </summary>
-internal static class CropSheet
+internal sealed class CropSheet : IShowcaseSheet
 {
     // World units are scaled by this, so a cell of 1.5 units is a block of 4 or 6 screen pixels.
     private const float CropScale = 3f;
@@ -36,7 +31,6 @@ internal static class CropSheet
 
     private static readonly ColorRgba s_soil = new(107, 68, 38, 255);
     private static readonly ColorRgba s_paper = new(214, 210, 200, 255);
-    private static readonly ColorRgba s_black = new(0, 0, 0, 255);
     private static readonly ColorRgba s_grass = new(84, 128, 62, 255);
     private static readonly ColorRgba s_text = new(236, 240, 245, 255);
 
@@ -49,21 +43,22 @@ internal static class CropSheet
     private static readonly CropKind[] s_crops =
         [CropKind.Wheat, CropKind.Carrot, CropKind.Potato, CropKind.Tomato, CropKind.Pumpkin, CropKind.Moonflower];
 
-    /// <summary>Writes <c>crops.bmp</c> and <c>crops_field.bmp</c>.</summary>
-    public static void Render(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string outputDir)
+    public void Draw(SheetSurface surface)
     {
-        RenderCrops(window, geom, sprites, font, ortho, Path.Combine(outputDir, "crops.bmp"));
-        RenderFields(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "crops_field.bmp"));
+        RenderCrops(surface, "crops.bmp");
+        RenderFields(surface, "crops_field.bmp");
     }
 
-    private static void RenderCrops(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, Matrix4x4 ortho, string path)
+    private static void RenderCrops(SheetSurface surface, string file)
     {
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
         const float CellWidth = 29f;
         const float CellHeight = 36f;
         const float BlackLeft = 640f / CropScale;
-        Clear(window);
+        surface.Clear(SheetColours.Page);
         geom.MinLineThickness = Pixel;
-        geom.Begin(Matrix4x4.CreateScale(CropScale) * ortho);
+        geom.Begin(Matrix4x4.CreateScale(CropScale) * surface.Screen);
         geom.FillRectangle(new RectangleF(6f, 14f, CellWidth * s_looks.Length, CellHeight * s_crops.Length), s_soil);
         geom.FillRectangle(new RectangleF(BlackLeft, 14f, CellWidth * s_looks.Length, CellHeight * s_crops.Length), s_paper);
         for (int row = 0; row < s_crops.Length; row++)
@@ -78,16 +73,16 @@ internal static class CropSheet
         }
 
         geom.End();
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
         for (int column = 0; column < s_looks.Length; column++)
         {
             float x = (6f + (CellWidth * column) + 3f) * CropScale;
-            sprites.DrawOutlinedString(font, s_looks[column].Name, new Vector2(x, 16f), s_text, s_black, 1, 0.8f);
-            sprites.DrawOutlinedString(font, s_looks[column].Name, new Vector2(x + ((BlackLeft - 6f) * CropScale), 16f), s_text, s_black, 1, 0.8f);
+            surface.Label(s_looks[column].Name, new Vector2(x, 16f), s_text, 0.8f);
+            surface.Label(s_looks[column].Name, new Vector2(x + ((BlackLeft - 6f) * CropScale), 16f), s_text, 0.8f);
         }
 
         sprites.End();
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        surface.Save(file);
         geom.MinLineThickness = 0f;
     }
 
@@ -98,18 +93,20 @@ internal static class CropSheet
         foreach (CropBlock block in look.Picture.Blocks)
         {
             CropBlock at = look.Picture.Posed(in block, lean: 0, look.Taller);
-            WildPixels.Block(geom, origin, at.Column, at.Row, at.Columns, at.Rows, s_black, cell);
+            WildPixels.Block(geom, origin, at.Column, at.Row, at.Columns, at.Rows, SheetColours.Black, cell);
         }
     }
 
-    private static void RenderFields(
-        IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)
+    private static void RenderFields(SheetSurface surface, string file)
     {
-        Matrix4x4 view = Matrix4x4.CreateScale(FieldScale) * ortho;
-        Clear(window);
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        VectorArtLibrary art = surface.Art;
+        Matrix4x4 view = Matrix4x4.CreateScale(FieldScale) * surface.Screen;
+        surface.Clear(SheetColours.Page);
         geom.MinLineThickness = Pixel;
         geom.Begin(view);
-        geom.FillRectangle(new RectangleF(0f, 0f, window.Width / FieldScale, window.Height / FieldScale), s_grass);
+        geom.FillRectangle(new RectangleF(0f, 0f, surface.Width / FieldScale, surface.Height / FieldScale), s_grass);
 
         // Wet, drying and dry.
         DrawField(geom, art, new Vector2(16f, 24f), 3, 3, 30, watered: true, minutes: 30, time: 0f, still: true);
@@ -135,15 +132,15 @@ internal static class CropSheet
         }
 
         geom.End();
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-        Label(sprites, font, "watered", 16f, 24f);
-        Label(sprites, font, "last minute", 128f, 24f);
-        Label(sprites, font, "dry", 240f, 24f);
-        Label(sprites, font, "Low: field and spray", 400f, 24f);
-        Label(sprites, font, "a gust, every 0.33 s", 16f, 148f);
-        Label(sprites, font, "spray at 0, 200 and 400 ms", 16f, 232f);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+        Label(surface, "watered", 16f, 24f);
+        Label(surface, "last minute", 128f, 24f);
+        Label(surface, "dry", 240f, 24f);
+        Label(surface, "Low: field and spray", 400f, 24f);
+        Label(surface, "a gust, every 0.33 s", 16f, 148f);
+        Label(surface, "spray at 0, 200 and 400 ms", 16f, 232f);
         sprites.End();
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        surface.Save(file);
         geom.MinLineThickness = 0f;
     }
 
@@ -204,12 +201,6 @@ internal static class CropSheet
         }
     }
 
-    private static void Clear(IGameWindow window)
-    {
-        window.Device.SetClearColor(new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
-        window.Device.Clear(ClearBufferMask.ColorBufferBit);
-    }
-
-    private static void Label(SpriteBatch sprites, BitmapFont font, string text, float x, float y) =>
-        sprites.DrawOutlinedString(font, text, new Vector2(x * FieldScale, (y * FieldScale) - 20f), s_text, s_black, 1, 0.9f);
+    private static void Label(SheetSurface surface, string text, float x, float y) =>
+        surface.Label(text, new Vector2(x * FieldScale, (y * FieldScale) - 20f), s_text, 0.9f);
 }

@@ -1,26 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.IO;
 using System.Numerics;
 using Carbon.Contracts.Social;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Arenas;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Windowing.Abstractions;
-using Silk.NET.OpenGL;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// The duel's ring from the countdown to its end, and a war flag through a change of hands, stepped through the real
 /// presenters (`--showcase`): <c>duel_ring_film.bmp</c>.
 /// </summary>
-internal static class ArenaFilmstrip
+internal sealed class ArenaFilmstrip : IShowcaseSheet
 {
     private const float Zoom = 2f;
     private const float ArtPixel = 1.5f;
@@ -45,13 +40,13 @@ internal static class ArenaFilmstrip
 
     private static readonly float[] s_flagTimes = [0f, 0.12f, 0.24f, 0.26f, 0.38f, 0.5f];
 
-    /// <summary>Renders the page and captures it into <paramref name="outputDir"/>.</summary>
-    public static void Render(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, Matrix4x4 ortho, string outputDir)
+    public void Draw(SheetSurface surface)
     {
-        window.Device.SetClearColor(new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
-        window.Device.Clear(ClearBufferMask.ColorBufferBit);
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        surface.Clear(SheetColours.Page);
         geom.MinLineThickness = ArtPixel;
-        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen);
         for (int i = 0; i < s_ring.Length; i++)
         {
             Ring(geom, i);
@@ -61,18 +56,15 @@ internal static class ArenaFilmstrip
         geom.End();
         geom.MinLineThickness = 0f;
 
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-        ColorRgba white = new(241, 245, 249, 255);
-        ColorRgba black = new(0, 0, 0, 255);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
         for (int i = 0; i < s_ring.Length; i++)
         {
-            sprites.DrawOutlinedString(font, s_ring[i].Label, new Vector2((i % 4 * PanelWidth) + 10f, (i / 4 * PanelHeight) + 8f), white, black, 1, 1f);
+            surface.Label(s_ring[i].Label, new Vector2((i % 4 * PanelWidth) + 10f, (i / 4 * PanelHeight) + 8f), SheetColours.White, 1f);
         }
 
-        sprites.DrawOutlinedString(
-            font, "war flag changing hands: ours lowered, theirs raised", new Vector2(10f, (2f * PanelHeight) + 8f), white, black, 1, 1f);
+        surface.Label("war flag changing hands: ours lowered, theirs raised", new Vector2(10f, (2f * PanelHeight) + 8f), SheetColours.White, 1f);
         sprites.End();
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, Path.Combine(outputDir, "duel_ring_film.bmp"));
+        surface.Save("duel_ring_film.bmp");
     }
 
     private static void Panel(GeometryBatch geom, float x, float y, float width, float height) =>

@@ -4,30 +4,26 @@ using System;
 using System.IO;
 using System.Numerics;
 using System.Text.Json.Nodes;
-using Silk.NET.OpenGL;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Windowing.Abstractions;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// Film pages of the mounts (<c>mounts_*.bmp</c> from <c>--showcase</c>): each animal from the side, the front and behind,
 /// standing, walking, through eight moments of the gallop, mounting and thrown, in solid black and with reduced motion.
 /// The pictures come from the presenter the world uses.
 /// </summary>
-internal static class MountsFilmstrip
+internal sealed class MountsFilmstrip : IShowcaseSheet
 {
     private const float Zoom = 2f;
     private const float ArtPixel = 1.5f;
@@ -73,9 +69,12 @@ internal static class MountsFilmstrip
     private static readonly (string Label, Direction8 Direction)[] s_rows =
         [("side", Direction8.East), ("front", Direction8.South), ("back", Direction8.North)];
 
-    /// <summary>Renders one page per animal into <paramref name="outputDir"/>.</summary>
-    public static void Render(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, string artRoot, Matrix4x4 ortho, string outputDir)
+    public void Draw(SheetSurface surface)
     {
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        VectorArtLibrary art = surface.Art;
+        string artRoot = VectorArtValidator.TryFindArtRootDirectory()!;
         if (art.DefaultCharacterRig is not { } hero)
         {
             return;
@@ -90,10 +89,9 @@ internal static class MountsFilmstrip
                 continue;
             }
 
-            window.Device.SetClearColor(new Vector4(0.30f, 0.45f, 0.24f, 1.0f));
-            window.Device.Clear(ClearBufferMask.ColorBufferBit);
+            surface.Clear(new Vector4(0.30f, 0.45f, 0.24f, 1.0f));
             geom.MinLineThickness = ArtPixel;
-            geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
+            geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen);
             for (int row = 0; row < s_rows.Length; row++)
             {
                 for (int col = 0; col < s_columns.Length; col++)
@@ -119,17 +117,15 @@ internal static class MountsFilmstrip
             geom.End();
             geom.MinLineThickness = 0f;
 
-            sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-            ColorRgba ink = new(0, 0, 0, 255);
-            ColorRgba white = new(241, 245, 249, 255);
-            sprites.DrawOutlinedString(font, $"{mount.Title.ToUpperInvariant()}: SIDE, FRONT, BACK; BLACK, GRAZING, REDUCE MOTION, THROWN", new Vector2(12f, 8f), white, ink, 1, 0.9f);
+            sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+            surface.Label($"{mount.Title.ToUpperInvariant()}: SIDE, FRONT, BACK; BLACK, GRAZING, REDUCE MOTION, THROWN", new Vector2(12f, 8f), SheetColours.White, 0.9f);
             for (int col = 0; col < s_columns.Length; col++)
             {
-                sprites.DrawOutlinedString(font, s_columns[col].Label, new Vector2(FirstX + (col * Column) - 26f, 30f), white, ink, 1, 0.65f);
+                surface.Label(s_columns[col].Label, new Vector2(FirstX + (col * Column) - 26f, 30f), SheetColours.White, 0.65f);
             }
 
             sprites.End();
-            ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, Path.Combine(outputDir, file + ".bmp"));
+            surface.Save(file + ".bmp");
         }
 
         Directory.Delete(black, recursive: true);

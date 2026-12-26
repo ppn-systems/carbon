@@ -1,12 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.IO;
 using System.Numerics;
-using Silk.NET.OpenGL;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Fishing;
@@ -15,21 +12,18 @@ using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Items.Definitions;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// Film pages of a cast (<c>fishing.bmp</c> and <c>fishing_ends.bmp</c> from <c>--showcase</c>): every moment of its story
 /// east, west, north and south, the three rarities and the three rods. The pictures come from the story, the poser and the
 /// presenter the world uses.
 /// </summary>
-internal static class FishingFilmstrip
+internal sealed class FishingFilmstrip : IShowcaseSheet
 {
     private const float Zoom = 2f;
     private const float ArtPixel = 1.5f;
@@ -68,15 +62,16 @@ internal static class FishingFilmstrip
         new("low held", FishingPhase.Caught, CastStory.LiftSeconds + 0.4f, Low: true),
     ];
 
-    /// <summary>Renders the pages into <paramref name="outputDir"/>.</summary>
-    public static void Render(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string outputDir)
+    public void Draw(SheetSurface surface)
     {
+        GeometryBatch geom = surface.Geometry;
+        VectorArtLibrary art = surface.Art;
         if (art.DefaultCharacterRig is not { } hero || !art.TryGetItem(IronRod, out CompiledItemVectorArt? iron))
         {
             return;
         }
 
-        Begin(window, geom, ortho);
+        Begin(surface);
         for (int row = 0; row < s_rows.Length; row++)
         {
             for (int col = 0; col < s_first.Length; col++)
@@ -85,9 +80,9 @@ internal static class FishingFilmstrip
             }
         }
 
-        End(window, geom, sprites, font, ortho, s_first, "A CAST: EAST, WEST, NORTH, SOUTH", Path.Combine(outputDir, "fishing.bmp"));
+        End(surface, s_first, "A CAST: EAST, WEST, NORTH, SOUTH", "fishing.bmp");
 
-        Begin(window, geom, ortho);
+        Begin(surface);
         for (int col = 0; col < s_second.Length; col++)
         {
             Cell(geom, art, hero, iron, FootAt(col, 0, Direction8.East), Direction8.East, s_second[col], s_fish[0]);
@@ -109,33 +104,32 @@ internal static class FishingFilmstrip
             }
         }
 
-        End(window, geom, sprites, font, ortho, s_second, "ENDS AND LOW: EAST, WEST; RARITIES; WOOD, IRON, CRYSTAL", Path.Combine(outputDir, "fishing_ends.bmp"));
+        End(surface, s_second, "ENDS AND LOW: EAST, WEST; RARITIES; WOOD, IRON, CRYSTAL", "fishing_ends.bmp");
     }
 
-    private static void Begin(IGameWindow window, GeometryBatch geom, Matrix4x4 ortho)
+    private static void Begin(SheetSurface surface)
     {
-        window.Device.SetClearColor(new Vector4(0.22f, 0.52f, 0.64f, 1.0f));
-        window.Device.Clear(ClearBufferMask.ColorBufferBit);
+        GeometryBatch geom = surface.Geometry;
+        surface.Clear(SheetColours.Water);
         geom.MinLineThickness = ArtPixel;
-        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen);
     }
 
-    private static void End(
-        IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, Matrix4x4 ortho, Shot[] shots, string title, string path)
+    private static void End(SheetSurface surface, Shot[] shots, string title, string file)
     {
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
         geom.End();
         geom.MinLineThickness = 0f;
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-        ColorRgba ink = new(0, 0, 0, 255);
-        ColorRgba white = new(241, 245, 249, 255);
-        sprites.DrawOutlinedString(font, title, new Vector2(12f, 8f), white, ink, 1, 0.9f);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+        surface.Label(title, new Vector2(12f, 8f), SheetColours.White, 0.9f);
         for (int col = 0; col < shots.Length; col++)
         {
-            sprites.DrawOutlinedString(font, shots[col].Label, new Vector2((col * Column) + 60f, 30f), white, ink, 1, 0.65f);
+            surface.Label(shots[col].Label, new Vector2((col * Column) + 60f, 30f), SheetColours.White, 0.65f);
         }
 
         sprites.End();
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        surface.Save(file);
     }
 
     // The figure stands away from where it casts, so the whole cast stays in its cell.

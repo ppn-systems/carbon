@@ -2,10 +2,8 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Silk.NET.OpenGL;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -15,21 +13,17 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Progression.Races;
 using Carbon.Desktop.VectorArt.Rendering;
 
-using Carbon.ScreenshotTool.Sheets;
-
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// Body type sheet (<c>hero_bodies.bmp</c> from <c>--showcase</c>, ADR-042 D11): every body of every race in the shipped
 /// <c>races.json</c>, through the same clips and equipment, so a reviewer sees that each body plays every shared clip and
 /// wears the same gear. Rows are bodies (bare, then geared); columns are poses.
 /// </summary>
-internal static class HeroBodySheet
+internal sealed class HeroBodySheet : IShowcaseSheet
 {
     private const float Zoom = 2f;
     private const float LabelWidth = 170f;
@@ -58,23 +52,11 @@ internal static class HeroBodySheet
         ("downed", "downed", ActionAnimationKind.None, 0U, Direction8.South, 1f),
     ];
 
-    /// <summary>Renders the sheet and captures it to <paramref name="path"/>.</summary>
-    /// <param name="window">Showcase window.</param>
-    /// <param name="geom">Geometry batch.</param>
-    /// <param name="sprites">Sprite batch for labels.</param>
-    /// <param name="font">Label font.</param>
-    /// <param name="art">Vector art library.</param>
-    /// <param name="ortho">Screen projection.</param>
-    /// <param name="path">Output BMP path.</param>
-    public static void Render(
-        IGameWindow window,
-        GeometryBatch geom,
-        SpriteBatch sprites,
-        BitmapFont font,
-        VectorArtLibrary art,
-        Matrix4x4 ortho,
-        string path)
+    public void Draw(SheetSurface surface)
     {
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        VectorArtLibrary art = surface.Art;
         // Offline capture tool: no server, so the build-time races.json (the server sends the same document).
         RaceCatalog races = RaceCatalog.LoadShippedDefaults();
         List<(string Label, CharacterLook Look, bool Geared)> rows = [];
@@ -94,8 +76,7 @@ internal static class HeroBodySheet
             }
         }
 
-        window.Device.SetClearColor(new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
-        window.Device.Clear(ClearBufferMask.ColorBufferBit);
+        surface.Clear(SheetColours.Page);
         VisualEquipmentLoadout gear = new(
             LeatherCap,
             ShippedItems.IronChestplate,
@@ -106,7 +87,7 @@ internal static class HeroBodySheet
 
         // One screen pixel in world units, as pixel-art mode sets it in game, so pixel-snapped detail (eyes) is crisp.
         geom.MinLineThickness = 1f / Zoom;
-        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen);
         for (int row = 0; row < rows.Count; row++)
         {
             (_, CharacterLook look, bool geared) = rows[row];
@@ -120,7 +101,7 @@ internal static class HeroBodySheet
                 (_, string? clip, ActionAnimationKind kind, uint itemId, Direction8 dir, float t) = s_columns[col];
                 float cellX = LabelWidth + (col * ColWidth);
                 float cellY = FirstRowY + (row * RowHeight);
-                geom.FillRectangle(new RectangleF((cellX + 3f) / Zoom, (cellY + 3f) / Zoom, (ColWidth - 6f) / Zoom, (RowHeight - 6f) / Zoom), new ColorRgba(20, 26, 38, 255));
+                geom.FillRectangle(new RectangleF((cellX + 3f) / Zoom, (cellY + 3f) / Zoom, (ColWidth - 6f) / Zoom, (RowHeight - 6f) / Zoom), SheetColours.Cell);
                 Vector2 foot = new((cellX + (ColWidth * 0.45f)) / Zoom, (cellY + (RowHeight * 0.82f)) / Zoom);
                 geom.FillCircle(new Vector2(foot.X + 1.5f, foot.Y + 1.5f), FootRadius * 1.18f, new ColorRgba(0, 0, 0, 88), 12);
 
@@ -152,23 +133,19 @@ internal static class HeroBodySheet
         geom.End();
         geom.MinLineThickness = 0f;
 
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-        ColorRgba black = new(0, 0, 0, 255);
-        ColorRgba gold = new(250, 204, 21, 255);
-        ColorRgba white = new(241, 245, 249, 255);
-        ColorRgba cyan = new(125, 211, 252, 255);
-        sprites.DrawOutlinedString(font, "BODY TYPES: SHARED SKELETON, CLIPS AND GEAR (WORLD SCALE x2)", new Vector2(16f, 14f), gold, black, 1, 1.2f);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+        surface.Label("BODY TYPES: SHARED SKELETON, CLIPS AND GEAR (WORLD SCALE x2)", new Vector2(16f, 14f), SheetColours.Gold, 1.2f);
         for (int col = 0; col < s_columns.Length; col++)
         {
-            sprites.DrawOutlinedString(font, s_columns[col].Label, new Vector2(LabelWidth + (col * ColWidth) + 24f, 44f), cyan, black, 1, 0.85f);
+            surface.Label(s_columns[col].Label, new Vector2(LabelWidth + (col * ColWidth) + 24f, 44f), SheetColours.Cyan, 0.85f);
         }
 
         for (int row = 0; row < rows.Count; row++)
         {
-            sprites.DrawOutlinedString(font, rows[row].Label, new Vector2(12f, FirstRowY + (row * RowHeight) + 30f), white, black, 1, 0.85f);
+            surface.Label(rows[row].Label, new Vector2(12f, FirstRowY + (row * RowHeight) + 30f), SheetColours.White, 0.85f);
         }
 
         sprites.End();
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        surface.Save("hero_bodies.bmp");
     }
 }

@@ -2,28 +2,24 @@
 
 using System.Globalization;
 using System.Numerics;
-using Silk.NET.OpenGL;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Windowing.Abstractions;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// Fire and weather film page (<c>fire_weather.bmp</c> from <c>--showcase</c>): every flame at 0, 90 and 180 ms, smoke and
 /// embers, the waystone ring, a splash on land and on water, snow, and a lightning strike, in three rows: usual, reduced
 /// motion, Low.
 /// </summary>
-internal static class FireWeatherSheet
+internal sealed class FireWeatherSheet : IShowcaseSheet
 {
     private const float Zoom = 3f;
     private const float BoltZoom = 0.8f;
@@ -46,14 +42,13 @@ internal static class FireWeatherSheet
     private static readonly float[] s_waterAges = [0f, 0.15f, 0.3f, 0.45f];
     private static readonly float[] s_strikeTimes = [0f, 0.04f, 0.08f, 0.16f, 0.26f];
 
-    /// <summary>Renders the page and captures it to <paramref name="path"/>.</summary>
-    public static void Render(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, Matrix4x4 ortho, string path)
+    public void Draw(SheetSurface surface)
     {
-        window.Device.SetClearColor(new Vector4(0.20f, 0.25f, 0.19f, 1.0f)); // night-grass, where fire and rain both read
-        window.Device.Clear(ClearBufferMask.ColorBufferBit);
+        GeometryBatch geom = surface.Geometry;
+        surface.Clear(new Vector4(0.20f, 0.25f, 0.19f, 1.0f)); // night-grass, where fire and rain both read
 
         geom.MinLineThickness = ArtPixel;
-        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen);
         for (int row = 0; row < s_rows.Length; row++)
         {
             (_, bool reduceMotion, bool low) = s_rows[row];
@@ -64,7 +59,7 @@ internal static class FireWeatherSheet
 
         geom.End();
 
-        geom.Begin(Matrix4x4.CreateScale(BoltZoom, BoltZoom, 1f) * ortho);
+        geom.Begin(Matrix4x4.CreateScale(BoltZoom, BoltZoom, 1f) * surface.Screen);
         for (int row = 0; row < s_rows.Length; row++)
         {
             float ground = (FirstRow + (row * RowHeight) + 190f) / BoltZoom;
@@ -80,8 +75,8 @@ internal static class FireWeatherSheet
         geom.End();
         geom.MinLineThickness = 0f;
 
-        Label(sprites, font, ortho);
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        Label(surface);
+        surface.Save("fire_weather.bmp");
     }
 
     private static void DrawFlames(GeometryBatch geom, float top, bool reduceMotion, bool low)
@@ -146,17 +141,16 @@ internal static class FireWeatherSheet
         rain.Draw(geom, in shower, 0.06f, 1f, bands: false, low ? RainField.LowStreaks : RainField.Streaks);
     }
 
-    private static void Label(SpriteBatch sprites, BitmapFont font, Matrix4x4 ortho)
+    private static void Label(SheetSurface surface)
     {
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-        ColorRgba black = new(0, 0, 0, 255);
-        ColorRgba white = new(241, 245, 249, 255);
-        sprites.DrawOutlinedString(font, "FLAMES (0 / 90 / 180 MS), SMOKE, RING, SPLASHES, SNOW, RAIN", new Vector2(12f, 8f), white, black, 1, 0.8f);
-        sprites.DrawOutlinedString(font, "LIGHTNING: WARNING, 0, 40, 80, 160, 260 MS", new Vector2(690f, 8f), white, black, 1, 0.8f);
+        SpriteBatch sprites = surface.Sprites;
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+        surface.Label("FLAMES (0 / 90 / 180 MS), SMOKE, RING, SPLASHES, SNOW, RAIN", new Vector2(12f, 8f), SheetColours.White, 0.8f);
+        surface.Label("LIGHTNING: WARNING, 0, 40, 80, 160, 260 MS", new Vector2(690f, 8f), SheetColours.White, 0.8f);
         for (int row = 0; row < s_rows.Length; row++)
         {
             string text = string.Create(CultureInfo.InvariantCulture, $"{s_rows[row].Label}");
-            sprites.DrawOutlinedString(font, text, new Vector2(12f, FirstRow + (row * RowHeight)), white, black, 1, 0.8f);
+            surface.Label(text, new Vector2(12f, FirstRow + (row * RowHeight)), SheetColours.White, 0.8f);
         }
 
         sprites.End();

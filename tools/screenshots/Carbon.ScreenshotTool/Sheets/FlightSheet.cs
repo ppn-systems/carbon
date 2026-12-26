@@ -2,12 +2,10 @@
 
 using System;
 using System.Globalization;
-using System.IO;
 using System.Numerics;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Diagnostics;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Desktop.Rendering.World.Sky;
@@ -17,11 +15,9 @@ using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Progression.Races;
-using Silk.NET.OpenGL;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// The airship's film pages from <c>--showcase</c>: the balloon moored and in flight, with and without its burner and in
@@ -29,19 +25,20 @@ namespace Carbon.ScreenshotTool;
 /// weather a scripted session cannot reach (<c>flight_&lt;name&gt;_*.bmp</c>). The hero aboard is one in iron;
 /// <c>capture.sh</c> shows the player's own. The figures of each film are written to the console.
 /// </summary>
-internal static class FlightSheet
+internal sealed class FlightSheet : IShowcaseSheet
 {
     private const float Zoom = 3f;
+    private static readonly Vector4 s_sky = new(0.45f, 0.66f, 0.82f, 1f);
     private const float Step = 0.15f;
 
-    private static readonly (string Name, float Hour, float Night, float Rain, bool Ascending)[] s_films =
+    private static readonly (string Name, FlightWeather Weather)[] s_films =
     [
-        ("day_up", 10f, 0f, 0f, true),
-        ("day_down", 15f, 0f, 0f, false),
-        ("night_up", 23f, 1f, 0f, true),
-        ("night_down", 23f, 1f, 0f, false),
-        ("dusk_down", 18.6f, 0.3f, 0f, false),
-        ("rain_up", 11f, 0f, 0.8f, true),
+        ("day_up", new(10f, 0f, 0f, true)),
+        ("day_down", new(15f, 0f, 0f, false)),
+        ("night_up", new(23f, 1f, 0f, true)),
+        ("night_down", new(23f, 1f, 0f, false)),
+        ("dusk_down", new(18.6f, 0.3f, 0f, false)),
+        ("rain_up", new(11f, 0f, 0.8f, true)),
     ];
 
     private static readonly (string Name, float Seconds)[] s_bank = [("000", 0f), ("060", 0.06f), ("120", 0.12f), ("250", 0.25f)];
@@ -51,36 +48,34 @@ internal static class FlightSheet
     private const int StatsFilms = 8;
     private const float StatsStep = 0.05f;
 
-    /// <summary>Renders every page into <paramref name="outputDir"/>.</summary>
-    public static void Render(IGameWindow window, GeometryBatch geom, VectorArtLibrary art, Matrix4x4 ortho, string outputDir)
+    public void Draw(SheetSurface surface)
     {
-        DrawBalloons(window, geom, ortho);
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, Path.Combine(outputDir, "balloon.bmp"));
+        DrawBalloons(surface);
+        surface.Save("balloon.bmp");
 
-        FlightPassenger passenger = Aboard(art);
-        using FlightStage stage = new(window.Device, passenger);
+        FlightPassenger passenger = Aboard(surface.Art);
+        using FlightStage stage = new(surface.Device, passenger);
         FlightScene scene = new();
         foreach ((string name, float seconds) in s_bank)
         {
-            Frame(window, stage, scene, seconds, 11f, 0f, 0f, ascending: true);
-            ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, Path.Combine(outputDir, $"flight_bank_{name}.bmp"));
+            Frame(surface, stage, scene, seconds, new FlightWeather(11f, 0f, 0f, Ascending: true));
+            surface.Save($"flight_bank_{name}.bmp");
         }
 
-        foreach ((string name, float hour, float night, float rain, bool ascending) in s_films)
+        foreach ((string name, FlightWeather weather) in s_films)
         {
             stage.ReleasePictures();
             for (int i = 0; i * Step < FlightTimeline.Duration; i++)
             {
-                Frame(window, stage, scene, i * Step, hour, night, rain, ascending);
-                string file = string.Create(CultureInfo.InvariantCulture, $"flight_{name}_{i:00}.bmp");
-                ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, Path.Combine(outputDir, file));
+                Frame(surface, stage, scene, i * Step, in weather);
+                surface.Save(string.Create(CultureInfo.InvariantCulture, $"flight_{name}_{i:00}.bmp"));
             }
         }
 
-        foreach ((string name, float hour, float night, float rain, bool ascending) in s_films)
+        foreach ((string name, FlightWeather weather) in s_films)
         {
             stage.ReleasePictures();
-            Measure(window, stage, scene, name, hour, night, rain, ascending);
+            Measure(surface, stage, scene, name, in weather);
         }
     }
 
@@ -100,52 +95,54 @@ internal static class FlightSheet
 
     // The CPU time, draw calls and vertices of film frames (docs/performance.md): the stills are painted first, then whole
     // films run in a loop, the GPU finishing outside the measured part.
-    private static void Measure(IGameWindow window, FlightStage stage, FlightScene scene, string name, float hour, float night, float rain, bool ascending)
+    private static void Measure(SheetSurface surface, FlightStage stage, FlightScene scene, string name, in FlightWeather weather)
     {
-        Frame(window, stage, scene, 0f, hour, night, rain, ascending);
+        Frame(surface, stage, scene, 0f, in weather);
         for (int i = 0; i < 2 * StatsFrames; i++)
         {
-            Film(window, stage, scene, i % StatsFrames * StatsStep, hour, night, rain, ascending);
+            Film(surface, stage, scene, i % StatsFrames * StatsStep, in weather);
         }
 
-        IGraphicsDevice device = window.Device;
+        IGraphicsDevice device = surface.Device;
         FrameStatsSampler stats = new(() => device.DrawCallCount, () => device.VertexCount, Console.Out, StatsFrames * StatsFilms);
         string label = "flight_" + name;
         for (int i = 0; i < StatsFrames * StatsFilms; i++)
         {
             stats.BeginFrame();
-            Film(window, stage, scene, i % StatsFrames * StatsStep, hour, night, rain, ascending);
+            Film(surface, stage, scene, i % StatsFrames * StatsStep, in weather);
             stats.EndFrame(label);
             device.Gl.Finish();
         }
     }
 
-    private static void Film(IGameWindow window, FlightStage stage, FlightScene scene, float elapsed, float hour, float night, float rain, bool ascending)
+    private static void Film(SheetSurface surface, FlightStage stage, FlightScene scene, float elapsed, in FlightWeather weather)
     {
+        (float hour, float night, float rain, bool ascending) = weather;
         FlightSettings settings = new(ReduceMotion: false, ReduceFlashes: false, Low: false);
         FlightMoment moment = FlightTimeline.At(FlightTimeline.Duration - elapsed, ascending, in settings);
-        FlightView view = new(CellGrid.For(window.Width, window.Height), new FlightLight(SkyPalette.For(hour, night, rain), hour, MoonPhase.WaxingGibbous, LampRule.Lit(night)));
-        stage.BeginFrame(in view, window.Width, window.Height);
+        FlightView view = new(CellGrid.For(surface.Width, surface.Height), new FlightLight(SkyPalette.For(hour, night, rain), hour, MoonPhase.WaxingGibbous, LampRule.Lit(night)));
+        stage.BeginFrame(in view, surface.Width, surface.Height);
         scene.Compose(stage, in view, in moment, ascending, in settings, elapsed);
         stage.EndFrame();
     }
 
-    // Still pictures come one a frame, so an early moment is drawn until the whole film is there.
-    private static void Frame(IGameWindow window, FlightStage stage, FlightScene scene, float elapsed, float hour, float night, float rain, bool ascending)
+    // Still pictures come one a frame, so an early moment is drawn until the whole film is there. The film is drawn over
+    // nothing: painting the stills leaves the device clearing to transparent black.
+    private static void Frame(SheetSurface surface, FlightStage stage, FlightScene scene, float elapsed, in FlightWeather weather)
     {
         for (int pass = 0; pass < 8; pass++)
         {
-            window.Device.Clear(ClearBufferMask.ColorBufferBit);
-            Film(window, stage, scene, elapsed, hour, night, rain, ascending);
+            surface.Clear(Vector4.Zero);
+            Film(surface, stage, scene, elapsed, in weather);
         }
     }
 
     // Upper row: moored and flying, with and without the burner. Lower row: the same four as solid black shapes.
-    private static void DrawBalloons(IGameWindow window, GeometryBatch geom, Matrix4x4 ortho)
+    private static void DrawBalloons(SheetSurface surface)
     {
-        window.Device.SetClearColor(new Vector4(0.45f, 0.66f, 0.82f, 1f));
-        window.Device.Clear(ClearBufferMask.ColorBufferBit);
-        geom.Begin(ortho);
+        GeometryBatch geom = surface.Geometry;
+        surface.Clear(s_sky);
+        geom.Begin(surface.Screen);
         GeometryCellCanvas canvas = new(geom) { CellSize = Zoom };
         Silhouette black = new(canvas);
         for (int row = 0; row < 2; row++)
@@ -196,4 +193,6 @@ internal static class FlightSheet
             }
         }
     }
+
+    private readonly record struct FlightWeather(float Hour, float Night, float Rain, bool Ascending);
 }

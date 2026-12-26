@@ -9,31 +9,27 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Data;
 using Carbon.Maps.Biomes;
-using Silk.NET.OpenGL;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Windowing.Abstractions;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// Film pages of the boats (<c>boats_*.bmp</c> from <c>--showcase</c>): each boat in its four facings at rest, through
 /// four moments of a stroke or three fillings of the sail, boarding, in solid black and on Low. The pictures come from
 /// the choreography and the presenter the world uses.
 /// </summary>
-internal static class BoatsFilmstrip
+internal sealed class BoatsFilmstrip : IShowcaseSheet
 {
     private const float Zoom = 2f;
     private const float ArtPixel = 1.5f;
@@ -54,9 +50,12 @@ internal static class BoatsFilmstrip
 
     private static readonly ChunkWorld2D s_sea = Sea();
 
-    /// <summary>Renders one page per boat into <paramref name="outputDir"/>.</summary>
-    public static void Render(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, string artRoot, Matrix4x4 ortho, string outputDir)
+    public void Draw(SheetSurface surface)
     {
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        VectorArtLibrary art = surface.Art;
+        string artRoot = VectorArtValidator.TryFindArtRootDirectory()!;
         if (art.DefaultCharacterRig is not { } hero)
         {
             return;
@@ -71,10 +70,9 @@ internal static class BoatsFilmstrip
                 continue;
             }
 
-            window.Device.SetClearColor(new Vector4(0.22f, 0.52f, 0.64f, 1.0f));
-            window.Device.Clear(ClearBufferMask.ColorBufferBit);
+            surface.Clear(SheetColours.Water);
             geom.MinLineThickness = ArtPixel;
-            geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
+            geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen);
             for (int row = 0; row < s_rows.Length; row++)
             {
                 Direction8 direction = s_rows[row].Direction;
@@ -97,17 +95,15 @@ internal static class BoatsFilmstrip
             geom.End();
             geom.MinLineThickness = 0f;
 
-            sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-            ColorRgba ink = new(0, 0, 0, 255);
-            ColorRgba white = new(241, 245, 249, 255);
-            sprites.DrawOutlinedString(font, $"{boat.Title.ToUpperInvariant()}: EAST, WEST, SOUTH, NORTH", new Vector2(12f, 8f), white, ink, 1, 0.9f);
+            sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+            surface.Label($"{boat.Title.ToUpperInvariant()}: EAST, WEST, SOUTH, NORTH", new Vector2(12f, 8f), SheetColours.White, 0.9f);
             for (int col = 0; col < s_columns.Length; col++)
             {
-                sprites.DrawOutlinedString(font, s_columns[col], new Vector2(FirstX + (col * Column) - 26f, 30f), white, ink, 1, 0.65f);
+                surface.Label(s_columns[col], new Vector2(FirstX + (col * Column) - 26f, 30f), SheetColours.White, 0.65f);
             }
 
             sprites.End();
-            ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, Path.Combine(outputDir, file + ".bmp"));
+            surface.Save(file + ".bmp");
         }
 
         Directory.Delete(black, recursive: true);

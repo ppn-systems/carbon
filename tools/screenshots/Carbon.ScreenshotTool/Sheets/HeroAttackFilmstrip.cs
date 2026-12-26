@@ -2,9 +2,7 @@
 
 using System.Globalization;
 using System.Numerics;
-using Silk.NET.OpenGL;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Characters;
@@ -14,11 +12,9 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Desktop.VectorArt.Rendering;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// Hero attack filmstrip (<c>hero_attacks.bmp</c> from <c>--showcase</c>, <c>tools/screenshots/filmstrip.sh</c>): one row per
@@ -26,7 +22,7 @@ namespace Carbon.ScreenshotTool;
 /// through the same clip mapping, rig renderer and swing VFX as the world, so a before/after pair shows exactly what
 /// players see (<c>docs/art/combat-animation.md</c>).
 /// </summary>
-internal static class HeroAttackFilmstrip
+internal sealed class HeroAttackFilmstrip : IShowcaseSheet
 {
     private const float Zoom = 2f;
     private const float ArtPixel = 1.5f;
@@ -65,51 +61,29 @@ internal static class HeroAttackFilmstrip
 
     private static readonly float[] s_samples = [0f, 0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.65f, 0.8f, 0.95f];
 
-    /// <summary>Renders the attack page to <paramref name="path"/> and the skill page to <c>hero_skills.bmp</c> beside it.</summary>
-    /// <param name="window">Showcase window.</param>
-    /// <param name="geom">Geometry batch.</param>
-    /// <param name="sprites">Sprite batch for labels.</param>
-    /// <param name="font">Label font.</param>
-    /// <param name="art">Vector art library.</param>
-    /// <param name="ortho">Screen projection.</param>
-    /// <param name="path">Output BMP path.</param>
-    public static void Render(
-        IGameWindow window,
-        GeometryBatch geom,
-        SpriteBatch sprites,
-        BitmapFont font,
-        VectorArtLibrary art,
-        Matrix4x4 ortho,
-        string path)
+    public void Draw(SheetSurface surface)
     {
-        RenderPage(window, geom, sprites, font, art, ortho, s_rows, "HERO ATTACK FILMSTRIPS (WORLD SCALE x2, FACING EAST)", path);
-        RenderPage(window, geom, sprites, font, art, ortho, s_skillRows, "HERO SKILL FILMSTRIPS (WORLD SCALE x2, FACING EAST)",
-            System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path) ?? string.Empty, "hero_skills.bmp"));
+        RenderPage(surface, s_rows, "HERO ATTACK FILMSTRIPS (WORLD SCALE x2, FACING EAST)", "hero_attacks.bmp");
+        RenderPage(surface, s_skillRows, "HERO SKILL FILMSTRIPS (WORLD SCALE x2, FACING EAST)", "hero_skills.bmp");
     }
 
     private static void RenderPage(
-        IGameWindow window,
-        GeometryBatch geom,
-        SpriteBatch sprites,
-        BitmapFont font,
-        VectorArtLibrary art,
-        Matrix4x4 ortho,
-        (string Label, ActionAnimationKind Kind, uint ItemId, byte Combo, byte Upgrade)[] rows,
-        string title,
-        string path)
+        SheetSurface surface, (string Label, ActionAnimationKind Kind, uint ItemId, byte Combo, byte Upgrade)[] rows, string title, string file)
     {
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        VectorArtLibrary art = surface.Art;
         if (art.DefaultCharacterRig is not { } rig)
         {
             return;
         }
 
-        window.Device.SetClearColor(new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
-        window.Device.Clear(ClearBufferMask.ColorBufferBit);
+        surface.Clear(SheetColours.Page);
 
         // World units are drawn at Zoom x so the 35-unit hero reads; cells and labels are laid out in screen pixels.
         // One art pixel of the world at 900p, so the page shows the effects players see (Low draws with no minimum).
         geom.MinLineThickness = ArtPixel;
-        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen);
         for (int row = 0; row < rows.Length; row++)
         {
             (_, ActionAnimationKind kind, uint itemId, byte combo, byte upgrade) = rows[row];
@@ -123,7 +97,7 @@ internal static class HeroAttackFilmstrip
             {
                 float cellX = LabelWidth + (col * ColWidth);
                 float cellY = FirstRowY + (row * RowHeight);
-                geom.FillRectangle(new RectangleF((cellX + 3f) / Zoom, (cellY + 3f) / Zoom, (ColWidth - 6f) / Zoom, (RowHeight - 6f) / Zoom), new ColorRgba(20, 26, 38, 255));
+                geom.FillRectangle(new RectangleF((cellX + 3f) / Zoom, (cellY + 3f) / Zoom, (ColWidth - 6f) / Zoom, (RowHeight - 6f) / Zoom), SheetColours.Cell);
 
                 Vector2 entityPos = new((cellX + (ColWidth * 0.42f)) / Zoom, ((cellY + (RowHeight * 0.80f)) / Zoom) - FootRadius);
                 Vector2 footPos = entityPos + new Vector2(0f, FootRadius);
@@ -160,16 +134,12 @@ internal static class HeroAttackFilmstrip
         geom.End();
         geom.MinLineThickness = 0f;
 
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-        ColorRgba black = new(0, 0, 0, 255);
-        ColorRgba gold = new(250, 204, 21, 255);
-        ColorRgba white = new(241, 245, 249, 255);
-        ColorRgba cyan = new(125, 211, 252, 255);
-        sprites.DrawOutlinedString(font, title, new Vector2(16f, 14f), gold, black, 1, 1.2f);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+        surface.Label(title, new Vector2(16f, 14f), SheetColours.Gold, 1.2f);
         for (int col = 0; col < s_samples.Length; col++)
         {
             string label = string.Create(CultureInfo.InvariantCulture, $"t = {s_samples[col]:0.00}");
-            sprites.DrawOutlinedString(font, label, new Vector2(LabelWidth + (col * ColWidth) + 30f, 42f), cyan, black, 1, 0.85f);
+            surface.Label(label, new Vector2(LabelWidth + (col * ColWidth) + 30f, 42f), SheetColours.Cyan, 0.85f);
         }
 
         for (int row = 0; row < rows.Length; row++)
@@ -177,8 +147,8 @@ internal static class HeroAttackFilmstrip
             (string label, ActionAnimationKind kind, uint itemId, byte combo, _) = rows[row];
             float y = FirstRowY + (row * RowHeight) + 18f;
             ActionState probe = new(kind, 1f, 0.5f, Vector2.UnitX, itemId, combo);
-            sprites.DrawOutlinedString(font, label, new Vector2(12f, y), white, black, 1, 0.9f);
-            sprites.DrawOutlinedString(font, "clip: " + WorldSceneRenderer.ResolveCharacterClip(rig, probe, 0f, moving: false), new Vector2(12f, y + 20f), gold, black, 1, 0.8f);
+            surface.Label(label, new Vector2(12f, y), SheetColours.White, 0.9f);
+            surface.Label("clip: " + WorldSceneRenderer.ResolveCharacterClip(rig, probe, 0f, moving: false), new Vector2(12f, y + 20f), SheetColours.Gold, 0.8f);
 
             // Phase of each sample from the attack's timing: anticipation, active (strike live) or recovery.
             HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(kind, combo));
@@ -186,13 +156,13 @@ internal static class HeroAttackFilmstrip
             {
                 float t = s_samples[col];
                 (string phase, ColorRgba colour) = t < timing.ContactFraction
-                    ? ("ANTIC", cyan)
+                    ? ("ANTIC", SheetColours.Cyan)
                     : t < timing.ActiveEndFraction ? ("ACTIVE", new ColorRgba(251, 113, 133, 255)) : ("RECOVER", new ColorRgba(148, 163, 184, 255));
-                sprites.DrawOutlinedString(font, phase, new Vector2(LabelWidth + (col * ColWidth) + 8f, FirstRowY + (row * RowHeight) + 6f), colour, black, 1, 0.7f);
+                surface.Label(phase, new Vector2(LabelWidth + (col * ColWidth) + 8f, FirstRowY + (row * RowHeight) + 6f), colour, 0.7f);
             }
         }
 
         sprites.End();
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        surface.Save(file);
     }
 }

@@ -4,8 +4,6 @@ using System;
 using System.IO;
 using System.Numerics;
 using System.Text.Json;
-using Silk.NET.OpenGL;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -16,16 +14,14 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Windowing.Abstractions;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// Film pages of the arrivals (ADR-134): the four ways in eight moments with one species each, in colour and in solid
 /// black, and every monster species half way through its own.
 /// </summary>
-internal static class ArrivalFilmSheet
+internal sealed class ArrivalFilmSheet : IShowcaseSheet
 {
     private const float Scale = 1.7f;
     private const float Top = 46f;
@@ -39,31 +35,24 @@ internal static class ArrivalFilmSheet
     private static readonly string[] s_shown = ["skeleton_archer", "frost_wolf", "wild_slime", "crimson_demon", "glacial_titan"];
 
     /// <summary>Writes <c>arrivals.bmp</c>, <c>arrivals_black.bmp</c> and <c>arrivals_species.bmp</c>.</summary>
-    public static void Render(
-        IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string outputDir)
+    public void Draw(SheetSurface surface)
     {
         (string Id, ushort Archetype, bool Boss)[] species = Species();
-        Moments(window, geom, sprites, font, art, ortho, species, black: false, Path.Combine(outputDir, "arrivals.bmp"));
-        Moments(window, geom, sprites, font, art, ortho, species, black: true, Path.Combine(outputDir, "arrivals_black.bmp"));
-        Everyone(window, geom, sprites, font, art, ortho, species, Path.Combine(outputDir, "arrivals_species.bmp"));
+        Moments(surface, species, black: false, "arrivals.bmp");
+        Moments(surface, species, black: true, "arrivals_black.bmp");
+        Everyone(surface, species, "arrivals_species.bmp");
     }
 
-    private static void Moments(
-        IGameWindow window,
-        GeometryBatch geom,
-        SpriteBatch sprites,
-        BitmapFont font,
-        VectorArtLibrary art,
-        Matrix4x4 ortho,
-        (string Id, ushort Archetype, bool Boss)[] species,
-        bool black,
-        string path)
+    private static void Moments(SheetSurface surface, (string Id, ushort Archetype, bool Boss)[] species, bool black, string file)
     {
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        VectorArtLibrary art = surface.Art;
         const int moments = 8;
-        float width = (window.Width - 20f) / moments;
-        float height = (window.Height - Top - 6f) / s_shown.Length;
-        Clear(window);
-        geom.Begin(ortho);
+        float width = (surface.Width - 20f) / moments;
+        float height = (surface.Height - Top - 6f) / s_shown.Length;
+        surface.Clear(s_back);
+        geom.Begin(surface.Screen);
         for (int row = 0; row < s_shown.Length; row++)
         {
             (_, ushort archetype, bool boss) = Array.Find(species, entry => entry.Id == s_shown[row]);
@@ -78,39 +67,34 @@ internal static class ArrivalFilmSheet
         }
 
         geom.End();
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-        Label(sprites, font, black ? "ARRIVALS - SOLID BLACK" : "ARRIVALS - RISE, LEAP, GATHER, BURN, AND A BOSS", new Vector2(14f, 8f), 1.1f);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+        surface.Label(black ? "ARRIVALS - SOLID BLACK" : "ARRIVALS - RISE, LEAP, GATHER, BURN, AND A BOSS", new Vector2(14f, 8f), SheetColours.White, 1.1f);
         for (int row = 0; row < s_shown.Length; row++)
         {
             float duration = s_shown[row] == "glacial_titan" ? 2f : 0.6f;
             for (int col = 0; col < moments; col++)
             {
-                Label(sprites, font, FormattableString.Invariant($"{duration * (col + 0.5f) / moments:0.00}s"), new Vector2(14f + (col * width), Top + (row * height) + 4f), 0.75f);
+                surface.Label(FormattableString.Invariant($"{duration * (col + 0.5f) / moments:0.00}s"), new Vector2(14f + (col * width), Top + (row * height) + 4f), SheetColours.White, 0.75f);
             }
 
-            Label(sprites, font, s_shown[row], new Vector2(14f, Top + ((row + 1) * height) - 18f), 0.8f);
+            surface.Label(s_shown[row], new Vector2(14f, Top + ((row + 1) * height) - 18f), SheetColours.White, 0.8f);
         }
 
         sprites.End();
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        surface.Save(file);
     }
 
-    private static void Everyone(
-        IGameWindow window,
-        GeometryBatch geom,
-        SpriteBatch sprites,
-        BitmapFont font,
-        VectorArtLibrary art,
-        Matrix4x4 ortho,
-        (string Id, ushort Archetype, bool Boss)[] species,
-        string path)
+    private static void Everyone(SheetSurface surface, (string Id, ushort Archetype, bool Boss)[] species, string file)
     {
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        VectorArtLibrary art = surface.Art;
         const int columns = 9;
         int rows = (species.Length + columns - 1) / columns;
-        float width = (window.Width - 20f) / columns;
-        float height = (window.Height - Top - 6f) / rows;
-        Clear(window);
-        geom.Begin(ortho);
+        float width = (surface.Width - 20f) / columns;
+        float height = (surface.Height - Top - 6f) / rows;
+        surface.Clear(s_back);
+        geom.Begin(surface.Screen);
         for (int i = 0; i < species.Length; i++)
         {
             (_, ushort archetype, bool boss) = species[i];
@@ -121,16 +105,17 @@ internal static class ArrivalFilmSheet
         }
 
         geom.End();
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-        Label(sprites, font, "EVERY SPECIES, HALF WAY", new Vector2(14f, 8f), 1.1f);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+        surface.Label("EVERY SPECIES, HALF WAY", new Vector2(14f, 8f), SheetColours.White, 1.1f);
         for (int i = 0; i < species.Length; i++)
         {
             string way = art.TryGetMonster(species[i].Archetype, out CompiledVectorRig? rig) ? $"{rig.Arrival}" : "?";
-            Label(sprites, font, $"{species[i].Id} · {way}", new Vector2(14f + (i % columns * width), Top + (((i / columns) + 1) * height) - 18f), 0.6f);
+            Vector2 at = new(14f + (i % columns * width), Top + (((i / columns) + 1) * height) - 18f);
+            surface.Label($"{species[i].Id} · {way}", at, SheetColours.White, 0.6f);
         }
 
         sprites.End();
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        surface.Save(file);
     }
 
     private static void Figure(
@@ -219,13 +204,4 @@ internal static class ArrivalFilmSheet
 
         return species;
     }
-
-    private static void Clear(IGameWindow window)
-    {
-        window.Device.SetClearColor(new Vector4(s_back.R / 255f, s_back.G / 255f, s_back.B / 255f, 1f));
-        window.Device.Clear(ClearBufferMask.ColorBufferBit);
-    }
-
-    private static void Label(SpriteBatch sprites, BitmapFont font, string text, Vector2 at, float scale) =>
-        sprites.DrawOutlinedString(font, text, at, new ColorRgba(241, 245, 249, 255), new ColorRgba(0, 0, 0, 255), 1, scale);
 }

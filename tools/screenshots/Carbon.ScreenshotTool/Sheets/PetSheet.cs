@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.IO;
 using System.Numerics;
 using Silk.NET.OpenGL;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -13,18 +11,15 @@ using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.States;
-using Carbon.Graphics.Windowing.Abstractions;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// The tameable beasts from <c>--showcase</c>: <c>pets_rest.bmp</c> shows each one standing and sitting from the front,
 /// the side and behind, the sitting ones also in solid black, and <c>pets_shake.bmp</c> samples the shake.
 /// </summary>
-internal static class PetSheet
+internal sealed class PetSheet : IShowcaseSheet
 {
     private const float Zoom = 2f;
     private const float RowHeight = 118f;
@@ -37,20 +32,20 @@ internal static class PetSheet
     private static readonly ColorRgba s_backdrop = new(96, 108, 92, 255);
     private static readonly ColorRgba s_paper = new(226, 228, 232, 255);
 
-    /// <summary>Renders the two pages into <paramref name="outputDir"/>.</summary>
-    public static void Render(
-        IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string outputDir)
+    public void Draw(SheetSurface surface)
     {
-        RenderRest(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "pets_rest.bmp"));
-        RenderShake(window, geom, sprites, font, art, ortho, Path.Combine(outputDir, "pets_shake.bmp"));
-        geom.MinLineThickness = 0f;
+        RenderRest(surface, "pets_rest.bmp");
+        RenderShake(surface, "pets_shake.bmp");
+        surface.Geometry.MinLineThickness = 0f;
     }
 
     // A row is a species: standing, then sitting, from the front, the side and behind; then the sitting ones in black.
-    private static void RenderRest(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)
+    private static void RenderRest(SheetSurface surface, string file)
     {
+        GeometryBatch geom = surface.Geometry;
+        VectorArtLibrary art = surface.Art;
         Direction8[] ways = [Direction8.South, Direction8.East, Direction8.North];
-        Begin(window, geom, ortho);
+        Begin(surface);
         for (int row = 0; row < s_species.Length; row++)
         {
             for (int i = 0; i < ways.Length; i++)
@@ -61,9 +56,9 @@ internal static class PetSheet
             }
         }
 
-        geom.FillRectangle(new RectangleF(490f / Zoom, 0f, 800f / Zoom, window.Height / Zoom), s_paper);
+        geom.FillRectangle(new RectangleF(490f / Zoom, 0f, 800f / Zoom, surface.Height / Zoom), s_paper);
         geom.End();
-        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho, new BlendState(BlendingFactor.Zero, BlendingFactor.OneMinusSrcAlpha, BlendingFactor.Zero, BlendingFactor.One));
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen, new BlendState(BlendingFactor.Zero, BlendingFactor.OneMinusSrcAlpha, BlendingFactor.Zero, BlendingFactor.One));
         for (int row = 0; row < s_species.Length; row++)
         {
             for (int i = 0; i < ways.Length; i++)
@@ -73,14 +68,16 @@ internal static class PetSheet
         }
 
         geom.End();
-        Names(sprites, font, ortho);
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        Names(surface);
+        surface.Save(file);
     }
 
-    private static void RenderShake(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)
+    private static void RenderShake(SheetSurface surface, string file)
     {
+        GeometryBatch geom = surface.Geometry;
+        VectorArtLibrary art = surface.Art;
         float[] moments = [0f, 0.125f, 0.25f, 0.375f, 0.5f, 0.625f, 0.75f, 1f];
-        Begin(window, geom, ortho);
+        Begin(surface);
         for (int row = 0; row < s_species.Length; row++)
         {
             for (int i = 0; i < moments.Length; i++)
@@ -91,33 +88,32 @@ internal static class PetSheet
         }
 
         geom.End();
-        Names(sprites, font, ortho);
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        Names(surface);
+        surface.Save(file);
     }
 
     private static float Foot(int row) => (row * RowHeight) + 108f;
 
-    private static string Sits(VectorArtLibrary art, int row, Direction8 way) =>
-        art.TryGetMonster(s_species[row].Id, out CompiledVectorRig? rig) ? PetPose.SitsIn(rig, way) : PetPose.Rest;
-
-    private static void Begin(IGameWindow window, GeometryBatch geom, Matrix4x4 ortho)
+    private static void Begin(SheetSurface surface)
     {
-        window.Device.SetClearColor(new Vector4(s_backdrop.R / 255f, s_backdrop.G / 255f, s_backdrop.B / 255f, 1f));
-        window.Device.Clear(ClearBufferMask.ColorBufferBit);
-        geom.MinLineThickness = 1f / Zoom;
-        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
+        surface.Clear(s_backdrop);
+        surface.Geometry.MinLineThickness = 1f / Zoom;
+        surface.Geometry.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen);
     }
 
-    private static void Names(SpriteBatch sprites, BitmapFont font, Matrix4x4 ortho)
+    private static void Names(SheetSurface surface)
     {
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+        surface.Sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
         for (int row = 0; row < s_species.Length; row++)
         {
-            sprites.DrawOutlinedString(font, s_species[row].Name, new Vector2(8f, (row * RowHeight) + 4f), ColorRgba.White, ColorRgba.Black, 1, 0.75f);
+            surface.Label(s_species[row].Name, new Vector2(8f, (row * RowHeight) + 4f), ColorRgba.White, 0.75f);
         }
 
-        sprites.End();
+        surface.Sprites.End();
     }
+
+    private static string Sits(VectorArtLibrary art, int row, Direction8 way) =>
+        art.TryGetMonster(s_species[row].Id, out CompiledVectorRig? rig) ? PetPose.SitsIn(rig, way) : PetPose.Rest;
 
     // foot is in screen pixels.
     private static void Draw(

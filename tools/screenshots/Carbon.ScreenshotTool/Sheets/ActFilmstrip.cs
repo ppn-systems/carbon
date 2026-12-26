@@ -2,11 +2,8 @@
 
 using System;
 using System.Globalization;
-using System.IO;
 using System.Numerics;
-using Silk.NET.OpenGL;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -18,16 +15,15 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Items.Catalog;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// The film of every act (ADR-135, <c>acts_*.bmp</c> from <c>--showcase</c>): one row per act in eight moments, a page per
 /// view and body, and one in solid black, through the clip and tool choice of the world.
 /// </summary>
-internal static class ActFilmstrip
+internal sealed class ActFilmstrip : IShowcaseSheet
 {
     private const float ArtPixel = 1.5f;
     private const float LabelWidth = 110f;
@@ -53,75 +49,44 @@ internal static class ActFilmstrip
         ("drink", ActionAnimationKind.Drink, "mana_tonic", false, false),
     ];
 
-    /// <summary>Renders the pages beside each other in <paramref name="outputDir"/>.</summary>
-    public static void Render(
-        IGameWindow window,
-        GeometryBatch geom,
-        SpriteBatch sprites,
-        BitmapFont font,
-        VectorArtLibrary art,
-        Matrix4x4 ortho,
-        string outputDir)
+    public void Draw(SheetSurface surface)
     {
-        ItemRules rules = ItemRules.LoadShippedDefaults();
         foreach (string body in (ReadOnlySpan<string>)["base_hero", "human_female"])
         {
-            if (!art.TryGetCharacterRig($"characters/{body}.cvg.json", out CompiledVectorRig? rig))
+            if (!surface.Art.TryGetCharacterRig($"characters/{body}.cvg.json", out CompiledVectorRig? rig))
             {
                 continue;
             }
 
             foreach ((string view, Direction8 facing) in (ReadOnlySpan<(string, Direction8)>)[("side", Direction8.East), ("west", Direction8.West), ("front", Direction8.South), ("back", Direction8.North)])
             {
-                Page(window, geom, sprites, font, art, rules, rig, facing, ortho, 3f, false, Path.Combine(outputDir, $"acts_{body}_{view}"), $"{body} {view} x3");
+                Pages(surface, new Film(rig, facing, 3f, false, $"acts_{body}_{view}", $"{body} {view} x3"));
             }
 
-            Page(window, geom, sprites, font, art, rules, rig, Direction8.East, ortho, 1f, false, Path.Combine(outputDir, $"acts_{body}_side_1x"), $"{body} side 1x");
-            Page(window, geom, sprites, font, art, rules, rig, Direction8.East, ortho, 3f, true, Path.Combine(outputDir, $"acts_{body}_black"), $"{body} side solid");
+            Pages(surface, new Film(rig, Direction8.East, 1f, false, $"acts_{body}_side_1x", $"{body} side 1x"));
+            Pages(surface, new Film(rig, Direction8.East, 3f, true, $"acts_{body}_black", $"{body} side solid"));
         }
     }
 
-    private static void Page(
-        IGameWindow window,
-        GeometryBatch geom,
-        SpriteBatch sprites,
-        BitmapFont font,
-        VectorArtLibrary art,
-        ItemRules rules,
-        CompiledVectorRig rig,
-        Direction8 facing,
-        Matrix4x4 ortho,
-        float zoom,
-        bool solid,
-        string path,
-        string title)
+    private static void Pages(SheetSurface surface, in Film film)
     {
         for (int first = 0; first < s_rows.Length; first += RowsPerPage)
         {
-            Sheet(window, geom, sprites, font, art, rules, rig, facing, ortho, zoom, solid, $"{path}_{(first / RowsPerPage) + 1}.bmp", title, first);
+            Page(surface, in film, first);
         }
     }
 
-    private static void Sheet(
-        IGameWindow window,
-        GeometryBatch geom,
-        SpriteBatch sprites,
-        BitmapFont font,
-        VectorArtLibrary art,
-        ItemRules rules,
-        CompiledVectorRig rig,
-        Direction8 facing,
-        Matrix4x4 ortho,
-        float zoom,
-        bool solid,
-        string path,
-        string title,
-        int first)
+    private static void Page(SheetSurface surface, in Film film, int first)
     {
-        window.Device.SetClearColor(solid ? new Vector4(0.92f, 0.92f, 0.92f, 1f) : new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
-        window.Device.Clear(ClearBufferMask.ColorBufferBit);
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        VectorArtLibrary art = surface.Art;
+        ItemRules rules = surface.Items;
+        BitmapFont font = surface.Font;
+        (CompiledVectorRig rig, Direction8 facing, float zoom, bool solid, string stem, string title) = film;
+        surface.Clear(solid ? new Vector4(0.92f, 0.92f, 0.92f, 1f) : new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
         geom.MinLineThickness = ArtPixel;
-        geom.Begin(Matrix4x4.CreateScale(zoom, zoom, 1f) * ortho);
+        geom.Begin(Matrix4x4.CreateScale(zoom, zoom, 1f) * surface.Screen);
         for (int row = 0; row < Math.Min(RowsPerPage, s_rows.Length - first); row++)
         {
             (_, ActionAnimationKind kind, string held, bool both, bool quick) = s_rows[first + row];
@@ -151,7 +116,7 @@ internal static class ActFilmstrip
         geom.End();
         geom.MinLineThickness = 0f;
 
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
         ColorRgba ink = solid ? new ColorRgba(10, 10, 10, 255) : new ColorRgba(241, 245, 249, 255);
         sprites.DrawString(font, title, new Vector2(8f, 6f), ink);
         for (int col = 0; col < Moments; col++)
@@ -165,6 +130,8 @@ internal static class ActFilmstrip
         }
 
         sprites.End();
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        surface.Save($"{stem}_{(first / RowsPerPage) + 1}.bmp");
     }
+
+    private readonly record struct Film(CompiledVectorRig Rig, Direction8 Facing, float Zoom, bool Solid, string Stem, string Title);
 }

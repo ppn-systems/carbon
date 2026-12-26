@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.IO;
 using System.Numerics;
 using Silk.NET.OpenGL;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -13,19 +11,17 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.States;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Progression.Actors;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets;
 
 /// <summary>
 /// The villagers from <c>--showcase</c>: <c>villagers.bmp</c> and <c>villagers_more.bmp</c> turn each one front, side and
 /// back and put all of them in solid black (a trade has to be named from its outline), <c>villagers_idle*.bmp</c> sample
 /// every idle loop at six times and <c>villagers_stroll*.bmp</c> the walk.
 /// </summary>
-internal static class VillagerSheet
+internal sealed class VillagerSheet : IShowcaseSheet
 {
     private const float Zoom = 2f;
     private const int Times = 6;
@@ -61,34 +57,29 @@ internal static class VillagerSheet
     private static readonly ColorRgba s_paper = new(226, 228, 232, 255);
     private static readonly ColorRgba s_shadow = new(18, 22, 40, 90);
 
-    /// <summary>Renders the three pages and captures them into <paramref name="outputDir"/>.</summary>
-    public static void Render(
-        IGameWindow window,
-        GeometryBatch geom,
-        SpriteBatch sprites,
-        BitmapFont font,
-        VectorArtLibrary art,
-        Matrix4x4 ortho,
-        string outputDir)
+    public void Draw(SheetSurface surface)
     {
-        RenderTurnAround(window, geom, sprites, font, art, ortho, 0, Path.Combine(outputDir, "villagers.bmp"));
-        RenderTurnAround(window, geom, sprites, font, art, ortho, PerPage, Path.Combine(outputDir, "villagers_more.bmp"));
-        RenderLoop(window, geom, sprites, font, art, ortho, "idle", 0, Path.Combine(outputDir, "villagers_idle.bmp"));
-        RenderLoop(window, geom, sprites, font, art, ortho, "idle", PerPage, Path.Combine(outputDir, "villagers_idle_more.bmp"));
-        RenderLoop(window, geom, sprites, font, art, ortho, "walk", 0, Path.Combine(outputDir, "villagers_stroll.bmp"));
-        RenderLoop(window, geom, sprites, font, art, ortho, "walk", PerPage, Path.Combine(outputDir, "villagers_stroll_more.bmp"));
-        geom.MinLineThickness = 0f;
+        RenderTurnAround(surface, 0, "villagers.bmp");
+        RenderTurnAround(surface, PerPage, "villagers_more.bmp");
+        RenderLoop(surface, "idle", 0, "villagers_idle.bmp");
+        RenderLoop(surface, "idle", PerPage, "villagers_idle_more.bmp");
+        RenderLoop(surface, "walk", 0, "villagers_stroll.bmp");
+        RenderLoop(surface, "walk", PerPage, "villagers_stroll_more.bmp");
+        surface.Geometry.MinLineThickness = 0f;
     }
 
     // Front, side and back of a page of villagers, the guard also after dark, and under them everybody in solid black.
-    private static void RenderTurnAround(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, int first, string path)
+    private static void RenderTurnAround(SheetSurface surface, int first, string file)
     {
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        VectorArtLibrary art = surface.Art;
         const float colWidth = 124f;
         const float rowHeight = 112f;
         const int perRow = 10;
         int last = System.Math.Min(first + PerPage, s_villagers.Length);
-        Clear(window);
-        Begin(geom, ortho);
+        surface.Clear(s_backdrop);
+        Begin(surface);
         for (int i = first; i < last; i++)
         {
             float x = ((i - first) * colWidth) + (colWidth * 0.5f) + 20f;
@@ -103,11 +94,11 @@ internal static class VillagerSheet
             }
         }
 
-        geom.FillRectangle(new RectangleF(0f, ((rowHeight * 3f) + 24f) / Zoom, window.Width / Zoom, 360f / Zoom), s_paper);
+        geom.FillRectangle(new RectangleF(0f, ((rowHeight * 3f) + 24f) / Zoom, surface.Width / Zoom, 360f / Zoom), s_paper);
         geom.End();
 
         // Ink only: whatever is drawn now leaves black where it covers the paper.
-        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho, new BlendState(BlendingFactor.Zero, BlendingFactor.OneMinusSrcAlpha, BlendingFactor.Zero, BlendingFactor.One));
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen, new BlendState(BlendingFactor.Zero, BlendingFactor.OneMinusSrcAlpha, BlendingFactor.Zero, BlendingFactor.One));
         for (int i = 0; i < s_villagers.Length; i++)
         {
             float x = (i % perRow * colWidth) + 82f;
@@ -117,19 +108,22 @@ internal static class VillagerSheet
 
         geom.End();
 
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
         for (int i = first; i < last; i++)
         {
-            sprites.DrawOutlinedString(font, s_villagers[i].Name, new Vector2(((i - first) * colWidth) + 40f, 4f), ColorRgba.White, ColorRgba.Black, 1, 0.75f);
+            surface.Label(s_villagers[i].Name, new Vector2(((i - first) * colWidth) + 40f, 4f), ColorRgba.White, 0.75f);
         }
 
         sprites.End();
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        surface.Save(file);
     }
 
     // Two blocks of five villagers side by side: a row is one villager through time.
-    private static void RenderLoop(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string clip, int first, string path)
+    private static void RenderLoop(SheetSurface surface, string clip, int first, string file)
     {
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        VectorArtLibrary art = surface.Art;
         const float blockWidth = 640f;
         const float rowHeight = 142f;
         const int perBlock = PerPage / 2;
@@ -138,8 +132,8 @@ internal static class VillagerSheet
         int columns = walking ? walkPhases * 2 : Times;
         float colWidth = blockWidth / columns;
         int shown = System.Math.Min(PerPage, s_villagers.Length - first);
-        Clear(window);
-        Begin(geom, ortho);
+        surface.Clear(s_backdrop);
+        Begin(surface);
         for (int i = 0; i < shown; i++)
         {
             (ushort id, _, float[] seconds) = s_villagers[first + i];
@@ -154,31 +148,25 @@ internal static class VillagerSheet
         }
 
         geom.End();
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
         for (int i = 0; i < shown; i++)
         {
             Vector2 at = new((i / perBlock * blockWidth) + 8f, (i % perBlock * rowHeight) + 8f);
-            sprites.DrawOutlinedString(font, s_villagers[first + i].Name, at, ColorRgba.White, ColorRgba.Black, 1, 0.75f);
+            surface.Label(s_villagers[first + i].Name, at, ColorRgba.White, 0.75f);
         }
 
         sprites.End();
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        surface.Save(file);
     }
 
     // The length of one stride, from the clip the villager plays.
     private static float WalkSeconds(VectorArtLibrary art, ushort archetype) =>
         art.TryGetNpc(archetype, out CompiledVectorRig? rig) && rig.TryGetAnimation("walk", out CompiledVectorAnimation? walk) ? walk.Duration : 0f;
 
-    private static void Clear(IGameWindow window)
+    private static void Begin(SheetSurface surface)
     {
-        window.Device.SetClearColor(new Vector4(s_backdrop.R / 255f, s_backdrop.G / 255f, s_backdrop.B / 255f, 1f));
-        window.Device.Clear(ClearBufferMask.ColorBufferBit);
-    }
-
-    private static void Begin(GeometryBatch geom, Matrix4x4 ortho)
-    {
-        geom.MinLineThickness = 1f / Zoom;
-        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho);
+        surface.Geometry.MinLineThickness = 1f / Zoom;
+        surface.Geometry.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen);
     }
 
     // foot is in screen pixels.
