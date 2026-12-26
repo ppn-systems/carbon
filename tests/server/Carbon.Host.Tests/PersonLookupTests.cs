@@ -284,6 +284,25 @@ public sealed class PersonLookupTests
         f.World.Features.Bag.TryCraftRecipe(f.Arrange(who), recipe, 1).ToString().Should().Be(expected);
     }
 
+    [Fact]
+    public void TheLookups_AllocateNothing()
+    {
+        Fixture f = new();
+        ulong keeper = f.Person(WorldActorCatalog.RiftKeeper);
+        LivingPlayers living = new(f.World.Players, f.World.Simulation);
+        NpcReach people = new(f.World.Simulation, WorldProbe.Actors(f.World), NpcCatalog.LoadEmbedded(), WorldLayers.Npc);
+        bool found = false;
+        void Ask() => found = living.TryGet(Conn, out PlayerState? player, out _) &&
+            people.TryGetPerson(keeper, NpcCapabilities.Rift, out _) &&
+            people.TryGetBody(keeper, out Entity body) &&
+            people.IsBeside(player.Entity, body);
+
+        AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 200, _ => Ask());
+
+        window.Bytes.Should().Be(0L, "a request is checked on the tick");
+        found.Should().BeTrue("the loop measured a lookup that goes all the way");
+    }
+
     private sealed class Fixture
     {
         public Fixture(bool town = false)
