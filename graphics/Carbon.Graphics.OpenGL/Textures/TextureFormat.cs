@@ -13,17 +13,7 @@ public enum TextureFormat
     Rgba8 = 0,
 
     /// <summary>
-    /// 24-bit color format with 8 bits per RGB component.
+    /// One byte of coverage per texel, read by a shader as white with that alpha (glyph atlases, ADR-146).
     /// </summary>
-    Rgb8 = 1,
-
-    /// <summary>
-    /// Single-channel 8-bit format (common for grayscale masks, alpha, and glyph font atlases).
-    /// </summary>
-    R8 = 2,
-
-    /// <summary>
-    /// Combined 24-bit depth and 8-bit stencil buffer format.
-    /// </summary>
-    Depth24Stencil8 = 3
+    Coverage8 = 1
 }

@@ -97,7 +97,7 @@ internal sealed class ChatInputBox
         bool flashing = _state.Fee.RefusalSeconds > 0f && ((int)(_state.Fee.RefusalSeconds * 6f) & 1) == 0;
         ColorRgba color = flashing || diamonds < _state.Fee.Diamonds ? UiPalette.DangerText : UiPalette.DiamondText;
         float y = badge.Y + MathF.Floor((badge.Height - (font.LineHeight * ChatPanelWidget.TextScale)) * 0.5f);
-        spriteBatch.DrawOutlinedString(font, digits[..written], new Vector2(badge.X + FeeIconSize + 2f, y), color, UiPalette.TextOutline, 1, ChatPanelWidget.TextScale);
+        spriteBatch.DrawOutlinedString(font, digits[..written], new Vector2(badge.X + FeeIconSize + 2f, y), color, UiPalette.TextOutline, ChatPanelWidget.TextScale);
     }
 
     private void DrawLine(SpriteBatch spriteBatch, BitmapFont font, in RectangleF input)
@@ -108,7 +108,7 @@ internal sealed class ChatInputBox
         if (!_state.Draft.Text.StartsWith('/'))
         {
             string label = this.GetChannelLabel();
-            spriteBatch.DrawOutlinedString(font, label, new Vector2(x + 5f, y), this.ChannelColor(), UiPalette.TextOutline, 1, ChatPanelWidget.TextScale);
+            spriteBatch.DrawOutlinedString(font, label, new Vector2(x + 5f, y), this.ChannelColor(), UiPalette.TextOutline, ChatPanelWidget.TextScale);
             x += _log.Measure(label) + 16f;
         }
 
@@ -117,7 +117,7 @@ internal sealed class ChatInputBox
         int caret = _state.Draft.Caret;
         _window.Fit(text, caret, input.Right - x - 8f - this.TrailingWidth(), font);
         ReadOnlySpan<char> shown = text.AsSpan(_window.Start, _window.End - _window.Start);
-        spriteBatch.DrawOutlinedString(font, shown, new Vector2(x, y), UiPalette.TextPrimary, UiPalette.TextOutline, 1, ChatPanelWidget.TextScale);
+        spriteBatch.DrawOutlinedString(font, shown, new Vector2(x, y), UiPalette.TextPrimary, UiPalette.TextOutline, ChatPanelWidget.TextScale);
         this.DrawCaret(spriteBatch, font, x + _log.Measure(text.AsSpan(_window.Start, caret - _window.Start)), y);
         this.DrawLettersLeft(spriteBatch, font, in input, y);
     }
@@ -168,7 +168,7 @@ internal sealed class ChatInputBox
 
         float right = input.Right - 6f - (_state.ShowsWorldFee ? FeeBadgeWidth : 0f);
         ColorRgba color = left <= FewLetters ? UiPalette.DangerText : UiPalette.TextMuted;
-        spriteBatch.DrawOutlinedString(font, digits[..written], new Vector2(right - _log.Measure(digits[..written]), y), color, UiPalette.TextOutline, 1, ChatPanelWidget.TextScale);
+        spriteBatch.DrawOutlinedString(font, digits[..written], new Vector2(right - _log.Measure(digits[..written]), y), color, UiPalette.TextOutline, ChatPanelWidget.TextScale);
     }
 
     // What stands at the right end of the input row and takes room from the text.

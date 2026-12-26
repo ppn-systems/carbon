@@ -88,7 +88,7 @@ public static class TextLayoutEngine
     /// <param name="position">Top-left anchor position.</param>
     /// <param name="color">Text tint color.</param>
     /// <param name="scale">Scale multiplier.</param>
-    /// <param name="footY">2.5D feet base Y coordinate for Y-sorting.</param>
+    /// <param name="layer">Which cell of each glyph is drawn.</param>
     public static void LayoutAndDraw(
         SpriteBatch spriteBatch,
         IFontAtlas atlas,
@@ -98,7 +98,7 @@ public static class TextLayoutEngine
         Vector2 position,
         ColorRgba color,
         float scale = 1.0f,
-        float footY = 0f)
+        GlyphLayer layer = GlyphLayer.Face)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch, nameof(spriteBatch));
         ArgumentNullException.ThrowIfNull(atlas, nameof(atlas));
@@ -116,7 +116,6 @@ public static class TextLayoutEngine
         float scaledSpace = metrics.SpaceWidth * scale;
         float scaledTab = metrics.TabWidth * scale;
         float scaledLetterSpacing = options.LetterSpacing * scale;
-        float finalFootY = footY == 0f ? position.Y : footY;
 
         float referenceWidth = options.MaxWidth;
         if ((options.Alignment == TextAlignment.Center || options.Alignment == TextAlignment.Right) && referenceWidth <= 0f)
@@ -157,7 +156,8 @@ public static class TextLayoutEngine
                 scaledSpace,
                 scaledTab,
                 scaledLetterSpacing,
-                finalFootY);
+                position.Y,
+                layer);
 
             currentLineIndex++;
             index = line.NextStartIndex;
@@ -186,7 +186,8 @@ public static class TextLayoutEngine
         float scaledSpace,
         float scaledTab,
         float scaledLetterSpacing,
-        float footY)
+        float footY,
+        GlyphLayer layer)
     {
         float invTexelsPerUnit = texelsPerUnit == 1f ? 1f : 1f / texelsPerUnit;
         float cursorX = 0f;
@@ -225,15 +226,16 @@ public static class TextLayoutEngine
                         MathF.Round(glyphPos.X * texelsPerUnit) * invTexelsPerUnit,
                         MathF.Round(glyphPos.Y * texelsPerUnit) * invTexelsPerUnit);
 
-                spriteBatch.Draw(
-                    atlas.Texture,
-                    glyphPos,
-                    glyph.Bounds,
-                    color,
-                    rotation: 0f,
-                    origin: Vector2.Zero,
-                    scale: scaleVector,
-                    footY: footY);
+                if (layer == GlyphLayer.Face)
+                {
+                    spriteBatch.Draw(atlas.Texture, glyphPos, glyph.Bounds, color, 0f, Vector2.Zero, scaleVector, footY);
+                }
+                else if (glyph.Edge.Width > 0f)
+                {
+                    // Placed from the rounded face, never rounded by itself, so the edge stays centred.
+                    Vector2 margin = new(glyph.Edge.Width - glyph.Bounds.Width, glyph.Edge.Height - glyph.Bounds.Height);
+                    spriteBatch.Draw(atlas.Texture, glyphPos - (margin * 0.5f * scaleVector), glyph.Edge, color, 0f, Vector2.Zero, scaleVector, footY);
+                }
 
                 cursorX += (glyph.XAdvance * scale) + scaledLetterSpacing;
                 prevChar = c;

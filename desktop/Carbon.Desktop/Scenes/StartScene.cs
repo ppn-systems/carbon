@@ -341,11 +341,11 @@ internal sealed class StartScene : MenuScene
 
         ColorRgba black = UiPalette.TextOutline;
         float y = canvasHeight - 26f;
-        spriteBatch.DrawOutlinedString(font, _versionText, new Vector2(16f, y), UiPalette.TextPrimary, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, _versionText, new Vector2(16f, y), UiPalette.TextPrimary, black, 1f);
 
         string copyright = GameText.Get("menu.copyright");
         TextMeasureOutcome measure = font.MeasureString(copyright, TextLayoutOptions.Default, 1f);
-        spriteBatch.DrawOutlinedString(font, copyright, new Vector2(MathF.Floor(canvasWidth - measure.Width - 16f), y), UiPalette.TextPrimary, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, copyright, new Vector2(MathF.Floor(canvasWidth - measure.Width - 16f), y), UiPalette.TextPrimary, black, 1f);
     }
 
     private void RefreshButtonLabels()

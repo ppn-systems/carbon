@@ -70,7 +70,7 @@ internal sealed class TowerRunWidget
         int version = GameText.Current.Version;
         RectangleF panel = Panel(viewportWidth, top);
         string floor = _floor.Get((view.Floor, version), static k => GameText.Format("tower.run.floor", TextArg.Ungrouped("floor", k.Floor)));
-        spriteBatch.DrawOutlinedString(font, floor, new Vector2(panel.X + 14f, panel.Y + 12f), UiPalette.TextWarm, outline, 1, UiMetrics.TitleScale);
+        spriteBatch.DrawOutlinedString(font, floor, new Vector2(panel.X + 14f, panel.Y + 12f), UiPalette.TextWarm, outline, UiMetrics.TitleScale);
         string state = _state.Get(
             (view.Phase, view.Floor, view.MonstersLeft, view.SecondsLeft, version),
             static k => GameText.Format(
@@ -78,7 +78,7 @@ internal sealed class TowerRunWidget
                 new TextArg("count", k.Monsters),
                 new TextArg("minutes", k.Seconds / 60),
                 k.Phase == TowerPhase.Break ? new TextArg("seconds", k.Seconds) : new TextArg("seconds", DurationTextFormatter.ClockPart(k.Seconds % 60))));
-        spriteBatch.DrawOutlinedString(font, state, new Vector2(panel.X + 14f, panel.Y + 40f), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
+        spriteBatch.DrawOutlinedString(font, state, new Vector2(panel.X + 14f, panel.Y + 40f), UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         RectangleF leave = LeaveButton(viewportWidth, top);
         UiText.DrawCenteredText(spriteBatch, font, GameText.Get(askingToLeave ? "tower.leave_confirm" : "tower.leave"), in leave, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
     }

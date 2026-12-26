@@ -81,7 +81,7 @@ internal static class MenuShapePainter
 
         TextMeasureOutcome measured = font.MeasureString(heading, TextLayoutOptions.Default, 1f);
         Vector2 at = new(MathF.Floor(card.X + ((card.Width - measured.Width) * 0.5f)), card.Y + 26f);
-        spriteBatch.DrawOutlinedString(font, heading, at, UiPalette.TextWarm, UiPalette.TextOutline, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, heading, at, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
     }
 
     /// <summary>

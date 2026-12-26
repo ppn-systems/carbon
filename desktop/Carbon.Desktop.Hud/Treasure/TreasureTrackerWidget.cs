@@ -78,10 +78,10 @@ public sealed class TreasureTrackerWidget
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
         RectangleF card = Rect(viewportWidth, top);
-        spriteBatch.DrawOutlinedString(font, _title.Format("treasure.title"), new Vector2(card.X + 10f, card.Y + 6f), UiPalette.TextWarm, UiPalette.TextOutline, 1, 0.9f);
+        spriteBatch.DrawOutlinedString(font, _title.Format("treasure.title"), new Vector2(card.X + 10f, card.Y + 6f), UiPalette.TextWarm, UiPalette.TextOutline, 0.9f);
         if (KeyOf(hunt.Event) is string key)
         {
-            spriteBatch.DrawOutlinedString(font, _status.Format(key), new Vector2(card.X + 10f, card.Y + 26f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, 0.82f);
+            spriteBatch.DrawOutlinedString(font, _status.Format(key), new Vector2(card.X + 10f, card.Y + 26f), UiPalette.TextPrimary, UiPalette.TextOutline, 0.82f);
         }
 
         if (!hunt.IsHunting)
@@ -112,6 +112,6 @@ public sealed class TreasureTrackerWidget
         float width = font.MeasureString(text, TextLayoutOptions.Default, 0.8f).Width;
         float scale = width > box.Width - 6f ? 0.8f * (box.Width - 6f) / width : 0.8f;
         float drawn = font.MeasureString(text, TextLayoutOptions.Default, scale).Width;
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(box.X + ((box.Width - drawn) / 2f), box.Y + 4f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, scale);
+        spriteBatch.DrawOutlinedString(font, text, new Vector2(box.X + ((box.Width - drawn) / 2f), box.Y + 4f), UiPalette.TextPrimary, UiPalette.TextOutline, scale);
     }
 }
