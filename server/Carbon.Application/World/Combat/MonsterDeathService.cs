@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Actors;
@@ -20,35 +19,23 @@ internal sealed class MonsterDeathService
 {
     private readonly WorldSimulation _simulation;
     private readonly RecentHurters _hurters;
+    private readonly KillClaims _claims;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
-    private readonly Func<ulong, bool> _takeGuardKill;
-    private readonly Func<ulong, bool> _takeBossKill;
     private readonly MonsterRewardService _rewards;
-    private readonly bool _isArenaWorld;
-    private readonly Action<Vector2> _arenaKill;
-    private readonly Action<ushort, Vector2> _monsterDied;
 
     /// <summary>Initializes a new instance of the <see cref="MonsterDeathService"/> class.</summary>
     public MonsterDeathService(
         WorldSimulation simulation,
         RecentHurters hurters,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
-        Func<ulong, bool> takeGuardKill,
-        Func<ulong, bool> takeBossKill,
-        MonsterRewardService rewards,
-        bool isArenaWorld,
-        Action<Vector2> arenaKill,
-        Action<ushort, Vector2> monsterDied)
+        KillClaims claims,
+        MonsterRewardService rewards)
     {
         _simulation = simulation;
         _hurters = hurters;
         _actorsByNetworkId = actorsByNetworkId;
-        _takeGuardKill = takeGuardKill;
-        _takeBossKill = takeBossKill;
+        _claims = claims;
         _rewards = rewards;
-        _isArenaWorld = isArenaWorld;
-        _arenaKill = arenaKill;
-        _monsterDied = monsterDied;
     }
 
     /// <summary>A hit that took health: notes who hurt the monster and pays what the hit itself earns.</summary>
@@ -72,8 +59,7 @@ internal sealed class MonsterDeathService
 
         Vector2 position = _simulation.Entities.HasTransform(monster) ? _simulation.Entities.GetTransform(monster).Position : default;
 
-        // A treasure guard (ADR-088 D2) and the event boss (ADR-102) settle their own accounts.
-        if (!_takeGuardKill(identity.NetworkId) && !_takeBossKill(identity.NetworkId))
+        if (!_claims.TryTakeKill(identity.NetworkId))
         {
             this.Settle(monster, identity.NetworkId, position);
         }
@@ -83,10 +69,8 @@ internal sealed class MonsterDeathService
 
     private void Settle(Entity monster, ulong networkId, Vector2 position)
     {
-        // ADR-095 D5, ADR-106 D6: an arena monster pays nothing and counts for nothing.
-        if (_isArenaWorld)
+        if (_claims.TryTakeArenaKill(position))
         {
-            _arenaKill(position);
             _ = _actorsByNetworkId.Remove(networkId);
             return;
         }
@@ -96,10 +80,8 @@ internal sealed class MonsterDeathService
             return;
         }
 
-        _monsterDied(meta.ArchetypeId, meta.HomePos); // ADR-126 D2: a dead warden frees its chest to refill.
-
-        // ADR-096 D5: battle monsters pay nothing and count for nothing.
-        if (!meta.IsBattleMonster && _hurters.Credited(monster) is { } credited)
+        _claims.Died(in meta);
+        if (!_claims.PaysNoKill(in meta) && _hurters.Credited(monster) is { } credited)
         {
             _rewards.Pay(credited, networkId, in meta, position);
         }

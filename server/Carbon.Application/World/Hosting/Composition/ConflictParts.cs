@@ -29,7 +29,9 @@ internal sealed class ConflictParts
             new Needs.Starvation(built.Ground.Simulation, built.Character.Changes, this.Death, this.Bouts, built.Character.Combat),
             built.Character.Changes);
 
-        Combat.KillClaims claims = new(built.Environment.BossFight, built.Treasure.TreasureGuards);
+        Combat.KillClaims claims = new(
+            built.Environment.BossFight, built.Environment.BossEnd, built.Treasure.TreasureGuards, built.Treasure.Crypts, built.Arena.Rift.Effects,
+            built.Ground.Traits.IsArena);
         Combat.KillSpoils spoils = new(built.Treasure.MapSources, built.Settlement.Seasons);
         this.Rewards = new Combat.MonsterRewardService(
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Commerce, built.Ground.Environment, built.Creature.Creatures, built.Ground.Entropy, built.Ground.Tables, built.Ground.PartyShare,
@@ -38,8 +40,7 @@ internal sealed class ConflictParts
         Combat.RecentHurters hurters = new(built.Ground.Simulation, built.Ground.Players);
         this.Hurters = hurters;
         this.Deaths = new Combat.MonsterDeathService(
-            built.Ground.Simulation, hurters, built.Ground.ActorsByNetworkId, built.Treasure.TreasureGuards.TryTakeKilledLocked, built.Environment.BossEnd.TryTakeKilledLocked,
-            this.Rewards, built.Ground.Traits.IsArena, position => built.Arena.Rift.Effects?.MonsterKilled(position), built.Treasure.Crypts.OnMonsterDiedLocked);
+            built.Ground.Simulation, hurters, built.Ground.ActorsByNetworkId, claims, this.Rewards);
         built.Character.LateDeaths.Set(this.Deaths);
         StatusEffects.MonsterPulses pulses = new(built.Environment.BossFight, hurters, this.Rewards, this.Deaths);
         this.StatusPulses = new StatusEffects.StatusPulseService(
