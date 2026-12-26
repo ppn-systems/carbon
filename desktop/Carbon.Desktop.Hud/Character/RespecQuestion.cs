@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Windows;
@@ -70,7 +69,7 @@ internal sealed class RespecQuestion
         int elixirs = AttributeRespec.CountBackpackElixirs(world);
         string refund = _refund.Get(
             (AttributeRespec.ComputeRefundPotential(world, world.Progression?.Current), GameText.Current.Version),
-            static k => GameText.Format("character.respec_refund", new TextArg("tn", PowerNumberFormatter.FormatExact(k.RefundTn))));
+            static k => GameText.Format("character.respec_refund", new TextArg("tn", k.RefundTn)));
         string body = _body.Get(
             (creative, elixirs, GameText.Current.Version),
             static k => k.Creative

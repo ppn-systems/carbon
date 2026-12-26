@@ -2,12 +2,10 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Containers;
@@ -78,7 +76,7 @@ internal sealed class AuctionLabels
         this.Category = AuctionText.Category(view.Category == AuctionLimits.Any ? (byte)0 : view.Category);
         this.Tier = view.Tier == AuctionLimits.Any
             ? GameText.Get("auction.filter.any_tier")
-            : GameText.Format("tooltip.tier", new TextArg("tier", view.Tier.ToString(CultureInfo.InvariantCulture)));
+            : GameText.Format("tooltip.tier", new TextArg("tier", view.Tier));
         this.Sort = GameText.Get(view.Sort switch
         {
             AuctionSort.PriceAscending => "auction.sort.price_ascending",
@@ -90,23 +88,22 @@ internal sealed class AuctionLabels
         this.Chosen = chosen.IsEmpty
             ? GameText.Get("auction.sell.pick")
             : Cut(font, Name(inventory, in chosen), 168f);
-        this.FeeRate = contents.Terms.FeePercent.ToString(CultureInfo.InvariantCulture) + "%";
-        this.TaxRate = contents.Terms.TaxPercent.ToString(CultureInfo.InvariantCulture) + "%";
+        this.FeeRate = GameText.Numbers.Percent(contents.Terms.FeePercent, 0);
+        this.TaxRate = GameText.Numbers.Percent(contents.Terms.TaxPercent, 0);
     }
 
     private static AuctionRow[] Rows(IReadOnlyList<AuctionEntry> entries, int most, IWorldInventoryView inventory, BitmapFont? font, float width)
     {
         AuctionRow[] rows = new AuctionRow[Math.Min(entries.Count, most)];
-        Span<char> gold = stackalloc char[32];
         for (int i = 0; i < rows.Length; i++)
         {
             AuctionEntry entry = entries[i];
             string item = entry.Item.IsEmpty
-                ? GameText.Format("auction.gold", new TextArg("gold", new string(MoneyText.Format(entry.Gold, gold))))
+                ? GameText.Format("auction.gold", new TextArg("gold", entry.Gold))
                 : Name(inventory, entry.Item);
             rows[i] = new AuctionRow(
                 Cut(font, item, width),
-                entry.Item.Quantity > 1 ? "x" + entry.Item.Quantity.ToString(CultureInfo.InvariantCulture) : string.Empty,
+                entry.Item.Quantity > 1 ? "x" + GameText.Numbers.Quantity(entry.Item.Quantity) : string.Empty,
                 Cut(font, entry.Seller, AuctionLayout.SellerWidth, UiMetrics.CaptionScale),
                 entry.SecondsLeft > 0 ? DurationTextFormatter.Format(entry.SecondsLeft) : string.Empty,
                 entry.Item.IsEmpty ? 0L : entry.Gold);

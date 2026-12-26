@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Hud.Festivals;
 internal sealed class FestivalShopLabels
 {
     private readonly CachedLabel<(SyncedItemCatalog Items, uint Item, int Version)>[] _names = CachedLabel<(SyncedItemCatalog Items, uint Item, int Version)>.Rows(FestivalWindowLayout.MaxRows);
-    private readonly CachedLabel<(int Price, int Version)>[] _prices = CachedLabel<(int Price, int Version)>.Rows(FestivalWindowLayout.MaxRows);
+    private readonly CachedLabel<(SyncedItemCatalog Items, uint Token, int Price, int Version)>[] _prices = CachedLabel<(SyncedItemCatalog Items, uint Token, int Price, int Version)>.Rows(FestivalWindowLayout.MaxRows);
     private readonly CachedLabel<(SyncedItemCatalog Items, uint Token, SeasonKind Season, int Count, int Version)> _tokens = new();
     private readonly CachedLabel<(long Ends, int Version)> _ends = new();
 
@@ -37,6 +37,8 @@ internal sealed class FestivalShopLabels
         _names[row].Get((items, itemId, version), static k => k.Items.GetDisplayName(k.Item));
 
     /// <summary>The price on a row.</summary>
-    public string Price(int row, int tokens, int version) =>
-        _prices[row].Get((tokens, version), static k => GameText.Format("season.shop.price", new TextArg("count", k.Price)));
+    public string Price(SyncedItemCatalog items, Festival festival, int row, int tokens, int version) =>
+        _prices[row].Get(
+            (items, festival.TokenItemId, tokens, version),
+            static k => GameText.Format("season.shop.price", new TextArg("count", k.Price), new TextArg("token", k.Items.GetDisplayName(k.Token))));
 }

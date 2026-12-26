@@ -28,7 +28,7 @@ public static class LuckyWheelPayment
         ArgumentNullException.ThrowIfNull(items);
         quote = default;
         LuckyWheelTable table = items.LuckyWheel;
-        if (!table.IsConfigured || odds is null || !odds.IsConfigured || odds.WedgeCount != table.Wedges.Length)
+        if (odds is null || !odds.IsConfigured || odds.WedgeCount != table.Wedges.Length)
         {
             return LuckyWheelRefusal.NotConfigured;
         }

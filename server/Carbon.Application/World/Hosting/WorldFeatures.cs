@@ -1,40 +1,54 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
 using System;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Admin;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Auction;
+using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Bouts;
+using Carbon.Application.World.Caverns;
+using Carbon.Application.World.Codex;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Creative;
 using Carbon.Application.World.Death;
+using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Defence;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Fishing;
+using Carbon.Application.World.Loot;
 using Carbon.Application.World.LuckyWheel;
+using Carbon.Application.World.Mounts;
+using Carbon.Creatures.Definitions;
 using Carbon.Application.World.Mail;
 using Carbon.Application.World.Monsters;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Pairs;
+using Carbon.Application.World.Parties;
+using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
+using Carbon.Application.World.Quests;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Rift;
 using Carbon.Application.World.Seasons;
 using Carbon.Application.World.Shrines;
 using Carbon.Application.World.Smelting;
+using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Storage;
 using Carbon.Application.World.Tower;
@@ -44,13 +58,19 @@ using Carbon.Application.World.Water;
 using Carbon.Application.World.Weather;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Application.World.WorldChat;
+using Carbon.Creatures;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
+using Carbon.Progression.Actors;
+using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Hosting;
 
 /// <summary>
-/// The finished parts of one world, one property each and no method. The composition fills it; only the tick order reads
-/// it, so it never becomes a place to look services up.
+/// The finished parts of one world, one property each and no method. The composition fills it; only the tick order and the
+/// ports of the world read it, so it never becomes a place to look services up.
 /// </summary>
 internal sealed class WorldFeatures
 {
@@ -130,4 +150,109 @@ internal sealed class WorldFeatures
 
     /// <summary>Gets who hears of the world's events; the host may hand it in after the world is built.</summary>
     public required Func<IWorldLifecycleObserver?> LifecycleObserver { get; init; }
+
+    // What the ports of the world read and no step of a tick does.
+    public required AchievementRecorder AchievementRecorder { get; init; }
+    public required Dictionary<ulong, NpcActorProfile> ActorsByNetworkId { get; init; }
+    public required PlayerAdmissionService Admission { get; init; }
+
+    public required PlayerResumeService Resume { get; init; }
+
+    public required HeldCharacterSettlement Settlement { get; init; }
+    public required MonsterAggro Aggro { get; init; }
+    public required Inventory.InventoryCommandService Bag { get; init; }
+    public required BagLocks BagLocks { get; init; }
+    public IBuildPermissionStore? BuildPermissionStore { get; init; }
+    public required BurningFurnaces BurningFurnaces { get; init; }
+    public required FishingCast Cast { get; init; }
+    public required Persistence.CharacterChanges Changes { get; init; }
+    public required CharacterWriteLedger CharacterWrites { get; init; }
+    public required IChunkDeltaStore ChunkDeltaStore { get; init; }
+    public required Replication.ChunkDeltaServer ChunkDeltas { get; init; }
+    public required ChunkWorld2D ChunkWorld { get; init; }
+    public required CodexDiscoveries Codex { get; init; }
+    public required CodexLoader CodexLoader { get; init; }
+    public required CodexSaver CodexSaver { get; init; }
+    public required CombatService Combat { get; init; }
+    public required Entity[] CombatHitScratch { get; init; }
+    public required ConstructionService Construction { get; init; }
+    public required CreativeFlight CreativeFlight { get; init; }
+    public required CreativeHand CreativeHand { get; init; }
+    public required CreativeModes CreativeModes { get; init; }
+    public required CreatureSystems Creatures { get; init; }
+    public required CavernCryptCoordinator Crypts { get; init; }
+    public required Combat.PlayerDamageService Damage { get; init; }
+    public required Combat.MonsterDeathService Deaths { get; init; }
+    public required DebugArrival DebugArrival { get; init; }
+    public required DefenceGrounds Defence { get; init; }
+    public required PlayerDepartureService Departure { get; init; }
+    public required Duels.DuelTable DuelTable { get; init; }
+    public required Enchanting.EnchantingService Enchanting { get; init; }
+    public required Inventory.ForgeEnhancementService Enhancement { get; init; }
+    public required WorldEnvironmentState Environment { get; init; }
+    public FarmFields? Fields { get; init; }
+    public required WorldPersistenceFlusher Flusher { get; init; }
+    public required FurnaceHand FurnaceHand { get; init; }
+    public required FurnaceRebuild FurnaceRebuild { get; init; }
+    public required FurnaceWatchers FurnaceWatchers { get; init; }
+    public required IWorldGenerator Generator { get; init; }
+    public required GroundLootService GroundLoot { get; init; }
+
+    public required GroundLootBook LyingLoot { get; init; }
+    public required Props.PropHarvestCommandService Harvest { get; init; }
+    public required HuntFlush HuntFlush { get; init; }
+    public required ILogger Logger { get; init; }
+    public required MapSources MapSources { get; init; }
+    public required NeedsService Needs { get; init; }
+    public required NpcCatalog Npcs { get; init; }
+    public required Persistence.OwedCharacters Owed { get; init; }
+    public required PartyRewards PartyRewards { get; init; }
+    public required CharacterPersistenceService Persistence { get; init; }
+    public required PetStable PetStable { get; init; }
+    public required WorldPopulation Population { get; init; }
+    public required CharacterProgressionService ProgressionService { get; init; }
+    public required QuestStoredBest QuestBest { get; init; }
+    public required QuestGoals QuestGoals { get; init; }
+    public required QuestRequests QuestRequests { get; init; }
+    public required RaidRecovery RaidRecovery { get; init; }
+    public required DepartureRecord Record { get; init; }
+    public required FishingReel Reel { get; init; }
+    public required WorldReload Reload { get; init; }
+    public required Combat.MonsterRewardService Rewards { get; init; }
+    public required RunningHunts RunningHunts { get; init; }
+    public required SaplingPlanting Saplings { get; init; }
+    public required Persistence.WorldSaveService Saves { get; init; }
+    public required Hosting.SharedWorldState Shared { get; init; }
+    public required ShutdownDoors ShutdownDoors { get; init; }
+    public required Sockets.SocketService Sockets { get; init; }
+    public required StaminaService Stamina { get; init; }
+    public required StatusEffectService StatusEffects { get; init; }
+    public required Quests.StoredBests StoredBests { get; init; }
+    public required WorldTables Tables { get; init; }
+    public required TimeProvider Time { get; init; }
+    public required Tower.TowerBests TowerBests { get; init; }
+    public required PlayerTradeTable TradeTable { get; init; }
+    public required TraderSalesLedger TraderSales { get; init; }
+    public required WorldTraits Traits { get; init; }
+    public required PlayerTransferExit TransferExit { get; init; }
+    public required TravelRules Travel { get; init; }
+    public required TreasureRequests TreasureRequests { get; init; }
+    public required PlayerUpdateReplicator Updates { get; init; }
+    public required Commerce.PlayerWalletService Wallets { get; init; }
+    public required WarReadiness WarReadiness { get; init; }
+    public required WorldBountyCoordinator WorldBounties { get; init; }
+
+    public required MonsterCatalog CreatureCatalog { get; init; }
+
+    public required VillagerSpawner VillagerSpawner { get; init; }
+
+    public required TameClaims TameClaims { get; init; }
+
+    public required PetIdentities PetIdentities { get; init; }
+
+    public required NetworkIds Ids { get; init; }
+
+    public required GroundLootPickupService LootPickup { get; init; }
+
+    public required MountService Mounts { get; init; }
 }

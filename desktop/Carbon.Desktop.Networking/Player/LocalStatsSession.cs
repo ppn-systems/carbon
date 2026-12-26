@@ -7,7 +7,6 @@ using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Session;
@@ -62,7 +61,7 @@ internal sealed class LocalStatsSession(
                     powerGain,
                     IsCritical: false,
                     IsHeal: true,
-                    Label: GameText.Format("hud.xp_gain", new TextArg("amount", PowerNumberFormatter.FormatCompact(powerGain))),
+                    Label: GameText.Format("hud.xp_gain", TextArg.Compact("amount", powerGain)),
                     IsExperience: true));
             }
         }

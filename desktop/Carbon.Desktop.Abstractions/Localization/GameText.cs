@@ -53,6 +53,9 @@ public static class GameText
         }
     }
 
+    /// <summary>Gets how the active language writes numbers (ADR-141).</summary>
+    public static NumberText Numbers => Current.Locale.Numbers;
+
     /// <summary>
     /// Selects the startup language: <c>CARBON_LANG</c> wins, then <paramref name="savedLanguage"/>, then the manifest default (<c>en</c>).
     /// Unknown codes are ignored.

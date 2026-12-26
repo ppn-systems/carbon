@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Physics.Shapes;
-
 namespace Carbon.Simulation.ECS.Components;
 
 /// <summary>
@@ -10,14 +8,12 @@ namespace Carbon.Simulation.ECS.Components;
 /// </summary>
 /// <param name="Kind">The collider primitive shape.</param>
 /// <param name="Radius">Radius when Kind is Circle.</param>
-/// <param name="Box">Bounding box dimensions when Kind is AABB.</param>
 /// <param name="IsTrigger">Whether collision triggers events without physical displacement resolution.</param>
 /// <param name="Layer">Collision layer bitmask.</param>
 /// <param name="Mask">Collision target mask bitmask.</param>
 public readonly record struct Collider2D(
     ColliderKind Kind,
     float Radius = 0f,
-    Aabb2D Box = default,
     bool IsTrigger = false,
     uint Layer = 1,
     uint Mask = uint.MaxValue)

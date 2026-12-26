@@ -48,6 +48,6 @@ internal static class GemText
             GemStat.ThornsPercent => "gem.stat.thorns",
             GemStat.None or _ => "tooltip.category.item",
         };
-        return GameText.Format(key, new TextArg("value", value.ToString("0.#", CultureInfo.InvariantCulture)));
+        return GameText.Format(key, new TextArg("value", value, decimals: 1));
     }
 }

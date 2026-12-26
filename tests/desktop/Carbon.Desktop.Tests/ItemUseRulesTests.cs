@@ -4,7 +4,6 @@ using Carbon.Contracts.Common;
 using Carbon.Combat.Statuses.Config;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
@@ -193,7 +192,7 @@ public sealed class ItemUseRulesTests
     {
         SkillDefinition skill = _world.Skills.Current.GetRequired(SkillCatalog.WhirlwindId);
         _world.Progression.Current!.SkillTraining.TryGetScaled(rank, skill.TrainingTier, out ulong power, out _, out _, out _, out _).Should().BeTrue();
-        return PowerNumberFormatter.FormatExact(power);
+        return NumberText.English.Quantity(power);
     }
 
     private HudNotice? Refusal()

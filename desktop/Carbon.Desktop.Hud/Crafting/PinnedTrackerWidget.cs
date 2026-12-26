@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using System.Text;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -347,7 +346,7 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
             met &= rest.Met;
         }
 
-        card.Ingredients[own] = new PinnedIngredient(0, "+" + (total - own).ToString(CultureInfo.InvariantCulture), string.Empty, names.ToString(), met);
+        card.Ingredients[own] = new PinnedIngredient(0, "+" + GameText.Numbers.Quantity(total - own), string.Empty, names.ToString(), met);
     }
 
     private static PinnedIngredient CellOf(IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, RecipeIngredient ingredient)
@@ -357,15 +356,15 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
         bool stacked = count.Length > PinnedIngredient.OneLine;
         return new PinnedIngredient(
             ingredient.ItemId,
-            stacked ? have.ToString(CultureInfo.InvariantCulture) : count,
-            stacked ? "/" + ingredient.Quantity.ToString(CultureInfo.InvariantCulture) : string.Empty,
+            stacked ? GameText.Numbers.Quantity(have) : count,
+            stacked ? "/" + GameText.Numbers.Quantity(ingredient.Quantity) : string.Empty,
             world.Items.GetDisplayName(ingredient.ItemId),
             have >= ingredient.Quantity);
     }
 
     /// <summary>Gets the line under a card's title: the station and the fee.</summary>
     internal static string MetaLine(string station, long fee) =>
-        string.Create(CultureInfo.InvariantCulture, $"{station} · {GameText.Format("craft.fee", new TextArg("gold", fee))}");
+        $"{station} · {GameText.Format("craft.fee", new TextArg("gold", fee))}";
 
     private sealed class Card
     {

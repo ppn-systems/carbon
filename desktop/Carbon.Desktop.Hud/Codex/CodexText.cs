@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -25,8 +25,8 @@ internal static class CodexText
     /// <summary>A number at the right end of <paramref name="box"/>, centred on its height.</summary>
     public static void Count(SpriteBatch spriteBatch, BitmapFont font, long value, in RectangleF box, ColorRgba color, float scale = UiMetrics.CaptionScale)
     {
-        Span<char> text = stackalloc char[24];
-        _ = value.TryFormat(text, out int length, default, CultureInfo.InvariantCulture);
+        Span<char> text = stackalloc char[NumberText.MaxLength];
+        int length = GameText.Numbers.Quantity(value, text);
         float width = font.MeasureString(text[..length], TextLayoutOptions.Default, scale).Width;
         At(spriteBatch, font, text[..length], box.Right - width, box.Y + ((box.Height - (font.LineHeight * scale)) * 0.5f), width + 1f, color, scale);
     }

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
@@ -23,7 +22,7 @@ internal static class EnchantLineText
     public static string Name(EnchantDefinition def, byte rank)
     {
         ArgumentNullException.ThrowIfNull(def);
-        return string.Concat(GameText.Get(EnchantText.NameKey(def.Code)), " ", EnchantmentCatalog.RomanRank(rank));
+        return string.Concat(GameText.Get(EnchantText.NameKey(def.Code)), " ", EnchantText.RomanRank(rank));
     }
 
     /// <summary>Gets the line's effect on the item <paramref name="itemId"/>, e.g. <c>+6% damage</c>.</summary>
@@ -43,10 +42,7 @@ internal static class EnchantLineText
             value = MathF.Round(value * (requiredLevel + 4f));
         }
 
-        string shown = MathF.Abs(value - MathF.Round(value)) < 0.05f
-            ? ((int)MathF.Round(value)).ToString(CultureInfo.InvariantCulture)
-            : value.ToString("0.#", CultureInfo.InvariantCulture);
-        return GameText.Format(EnchantText.EffectKey(def.Effect), new TextArg("value", shown));
+        return GameText.Format(EnchantText.EffectKey(def.Effect), new TextArg("value", value, decimals: 1));
     }
 
     /// <summary>Gets the full tooltip line, e.g. <c>Keen Edge III (+6% damage)</c>.</summary>

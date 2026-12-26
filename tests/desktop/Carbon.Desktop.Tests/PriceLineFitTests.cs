@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Character;
@@ -178,7 +177,7 @@ public sealed class PriceLineFitTests : IDisposable
             {
                 AttributeCostConfig curve = config.GetAttributeCost(attribute);
                 uint steps = curve.IsCapped ? curve.MaxSteps - 1U : 1_000U;
-                string price = Format("character.tn_cost", "tn", PowerNumberFormatter.FormatExact(curve.ComputeBatchCost(steps, 1)));
+                string price = Format("character.tn_cost", "tn", NumberText.English.Quantity(curve.ComputeBatchCost(steps, 1)));
                 float priceWidth = font.MeasureString(price, scale: Small).Width;
 
                 string gain = CharacterStatsPreview.Describe(config.Attributes.Get(attribute)!);
@@ -257,6 +256,10 @@ public sealed class PriceLineFitTests : IDisposable
         yield return (Format("guild_vault.donate_rest", "gold", vault), donation.Donate(2).Width - UiMetrics.Space2, Body);
         yield return (Format("guild_vault.donate_confirm", "gold", vault), donation.Confirm.Width - UiMetrics.Space2, Body);
 
+        PlayerModalLayout training = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
+        yield return (Format("skill_master.cancel_btn", "diamonds", 0), SkillMasterModalWidget.GetCancelButtonRect(in training).Width - UiMetrics.Space2, Body);
+        yield return (Format("skill_master.skip_btn", "diamonds", 999), SkillMasterModalWidget.GetSkipButtonRect(in training).Width - UiMetrics.Space2, Body);
+
         float spin = LuckyWheelLayout.For(1280, 720).SpinOne.Width - UiMetrics.Space2;
         yield return (Format("lucky_wheel.spin_one", "cost", 999), spin, Body);
         yield return (GameText.Format("lucky_wheel.spin_multi", new TextArg("count", 10), new TextArg("cost", 999)), spin, Body);
@@ -272,9 +275,9 @@ public sealed class PriceLineFitTests : IDisposable
 
         // Balances are told compactly; the diamond cap is 1,000,000.
         PlayerModalLayout skills = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
-        string balance = PowerNumberFormatter.FormatCompact(999_990_000_000_000UL);
+        string balance = NumberText.English.Compact(999_990_000_000_000UL);
         yield return (
-            GameText.Format("skill_master.wallet", new TextArg("power", balance), new TextArg("tn", balance), new TextArg("diamonds", PowerNumberFormatter.FormatCompact(1_000_000UL))),
+            GameText.Format("skill_master.wallet", new TextArg("power", balance), new TextArg("tn", balance), new TextArg("diamonds", NumberText.English.Compact(1_000_000UL))),
             SkillMasterModalWidget.StatusWidth(in skills),
             Body);
 
@@ -284,9 +287,9 @@ public sealed class PriceLineFitTests : IDisposable
         yield return (
             GameText.Format(
                 "skill_master.req_line",
-                new TextArg("power", PowerNumberFormatter.FormatCompact(power)),
-                new TextArg("tn", PowerNumberFormatter.FormatCompact(potential)),
-                new TextArg("time", PowerNumberFormatter.FormatDuration(seconds))),
+                new TextArg("power", NumberText.English.Compact(power)),
+                new TextArg("tn", NumberText.English.Compact(potential)),
+                new TextArg("time", DurationTextFormatter.Format(seconds))),
             text.Width,
             Small);
     }

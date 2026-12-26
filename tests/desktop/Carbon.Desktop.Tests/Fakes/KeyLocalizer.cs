@@ -12,7 +12,7 @@ internal sealed class KeyLocalizer : ILocalizer
 {
     public string Language => "en";
 
-    public LocaleInfo Locale => null!;
+    public LocaleInfo Locale { get; } = new();
 
     public LocaleFontFace? Wordmark => null;
 

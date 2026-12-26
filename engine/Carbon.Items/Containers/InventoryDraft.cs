@@ -137,38 +137,19 @@ public ref struct InventoryDraft
         }
 
         int remaining = incoming.Quantity;
-        if (maxStack > 1 && incoming.IsStackable)
+        for (int i = 0; i < _slots.Length && remaining > 0; i++)
         {
-            for (int i = 0; i < _slots.Length && remaining > 0; i++)
+            if (!_slots[i].IsEmpty)
             {
-                ItemSlot slot = _slots[i];
-                if (slot.ItemId == incoming.ItemId && slot.IsStackable && slot.Quantity > 0 && slot.Quantity < maxStack)
-                {
-                    int add = Math.Min(remaining, maxStack - slot.Quantity);
-                    _slots[i] = slot.MergeWith(in incoming, add);
-                    remaining -= add;
-                }
+                remaining -= StackTransfer.Place(ref _slots[i], in incoming, remaining, maxStack);
             }
-
-            for (int i = 0; i < _slots.Length && remaining > 0; i++)
-            {
-                if (_slots[i].IsEmpty)
-                {
-                    int add = Math.Min(remaining, maxStack);
-                    _slots[i] = incoming with { Quantity = add };
-                    remaining -= add;
-                }
-            }
-
-            return remaining;
         }
 
         for (int i = 0; i < _slots.Length && remaining > 0; i++)
         {
             if (_slots[i].IsEmpty)
             {
-                _slots[i] = incoming with { Quantity = 1 };
-                remaining--;
+                remaining -= StackTransfer.Place(ref _slots[i], in incoming, incoming.IsStackable ? remaining : 1, maxStack);
             }
         }
 

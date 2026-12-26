@@ -6,7 +6,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.C2S;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Connection;
@@ -92,7 +91,7 @@ internal sealed class GrowthSession
             refundedPotential = _progression.Current?.ComputeTotalSpentPotential(_local.Progression) ?? 0UL;
             _feedback.Notices.Add(HudNotice.Info(GameText.Format(
                 "character.respec_sent",
-                new TextArg("tn", PowerNumberFormatter.FormatExact(refundedPotential)))));
+                new TextArg("tn", refundedPotential))));
         }
 
         _ = _commands.SendCharacterRespecAsync();

@@ -43,7 +43,7 @@ internal sealed class FurnaceSpill(
         _gone.Clear();
         foreach (long key in _stocked)
         {
-            (int tileX, int tileY) = FurnaceTiles.Tile(key);
+            (int tileX, int tileY) = TileKey.Unpack(key);
             if (!_tiles.Stands(tileX, tileY))
             {
                 _gone.Add(key);
@@ -62,7 +62,7 @@ internal sealed class FurnaceSpill(
     /// </summary>
     public void OnStructureRemovedLocked(int tileX, int tileY)
     {
-        long key = FurnaceTiles.Key(tileX, tileY);
+        long key = TileKey.Pack(tileX, tileY);
         if (_stocked.Contains(key) && !_tiles.Stands(tileX, tileY))
         {
             this.Spill(key);
@@ -72,7 +72,7 @@ internal sealed class FurnaceSpill(
     private void Spill(long key)
     {
         _ = _stocked.Remove(key);
-        (int tileX, int tileY) = FurnaceTiles.Tile(key);
+        (int tileX, int tileY) = TileKey.Unpack(key);
         if (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) || delta is null)
         {
             return;
@@ -86,7 +86,7 @@ internal sealed class FurnaceSpill(
         }
 
         Vector2 at = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
-        FurnaceContents contents = FurnaceSlots.EmptyOut(ref furnace);
+        FurnaceContents contents = FurnaceSlotRules.EmptyOut(ref furnace);
         this.Drop(at, contents.Input);
         this.Drop(at + new Vector2(6f, 0f), contents.Fuel);
         this.Drop(at + new Vector2(-6f, 4f), contents.Output);

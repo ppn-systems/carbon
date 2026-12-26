@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
@@ -29,7 +28,7 @@ internal sealed class SocialGuildCreatePage : ISocialPage
     }
 
     public static string CreateLabel(uint gold) => gold > 0U
-        ? GameText.Format("social.guild.create_cost", new TextArg("gold", gold.ToString("N0", CultureInfo.InvariantCulture)))
+        ? GameText.Format("social.guild.create_cost", new TextArg("gold", gold))
         : GameText.Get("social.guild.create");
 
     public static bool CanAffordFee(long balance, uint fee) => fee == 0U || balance >= fee;
@@ -152,8 +151,8 @@ internal sealed class SocialGuildCreatePage : ISocialPage
                 (fee, Math.Max(0L, frame.Balance), GameText.Current.Version),
                 static k => GameText.Format(
                     "social.create.fee",
-                    new TextArg("gold", k.Fee.ToString("N0", CultureInfo.InvariantCulture)),
-                    new TextArg("balance", k.Balance.ToString("N0", CultureInfo.InvariantCulture))))
+                    new TextArg("gold", k.Fee),
+                    new TextArg("balance", k.Balance)))
             : GameText.Get("social.create.free");
         bool affords = CanAffordFee(frame.Balance, fee);
         float indent = affords ? 0f : MarkSide + UiMetrics.Space1;

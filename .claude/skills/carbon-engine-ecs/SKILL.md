@@ -17,6 +17,7 @@ Read the gameplay document in `docs/` for a system before you change it.
 - Never keep an attachment in a field or closure; keep the entity and fetch again.
 - Systems hold no per-entity state. Order within a tick is behaviour: choose the phase on purpose and test what depends on it.
 - Time is ticks. Never assume the tick rate or read the wall clock.
+- A rule the server runs on its tick is a world feature; `carbon-repo-navigation` says how one is added. Its step allocates nothing: delegates are cached and enumerators concrete.
 - Mark changed transforms dirty, or they do not replicate.
 - One visibility rule decides what players see. Do not add a second.
 

@@ -100,41 +100,36 @@ public sealed class InventoryContainer
             return 0;
         }
 
+        return this.Spread(in incoming, maxStackSize, _slots.Length);
+    }
+
+    // Merges into matching stacks first, then fills empty slots: one unit a slot for an item that does not stack.
+    internal int Spread(in ItemSlot incoming, int maxStackSize, int slotLimit)
+    {
         int remaining = incoming.Quantity;
-
-        if (maxStackSize > 1 && incoming.IsStackable)
+        for (int i = 0; i < slotLimit && remaining > 0; i++)
         {
-            for (int i = 0; i < _slots.Length && remaining > 0; i++)
+            ItemSlot slot = _slots[i];
+            if (slot.IsEmpty)
             {
-                ItemSlot slot = _slots[i];
-                if (slot.ItemId == incoming.ItemId && slot.IsStackable && slot.Quantity < maxStackSize)
-                {
-                    int add = Math.Min(remaining, maxStackSize - slot.Quantity);
-                    this.SetSlotInternal(i, slot.MergeWith(in incoming, add));
-                    remaining -= add;
-                }
+                continue;
             }
 
-            for (int i = 0; i < _slots.Length && remaining > 0; i++)
+            int added = StackTransfer.Place(ref slot, in incoming, remaining, maxStackSize);
+            if (added > 0)
             {
-                if (_slots[i].IsEmpty)
-                {
-                    int add = Math.Min(remaining, maxStackSize);
-                    this.SetSlotInternal(i, incoming with { Quantity = add });
-                    remaining -= add;
-                }
+                this.SetSlotInternal(i, in slot);
+                remaining -= added;
             }
-
-            return remaining;
         }
 
-        // Items that cannot stack take one slot per unit (as InventoryDraft.Add does).
-        for (int i = 0; i < _slots.Length && remaining > 0; i++)
+        for (int i = 0; i < slotLimit && remaining > 0; i++)
         {
-            if (_slots[i].IsEmpty)
+            ItemSlot slot = _slots[i];
+            if (slot.IsEmpty)
             {
-                this.SetSlotInternal(i, incoming with { Quantity = 1 });
-                remaining--;
+                remaining -= StackTransfer.Place(ref slot, in incoming, incoming.IsStackable ? remaining : 1, maxStackSize);
+                this.SetSlotInternal(i, in slot);
             }
         }
 
@@ -229,10 +224,11 @@ public sealed class InventoryContainer
             return true;
         }
 
-        if (maxStackSize > 1 && source.IsStackable && target.IsStackable && source.ItemId == target.ItemId && target.Quantity < maxStackSize)
+        ItemSlot merged = target;
+        int transfer = StackTransfer.Place(ref merged, in source, source.Quantity, maxStackSize);
+        if (transfer > 0)
         {
-            int transfer = Math.Min(source.Quantity, maxStackSize - target.Quantity);
-            this.SetSlotInternal(toSlot, target.MergeWith(in source, transfer));
+            this.SetSlotInternal(toSlot, in merged);
             int remainder = source.Quantity - transfer;
             this.SetSlotInternal(fromSlot, remainder > 0 ? (source with { Quantity = remainder }) : ItemSlot.Empty);
             return true;

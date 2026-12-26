@@ -12,7 +12,6 @@ using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Sessions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Maps.Generators;
 
 namespace Carbon.Application.World;
 
@@ -29,8 +28,6 @@ internal sealed class WorldSessions
     private readonly Persistence.CharacterWriteLedger _characterWrites;
     private readonly ShutdownDoors _doors;
     private readonly Hosting.SharedWorldState _shared;
-    private PartyVitalsReader? _readPartyVitals;
-    private int _partyPulseTicks;
 
     public WorldSessions(
         IReadOnlyList<AuthoritativeWorld> worldList,
@@ -296,23 +293,13 @@ internal sealed class WorldSessions
         character.CurrentHealth <= 0f
         && !string.IsNullOrWhiteSpace(character.WorldId)
         && _worlds.TryGetValue(character.WorldId, out AuthoritativeWorld? saved)
-        && string.Equals(saved.GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase)
+        && saved.IsCavern
             ? character with { WorldId = _defaultWorldId, HasReturnPosition = false }
             : character;
 
     /// <summary>Reads the vitals of the player on <paramref name="connectionId"/> from the world that holds it.</summary>
     public bool TryReadPartyVitals(ulong connectionId, out PartyVitalsSnapshot vitals) =>
         this.WorldOf(connectionId).TryReadPartyVitals(connectionId, out vitals);
-
-    /// <summary>Sends the party vitals every half second of ticks, rounded up, so never more than twice a second (ADR-101).</summary>
-    public void StepParties(ushort tickRate)
-    {
-        if (_shared.PartyHeartbeat.OrNull is { } heartbeat && ++_partyPulseTicks >= (tickRate + 1) / 2)
-        {
-            _partyPulseTicks = 0;
-            heartbeat.Pulse(_readPartyVitals ??= this.TryReadPartyVitals);
-        }
-    }
 
     /// <summary>Tells a line to the players of every world (ADR-102 D1).</summary>
     public void NotifyEveryWorld(SystemNoticeKind kind, string[] args)
