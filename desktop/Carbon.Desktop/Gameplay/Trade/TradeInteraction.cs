@@ -192,7 +192,7 @@ internal sealed class TradeInteraction(
         _session.CopyInventorySlots(bag);
         if (input.LeftClickPressed && hit.Target == TradeWindowTarget.SellMaterials)
         {
-            if (_hud.TradeWindow.Basket.AddRawMaterials(bag, trader, _session.Items.Rules) == 0 && !_hud.TradeWindow.Basket.IsSellPending)
+            if (_hud.TradeWindow.Basket.Sale.AddRawMaterials(bag, trader, _session.Items.Rules) == 0 && !_hud.TradeWindow.Basket.Sale.IsPending)
             {
                 _hud.PushNotification(GameText.Get("trade_basket.no_materials"));
             }
@@ -222,11 +222,11 @@ internal sealed class TradeInteraction(
         TradeBasket basket = _hud.TradeWindow.Basket;
         for (int s = 0; s < PlayerInventoryLayout.BagLimit; s++)
         {
-            _ = basket.AddFromBag(s, bag[s], trader, wholeStack: true);
+            _ = basket.Sale.AddFromBag(s, bag[s], trader, wholeStack: true);
         }
 
-        _ = basket.AddFromStock(0, trader, 1);
-        _ = basket.AddFromStock(1, trader, 3);
+        _ = basket.Cart.AddFromStock(0, trader, 1);
+        _ = basket.Cart.AddFromStock(1, trader, 3);
     }
 
     private bool TryFindNearest(Vector2 position, float reach, out ulong networkId)

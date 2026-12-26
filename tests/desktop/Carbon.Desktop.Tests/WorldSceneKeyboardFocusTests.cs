@@ -116,7 +116,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.PressAndSettle(Key.Enter);
 
-        _scene.HudRenderer!.TradeWindow.Basket.SellLines.Should().ContainSingle();
+        _scene.HudRenderer!.TradeWindow.Basket.Sale.Lines.Should().ContainSingle();
         _session.Trading.ReceivedCalls().Should().NotContain(call =>
             call.GetMethodInfo().Name.StartsWith("TrySell", StringComparison.Ordinal) || call.GetMethodInfo().Name.StartsWith("TryBuy", StringComparison.Ordinal));
     }
@@ -130,7 +130,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _fake.Inventory[0] = ItemSlot.Empty;
         this.PressAndSettle(Key.Enter);
 
-        _scene.HudRenderer!.TradeWindow.Basket.SellLines.Should().BeEmpty("the ring was on a cell that is no longer in its place");
+        _scene.HudRenderer!.TradeWindow.Basket.Sale.Lines.Should().BeEmpty("the ring was on a cell that is no longer in its place");
         _scene.HudRenderer!.Input.FocusedRect.Should().BeNull();
     }
 

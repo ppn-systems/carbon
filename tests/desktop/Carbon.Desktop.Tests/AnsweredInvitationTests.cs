@@ -167,11 +167,11 @@ public sealed class AnsweredInvitationTests : IDisposable
         {
             RectangleF card = InvitationLayout.Card((int)this.CanvasWidth(), i);
             DesktopInputFrame click = this.Click(InvitationLayout.Dismiss(in card));
-            _ = _duels.HandleHudClick(in click, Width, Height) || _trade.HandleHudClick(in click, Width, Height);
+            _ = _duels.HandleHudClick(in click, Width, Height) || _trade.Requests.HandleCard(in click, Width, Height);
         }
 
         _session.Duels.Received(1).TrySend(DuelAction.Forfeit, 7UL);
-        _session.PlayerTrade.Received(1).TrySend(PlayerTradeAction.Cancel);
+        _session.PlayerTrade.Received(1).TrySend(Arg.Is<PlayerTradeView>(v => v.SessionId == 3U), PlayerTradeAction.Cancel);
     }
 
     [Fact]

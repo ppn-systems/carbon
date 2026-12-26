@@ -114,7 +114,7 @@ internal static class WorldFeaturesAssembly
         DebugArrival = built.Ground.DebugArrival,
         Defence = built.Settlement.Defence,
         Departure = built.Lifecycle.Departure,
-        DuelTable = built.Defence.DuelTable,
+        DuelTable = built.Character.DuelTable,
         Enchanting = built.Command.Enchanting,
         Enhancement = built.Command.Enhancement,
         Environment = built.Ground.Environment,

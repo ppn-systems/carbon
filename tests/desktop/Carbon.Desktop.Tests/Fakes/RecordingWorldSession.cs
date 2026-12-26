@@ -325,7 +325,10 @@ internal sealed class RecordingWorldSession : IWorldSession, IFarmingSession, Ca
 
     public global::Carbon.Desktop.Abstractions.World.Parties.IPartySession Parties => Unused<global::Carbon.Desktop.Abstractions.World.Parties.IPartySession>();
 
-    public global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession PlayerTrade => Unused<global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession>();
+    public global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession PlayerTrade => this.Trade ?? Unused<global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession>();
+
+    /// <summary>Gets or sets the trade session, for tests of the trade.</summary>
+    public global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession? Trade { get; set; }
     public global::Carbon.Desktop.Abstractions.Chat.IChatSession Chat => Unused<global::Carbon.Desktop.Abstractions.Chat.IChatSession>();
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social => Unused<global::Carbon.Desktop.Abstractions.Social.ISocialSession>();
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk) => throw NotUsed();

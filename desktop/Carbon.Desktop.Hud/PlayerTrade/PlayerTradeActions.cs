@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Economy.Trading;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.PlayerTrade;
@@ -43,7 +44,7 @@ internal sealed class PlayerTradeActions
         {
             // The countdown fills the Confirm button from the left.
             RectangleF confirm = layout.Button(PlayerTradeTarget.Confirm);
-            float share = 1f - Math.Clamp(left / 3f, 0f, 1f);
+            float share = 1f - Math.Clamp(left / TradeAgreement.ConfirmCountdownSeconds, 0f, 1f);
             f.Geometry.FillRectangle(new RectangleF(confirm.X + 4f, confirm.Bottom - 7f, (confirm.Width - 8f) * share, 3f), s_countdown);
         }
     }

@@ -65,6 +65,7 @@ internal sealed class CharacterParts
         this.Proximity = new(built.Ground.Simulation, built.Dependencies.TileSize, built.Dependencies.TickRate);
         this.Blocks = new(() => built.Ground.Shared.BlockList.OrNull);
         this.TradeTable = new PlayerTradeTable(built.Dependencies.TickRate);
+        this.DuelTable = new Duels.DuelTable(built.Dependencies.TickRate);
         TradePairCheck tradePair = new(this.Proximity, this.Persistence, built.Ground.Players);
         this.BagLocks = new BagLocks(built.Ground.Players, this.TradeTable, this.Persistence);
         this.Commerce = new EconomyService(built.Ground.Entropy, built.Dependencies.TickRate, built.Ground.Tables, built.Ground.Clock, built.Creature.GroundLoot, built.Ground.Outbound, built.Ground.ChunkWorld.NavGrid);
@@ -106,7 +107,7 @@ internal sealed class CharacterParts
         PlayerTrade.TradeAftermath tradeAftermath = new(this.ProgressionService, this.Changes, this.Persistence, this.Updates, this.AchievementRecorder, built.Ground.Simulation);
         PlayerTradeAnnouncer tradeAnnouncer = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Clock, built.Dependencies.TickRate);
         PlayerTradeSwap swap = new(built.Ground.Tables, built.Ground.Outbound, tradeAftermath.OnTradedLocked, built.Ground.Logger);
-        this.PlayerTrade = new PlayerTradeService(built.Ground.Players, built.Ground.Clock, this.TradeTable, tradePair, new PlayerTradeRequestRule(this.TradeTable, this.Blocks, tradePair, built.Dependencies.TickRate),
+        this.PlayerTrade = new PlayerTradeService(built.Ground.Players, built.Ground.Clock, this.TradeTable, tradePair, new PlayerTradeRequestRule(this.TradeTable, this.DuelTable, this.Blocks, tradePair, built.Dependencies.TickRate),
             new PlayerTradeWindow(this.TradeTable, built.Ground.Players, built.Ground.Clock, tradePair, swap, tradeAnnouncer), built.Ground.Invitations, tradeAnnouncer);
         this.HarvestAftermath = new Props.HarvestAftermath(this.Persistence, this.AchievementRecorder, this.Power, this.Changes);
         this.BagExchanges = new Players.BagExchanges(this.Changes, this.Persistence);
@@ -137,6 +138,9 @@ internal sealed class CharacterParts
     internal CombatService Combat { get; }
 
     internal EconomyService Commerce { get; }
+
+    // Built here, not with the duels: a trade request asks it.
+    internal Duels.DuelTable DuelTable { get; }
 
     internal EnchantStrikeHooks EnchantHooks { get; }
 
