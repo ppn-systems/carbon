@@ -14,6 +14,8 @@ using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.ScreenshotTool;
+using Carbon.ScreenshotTool.Drivers;
+using Carbon.ScreenshotTool.Previews;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -30,7 +32,7 @@ public sealed class CaptureSceneTests
     private static TheoryData<string, string> Knobs(string knob)
     {
         TheoryData<string, string> data = [];
-        foreach ((string name, string client) in Scenarios())
+        foreach ((string name, _, string client) in Scenarios())
         {
             foreach (string word in client.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             {
@@ -48,8 +50,14 @@ public sealed class CaptureSceneTests
 
     [Theory]
     [MemberData(nameof(Modals))]
-    public void Scenario_Window_IsOneTheCheckKnows(string scenario, string modal) =>
-        SceneCheck.KnowsModal(modal).Should().BeTrue($"{scenario} names it");
+    public void Scenario_Window_IsOneTheCheckOrADriverAnswersFor(string scenario, string modal)
+    {
+        CaptureSetup setup = new(QuietWorld.For<IWorldSession>(), Hud: null!, new DesktopOptions { CaptureModal = modal },
+            ToolWords.Read(static _ => null));
+        CaptureDrivers drivers = new(DriverList.Create(setup, PreviewList.Create(Seed(""))));
+
+        (drivers.ReportsItsWindow || SceneCheck.KnowsModal(modal)).Should().BeTrue($"{scenario} names it");
+    }
 
     [Theory]
     [MemberData(nameof(MenuScenes))]
@@ -59,7 +67,7 @@ public sealed class CaptureSceneTests
     [Theory]
     [MemberData(nameof(Previews))]
     public void Scenario_UiPreview_IsOneTheClientDraws(string scenario, string preview) =>
-        UiPreviews.Knows(preview).Should().BeTrue($"{scenario} names it");
+        PreviewList.Knows(preview).Should().BeTrue($"{scenario} names it");
 
     [Fact]
     public void Scenarios_Names_AreUniqueAndShortEnoughForAnAccount()
@@ -67,6 +75,17 @@ public sealed class CaptureSceneTests
         List<string> names = [.. Scenarios().Select(s => s.Name)];
 
         names.Should().OnlyHaveUniqueItems().And.OnlyContain(n => n.Length <= 18);
+    }
+
+    [Fact]
+    public void Scenarios_Words_AreNotTheSameForTwoNames()
+    {
+        IEnumerable<string> twins = Scenarios()
+            .GroupBy(s => (Words(s.Server), Words(s.Client)))
+            .Where(group => group.Count() > 1)
+            .Select(group => string.Join(" and ", group.Select(s => s.Name)));
+
+        twins.Should().BeEmpty("two names for one picture tell a reader nothing");
     }
 
     [Theory]
@@ -80,12 +99,12 @@ public sealed class CaptureSceneTests
     public void Shows_JoinScreenBeforeTheGate_IsFalse(string scene) => MenuCaptureScenes.Shows(scene, current: null).Should().BeFalse();
 
     [Theory]
-    [InlineData(SampleStatePreview.LootRow)]
-    [InlineData(SampleStatePreview.VitalsLow)]
-    [InlineData(SampleStatePreview.SkillsCooldown)]
-    [InlineData(SampleStatePreview.SkillCast)]
+    [InlineData("loot-row")]
+    [InlineData("vitals-low")]
+    [InlineData("skills-cooldown")]
+    [InlineData("skill-cast")]
     public void Failure_SampleThatNeverReachedTheSession_NamesIt(string preview) =>
-        new SampleStatePreview(QuietWorld.For<IWorldSession>(), preview).Failure.Should().Contain(preview);
+        PreviewList.Create(Seed(preview)).Failure.Should().Contain(preview);
 
     [Theory]
     [InlineData("1")]
@@ -141,10 +160,17 @@ public sealed class CaptureSceneTests
     public void MailSceneShown_WindowWithNoOpenLetter_IsNot(string mode) =>
         MailAutomation.IsSceneShown(mode, new MailContents(0, 0, [], 0, 0, 0, 0), new MailViewState()).Should().BeFalse();
 
-    private static string? Missing(DesktopOptions options) =>
-        SceneCheck.Missing(options, new HudUiState(), QuietWorld.For<IWorldSession>(), chatOffer: false);
+    // A sample preview's failure needs no HUD.
+    private static PreviewSeed Seed(string name) =>
+        new(QuietWorld.For<IWorldSession>(), Hud: null!, ToolWords.Read(static _ => null), name, Argument: string.Empty);
 
-    private static IEnumerable<(string Name, string Client)> Scenarios()
+    private static string? Missing(DesktopOptions options) =>
+        SceneCheck.Missing(options, new HudUiState(), QuietWorld.For<IWorldSession>(), chatOffer: false, windowReported: false);
+
+    private static string Words(string env) =>
+        string.Join(' ', env.Split(' ', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal));
+
+    private static IEnumerable<(string Name, string Server, string Client)> Scenarios()
     {
         string dir = AppContext.BaseDirectory;
         while (!File.Exists(Path.Combine(dir, "tools", "screenshots", "scenarios.txt")))
@@ -159,7 +185,7 @@ public sealed class CaptureSceneTests
             if (line.Length > 0)
             {
                 string[] parts = line.Split('|');
-                yield return (parts[0].Trim(), parts.Length > 2 ? parts[2].Trim() : string.Empty);
+                yield return (parts[0].Trim(), parts.Length > 1 ? parts[1].Trim() : string.Empty, parts.Length > 2 ? parts[2].Trim() : string.Empty);
             }
         }
     }
