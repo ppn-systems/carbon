@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.InteropServices;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
@@ -25,10 +23,9 @@ internal sealed class PlayerActs
     private readonly WorldSimulation _simulation;
     private readonly OutboundTickBuffer _outbound;
     private readonly IWorldClock _clock;
-    private readonly Action<ulong, List<ulong>> _collectKnowers;
+    private readonly Onlookers _onlookers;
     private readonly float _tileSize;
     private readonly int _tickRate;
-    private readonly List<ulong> _knowers = new(64);
 
     /// <summary>Initializes a new instance of the <see cref="PlayerActs"/> class.</summary>
     public PlayerActs(
@@ -38,13 +35,13 @@ internal sealed class PlayerActs
         IWorldClock clock,
         float tileSize,
         int tickRate,
-        Action<ulong, List<ulong>> collectKnowers)
+        Onlookers onlookers)
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
-        _collectKnowers = collectKnowers ?? throw new ArgumentNullException(nameof(collectKnowers));
+        _onlookers = onlookers ?? throw new ArgumentNullException(nameof(onlookers));
         _tileSize = tileSize;
         _tickRate = tickRate;
     }
@@ -99,18 +96,10 @@ internal sealed class PlayerActs
         }
 
         state.LastAct = new PlayerActMemory(act, tick, tick + (ulong)MathF.Ceiling(PlayerActDurations.Seconds(act) * _tickRate));
-        ulong networkId = state.Session.PlayerNetworkId;
-        _collectKnowers(networkId, _knowers);
-        _ = _knowers.Remove(state.Session.ConnectionId);
-        if (_knowers.Count == 0)
+        if (_onlookers.TryStageLocked(state, out int offset, out int count))
         {
-            return;
+            _outbound.Pending.PlayerActs.Add(new OutboundPlayerAct(offset, count, state.Session.PlayerNetworkId, act, heldItemId, aim.X, aim.Y));
         }
-
-        OutboundBatch pending = _outbound.Pending;
-        int offset = pending.Recipients.Count;
-        pending.Recipients.AddRange(CollectionsMarshal.AsSpan(_knowers));
-        pending.PlayerActs.Add(new OutboundPlayerAct(offset, _knowers.Count, networkId, act, heldItemId, aim.X, aim.Y));
     }
 
     private static ushort HeldItem(PlayerState state)

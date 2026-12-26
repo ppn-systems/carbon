@@ -39,7 +39,7 @@ internal sealed class AoiReplicator
     public AoiReplicator(
         WorldSimulation simulation,
         OutboundTickBuffer outbound,
-        float viewRadius,
+        SpatialAoiTracker tracker,
         float defaultRadius,
         SpawnIdentityResolver identities)
     {
@@ -47,7 +47,7 @@ internal sealed class AoiReplicator
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _identities = identities ?? throw new ArgumentNullException(nameof(identities));
         _defaultRadius = defaultRadius;
-        _tracker = new SpatialAoiTracker(viewRadius);
+        _tracker = tracker ?? throw new ArgumentNullException(nameof(tracker));
     }
 
     /// <summary>Gets the view radius in world units.</summary>
@@ -55,9 +55,6 @@ internal sealed class AoiReplicator
 
     /// <summary>Starts (or resets) visibility tracking for a connection; everything in view spawns again.</summary>
     public void Track(ulong connectionId) => _tracker.TrackConnection(connectionId);
-
-    /// <summary>Fills <paramref name="output"/> with the connections that know the entity: those it was spawned for.</summary>
-    public void CollectKnowers(ulong networkId, List<ulong> output) => _tracker.CollectKnowers(networkId, output);
 
     /// <summary>Stops visibility tracking for a connection.</summary>
     public void Untrack(ulong connectionId) => _tracker.UntrackConnection(connectionId);
