@@ -27,6 +27,8 @@ internal sealed class PlacedPieces
     /// <summary>Puts one tile of a piece up with its record.</summary>
     public void Put(int tileX, int tileY, in StructureTile tile, in StructureRecord record)
     {
+        // Work on taking a piece down is that piece's: another one on the tile starts from nothing.
+        _takeDown.Forget(tileX, tileY);
         _grid.PlaceStructure(tileX, tileY, in tile);
         _ledger.SetRecord(tileX, tileY, record);
     }

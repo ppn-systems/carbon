@@ -10,7 +10,7 @@ PlaceBlueprint ──► Blueprint ──DeliverMaterials──► Frame ──A
 Complete ──ApplyDeconstructionWork──► Removed (75% refund)  |  0 HP ──► Removed (25% drop)
 ```
 
-All mutations validate server-side through `PlacementValidator` and `ConstructionEngine` (`engine/Carbon.Maps/Building/` → `OpStatus`):
+All mutations validate server-side (`engine/Carbon.Maps/Building/` → `OpStatus`). `ConstructionEngine` puts the parts of one world together: `PlacementRule` (whether a piece may be placed, and what the client previews with), `StructureRights` (what covers a tile and who may change it), `ConstructionSites`, `StructureMaintenance` (taking down, repair, packing up) and `RaidDamage`.
 - **Terrain & Overlap**: Rejects water (`BlockedByWater`), cliffs (`BlockedByCliff`), low affordance (`InsufficientAffordance`), natural props, other sites/structures (non-floors may sit on finished floors), live entities on solid footprints (`BlockedByEntity`), missing floor (`RequiresFloor`), or doors without opposite walls (`RequiresWallsOnSides`).
 - **Reach & Permissions**: `placementReachTiles` (4) for place/cancel, `builderReachTiles` (3) for deliver/work/deconstruct. Who may change what is below.
 - **Bridges**: a tile is bridged when its piece or its floor below is a bridge. Over water only a bridge replaces a bridge.
@@ -41,6 +41,8 @@ All mutations validate server-side through `PlacementValidator` and `Constructio
 - A wall or floor upgrade by a guest stays the host's; the guest pays the materials.
 - A **walled-in** player may break a solid piece that holds them and stores nothing, even a stranger's. Walled in: walking or swimming from their tile, with every door open, they stay inside at most 300 tiles and reach no ladder, cave mouth or balloon. Rock, cliffs and what others built close the area; water, trees and boulders do not, and pieces the player may change themselves count as open, so walling oneself in gives no right.
 - A world without building refuses every building order, placing a kit or sapling from the hand included.
+
+Work on taking a piece down belongs to that piece: walking away keeps it, and another piece on the tile starts from nothing.
 
 ## 2. Server & Advanced Features
 

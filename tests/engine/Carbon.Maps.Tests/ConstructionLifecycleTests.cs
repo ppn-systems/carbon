@@ -239,6 +239,24 @@ public sealed class ConstructionLifecycleTests
     }
 
     [Fact]
+    public void ApplyDeconstructionWork_AfterAnotherPieceStandsOnTheTile_NeedsItsWholeWork()
+    {
+        this.BuildComplete(1, 0, StructureKind.WoodWall);
+        FakeInventory refund = new();
+        _service.Upkeep.ApplyDeconstructionWork(Owner(), 1, 0, 30f, refund).Stage.Should().Be(ConstructionStage.Complete);
+
+        this.BuildComplete(1, 0, StructureKind.StoneWall);
+        _ = ConstructionFixtures.Catalog.TryGet(StructureKind.StoneWall, out StructureDefinition stone);
+        float whole = stone.WorkAmount * ConstructionFixtures.Catalog.Rules.DeconstructWorkFraction;
+
+        BuildMutationOutcome almost = _service.Upkeep.ApplyDeconstructionWork(Owner(), 1, 0, whole - 1f, refund);
+
+        almost.Stage.Should().Be(ConstructionStage.Complete, "the work done on the wooden wall went with it");
+        almost.Progress.Should().BeApproximately((whole - 1f) / whole, 0.001f);
+        _service.Upkeep.ApplyDeconstructionWork(Owner(), 1, 0, 1f, refund).Stage.Should().Be(ConstructionStage.Removed);
+    }
+
+    [Fact]
     public void ApplyDeconstructionWork_ByStranger_IsDeniedUntilOwnerGrantsAccess()
     {
         this.BuildComplete(1, 0, StructureKind.WoodWall);

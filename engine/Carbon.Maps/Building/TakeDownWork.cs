@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Carbon.Maps.Building;
 
-/// <summary>Work already done on taking pieces down, by anchor tile. Not thread-safe: call under the world lock.</summary>
+/// <summary>Work already done on taking pieces down, by anchor tile; it ends with the piece. Not thread-safe: call under the world lock.</summary>
 internal sealed class TakeDownWork
 {
     private readonly Dictionary<(int X, int Y), float> _done = new();
