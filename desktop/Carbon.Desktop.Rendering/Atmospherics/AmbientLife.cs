@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Maps.Hydrology;
 using Carbon.Graphics.Batching.Common;
@@ -43,7 +42,10 @@ internal static class AmbientLife
 
     /// <summary>Gets whether flocks are seen at all: not in a cave, nor a town (which has its own), nor by a diver.</summary>
     public static bool Seen(WorldKind kind, SwimState swim) =>
-        WorldSceneRenderer.HasBiomeLook(kind) && swim != SwimState.Diving;
+        BiomeLook.Has(kind) && swim != SwimState.Diving;
+
+    /// <summary>Gets who draws the flocks over a view, or nobody where none is seen.</summary>
+    public static LandBirdPainter? Flocks(OverheadSky overhead, WorldKind kind, SwimState swim) => Seen(kind, swim) ? overhead.Birds : null;
 
     /// <summary>Gets whether flocks cross a land.</summary>
     public static bool Flies(BiomeKind? land) => land is BiomeKind.LushPlains or BiomeKind.BeachSand or BiomeKind.Savanna;

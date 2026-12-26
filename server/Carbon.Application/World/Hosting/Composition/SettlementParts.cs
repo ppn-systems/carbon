@@ -52,6 +52,7 @@ internal sealed class SettlementParts
             built.Character.ProgressionService,
             built.Ground.Outbound,
             built.Ground.BagReplicator,
+            built.Ground.RewardDelivery,
             built.Character.Changes.MarkDirty,
             built.Character.Power.Grant,
             (pos, drop, owner) => built.Creature.GroundLoot.SpawnReward(pos, in drop, owner.SourceCharacter.Id, owner.Session.PlayerNetworkId),

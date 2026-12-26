@@ -48,13 +48,6 @@ public sealed class MailWindow : HudServerWindow<MailContents>
 
     internal override int FocusPage => (int)this.View.Tab;
 
-    /// <summary>Sends the letter as written.</summary>
-    internal void Post(IWorldSession session)
-    {
-        _clicks.Follow(session);
-        _clicks.Post();
-    }
-
     // Keeps the envelope current and says what the server answered, whether the window is open or not.
     internal override void Follow(IWorldSession session, float dt)
     {

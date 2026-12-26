@@ -1,5 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Contracts.Items;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System;
@@ -15,16 +19,29 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The trader window (ADR-025).</summary>
-public sealed class TradeWindow : HudViewWindow<TraderView>
+public sealed class TradeWindow : HudServerWindow<TraderView>
 {
     private readonly HudSurface _surface;
     private readonly ItemCardPopup _card = new(showValue: false);
     private readonly TradeModalWidget _widget = new();
 
-    internal TradeWindow(HudSurface surface)
+    private readonly ToastFeedWidget _toasts;
+    private readonly RepairWindow _repair;
+    private readonly SkillMasterWindow _skillMaster;
+    private readonly ForgeWindow _forge;
+    private readonly TradeRestock _restock;
+    private readonly TradeGestures _gestures;
+
+    internal TradeWindow(HudSurface surface, ToastFeedWidget toasts, RepairWindow repair, SkillMasterWindow skillMaster, ForgeWindow forge, TimeProvider time)
     {
         _surface = surface;
+        _toasts = toasts;
+        _repair = repair;
+        _skillMaster = skillMaster;
+        _forge = forge;
+        _restock = new TradeRestock(time);
         this.Basket = new TradeBasket(surface.State.Marks.IsFavorite);
+        _gestures = new TradeGestures(this.Basket, time);
     }
 
     /// <summary>Gets the staged sell basket and buy cart (ADR-025 D18).</summary>
@@ -39,6 +56,98 @@ public sealed class TradeWindow : HudViewWindow<TraderView>
     internal override bool IsCarryingStack => this.DragSlot >= 0;
 
     internal override void OnClosed() => this.DragSlot = -1;
+
+    internal override TraderView? Active(IWorldSession session) => session.Trading.ActiveTrader;
+
+    internal override void Dismiss(IWorldSession session) => session.Trading.Close();
+
+    internal override bool IsInReach(IWorldSession session, TraderView view) =>
+        StationNpcReach.IsWithin(session, view.TraderNetworkId, StationNpcReach.TraderSlackPx);
+
+    // What is staged follows the open trader and the bag; with no trader open everything staged goes back.
+    internal override void Followed(IWorldSession session, TraderView? active)
+    {
+        if (active is null)
+        {
+            this.StockScrollOffset = 0;
+        }
+        else
+        {
+            this.StockScrollOffset = Math.Clamp(this.StockScrollOffset, 0, Math.Max(0, active.ItemIds.Length - TradeModalLayout.MaxStockRows));
+            _restock.Ask(session, active);
+        }
+
+        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        session.CopyInventorySlots(bag);
+        _gestures.Sync(active, bag, session.Trading);
+        this.DragSlot = _gestures.DraggedSlot;
+    }
+
+    // The close button and a click outside close it; Repair and Enhance hand over to their windows (ADR-025 D17).
+    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    {
+        if (this.Content is not TraderView trader)
+        {
+            return;
+        }
+
+        Vector2 mouse = input.Mouse;
+        int width = input.ViewportWidth;
+        int height = input.ViewportHeight;
+        if (input.LeftPressed && (this.HitCloseButton(mouse, width, height) || !this.Contains(mouse, width, height)))
+        {
+            this.Show(null);
+            return;
+        }
+
+        // The bars of the two lists keep the pointer while it pages or drags them.
+        if (this.HandleScrollBars(mouse, input.LeftPressed, input.LeftHeld, width, height))
+        {
+            return;
+        }
+
+        TradeWindowHit hit = TradeModalWidget.HitTest(mouse, trader, this.Basket, session, width, height, this.StockScrollOffset);
+        if (input.LeftPressed && hit.Target == TradeWindowTarget.Repair)
+        {
+            if (trader.Kind == TraderKind.ScrollMerchant)
+            {
+                this.Show(null);
+                _skillMaster.Open(trader.TraderNetworkId);
+            }
+            else
+            {
+                _repair.Open(RepairVenue.Blacksmith);
+            }
+
+            return;
+        }
+
+        if (input.LeftPressed && hit.Target == TradeWindowTarget.Enhance)
+        {
+            _ = _forge.TryOpen(session);
+            return;
+        }
+
+        Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        session.CopyInventorySlots(bag);
+        if (input.LeftPressed && hit.Target == TradeWindowTarget.SellMaterials)
+        {
+            if (this.Basket.Sale.AddRawMaterials(bag, trader, session.Items.Rules) == 0 && !this.Basket.Sale.IsPending)
+            {
+                _toasts.Push(GameText.Get("trade_basket.no_materials"), NoticeTone.Info);
+            }
+
+            return;
+        }
+
+        long balance = trader.UsesDiamonds ? session.LocalPlayerDiamonds : session.LocalPlayerGold;
+        string? said = _gestures.Handle(hit, input.LeftPressed, input.LeftHeld, input.Shift, mouse, bag, trader, balance, session.Trading);
+        this.DragSlot = _gestures.DraggedSlot;
+        if (said is not null)
+        {
+            _toasts.Push(said, NoticeTone.Info);
+        }
+    }
 
     internal override void Render(in HudWindowFrame f)
     {
@@ -88,7 +197,7 @@ public sealed class TradeWindow : HudViewWindow<TraderView>
         return taken;
     }
 
-    internal override bool HandleWheel(in HudPointer p, int notches)
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
     {
         if (this.Content is { } trader)
         {

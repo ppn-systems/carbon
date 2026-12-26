@@ -13,7 +13,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
-using Carbon.Progression.Actors;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Graphics.Batching.Common;
@@ -38,15 +37,8 @@ internal sealed class InteractionController(IWorldSession session)
     /// <summary>UI: distance in world pixels within which a trader can be talked to (the server re-checks <see cref="StationReach.NpcPx"/>).</summary>
     private const float TalkRadius = StationReach.NpcPx;
 
-    /// <summary>UI: distance in world pixels within which a forge (anvil or forge artisan) can be used.</summary>
+    /// <summary>UI: distance in world pixels within which a forge anvil can be used.</summary>
     private const float ForgeRadius = StationReach.NpcPx;
-
-    /// <summary>UI: distance in world pixels within which a storage chest or furnace prompt appears.</summary>
-    private const float ContainerRadius = 112f;
-
-    /// <summary>UI: distance in tiles from the player to a door's centre within which it can be opened or closed.</summary>
-    private const float DoorRadiusTiles = 2.5f;
-
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private FarmRepeat? _farmRepeat;
@@ -245,8 +237,8 @@ internal sealed class InteractionController(IWorldSession session)
             }
         }
 
-        float doorRadius = DoorRadiusTiles * tile;
-        int doorReachTiles = (int)MathF.Ceiling(DoorRadiusTiles) + 1;
+        ThingReach doorReach = InteractionReach.Of(StructureKind.WoodDoor);
+        float doorRadius = doorReach.FarthestPx(tile);
         int span = (int)MathF.Ceiling((doorsOnly ? doorRadius : MathF.Max(doorRadius, ForgeRadius)) / tile);
         int ptx = (int)MathF.Floor(player.X / tile);
         int pty = (int)MathF.Floor(player.Y / tile);
@@ -270,7 +262,7 @@ internal sealed class InteractionController(IWorldSession session)
                 Vector2 centre = new((x + 0.5f) * tile, (y + 0.5f) * tile);
                 if (st.Category == StructureCategory.Door)
                 {
-                    if (!StationReach.CanReachTile(buildings, player, tile, x, y, doorReachTiles, allowTargetBarrier: true))
+                    if (!StationReach.CanReachTile(buildings, player, tile, x, y, doorReach.WholeTiles + 1, allowTargetBarrier: true))
                     {
                         continue;
                     }
@@ -291,14 +283,14 @@ internal sealed class InteractionController(IWorldSession session)
                     }
                     else if (st.Type == StructureKind.Furnace)
                     {
-                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Furnace, centre, 0UL, x, y), ContainerRadius);
+                        output[count++] = new InteractionCandidate(new InteractionTarget(InteractionKind.Furnace, centre, 0UL, x, y), InteractionReach.Of(st.Type).FarthestPx(tile));
                     }
                     else if (st.Type is StructureKind.WoodChest or StructureKind.CryptChest)
                     {
                         InteractionKind kind = GuildVaultChest.TryGet(_session.WorldId, out int vaultX, out int vaultY) && x == vaultX && y == vaultY
                             ? InteractionKind.GuildVault
                             : InteractionKind.Chest;
-                        output[count++] = new InteractionCandidate(new InteractionTarget(kind, centre, 0UL, x, y), ContainerRadius);
+                        output[count++] = new InteractionCandidate(new InteractionTarget(kind, centre, 0UL, x, y), InteractionReach.Of(st.Type).FarthestPx(tile));
                     }
                     else if (OfferedBy(st.Type) is InteractionKind offered && offered != InteractionKind.None)
                     {
@@ -349,13 +341,7 @@ internal sealed class InteractionController(IWorldSession session)
             return (InteractionKind.None, 0f);
         }
 
-        // A trading blacksmith trades on E (its forge stays on U); a forge artisan who does not trade opens the forge.
-        NpcCapabilities caps = _session.GetNpcCapabilities(e.ArchetypeId);
-        InteractionKind window = NpcServices.WindowOf(caps, _session.Quests.IsGoalNpc(e.ArchetypeId));
-        return window != InteractionKind.None ? (window, TalkRadius)
-            : (caps & NpcCapabilities.SkillMaster) != 0 ? (InteractionKind.SkillMaster, TalkRadius)
-            : (caps & NpcCapabilities.Trader) != 0 ? (InteractionKind.Trade, TalkRadius)
-            : (caps & NpcCapabilities.ForgeArtisan) != 0 ? (InteractionKind.Forge, ForgeRadius)
-            : (InteractionKind.None, 0f);
+        InteractionKind kind = WindowOpener.KindOf(_session.GetNpcCapabilities(e.ArchetypeId), _session.Quests.IsGoalNpc(e.ArchetypeId));
+        return (kind, TalkRadius);
     }
 }

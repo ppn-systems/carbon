@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
@@ -36,9 +37,9 @@ internal sealed class GroundSky(Wilds wilds)
     /// </summary>
     public void Draw(
         GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunkWorld, float tileSize, List<PointLight> lights, in SkyFrame sky,
-        float minX, float minY, float maxX, float maxY, RoofOpacity? roofs = null)
+        in ViewBounds view, RoofOpacity? roofs = null)
     {
-        RectangleF view = new(minX, minY, maxX - minX, maxY - minY);
+        RectangleF seen = view.Rect;
         FireScene scene = new(
             sky.Time, WildPixels.Length(Cell, WildPixels.Of(batch)), sky.Rain, sky.Rich && !sky.ReduceMotion, !sky.Rich || sky.ReduceMotion,
             sky.ReduceFlashes, sky.Gloom > 0.02f);
@@ -47,25 +48,25 @@ internal sealed class GroundSky(Wilds wilds)
         {
             wilds.Clear();
             _lamps.Glass.Clear(); // the lanterns of the last world are not hung here
-            _fires.Draw(batch, chunkWorld, lights, in view, in scene);
-            RiftTorchRenderer.Draw(batch, in rift, world.LocalPlayerInterpolatedPosition, lights, tileSize, in view, in scene);
+            _fires.Draw(batch, chunkWorld, lights, in seen, in scene);
+            RiftTorchRenderer.Draw(batch, in rift, world.LocalPlayerInterpolatedPosition, lights, tileSize, in seen, in scene);
             return;
         }
 
         WaterView water = world.LocalWater;
         WildsFrame frame = new(
-            sky.Time, sky.Rich, water.SwimState == SwimState.Diving, new Vector2(minX, minY), new Vector2(maxX, maxY),
+            sky.Time, sky.Rich, water.SwimState == SwimState.Diving, new Vector2(view.MinX, view.MinY), new Vector2(view.MaxX, view.MaxY),
             world.LocalPlayerInterpolatedPosition);
         float moon = sky.NightDepth * SkyLightRule.MoonBrightness(sky.Moon);
         wilds.DrawGround(
             batch, chunkWorld, tileSize, lights, in frame, MoonPools.Intensity(moon, sky.Rain), sky.ReduceFlashes, sky.ReduceMotion);
         if (sky.Rich)
         {
-            _splashes.Draw(batch, chunkWorld, in view, sky.Rain * (1f - sky.SnowShare), sky.Time);
+            _splashes.Draw(batch, chunkWorld, in seen, sky.Rain * (1f - sky.SnowShare), sky.Time);
         }
 
-        _fires.Draw(batch, chunkWorld, lights, in view, in scene, roofs);
-        _lamps.Draw(batch, chunkWorld, world.WorldKind, lights, in view, in scene, sky.Gloom, sky.Rich);
-        RiftTorchRenderer.Draw(batch, in rift, world.LocalPlayerInterpolatedPosition, lights, tileSize, in view, in scene);
+        _fires.Draw(batch, chunkWorld, lights, in seen, in scene, roofs);
+        _lamps.Draw(batch, chunkWorld, world.WorldKind, lights, in seen, in scene, sky.Gloom, sky.Rich);
+        RiftTorchRenderer.Draw(batch, in rift, world.LocalPlayerInterpolatedPosition, lights, tileSize, in seen, in scene);
     }
 }

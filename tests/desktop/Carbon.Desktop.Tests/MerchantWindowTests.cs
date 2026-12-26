@@ -9,7 +9,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Session;
@@ -136,7 +135,7 @@ public sealed class MerchantWindowTests
         TraderView trader = Goods(1, price: 50) with { UsesDiamonds = true };
         basket.Cart.AddFromStock(0, trader, 1).Should().BeTrue();
 
-        string? said = new TradeWindowController(basket).Handle(
+        string? said = new TradeGestures(basket).Handle(
             new TradeWindowHit(TradeWindowTarget.BuyButton), pressed: true, down: true, shift: false, Vector2.Zero, [], trader, 0L,
             Substitute.For<ITraderSession>());
 

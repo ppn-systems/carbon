@@ -13,7 +13,7 @@ namespace Carbon.Application.World.LuckyWheel;
 /// <summary>
 /// Gives an accepted spin to its player: the bag, the purse and what the player is told of both. Called under the world lock.
 /// </summary>
-internal sealed class LuckyWheelAward(BagReplicator replicator, ICharacterChanges characters, IWorldClock clock)
+internal sealed class LuckyWheelAward(BagReplicator replicator, RewardDelivery delivery, ICharacterChanges characters)
 {
     /// <summary>Commits the draft of the bag, credits the money and stages the messages.</summary>
     public void ApplyLocked(PlayerState state, in InventoryDraft bag, in LuckyWheelOutcome outcome)
@@ -22,25 +22,13 @@ internal sealed class LuckyWheelAward(BagReplicator replicator, ICharacterChange
         state.Inventory.Slots.CopyTo(before);
         bag.CommitTo(state.Inventory);
 
-        bool walletChanged = this.Credit(state, CurrencyKind.Gold, outcome.Gold);
-        walletChanged |= this.Credit(state, CurrencyKind.Diamond, outcome.Diamonds);
-
         characters.MarkDirty(state, inventoryChanged: replicator.Stage(state, before) > 0);
-        if (walletChanged)
+
+        // The quote asked the purse for room, so this pays.
+        _ = delivery.TryPay(state, outcome.Gold, outcome.Diamonds, CurrencyReason.LuckyWheel);
+        if (outcome.Gold > 0L || outcome.Diamonds > 0L)
         {
             state.IsPersistenceDirty = true;
-            replicator.StageWallet(state);
         }
-    }
-
-    private bool Credit(PlayerState state, CurrencyKind currency, long amount)
-    {
-        if (amount <= 0L)
-        {
-            return false;
-        }
-
-        _ = state.Wallet.TryCredit(currency, amount, CurrencyReason.LuckyWheel, clock.CurrentTick);
-        return true;
     }
 }

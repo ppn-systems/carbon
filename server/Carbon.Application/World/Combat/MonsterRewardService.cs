@@ -20,7 +20,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps;
 using Carbon.Creatures;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Quests;
@@ -207,10 +206,7 @@ internal sealed class MonsterRewardService
                 uint droppedItemId = MonsterEquipmentPolicy.PickRandomEquippedItem(in equippedLoadout, ref gearDropRng);
                 if (droppedItemId != 0U)
                 {
-                    float dur = _tables.ItemRules.Items.TryGet(droppedItemId, out ItemArchetype? droppedDef)
-                        ? droppedDef.MaxDurability
-                        : 0f;
-                    ItemSlot gearLoot = new(droppedItemId, 1, 0, dur);
+                    ItemSlot gearLoot = _tables.ItemRules.FreshStack(droppedItemId, 1);
                     // In turn for a party, else the killer's (ADR-019 D3, ADR-101 D5).
                     _commerce.SpawnKillDrop(share.NextLootOwner(attacker), position + new Vector2(8f, -6f), in gearLoot);
                 }

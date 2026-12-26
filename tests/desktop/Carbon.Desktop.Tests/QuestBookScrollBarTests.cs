@@ -4,9 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Windows;
@@ -93,14 +90,14 @@ public sealed class QuestBookScrollBarTests : IDisposable
         quests.OnStatus(status);
         QuestWindow window = _hud.QuestWindow;
         this.Render(window, default);
-        _ = window.HandleWheel(this.Pointer(default), 0);
+        _ = window.HandleWheel(_world, Pointer(default), 0);
         RectangleF panel = QuestWindowLayout.Panel(Width, Height);
         RectangleF track = QuestWindowLayout.ScrollTrack(in panel);
         RectangleF thumb = UiScrollBar.ThumbRect(in track, window.Log.Range);
         Vector2 grab = thumb.Center;
 
         _state.PointerDown = true;
-        _ = window.HandlePointer(this.Pointer(grab));
+        _ = window.HandlePointer(_world, Pointer(grab));
         this.Render(window, new Vector2(grab.X, track.Y));
 
         window.Log.Range.First.Should().Be(0, "the thumb was dragged to the top of its track");
@@ -113,8 +110,7 @@ public sealed class QuestBookScrollBarTests : IDisposable
         window.Log.Range.First.Should().Be(0, "a pointer that is let go moves nothing");
     }
 
-    private HudPointer Pointer(Vector2 mouse) =>
-        new(_world, Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(), mouse, Width, Height);
+    private static HudWindowInput Pointer(Vector2 mouse) => new(mouse, Width, Height);
 
     private void Render(QuestWindow window, Vector2 mouse) =>
         window.Render(new HudWindowFrame(_world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f));

@@ -1,22 +1,28 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Linq;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Elements;
 using System;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Maps;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.StatusEffects;
+using Carbon.Desktop.Hud.Vitals;
+using Carbon.Desktop.Hud.Water;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Water;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
@@ -24,17 +30,11 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
+using Carbon.Progression.Skills;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Hud.Water;
-using Carbon.Desktop.Hud.Vitals;
-using Carbon.Progression.Skills;
-using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Contracts.Entities.S2C;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps;
 
 namespace Carbon.Desktop.Tests;
 
@@ -306,9 +306,9 @@ public sealed class UnderwaterViewTests
         dive.State.Should().Be(SwimState.Diving);
         dive.IsWading.Should().BeTrue("a diver is drawn in the water, not standing on it");
         dry.IsWading.Should().BeFalse();
-        WorldSceneRenderer.SwimClip(swim.State).Should().Be("swim");
-        WorldSceneRenderer.SwimClip(dive.State).Should().Be("dive");
-        WorldSceneRenderer.SwimClip(SwimState.Wading).Should().BeNull("waders walk");
+        ActorClipResolver.SwimClip(swim.State).Should().Be("swim");
+        ActorClipResolver.SwimClip(dive.State).Should().Be("dive");
+        ActorClipResolver.SwimClip(SwimState.Wading).Should().BeNull("waders walk");
     }
 
     [Fact]
@@ -319,7 +319,7 @@ public sealed class UnderwaterViewTests
 
         foreach (SwimState state in new[] { SwimState.Swimming, SwimState.Diving })
         {
-            string clip = WorldSceneRenderer.SwimClip(state)!;
+            string clip = ActorClipResolver.SwimClip(state)!;
             animations.TryGetProperty(clip, out JsonElement found).Should().BeTrue($"base_hero needs a '{clip}' clip");
             found.GetProperty("loop").GetBoolean().Should().BeTrue("strokes repeat");
         }

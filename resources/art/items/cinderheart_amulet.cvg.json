@@ -21,6 +21,17 @@
       "y": -3.95,
       "rx": 5.2,
       "ry": 5.2,
+      "thickness": 2.8,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "ring",
+      "bone": "root",
+      "facing": "any",
+      "x": 0.0,
+      "y": -3.95,
+      "rx": 5.2,
+      "ry": 5.2,
       "thickness": 1.0,
       "color": "#E7B022"
     },

@@ -28,6 +28,8 @@ public sealed class TowerWindow : HudWindow
         _widget.Render(in f, _surface.State.PointerDown);
     }
 
+    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(session, this.NpcNetworkId);
+
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {
         RectangleF panel = TowerWindowLayout.Panel(width, height);
@@ -36,7 +38,7 @@ public sealed class TowerWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => TowerWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
         RectangleF panel = TowerWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         if (!panel.Contains(p.Mouse) || TowerWindowLayout.Close(in panel).Contains(p.Mouse))
@@ -45,11 +47,11 @@ public sealed class TowerWindow : HudWindow
             return true;
         }
 
-        TowerView view = p.World.Tower.View;
+        TowerView view = session.Tower.View;
         TowerAction action = TowerModalWidget.HitTest(in view, in panel, p.Mouse, out byte floor);
         if (action != TowerAction.Query)
         {
-            _ = p.World.Tower.TrySend(action, this.NpcNetworkId, floor);
+            _ = session.Tower.TrySend(action, this.NpcNetworkId, floor);
         }
 
         return true;

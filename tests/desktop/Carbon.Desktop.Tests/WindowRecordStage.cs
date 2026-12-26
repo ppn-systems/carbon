@@ -46,7 +46,7 @@ internal sealed class WindowRecordStage : IDisposable
     private readonly UiScaleState _ui = new(() => null);
     private float _time;
 
-    public WindowRecordStage()
+    public WindowRecordStage(TimeProvider? time = null)
     {
         _device = new GraphicsDevice(FrameRecorder.Create());
         _sprites = new SpriteBatch(_device);
@@ -64,7 +64,7 @@ internal sealed class WindowRecordStage : IDisposable
         PlayerFiles files = PlayerFiles.InMemory();
         this.State.Marks.Bind(files.Heroes, new Guid("11111111-1111-1111-1111-111111111111"));
         this.Hud = new HudOverlayRenderer(
-            Substitute.For<IGraphicsDevice>(), string.Empty, this.Art, this.State, _ui, files);
+            Substitute.For<IGraphicsDevice>(), string.Empty, this.Art, this.State, _ui, files, time);
         this.State.IsVisible = true;
         this.State.Windows.Open(this.Hud.PlayerWindow);
     }

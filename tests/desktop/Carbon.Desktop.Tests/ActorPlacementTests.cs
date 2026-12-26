@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
@@ -16,11 +15,15 @@ using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World;
-using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Festivals;
+using Carbon.Desktop.Rendering.World.Passes;
+using Carbon.Desktop.Rendering.World.Props;
+using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -70,10 +73,8 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         s_art.TryGetMonster(costume, out CompiledVectorRig? rig).Should().BeTrue();
         RemoteEntityView monster = new(1UL, EntityKind.Monster, "Slime", new Vector2(100f, 200f), Vector2.Zero, 8f, 10f, 10f, costume, Rank: rank);
 
-        using WorldSceneRenderer renderer = new(this._device, new DesktopOptions(), s_art);
-        using GeometryBatch batch = this.Attach(renderer);
-        object[] arguments = [this._session, monster];
-        _ = typeof(WorldSceneRenderer).GetMethod("DrawFestivalCostume", Private)!.Invoke(renderer, arguments);
+        using GeometryBatch batch = this.Begun();
+        new FestivalHatPainter(new LoadedArt(s_art, new LootDropTracker())).DrawCostume(batch, this._session, in monster);
 
         float middle = 200f + 8f - (rig!.WorldHeight * 0.5f);
         VertexHeights(batch).Should().NotBeEmpty().And.OnlyContain(y => y < middle);
@@ -201,13 +202,9 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         this.Spawn(3UL, y: 40f, health: 10f);
         using EntityDespawn killed = new() { NetworkId = 2UL };
         this._session.Feature<RemoteEntitySession>().OnEntityDespawn(killed);
-        using WorldSceneRenderer renderer = new(this._device, new DesktopOptions(), s_art);
-        using GeometryBatch batch = this.Attach(renderer);
+        Stage stage = this.Collected();
 
-        object[] collect = [this._session, -1000f, 1000f, -1000f, 1000f, Vector2.Zero];
-        _ = typeof(WorldSceneRenderer).GetMethod("CollectActors", Private)!.Invoke(renderer, collect);
-
-        Depths(renderer).Should().Equal(("RemoteEntity", 48f), ("DyingMonster", 108f), ("RemoteEntity", 168f));
+        stage.Depths().Should().Equal(("RemoteEntity", 48f), ("DyingMonster", 108f), ("RemoteEntity", 168f));
     }
 
     [Fact]
@@ -216,31 +213,20 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         this.Spawn(2UL, y: 100f, health: 0f);
         using EntityDespawn killed = new() { NetworkId = 2UL };
         this._session.Feature<RemoteEntitySession>().OnEntityDespawn(killed);
-        using WorldSceneRenderer renderer = new(this._device, new DesktopOptions(), s_art);
-        using GeometryBatch batch = this.Attach(renderer);
-        object[] collect = [this._session, -1000f, 1000f, -1000f, 1000f, Vector2.Zero];
-        _ = typeof(WorldSceneRenderer).GetMethod("CollectActors", Private)!.Invoke(renderer, collect);
+        using GeometryBatch batch = this.Begun();
+        Stage stage = this.Collected();
 
-        object[] draw = [this._session, this._session.ReplicatedWorld.ChunkWorld!, false];
-        _ = typeof(WorldSceneRenderer).GetMethod("DrawYSortedPass", Private)!.Invoke(renderer, draw);
+        stage.Draw(batch);
 
         VertexHeights(batch).Should().NotBeEmpty();
     }
 
-    // Sorted as the Y-sorted pass sorts them.
-    private static List<(string, float)> Depths(WorldSceneRenderer renderer)
+    // The collectors and the standing pass as the renderer wires them, without the frame around them.
+    private Stage Collected()
     {
-        IList keys = (IList)typeof(WorldSceneRenderer).GetField("_groundKeys", Private)!.GetValue(renderer)!;
-        List<(string Kind, float SortY)> depths = [];
-        foreach (object key in keys)
-        {
-            depths.Add((
-                key.GetType().GetField("Kind")!.GetValue(key)!.ToString()!,
-                (float)key.GetType().GetField("SortY")!.GetValue(key)!));
-        }
-
-        depths.Sort((a, b) => a.SortY.CompareTo(b.SortY));
-        return depths;
+        Stage stage = new();
+        stage.Collect(this._session);
+        return stage;
     }
 
     private static List<float> VertexHeights(GeometryBatch batch)
@@ -255,10 +241,9 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     }
 
     // The renderer makes its batch on the first frame; a test draws one pass without the frame around it.
-    private GeometryBatch Attach(WorldSceneRenderer renderer)
+    private GeometryBatch Begun()
     {
         GeometryBatch batch = new(this._device);
-        typeof(WorldSceneRenderer).GetField("_geometryBatch", Private)!.SetValue(renderer, batch);
         batch.Begin();
         return batch;
     }
@@ -283,4 +268,56 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     }
 
     private object SessionField(string name) => typeof(MultiplayerSession).GetField(name, Private)!.GetValue(this._session)!;
+
+    private sealed class Stage
+    {
+        private readonly LootDropTracker _loot = new();
+        private readonly LoadedArt _art;
+        private readonly ImpactPresenter _impact = new();
+        private readonly GrassBend _grass = new();
+        private readonly FiguresInView _figures;
+        private readonly DepthOrder _order = new();
+        private WorldFrame _frame;
+
+        public Stage()
+        {
+            _art = new LoadedArt(s_art, _loot);
+            _figures = new FiguresInView(_art, _loot, _impact, _grass);
+        }
+
+        public void Collect(IWorldReadModel world)
+        {
+            _frame = new WorldFrame
+            {
+                World = world,
+                Chunks = world.TryGetChunkWorld()!,
+                View = new ViewBounds(-1000f, -1000f, 1000f, 1000f),
+                Feel = ImpactFeelOptions.Default,
+                Quality = GraphicsQuality.Low,
+            };
+            _figures.Collect(in _frame);
+            _order.Gather(null, _figures);
+        }
+
+        // Sorted as the standing pass sorts them.
+        public List<(string, float)> Depths()
+        {
+            List<(string Kind, float SortY)> depths = [];
+            foreach (DepthKey key in _order.Sorted())
+            {
+                depths.Add((key.Kind.ToString(), key.SortY));
+            }
+
+            return depths;
+        }
+
+        public void Draw(GeometryBatch batch)
+        {
+            HeroSight sight = new();
+            PropImpactPresenter impacts = new(new CombatFeedbackTracker(), _impact, _art.Library, _loot);
+            PropsPainter props = new(_art, new PropsInView(_art, impacts), _grass, sight);
+            FiguresPainter figures = new(_art, _figures, _impact, new FestivalHatPainter(_art));
+            new StandingPass(props, figures, new HousesPass(new BoundWorld(), _art), sight, _art).Draw(in _frame, batch, [], _order);
+        }
+    }
 }
