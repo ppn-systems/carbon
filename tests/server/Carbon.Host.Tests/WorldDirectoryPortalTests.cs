@@ -141,7 +141,7 @@ public sealed class WorldDirectoryPortalTests
     private static async Task KillAsync(WorldDirectory directory)
     {
         AuthoritativeWorld world = directory.ResolveForConnection(Conn);
-        ValueTask<WorldAdminOutcome> kill = world.SubmitAdminActionAsync(
+        ValueTask<WorldAdminOutcome> kill = world.Features.Admin.SubmitAdminActionAsync(
             new WorldAdminRequest(WorldAdminActionKind.KillTarget, ActorConnectionId: Conn, TargetConnectionId: Conn));
         directory.StepFixedTick();
         (await kill.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
