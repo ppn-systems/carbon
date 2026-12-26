@@ -79,6 +79,27 @@ public sealed partial class CiCoverageTests
     }
 
     [Fact]
+    public void CiWorkflow_AnalyzesEveryProjectThatItBuildsWithoutAnalyzers()
+    {
+        Dictionary<string, string> jobs = CiJobs();
+        string analyze = jobs["analyze"];
+
+        analyze.Should().Contain("\n    needs: [changes]\n    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.any_code == 'true'\n",
+            "it runs whenever a test job can run, and waits for none");
+        analyze.Should().NotContain("RunAnalyzers").And.NotContain("continue-on-error").And.NotContain("TreatWarningsAsErrors");
+
+        HashSet<string> analyzed = [.. DotnetBuild().Matches(analyze).SelectMany(match => Projects(match.Groups["slnx"].Value))];
+        string[] unanalyzed = [.. jobs.Where(job => job.Value.Contains("RunAnalyzers", StringComparison.Ordinal))
+            .SelectMany(job => DotnetBuild().Matches(job.Value))
+            .SelectMany(match => Projects(match.Groups["slnx"].Value))
+            .Distinct()
+            .Where(project => !analyzed.Contains(project))];
+
+        analyzed.Should().NotBeEmpty();
+        unanalyzed.Should().BeEmpty("a project built without analyzers has no other check than the job that has them");
+    }
+
+    [Fact]
     public void CiOk_WaitsForEveryJobAndChecksItsResult()
     {
         Dictionary<string, string> jobs = CiJobs();
@@ -213,6 +234,18 @@ public sealed partial class CiCoverageTests
 
         return solutions;
     }
+
+    private static IEnumerable<string> Projects(string solution)
+    {
+        string path = Path.Combine(RepositoryLayout.Root, solution);
+        string folder = Path.GetDirectoryName(path)!;
+        return XDocument.Load(path).Descendants("Project").Attributes("Path")
+            .Select(project => Relative(Path.GetFullPath(Path.Combine(folder, project.Value.Replace('\\', '/')))));
+    }
+
+    // A line that is not a comment.
+    [GeneratedRegex(@"^(?!\s*#).*dotnet build (?<slnx>\S+\.slnx)\b", RegexOptions.Multiline)]
+    private static partial Regex DotnetBuild();
 
     private static string Relative(string path) =>
         Path.GetRelativePath(RepositoryLayout.Root, path).Replace('\\', '/');

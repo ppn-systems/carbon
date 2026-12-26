@@ -46,6 +46,8 @@ DEFAULT_SHAPE = (1, 0)
 
 # Classes that depend on real time, with the reason: they run after the parts, with nothing beside them.
 QUIET = {
+    "Carbon.Host.Tests.CooldownColumnPoolTests": "measures a window of zero allocation; beside busy processes it once "
+                                                "counted 96 B of the runtime, two methods compiled inside the window",
     "Carbon.Desktop.Tests.RequestRejectionTests": "asserts that a refusal arrives at once, by the wall clock",
     "Carbon.Host.Tests.ShutdownSaveTests": "asserts the seconds a shutdown takes",
     "Carbon.Host.Tests.WorldBossWorldTests": "asserts the milliseconds of a tick",

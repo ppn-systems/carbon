@@ -36,7 +36,7 @@ public sealed class SyncedItemCatalogTests
         ItemCatalog catalog = synced.Current!;
         ItemCatalogEntry beyondStarter = catalog.All.ToArray().First(static i => i.Id >= 100);
         synced.GetDisplayName(beyondStarter.Id).Should().Be(beyondStarter.Name);
-        synced.GetMaxStackSize(beyondStarter.Id).Should().Be(beyondStarter.MaxStack);
+        synced.Rules.GetMaxStackSize(beyondStarter.Id).Should().Be(beyondStarter.MaxStack);
         synced.GetDisplayName(0U).Should().Be("Empty");
         synced.GetDisplayName(uint.MaxValue).Should().Be($"Item #{uint.MaxValue}");
         synced.Rules.Items.Contains(beyondStarter.Id).Should().BeTrue("the synced catalog backs the session's item rules");

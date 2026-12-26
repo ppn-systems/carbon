@@ -53,13 +53,13 @@ internal sealed class VillagerAttention
     /// <param name="seconds">Frame time.</param>
     /// <param name="world">Everybody else in the replicated world.</param>
     /// <param name="player">Where the player stands; <see langword="null"/> while unknown.</param>
-    public void Advance(float seconds, Dictionary<ulong, RemoteEntityState> world, Vector2? player)
+    public void Advance(float seconds, EntityRoster world, Vector2? player)
     {
         _now += seconds;
         _free.Clear();
-        foreach (KeyValuePair<ulong, RemoteEntityState> pair in world)
+        foreach (RemoteEntityState figure in world)
         {
-            RemoteEntityState villager = pair.Value;
+            RemoteEntityState villager = figure;
             if (villager.Regard is not { } regard)
             {
                 continue;
@@ -131,7 +131,7 @@ internal sealed class VillagerAttention
     }
 
     // Walking off: nobody is watched any more, and whoever looked back stops too.
-    private void LookAway(VillagerRegard regard, Dictionary<ulong, RemoteEntityState> world)
+    private void LookAway(VillagerRegard regard, EntityRoster world)
     {
         this.EndMeeting(regard, world);
         regard.WatchesHero = false;
@@ -140,14 +140,14 @@ internal sealed class VillagerAttention
         regard.Look = null;
     }
 
-    private void EndMeeting(VillagerRegard regard, Dictionary<ulong, RemoteEntityState> world)
+    private void EndMeeting(VillagerRegard regard, EntityRoster world)
     {
         if (regard.PartnerId == 0UL)
         {
             return;
         }
 
-        if (world.TryGetValue(regard.PartnerId, out RemoteEntityState? partner) && partner.Regard is { PartnerId: not 0UL } other)
+        if (world.TryGet(regard.PartnerId, out RemoteEntityState? partner) && partner.Regard is { PartnerId: not 0UL } other)
         {
             this.Part(other);
         }
@@ -166,9 +166,9 @@ internal sealed class VillagerAttention
         }
     }
 
-    private void KeepMeeting(RemoteEntityState villager, VillagerRegard regard, Dictionary<ulong, RemoteEntityState> world)
+    private void KeepMeeting(RemoteEntityState villager, VillagerRegard regard, EntityRoster world)
     {
-        if (_now >= regard.MeetingEndsAt || !world.TryGetValue(regard.PartnerId, out RemoteEntityState? partner))
+        if (_now >= regard.MeetingEndsAt || !world.TryGet(regard.PartnerId, out RemoteEntityState? partner))
         {
             this.EndMeeting(regard, world);
             return;

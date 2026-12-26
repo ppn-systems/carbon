@@ -164,7 +164,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
     {
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         _session.CopyInventorySlots(bag);
-        if (TakeRefusal(bag, itemId, _session.Items.GetMaxStackSize(itemId)) is string refusal)
+        if (TakeRefusal(bag, itemId, _session.Items.Rules.GetMaxStackSize(itemId)) is string refusal)
         {
             _hud.PushNotification(GameText.Get(refusal), NoticeTone.Warning);
             return;
@@ -176,15 +176,9 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
     /// <summary>Gets why the bag cannot take <paramref name="itemId"/> back (a text key); <see langword="null"/> when it can.</summary>
     internal static string? TakeRefusal(ReadOnlySpan<ItemSlot> bag, ushort itemId, int maxStack)
     {
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit && i < bag.Length; i++)
-        {
-            if (bag[i].IsEmpty || (bag[i].ItemId == itemId && bag[i].IsStackable && bag[i].Quantity < maxStack))
-            {
-                return null;
-            }
-        }
-
-        return "refusal.bag_full";
+        ItemSlot unit = new(itemId, 1);
+        ReadOnlySpan<ItemSlot> slots = bag[..Math.Min(PlayerInventoryLayout.BagLimit, bag.Length)];
+        return StackTransfer.HasRoom(slots, in unit, maxStack) ? null : "refusal.bag_full";
     }
 
     /// <summary>Gets why a furnace slot cannot take <paramref name="itemId"/> (a text key); <see langword="null"/> when it can.</summary>
@@ -232,7 +226,7 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         }
 
         if (_hud.FurnaceWindow.Content is FurnaceView furnace &&
-            PutRefusal(furnace, target, (ushort)item.ItemId, _session.Items.GetMaxStackSize((ushort)item.ItemId)) is string blocked)
+            PutRefusal(furnace, target, (ushort)item.ItemId, _session.Items.Rules.GetMaxStackSize((ushort)item.ItemId)) is string blocked)
         {
             _hud.PushNotification(GameText.Get(blocked), NoticeTone.Warning);
             return;

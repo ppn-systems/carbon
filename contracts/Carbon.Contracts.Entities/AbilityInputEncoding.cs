@@ -68,32 +68,6 @@ public static class AbilityInputEncoding
         return false;
     }
 
-    /// <summary>Attempts to decode a monster projectile archetype from <see cref="S2C.SkillCastBroadcast.AbilitySlot"/>.</summary>
-    public static bool TryDecodeMonsterProjectileCast(byte castCode, out byte projectileArchetype)
-    {
-        if (castCode >= MonsterProjectileCastOffset && castCode < MonsterProjectileCastOffset + 10)
-        {
-            projectileArchetype = (byte)(castCode - MonsterProjectileCastOffset);
-            return true;
-        }
-
-        projectileArchetype = 0;
-        return false;
-    }
-
-    /// <summary>Attempts to decode a monster melee strike variant from <see cref="S2C.SkillCastBroadcast.AbilitySlot"/>.</summary>
-    public static bool TryDecodeMonsterMeleeCast(byte castCode, out byte variant)
-    {
-        if (castCode >= MonsterMeleeCastOffset && castCode < MonsterMeleeCastOffset + 20)
-        {
-            variant = (byte)(castCode - MonsterMeleeCastOffset);
-            return true;
-        }
-
-        variant = 0;
-        return false;
-    }
-
     /// <summary>Encodes the firework of the season with value <paramref name="season"/> (<c>1..5</c>).</summary>
     public static byte EncodeFireworkCast(byte season) => (byte)(FireworkCastOffset + season - 1);
 

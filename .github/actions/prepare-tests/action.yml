@@ -24,7 +24,7 @@ runs:
     - uses: actions/download-artifact@v8
       with:
         name: build-output
-        path: artifacts
+        path: artifacts/bin
 
     - name: Restore test dependencies
       shell: bash
