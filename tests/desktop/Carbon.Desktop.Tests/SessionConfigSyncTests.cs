@@ -12,6 +12,7 @@ using Carbon.Configuration.Caching;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Config.S2C;
 using Carbon.Desktop.Networking.Configuration;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -24,7 +25,6 @@ namespace Carbon.Desktop.Tests;
 /// </summary>
 public sealed class SessionConfigSyncTests : IDisposable
 {
-    private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(5);
     private static readonly byte[] s_items = Utf8("[{\"id\":1,\"name\":\"stick\"},{\"id\":2,\"name\":\"stone\"}]");
     private static readonly byte[] s_itemsV2 = Utf8("[{\"id\":1,\"name\":\"stick\"},{\"id\":2,\"name\":\"flint\"},{\"id\":3,\"name\":\"rope\"}]");
     private static readonly byte[] s_monsters = Utf8("[{\"id\":7,\"hp\":30}]");
@@ -63,7 +63,7 @@ public sealed class SessionConfigSyncTests : IDisposable
 
         using ConfigManifest manifest = Manifest(4, ("items", s_items, 1), ("monsters", s_monsters, 2), ("recipes", s_recipes, 1));
         sync.OnConfigManifest(manifest);
-        ConfigCatalog catalog = await sync.WaitForGameConfigAsync(default).WaitAsync(s_timeout);
+        ConfigCatalog catalog = await Eventually.CompletesAsync(sync.WaitForGameConfigAsync(default), "the game config is published");
 
         _server.Requests.Should().BeEmpty();
         applied.Should().ContainSingle().Which.Should().BeSameAs(catalog);
@@ -85,7 +85,7 @@ public sealed class SessionConfigSyncTests : IDisposable
 
         using ConfigManifest manifest = Manifest(9, ("items", s_itemsV2, 2), ("monsters", s_monsters, 1));
         sync.OnConfigManifest(manifest);
-        ConfigCatalog catalog = await sync.WaitForGameConfigAsync(default).WaitAsync(s_timeout);
+        ConfigCatalog catalog = await Eventually.CompletesAsync(sync.WaitForGameConfigAsync(default), "the game config is published");
 
         _server.Requests.Should().ContainSingle();
         _server.Requests[0].ManifestVersion.Should().Be(9u);
@@ -110,7 +110,7 @@ public sealed class SessionConfigSyncTests : IDisposable
 
         using ConfigManifest manifest = Manifest(1, ("items", s_items, 1));
         sync.OnConfigManifest(manifest);
-        ConfigCatalog catalog = await sync.WaitForGameConfigAsync(default).WaitAsync(s_timeout);
+        ConfigCatalog catalog = await Eventually.CompletesAsync(sync.WaitForGameConfigAsync(default), "the game config is published");
 
         _server.Requests.Select(static r => r.Names).Should().ContainSingle().Which.Should().Equal("items");
         catalog.GetUtf8("items").ToArray().Should().Equal(s_items);
@@ -148,7 +148,7 @@ public sealed class SessionConfigSyncTests : IDisposable
 
         using ConfigManifest manifest = Manifest(1, ("items", s_items, 1));
         sync.OnConfigManifest(manifest);
-        Func<Task> wait = () => sync.WaitForGameConfigAsync(default).WaitAsync(s_timeout);
+        Func<Task> wait = () => Eventually.CompletesAsync(sync.WaitForGameConfigAsync(default), "the game config is published");
 
         _ = await wait.Should().ThrowAsync<InvalidOperationException>().WithMessage("*items*");
         _server.Requests.Should().HaveCount(3, "ConfigSyncClient allows three attempts per document by default");
@@ -170,7 +170,7 @@ public sealed class SessionConfigSyncTests : IDisposable
 
         using ConfigManifest manifest = Manifest(1, ("items", s_items, 1));
         sync.OnConfigManifest(manifest);
-        ConfigCatalog catalog = await sync.WaitForGameConfigAsync(default).WaitAsync(s_timeout);
+        ConfigCatalog catalog = await Eventually.CompletesAsync(sync.WaitForGameConfigAsync(default), "the game config is published");
 
         _server.Requests.Select(static r => r.Names).Should().HaveCount(2).And.AllSatisfy(names => names.Should().Equal("items"));
         applied.Should().ContainSingle();
@@ -191,7 +191,7 @@ public sealed class SessionConfigSyncTests : IDisposable
         sync.OnConfigManifest(older);
 
         sync.GameConfig!.ManifestVersion.Should().Be(3u);
-        (await sync.WaitForGameConfigAsync(default).WaitAsync(s_timeout)).ManifestVersion.Should().Be(3u);
+        (await Eventually.CompletesAsync(sync.WaitForGameConfigAsync(default), "the game config is published")).ManifestVersion.Should().Be(3u);
     }
 
     [Fact]
@@ -224,10 +224,10 @@ public sealed class SessionConfigSyncTests : IDisposable
 
         using ConfigManifest first = Manifest(1, ("items", s_items, 1), ("monsters", s_monsters, 1));
         sync.OnConfigManifest(first);
-        ConfigCatalog initial = await sync.WaitForGameConfigAsync(default).WaitAsync(s_timeout);
+        ConfigCatalog initial = await Eventually.CompletesAsync(sync.WaitForGameConfigAsync(default), "the game config is published");
         using ConfigManifest second = Manifest(2, ("items", s_itemsV2, 2), ("monsters", s_monsters, 1));
         sync.OnConfigManifest(second);
-        ConfigCatalog swapped = await reloaded.Task.WaitAsync(s_timeout);
+        ConfigCatalog swapped = await Eventually.CompletesAsync(reloaded.Task, "the reloaded config is announced");
 
         applied.Should().Equal(1u, 2u);
         changed.Should().Equal(1u, 2u);
@@ -236,7 +236,7 @@ public sealed class SessionConfigSyncTests : IDisposable
         swapped.GetUtf8("items").ToArray().Should().Equal(s_itemsV2);
         swapped.GetUtf8("monsters").ToArray().Should().Equal(s_monsters);
         initial.GetUtf8("items").ToArray().Should().Equal(s_items, "the previous catalog object is never mutated");
-        (await sync.WaitForGameConfigAsync(default).WaitAsync(s_timeout)).Should().BeSameAs(swapped);
+        (await Eventually.CompletesAsync(sync.WaitForGameConfigAsync(default), "the game config is published")).Should().BeSameAs(swapped);
     }
 
     [Fact]
@@ -256,13 +256,13 @@ public sealed class SessionConfigSyncTests : IDisposable
 
         using ConfigManifest first = Manifest(1, ("items", s_items, 1));
         sync.OnConfigManifest(first);
-        ConfigCatalog published = await sync.WaitForGameConfigAsync(default).WaitAsync(s_timeout);
+        ConfigCatalog published = await Eventually.CompletesAsync(sync.WaitForGameConfigAsync(default), "the game config is published");
         using ConfigManifest second = Manifest(2, ("items", s_items, 1), ("monsters", s_monsters, 1));
         sync.OnConfigManifest(second);
 
         sync.GameConfig.Should().BeSameAs(published);
         changed.Should().Equal(1u);
-        (await sync.WaitForGameConfigAsync(default).WaitAsync(s_timeout)).Should().BeSameAs(published);
+        (await Eventually.CompletesAsync(sync.WaitForGameConfigAsync(default), "the game config is published")).Should().BeSameAs(published);
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public sealed class SessionConfigSyncTests : IDisposable
 
         using ConfigManifest manifest = Manifest(1, ("items", s_items, 1));
         sync.OnConfigManifest(manifest);
-        Func<Task> wait = () => sync.WaitForGameConfigAsync(default).WaitAsync(s_timeout);
+        Func<Task> wait = () => Eventually.CompletesAsync(sync.WaitForGameConfigAsync(default), "the game config is published");
 
         _ = await wait.Should().ThrowAsync<InvalidOperationException>().WithMessage("*bad items table*");
         sync.GameConfig.Should().BeNull();
@@ -285,7 +285,7 @@ public sealed class SessionConfigSyncTests : IDisposable
         SessionConfigSync sync = this.Create();
         using ConfigManifest first = Manifest(1);
         sync.OnConfigManifest(first);
-        _ = await sync.WaitForGameConfigAsync(default).WaitAsync(s_timeout);
+        _ = await Eventually.CompletesAsync(sync.WaitForGameConfigAsync(default), "the game config is published");
 
         sync.ResetForNewConnection();
         Task<ConfigCatalog> next = sync.WaitForGameConfigAsync(default);
@@ -293,7 +293,7 @@ public sealed class SessionConfigSyncTests : IDisposable
         next.IsCompleted.Should().BeFalse();
         using ConfigManifest second = Manifest(2);
         sync.OnConfigManifest(second);
-        (await next.WaitAsync(s_timeout)).ManifestVersion.Should().Be(2u);
+        (await Eventually.CompletesAsync(next, "the config asked for before the change arrives")).ManifestVersion.Should().Be(2u);
     }
 
     [Fact]
@@ -308,7 +308,7 @@ public sealed class SessionConfigSyncTests : IDisposable
         sync.WaitForGameConfigAsync(default).IsCompleted.Should().BeFalse();
         using ConfigManifest manifest = Manifest(5);
         sync.OnConfigManifest(manifest);
-        (await before.WaitAsync(s_timeout)).ManifestVersion.Should().Be(5u);
+        (await Eventually.CompletesAsync(before, "the config asked for before the change arrives")).ManifestVersion.Should().Be(5u);
     }
 
     [Fact]
@@ -324,7 +324,7 @@ public sealed class SessionConfigSyncTests : IDisposable
         _ = await act.Should().ThrowAsync<OperationCanceledException>();
         using ConfigManifest manifest = Manifest(1);
         sync.OnConfigManifest(manifest);
-        (await sync.WaitForGameConfigAsync(default).WaitAsync(s_timeout)).ManifestVersion.Should().Be(1u);
+        (await Eventually.CompletesAsync(sync.WaitForGameConfigAsync(default), "the game config is published")).ManifestVersion.Should().Be(1u);
     }
 
     private static byte[] Utf8(string json) => Encoding.UTF8.GetBytes(json);

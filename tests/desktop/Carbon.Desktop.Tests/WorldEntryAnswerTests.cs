@@ -58,7 +58,7 @@ public sealed partial class WorldEntryAnswerTests
             await tcp.SendAsync(lease.Value, tcp.State.EncryptionEnabled, CancellationToken.None).ConfigureAwait(true);
         }
 
-        (bool entered, string message) = await client.EnterWorldAsync(characterId).WaitAsync(s_noEnd).ConfigureAwait(true);
+        (bool entered, string message) = await Eventually.CompletesAsync(client.EnterWorldAsync(characterId), "the world entry is answered").ConfigureAwait(true);
 
         entered.Should().BeFalse();
         message.Should().BeOneOf(GameText.Get("net.rate_limited"), GameText.Get("auth.no_answer"));
@@ -86,7 +86,7 @@ public sealed partial class WorldEntryAnswerTests
             }
         };
 
-        await request.Should().ThrowAsync<RequestRejectedException>().WaitAsync(s_noEnd).ConfigureAwait(true);
+        await Eventually.CompletesAsync(request.Should().ThrowAsync<RequestRejectedException>(), "the refused request ends").ConfigureAwait(true);
         clock.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(5), "the refusal ends the wait, not the silence limit");
     }
 
@@ -100,7 +100,7 @@ public sealed partial class WorldEntryAnswerTests
         Guid characterId = await SignUpAsync(client, host.TcpPort, "patient").ConfigureAwait(true);
         host.Characters.Hold();
 
-        (bool entered, string message) = await client.EnterWorldAsync(characterId).WaitAsync(s_noEnd).ConfigureAwait(true);
+        (bool entered, string message) = await Eventually.CompletesAsync(client.EnterWorldAsync(characterId), "the world entry is answered").ConfigureAwait(true);
 
         entered.Should().BeFalse();
         message.Should().Be(GameText.Get("auth.no_answer"));
@@ -110,7 +110,7 @@ public sealed partial class WorldEntryAnswerTests
         Guid accountId = host.Characters.LastAccountId;
         await UntilAsync(() => host.World.IsAccountOnline(accountId)).ConfigureAwait(true);
 
-        (bool again, string why) = await client.EnterWorldAsync(characterId).WaitAsync(s_noEnd).ConfigureAwait(true);
+        (bool again, string why) = await Eventually.CompletesAsync(client.EnterWorldAsync(characterId), "the world entry is answered").ConfigureAwait(true);
 
         again.Should().BeTrue(why);
         host.World.IsAccountOnline(accountId).Should().BeTrue();
@@ -126,7 +126,7 @@ public sealed partial class WorldEntryAnswerTests
         Guid characterId = await SignUpAsync(client, host.TcpPort, "broken").ConfigureAwait(true);
         host.Characters.Break();
 
-        (bool entered, string message) = await client.EnterWorldAsync(characterId).WaitAsync(s_noEnd).ConfigureAwait(true);
+        (bool entered, string message) = await Eventually.CompletesAsync(client.EnterWorldAsync(characterId), "the world entry is answered").ConfigureAwait(true);
 
         entered.Should().BeFalse();
         message.Should().NotBe(GameText.Get("auth.no_answer"), "the server itself says that entering failed");
@@ -141,7 +141,7 @@ public sealed partial class WorldEntryAnswerTests
         Guid characterId = await SignUpAsync(client, host.TcpPort, "leaver").ConfigureAwait(true);
         host.Characters.Hold();
         Task<(bool, string)> joining = client.EnterWorldAsync(characterId);
-        await host.Characters.Held.WaitAsync(s_noEnd).ConfigureAwait(true);
+        await Eventually.CompletesAsync(host.Characters.Held, "the server holds the request").ConfigureAwait(true);
 
         await client.DisposeAsync().ConfigureAwait(true);
         await UntilAsync(() => host.ConnectionCount == 0).ConfigureAwait(true);

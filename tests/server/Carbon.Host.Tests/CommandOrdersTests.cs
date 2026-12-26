@@ -47,15 +47,15 @@ public sealed class CommandOrdersTests
         CommandOrders orders = this.Create(CancellationToken.None);
         Task first = orders.RunAsync(Caller(1UL), 5, "/save");
 
-        await orders.RunAsync(Caller(1UL), 5, "/save").WaitAsync(s_patience).ConfigureAwait(true);
+        await Eventually.CompletesAsync(orders.RunAsync(Caller(1UL), 5, "/save"), "the command ends").ConfigureAwait(true);
         Task other = orders.RunAsync(Caller(2UL), 6, "/save");
 
         _answers.Lines.Should().Equal((1UL, CommandFeedbackCode.RateLimited));
         _running.SetResult(CommandOutcome.Ok(CommandFeedbackCode.WorldSaved));
-        await Task.WhenAll(first, other).WaitAsync(s_patience).ConfigureAwait(true);
+        await Eventually.CompletesAsync(Task.WhenAll(first, other), "the command ends").ConfigureAwait(true);
         _answers.Lines.Skip(1).Should().BeEquivalentTo([(1UL, CommandFeedbackCode.WorldSaved), (2UL, CommandFeedbackCode.WorldSaved)]);
 
-        await orders.RunAsync(Caller(1UL), 5, "/save").WaitAsync(s_patience).ConfigureAwait(true);
+        await Eventually.CompletesAsync(orders.RunAsync(Caller(1UL), 5, "/save"), "the command ends").ConfigureAwait(true);
         _answers.Lines[^1].Should().Be((1UL, CommandFeedbackCode.WorldSaved), "the connection is free once its order is done");
     }
 
@@ -69,7 +69,7 @@ public sealed class CommandOrdersTests
         _given.Should().Be(server.Token, "no time limit of a request reaches the command");
         await server.CancelAsync().ConfigureAwait(true);
 
-        await order.WaitAsync(s_patience).ConfigureAwait(true);
+        await Eventually.CompletesAsync(order, "the command ends").ConfigureAwait(true);
         _answers.Lines.Should().BeEmpty();
     }
 
@@ -80,7 +80,7 @@ public sealed class CommandOrdersTests
         List<int> sentWhenItRan = [];
         _running.SetResult(CommandOutcome.Ok(CommandFeedbackCode.ServerStopping) with { AfterAnswer = () => sentWhenItRan.Add(_answers.Lines.Count) });
 
-        await orders.RunAsync(Caller(1UL), 5, "/stop").WaitAsync(s_patience).ConfigureAwait(true);
+        await Eventually.CompletesAsync(orders.RunAsync(Caller(1UL), 5, "/stop"), "the command ends").ConfigureAwait(true);
 
         sentWhenItRan.Should().Equal(1);
         _answers.Sequences.Should().Equal([5], "the answer names the request it answers");
@@ -117,7 +117,7 @@ public sealed class CommandOrdersTests
         order.IsCompleted.Should().BeFalse();
         written.SetResult();
         flushed.Set();
-        (await order.WaitAsync(s_patience).ConfigureAwait(true)).IsError.Should().BeFalse();
+        (await Eventually.CompletesAsync(order, "the command ends").ConfigureAwait(true)).IsError.Should().BeFalse();
     }
 
     private sealed class RecordingAnswers : ICommandAnswerPort

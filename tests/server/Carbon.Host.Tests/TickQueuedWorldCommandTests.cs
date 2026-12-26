@@ -43,7 +43,7 @@ public sealed class TickQueuedWorldCommandTests
         pending.IsCompleted.Should().BeFalse("the command waits for the tick instead of mutating on the caller's thread");
 
         f.World.StepFixedTick();
-        WorldMutationOutcome outcome = await pending.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
+        WorldMutationOutcome outcome = await Eventually.CompletesAsync(pending, "the queued world command is answered").ConfigureAwait(true);
 
         outcome.Status.Should().NotBe(OpStatus.RateLimited);
         outcome.Status.Should().NotBe(OpStatus.OutOfRange, "the hero stands next to the prop");
@@ -71,13 +71,13 @@ public sealed class TickQueuedWorldCommandTests
         f.World.StepFixedTick();
         foreach (Task<WorldMutationOutcome> task in accepted)
         {
-            (await task.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().NotBe(OpStatus.RateLimited);
+            (await Eventually.CompletesAsync(task, "the queued world command is answered").ConfigureAwait(true)).Status.Should().NotBe(OpStatus.RateLimited);
         }
 
         Task<WorldMutationOutcome> afterDrain = f.World.SubmitToggleDoorAsync(ConnectionId, f.PropTileX, f.PropTileY).AsTask();
         afterDrain.IsCompleted.Should().BeFalse("the drained commands released their per-connection slots");
         f.World.StepFixedTick();
-        _ = await afterDrain.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
+        _ = await Eventually.CompletesAsync(afterDrain, "the queued world command is answered").ConfigureAwait(true);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class TickQueuedWorldCommandTests
 
         f.World.StepFixedTick();
 
-        (await pending.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await Eventually.CompletesAsync(pending, "the queued world command is answered").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         f.World.TryGetPendingCharacterSnapshot(f.HeroId, out CharacterRecord? after).Should().BeTrue();
         after!.SelectedHotbarSlot.Should().Be(4);
     }
@@ -111,7 +111,7 @@ public sealed class TickQueuedWorldCommandTests
 
         f.World.StepFixedTick();
 
-        (await pending.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await Eventually.CompletesAsync(pending, "the queued world command is answered").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         InventoryContainer saved = LoadSavedInventory(f);
         saved.GetSlot(7).Should().Be(new ItemSlot(StarterGameCatalog.WoodLog, 12));
         saved.GetSlot(20).Should().Be(new ItemSlot(StarterGameCatalog.WoodLog, 6));
@@ -129,8 +129,8 @@ public sealed class TickQueuedWorldCommandTests
 
         f.World.StepFixedTick();
 
-        (await move.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
-        (await destroy.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status
+        (await Eventually.CompletesAsync(move, "the queued world command is answered").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await Eventually.CompletesAsync(destroy, "the queued world command is answered").ConfigureAwait(true)).Status
             .Should().Be(OpStatus.Conflict, "the move ran first in the same tick and swapped the hammer into slot 3");
         InventoryContainer saved = LoadSavedInventory(f);
         saved.GetSlot(3).ItemId.Should().Be(StarterGameCatalog.WoodHammer);
@@ -146,7 +146,7 @@ public sealed class TickQueuedWorldCommandTests
         pending.IsCompleted.Should().BeFalse();
         f.World.StepFixedTick();
 
-        (await pending.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await Eventually.CompletesAsync(pending, "the queued world command is answered").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class TickQueuedWorldCommandTests
 
         f.World.StepFixedTick();
 
-        (await pending.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        (await Eventually.CompletesAsync(pending, "the queued world command is answered").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
     }
 
     [Fact]
@@ -178,7 +178,7 @@ public sealed class TickQueuedWorldCommandTests
         Task<WorldMutationOutcome> pending = f.World.SubmitAllocateCharacterPointAsync(ConnectionId, retiredReset, 0).AsTask();
         f.World.StepFixedTick();
 
-        (await pending.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status
+        (await Eventually.CompletesAsync(pending, "the queued world command is answered").ConfigureAwait(true)).Status
             .Should().Be(OpStatus.Invalid, "the reset entry point is gone");
         f.World.TryGetPendingCharacterSnapshot(f.HeroId, out CharacterRecord? saved).Should().BeTrue();
         CharacterProgressionState prog = new();
@@ -218,7 +218,7 @@ public sealed class TickQueuedWorldCommandTests
 
         f.World.FailPendingCommands();
 
-        (await pending.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().Be(OpStatus.Conflict);
+        (await Eventually.CompletesAsync(pending, "the queued world command is answered").ConfigureAwait(true)).Status.Should().Be(OpStatus.Conflict);
     }
 
     [Fact]
@@ -229,7 +229,7 @@ public sealed class TickQueuedWorldCommandTests
 
         f.World.FailPendingCommands();
 
-        (await pending.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true)).Status.Should().Be(OpStatus.Conflict);
+        (await Eventually.CompletesAsync(pending, "the queued world command is answered").ConfigureAwait(true)).Status.Should().Be(OpStatus.Conflict);
     }
 
     private static InventoryContainer LoadSavedInventory(WorldFixture f)
