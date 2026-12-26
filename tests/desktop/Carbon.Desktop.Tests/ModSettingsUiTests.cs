@@ -199,22 +199,22 @@ public sealed class ModSettingsUiTests
                 scene.Enter(context);
                 scene.Update(context, 0.016);
 
-                scene.Page.AvailableCount.Should().Be(1); // beta_pack
-                scene.Page.SelectedCount.Should().Be(2);  // alpha_pack + Carbon Default
+                scene.Page.Board.Packs.Available.Count.Should().Be(1); // beta_pack
+                scene.Page.Board.Packs.Chosen.Count.Should().Be(2);  // alpha_pack + Carbon Default
                 scene.PanelBounds.Bottom.Should().BeLessThanOrEqualTo(684f);
 
                 // Click Available slot 0 emblem -> enables beta_pack.
                 bool[] down = new bool[8];
                 down[(int)MouseButton.Left] = true;
-                Vector2 availCenter = CenterOf(scene.Page.GetAvailableEmblemRect(0));
+                Vector2 availCenter = CenterOf(scene.Page.Board.AvailableEmblemRect(0));
                 mouse = new MouseSnapshot(availCenter, availCenter, Vector2.Zero, down, new bool[8]);
                 scene.Update(context, 0.016);
 
                 mouse = new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], down);
                 scene.Update(context, 0.016);
 
-                scene.Page.AvailableCount.Should().Be(0);
-                scene.Page.SelectedCount.Should().Be(3); // alpha_pack, beta_pack, Carbon Default
+                scene.Page.Board.Packs.Available.Count.Should().Be(0);
+                scene.Page.Board.Packs.Chosen.Count.Should().Be(3); // alpha_pack, beta_pack, Carbon Default
 
                 // Click Done -> persists updated mods.json and invokes back callback.
                 Vector2 doneCenter = CenterOf(scene.Page.DoneButtonBounds);
@@ -367,20 +367,20 @@ public sealed class ModSettingsUiTests
             // The search box keeps its keys: nothing is chosen from it.
             Press(Key.Down);
             Press(Key.Enter);
-            scene.Page.AvailableCount.Should().Be(2);
-            scene.Page.Cursor.Column.Should().Be(ModPackColumn.None);
+            scene.Page.Board.Packs.Available.Count.Should().Be(2);
+            scene.Page.Board.Cursor.Column.Should().Be(ModPackColumn.None);
 
             Press(Key.Tab);
-            scene.Page.Cursor.Column.Should().Be(ModPackColumn.Available);
+            scene.Page.Board.Cursor.Column.Should().Be(ModPackColumn.Available);
             Press(Key.Down);
-            scene.Page.Cursor.IsOn(scene.Page.Packs.Available[1]).Should().BeTrue("Down moves to bbb");
+            scene.Page.Board.Cursor.IsOn(scene.Page.Board.Packs.Available[1]).Should().BeTrue("Down moves to bbb");
             Press(Key.Space);
-            scene.Page.Cursor.IsOn(scene.Page.Packs.Chosen[0]).Should().BeTrue("the cursor goes with the pack");
+            scene.Page.Board.Cursor.IsOn(scene.Page.Board.Packs.Chosen[0]).Should().BeTrue("the cursor goes with the pack");
 
             Press(Key.Left);
-            scene.Page.Cursor.IsOn(scene.Page.Packs.Available[0]).Should().BeTrue();
+            scene.Page.Board.Cursor.IsOn(scene.Page.Board.Packs.Available[0]).Should().BeTrue();
             Press(Key.Enter);
-            scene.Page.AvailableCount.Should().Be(0);
+            scene.Page.Board.Packs.Available.Count.Should().Be(0);
 
             Press(Key.Tab);
             Press(Key.Tab);
@@ -396,13 +396,13 @@ public sealed class ModSettingsUiTests
             Press(Key.Tab, shift: true);
             Press(Key.Tab, shift: true);
             Press(Key.Tab, shift: true);
-            scene.Page.Cursor.Column.Should().Be(ModPackColumn.Chosen);
+            scene.Page.Board.Cursor.Column.Should().Be(ModPackColumn.Chosen);
             bool[] button = new bool[8];
             button[(int)MouseButton.Left] = true;
             Vector2 search = new(640f, 70f);
             mouse = new MouseSnapshot(search, search, Vector2.Zero, button, new bool[8]);
             scene.Update(context, 0.016);
-            scene.Page.Cursor.Column.Should().Be(ModPackColumn.None, "the search box has the keys now");
+            scene.Page.Board.Cursor.Column.Should().Be(ModPackColumn.None, "the search box has the keys now");
         }
         finally
         {

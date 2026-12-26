@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
@@ -42,16 +41,11 @@ internal sealed class SettingsModsPage
     private const float ListOffsetY = 86f;
     private const float ListH = 340f;
 
-    private static readonly ColorRgba s_headerStripFill = new(14, 19, 29, 232);
-
     private readonly ModPackRowPainter _painter = new(ModPackRowStyle.Window);
-    private readonly CachedText _availableHeader = new();
-    private readonly CachedText _chosenHeader = new();
-    private readonly UiScrollBar _availableBar = new();
-    private readonly UiScrollBar _chosenBar = new();
     private ModPackList? _packs;
     private ModPackCursor? _cursor;
-    private ModPackColumnPainter? _columns;
+    private ModPackColumnPainter? _available;
+    private ModPackColumnPainter? _chosen;
 
     /// <summary>Gets the button the keys are on: <see cref="DoneStop"/>, <see cref="CloseStop"/> or <see cref="NoButton"/>.</summary>
     public int FocusedButton { get; private set; } = NoButton;
@@ -73,16 +67,16 @@ internal sealed class SettingsModsPage
     /// <summary>Handles a click: a row of Available is chosen, the arrows of a chosen pack move it.</summary>
     public SettingsModalAction HandleClick(Vector2 mousePos, SettingsModState state, float ox, float oy)
     {
-        ModPackList packs = this.Packs(state);
+        ModPackList packs = this.Packs(state, ox, oy);
         _cursor!.Clear();
         this.FocusedButton = NoButton;
 
-        if (this.Available(ox, oy, packs).TryHit(mousePos, out int index))
+        if (_available!.Rows.TryHit(mousePos, out int index))
         {
             return packs.Enable(packs.Available[index].Id) ? SettingsModalAction.SettingChanged : SettingsModalAction.None;
         }
 
-        UiRowList chosen = this.Chosen(ox, oy, packs);
+        UiRowList chosen = _chosen!.Rows;
         if (!chosen.TryHit(mousePos, out index) || packs.Chosen[index].IsLocked)
         {
             return SettingsModalAction.None;
@@ -98,22 +92,18 @@ internal sealed class SettingsModsPage
     /// <summary>Scrolls the column under the pointer.</summary>
     public bool HandleScroll(int wheelDelta, Vector2 mousePos, SettingsModState state, float ox, float oy)
     {
-        ModPackList packs = this.Packs(state);
-        ScrollRange? column = AvailableFrame(ox, oy).Contains(mousePos) ? packs.AvailableRows
-            : ChosenFrame(ox, oy).Contains(mousePos) ? packs.ChosenRows
-            : null;
-        return wheelDelta != 0 && column is not null && column.Step(wheelDelta > 0 ? 1 : -1);
+        _ = this.Packs(state, ox, oy);
+        int rows = wheelDelta > 0 ? 1 : -1;
+        return wheelDelta != 0 && (_available!.Scroll(mousePos, rows) || _chosen!.Scroll(mousePos, rows));
     }
 
     /// <summary>Takes one frame of keys, and of the pointer on the scrollbars.</summary>
     public ModsPageRequest Update(in KeyboardSnapshot kb, Vector2 pointer, bool pressed, bool down, SettingsModState state, float ox, float oy)
     {
-        ModPackList packs = this.Packs(state);
+        _ = this.Packs(state, ox, oy);
         ModPackCursor cursor = _cursor!;
-        RectangleF availableTrack = Track(AvailableFrame(ox, oy));
-        RectangleF chosenTrack = Track(ChosenFrame(ox, oy));
-        _ = _availableBar.HandlePointer(in availableTrack, packs.AvailableRows, pointer, pressed, down);
-        _ = _chosenBar.HandlePointer(in chosenTrack, packs.ChosenRows, pointer, pressed, down);
+        _ = _available!.DragBar(pointer, pressed, down);
+        _ = _chosen!.DragBar(pointer, pressed, down);
 
         if (kb.IsKeyPressed(Key.Tab))
         {
@@ -155,34 +145,22 @@ internal sealed class SettingsModsPage
         IGraphicsDevice? device = null)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        ModPackList packs = this.Packs(state);
+        _ = this.Packs(state, ox, oy);
         Vector2 pointer = mouseScreenPos ?? new Vector2(-1000f, -1000f);
 
         RectangleF frame = new(ox, oy, ModsPanelW, ModsPanelH);
         skin.DrawWindow(spriteBatch, in frame, UiPalette.BorderOuter);
 
-        RectangleF availableHeader = new(ox + LeftColOffset, oy + HeaderOffsetY, ColW, HeaderH);
-        RectangleF chosenHeader = new(ox + RightColOffset, oy + HeaderOffsetY, ColW, HeaderH);
-        skin.DrawInset(spriteBatch, in availableHeader, s_headerStripFill, UiPalette.BorderSubtle);
-        skin.DrawInset(spriteBatch, in chosenHeader, s_headerStripFill, UiPalette.BorderSubtle);
-
-        RectangleF availableFrame = AvailableFrame(ox, oy);
-        RectangleF chosenFrame = ChosenFrame(ox, oy);
-        skin.DrawInset(spriteBatch, in availableFrame, UiPalette.SlotFill, UiPalette.BorderSubtle);
-        skin.DrawInset(spriteBatch, in chosenFrame, UiPalette.SlotFill, UiPalette.BorderSubtle);
-
-        UiRowList available = this.Available(ox, oy, packs);
-        UiRowList chosen = this.Chosen(ox, oy, packs);
-        _columns!.DrawSkin(spriteBatch, skin, available, packs.Available, pointer);
-        _columns.DrawSkin(spriteBatch, skin, chosen, packs.Chosen, pointer);
-
-        RectangleF availableTrack = Track(availableFrame);
-        RectangleF chosenTrack = Track(chosenFrame);
-        _availableBar.Draw(spriteBatch, skin, in availableTrack, packs.AvailableRows, pointer);
-        _chosenBar.Draw(spriteBatch, skin, in chosenTrack, packs.ChosenRows, pointer);
-
-        _columns.DrawIcons(spriteBatch, available, packs.Available, iconCache, device);
-        _columns.DrawIcons(spriteBatch, chosen, packs.Chosen, iconCache, device);
+        _available!.DrawHeaderPlate(spriteBatch, skin);
+        _chosen!.DrawHeaderPlate(spriteBatch, skin);
+        _available.DrawFrame(spriteBatch, skin);
+        _chosen.DrawFrame(spriteBatch, skin);
+        _available.DrawRows(spriteBatch, skin, pointer);
+        _chosen.DrawRows(spriteBatch, skin, pointer);
+        _available.DrawBar(spriteBatch, skin, pointer);
+        _chosen.DrawBar(spriteBatch, skin, pointer);
+        _available.DrawIcons(spriteBatch, iconCache, device);
+        _chosen.DrawIcons(spriteBatch, iconCache, device);
     }
 
     /// <summary>Draws the emblems, the arrows, the locks, the badges and the ring of the focused row.</summary>
@@ -197,52 +175,25 @@ internal sealed class SettingsModsPage
         ModPackIconCache? iconCache = null,
         IGraphicsDevice? device = null)
     {
-        ModPackList packs = this.Packs(state);
+        _ = this.Packs(state, ox, oy);
         Vector2 pointer = mouseScreenPos ?? new Vector2(-1000f, -1000f);
-        _columns!.DrawMarks(geometry, font, this.Available(ox, oy, packs), packs.Available, pointer, time, iconCache, device);
-        _columns.DrawMarks(geometry, font, this.Chosen(ox, oy, packs), packs.Chosen, pointer, time, iconCache, device);
+        _available!.DrawMarks(geometry, font, pointer, time, iconCache, device);
+        _chosen!.DrawMarks(geometry, font, pointer, time, iconCache, device);
     }
 
     /// <summary>Draws the column headers, the packs' texts and what an empty column says.</summary>
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font, SettingsModState state, float ox, float oy)
     {
-        ModPackList packs = this.Packs(state);
-        ColorRgba black = UiPalette.TextOutline;
-        RectangleF availableHeader = new(ox + LeftColOffset, oy + HeaderOffsetY, ColW, HeaderH);
-        RectangleF chosenHeader = new(ox + RightColOffset, oy + HeaderOffsetY, ColW, HeaderH);
-        UiText.DrawCenteredText(
-            spriteBatch,
-            font,
-            _availableHeader.Format("settings.mods_available_header", new TextArg("count", packs.Available.Count)),
-            in availableHeader,
-            UiPalette.TextWarm,
-            black,
-            0.90f);
-        UiText.DrawCenteredText(
-            spriteBatch,
-            font,
-            _chosenHeader.Format("settings.mods_selected_header", new TextArg("count", packs.Chosen.Count)),
-            in chosenHeader,
-            UiPalette.TextWarm,
-            black,
-            0.90f);
-
-        if (packs.Available.Count == 0)
-        {
-            RectangleF empty = new(ox + LeftColOffset + 16f, oy + ListOffsetY + 20f, ColW - 32f, 52f);
-            UiText.DrawCenteredTruncatedText(
-                spriteBatch, font, packs.AvailableEmptyText, in empty, empty.Width - 16f, UiPalette.TextMuted, black, 0.82f);
-        }
-
-        _columns!.DrawTexts(spriteBatch, font, this.Available(ox, oy, packs), packs.Available);
-        _columns.DrawTexts(spriteBatch, font, this.Chosen(ox, oy, packs), packs.Chosen);
+        _ = this.Packs(state, ox, oy);
+        _available!.DrawHeader(spriteBatch, font);
+        _chosen!.DrawHeader(spriteBatch, font);
+        _available.DrawTexts(spriteBatch, font);
+        _chosen.DrawTexts(spriteBatch, font);
     }
 
     private static RectangleF AvailableFrame(float ox, float oy) => new(ox + LeftColOffset, oy + ListOffsetY, ColW, ListH);
 
     private static RectangleF ChosenFrame(float ox, float oy) => new(ox + RightColOffset, oy + ListOffsetY, ColW, ListH);
-
-    private static RectangleF Track(RectangleF column) => new(column.Right - 9f, column.Y + 6f, UiScrollBar.Width, column.Height - 12f);
 
     private static RectangleF EmblemRect(RectangleF column, int slot)
     {
@@ -253,30 +204,23 @@ internal sealed class SettingsModsPage
         return painter.Emblem(in row);
     }
 
-    // The page follows the state it is given, so the window can be handed another one.
-    private ModPackList Packs(SettingsModState state)
+    // The page follows the state it is given, so the window can be handed another one; the columns follow the window.
+    private ModPackList Packs(SettingsModState state, float ox, float oy)
     {
         ArgumentNullException.ThrowIfNull(state);
         if (!ReferenceEquals(_packs?.State, state))
         {
             _packs = new ModPackList(state);
             _cursor = new ModPackCursor(_packs);
-            _columns = new ModPackColumnPainter(_painter, _packs, _cursor);
+            _available = new ModPackColumnPainter(_painter, ModPackColumnStyle.Window, _packs, _cursor, ModPackColumn.Available);
+            _chosen = new ModPackColumnPainter(_painter, ModPackColumnStyle.Window, _packs, _cursor, ModPackColumn.Chosen);
         }
 
         _packs.Sync(string.Empty);
+        RectangleF availableHeader = new(ox + LeftColOffset, oy + HeaderOffsetY, ColW, HeaderH);
+        RectangleF chosenHeader = new(ox + RightColOffset, oy + HeaderOffsetY, ColW, HeaderH);
+        _available!.Place(in availableHeader, AvailableFrame(ox, oy));
+        _chosen!.Place(in chosenHeader, ChosenFrame(ox, oy));
         return _packs;
-    }
-
-    private UiRowList Available(float ox, float oy, ModPackList packs)
-    {
-        RectangleF column = AvailableFrame(ox, oy);
-        return _painter.Rows(in column, packs.AvailableRows);
-    }
-
-    private UiRowList Chosen(float ox, float oy, ModPackList packs)
-    {
-        RectangleF column = ChosenFrame(ox, oy);
-        return _painter.Rows(in column, packs.ChosenRows);
     }
 }

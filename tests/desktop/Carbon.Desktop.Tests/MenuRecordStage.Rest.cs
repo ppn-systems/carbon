@@ -168,27 +168,27 @@ internal sealed partial class MenuRecordStage
         MenuTextField search = (MenuTextField)Read(mods.Page, "_searchField")!;
         int button = (int)Read(mods.Page, "_button")!;
         string focus = search.IsFocused ? "search"
-            : mods.Page.Cursor.Column != ModPackColumn.None ? Cursor(mods)
+            : mods.Page.Board.Cursor.Column != ModPackColumn.None ? Cursor(mods)
             : button switch { 3 => "open-folder", 4 => "refresh", 5 => "done", _ => "-" };
         string toggles = Path.Combine(_dir, "mods", ModDiscovery.ToggleFileName);
         _ = state.Append("focus=").Append(focus)
             .Append(" search='").Append(search.Text).Append('\'')
-            .Append(" available=[").Append(Ids(mods.Page.Packs.Available)).Append(']')
-            .Append(" chosen=[").Append(Ids(mods.Page.Packs.Chosen)).Append(']')
+            .Append(" available=[").Append(Ids(mods.Page.Board.Packs.Available)).Append(']')
+            .Append(" chosen=[").Append(Ids(mods.Page.Board.Packs.Chosen)).Append(']')
             .Append(" file=").Append(File.Exists(toggles) ? string.Concat(File.ReadAllText(toggles).Where(c => !char.IsWhiteSpace(c))) : "-");
     }
 
     private static string Cursor(ModsScene mods)
     {
-        foreach (ModPackRow row in mods.Page.Packs.Available.Concat(mods.Page.Packs.Chosen))
+        foreach (ModPackRow row in mods.Page.Board.Packs.Available.Concat(mods.Page.Board.Packs.Chosen))
         {
-            if (mods.Page.Cursor.IsOn(row))
+            if (mods.Page.Board.Cursor.IsOn(row))
             {
-                return $"{mods.Page.Cursor.Column.ToString().ToLowerInvariant()}:{row.Id}";
+                return $"{mods.Page.Board.Cursor.Column.ToString().ToLowerInvariant()}:{row.Id}";
             }
         }
 
-        return mods.Page.Cursor.Column.ToString().ToLowerInvariant();
+        return mods.Page.Board.Cursor.Column.ToString().ToLowerInvariant();
     }
 
     private static string Ids(IReadOnlyList<ModPackRow> rows) =>

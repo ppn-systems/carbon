@@ -108,14 +108,14 @@ public sealed class ModPackFailureTests : IDisposable
 
         await this.WithModsPageAsync((scene, click, leftBack) =>
         {
-            click(scene.Page.GetAvailableEmblemRect(0));
+            click(scene.Page.Board.AvailableEmblemRect(0));
             _ = Directory.CreateDirectory(Path.Combine(_mods, ModDiscovery.ToggleFileName));
 
             click(scene.Page.DoneButtonBounds);
 
             leftBack().Should().BeFalse();
             scene.Status.Message.Should().Be(GameText.Get("settings.mods_save_failed"));
-            scene.Page.AvailableCount.Should().Be(1, "the list shows what is saved");
+            scene.Page.Board.Packs.Available.Count.Should().Be(1, "the list shows what is saved");
         }).ConfigureAwait(true);
     }
 
