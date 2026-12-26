@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
@@ -14,7 +13,7 @@ using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Gameplay.Mail;
-using Carbon.Desktop.Gameplay.Smelting;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Bounties;
@@ -96,12 +95,11 @@ public sealed class StationWindowTests : IDisposable
         FurnaceView view = this.Furnace();
         _session.Inner.Smelting.Active.Returns(view);
         _session.Inventory[0] = new ItemSlot(_ore, 3);
-        FurnaceInteraction furnace = new(_session, _hud, new DesktopOptions());
-        furnace.Sync(0);
+        this.Sync(_hud.FurnaceWindow);
         FurnaceLayout layout = FurnaceLayout.For(this.CanvasWidth, this.CanvasHeight);
 
-        this.Drag(furnace.HandleWindowInput, layout.BagRect(0), layout.BagRect(0));
-        this.Drag(furnace.HandleWindowInput, layout.BagRect(0), layout.Input);
+        this.Drag(this.Deliver, layout.BagRect(0), layout.BagRect(0));
+        this.Drag(this.Deliver, layout.BagRect(0), layout.Input);
 
         _ = _session.Inner.Smelting.Received(2).TryPut(FurnaceSlot.Input, 0, 0, _ore);
     }
@@ -110,10 +108,9 @@ public sealed class StationWindowTests : IDisposable
     public void Furnace_AClickOnTheOutput_TakesIt()
     {
         _session.Inner.Smelting.Active.Returns(this.Furnace(output: 2));
-        FurnaceInteraction furnace = new(_session, _hud, new DesktopOptions());
-        furnace.Sync(0);
+        this.Sync(_hud.FurnaceWindow);
 
-        this.Drag(furnace.HandleWindowInput, FurnaceLayout.For(this.CanvasWidth, this.CanvasHeight).Output, default);
+        this.Drag(this.Deliver, FurnaceLayout.For(this.CanvasWidth, this.CanvasHeight).Output, default);
 
         _ = _session.Inner.Smelting.Received(1).TryTake(FurnaceSlot.Output, _ore);
     }
@@ -159,12 +156,11 @@ public sealed class StationWindowTests : IDisposable
     public void Furnace_WalkingAway_ClosesItOnTheServer()
     {
         _session.Inner.Smelting.Active.Returns(this.Furnace());
-        FurnaceInteraction furnace = new(_session, _hud, new DesktopOptions());
-        furnace.Sync(0);
+        this.Sync(_hud.FurnaceWindow);
         _hud.FurnaceWindow.IsOpen.Should().BeTrue();
         this.StandAt(s_far);
 
-        furnace.Sync(1);
+        this.Sync(_hud.FurnaceWindow);
 
         _session.Inner.Smelting.Received(1).Close();
         _hud.FurnaceWindow.IsOpen.Should().BeFalse();
@@ -241,7 +237,7 @@ public sealed class StationWindowTests : IDisposable
         _session.Inner.Smelting.Active.Returns(this.Furnace());
         _session.Inner.Storage.Active.Returns(this.Chest());
 
-        new FurnaceInteraction(_session, _hud, new DesktopOptions()).Sync(0);
+        this.Sync(_hud.FurnaceWindow);
         new ChestInteraction(_session, _hud).Sync();
 
         _session.Inner.Smelting.Received(1).Close();
@@ -253,15 +249,18 @@ public sealed class StationWindowTests : IDisposable
     public void AnotherWindowTakingThePlace_ClosesTheFurnaceOnTheServer()
     {
         _session.Inner.Smelting.Active.Returns(this.Furnace());
-        FurnaceInteraction furnace = new(_session, _hud, new DesktopOptions());
-        furnace.Sync(0);
+        this.Sync(_hud.FurnaceWindow);
         _ = _hud.PlayerWindow.OpenOrToggle(_session, PlayerModalTab.Inventory);
 
-        furnace.Sync(1);
+        this.Sync(_hud.FurnaceWindow);
 
         _session.Inner.Smelting.Received(1).Close();
         _hud.State.Windows.Current.Should().BeSameAs(_hud.PlayerWindow);
     }
+
+    private void Sync(HudWindow window) => window.Sync(_session, 0.1f);
+
+    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(_session, StationFrames.Of(in input, width, height));
 
     private static AuctionContents Auction() => new(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
 

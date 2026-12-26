@@ -75,6 +75,16 @@ public abstract class HudWindow
 
     internal abstract void Render(in HudWindowFrame frame);
 
+    /// <summary>Follows the world once a frame, open or not.</summary>
+    internal virtual void Sync(IWorldSession session, float dt)
+    {
+    }
+
+    /// <summary>Takes a frame's pointer while the window is on top; the point and the size are in canvas units.</summary>
+    internal virtual void HandleInput(IWorldSession session, in HudWindowInput input)
+    {
+    }
+
     internal virtual bool HitCloseButton(Vector2 mouse, int width, int height) => false;
 
     internal virtual bool Contains(Vector2 mouse, int width, int height) => false;

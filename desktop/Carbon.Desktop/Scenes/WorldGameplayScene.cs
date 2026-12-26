@@ -32,7 +32,7 @@ using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Rendering.Overlays;
-using Carbon.Desktop.Gameplay.Smelting;
+using Carbon.Desktop.Gameplay.Automation;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
@@ -86,7 +86,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private readonly WindowKeyboard _windowKeyboard = new();
     private HudUiState _hudState = new(); // the HUD's window state; the renderer only reads it (audit OOP-3)
     private TradeInteraction? _trade;
-    private FurnaceInteraction? _furnace;
+    private FurnaceAutomation? _furnaceAutomation;
     private ChestInteraction? _chest;
     private GuildVaultInteraction? _guildVault;
     private AuctionInteraction? _auction;
@@ -197,7 +197,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
         _inventoryInput.AttachHud(_hudRenderer);
         _repair = new RepairInteraction(_session, _hudState.Windows, _hudRenderer.RepairWindow, _options, _flow.Ui);
-        _furnace = new FurnaceInteraction(_session, _hudRenderer, _options);
+        _furnaceAutomation = new FurnaceAutomation(_session, _options);
         _chest = new ChestInteraction(_session, _hudRenderer);
         _guildVault = new GuildVaultInteraction(_session, _hudRenderer);
         _auction = new AuctionInteraction(_session, _hudRenderer);
@@ -233,7 +233,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _flow,
             this.ApplyZoomPreset,
             task => _pendingLogoutTask = task);
-        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _repair, _furnace, _chest, _guildVault, _auction, _mail, _bountyBoard, _playerTrade);
+        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _repair, _chest, _guildVault, _auction, _mail, _bountyBoard, _playerTrade);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
         _windowReach = new WindowReach(_session, _hudRenderer, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
@@ -374,7 +374,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
                 _hudRenderer.SettingsWindow.ReleaseSlider();
 
                 // The frame ends here, so tell the server now rather than after the respawn.
-                _furnace?.Sync(_frameCount);
+                _hudRenderer.FurnaceWindow.Sync(_session, (float)dt);
+                _furnaceAutomation?.Step(_frameCount);
             }
 
             // An offer can be answered for this player meanwhile; its buttons go with it.
@@ -405,7 +406,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _trade?.Sync(_frameCount);
-        _furnace?.Sync(_frameCount);
+        _hudRenderer.FurnaceWindow.Sync(_session, (float)dt);
+        _furnaceAutomation?.Step(_frameCount);
         _chest?.Sync();
         if (!_hudState.IsSingleplayer)
         {
@@ -627,7 +629,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         {
             bool interactionsWaiting =
                 _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
-                _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true ||
+                _furnaceAutomation?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true ||
                 _duels?.IsCaptureWaiting(_frameCount) == true || _guildWars?.IsCaptureWaiting(_frameCount) == true ||
                 _party?.IsCaptureWaiting(_frameCount) == true || _riftAutomation?.IsCaptureWaiting(_frameCount) == true ||
                 _mail?.IsCaptureWaiting(_frameCount) == true;

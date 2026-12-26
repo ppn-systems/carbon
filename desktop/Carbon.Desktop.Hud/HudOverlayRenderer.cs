@@ -213,7 +213,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.WaystoneWindow = windows.Register(new WaystoneWindow(_surface));
         this.TradeWindow = windows.Register(new TradeWindow(_surface));
         this.RepairWindow = windows.Register(new RepairWindow(_surface));
-        this.FurnaceWindow = windows.Register(new FurnaceWindow(_surface));
+        this.FurnaceWindow = windows.Register(new FurnaceWindow(_surface, _toasts.Feed));
         this.ChestWindow = windows.Register(new ChestWindow(_surface));
         this.GuildVaultWindow = windows.Register(new GuildVaultWindow(_surface));
         this.AuctionWindow = windows.Register(new AuctionWindow(_surface));

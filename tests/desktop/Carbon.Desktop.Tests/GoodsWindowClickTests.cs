@@ -18,7 +18,6 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Gameplay.Smelting;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
@@ -108,8 +107,7 @@ public sealed class GoodsWindowClickTests : IDisposable
     {
         _hud.FurnaceWindow.Show(new FurnaceView(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0f, 0f, false, DateTimeOffset.UnixEpoch));
 
-        new FurnaceInteraction(_session, _hud, new DesktopOptions()).HandleWindowInput(
-            this.Press(FurnaceLayout.For(this.CanvasWidth, this.CanvasHeight).Close), Width, Height);
+        this.Deliver(this.Press(FurnaceLayout.For(this.CanvasWidth, this.CanvasHeight).Close));
 
         _hud.FurnaceWindow.Content.Should().BeNull();
     }
@@ -192,6 +190,8 @@ public sealed class GoodsWindowClickTests : IDisposable
 
         _ = _session.Inner.LuckyWheel.Received(1).TrySpin(3UL, 1);
     }
+
+    private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(_session, StationFrames.Of(in input, Width, Height));
 
     private void Click(IGameplayController controller, RectangleF drawn) =>
         _ = _hud.Input.RouteWindowClick(

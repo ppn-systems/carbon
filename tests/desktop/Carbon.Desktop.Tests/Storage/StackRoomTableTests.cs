@@ -3,7 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Gameplay.Smelting;
+using Carbon.Desktop.Hud.Smelting;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Tests.Fakes;
@@ -87,7 +87,7 @@ public sealed class StackRoomTableTests
 
         LootRoom.Fits([slot], max, in loot).Should().Be(drop, name);
         ChestBulkTransfer.HasRoom([slot], in offered, s_rules).Should().Be(bulk, name);
-        (FurnaceInteraction.TakeRefusal([slot], (ushort)item, max) is null).Should().Be(furnaceTake, name);
+        (FurnaceGestures.TakeRefusal([slot], (ushort)item, max) is null).Should().Be(furnaceTake, name);
 
         // A hotbar slot goes to the backpack: its first slot is the one asked about, the rest hold something else.
         InventoryContainer full = new(PlayerInventoryLayout.TotalCapacity);
