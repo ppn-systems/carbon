@@ -21,7 +21,7 @@ internal sealed class HousesInView(float tileSize)
     private readonly List<int> _buildingOf = new(64);
     private readonly List<Building> _buildings = new(32);
 
-    private readonly record struct Building(TileBounds Bounds, int Rooms, int Tiles, bool IsSingleRect, bool IsSnowed);
+    private readonly record struct Building(TileBounds Bounds, int Rooms, int Tiles, bool IsSnowed);
 
     public int RoomCount => _rooms.Count;
 
@@ -42,9 +42,6 @@ internal sealed class HousesInView(float tileSize)
     public int RoomsIn(int building) => _buildings[building].Rooms;
 
     public int FloorTilesIn(int building) => _buildings[building].Tiles;
-
-    /// <summary>Gets whether the building is one rectangular room.</summary>
-    public bool IsSingleRect(int building) => _buildings[building].IsSingleRect;
 
     public bool IsSnowed(int building) => _buildings[building].IsSnowed;
 
@@ -149,7 +146,6 @@ internal sealed class HousesInView(float tileSize)
             tiles += _rooms[rooms[i]].TileCount;
         }
 
-        bool singleRect = rooms.Count == 1 && _rooms[rooms[0]].IsRectangular;
-        _buildings.Add(new Building(bounds, rooms.Count, tiles, singleRect, isSnowed));
+        _buildings.Add(new Building(bounds, rooms.Count, tiles, isSnowed));
     }
 }

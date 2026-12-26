@@ -319,7 +319,8 @@ public sealed class WeatherPictureTests
             FireScene scene = new(i / 60f, 1.5f, atmosphere.Scene.Light.Rain, true, false, false, true);
             splashes.Draw(batch, world, in view, atmosphere.Scene.Light.Rain, i / 60f);
             fires.Draw(batch, world, lights, in view, in scene);
-            lamps.Draw(batch, world, WorldKind.TownHub, lights, in view, in scene, atmosphere.Scene.Gloom);
+            lamps.Draw(batch, world, WorldKind.TownHub, lights, in view, in scene, atmosphere.Scene.Gloom, rich: true);
+            lamps.Glass.Draw(batch, Matrix4x4.Identity, 640, 360, default, []);
             atmosphere.Overhead.Draw(batch, atmosphere.Frame(rich: true), -100f, -100f, 540f, 260f);
             snow.Draw(batch, in view, atmosphere.Scene.Light.Rain, i / 60f, false, SnowField.Flakes);
             batch.End();

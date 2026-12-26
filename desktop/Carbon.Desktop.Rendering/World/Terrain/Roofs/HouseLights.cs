@@ -11,7 +11,8 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 /// <summary>
 /// Places the night lights of the houses in view (ADR-041): warm light spilling from each door, light from the lit
 /// windows (at most <see cref="MaxWindowLights"/> a house), or a soft glow over the room where no window can carry it (by
-/// day, in the cut-away house, on a house without windows), and the hearth or forge fire at its stove.
+/// day, in the cut-away house, on a house without windows), and the hearth or forge fire at its stove. The room's glow
+/// and the stove show only as far as the roof is open (ADR-027 D15); door and window light stays.
 /// </summary>
 internal sealed class HouseLights(float tileSize, HousesInView houses, HouseFrontLayout fronts, RoofOpacity opacity)
 {
@@ -33,7 +34,8 @@ internal sealed class HouseLights(float tileSize, HousesInView houses, HouseFron
     /// <param name="maxY">View bottom edge.</param>
     /// <param name="time">Animation time in seconds (fire flicker).</param>
     /// <param name="night">Night strength, 0..1.</param>
-    public void Collect(List<PointLight> lights, float minX, float minY, float maxX, float maxY, float time, float night)
+    /// <param name="steady">No flicker (<c>reduce_flashes</c>).</param>
+    public void Collect(List<PointLight> lights, float minX, float minY, float maxX, float maxY, float time, float night, bool steady)
     {
         ArgumentNullException.ThrowIfNull(lights);
         _used.Clear();
@@ -61,25 +63,47 @@ internal sealed class HouseLights(float tileSize, HousesInView houses, HouseFron
                 ? this.AddWindowLights(lights, i, MaxWindowLights - _used[building])
                 : 0;
             _used[building] += atWindows;
-            if (atWindows == 0)
+            float open = 1f - opacity.Of(building); // a closed roof keeps the light of the room in
+            if (atWindows == 0 && open > 0f)
             {
-                lights.Add(new PointLight(centre, span * 0.75f, s_warm, 0.3f));
+                lights.Add(new PointLight(centre, span * 0.75f, s_warm, 0.3f * open));
             }
 
-            if (room.DoorX != int.MinValue)
+            if (room.DoorX != int.MinValue && this.TryGetOutward(in room, out Vector2 outward))
             {
+                // A front door spills onto the ground before it. A side or back door is under the roof's eave: its spill
+                // lands further out and smaller, so that no glow lies on the roof. A door between two rooms spills none.
                 Vector2 door = new((room.DoorX + 0.5f) * tileSize, (room.DoorY + 0.5f) * tileSize);
-                lights.Add(new PointLight(door + (Vector2.Normalize(door - centre + new Vector2(0f, 0.01f)) * tileSize * 0.8f), 72f, s_warm, 0.75f));
+                lights.Add(outward.Y > 0f
+                    ? new PointLight(door + (outward * tileSize * 0.8f), 72f, s_warm, 0.75f)
+                    : new PointLight(door + (outward * tileSize * 1.6f), 44f, s_warm, 0.55f));
             }
 
-            if (room.StoveX != int.MinValue)
+            if (room.StoveX != int.MinValue && open > 0f)
             {
                 Vector2 stove = new((room.StoveX + 0.5f) * tileSize, (room.StoveY + 0.5f) * tileSize);
-                float flicker = 0.82f + (0.12f * MathF.Sin((time * 9f) + stove.X)) + (0.06f * MathF.Sin((time * 23f) + stove.Y));
+                float flicker = steady ? 0.82f : 0.82f + (0.12f * MathF.Sin((time * 9f) + stove.X)) + (0.06f * MathF.Sin((time * 23f) + stove.Y));
                 bool forge = room.Emblem == RoofEmblem.Anvil;
-                lights.Add(new PointLight(stove, forge ? 130f : 84f, forge ? s_fire : s_warm, (forge ? 0.95f : 0.7f) * flicker));
+                lights.Add(new PointLight(stove, forge ? 130f : 84f, forge ? s_fire : s_warm, (forge ? 0.95f : 0.7f) * flicker * open));
             }
         }
+    }
+
+    // Which way a door opens to the outside, read from the tiles beside it: floor behind it and none beyond. A door between
+    // two rooms opens to no outside, and one in an inner wall of an L or T room does wherever its own walls stand.
+    private bool TryGetOutward(in RoofRoom room, out Vector2 outward)
+    {
+        foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(0, 1), (-1, 0), (1, 0), (0, -1)])
+        {
+            if (houses.IsFloorTile(room.DoorX - dx, room.DoorY - dy) && !houses.IsFloorTile(room.DoorX + dx, room.DoorY + dy))
+            {
+                outward = new Vector2(dx, dy);
+                return true;
+            }
+        }
+
+        outward = default;
+        return false;
     }
 
     /// <summary>Adds the light of up to <paramref name="budget"/> lit windows of a room and returns how many it added.</summary>
