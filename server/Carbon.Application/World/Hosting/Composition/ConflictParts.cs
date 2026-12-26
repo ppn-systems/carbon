@@ -32,7 +32,7 @@ internal sealed class ConflictParts
         Combat.KillClaims claims = new(
             built.Environment.BossFight, built.Environment.BossEnd, built.Treasure.TreasureGuards, built.Treasure.Crypts, built.Arena.Rift.Effects,
             built.Ground.Traits.IsArena);
-        Combat.KillSpoils spoils = new(built.Treasure.MapSources, built.Settlement.Seasons);
+        Combat.KillSpoils spoils = new(built.Treasure.MapSources, built.Settlement.TokenDrop);
         Combat.KillPower killPower = new(
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Power, built.Arena.PartyNearby);
         Combat.KillAnnouncement announcement = new(

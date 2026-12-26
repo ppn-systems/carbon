@@ -41,7 +41,7 @@ internal sealed class CommandParts
             new Admin.AdminVitals(adminTargets, built.Ground.Simulation, boutExits, built.Environment.Revival, built.Character.Changes),
             new Admin.AdminStatusEffects(adminTargets, built.Character.StatusEffects, boutExits),
             new Admin.AdminPrivileges(adminTargets, boutExits, this.CreativeModes),
-            new Admin.WorldAdminEnvironmentService(built.Dependencies.TickRate, built.Ground.Environment, built.Ground.Players, built.Ground.Outbound, built.Ground.Clock),
+            new Admin.WorldAdminEnvironmentService(built.Dependencies.TickRate, built.Ground.Environment, built.Ground.EnvironmentBroadcast, built.Ground.Clock),
             landmarks);
         this.Admin = new Admin.WorldAdminService(built.Dependencies.WorldId, acts, landmarks);
         this.AdminReads = new Admin.AdminReads(

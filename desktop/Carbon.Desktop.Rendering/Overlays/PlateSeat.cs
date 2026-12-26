@@ -20,9 +20,9 @@ internal readonly record struct PlateSeat(PlatePlace Place, float BetterFor, Pla
 
     /// <summary>
     /// Gets the seat after <paramref name="dt"/> seconds. <paramref name="first"/> is the best place that is free now and
-    /// <paramref name="keptFree"/> whether the place held is still free.
+    /// <paramref name="keptFree"/> whether the place held is still free; the two flags say which of them lies on a face.
     /// </summary>
-    public PlateSeat Next(PlatePlace first, bool keptFree, float dt)
+    public PlateSeat Next(PlatePlace first, bool keptFree, float dt, bool firstOnFace = false, bool keptOnFace = false)
     {
         if (first == PlatePlace.None)
         {
@@ -34,7 +34,7 @@ internal readonly record struct PlateSeat(PlatePlace Place, float BetterFor, Pla
             return new PlateSeat(first, 0f);
         }
 
-        if (first > this.Place)
+        if (PlatePlaces.Rank(first, firstOnFace) >= PlatePlaces.Rank(this.Place, keptOnFace))
         {
             return new PlateSeat(this.Place, 0f);
         }
