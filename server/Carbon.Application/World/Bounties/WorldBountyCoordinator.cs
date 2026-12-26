@@ -24,7 +24,6 @@ using Carbon.Contracts.Social;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
@@ -775,13 +774,13 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
         }
 
         ItemRules rules = _tables.ItemRules;
-        if (rewardItemId != 0 && rewardItemCount > 0 && rules.Items.TryGet(rewardItemId, out ItemArchetype? itemDef))
+        if (rewardItemId != 0 && rewardItemCount > 0 && rules.Items.TryGet(rewardItemId, out _))
         {
             InventoryContainer inv = state.Inventory;
             Span<ItemSlot> before = stackalloc ItemSlot[inv.Slots.Length];
             inv.Slots.CopyTo(before);
 
-            ItemSlot reward = new(rewardItemId, rewardItemCount, 0, itemDef.MaxDurability);
+            ItemSlot reward = rules.FreshStack(rewardItemId, rewardItemCount);
 
             // Bag slots only: TryAdd would fill the helmet, armour and accessory slots too.
             int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, inv.Capacity);

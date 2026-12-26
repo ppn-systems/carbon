@@ -27,7 +27,6 @@ using Carbon.Economy.Currency;
 using Carbon.Economy.Tower;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Items.Tower;
 using Carbon.Maps.Tower;
 using Carbon.Primitives.Random;
@@ -723,8 +722,7 @@ internal sealed class TowerService
         for (int i = 0; i < band.Items.Count; i++)
         {
             TowerReward reward = band.Items[i];
-            float durability = _tables.ItemRules.Items.TryGet(reward.ItemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
-            ItemSlot prize = new(reward.ItemId, reward.Count, Durability: durability);
+            ItemSlot prize = _tables.ItemRules.FreshStack(reward.ItemId, reward.Count);
             if (draft.Add(in prize, _tables.ItemRules.GetMaxStackSize(reward.ItemId)) > 0)
             {
                 return TowerError.InventoryFull;

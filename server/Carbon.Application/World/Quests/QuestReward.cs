@@ -11,7 +11,6 @@ using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Application.World.Quests;
@@ -78,8 +77,7 @@ internal sealed class QuestReward(
         for (int i = 0; i < quest.Items.Count; i++)
         {
             uint itemId = rules.RewardItemId(index, i);
-            float durability = tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? item) ? item.MaxDurability : 0f;
-            ItemSlot reward = new(itemId, (ushort)quest.Items[i].Count, 0, durability);
+            ItemSlot reward = tables.ItemRules.FreshStack(itemId, (ushort)quest.Items[i].Count);
             if (draft.Add(in reward, tables.ItemRules.GetMaxStackSize(itemId)) != 0)
             {
                 return false;

@@ -34,7 +34,6 @@ using Carbon.Economy.Currency;
 using Carbon.Economy.WorldBoss;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -915,8 +914,7 @@ internal sealed class WorldBossService
             return;
         }
 
-        float durability = _tables.ItemRules.Items.TryGet(itemId, out ItemArchetype? def) ? def.MaxDurability : 0f;
-        ItemSlot item = new(itemId, (ushort)quantity, Durability: durability);
+        ItemSlot item = _tables.ItemRules.FreshStack(itemId, (ushort)quantity);
         int left = draft.Add(in item, _tables.ItemRules.GetMaxStackSize(itemId));
         if (left > 0)
         {
