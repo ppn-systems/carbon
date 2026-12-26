@@ -102,17 +102,8 @@ public sealed class BountyBoardWindow : HudWindow
                 _ = bounties.TryClaim(slotIndex, tx, ty);
                 break;
             case BountySlotState.Accepted:
-                if (contract.ObjectiveKind == BountyObjectiveKind.DeliverMaterial)
-                {
-                    _ = bounties.TryClaim(slotIndex, tx, ty);
-                }
-                else
-                {
-                    _ = _abandon.Press(bounties, bounties.Board.PendingAbandonSlot, slotIndex, (tx, ty), Stopwatch.GetElapsedTime(0).TotalSeconds);
-                }
-
+                _ = _abandon.Press(bounties, bounties.Board.PendingAbandonSlot, slotIndex, (tx, ty), Stopwatch.GetElapsedTime(0).TotalSeconds);
                 break;
-            case BountySlotState.Claimed:
             default:
                 break;
         }

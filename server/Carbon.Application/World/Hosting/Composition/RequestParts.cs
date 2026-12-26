@@ -49,7 +49,7 @@ internal sealed class RequestParts
             this.BuildingRequests,
             this.BuildRightsRequests,
             this.WaystoneRequests,
-            built.Settlement.WorldBounties,
+            built.Settlement.BountyCommands,
             this.InventoryRequests,
             this.ForgeRequests,
             this.CreativeRequests,

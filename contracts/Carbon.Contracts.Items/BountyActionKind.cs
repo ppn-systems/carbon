@@ -16,7 +16,7 @@ public enum BountyActionKind : byte
     /// <summary>Accept an available contract slot.</summary>
     Accept = 2,
 
-    /// <summary>Claim rewards for a completed contract slot (or deliver materials for delivery contracts).</summary>
+    /// <summary>Claim rewards for a completed contract slot.</summary>
     Claim = 3,
 
     /// <summary>Abandon an active contract slot.</summary>
