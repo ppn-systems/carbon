@@ -221,13 +221,4 @@ internal sealed class PartySession(PacketOutbox outbox, TimeProvider? clock = nu
         subscriptions.Add(tcp.On<PartyVitals>(this.OnVitals));
         subscriptions.Add(tcp.On<PartyPingShown>(this.OnPing));
     }
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnZoneLeft() => this.ClearPings();
 }

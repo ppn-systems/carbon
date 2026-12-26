@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Social;
@@ -12,4 +13,5 @@ internal sealed record CommunityParts(
     ISocialService Social,
     IPartyService Party,
     IAuctionService Auction,
-    IMailService Mail);
+    IMailService Mail,
+    IAchievementService Achievements);

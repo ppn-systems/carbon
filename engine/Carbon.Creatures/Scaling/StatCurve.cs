@@ -1,22 +1,25 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Text.Json.Serialization;
 
 namespace Carbon.Creatures.Scaling;
 
 /// <summary>
 /// Per-level stat multiplier curve: <c>min(MaxMultiplier, (1 + PerLevel * (level - 1)) ^ Exponent)</c>.
 /// </summary>
-public sealed class StatCurve
+public sealed record StatCurve
 {
     /// <summary>Gets the linear growth per level.</summary>
-    public float PerLevel { get; set; }
+    public float PerLevel { get; init; }
 
     /// <summary>Gets the curve exponent (1 = linear, &gt; 1 = accelerating).</summary>
-    public float Exponent { get; set; } = 1f;
+    [JsonInclude]
+    public float Exponent { get; internal set; } = 1f;
 
     /// <summary>Gets the multiplier cap.</summary>
-    public float MaxMultiplier { get; set; } = 1000f;
+    [JsonInclude]
+    public float MaxMultiplier { get; internal set; } = 1000f;
 
     /// <summary>
     /// Evaluates the multiplier at <paramref name="level"/>.

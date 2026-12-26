@@ -1,0 +1,75 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Runtime.InteropServices;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Replication.Messages;
+
+namespace Carbon.Application.World.Replication.Sending;
+
+/// <summary>How the news of bodies and fights is sent: who is in view, what they do and what hits them.</summary>
+internal static class BodySends
+{
+    public static void Spawn(in OutboundSpawn m, OutboundBatch _, WorldSinks sinks)
+    {
+        EntitySpawnSnapshot snapshot = m.Snapshot;
+        sinks.Entities.SendEntitySpawn(m.ConnectionId, in snapshot);
+    }
+
+    public static void SkillCast(in OutboundSkillCast m, OutboundBatch batch, WorldSinks sinks) =>
+        sinks.Combat.SendSkillCastBroadcast(
+            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.CasterNetworkId, m.AbilitySlot, m.AimX, m.AimY, m.SkillRank);
+
+    public static void PlayerAct(in OutboundPlayerAct m, OutboundBatch batch, WorldSinks sinks) =>
+        sinks.Combat.SendPlayerActed(
+            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.NetworkId, m.Act, m.ItemId, m.AimX, m.AimY);
+
+    public static void CombatHit(in OutboundCombatHit m, OutboundBatch batch, WorldSinks sinks) =>
+        sinks.Combat.SendCombatHit(
+            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount),
+            m.AttackerNetworkId,
+            m.DefenderNetworkId,
+            m.Damage,
+            m.RemainingHealth,
+            m.IsCritical,
+            m.IsKilled,
+            m.StatusEffectId,
+            m.StatusEffectLevel);
+
+    public static void Despawn(in OutboundDespawn m, OutboundBatch _, WorldSinks sinks) =>
+        sinks.Entities.SendEntityDespawn(m.ConnectionId, m.NetworkId);
+
+    public static void Delta(in OutboundDelta m, OutboundBatch batch, WorldSinks sinks) =>
+        sinks.Entities.SendEntityDeltaBatch(
+            m.ConnectionId,
+            m.ServerTick,
+            m.LastClientTick,
+            m.SelfX,
+            m.SelfY,
+            CollectionsMarshal.AsSpan(batch.DeltaEntries).Slice(m.Offset, m.Count));
+
+    public static void AnglerSeen(in OutboundAnglerSeen m, OutboundBatch batch, WorldSinks sinks) =>
+        sinks.Fishing.SendAnglerSeen(
+            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.NetworkId, m.Cast, m.TileX, m.TileY, m.ItemId);
+
+    public static void EquipmentChange(in OutboundEquipmentChange m, OutboundBatch batch, WorldSinks sinks) =>
+        sinks.Entities.SendEntityEquipmentChanged(
+            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount),
+            m.NetworkId,
+            m.HeadId,
+            m.ChestId,
+            m.LegsId,
+            m.FeetId,
+            m.WeaponId,
+            m.WeaponUpgrade,
+            m.Power,
+            m.MaxHealth,
+            m.WeaponEnchantLines,
+            m.ArmorFx);
+
+    public static void AttackPhase(in OutboundAttackPhase m, OutboundBatch batch, WorldSinks sinks)
+    {
+        AttackPhaseSnapshot snapshot = m.Snapshot;
+        sinks.Combat.SendEntityAttackPhase(batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), in snapshot);
+    }
+}

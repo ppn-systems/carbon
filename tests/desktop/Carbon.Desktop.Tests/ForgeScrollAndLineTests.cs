@@ -56,14 +56,14 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     public void Odds_AreThoseOfThePickedScrollOnlyWhileOneIsCarried()
     {
         (EnhancementTable table, EnhancementStep step, int choice) = this.RiskySword();
-        _forge.Enhance.Odds(table, step, _world.Inventory).Should().Be(EnhancementTable.GetOdds(step));
+        _forge.Enhance.Odds(table, step, _world.Inventory).Should().Be(step.GetOdds());
 
         this.PickScroll(choice);
-        _forge.Enhance.Odds(table, step, _world.Inventory).Should().Be(EnhancementTable.GetOdds(step, table.Protections[choice]))
-            .And.NotBe(EnhancementTable.GetOdds(step));
+        _forge.Enhance.Odds(table, step, _world.Inventory).Should().Be(step.GetOdds(table.Protections[choice]))
+            .And.NotBe(step.GetOdds());
 
         _world.Inventory[ScrollSlot] = ItemSlot.Empty;
-        _forge.Enhance.Odds(table, step, _world.Inventory).Should().Be(EnhancementTable.GetOdds(step));
+        _forge.Enhance.Odds(table, step, _world.Inventory).Should().Be(step.GetOdds());
     }
 
     [Fact]

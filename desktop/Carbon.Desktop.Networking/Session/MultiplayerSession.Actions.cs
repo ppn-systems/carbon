@@ -67,12 +67,12 @@ public sealed partial class MultiplayerSession
 
         lock (_world.Gate)
         {
-            if ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeMode) == 0)
+            if (!_local.Growth.IsCreative)
             {
                 return false;
             }
 
-            _local.SetCreativeFlightOptimistic(isFlying);
+            _local.Growth.SetCreativeFlightOptimistic(isFlying);
             _locomotion.SyncCreativePhysicsLocked();
         }
 

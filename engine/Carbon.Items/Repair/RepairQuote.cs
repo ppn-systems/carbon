@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Contracts.Common;
+using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 
 namespace Carbon.Items.Repair;
@@ -92,5 +93,22 @@ public readonly struct RepairQuote
         long scaled = (long)perFull.Quantity * _materialScale;
         int quantity = (int)((scaled + _materialDivisor - 1) / _materialDivisor);
         return new RecipeIngredient(perFull.ItemId, quantity);
+    }
+
+    /// <summary>Returns whether <paramref name="slots"/> hold every material of the quote.</summary>
+    /// <param name="slots">The player's inventory slots.</param>
+    /// <returns><see langword="true"/> when nothing is missing.</returns>
+    public bool IsCoveredBy(ReadOnlySpan<ItemSlot> slots)
+    {
+        for (int i = 0; i < this.MaterialCount; i++)
+        {
+            RecipeIngredient material = this.GetMaterial(i);
+            if (InventoryContainer.CountItem(slots, material.ItemId) < material.Quantity)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

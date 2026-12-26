@@ -59,24 +59,28 @@ public sealed class WorldCompositionTests
     private static readonly string[] s_partialFiles = [];
 
     /// <summary>
-    /// What builds, ticks, stops and crosses the worlds holds them: the directory and its parts at the root, and the router
-    /// that moves a player between them. None is a feature of one world. May only shrink.
+    /// What builds, ticks, stops and crosses the worlds holds them, each for the duty beside its name; none is a feature of
+    /// one world. It grows only by a class that takes over a duty of the directory.
     /// </summary>
     private static readonly string[] s_worldHolders =
     [
-        WorldFolder + "/FastTravel/WorldFastTravelRouter.cs",
-        WorldFolder + "/WorldDirectory.cs",
-        WorldFolder + "/WorldLoader.cs",
-        WorldFolder + "/WorldSessions.cs",
-        WorldFolder + "/WorldShutdown.cs",
-        WorldFolder + "/WorldTransfers.cs",
+        WorldFolder + "/FastTravel/WorldFastTravelRouter.cs", // moves a player between worlds by waystone, bed or portal
+        WorldFolder + "/WorldArenas.cs", // ties the tower, the rift and the guild war to the worlds
+        WorldFolder + "/WorldDirectory.cs", // holds the worlds and ticks them
+        WorldFolder + "/WorldLoader.cs", // reads every world back from the stores
+        WorldFolder + "/WorldOperatorDesk.cs", // hands what an operator asks to the world it is about
+        WorldFolder + "/WorldSaveRounds.cs", // saves all worlds, one round at a time
+        WorldFolder + "/WorldSessions.cs", // knows who plays in which world
+        WorldFolder + "/WorldSet.cs", // builds the worlds from the catalogue
+        WorldFolder + "/WorldShutdown.cs", // stops every world
+        WorldFolder + "/WorldTransfers.cs", // moves a player from one world to another
     ];
 
     /// <summary>
     /// Interfaces <c>AuthoritativeWorld</c> implements, those it inherits through another one of <c>server/</c>
     /// included. May only shrink (ADR-130 D4).
     /// </summary>
-    private const int WorldInterfaces = 11;
+    private const int WorldInterfaces = 0;
 
     /// <summary>Times a constructor or a <c>Compose…</c> method of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
     private const int WorldPassesItself = 0;
@@ -98,7 +102,6 @@ public sealed class WorldCompositionTests
     {
         ["HeldCharacterSettlement"] = 2,
         ["MailService"] = 2,
-        ["WorldDirectory"] = 5,
     };
 
     [Fact]
@@ -341,5 +344,5 @@ public sealed class WorldCompositionTests
 
     private static bool NamesTheWorld(TypeSyntax type) =>
         type.DescendantNodesAndSelf().OfType<SimpleNameSyntax>()
-            .Any(name => name.Identifier.ValueText is "AuthoritativeWorld" or "WorldDirectory");
+            .Any(name => name.Identifier.ValueText is "AuthoritativeWorld" or "WorldDirectory" or "WorldSet");
 }

@@ -30,6 +30,9 @@ internal sealed class SpriteVfxLayer
     /// <summary>Gets or sets what the settings and the frame ask of the sheets.</summary>
     public VfxPresentation Presentation { get; set; }
 
+    /// <summary>Drops every sheet playing.</summary>
+    public void Forget() => _count = 0;
+
     /// <summary>Gets or sets the audio sink told about every VFX request (ADR-057), or <see langword="null"/>.</summary>
     public IWorldSoundSink? SoundSink { get; set; }
 

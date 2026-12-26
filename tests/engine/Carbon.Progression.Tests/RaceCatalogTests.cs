@@ -26,9 +26,9 @@ public sealed class RaceCatalogTests
     [Fact]
     public void LoadShippedDefaults_ShippedFile_MatchesResourcesConfig()
     {
-        RaceCatalog onDisk = RaceCatalog.LoadFromJson(FindRepoFile("resources/config/races.json"));
+        RaceCatalog onDisk = RaceCompiler.LoadFromJson(FindRepoFile("resources/config/races.json"));
 
-        onDisk.Races.ConvertAll(r => r.Id).Should().Equal(s_shipped.Races.ConvertAll(r => r.Id), "the embedded copy is the build-time races.json");
+        onDisk.Races.Select(r => r.Id).Should().Equal(s_shipped.Races.Select(r => r.Id), "the embedded copy is the build-time races.json");
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class RaceCatalogTests
         human.Code.Should().Be("human");
         human.FindBody(0)!.Code.Should().Be("male");
         human.Options.Should().HaveCount(4);
-        human.Options.ConvertAll(o => o.Code).Should().Equal("hair_style", "hair_color", "eye_color", "skin_tone");
+        human.Options.Select(o => o.Code).Should().Equal("hair_style", "hair_color", "eye_color", "skin_tone");
         human.StatModifiers.IsNonNegative.Should().BeTrue();
         new[]
         {
@@ -70,7 +70,7 @@ public sealed class RaceCatalogTests
         ArgumentNullException.ThrowIfNull(template);
         string json = template.Replace("BODY", Body, StringComparison.Ordinal).Replace("HAIR", HairStyle, StringComparison.Ordinal);
 
-        Action load = () => RaceCatalog.LoadFromJson(json);
+        Action load = () => RaceCompiler.LoadFromJson(json);
 
         load.Should().Throw<InvalidDataException>().Which.Message.Should().Contain(expectedFragment);
     }
@@ -82,7 +82,7 @@ public sealed class RaceCatalogTests
             .Select(i => HairStyle.Replace("\"hair_style\"", $"\"opt{i}\"", StringComparison.Ordinal)));
         string json = $$"""{"schemaVersion":1,"races":[{"id":1,"code":"human","nameKey":"race.human","bodies":[{{Body}}],"options":[{{options}}]}]}""";
 
-        Action load = () => RaceCatalog.LoadFromJson(json);
+        Action load = () => RaceCompiler.LoadFromJson(json);
 
         load.Should().Throw<InvalidDataException>().Which.Message.Should().Contain("at most 16 options");
     }
@@ -113,7 +113,7 @@ public sealed class RaceCatalogTests
             $$"""{"id":1,"code":"human","nameKey":"race.human","bodies":[{{Body}},{"id":1,"code":"female","nameKey":"race.body.female","rig":"characters/human_female.cvg.json"}],"options":[{{HairStyle.Replace("]}", ",{\"nameKey\":\"appearance.hair.bob\",\"part\":\"hair_bob\"}]}", StringComparison.Ordinal)}},{{Skin}}]}""",
             $$"""{"id":2,"code":"elf","nameKey":"race.elf","bodies":[{{Body}}]}""");
 
-        Action reload = () => next.RequireCompatibleWith(previous);
+        Action reload = () => RaceCompatibility.Require(next, previous);
 
         reload.Should().NotThrow("adding races, bodies, trailing options and trailing choices keeps every stored look valid");
     }
@@ -133,7 +133,7 @@ public sealed class RaceCatalogTests
             .Replace("HAIR", HairStyle, StringComparison.Ordinal)
             .Replace("SKIN", Skin, StringComparison.Ordinal));
 
-        Action reload = () => next.RequireCompatibleWith(previous);
+        Action reload = () => RaceCompatibility.Require(next, previous);
 
         reload.Should().Throw<InvalidDataException>().Which.Message.Should().Contain(expectedFragment);
     }
@@ -180,7 +180,7 @@ public sealed class RaceCatalogTests
     }
 
     private static RaceCatalog Catalog(params string[] races) =>
-        RaceCatalog.LoadFromJson($$"""{"schemaVersion":1,"races":[{{string.Join(',', races)}}]}""");
+        RaceCompiler.LoadFromJson($$"""{"schemaVersion":1,"races":[{{string.Join(',', races)}}]}""");
 
     private static string FindRepoFile(string relative)
     {

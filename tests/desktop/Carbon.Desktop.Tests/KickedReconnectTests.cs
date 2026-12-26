@@ -28,6 +28,7 @@ using Carbon.Host.Composition;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -89,7 +90,7 @@ public sealed class KickedReconnectTests
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-kick-{Guid.NewGuid():N}.db");
         using SqliteConnectionFactory database = new($"Data Source={dbPath}");
-        await new SqliteSchema(database).EnsureAsync().ConfigureAwait(true);
+        await new DatabaseSchema(database).EnsureAsync().ConfigureAwait(true);
         SqlCharacterStore characters = new(new SqliteDatabase(database));
         SqlAccountStore accounts = new(new SqliteDatabase(database));
         using TestAccounts auth = new(accounts, characters, new Pbkdf2PasswordHasher());
@@ -119,9 +120,9 @@ public sealed class KickedReconnectTests
         ChatParts chat = new(new ChatRules(), Substitute.For<IChatOutboundSink>(), null, () => world.CurrentTick);
         CommandDispatcher commands = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = world,
-            Loop = world,
-            Sessions = world,
+            World = worlds.Operator,
+            Loop = worlds,
+            Sessions = worlds,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
@@ -132,7 +133,7 @@ public sealed class KickedReconnectTests
             DisconnectPort = transports,
             Kicked = auth.Kicked,
         });
-        NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, transports) { Config = GameConfigStore.Load(RepositoryPaths.ConfigDirectory), Chat = new ChatRequestPorts(chat.Router(world), chat.BlockLists, chat.Answers), Roles = roles, Commands = commands, Roster = chat.Roster, Answers = new global::Carbon.Host.Networking.Sinks.CommandAnswerPort(new StreamSender(transports, NullLogger<StreamSender>.Instance)) }.Build();
+        NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, transports) { Config = GameConfigStore.Load(RepositoryPaths.ConfigDirectory), Chat = new ChatRequestPorts(chat.Router(worlds.SendersChat), chat.BlockLists, chat.Answers), Roles = roles, Commands = commands, Roster = chat.Roster, Answers = new global::Carbon.Host.Networking.Sinks.CommandAnswerPort(new StreamSender(transports, NullLogger<StreamSender>.Instance)) }.Build();
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
         ManualClock clock = new();
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, clock);

@@ -39,7 +39,7 @@ public sealed class SocialParts : IDisposable
     /// <param name="sink">Outbound friend and guild packets.</param>
     /// <param name="notices">System lines and Accept/Decline offers (chat).</param>
     /// <param name="mask">Masked words; guild names and tags may not contain one.</param>
-    /// <param name="store">Saved friends and guilds, or <see langword="null"/> to keep them in memory only.</param>
+    /// <param name="stores">Saved friends and guilds, or <see langword="null"/> to keep them in memory only.</param>
     /// <param name="createCostGold">Gold it costs to found a guild (economy).</param>
     /// <param name="blocks">Chat block lists: a blocked player's requests and invites are never delivered.</param>
     /// <param name="gold">Charges the founding cost (the world); <see langword="null"/> makes founding free.</param>
@@ -54,14 +54,14 @@ public sealed class SocialParts : IDisposable
         ISocialOutboundSink sink,
         ISystemNoticeService notices,
         ChatProfanityMask mask,
-        ISocialStore? store,
+        SocialStores? stores,
         Func<long> createCostGold,
         IChatBlockList? blocks = null,
         IGoldFeeCollector? gold = null,
         TimeProvider? time = null,
         ILogger? logger = null,
         IGuildVaultStore? vault = null,
-        IGuildVaultWorld? vaultWorld = null,
+        IPreparedStepWorld<GuildVaultTicket>? vaultWorld = null,
         Func<GuildConfig>? vaultConfig = null,
         ICharacterStore? characters = null)
     {
@@ -71,14 +71,14 @@ public sealed class SocialParts : IDisposable
         ArgumentNullException.ThrowIfNull(mask);
         ArgumentNullException.ThrowIfNull(createCostGold);
         time ??= TimeProvider.System;
-        _state = new SocialState(notices, store, logger ?? NullLogger.Instance, time);
+        _state = new SocialState(notices, stores, logger ?? NullLogger.Instance, time);
         _applications = new GuildApplicationBook(_state.Saves);
         _registry = new GuildRegistry(_state, _applications);
         GuildSeats seats = new(_state, _registry);
         ShownCharacters shown = new(_state);
         SocialOffers offers = new(_state, blocks);
 
-        FriendshipLedger friendships = new(store, _state.Saves);
+        FriendshipLedger friendships = new(stores?.Friends, _state.Saves);
         FriendMessages friendMessages = new(_state, sink, shown);
         FriendLists friendLists = new(_state, friendships, friendMessages, time);
         FriendAnswering friendAnswering = new(_state, friendMessages, friendships, time);

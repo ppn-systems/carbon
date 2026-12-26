@@ -4,12 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
-using System.Text.Json;
 using Carbon.Contracts.Entities;
 using Carbon.Economy.Serialization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Economy.Treasure;
 
@@ -143,18 +143,10 @@ public sealed class TreasureTable
     {
         ArgumentNullException.ThrowIfNull(json);
         ArgumentNullException.ThrowIfNull(items);
-        TreasureDocument? d;
-        try
-        {
-            d = JsonSerializer.Deserialize(json, EconomyJsonContext.Default.TreasureDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"{FileName} is malformed: {ex.Message}", ex);
-        }
+        TreasureDocument d = RuleDocumentReader.Read(json, EconomyJsonContext.Default.TreasureDocument, FileName, $"{FileName}: version must be >= 1.");
 
-        Require(d is { Version: >= 1 }, "version must be >= 1");
-        Require(d!.CircleRadiusTiles is >= 8 and <= 64, "circleRadiusTiles must be 8..64");
+        Require(d.Version >= 1, "version must be >= 1");
+        Require(d.CircleRadiusTiles is >= 8 and <= 64, "circleRadiusTiles must be 8..64");
         Require(d.DigSeconds is >= 1f and <= 30f, "digSeconds must be 1..30");
         Require(d.FindRadiusTiles is >= 0.5f and <= 4f, "findRadiusTiles must be 0.5..4");
         Require(d.VeryNearTiles > d.FindRadiusTiles && d.NearTiles > d.VeryNearTiles, "find < veryNear < near");

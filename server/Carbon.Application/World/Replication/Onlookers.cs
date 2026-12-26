@@ -24,9 +24,7 @@ internal sealed class Onlookers(SpatialAoiTracker visibility, OutboundTickBuffer
         _ = _knowers.Remove(player.Session.ConnectionId);
 
         OutboundBatch pending = outbound.Pending;
-        offset = pending.Recipients.Count;
-        count = _knowers.Count;
-        pending.Recipients.AddRange(CollectionsMarshal.AsSpan(_knowers));
+        (offset, count) = pending.AddRecipients(CollectionsMarshal.AsSpan(_knowers));
         return count > 0;
     }
 }

@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
@@ -24,14 +23,16 @@ namespace Carbon.Desktop.Networking.Identity;
 /// <summary>The account's characters: the list, their names, a new one, and the look of a starter.</summary>
 /// <param name="connection">The session's connection, signed in.</param>
 /// <param name="lookChosen">Told the look of a character just created.</param>
-internal sealed class CharacterRoster(ServerConnection connection, Action<CharacterLook> lookChosen)
+/// <param name="fallbackName">The name shown for a character the server has not listed.</param>
+internal sealed class CharacterRoster(ServerConnection connection, Action<CharacterLook> lookChosen, string fallbackName)
 {
     private readonly ServerConnection _connection = connection ?? throw new ArgumentNullException(nameof(connection));
     private readonly Action<CharacterLook> _lookChosen = lookChosen ?? throw new ArgumentNullException(nameof(lookChosen));
     private readonly ConcurrentDictionary<Guid, string> _characterNames = new();
+    private readonly string _fallbackName = fallbackName ?? throw new ArgumentNullException(nameof(fallbackName));
 
-    /// <summary>Gets the name a listed character has, when the roster has been read.</summary>
-    public bool TryGetCharacterName(Guid characterId, [NotNullWhen(true)] out string? name) => _characterNames.TryGetValue(characterId, out name);
+    /// <summary>Gets the name of a character the server listed, or the one the client was started with.</summary>
+    public string NameOf(Guid characterId) => _characterNames.TryGetValue(characterId, out string? name) ? name : _fallbackName;
 
     /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
     public async Task<IReadOnlyList<CharacterRosterEntry>> ListCharactersAsync(CancellationToken ct = default)
@@ -145,9 +146,7 @@ internal sealed class CharacterRoster(ServerConnection connection, Action<Charac
         }
 
         CharacterLook look = races.DefaultLook();
-        BodyTypeDefinition? body = bodyCode is null
-            ? null
-            : races.Races[0].Bodies.Find(b => string.Equals(b.Code, bodyCode, StringComparison.OrdinalIgnoreCase));
+        BodyTypeDefinition? body = bodyCode is null ? null : FindBody(races.Races[0], bodyCode);
         if (body is null)
         {
             return look;
@@ -156,5 +155,18 @@ internal sealed class CharacterRoster(ServerConnection connection, Action<Charac
         Span<byte> options = stackalloc byte[look.OptionCount];
         look.CopyOptionsTo(options);
         return new CharacterLook(look.RaceId, body.Id, options);
+    }
+
+    private static BodyTypeDefinition? FindBody(RaceDefinition race, string code)
+    {
+        foreach (BodyTypeDefinition body in race.Bodies)
+        {
+            if (string.Equals(body.Code, code, StringComparison.OrdinalIgnoreCase))
+            {
+                return body;
+            }
+        }
+
+        return null;
     }
 }

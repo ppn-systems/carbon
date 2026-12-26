@@ -186,10 +186,4 @@ internal sealed class BountySession(PacketOutbox outbox, BountyClock clock) : Se
         subscriptions.Add(tcp.On<BountyStatusSync>(this.OnStatus));
         subscriptions.Add(tcp.On<SystemNotice>(this.OnNotice));
     }
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
 }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.World.Snapshots;
@@ -47,16 +48,12 @@ internal sealed class PlayerUpdateReplicator
             return;
         }
 
-        int offset = _outbound.Pending.Recipients.Count;
-        for (int i = 0; i < _recipientsScratch.Count; i++)
-        {
-            _outbound.Pending.Recipients.Add(_recipientsScratch[i]);
-        }
+        (int offset, int count) = _outbound.Pending.AddRecipients(CollectionsMarshal.AsSpan(_recipientsScratch));
 
         EquipmentLook look = EquipmentLook.Of(state, _tables.ItemRules.Enchantments);
         _outbound.Pending.EquipmentChanges.Add(new OutboundEquipmentChange(
             offset,
-            _recipientsScratch.Count,
+            count,
             look.NetworkId,
             look.HeadId,
             look.ChestId,

@@ -75,20 +75,20 @@ internal sealed class GrowthSession
         ulong refundedPotential;
         lock (_world.Gate)
         {
-            if (_local.Progression.GetTotalSpentAttributePoints() == 0)
+            if (_local.Growth.Progression.GetTotalSpentAttributePoints() == 0)
             {
                 _feedback.Notices.Add(HudNotice.Warning(GameText.Get("character.respec_nothing_to_reset")));
                 return false;
             }
 
-            bool isCreative = (_local.Traits & CharacterTraits.CreativeMode) != 0;
+            bool isCreative = _local.Growth.IsCreative;
             if (!isCreative && !this.HasElixirLocked())
             {
                 _feedback.Notices.Add(HudNotice.Warning(GameText.Get("character.respec_need_elixir")));
                 return false;
             }
 
-            refundedPotential = _progression.Current?.AttributeSteps.ComputeTotalSpentPotential(_local.Progression.AttributePoints) ?? 0UL;
+            refundedPotential = _progression.Current?.AttributeSteps.ComputeTotalSpentPotential(_local.Growth.Progression.AttributePoints) ?? 0UL;
             _feedback.Notices.Add(HudNotice.Info(GameText.Format(
                 "character.respec_sent",
                 new TextArg("tn", refundedPotential))));
@@ -162,12 +162,12 @@ internal sealed class GrowthSession
 
         lock (_world.Gate)
         {
-            if (skillId != 0 && _local.Progression.GetSkillRank(skillId) == 0)
+            if (skillId != 0 && _local.Growth.Progression.GetSkillRank(skillId) == 0)
             {
                 return false;
             }
 
-            _local.Progression.SetEquippedSkill(slotIndex, skillId);
+            _local.Growth.Progression.SetEquippedSkill(slotIndex, skillId);
         }
 
         _ = _commands.SendEquipSkillAsync(slotIndex, skillId);
@@ -182,7 +182,7 @@ internal sealed class GrowthSession
             return false;
         }
 
-        bool rest = _local.RestMode == RestMode.None;
+        bool rest = _local.Needs.RestMode == RestMode.None;
         _ = _commands.SendRestRequestAsync(rest);
         return true;
     }

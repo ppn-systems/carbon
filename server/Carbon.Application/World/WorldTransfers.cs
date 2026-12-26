@@ -184,7 +184,7 @@ internal sealed class WorldTransfers : IWorldJourneys
         if (notifyOutbound)
         {
             target.Features.Sinks.Environment.SendWorldZoneTransfer(connectionId, in transfer);
-            target.Features.Sinks.Environment.SendWorldEnvironment(connectionId, target.GetEnvironmentSnapshot());
+            target.Features.Sinks.Environment.SendWorldEnvironment(connectionId, target.Features.Admin.GetEnvironmentSnapshot());
             target.RefreshPlayerVisibility(connectionId);
         }
 
@@ -220,7 +220,7 @@ internal sealed class WorldTransfers : IWorldJourneys
             return OpStatus.Invalid;
         }
 
-        return source.TryValidateStructureAccess(connectionId, tile.X, tile.Y, StructureKind.AirshipBalloon, out _)
+        return source.Features.StationAccess.TryValidateStructureAccess(connectionId, tile.X, tile.Y, StructureKind.AirshipBalloon, out _)
             ? OpStatus.Ok
             : OpStatus.OutOfRange;
     }

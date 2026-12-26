@@ -43,7 +43,7 @@ internal sealed class PlayerDeathService
     private readonly WorldTables _tables;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly StatusEffectService _statusEffects;
-    private readonly CharacterPersistenceService _persistence;
+    private readonly CharacterSaveHolds _holds;
     private readonly EconomyService _commerce;
     private readonly CharacterProgressionService _progression;
     private readonly DuelService _duels;
@@ -66,7 +66,7 @@ internal sealed class PlayerDeathService
         WorldTables tables,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         StatusEffectService statusEffects,
-        CharacterPersistenceService persistence,
+        CharacterSaveHolds holds,
         EconomyService commerce,
         CharacterProgressionService progression,
         DuelService duels,
@@ -89,7 +89,7 @@ internal sealed class PlayerDeathService
         _tables = tables;
         _actorsByNetworkId = actorsByNetworkId;
         _statusEffects = statusEffects;
-        _persistence = persistence;
+        _holds = holds;
         _commerce = commerce;
         _progression = progression;
         _duels = duels;
@@ -237,7 +237,7 @@ internal sealed class PlayerDeathService
         }
 
         // Gold on the ground while the victim's record is held by a vault commit, or owed by another world, would exist twice.
-        long goldDropped = _persistence.IsHeld(victim.SourceCharacter.Id) || _persistence.IsOwedElsewhere(victim.SourceCharacter.Id)
+        long goldDropped = _holds.IsHeldOrOwedElsewhere(victim.SourceCharacter.Id)
             ? 0L
             : _commerce.DropDeathGold(victim, deathPos, _progression.Config.StagePower.GetEquivalentStage(victim.Power));
         ushort lootSeconds = goldDropped > 0L ? (ushort)Math.Clamp(_tables.Economy?.Config.DeathPenalty.LootLifetimeSeconds ?? 0f, 0f, ushort.MaxValue) : (ushort)0;

@@ -10,6 +10,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Economy.Currency;
@@ -163,6 +164,29 @@ public sealed class MailTests
         f.Gold(Bob).Should().Be(100L);
     }
 
+    [Fact]
+    public async Task StepPreparedOutsideTheStarterWorld_IsFinishedThere_AfterThePlayerLeft()
+    {
+        using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
+        CharacterRecord ann = await f.CreateCharacterAsync("Ann", Start).ConfigureAwait(true) with { WorldId = "overworld" };
+        f.Enter(Ann, ann);
+        MailTicket ticket = new() { ConnectionId = Ann, Kind = MailRequestKind.Send, Gold = 100L };
+        await f.PumpAsync(f.World.MailSteps.PrepareAsync(ticket).AsTask()).ConfigureAwait(true);
+        ticket.Result.Should().Be(Ok);
+        f.World.LeaveWorld(Ann).Should().BeTrue();
+
+        await f.PumpAsync(f.World.MailSteps.CompleteAsync(ticket, committed: false).AsTask()).ConfigureAwait(true);
+        f.Step(8);
+        await f.PumpAsync(f.World.FlushDirtyPersistenceAsync()).ConfigureAwait(true);
+
+        (await f.SavedAsync(ann.Id).ConfigureAwait(true)).Gold.Should().Be(Start);
+        // Whatever the leaver is still owed in memory is what they come back with.
+        f.World.TryEnterWorld(Ann, ann).Status.Should().Be(OpStatus.Ok);
+        f.Step(4);
+        f.World.ResolveForConnection(Ann).Wallets.TryGetWalletBalances(Ann, out long gold, out _).Should().BeTrue();
+        gold.Should().Be(Start);
+    }
+
     [Theory]
     [InlineData(MailRequestKind.Send)]
     [InlineData(MailRequestKind.Claim)]
@@ -196,7 +220,7 @@ public sealed class MailTests
         (await f.SavedAsync(ann).ConfigureAwait(true)).Gold.Should().Be(Start - 100L - 52L);
         (await f.SavedAsync(bob).ConfigureAwait(true)).Bag.Values.Should().Equal(claimed ? [sword] : []);
         (await f.SavedAsync(bob).ConfigureAwait(true)).Gold.Should().Be(claimed ? 100L : 0L);
-        (await f.ScalarAsync("SELECT COUNT(*) FROM mails WHERE has_contents = 1").ConfigureAwait(true)).Should().Be(claimed ? 0L : 1L);
+        (await f.ScalarAsync("SELECT COUNT(*) FROM mails WHERE has_contents").ConfigureAwait(true)).Should().Be(claimed ? 0L : 1L);
     }
 
     [Theory]
@@ -402,7 +426,7 @@ public sealed class MailTests
 
         await f.PumpAsync(f.Mail.QueryAsync(Ann, open: true, 0).AsTask()).ConfigureAwait(true);
         f.Sink.Last(Ann).Result.Should().Be(MailResultCode.StorageFailed);
-        (await f.ScalarAsync("SELECT COUNT(*) FROM mails WHERE returned = 0 AND gold = 100").ConfigureAwait(true)).Should().Be(1L);
+        (await f.ScalarAsync("SELECT COUNT(*) FROM mails WHERE NOT returned AND gold = 100").ConfigureAwait(true)).Should().Be(1L);
 
         await f.RepairAsync("mails").ConfigureAwait(true);
         (await f.InboxAsync(Ann).ConfigureAwait(true)).Mails.Should().ContainSingle().Which.Items.Should().Equal(sword);

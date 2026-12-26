@@ -25,20 +25,20 @@ internal static class SocialStep
             chat.Notices,
             worlds.NameMask,
             stores.Stores.Social,
-            () => world.DefaultWorld.GuildCreateGold,
+            () => world.DefaultWorld.Features.Tables.Guild.CreateGold,
             blocks: chat.BlockLists,
-            gold: world,
+            gold: world.SendersChat,
             logger: logger,
             vault: stores.Stores.GuildVault,
-            vaultWorld: world,
-            vaultConfig: () => world.DefaultWorld.GuildConfig,
+            vaultWorld: world.VaultSteps,
+            vaultConfig: () => world.DefaultWorld.Features.Tables.Guild,
             characters: stores.Stores.Characters);
         bool ready = false;
         try
         {
             social.Load(
-                await stores.Stores.Social.LoadGuildsAsync().ConfigureAwait(false),
-                await stores.Stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));
+                await stores.Stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(false),
+                await stores.Stores.Social.Applications.LoadGuildApplicationsAsync().ConfigureAwait(false));
             await world.OpenGuildWarsAsync(social.WarRoster, stores.Stores.GuildWar).ConfigureAwait(false);
             ready = true;
             return social;

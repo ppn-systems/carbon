@@ -64,7 +64,7 @@ internal sealed class WorldTickOrder
             new("survival-events", () => world.Survival.ProcessSurvivalEventsLocked(world.Death, world.Bouts)),
             new("oxygen", () => world.Oxygen.Step(world.Players, dt)),
             new("food-spoilage", () => { if (IsNewSecond()) { world.Survival.AdvanceFoodSpoilageLocked(SpoilageStepSeconds); } }),
-            new("monster-attack-utilities", world.MonsterSpawns.ProcessAttackUtilities),
+            new("monster-attack-utilities", world.MonsterCries.ProcessAttackUtilities),
             new("map-study", world.MapStudy.StepLocked),
             new("treasure-hunts", world.Hunts.StepLocked),
             new("treasure-prizes", world.Prizes.StepLocked),
@@ -80,8 +80,8 @@ internal sealed class WorldTickOrder
             }),
             new("world-boss-claims", () => { if (IsNewSecond()) { world.WorldBossClaims.PayLocked(); } }),
             new("world-boss-status", () => { if (IsNewSecond()) { world.WorldBossStatus.SendLocked(); } }),
-            new("spawned-monsters", world.MonsterSpawns.BindSpawned),
-            new("monster-attack-phases", world.MonsterSpawns.QueueAttackPhases),
+            new("spawned-monsters", world.MonsterBirths.BindSpawned),
+            new("monster-attack-phases", world.AttackAnnouncements.QueueAttackPhases),
             new("projectiles", () => world.Projectiles.Step(world.ProjectileImpacts)),
             new("player-attacks", world.PlayerAttacks.StepLocked),
             new("pets", () => world.Pets.StepLocked(dt)),
@@ -101,12 +101,12 @@ internal sealed class WorldTickOrder
             // After the observation, which regenerates health.
             new("shrines", world.Shrines.StepLocked),
             new("linger", world.Linger.StepLocked),
-            new("clear-dirty", world.Replication.ClearDirtyFlags),
+            new("clear-dirty", world.TickChanges.ClearDirtyFlags),
             new("swap-outbound", () =>
             {
                 world.Outbound.Swap();
                 world.Power.SwapLocked();
-                world.FastTravel.SwapLocked();
+                world.HomeRecalls.SwapLocked();
                 world.LifecycleEvents.SwapBuffers();
                 world.Arenas.SwapLocked();
             }),
@@ -119,7 +119,7 @@ internal sealed class WorldTickOrder
             new("guild-war", world.Warfield.DispatchGuildWar),
             new("world-boss", world.WorldBossAnnouncements.Dispatch),
             new("level-changes", () => world.Power.DispatchLevelChanges(world.Presence())),
-            new("fast-travel", world.FastTravel.Dispatch),
+            new("fast-travel", world.HomeRecalls.Dispatch),
             new("arenas", world.ArenaDispatch.Dispatch),
             new("lifecycle-events", () => world.LifecycleEvents.DrainAndDispatch(world.LifecycleObserver())),
         ];

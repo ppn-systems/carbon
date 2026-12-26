@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Hud.Social.Guild;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -18,6 +19,7 @@ namespace Carbon.Desktop.Hud.Social.Tabs;
 /// <summary>Founding a guild: name and tag, a preview of the banner, the fee and the button.</summary>
 internal sealed class SocialGuildCreatePage : ISocialPage
 {
+    private const float CrestTop = 22f;
     private const float MarkSide = 12f;
 
     private readonly CachedLabel<(string Tag, string Name)> _preview = new();
@@ -102,13 +104,16 @@ internal sealed class SocialGuildCreatePage : ISocialPage
             state.CreateNameInput.Text, state.CreateTagInput.Text, frame.Balance, frame.Snapshot.CreateCostGold, out _, out _, out _);
         RectangleF submit = layout.Submit;
         SocialControls.Button(spriteBatch, skin, in submit, UiButtonKind.Primary, pointer.State(in submit, valid));
+
+        // The crest the guild will have, from the tag typed so far.
+        RectangleF card = layout.PreviewCard;
+        Vector2 crest = new(card.X + ((card.Width - GuildCrestPainter.Width) * 0.5f), card.Y + CrestTop);
+        GuildCrestPainter.Draw(spriteBatch, skin, GuildCrest.For(state.CreateTagInput.Text), crest);
     }
 
     public void DrawGeometry(GeometryBatch batch, in SocialFrame frame, in RectangleF content)
     {
         GuildCreateLayout layout = GuildCreateLayout.For(in content);
-        RectangleF card = layout.PreviewCard;
-        SocialGlyphs.DrawGuildCrest(batch, new Vector2(MathF.Floor(card.X + (card.Width * 0.5f)), MathF.Floor(card.Y + 46f)));
         if (!CanAffordFee(frame.Balance, frame.Snapshot.CreateCostGold))
         {
             // Shape and colour: a fee the player cannot pay carries the "lacking" mark.

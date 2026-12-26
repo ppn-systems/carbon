@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting;
 using System;
 using System.Numerics;
@@ -24,13 +25,13 @@ namespace Carbon.Application.World.Auction;
 /// listed stack and its fee, a price), holds their saves and builds the record the auction transaction writes; what they
 /// receive is in that record only. Complete (tick) gives it, or returns what did not move.
 /// </summary>
-internal sealed class AuctionWorldService
+internal sealed class AuctionWorldService : IPreparedStepWorld<AuctionTicket>
 {
     private readonly HeldCommitQueue<AuctionTicket> _queue;
     private readonly HeldCharacterSettlement _settlement;
     private readonly BagReplicator _replicator;
     private readonly LivingPlayers _living;
-    private readonly CharacterPersistenceService _persistence;
+    private readonly CharacterSaveQueue _saves;
     private readonly WorldTables _tables;
     private readonly Func<Vector2, bool> _isNearAuctioneer;
     private readonly NeedsService _needs;
@@ -40,7 +41,7 @@ internal sealed class AuctionWorldService
 
     public AuctionWorldService(
         LivingPlayers living,
-        CharacterPersistenceService persistence,
+        CharacterSaveQueue saves,
         HeldCharacterSettlement settlement,
         BagReplicator replicator,
         WorldTables tables,
@@ -51,7 +52,7 @@ internal sealed class AuctionWorldService
         IWorldClock clock)
     {
         _living = living;
-        _persistence = persistence;
+        _saves = saves;
         _settlement = settlement;
         _replicator = replicator;
         _tables = tables;
@@ -66,9 +67,13 @@ internal sealed class AuctionWorldService
     /// <summary>Gets the tick queue; the world completes, drains and closes it.</summary>
     public HeldCommitQueue<AuctionTicket> Commits => _queue;
 
+    /// <inheritdoc/>
+    public ValueTask CompleteAsync(AuctionTicket ticket, bool committed) => _queue.CompleteAsync(ticket, committed);
+
     public async ValueTask PrepareAsync(AuctionTicket ticket)
     {
-        ArgumentNullException.ThrowIfNull(ticket);
+        System.ArgumentNullException.ThrowIfNull(ticket);
+        ticket.Origin = this;
         WorldCommandKind kind = ticket.Kind switch
         {
             AuctionRequestKind.Create => WorldCommandKind.AuctionCreate,
@@ -131,7 +136,7 @@ internal sealed class AuctionWorldService
         }
 
         // _isBagLocked: a trade, a duel or an earlier held commit. OwesSave: this hold would split a save from its pair.
-        if (_isBagLocked(ticket.ConnectionId) || _persistence.OwesSave(ticket.CharacterId))
+        if (_isBagLocked(ticket.ConnectionId) || _saves.OwesSave(ticket.CharacterId))
         {
             return AuctionResultCode.Unavailable;
         }
@@ -252,7 +257,7 @@ internal sealed class AuctionWorldService
     {
         ticket.Held = true;
         ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
-        ticket.Character = _persistence.BuildRecord(state, serializeInventory: true);
+        ticket.Character = _settlement.BuildRecord(state);
         _ = _replicator.Stage(state, before);
         _replicator.StageWallet(state);
         _markInventoryDirty(state);

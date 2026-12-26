@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
@@ -86,8 +85,9 @@ internal sealed class MovementSession
     public void QueueJump(bool jump) => _pendingJumpThisTick |= jump;
 
     /// <summary>Forgets the ticks of the world just left and counts from zero, as on entering a world.</summary>
-    public void RestartLocked()
+    public void RestartLocked(float stamina)
     {
+        _locomotion.Stamina.Reset(stamina);
         this.Reconciler.Clear();
         _clientTick = 0U;
         _wasMovingLastTick = false;
@@ -164,8 +164,7 @@ internal sealed class MovementSession
             }
 
             _correction.Consume();
-            if (((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
-                ((_local.Traits & CharacterTraits.CreativeFlying) != 0))
+            if (_local.Growth.IsCreativeFlying)
             {
                 _locomotion.SyncCreativePhysicsLocked();
             }
@@ -181,15 +180,14 @@ internal sealed class MovementSession
         bool riding = mountSpeed > 0f && !unsaddled;
         bool canSprint = _locomotion.PredictStaminaTick(fdt, sprint && isMoving && !aboard && !riding, isMoving);
         this.ComputePredictedMovementAndMana(out float moveSpeedMultiplier, out float manaRegenPerSecond);
-        bool isCreativeFlying = ((_local.Traits & CharacterTraits.CreativeMode) != 0) &&
-                                ((_local.Traits & CharacterTraits.CreativeFlying) != 0);
+        bool isCreativeFlying = _local.Growth.IsCreativeFlying;
         float baseMoveSpeed = isCreativeFlying
             ? MovementSystem.SprintSpeed * (canSprint ? CreativeColliders.FlightSprintMultiplier : CreativeColliders.FlightSpeedMultiplier)
             : (canSprint ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed);
         // As the server: hunger, tiredness and food poisoning slow everyone but a creative player.
-        float needsScale = (_local.Traits & CharacterTraits.CreativeMode) != 0
+        float needsScale = _local.Growth.IsCreative
             ? 1f
-            : NeedsSystem.SpeedScale(_gameData.Foods.Needs, (HungerState)_local.HungerState, (RestState)_local.RestState, _local.FoodPoisoned);
+            : NeedsSystem.SpeedScale(_gameData.Foods.Needs, (HungerState)_local.Needs.HungerState, (RestState)_local.Needs.RestState, _local.Needs.FoodPoisoned);
         float speed = movementLocked
             ? 0f
             : baseMoveSpeed
@@ -199,7 +197,7 @@ internal sealed class MovementSession
         float rideSpeed = movementLocked ? 0f : MovementSystem.BaseWalkSpeed * mountSpeed * moveSpeedMultiplier * needsScale * statusMoveScale;
         float commandSpeed = riding ? rideSpeed : speed;
 
-        _local.RegenerateMana(fdt, manaRegenPerSecond);
+        _local.Vitals.RegenerateMana(fdt, manaRegenPerSecond);
 
         int plannedTicks = _world.Simulation!.Clock.PeekStepCount(dt);
         if (plannedTicks > 0)
@@ -275,13 +273,13 @@ internal sealed class MovementSession
     {
         if (_gameData.Progression.Current is { } progression)
         {
-            StatBlock? raceModifiers = _gameData.Races.Current?.GetStatModifiers(_local.Look);
+            StatBlock? raceModifiers = _gameData.Races.Current?.GetStatModifiers(_local.Growth.Look);
             DerivedCharacterStats stats = CharacterStatCalculator.Compute(
                 _gameData.Items.Rules,
                 progression,
                 _bag.Container,
                 _bag.SelectedSlot,
-                _local.Progression,
+                _local.Growth.Progression,
                 raceModifiers);
             moveSpeedMultiplier = stats.MoveSpeedMultiplier;
             manaRegenPerSecond = stats.ManaRegenPerSecond;

@@ -15,20 +15,20 @@ internal sealed class ClockElement(HudSurface surface, DayNightClockWidget clock
             f.Skin,
             f.ViewportWidth,
             surface.Settings.Display.ShowMinimap,
-            f.World.AuthoritativeTimeHour,
-            f.World.AuthoritativeIsNight,
-            f.World.AuthoritativeNightEvent,
-            f.World.AuthoritativeNightEventPhase);
+            f.World.Sky.TimeHour,
+            f.World.Sky.IsNight,
+            f.World.Sky.NightEvent,
+            f.World.Sky.NightEventPhase);
 
     internal override void DrawGeometry(in HudFrame f) =>
         clock.DrawGeometry(
             f.Geometry,
             f.ViewportWidth,
             surface.Settings.Display.ShowMinimap,
-            f.World.AuthoritativeTimeHour,
-            f.World.AuthoritativeMoonPhase,
-            f.World.AuthoritativeNightEvent,
-            f.World.AuthoritativeNightEventPhase);
+            f.World.Sky.TimeHour,
+            f.World.Sky.MoonPhase,
+            f.World.Sky.NightEvent,
+            f.World.Sky.NightEventPhase);
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
         clock.DrawText(
@@ -36,11 +36,11 @@ internal sealed class ClockElement(HudSurface surface, DayNightClockWidget clock
             f.Fonts.Ui,
             f.ViewportWidth,
             surface.Settings.Display.ShowMinimap,
-            f.World.AuthoritativeTimeHour,
-            f.World.AuthoritativeIsNight,
-            f.World.AuthoritativeDayNumber,
-            f.World.AuthoritativeMoonPhase,
-            f.World.AuthoritativeNightEvent,
-            f.World.AuthoritativeNightEventPhase,
+            f.World.Sky.TimeHour,
+            f.World.Sky.IsNight,
+            f.World.Sky.DayNumber,
+            f.World.Sky.MoonPhase,
+            f.World.Sky.NightEvent,
+            f.World.Sky.NightEventPhase,
             f.World.LocalPlayerInterpolatedPosition / MathF.Max(1f, f.World.ChunkWorld.TileSize));
 }

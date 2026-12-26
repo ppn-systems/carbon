@@ -32,7 +32,7 @@ internal static class CommunityStep
 
             worlds.Shared.Notices.Set(chat.Parts.Notices);
             worlds.Shared.BlockList.Set(chat.Parts.BlockLists);
-            ChatRouter router = chat.Parts.Router(worlds.Directory, social.GuildChannel, party.Roster);
+            ChatRouter router = chat.Parts.Router(worlds.Directory.SendersChat, social.GuildChannel, party.Roster);
             worlds.Shared.Presence.Set(new PlayerPresenceFanout(chat.Parts.Presence, social.Presence, achievements, party.Presence));
 
             HostCommunity community = new()
@@ -44,6 +44,7 @@ internal static class CommunityStep
                 Party = party,
                 Auction = auction,
                 Mail = mail,
+                Achievements = achievements,
                 Modding = HostModdingComposition.Create(
                     content, worlds.Directory, chat.Parts.Notices, worlds.Wire.Sinks.Commands, stores.Entropy, logger),
             };
@@ -65,9 +66,9 @@ internal static class CommunityStep
         WorldDirectory world = worlds.Directory;
         return new AuctionService(
             stores.Stores.Auction,
-            world,
+            world.AuctionSteps,
             new AuctionOutboundSink(worlds.Wire.Sender),
-            () => world.DefaultWorld.AuctionTerms,
+            () => world.DefaultWorld.Features.Tables.AuctionTerms,
             logger);
     }
 
@@ -77,11 +78,11 @@ internal static class CommunityStep
         WorldDirectory world = worlds.Directory;
         MailService mail = new(
             stores.Stores.Mail,
-            world,
+            world.MailSteps,
             new MailOutboundSink(worlds.Wire.Sender),
             chat.Moderation,
             content.ChatRules.MaskedWords,
-            () => world.DefaultWorld.MailTerms,
+            () => world.DefaultWorld.Features.Tables.MailTerms,
             name => chat.Roster.TryFindOnlinePlayer(name, out OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
             logger);
         worlds.Shared.SystemMail.Set(mail);

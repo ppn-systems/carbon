@@ -68,7 +68,7 @@ public sealed class ClientResetTests : IAsyncDisposable
             WorldSeed = 50501UL,
             Frequency = 0.02f,
         };
-        _client.Feature<WorldEntrySession>().OnWorldZoneTransfer(home);
+        _client.Feature<WorldJourney>().OnWorldZoneTransfer(home);
 
         _client.Death.View.Should().BeNull();
     }

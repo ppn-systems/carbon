@@ -186,9 +186,8 @@ internal sealed class SeasonService
 
     private void Notice(ulong connectionId, SystemNoticeKind kind, SeasonKind season, ulong tick)
     {
-        int offset = _outbound.Pending.Recipients.Count;
-        _outbound.Pending.Recipients.Add(connectionId);
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, kind, s_args[(int)season], tick));
+        (int offset, int count) = _outbound.Pending.AddRecipient(connectionId);
+        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, kind, s_args[(int)season], tick));
     }
 
     private void KeepKeeper(SeasonKind season)

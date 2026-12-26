@@ -9,9 +9,9 @@ namespace Carbon.Items.Repair;
 /// </summary>
 public sealed record DurabilityWarningDefinition
 {
-    /// <summary>Gets or sets the share at or below which the bar turns yellow.</summary>
-    public int LowPercent { get; set; }
+    /// <summary>Gets the share at or below which the bar turns yellow.</summary>
+    public int LowPercent { get; init; }
 
-    /// <summary>Gets or sets the share at or below which the bar turns red and the owner is warned once.</summary>
-    public int CriticalPercent { get; set; }
+    /// <summary>Gets the share at or below which the bar turns red and the owner is warned once.</summary>
+    public int CriticalPercent { get; init; }
 }

@@ -201,7 +201,7 @@ public sealed class TreasureWorldTests
             """);
         Fixture f = new(weather: storm);
         await f.RaiseGuardsAsync().ConfigureAwait(true);
-        _ = f.World.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.SetWeather, Conn, Weather: WeatherKind.Thunder)).AsTask();
+        _ = f.World.Features.Admin.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.SetWeather, Conn, Weather: WeatherKind.Thunder)).AsTask();
         Entity[] guards = [.. f.Hunt!.Guards];
         for (int i = 0; i < 5 * TickRate && f.Sink.LightningWarnings.Count == 0; i++)
         {
@@ -598,21 +598,21 @@ public sealed class TreasureWorldTests
     public async Task UseMapAndDig_WhileAVaultCommitHoldsThePlayer_DoNothing()
     {
         Fixture f = new();
-        f.World.Persistence.Hold(f.CharacterId);
+        f.World.SaveHolds.Hold(f.CharacterId);
         f.UseMap();
         f.Step(120);
         f.Hunt.Should().BeNull();
         f.Hero.Inventory.GetSlot(0).Quantity.Should().Be(2);
 
-        f.World.Persistence.Unhold(f.CharacterId);
+        f.World.SaveHolds.Release(f.CharacterId);
         await f.StartHuntAsync().ConfigureAwait(true);
         f.StandFromTreasure(0f);
-        f.World.Persistence.Hold(f.CharacterId);
+        f.World.SaveHolds.Hold(f.CharacterId);
         f.World.TryTreasureAction(Conn, TreasureAction.Dig).Should().Be(OpStatus.Conflict);
 
-        f.World.Persistence.Unhold(f.CharacterId);
+        f.World.SaveHolds.Release(f.CharacterId);
         f.World.TryTreasureAction(Conn, TreasureAction.Dig).Should().Be(OpStatus.Ok);
-        f.World.Persistence.Hold(f.CharacterId);
+        f.World.SaveHolds.Hold(f.CharacterId);
         f.Step(DigTicks + 1);
 
         f.Statuses[^1].Event.Should().Be(TreasureEvent.DigCancelled);
@@ -624,7 +624,7 @@ public sealed class TreasureWorldTests
     {
         Fixture f = new();
         await f.RaiseGuardsAsync().ConfigureAwait(true);
-        f.World.Persistence.Hold(f.CharacterId);
+        f.World.SaveHolds.Hold(f.CharacterId);
         foreach (Entity guard in f.Hunt!.Guards.ToArray())
         {
             f.KillByHand(guard);
@@ -636,7 +636,7 @@ public sealed class TreasureWorldTests
         f.GroundLootCount.Should().Be(0);
         f.Statuses.Should().NotContain(s => s.Event == TreasureEvent.Found);
 
-        f.World.Persistence.Unhold(f.CharacterId);
+        f.World.SaveHolds.Release(f.CharacterId);
         f.Step(1);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         f.Step(2);
@@ -662,14 +662,14 @@ public sealed class TreasureWorldTests
         await f.StartHuntAsync().ConfigureAwait(true);
         if (traded)
         {
-            f.World.Persistence.MarkTraded(f.CharacterId);
+            f.World.Exchanges.MarkTraded(f.CharacterId);
         }
 
         store.FailUpserts = true;
         saved.Clear();
         for (int i = 0; i < 2; i++)
         {
-            f.World.Persistence.MarkDirty(f.Partner(partner), inventoryChanged: true);
+            f.Partner(partner).MarkDirty(inventoryChanged: true);
             Func<Task> flush = () => f.World.FlushDirtyPersistenceAsync();
             await flush.Should().ThrowAsync<Exception>().ConfigureAwait(true);
         }

@@ -14,14 +14,14 @@ internal sealed class ArenaParts
     {
 
         this.Arenas = new Arenas.ArenaGrounds(
-            built.Ground.ActorsByNetworkId, built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, built.Defence.MonsterSpawns);
+            built.Ground.ActorsByNetworkId, built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, built.Defence.MonsterBirths);
         this.Tower = new TowerParts(built, this.Arenas);
         this.Rift = new RiftParts(built, this.Arenas);
         this.Warfield = new War.WarfieldService(
             built.Gate,
             new War.WarGround(built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Hand.Protection, built.Ground.Outbound, new War.WarTicks(built.Ground.Clock, built.Dependencies.TickRate), built.Dependencies.TileSize),
             built.Character.PlayerDeeds, built.Ground.Time, built.Ground.Logger, built.Ground.Notices, built.Ground.ShutdownDoors);
-        this.WarReadiness = new War.WarReadiness(built.Gate, built.Ground.Players, built.Character.TradeTable, built.Field.GuildVault, built.Character.Persistence, built.Defence.RaidDefenders);
+        this.WarReadiness = new War.WarReadiness(built.Gate, built.Ground.Players, built.Character.TradeTable, built.Field.GuildVault, built.Character.SaveHolds, built.Defence.RaidDefenders);
         this.PartyRewards = new Parties.PartyRewards(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.BagReplicator, built.Ground.PartyShare, built.Character.ProgressionService, built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Clock, built.Character.Changes, built.Character.Power);
 

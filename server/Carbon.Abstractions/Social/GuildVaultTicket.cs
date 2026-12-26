@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
+using Carbon.Abstractions.World;
 
 namespace Carbon.Abstractions.Social;
 
@@ -13,7 +14,7 @@ namespace Carbon.Abstractions.Social;
 /// One vault operation between the social side and the world (ADR-085 D5): the request, filled in by the world tick with
 /// what moved and the character record to save with the vault.
 /// </summary>
-public sealed class GuildVaultTicket
+public sealed class GuildVaultTicket : IPreparedTicket<GuildVaultTicket>
 {
     /// <summary>Gets the sender's connection.</summary>
     public required ulong ConnectionId { get; init; }
@@ -64,5 +65,5 @@ public sealed class GuildVaultTicket
     public Task? SaveFirst { get; set; }
 
     /// <summary>Gets or sets the world that prepared the operation.</summary>
-    public object? Origin { get; set; }
+    public IPreparedStepWorld<GuildVaultTicket>? Origin { get; set; }
 }

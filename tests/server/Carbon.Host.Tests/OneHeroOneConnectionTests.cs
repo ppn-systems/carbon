@@ -106,8 +106,8 @@ public sealed class OneHeroOneConnectionTests
         server.Town.TryGetPendingCharacterSnapshot(hero.Id, out CharacterRecord? read).Should().BeTrue();
 
         // A vault, auction or mail commit that ends between that read and the entry (ADR-103 D9).
-        CharacterPersistenceService persistence = WorldProbe.Parts(server.Town).Persistence;
-        persistence.TryPatchPending(hero.Id, record => record with { Gold = record.Gold + 5L }).Should().BeTrue();
+        CharacterSaveQueue saves = WorldProbe.Parts(server.Town).SaveQueue;
+        saves.TryPatchPending(hero.Id, record => record with { Gold = record.Gold + 5L }).Should().BeTrue();
 
         server.Town.TryEnterWorld(Second, read!).Status.Should().Be(OpStatus.Conflict, "the copy lacks the goods");
         server.Town.TryGetPendingCharacterSnapshot(hero.Id, out CharacterRecord? patched).Should().BeTrue();

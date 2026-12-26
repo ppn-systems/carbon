@@ -30,7 +30,7 @@ public sealed class RootedDashLiveTests
             LocalPlayerState local = (LocalPlayerState)typeof(MultiplayerSession)
                 .GetField("_local", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(alice.Client)!;
             SkillDefinition dash = SkillBookCatalog.Embedded.All.ToArray().First(static s => s.EffectKind == SkillEffectKind.DashStrike);
-            local.Progression.SetSkillRank(dash.Id, 1);
+            local.Growth.Progression.SetSkillRank(dash.Id, 1);
             StatusEffectLoader.ShippedDefaults().TryGetByKey("slimed", out StatusEffectDefinition slimed).Should().BeTrue();
             using (StatusEffectSync sync = new()
             {

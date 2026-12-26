@@ -85,7 +85,7 @@ internal sealed class AuctionFixture : IDisposable
         });
         await f.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
         f.Store = new GateAuctionStore(f.Stores.Auction, () => f.World.DefaultWorld.IsLockHeldByCurrentThread);
-        f.Auction = new AuctionService(f.Store, f.World, f.Sink, () => f.Economy.Config.Auction, NullLogger.Instance, f.Time);
+        f.Auction = new AuctionService(f.Store, f.World.AuctionSteps, f.Sink, () => f.Economy.Config.Auction, NullLogger.Instance, f.Time);
         return f;
     }
 

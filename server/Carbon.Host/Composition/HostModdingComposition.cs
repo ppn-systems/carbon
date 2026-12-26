@@ -65,7 +65,7 @@ internal static class HostModdingComposition
         ArgumentNullException.ThrowIfNull(logger);
 
         ReloadableScriptRuntime scripts = new(content.Scripts);
-        IScriptContext context = new WorldScriptContext(world, notices, outboundSink, () => world.CurrentTick, logger);
+        IScriptContext context = new WorldScriptContext(world.Operator, notices, outboundSink, () => world.CurrentTick, logger);
         ModScriptRolls rolls = new(entropy);
         IWorldLifecycleObserver observer = new WorldScriptObserver(scripts, context, () => world.CurrentTick, rolls);
         world.Shared.LifecycleObserver.Set(observer);

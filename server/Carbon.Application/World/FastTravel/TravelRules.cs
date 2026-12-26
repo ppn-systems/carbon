@@ -12,14 +12,14 @@ namespace Carbon.Application.World.FastTravel;
 /// transfer asks only <see cref="IsRecordHeld"/> and keeps its own guards at the removal.
 /// Call under the world lock.
 /// </summary>
-internal sealed class TravelRules(CharacterPersistenceService persistence, IWorldClock clock, ushort tickRate, bool isWarWorld)
+internal sealed class TravelRules(CharacterSaveHolds holds, IWorldClock clock, ushort tickRate, bool isWarWorld)
 {
     /// <summary>
     /// Gets whether the player's record stays in this world whatever the journey, an operator's too: a commit holds it
     /// (ADR-085) or another world still owes its save.
     /// </summary>
     public bool IsRecordHeld(PlayerState state) =>
-        persistence.IsHeld(state.SourceCharacter.Id) || persistence.IsOwedElsewhere(state.SourceCharacter.Id);
+        holds.IsHeldOrOwedElsewhere(state.SourceCharacter.Id);
 
     /// <summary>Gets whether the player may set out by a recall scroll or a waystone now.</summary>
     /// <returns>

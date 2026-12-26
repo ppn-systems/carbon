@@ -98,7 +98,7 @@ public sealed class RallyHealWorldTests
     {
         ReadOnlySpan<int> before = world.Simulation.Entities.GetPool<AiBrainComponent>().EntitySlots;
         int count = before.Length;
-        _ = world.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.SummonCreature, Conn, StringArg0: creature)).AsTask();
+        _ = world.Features.Admin.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.SummonCreature, Conn, StringArg0: creature)).AsTask();
         world.StepFixedTick();
         return world.Simulation.Entities.GetEntity(world.Simulation.Entities.GetPool<AiBrainComponent>().EntitySlots[count]);
     }

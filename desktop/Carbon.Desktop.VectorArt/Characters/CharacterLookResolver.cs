@@ -60,7 +60,7 @@ public static class CharacterLookResolver
     {
         ArgumentNullException.ThrowIfNull(race);
         CharacterPalette p = CharacterPalette.Default;
-        List<AppearanceOptionDefinition> options = race.Options;
+        IReadOnlyList<AppearanceOptionDefinition> options = race.Options;
         for (int i = 0; i < options.Count; i++)
         {
             AppearanceOptionDefinition option = options[i];

@@ -9,18 +9,20 @@ namespace Carbon.Progression.Races;
 /// One choice of an appearance option (ADR-042). A choice either recolours the rig shapes tagged with the option's role
 /// (<see cref="Colors"/>), or shows the named vector part of the rig (<see cref="Part"/>). Never both.
 /// </summary>
-public sealed class AppearanceChoiceDefinition
+public sealed record AppearanceChoiceDefinition
 {
     /// <summary>Gets the localization key of the choice's name.</summary>
-    public string NameKey { get; set; } = string.Empty;
+    [JsonInclude]
+    public string NameKey { get; internal set; } = string.Empty;
 
     /// <summary>Gets the palette, <c>#RRGGBB</c> strings: base first, then shades (e.g. shadow, highlight).</summary>
-    public List<string> Colors { get; set; } = [];
+    [JsonInclude]
+    public IReadOnlyList<string> Colors { get; internal set; } = [];
 
     /// <summary>Gets the rig part name this choice shows, or <see langword="null"/> for a palette choice.</summary>
-    public string? Part { get; set; }
+    public string? Part { get; init; }
 
-    /// <summary>Gets the parsed palette as <c>0xRRGGBB</c> values; filled by <see cref="RaceCatalog"/> validation.</summary>
+    /// <summary>Gets the parsed palette as <c>0xRRGGBB</c> values; filled by <see cref="RaceCompiler"/>.</summary>
     [JsonIgnore]
-    public IReadOnlyList<uint> Rgb { get; internal set; } = [];
+    public IReadOnlyList<uint> Rgb { get; internal init; } = [];
 }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
@@ -27,14 +28,14 @@ namespace Carbon.Application.World.Mail;
 /// leaves them (attached stacks, gold and postage), holds their saves and builds the record the mail transaction writes;
 /// what they receive is in that record only. Complete (tick) gives it, or returns what did not move.
 /// </summary>
-internal sealed class MailWorldService
+internal sealed class MailWorldService : IPreparedStepWorld<MailTicket>
 {
     private readonly HeldCommitQueue<MailTicket> _queue;
     private readonly HeldCharacterSettlement _settlement;
     private readonly BagReplicator _replicator;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
-    private readonly CharacterPersistenceService _persistence;
+    private readonly CharacterSaveQueue _saves;
     private readonly WorldTables _tables;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly NeedsService _needs;
@@ -45,7 +46,7 @@ internal sealed class MailWorldService
     public MailWorldService(
         PlayerRegistry players,
         WorldSimulation simulation,
-        CharacterPersistenceService persistence,
+        CharacterSaveQueue saves,
         HeldCharacterSettlement settlement,
         BagReplicator replicator,
         WorldTables tables,
@@ -57,7 +58,7 @@ internal sealed class MailWorldService
     {
         _players = players;
         _simulation = simulation;
-        _persistence = persistence;
+        _saves = saves;
         _settlement = settlement;
         _replicator = replicator;
         _tables = tables;
@@ -72,9 +73,13 @@ internal sealed class MailWorldService
     /// <summary>Gets the tick queue; the world completes, drains and closes it.</summary>
     public HeldCommitQueue<MailTicket> Commits => _queue;
 
+    /// <inheritdoc/>
+    public ValueTask CompleteAsync(MailTicket ticket, bool committed) => _queue.CompleteAsync(ticket, committed);
+
     public async ValueTask PrepareAsync(MailTicket ticket)
     {
-        ArgumentNullException.ThrowIfNull(ticket);
+        System.ArgumentNullException.ThrowIfNull(ticket);
+        ticket.Origin = this;
         WorldCommandKind kind = ticket.Kind switch
         {
             MailRequestKind.Send => WorldCommandKind.MailSend,
@@ -133,7 +138,7 @@ internal sealed class MailWorldService
         }
 
         // _isBagLocked: a trade, a duel or an earlier held commit. OwesSave: this hold would split a save from its pair.
-        if (_isBagLocked(ticket.ConnectionId) || _persistence.OwesSave(ticket.CharacterId))
+        if (_isBagLocked(ticket.ConnectionId) || _saves.OwesSave(ticket.CharacterId))
         {
             return MailResultCode.Unavailable;
         }
@@ -207,7 +212,7 @@ internal sealed class MailWorldService
         ticket.Moved = moved;
         ticket.Held = true;
         ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
-        ticket.Character = _persistence.BuildRecord(state, serializeInventory: true);
+        ticket.Character = _settlement.BuildRecord(state);
         _ = _replicator.Stage(state, before);
         _replicator.StageWallet(state);
         _markInventoryDirty(state);

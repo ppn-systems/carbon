@@ -69,6 +69,10 @@ internal sealed class WorldSessions
         return _connectionWorld.TryGetValue(connectionId, out string? worldId) && _worlds.TryGetValue(worldId, out world);
     }
 
+    /// <summary>The world of that id, for the desk that is asked about one by name.</summary>
+    public bool TryGetWorld(string worldId, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out AuthoritativeWorld? world) =>
+        _worlds.TryGetValue(worldId, out world);
+
     /// <summary>Records the world a connection moved to. Call under <see cref="Gate"/>.</summary>
     public void MovedLocked(ulong connectionId, AuthoritativeWorld world) => _connectionWorld[connectionId] = world.WorldId;
 

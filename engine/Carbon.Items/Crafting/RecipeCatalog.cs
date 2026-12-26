@@ -5,13 +5,13 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using System.Text.Json;
 using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Items.Smelting;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Items.Crafting;
 
@@ -55,17 +55,9 @@ public sealed class RecipeCatalog
         ArgumentNullException.ThrowIfNull(json);
         ArgumentNullException.ThrowIfNull(items);
 
-        RecipeCatalogDocument? document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, ItemsJsonContext.Default.RecipeCatalogDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"recipes.json is malformed: {ex.Message}", ex);
-        }
+        RecipeCatalogDocument document = RuleDocumentReader.Read(json, ItemsJsonContext.Default.RecipeCatalogDocument, "recipes.json");
 
-        return Compile(document?.Recipes ?? throw new InvalidDataException("recipes.json is empty."), items, document.Fuels);
+        return Compile(document.Recipes ?? throw new InvalidDataException("recipes.json is empty."), items, document.Fuels);
     }
 
     /// <summary>
