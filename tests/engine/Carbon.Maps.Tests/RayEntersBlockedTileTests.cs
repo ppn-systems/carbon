@@ -37,7 +37,7 @@ public sealed class RayEntersBlockedTileTests
     private static ChunkWorld2D Plain()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);
-        _ = world.GetOrCreateChunk(0, 0).RemoveProps(static _ => true);
+        _ = world.GetOrCreateChunk(0, 0).Props.RemoveAll(static _ => true);
         for (int y = 0; y < Chunk2D.Size; y++)
         {
             for (int x = 0; x < Chunk2D.Size; x++)

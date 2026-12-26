@@ -182,21 +182,21 @@ public sealed class PropChanges
         {
             int lx = kvp.Key & Chunk2D.SizeMask;
             int ly = kvp.Key >> Chunk2D.SizeBits;
-            if (chunk.FindPropIndexAt(lx, ly) < 0)
+            if (chunk.Props.FindIndexAt(lx, ly) < 0)
             {
-                chunk.AddProp(BiomePropTables.CreatePlantedTree(
+                chunk.Props.Add(BiomePropTables.CreatePlantedTree(
                     kvp.Value, lx, ly, (chunk.ChunkX * Chunk2D.Size) + lx, (chunk.ChunkY * Chunk2D.Size) + ly, tileSize));
             }
         }
 
         foreach (KeyValuePair<int, PropDestructibility> kvp in _propStates)
         {
-            int index = chunk.FindPropIndexAt(kvp.Key & Chunk2D.SizeMask, kvp.Key >> Chunk2D.SizeBits);
+            int index = chunk.Props.FindIndexAt(kvp.Key & Chunk2D.SizeMask, kvp.Key >> Chunk2D.SizeBits);
             if (index >= 0)
             {
                 MapProp prop = chunk.Props[index];
                 TreeGrowthStage stage = this.GrowthStageAt(kvp.Key);
-                chunk.SetProp(index, kvp.Value.IsRemainderOnly
+                chunk.Props.Set(index, kvp.Value.IsRemainderOnly
                     ? prop.WithRemaining(kvp.Value.CurrentDurability, kvp.Value.IsDestroyed, stage)
                     : prop with { Destructibility = kvp.Value, GrowthStage = stage });
             }

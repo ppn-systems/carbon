@@ -72,7 +72,11 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong ConnectionId, ChestStatusSnapshot Status)> ChestStatuses { get; } = [];
 
-    public override void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) => this.ChestStatuses.Add((connectionId, status));
+    public override void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status)
+    {
+        this.ChestStatuses.Add((connectionId, status));
+        this.DispatchOrder.Add($"chest:{connectionId}");
+    }
 
     public List<(ulong ConnectionId, PlayerTradeInviteSnapshot Invite)> PlayerTradeInvites { get; } = [];
 
@@ -273,6 +277,7 @@ internal sealed class RecordingOutboundSink : TestSinks
     public override void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0)
     {
         this.SlotChanges.Add((connectionId, slotIndex, itemId, quantity));
+        this.DispatchOrder.Add($"slot:{connectionId}:{slotIndex}");
         this.SlotFreshness.Add((connectionId, slotIndex, itemId, freshnessSeconds));
     }
 

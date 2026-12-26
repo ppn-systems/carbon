@@ -103,7 +103,7 @@ public sealed class PropStage : IChunkStage
                 zoneTier,
                 out MapProp prop))
             {
-                chunk.AddProp(prop);
+                chunk.Props.Add(prop);
             }
         }
     }

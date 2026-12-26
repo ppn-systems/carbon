@@ -90,6 +90,10 @@ internal sealed class WorldFeatures
     public required FurnaceService Furnaces { get; init; }
     public required FurnaceRound FurnaceRound { get; init; }
     public required ChestService Chests { get; init; }
+    public required ChestRound ChestRound { get; init; }
+    public required ChestContents ChestContents { get; init; }
+    public required ChestWindows ChestWindows { get; init; }
+    public required ChestQuickStack ChestQuickStack { get; init; }
     public required GuildVaultWorldService GuildVault { get; init; }
     public required AuctionWorldService Auction { get; init; }
     public required MailWorldService Mail { get; init; }

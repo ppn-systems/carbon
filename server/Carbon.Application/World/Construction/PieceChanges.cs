@@ -16,7 +16,7 @@ namespace Carbon.Application.World.Construction;
 /// </summary>
 internal sealed class PieceChanges(
     ConstructionFeed feed,
-    ChestService chests,
+    ChestSpill chests,
     FurnaceSpill furnaces,
     StructureCompletion completion,
     BuiltPlots? plots)
