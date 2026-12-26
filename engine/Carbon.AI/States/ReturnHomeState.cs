@@ -64,7 +64,7 @@ internal sealed class ReturnHomeState : IAiState
     private Vector2 WayHome(in AiStepContext context, Vector2 toHome, float distanceSquared, ref AiBrainComponent brain)
     {
         Vector2 home = brain.HomePosition;
-        if (!AiSight.HasNavigationClearance(context.World, in context.Terrain, context.Position, home, context.EntityRadius) &&
+        if (!WayClearance.HasNavigationClearance(context.World, in context.Terrain, context.Position, home, context.EntityRadius) &&
             context.Terrain.EntityGrid is not null)
         {
             if (_paths.TryFollow(in context, home, RepathIntervalTicks, ref brain, out Vector2 along))

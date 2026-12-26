@@ -52,7 +52,7 @@ internal sealed class ChaseState : IAiState
 
         Vector2 targetPosition = entities.GetTransform(brain.TargetEntity).Position;
         float distanceSquared = Vector2.DistanceSquared(targetPosition, position);
-        bool hasClearance = AiSight.HasNavigationClearance(context.World, in context.Terrain, position, targetPosition, context.EntityRadius);
+        bool hasClearance = WayClearance.HasNavigationClearance(context.World, in context.Terrain, position, targetPosition, context.EntityRadius);
         if (distanceSquared <= brain.AttackRange * brain.AttackRange && AiSight.HasLineOfSight(context.World, position, targetPosition))
         {
             AiLocomotion.Stop(context.World, context.Entity);

@@ -507,7 +507,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
 
     /// <inheritdoc/>
     public bool RaycastSight(in Ray2D ray, out RaycastHit2D hit) =>
-        _ray.Cast(in ray, new SightBarrier(this), out hit);
+        _ray.Cast(in ray, new SightBarrier(this, in ray), out hit);
 
     /// <inheritdoc/>
     public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit) =>

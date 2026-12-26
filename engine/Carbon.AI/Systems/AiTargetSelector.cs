@@ -73,8 +73,9 @@ internal sealed class AiTargetSelector
             Vector2 candidatePos = world.Entities.GetTransform(candidate).Position;
             float dSq = Vector2.DistanceSquared(origin, candidatePos);
             // A land actor starts no fight it has no straight way to, such as across deep water; a swimmer's is its sight.
-            if (dSq < bestDistSq && AiSight.HasLineOfSight(world, origin, candidatePos) &&
-                (terrain.IsWaterBound || AiSight.HasStraightWay(world, terrain.Mask, origin, candidatePos)))
+            if (dSq < bestDistSq &&
+                (terrain.IsWaterBound || WayClearance.HasStraightWay(world, terrain.Mask, origin, candidatePos)) &&
+                AiSight.HasLineOfSight(world, origin, candidatePos))
             {
                 bestDistSq = dSq;
                 best = candidate;

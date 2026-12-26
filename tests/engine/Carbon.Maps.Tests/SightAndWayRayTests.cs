@@ -86,6 +86,40 @@ public sealed class SightAndWayRayTests
         Assert.Equal(solid, Stopped(world, Walker));
     }
 
+    [Fact]
+    public void FromACutCorner_TheLowGroundIsInSight_BothWays_AndTheLedgeIsNot()
+    {
+        // A ledge east of column 8 and north of row 9: the south west corner of (8, 8) is cut away.
+        ChunkWorld2D world = Plain();
+        for (int y = 2; y <= Row; y++)
+        {
+            for (int x = 8; x <= 14; x++)
+            {
+                world.LayTile(x, y, Ground(1));
+            }
+        }
+
+        Vector2 cut = new((8 * 32f) + 4f, (Row * 32f) + 26f);
+        Vector2 low = new((5 * 32f) + 16f, (Row * 32f) + 26f);
+        Vector2 sameTileAbove = new((8 * 32f) + 26f, (Row * 32f) + 4f);
+        Vector2 ledge = new((11 * 32f) + 16f, (Row * 32f) + 16f);
+        Assert.Equal(0, world.SampleSurfaceHeightLevel(cut));
+        Assert.Equal(1, world.SampleSurfaceHeightLevel(sameTileAbove));
+
+        Assert.False(Between(world, cut, low));
+        Assert.False(Between(world, low, cut));
+        Assert.True(Between(world, cut, ledge));
+        Assert.True(Between(world, ledge, cut));
+        Assert.True(Between(world, cut, sameTileAbove));
+        Assert.True(Between(world, sameTileAbove, cut));
+    }
+
+    private static bool Between(ChunkWorld2D world, Vector2 from, Vector2 to)
+    {
+        Ray2D ray = new(from, Vector2.Normalize(to - from), Vector2.Distance(from, to));
+        return world.RaycastSight(in ray, out _);
+    }
+
     private static bool Hidden(ChunkWorld2D world)
     {
         Ray2D ray = Along();

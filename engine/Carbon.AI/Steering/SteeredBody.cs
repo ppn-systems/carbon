@@ -3,18 +3,14 @@
 using System;
 using System.Numerics;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.ECS.Components;
 
 namespace Carbon.AI.Steering;
 
-/// <summary>A body that looks for a way: where it stands, how wide it is and what terrain it may enter.</summary>
+/// <summary>A body that looks for a way: where it stands and what terrain it may enter.</summary>
 /// <param name="Position">Where it stands.</param>
-/// <param name="Radius">Its collision radius.</param>
 /// <param name="TerrainMask">Its collider's mask; see <see cref="Carbon.Physics.Obstacles.TerrainMask"/>.</param>
-public readonly record struct SteeredBody(Vector2 Position, float Radius, uint TerrainMask)
+public readonly record struct SteeredBody(Vector2 Position, uint TerrainMask)
 {
-    private const float DefaultRadius = 7f;
-
     /// <summary>
     /// Gets how far ahead the ground must take the body for a way to be open. Zero, the default, asks only what stops it:
     /// walls for a walker, everything but its own water for a swimmer.
@@ -26,12 +22,6 @@ public readonly record struct SteeredBody(Vector2 Position, float Radius, uint T
     {
         ArgumentNullException.ThrowIfNull(entities);
 
-        if (!entities.HasCollider(entity))
-        {
-            return new SteeredBody(position, DefaultRadius, uint.MaxValue);
-        }
-
-        Collider2D collider = entities.GetCollider(entity);
-        return new SteeredBody(position, collider.Radius, collider.Mask);
+        return new SteeredBody(position, entities.HasCollider(entity) ? entities.GetCollider(entity).Mask : uint.MaxValue);
     }
 }

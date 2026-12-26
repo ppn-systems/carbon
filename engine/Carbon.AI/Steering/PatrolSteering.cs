@@ -25,7 +25,7 @@ internal sealed class PatrolSteering
         Vector2 toDestination = destination - context.Position;
         float distanceSquared = toDestination.LengthSquared();
         if (destination == default || distanceSquared <= arrivalRadius * arrivalRadius ||
-            !AiSight.HasNavigationClearance(context.World, in context.Terrain, context.Position, destination, context.EntityRadius))
+            !WayClearance.HasNavigationClearance(context.World, in context.Terrain, context.Position, destination, context.EntityRadius))
         {
             direction = Vector2.Zero;
             return false;
@@ -73,7 +73,7 @@ internal sealed class PatrolSteering
                 continue;
             }
 
-            if (AiSight.HasNavigationClearance(context.World, in context.Terrain, context.Position, candidate, context.EntityRadius))
+            if (WayClearance.HasNavigationClearance(context.World, in context.Terrain, context.Position, candidate, context.EntityRadius))
             {
                 return candidate;
             }
