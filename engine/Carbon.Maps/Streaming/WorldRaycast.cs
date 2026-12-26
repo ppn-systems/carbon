@@ -47,6 +47,15 @@ internal sealed class WorldRaycast
         return found;
     }
 
+    /// <summary>Gets whether the barrier closes a tile the ray crosses before its end. No trunk counts. Allocation-free.</summary>
+    public bool IsClosed<TBarrier>(in Ray2D ray, TBarrier barrier)
+        where TBarrier : struct, IRayBarrier
+    {
+        RaycastHit2D hit = RaycastHit2D.None;
+        float farthest = ray.MaxDistance;
+        return this.CastTiles(in ray, barrier, ref hit, ref farthest);
+    }
+
     // A walk over the tiles the ray crosses, up to the first that blocks.
     private bool CastTiles<TBarrier>(in Ray2D ray, TBarrier barrier, ref RaycastHit2D bestHit, ref float bestDist)
         where TBarrier : struct, IRayBarrier

@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Maps.Data;
 using Carbon.Physics.Shapes;
 
 namespace Carbon.Maps.Streaming;
@@ -16,19 +15,13 @@ namespace Carbon.Maps.Streaming;
 internal readonly struct SightBarrier : IRayBarrier
 {
     private readonly RayTerrain _terrain;
-    private readonly (int X, int Y) _start;
-    private readonly (int X, int Y) _end;
-    private readonly byte _startHeight;
-    private readonly byte _endHeight;
+    private readonly RayLevels _levels;
 
     public SightBarrier(RayTerrain terrain, in Ray2D ray)
     {
         _terrain = terrain;
         Vector2 end = float.IsFinite(ray.MaxDistance) ? ray.GetPoint(MathF.Max(0f, ray.MaxDistance)) : ray.Origin;
-        _start = TileAt(ray.Origin, terrain.Ground.TileSize);
-        _end = TileAt(end, terrain.Ground.TileSize);
-        _startHeight = terrain.Surface.HeightLevelAt(ray.Origin);
-        _endHeight = terrain.Surface.HeightLevelAt(end);
+        _levels = new RayLevels(terrain, ray.Origin, end);
     }
 
     public bool Closes(int fromX, int fromY, int x, int y)
@@ -39,8 +32,7 @@ internal readonly struct SightBarrier : IRayBarrier
         }
 
         bool deck = _terrain.Decks.IsBridgeAt(x, y);
-        MapTile tile = _terrain.Ground.PeekTile(x, y);
-        if (!deck && tile.IsRock)
+        if (!deck && _terrain.Ground.PeekTile(x, y).IsRock)
         {
             return true;
         }
@@ -48,17 +40,9 @@ internal readonly struct SightBarrier : IRayBarrier
         if (x == fromX && y == fromY)
         {
             // Both ends on one tile with a cut corner: the slant between them is a step like any other.
-            return (x, y) == _start && (x, y) == _end && _startHeight != _endHeight && !deck;
+            return _levels.Slants(x, y) && !deck;
         }
 
-        return _terrain.Props.HasSolidPropAt(x, y) ||
-            (this.HeightOf(x, y, tile.HeightLevel) != this.HeightOf(fromX, fromY, _terrain.Ground.PeekTile(fromX, fromY).HeightLevel) &&
-                !DeckRule.CrossesADeck(_terrain.Decks, fromX, fromY, x, y));
+        return _terrain.Props.HasSolidPropAt(x, y) || _levels.Steps(fromX, fromY, x, y);
     }
-
-    private static (int X, int Y) TileAt(Vector2 point, float tileSize) =>
-        ((int)MathF.Floor(point.X / tileSize), (int)MathF.Floor(point.Y / tileSize));
-
-    private byte HeightOf(int x, int y, byte tileHeight) =>
-        (x, y) == _start ? _startHeight : (x, y) == _end ? _endHeight : tileHeight;
 }
