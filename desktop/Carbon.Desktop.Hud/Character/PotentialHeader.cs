@@ -1,0 +1,69 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+
+namespace Carbon.Desktop.Hud.Character;
+
+/// <summary>
+/// The head of the attributes: their caption, the Potential as one number beside its sign, and, when it pays for none of
+/// the open prices, one line of where it comes from.
+/// </summary>
+internal sealed class PotentialHeader
+{
+    private readonly CachedLabel<(ulong Potential, int Version)> _potential = new();
+
+    /// <summary>Gets whether something is open to buy and the Potential pays for none of it.</summary>
+    public static bool PaysForNothing(IWorldReadModel world)
+    {
+        bool open = false;
+        for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
+        {
+            AttributeOffer offer = AttributeOffer.For(world, CharacterStatsPreview.Attributes[i]);
+            if (offer.CanBuy)
+            {
+                return false;
+            }
+
+            open |= offer.Open;
+        }
+
+        return open;
+    }
+
+    /// <summary>Gets the sign and the number of the Potential, the part a tip hangs on.</summary>
+    public RectangleF Number(BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout)
+    {
+        RectangleF header = layout.AttributesHeader;
+        float width = font.MeasureString(this.Text(world), scale: UiMetrics.TitleScale).Width + 16f;
+        return new RectangleF(header.Right - width, header.Y, width, header.Height);
+    }
+
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout)
+    {
+        RectangleF number = this.Number(font, world, in layout);
+        UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Potential, new Vector2(number.X + 5f, number.Y + (number.Height * 0.5f)), UiPalette.SuccessText);
+    }
+
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout)
+    {
+        RectangleF header = layout.AttributesHeader;
+        float start = SheetText.DrawRight(spriteBatch, font, this.Text(world), header.Right, header.Y, UiPalette.SuccessText, UiMetrics.TitleScale);
+        SheetText.Draw(spriteBatch, font, GameText.Get("character.attributes"), header.X, header.Y, start - header.X - 24f, UiPalette.TextWarm, UiMetrics.TitleScale);
+        if (PaysForNothing(world))
+        {
+            RectangleF hint = layout.Hint;
+            SheetText.Draw(spriteBatch, font, GameText.Get("character.potential_hint"), hint.X, hint.Y, hint.Width, UiPalette.TextMuted, UiMetrics.CaptionScale);
+        }
+    }
+
+    private string Text(IWorldReadModel world) => _potential.Get(
+        (world.LocalPlayerPotential, GameText.Current.Version),
+        static k => GameText.Numbers.Quantity(k.Potential));
+}
