@@ -76,7 +76,7 @@ public sealed class WorldCompositionTests
     /// Interfaces <c>AuthoritativeWorld</c> implements, those it inherits through another one of <c>server/</c>
     /// included. May only shrink (ADR-130 D4).
     /// </summary>
-    private const int WorldInterfaces = 11;
+    private const int WorldInterfaces = 10;
 
     /// <summary>Times a constructor or a <c>Compose…</c> method of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
     private const int WorldPassesItself = 0;
