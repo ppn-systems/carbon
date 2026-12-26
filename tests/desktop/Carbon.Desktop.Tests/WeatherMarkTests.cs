@@ -85,6 +85,26 @@ public sealed class WeatherMarkTests
         together.Should().BeLessThan(puffing);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void With_reduced_motion_a_breath_only_fades_where_it_is(bool still)
+    {
+        float time = 0f;
+        while (!BreathPainter.TryGetPuff(time, 1UL, out float age) || age > 0.1f)
+        {
+            time += 0.02f;
+        }
+
+        using HeadlessGeometry geometry = new();
+        BreathPainter.Draw(geometry.Batch, [Walking(Vector2.Zero)], time, still);
+        Vector2 first = geometry.Vertices[0].Position;
+        geometry.Clear();
+        BreathPainter.Draw(geometry.Batch, [Walking(Vector2.Zero)], time + 0.6f, still);
+
+        (geometry.Vertices[0].Position == first).Should().Be(still);
+    }
+
     [Fact]
     public void Snow_lies_on_the_upper_edge_of_a_drawing()
     {
