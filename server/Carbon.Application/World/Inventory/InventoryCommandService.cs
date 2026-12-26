@@ -250,8 +250,6 @@ internal sealed class InventoryCommandService
             }
 
             Vector2 playerPos = needsTransform ? _simulation.Entities.GetTransform(state.Entity).Position : Vector2.Zero;
-            Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
-            state.Inventory.Slots.CopyTo(before);
             OpStatus status = _inventory.Execute(state, in command, playerPos, _slotScratch);
             if (status != OpStatus.Ok)
             {
@@ -278,7 +276,12 @@ internal sealed class InventoryCommandService
 
             _changes.MarkDirty(state, inventoryChanged: true);
 
-            _ = _replicator.Stage(state, before);
+            // In the order the command recorded them: a split tells the source before the new stack.
+            for (int i = 0; i < _slotScratch.Count; i++)
+            {
+                _replicator.StageSlot(state, _slotScratch[i].SlotIndex);
+            }
+
             if (gearChanged)
             {
                 _updates.StageStats(state, leveledUp: false);

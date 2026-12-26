@@ -69,7 +69,6 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
     private readonly Dictionary<ulong, long> _viewers = new(16);
     private readonly List<long> _sweepScratch = new(16);
     private readonly List<ulong> _viewerScratch = new(8);
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modified = new(8);
     private readonly StorageWatchers _watchers;
 
     /// <summary>Gets the chests drawn from without opening them (ADR-123).</summary>

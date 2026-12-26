@@ -114,13 +114,7 @@ internal sealed class InventoryService
         RepairTable table = _tables.ItemRules.Repair;
         ulong tick = _clock.CurrentTick;
         int tier = this.Venues.GetRepairStationTier(playerPos, venue, table);
-        RepairAttempt attempt = RepairWorkshop.TryRepair(table, state.Wallet, state.Inventory, slotIndex, expectedItemId, steps, venue, tier, tick);
-        if (!attempt.IsOk)
-        {
-            return attempt;
-        }
-
-        return attempt;
+        return RepairWorkshop.TryRepair(table, state.Wallet, state.Inventory, slotIndex, expectedItemId, steps, venue, tier, tick);
     }
 
     /// <summary>

@@ -61,8 +61,6 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
     private readonly WorldCommandQueue _commands;
     private readonly WorldChatService _notices;
 
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modifiedSlotsScratch = new(PlayerInventoryLayout.TotalCapacity);
-
     // Every world's coordinator works on the same book: the progress belongs to the character, not to a world. Its lock
     // is taken inside the world lock, never the other way round.
     private readonly BountyProgressBook _book;
