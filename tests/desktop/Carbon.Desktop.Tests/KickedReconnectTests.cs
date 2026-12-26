@@ -103,7 +103,7 @@ public sealed class KickedReconnectTests
             TcpPort = tcpPort,
             UdpPort = FreeUdpPort(),
         };
-        AuthoritativeWorld world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
+        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
         {
             WorldSeed = file.WorldSeed,
             TileSize = file.TileSize,
@@ -112,6 +112,7 @@ public sealed class KickedReconnectTests
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
             CharacterStore = characters,
         });
+        AuthoritativeWorld world = worlds.DefaultWorld;
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
         RoleCommandAuthorization authorization = new(RoleCatalog.CreateDefault());
@@ -133,7 +134,7 @@ public sealed class KickedReconnectTests
         NetworkApplication app = Startup.Build(
             listeners,
             auth,
-            world,
+            worlds,
             transports,
             NullLogger.Instance,
             GameConfigStore.Load(RepositoryPaths.ConfigDirectory),

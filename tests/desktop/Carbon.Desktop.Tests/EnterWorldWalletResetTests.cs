@@ -66,7 +66,7 @@ public sealed class EnterWorldWalletResetTests
             HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            AuthoritativeWorld world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TileSize = file.TileSize,
@@ -76,10 +76,11 @@ public sealed class EnterWorldWalletResetTests
                 CharacterStore = characters,
                 Economy = GameEconomy.LoadFromDirectory(configDirectory),
             });
+            AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             NetworkApplication app = Startup.Build(
-                listeners, authService, world, transports, NullLogger.Instance, GameConfigStore.Load(configDirectory));
+                listeners, authService, worlds, transports, NullLogger.Instance, GameConfigStore.Load(configDirectory));
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
             MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort });
 

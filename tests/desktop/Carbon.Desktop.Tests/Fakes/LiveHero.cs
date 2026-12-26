@@ -92,7 +92,7 @@ internal sealed class LiveHero : IAsyncDisposable
         // No wandering monsters: these tests are about what the client is shown, and one beside the hero takes their strikes.
         CreatureContent creatures = CreatureContent.LoadDefault();
         creatures.Spawning.PlayerBudget = 0;
-        AuthoritativeWorld world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
+        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
         {
             WorldSeed = file.WorldSeed,
             TileSize = file.TileSize,
@@ -105,10 +105,11 @@ internal sealed class LiveHero : IAsyncDisposable
             FarmingOdds = farmRules?.FarmingOdds,
             Creatures = creatures,
         });
+        AuthoritativeWorld world = worlds.DefaultWorld;
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         PasswordChangeService passwords = new(
             accounts, hasher, tokens, attempts, hashGate, auth.Kicked, transports);
-        NetworkApplication app = Startup.Build(listeners, auth, world, transports, NullLogger.Instance, gameConfig, passwords: passwords);
+        NetworkApplication app = Startup.Build(listeners, auth, worlds, transports, NullLogger.Instance, gameConfig, passwords: passwords);
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" });

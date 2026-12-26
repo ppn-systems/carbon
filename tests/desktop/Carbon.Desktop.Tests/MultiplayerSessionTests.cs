@@ -172,7 +172,7 @@ public sealed class MultiplayerSessionTests
             };
 
             string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            AuthoritativeWorld world = TestWorld.Create(outboundSink, d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TileSize = file.TileSize,
@@ -182,13 +182,14 @@ public sealed class MultiplayerSessionTests
                 CharacterStore = characters,
                 Economy = GameEconomy.LoadFromDirectory(configDirectory),
             });
+            AuthoritativeWorld world = worlds.DefaultWorld;
 
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             NetworkApplication app = Startup.Build(
                 listeners,
                 authService,
-                world,
+                worlds,
                 transportRegistry,
                 NullLogger.Instance,
                 GameConfigStore.Load(configDirectory)); // the client takes its gameplay config only from the server (ADR-014)

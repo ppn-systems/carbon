@@ -165,7 +165,7 @@ public sealed class SharedAddressLiveTests
             CreatureContent creatures = CreatureContent.LoadDefault();
             creatures.Spawning.PlayerBudget = 0;
             SessionTransportRegistry transports = new();
-            host._world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TileSize = file.TileSize,
@@ -178,8 +178,9 @@ public sealed class SharedAddressLiveTests
                 // Moves with the ticks, from 12:30: no world event falls into an hour of them.
                 Time = new TickClock(ManualClock.DefaultStart, FixedTickClock.WorldTickRate, () => host._world?.CurrentTick ?? 0UL, Live.LiveServer.ClockTicks),
             });
+            host._world = worlds.DefaultWorld;
             await host._world.InitializeFromStoreAsync().ConfigureAwait(true);
-            host._app = Startup.Build(listeners, host._auth, host._world, transports, NullLogger.Instance, GameConfigStore.Load(config));
+            host._app = Startup.Build(listeners, host._auth, worlds, transports, NullLogger.Instance, GameConfigStore.Load(config));
             await host._app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
             return host;
         }
