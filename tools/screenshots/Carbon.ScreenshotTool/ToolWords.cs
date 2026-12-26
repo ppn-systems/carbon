@@ -25,6 +25,9 @@ internal sealed class ToolWords
     /// <summary>Gets <c>CARBON_CAPTURE_TRAVEL</c>, the world to fly to.</summary>
     public string? Travel { get; init; }
 
+    /// <summary>Gets <c>CARBON_CAPTURE_TOWER</c>, the floor of the tower to ask the Keeper for.</summary>
+    public string? Tower { get; init; }
+
     /// <summary>Gets <c>CARBON_CAPTURE_FLIGHT_FRAME</c>.</summary>
     public string? FlightFrame { get; init; }
 
@@ -80,6 +83,7 @@ internal sealed class ToolWords
             CaptureSubject = words.Word("CARBON_CAPTURE_SUBJECT") ?? string.Empty,
             CaptureMouse = words.Point("CARBON_CAPTURE_MOUSE"),
             Travel = get("CARBON_CAPTURE_TRAVEL"),
+            Tower = get("CARBON_CAPTURE_TOWER"),
             FlightFrame = get("CARBON_CAPTURE_FLIGHT_FRAME"),
             ReduceMotion = get("CARBON_CAPTURE_REDUCE_MOTION") == "1",
             PreviewAge = get("CARBON_PREVIEW_AGE"),
