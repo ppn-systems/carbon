@@ -22,6 +22,7 @@ using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Maps.Hydrology;
 
@@ -48,7 +49,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
     {
         if (remote.Kind == EntityKind.Projectile)
         {
-            ProjectileRenderer.Draw(batch, in remote, lights, animTime);
+            ProjectileRenderer.Draw(batch, in remote, lights, animTime, new ShotSettings(plain, feel.ReduceFlashes, feel.ReduceMotion));
             return;
         }
 

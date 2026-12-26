@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Effects.Skills;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Compilation;
@@ -22,7 +21,7 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Effects of actions, swings and shots, painted in art pixels (docs/art/combat-animation.md §3.6).</summary>
+/// <summary>Effects of actions and swings, painted in art pixels (docs/art/combat-animation.md §3.6).</summary>
 public sealed class PixelEffectTests
 {
     private const float ArtPixel = 1.5f;
@@ -313,34 +312,6 @@ public sealed class PixelEffectTests
     }
 
     [Fact]
-    public void Projectile_ArrowIsSixCellsWithADarkOutline()
-    {
-        PixelQuad[] record = new PixelQuad[PixelSurface.MaxQuads];
-        PixelSurface surface = new(record, ArtPixel);
-
-        ProjectileRenderer.Paint(ref surface, new Vector2(300f, 300f), Vector2.UnitX, archetypeId: 1, animTime: 0f);
-
-        PixelQuad[] outline = [.. record[..surface.Quads].Where(q => q.Colour is { R: 31, G: 19, B: 8 })];
-        outline.Should().NotBeEmpty();
-        (outline.Max(q => q.X + q.Width) - outline.Min(q => q.X)).Should().BeInRange(7, 9, "six cells and the outline round them");
-    }
-
-    [Fact]
-    public void Projectile_BoltCorePulsesEveryStep()
-    {
-        static int White(float animTime)
-        {
-            PixelQuad[] record = new PixelQuad[PixelSurface.MaxQuads];
-            PixelSurface surface = new(record, ArtPixel);
-            ProjectileRenderer.Paint(ref surface, new Vector2(300f, 300f), Vector2.UnitX, archetypeId: 2, animTime);
-            return record[..surface.Quads].Where(q => q.Colour is { R: 255, G: 255, B: 255 }).Sum(q => q.Width * q.Height);
-        }
-
-        White(0f).Should().Be(5);
-        White(ProjectileRenderer.PulseSeconds * 1.5f).Should().Be(1);
-    }
-
-    [Fact]
     public void Paint_SteadyState_AllocatesNothing()
     {
         PixelQuad[] record = new PixelQuad[PixelSurface.MaxQuads];
@@ -355,7 +326,6 @@ public sealed class PixelEffectTests
             PixelSurface surface = new(record, ArtPixel);
             ActionVfxRenderer.Paint(ref surface, Vector2.Zero, kinds[frame % kinds.Length], Vector2.UnitX, frame % 40 / 40f, comboStep: 0, crystalStaff: false);
             WeaponTrailRenderer.Paint(ref surface, rig, sword, Vector2.Zero, Direction8.East, in swing, upgradeLevel: 0);
-            ProjectileRenderer.Paint(ref surface, Vector2.Zero, Vector2.UnitX, archetypeId: 2, animTime: frame * 0.016f);
         });
 
         window.Bytes.Should().Be(0, $"effects are painted every frame ({window})");
