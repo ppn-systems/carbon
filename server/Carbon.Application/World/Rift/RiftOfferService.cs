@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
@@ -24,9 +23,7 @@ namespace Carbon.Application.World.Rift;
 /// </summary>
 internal sealed class RiftOfferService
 {
-    private readonly Lock _riftGate = new();
-    private readonly List<RiftOffer> _riftOffers = [];
-    private readonly HashSet<long> _riftStarting = [];
+    private readonly RiftOffers _offers = new();
     private readonly ArenaEntry _entry;
     private readonly RiftAdmission _rift;
     private readonly RiftKeeperDesk _hub;
@@ -131,7 +128,7 @@ internal sealed class RiftOfferService
 
     private RiftStatusSnapshot QueryRift(Guid characterId)
     {
-        lock (_riftGate)
+        lock (_offers.Gate)
         {
             if (this.FindRiftOfferLocked(characterId, out int self) is { } offer)
             {
@@ -186,9 +183,9 @@ internal sealed class RiftOfferService
         }
 
         bool alreadyInRift = this.IsInRift(ids); // Takes the rift world's lock, so before ours.
-        lock (_riftGate)
+        lock (_offers.Gate)
         {
-            if (_riftStarting.Contains(partyId) || this.IsRiftOfferedLocked(partyId) || alreadyInRift)
+            if (_offers.IsTakenLocked(partyId) || alreadyInRift)
             {
                 return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.InvalidRequest);
             }
@@ -203,7 +200,7 @@ internal sealed class RiftOfferService
             _ledger.Hold(ids, first, second, now, TimeSpan.FromSeconds(table.HeldModifierSeconds), drawn);
             RiftOffer offer = new(partyId, leaderId, tier, first, second, _ticks.Now + _ticks.In(table.OfferSeconds), candidates);
             offer.Agree(leaderId, connectionId);
-            _riftOffers.Add(offer);
+            _offers.AddLocked(offer);
             int self = offer.IndexOf(leaderId);
             _telling.OfferedLocked(offer);
             _telling.PushLocked(offer);
@@ -224,48 +221,17 @@ internal sealed class RiftOfferService
         return false;
     }
 
-    private bool IsRiftOfferedLocked(long partyId)
-    {
-        foreach (RiftOffer offer in _riftOffers)
-        {
-            if (offer.PartyId == partyId)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // The offer of the party the character is in now, if it lists them: a party left behind may still list them.
     private RiftOffer? FindRiftOfferLocked(Guid characterId, out int self)
     {
-        if (_attendance.TryGetParty(characterId, out long partyId))
-        {
-            foreach (RiftOffer offer in _riftOffers)
-            {
-                if (offer.PartyId != partyId)
-                {
-                    continue;
-                }
-
-                self = offer.IndexOf(characterId);
-                if (self >= 0)
-                {
-                    return offer;
-                }
-            }
-        }
-
         self = -1;
-        return null;
+        return _attendance.TryGetParty(characterId, out long partyId) ? _offers.FindLocked(partyId, characterId, out self) : null;
     }
 
     private RiftStatusSnapshot AnswerRiftOffer(ulong connectionId, Guid characterId, bool ready, bool agree)
     {
         RiftOffer? start = null;
         RiftStatusSnapshot reply;
-        lock (_riftGate)
+        lock (_offers.Gate)
         {
             RiftOffer? offer = this.FindRiftOfferLocked(characterId, out int self);
             if (offer is null)
@@ -299,8 +265,7 @@ internal sealed class RiftOfferService
             {
                 case RiftDecision.Start:
                     start = offer;
-                    _ = _riftOffers.Remove(offer);
-                    _ = _riftStarting.Add(offer.PartyId);
+                    _offers.SetOutLocked(offer);
                     reply = new RiftStatusSnapshot { Status = OpStatus.Ok, IsReply = true };
                     break;
                 case RiftDecision.Over:
@@ -332,16 +297,16 @@ internal sealed class RiftOfferService
         }
 
         List<RiftOffer>? starting = null;
-        lock (_riftGate)
+        lock (_offers.Gate)
         {
-            if (_riftOffers.Count == 0)
+            if (_offers.CountLocked == 0)
             {
                 return;
             }
 
-            for (int i = _riftOffers.Count - 1; i >= 0; i--)
+            for (int i = _offers.CountLocked - 1; i >= 0; i--)
             {
-                RiftOffer offer = _riftOffers[i];
+                RiftOffer offer = _offers[i];
                 if (!_attendance.PartyExists(offer.PartyId))
                 {
                     offer.CallOff(RiftEndReason.PartyDisbanded);
@@ -364,8 +329,7 @@ internal sealed class RiftOfferService
                 switch (verdict.Decision)
                 {
                     case RiftDecision.Start:
-                        _riftOffers.RemoveAt(i);
-                        _ = _riftStarting.Add(offer.PartyId);
+                        _offers.SetOutLocked(offer);
                         (starting ??= []).Add(offer);
                         break;
                     case RiftDecision.Over:
@@ -453,16 +417,13 @@ internal sealed class RiftOfferService
         }
         finally
         {
-            lock (_riftGate)
-            {
-                _ = _riftStarting.Remove(offer.PartyId);
-            }
+            _offers.SetOutDone(offer.PartyId);
         }
     }
 
     private void CancelRiftOfferLocked(RiftOffer offer, RiftEndReason reason)
     {
-        _ = _riftOffers.Remove(offer);
+        _offers.RemoveLocked(offer);
         _telling.End(offer, reason);
     }
 }
