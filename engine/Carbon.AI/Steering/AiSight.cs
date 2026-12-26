@@ -2,21 +2,25 @@
 
 using System;
 using System.Numerics;
-using Carbon.AI.Navigation;
 using Carbon.AI.Systems;
+using Carbon.Physics.Obstacles;
+using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.World;
 
 namespace Carbon.AI.Steering;
 
-/// <summary>What an actor sees from where it stands: whether a target shows, and whether the way to it is wide enough.</summary>
-internal sealed class AiSight
+/// <summary>
+/// What an actor sees from where it stands, and whether its body has a way there (ADR-144). Who strikes needs the first,
+/// who walks the second.
+/// </summary>
+internal static class AiSight
 {
-    private readonly float _tileSize;
+    public static bool HasLineOfSight(WorldSimulation world, Vector2 from, Vector2 to) =>
+        world.WorldPhysics is not { } physics || LineOfSight.IsClear(physics, from, to);
 
-    public AiSight(float tileSize) => _tileSize = tileSize;
-
-    public bool HasLineOfSight(WorldSimulation world, in AiActorTerrain terrain, Vector2 from, Vector2 to)
+    /// <summary>Gets whether nothing stops a body with <paramref name="terrainMask"/> on the straight line between.</summary>
+    public static bool HasStraightWay(WorldSimulation world, uint terrainMask, Vector2 from, Vector2 to)
     {
         Vector2 delta = to - from;
         float dist = delta.Length();
@@ -25,63 +29,31 @@ internal sealed class AiSight
             return true;
         }
 
-        if (terrain.IsWaterBound && terrain.EntityGrid is not null)
-        {
-            // Deep water is solid to the terrain raycast, so a water creature looks along the grids instead: only what
-            // blocks both it and a walker (cliffs, props, structures) hides a target. Its water and the shore do not.
-            return WaterSight.IsClear(terrain.EntityGrid, terrain.BaseGrid!, from, to, _tileSize);
-        }
-
-        Ray2D ray = new(from, delta / dist, dist);
-        return world.WorldPhysics?.Raycast(in ray, out _) != true;
+        return IsOpen(world, terrainMask, new Ray2D(from, delta / dist, dist));
     }
 
-    public bool HasNavigationClearance(WorldSimulation world, in AiActorTerrain terrain, Vector2 from, Vector2 to, float entityRadius)
+    /// <summary>Gets whether the straight way is wide enough for the body: its middle and both shoulders.</summary>
+    public static bool HasNavigationClearance(WorldSimulation world, in AiActorTerrain terrain, Vector2 from, Vector2 to, float entityRadius)
     {
         Vector2 delta = to - from;
         float dist = delta.Length();
         if (dist <= 1e-3f)
         {
             return true;
-        }
-
-        if (terrain.IsWaterBound && terrain.EntityGrid is not null)
-        {
-            // A water creature's walls are the tiers it does not live in, which the terrain raycast cannot see.
-            return this.HasWaterClearance(in terrain, from, to, dist);
         }
 
         Vector2 dir = delta / dist;
-        Ray2D center = new(from, dir, dist);
-        if (world.WorldPhysics?.Raycast(in center, out _) == true)
-        {
-            return false;
-        }
-
         float shoulder = MathF.Min(MathF.Max(entityRadius * 0.85f, 3f), 9f);
         Vector2 perp = new(-dir.Y * shoulder, dir.X * shoulder);
-        Ray2D left = new(from + perp, dir, dist);
-        if (world.WorldPhysics?.Raycast(in left, out _) == true)
-        {
-            return false;
-        }
-
-        Ray2D right = new(from - perp, dir, dist);
-        return world.WorldPhysics?.Raycast(in right, out _) != true;
+        return IsOpen(world, terrain.Mask, new Ray2D(from, dir, dist)) &&
+            IsOpen(world, terrain.Mask, new Ray2D(from + perp, dir, dist)) &&
+            IsOpen(world, terrain.Mask, new Ray2D(from - perp, dir, dist));
     }
 
-    private bool HasWaterClearance(in AiActorTerrain terrain, Vector2 from, Vector2 to, float dist)
-    {
-        int steps = Math.Max(1, (int)MathF.Ceiling(dist / (_tileSize * 0.5f)));
-        for (int step = 1; step <= steps; step++)
-        {
-            Vector2 at = Vector2.Lerp(from, to, step / (float)steps);
-            if (!terrain.EntityGrid!.IsWalkable((int)MathF.Floor(at.X / _tileSize), (int)MathF.Floor(at.Y / _tileSize)))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    /// <summary>
+    /// Gets whether nothing stops a body along <paramref name="way"/>. A way is planned on foot: a body that happens to be
+    /// mid-jump as it looks does not take a step for open ground.
+    /// </summary>
+    public static bool IsOpen(WorldSimulation world, uint terrainMask, Ray2D way) =>
+        world.WorldPhysics?.RaycastWay(in way, terrainMask | TerrainMask.Grounded, out _) != true;
 }

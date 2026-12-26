@@ -83,7 +83,9 @@ internal sealed class FightGround : IWorldPhysics2D, ITileWalkabilityGrid
     public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal) =>
         _walls.ResolveCircle(ref position, radius, out pushNormal);
 
-    public bool Raycast(in Ray2D ray, out RaycastHit2D hit) => _walls.Raycast(in ray, out hit);
+    public bool RaycastSight(in Ray2D ray, out RaycastHit2D hit) => _walls.RaycastSight(in ray, out hit);
+
+    public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit) => this.RaycastSight(in ray, out hit);
 
     public TileWalkability GetWalkability(int worldTileX, int worldTileY) =>
         this.IsWalkable(worldTileX, worldTileY) ? TileWalkability.WalkableNormal : TileWalkability.Impassable;

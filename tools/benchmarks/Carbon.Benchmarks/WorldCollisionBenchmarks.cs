@@ -58,7 +58,7 @@ public class WorldCollisionBenchmarks
     {
         int i = this.Next();
         Ray2D ray = new(_points[i], _directions[i], 200f);
-        return _world.Raycast(in ray, out _);
+        return _world.RaycastWay(in ray, uint.MaxValue, out _);
     }
 
     /// <summary>Reads one tile of a loaded chunk.</summary>
@@ -83,7 +83,7 @@ public class WorldCollisionBenchmarks
     {
         int i = this.Next();
         Ray2D ray = new(_inVillage[i], _directions[i], 400f);
-        return _village.Raycast(in ray, out _);
+        return _village.RaycastWay(in ray, uint.MaxValue, out _);
     }
 
     // Twenty-five closed houses of five tiles by five, a lane of two tiles between them, built around the spawn.

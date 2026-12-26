@@ -343,6 +343,7 @@ internal sealed class PlayerActionService
                 state.Session.PlayerNetworkId,
                 state.Session.ConnectionId,
                 fromPlayer: true,
+                shooter: attackerPos,
                 attackerPos + (aimDir * 10f),
                 aimDir * projSpeed,
                 rangedDef.ProjectileArchetype,
@@ -839,7 +840,8 @@ internal sealed class PlayerActionService
         else if (skillDef.EffectKind == SkillEffectKind.DashStrike)
         {
             float dashDist = spec.CastRange > 0f ? spec.CastRange : 80f;
-            Vector2 landing = _combat.ComputeDashLanding(pos, aimDir, dashDist);
+            uint terrain = _simulation.Entities.HasCollider(state.Entity) ? _simulation.Entities.GetCollider(state.Entity).Mask : uint.MaxValue;
+            Vector2 landing = _combat.ComputeDashLanding(pos, aimDir, dashDist, terrain);
             Transform2D curTx = _simulation.Entities.GetTransform(state.Entity);
             _simulation.Entities.SetTransform(state.Entity, curTx with { Position = landing });
             _simulation.MarkDirty(state.Entity, EntityDirtyMask.Transform);
@@ -906,6 +908,7 @@ internal sealed class PlayerActionService
                     state.Session.PlayerNetworkId,
                     state.Session.ConnectionId,
                     fromPlayer: true,
+                    shooter: pos,
                     pos + (dir * 10f),
                     dir * speed,
                     visual,

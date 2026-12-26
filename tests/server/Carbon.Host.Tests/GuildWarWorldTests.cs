@@ -667,7 +667,7 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
         f.Health(b[0]).Current.Should().Be(before);
 
         void Shoot() => _ = f.Field.Projectiles.Spawn(
-            f.Player(a[0]).Session.PlayerNetworkId, a[0], fromPlayer: true, spot, new Vector2(300f, 0f), 1, 40f, false, 40U, boutId: bout);
+            f.Player(a[0]).Session.PlayerNetworkId, a[0], fromPlayer: true, shooter: spot, spot, new Vector2(300f, 0f), 1, 40f, false, 40U, boutId: bout);
     }
 
     [Theory]

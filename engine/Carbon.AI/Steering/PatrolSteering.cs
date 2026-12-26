@@ -16,21 +16,16 @@ internal sealed class PatrolSteering
 
     private const int Attempts = 6;
 
-    private readonly AiSight _sight;
     private readonly float _tileSize;
 
-    public PatrolSteering(AiSight sight, float tileSize)
-    {
-        _sight = sight;
-        _tileSize = tileSize;
-    }
+    public PatrolSteering(float tileSize) => _tileSize = tileSize;
 
     public bool TryGetDirection(in AiStepContext context, Vector2 destination, float arrivalRadius, out Vector2 direction)
     {
         Vector2 toDestination = destination - context.Position;
         float distanceSquared = toDestination.LengthSquared();
         if (destination == default || distanceSquared <= arrivalRadius * arrivalRadius ||
-            !_sight.HasNavigationClearance(context.World, in context.Terrain, context.Position, destination, context.EntityRadius))
+            !AiSight.HasNavigationClearance(context.World, in context.Terrain, context.Position, destination, context.EntityRadius))
         {
             direction = Vector2.Zero;
             return false;
@@ -78,7 +73,7 @@ internal sealed class PatrolSteering
                 continue;
             }
 
-            if (_sight.HasNavigationClearance(context.World, in context.Terrain, context.Position, candidate, context.EntityRadius))
+            if (AiSight.HasNavigationClearance(context.World, in context.Terrain, context.Position, candidate, context.EntityRadius))
             {
                 return candidate;
             }

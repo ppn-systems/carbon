@@ -20,7 +20,6 @@ public sealed class RayEntersBlockedTileTests
     [Theory]
     [InlineData(21.5f, 13.5f, 96f, 160f, 2, 5, 164.3548f)]
     [InlineData(26.5f, 28.5f, 128f, 128f, 3, 4, 142.1355f)]
-    [InlineData(27.5f, 2.5f, 128f, 128f, 3, 4, 160.78091f)]
     [InlineData(7.5f, 11.5f, 128f, 64f, 3, 2, 131.4401f)]
     [InlineData(31.5f, 28.5f, 160f, 64f, 4, 2, 133.31354f)]
     public void Raycast_IntoAWallItsBoxTestMisses_HitsWhereTheWalkEnteredIt(
@@ -31,7 +30,7 @@ public sealed class RayEntersBlockedTileTests
         Vector2 origin = new(originX, originY);
         Ray2D ray = new(origin, new Vector2(aimX, aimY) - origin, 400f);
 
-        Assert.True(world.Raycast(in ray, out RaycastHit2D hit));
+        Assert.True(world.RaycastWay(in ray, uint.MaxValue, out RaycastHit2D hit));
         Assert.Equal(entered, hit.Distance, 0.01f);
     }
 

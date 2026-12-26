@@ -16,10 +16,6 @@ namespace Carbon.AI.Systems;
 /// </summary>
 internal sealed class AiTargetSelector
 {
-    private readonly AiSight _sight;
-
-    public AiTargetSelector(AiSight sight) => _sight = sight;
-
     /// <summary>Whom an actor with nobody to fight takes on: whom it holds something against, else whoever it sees.</summary>
     public Entity SelectTarget(in AiStepContext context, in AiBrainComponent brain)
     {
@@ -30,7 +26,7 @@ internal sealed class AiTargetSelector
         }
 
         float aggroRadius = brain.AggroRadius * (context.AggroMultiplier * context.DetectionScale);
-        return this.FindClosestTarget(context.World, context.Entity, context.Position, aggroRadius, brain.TargetLayerMask, in context.Terrain, context.AggroScratch);
+        return FindClosestTarget(context.World, context.Entity, context.Position, aggroRadius, brain.TargetLayerMask, in context.Terrain, context.AggroScratch);
     }
 
     /// <summary>Whom the actor's threat table picks over <paramref name="current"/>.</summary>
@@ -48,7 +44,7 @@ internal sealed class AiTargetSelector
         (!entities.HasCollider(target) || !entities.GetCollider(target).IsTrigger) &&
         (!entities.HasHealth(target) || !entities.GetHealth(target).IsDead);
 
-    private Entity FindClosestTarget(
+    private static Entity FindClosestTarget(
         WorldSimulation world,
         Entity self,
         Vector2 origin,
@@ -76,7 +72,9 @@ internal sealed class AiTargetSelector
 
             Vector2 candidatePos = world.Entities.GetTransform(candidate).Position;
             float dSq = Vector2.DistanceSquared(origin, candidatePos);
-            if (dSq < bestDistSq && _sight.HasLineOfSight(world, in terrain, origin, candidatePos))
+            // A land actor starts no fight it has no straight way to, such as across deep water; a swimmer's is its sight.
+            if (dSq < bestDistSq && AiSight.HasLineOfSight(world, origin, candidatePos) &&
+                (terrain.IsWaterBound || AiSight.HasStraightWay(world, terrain.Mask, origin, candidatePos)))
             {
                 bestDistSq = dSq;
                 best = candidate;

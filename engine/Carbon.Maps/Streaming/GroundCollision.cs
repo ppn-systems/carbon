@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Separation;
 
@@ -51,8 +50,7 @@ internal sealed class GroundCollision
             {
                 MapTile tile = _world.PeekTileAtWorld(tx, ty);
                 bool hasDeck = !waterBound && _world.IsBridgeAtWorld(tx, ty);
-                bool swimsHere = WaterWading.IsWater(tile.Biome) && TerrainMask.AllowsWaterTier(terrainMask, (int)WaterDepth.TierOf(tile));
-                bool isImpassable = waterBound ? !swimsHere : !hasDeck && tile.IsSolid && !swimsHere;
+                bool isImpassable = ClosedGround.Closes(in tile, hasDeck, terrainMask);
 
                 if (!isImpassable && !hasDeck && !currentHasDeck && tile.HeightLevel > currentHeight &&
                     _surface.TryGetCutCorner(tx, ty, tile.HeightLevel, out ChamferSide side, out byte lowerHeight) &&

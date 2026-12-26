@@ -25,7 +25,7 @@ public sealed class ProjectileServiceTests
     {
         Harness h = new();
 
-        Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, Vector2.Zero, new Vector2(100f, 0f), 42, 10f, true, lifetimeTicks: 0U);
+        Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, shooter: Vector2.Zero, Vector2.Zero, new Vector2(100f, 0f), 42, 10f, true, lifetimeTicks: 0U);
 
         h.Projectiles.TryGet(h.FirstNetworkId, out ProjectileState state).Should().BeTrue();
         state.Entity.Should().Be(proj);
@@ -42,7 +42,7 @@ public sealed class ProjectileServiceTests
         Harness h = new();
         Entity far = h.SpawnMonster(new Vector2(30f, 2f));
         Entity near = h.SpawnMonster(new Vector2(12f, -2f));
-        Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, Vector2.Zero, new Vector2(100f, 0f), 1, 10f, false, 30U);
+        Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, shooter: Vector2.Zero, Vector2.Zero, new Vector2(100f, 0f), 1, 10f, false, 30U);
         h.Move(proj, Vector2.Zero, new Vector2(40f, 0f));
 
         h.Projectiles.Step(h.Hits);
@@ -59,7 +59,7 @@ public sealed class ProjectileServiceTests
     {
         Harness h = new();
         _ = h.SpawnMonster(new Vector2(20f, 0f));
-        Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, Vector2.Zero, new Vector2(100f, 0f), 1, 10f, false, 30U);
+        Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, shooter: Vector2.Zero, Vector2.Zero, new Vector2(100f, 0f), 1, 10f, false, 30U);
         h.Move(proj, Vector2.Zero, new Vector2(40f, 0f));
         h.Physics.WallHit = true;
 
@@ -77,7 +77,7 @@ public sealed class ProjectileServiceTests
     {
         Harness h = new();
         h.Hits.PlayerHitResult = playerHit;
-        Entity proj = h.Projectiles.Spawn(9UL, 0UL, fromPlayer: false, Vector2.Zero, new Vector2(100f, 0f), 1, 6f, false, 30U);
+        Entity proj = h.Projectiles.Spawn(9UL, 0UL, fromPlayer: false, shooter: Vector2.Zero, Vector2.Zero, new Vector2(100f, 0f), 1, 6f, false, 30U);
         h.Move(proj, Vector2.Zero, new Vector2(40f, 0f));
 
         h.Projectiles.Step(h.Hits);
@@ -95,7 +95,7 @@ public sealed class ProjectileServiceTests
     public void Step_NoHit_ExpiresWhenLifetimeRunsOut()
     {
         Harness h = new();
-        Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, Vector2.Zero, new Vector2(100f, 0f), 1, 10f, false, 3U);
+        Entity proj = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, shooter: Vector2.Zero, Vector2.Zero, new Vector2(100f, 0f), 1, 10f, false, 3U);
 
         h.Projectiles.Step(h.Hits);
         h.Projectiles.Step(h.Hits);
@@ -110,7 +110,7 @@ public sealed class ProjectileServiceTests
     public void Forget_DespawnedProjectile_StopsTrackingIt()
     {
         Harness h = new();
-        _ = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, Vector2.Zero, Vector2.UnitX, 1, 10f, false, 30U);
+        _ = h.Projectiles.Spawn(7UL, 3UL, fromPlayer: true, shooter: Vector2.Zero, Vector2.Zero, Vector2.UnitX, 1, 10f, false, 30U);
 
         h.Projectiles.Forget(h.FirstNetworkId);
 
@@ -200,10 +200,12 @@ public sealed class ProjectileServiceTests
             return false;
         }
 
-        public bool Raycast(in Ray2D ray, out RaycastHit2D hit)
+        public bool RaycastSight(in Ray2D ray, out RaycastHit2D hit)
         {
             hit = default;
             return this.WallHit;
         }
+
+        public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit) => this.RaycastSight(in ray, out hit);
     }
 }

@@ -16,8 +16,8 @@ public readonly record struct SteeredBody(Vector2 Position, float Radius, uint T
     private const float DefaultRadius = 7f;
 
     /// <summary>
-    /// Gets how far ahead the ground must take the body for a way to be open. Zero, the default, asks only what walls it
-    /// in: walls for a walker, everything but its own water for a swimmer.
+    /// Gets how far ahead the ground must take the body for a way to be open. Zero, the default, asks only what stops it:
+    /// walls for a walker, everything but its own water for a swimmer.
     /// </summary>
     public float GroundReach { get; init; }
 

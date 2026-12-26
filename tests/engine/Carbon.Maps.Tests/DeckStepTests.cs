@@ -95,7 +95,7 @@ public sealed class DeckStepTests
         ChunkWorld2D world = DeckGround.Build(bankHeight: 1);
         Ray2D ray = new(DeckGround.Centre(2, DeckGround.Deck), Vector2.UnitX, maxDistance: 10 * 32f);
 
-        Assert.False(world.Raycast(in ray, out _));
+        Assert.False(world.RaycastWay(in ray, uint.MaxValue, out _));
     }
 
     [Fact]

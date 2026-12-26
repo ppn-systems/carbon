@@ -8,7 +8,7 @@ namespace Carbon.Physics.Obstacles;
 
 /// <summary>
 /// Abstraction for querying world surface movement speed modifiers, resolving circle-vs-world collisions,
-/// and casting rays against static world geometry.
+/// and casting the rays of sight and of a body's way against static world geometry.
 /// </summary>
 public interface IWorldPhysics2D
 {
@@ -46,10 +46,22 @@ public interface IWorldPhysics2D
     bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal);
 
     /// <summary>
-    /// Casts a ray against static world obstacles, returning the earliest hit.
+    /// Gets the first thing that hides what lies along a ray (ADR-144): rock and the void, a step in height, a solid prop
+    /// or a building. Water never does, nor a tile that carries a deck. Who only asks whether two points see each other
+    /// asks <see cref="LineOfSight"/>.
     /// </summary>
-    /// <param name="ray">The 2D testing ray.</param>
-    /// <param name="hit">Output hit information if an obstacle was intersected.</param>
-    /// <returns><see langword="true"/> if an obstacle was hit; otherwise, <see langword="false"/>.</returns>
-    bool Raycast(in Ray2D ray, out RaycastHit2D hit);
+    /// <param name="ray">The line of sight.</param>
+    /// <param name="hit">Where it is first hidden.</param>
+    /// <returns><see langword="true"/> if something hides; otherwise, <see langword="false"/>.</returns>
+    bool RaycastSight(in Ray2D ray, out RaycastHit2D hit);
+
+    /// <summary>
+    /// Gets the first thing along a ray that would stop a body with <paramref name="terrainMask"/> (see
+    /// <see cref="TerrainMask"/>) as it moves (ADR-144). The ray has no width.
+    /// </summary>
+    /// <param name="ray">The way.</param>
+    /// <param name="terrainMask">The body's collision mask.</param>
+    /// <param name="hit">Where it is first stopped.</param>
+    /// <returns><see langword="true"/> if something stops it; otherwise, <see langword="false"/>.</returns>
+    bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit);
 }
