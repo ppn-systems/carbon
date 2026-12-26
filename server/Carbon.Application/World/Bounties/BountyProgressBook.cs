@@ -21,8 +21,6 @@ internal sealed class BountyProgressBook
     private readonly IBountyStore _store;
     private readonly IBountyDealer _dealer;
     private readonly BountyBoardMemory _memory = new();
-    private readonly BountyBoardLoader _loader;
-    private readonly BountyBoardWriter _writer;
 
     public BountyProgressBook(IBountyStore store, IBountyDealer dealer)
     {
@@ -30,9 +28,15 @@ internal sealed class BountyProgressBook
         ArgumentNullException.ThrowIfNull(dealer);
         _store = store;
         _dealer = dealer;
-        _loader = new BountyBoardLoader(_memory, store, dealer);
-        _writer = new BountyBoardWriter(_memory, store);
+        this.Loader = new BountyBoardLoader(_memory, store, dealer);
+        this.Writer = new BountyBoardWriter(_memory, store);
     }
+
+    /// <summary>Gets what brings boards into memory.</summary>
+    public BountyBoardLoader Loader { get; }
+
+    /// <summary>Gets what saves the changed boards.</summary>
+    public BountyBoardWriter Writer { get; }
 
     /// <summary>
     /// Forgets the boards of earlier runs (boot). The day counter starts again with each run (ADR-077), so they would come
@@ -45,17 +49,10 @@ internal sealed class BountyProgressBook
     {
         lock (_memory.Gate)
         {
-            BountyBoardEntry entry = _memory.GetOrCreateLocked(characterId);
-            entry.Holder = world;
-            if (entry.IsHydrating || entry.Day.IsLoaded)
-            {
-                return;
-            }
-
-            entry.IsHydrating = true;
+            _memory.GetOrCreateLocked(characterId).Holder = world;
         }
 
-        _loader.LoadInBackground(characterId, today, logger);
+        this.Loader.LoadInBackground(characterId, today, logger);
     }
 
     /// <summary>
@@ -73,12 +70,6 @@ internal sealed class BountyProgressBook
             }
         }
     }
-
-    /// <summary>Awaits the loads that entering players started.</summary>
-    public Task WaitForPendingHydrationsAsync() => _loader.WaitForPendingAsync();
-
-    /// <summary>Loads the day of a character if it is not here, and starts the day it should stand on.</summary>
-    public Task EnsureHydratedAsync(Guid characterId, int today, CancellationToken ct) => _loader.EnsureAsync(characterId, today, ct);
 
     /// <summary>The board as a client of <paramref name="world"/> sees it, on the day it stands on.</summary>
     public (int DayNumber, byte TurnsUsed, BountyContractEntry[] Entries) Show(Guid characterId, object world, int today, long goldCap)
@@ -150,12 +141,6 @@ internal sealed class BountyProgressBook
                 : BountyKill.None;
         }
     }
-
-    /// <summary>Writes what changed of every character.</summary>
-    public Task FlushDirtyAsync(CancellationToken ct = default) => _writer.FlushAsync(only: null, ct);
-
-    /// <summary>Writes what changed of one character, before they move to another world (ADR-050).</summary>
-    public Task FlushCharacterDirtyAsync(Guid characterId, CancellationToken ct = default) => _writer.FlushAsync(characterId, ct);
 
     // A day that changed since the request was made leaves nothing to act on.
     private bool TryOpenLocked(Guid characterId, object world, int today, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out BountyBoardEntry? entry)

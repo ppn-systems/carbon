@@ -40,7 +40,7 @@ public sealed class BountyJourneyTests
 
         // A regular save is under way when the traveller leaves.
         j.Store.Hold();
-        Task save = j.Home.BountyBook.FlushDirtyAsync();
+        Task save = j.Home.BountyBook.Writer.FlushAsync();
         Task flush = await j.TravelAsync(j.Home, j.Away).ConfigureAwait(true);
 
         (await j.EntryAsync(j.Away).ConfigureAwait(true)).CurrentCount.Should().Be(1);
@@ -67,7 +67,7 @@ public sealed class BountyJourneyTests
         j.Gold(j.Home).Should().Be(gold + paid);
 
         j.Store.Failing = false;
-        await j.Home.BountyBook.FlushDirtyAsync().ConfigureAwait(true);
+        await j.Home.BountyBook.Writer.FlushAsync().ConfigureAwait(true);
         (await j.SavedBoardAsync().ConfigureAwait(true)).Held.Should().BeNull();
     }
 
@@ -83,9 +83,9 @@ public sealed class BountyJourneyTests
 
         // The traveller is gone when the regular save runs, before the journey's own save.
         CharacterRecord snapshot = j.Leave(j.Home);
-        await j.Home.BountyBook.FlushDirtyAsync().ConfigureAwait(true);
+        await j.Home.BountyBook.Writer.FlushAsync().ConfigureAwait(true);
         j.Enter(j.Away, snapshot);
-        await j.Away.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+        await j.Away.BountyBook.Loader.WaitForPendingAsync().ConfigureAwait(true);
         (await j.ClaimAsync(j.Away).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         long gold = j.Gold(j.Away);
 
@@ -104,7 +104,7 @@ public sealed class BountyJourneyTests
         j.Kill(j.Home, accepted.TargetId);
 
         j.Store.Hold();
-        Task save = j.Home.BountyBook.FlushDirtyAsync();
+        Task save = j.Home.BountyBook.Writer.FlushAsync();
         j.Enter(j.Home, j.Leave(j.Home));
 
         (await j.EntryAsync(j.Home).ConfigureAwait(true)).CurrentCount.Should().Be(1);
@@ -120,14 +120,14 @@ public sealed class BountyJourneyTests
         CharacterRecord snapshot = j.Leave(j.Home);
         j.Store.LoadFailing = true;
         j.Enter(j.Home, snapshot);
-        await j.Home.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+        await j.Home.BountyBook.Loader.WaitForPendingAsync().ConfigureAwait(true);
         WorldBountyOutcome unread = await j.QueryAsync(j.Home).ConfigureAwait(true);
         unread.Status.Should().Be(OpStatus.NotFound);
         unread.Entries.Should().BeEmpty();
 
         j.Store.LoadFailing = false;
         j.Enter(j.Home, j.Leave(j.Home));
-        await j.Home.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+        await j.Home.BountyBook.Loader.WaitForPendingAsync().ConfigureAwait(true);
         j.Kill(j.Home, accepted.TargetId);
 
         (await j.EntryAsync(j.Home).ConfigureAwait(true)).CurrentCount.Should().Be(1);
@@ -158,7 +158,7 @@ public sealed class BountyJourneyTests
         CharacterRecord snapshot = j.Leave(j.Home);
         j.Store.LoadFailing = true;
         j.Enter(j.Home, snapshot);
-        await j.Home.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+        await j.Home.BountyBook.Loader.WaitForPendingAsync().ConfigureAwait(true);
 
         WorldBountyOutcome refused = await j.RequestAsync(j.Home, action).ConfigureAwait(true);
 
@@ -198,7 +198,7 @@ public sealed class BountyJourneyTests
                 j._heroId, Guid.NewGuid(), "Hunter", 1, default, spawn.X, spawn.Y, 100f, 100f, 0,
                 InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), DateTimeOffset.UnixEpoch,
                 WorldId: "overworld"));
-            await j.Home.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+            await j.Home.BountyBook.Loader.WaitForPendingAsync().ConfigureAwait(true);
             return j;
         }
 
@@ -255,7 +255,7 @@ public sealed class BountyJourneyTests
         {
             CharacterRecord snapshot = this.Leave(from);
             this.Enter(to, snapshot);
-            await to.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+            await to.BountyBook.Loader.WaitForPendingAsync().ConfigureAwait(true);
             return from.FlushTransferredPlayerAsync(snapshot);
         }
 

@@ -16,9 +16,23 @@ internal sealed class BountyBoardLoader(BountyBoardMemory memory, IBountyStore s
 {
     private readonly ConcurrentDictionary<Guid, Task> _pending = new();
 
-    /// <summary>Starts loading the board of a character who is marked as loading.</summary>
-    public void LoadInBackground(Guid characterId, int today, ILogger logger) =>
+    /// <summary>Starts loading the board of a character, unless it is here or on its way.</summary>
+    public void LoadInBackground(Guid characterId, int today, ILogger logger)
+    {
+        lock (memory.Gate)
+        {
+            BountyBoardEntry entry = memory.GetOrCreateLocked(characterId);
+            if (entry.IsHydrating || entry.Day.IsLoaded)
+            {
+                return;
+            }
+
+            // Marked before the read starts, so that no kill or request takes the board for a loaded one.
+            entry.IsHydrating = true;
+        }
+
         _pending[characterId] = this.InBackgroundAsync(characterId, today, logger);
+    }
 
     /// <summary>Awaits the loads that entering players started.</summary>
     public async Task WaitForPendingAsync()

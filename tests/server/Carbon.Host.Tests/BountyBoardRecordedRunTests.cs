@@ -269,13 +269,13 @@ public sealed class BountyBoardRecordedRunTests
             this.Leave(world);
         }
 
-        public Task FlushAsync(AuthoritativeWorld world) => world.BountyBook.FlushDirtyAsync();
+        public Task FlushAsync(AuthoritativeWorld world) => world.BountyBook.Writer.FlushAsync();
 
         public async Task TravelAsync(AuthoritativeWorld from, AuthoritativeWorld to)
         {
             this.Leave(from);
             this.Enter(to);
-            await to.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+            await to.BountyBook.Loader.WaitForPendingAsync().ConfigureAwait(true);
             _ = _text.Append("-- travels to ").Append(to.WorldId).Append('\n');
         }
 

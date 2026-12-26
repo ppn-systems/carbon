@@ -144,7 +144,7 @@ public sealed class BountyDayStartTests
         {
             try
             {
-                await this.World.BountyBook.FlushDirtyAsync().ConfigureAwait(true);
+                await this.World.BountyBook.Writer.FlushAsync().ConfigureAwait(true);
             }
             catch (IOException)
             {
@@ -155,7 +155,7 @@ public sealed class BountyDayStartTests
         {
             this.World.TrySnapshotAndLeaveForTransfer(Connection, out CharacterRecord? snapshot, out _, out _).Should().BeTrue();
             this.World.TryEnterWorld(Connection, snapshot!).Status.Should().Be(OpStatus.Ok);
-            await this.World.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+            await this.World.BountyBook.Loader.WaitForPendingAsync().ConfigureAwait(true);
         }
     }
 }

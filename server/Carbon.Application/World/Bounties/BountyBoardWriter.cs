@@ -22,7 +22,7 @@ internal sealed class BountyBoardWriter(BountyBoardMemory memory, IBountyStore s
     private readonly List<BountyBoardRecord> _batch = new();
 
     /// <summary>Writes every changed board, or only the one of <paramref name="only"/>.</summary>
-    public Task FlushAsync(Guid? only, CancellationToken ct) => _flushes.RunAsync(token => this.WriteAsync(only, token), ct);
+    public Task FlushAsync(Guid? only = null, CancellationToken ct = default) => _flushes.RunAsync(token => this.WriteAsync(only, token), ct);
 
     private async Task WriteAsync(Guid? only, CancellationToken ct)
     {

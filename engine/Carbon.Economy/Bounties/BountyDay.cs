@@ -50,8 +50,8 @@ public sealed class BountyDay
     /// <summary>The state of the contract in <paramref name="slot"/>.</summary>
     public BountySlotState StateOf(int slot) =>
         slot != _held ? BountySlotState.Available
-        : _progress < _contracts[slot].RequiredCount ? BountySlotState.Accepted
-        : BountySlotState.Completed;
+        : this.Finished ? BountySlotState.Completed
+        : BountySlotState.Accepted;
 
     /// <summary>The contract dealt in <paramref name="slot"/>.</summary>
     public BountyContractTemplate Contract(int slot) => _contracts[slot];
@@ -145,14 +145,14 @@ public sealed class BountyDay
     /// <summary>Counts a kill for the accepted contract, if it names <paramref name="archetypeId"/>. Allocates nothing.</summary>
     public BountyKill CountKill(ushort archetypeId)
     {
-        if (!this.HoldsContract || _contracts[_held].TargetId != archetypeId || _progress >= _contracts[_held].RequiredCount)
+        if (!this.HoldsContract || _contracts[_held].TargetId != archetypeId || this.Finished)
         {
             return BountyKill.None;
         }
 
         _progress++;
         this.HasChanges = true;
-        return _progress >= _contracts[_held].RequiredCount ? BountyKill.Completed : BountyKill.Counted;
+        return this.Finished ? BountyKill.Completed : BountyKill.Counted;
     }
 
     /// <summary>The board as it is to be saved; it has no changes after.</summary>
@@ -204,6 +204,9 @@ public sealed class BountyDay
 
         return entries;
     }
+
+    // Of the held contract; ask only while one is held.
+    private bool Finished => _progress >= _contracts[_held].RequiredCount;
 
     private static bool Stands(bool holds, int day, int today) => holds || day == today;
 

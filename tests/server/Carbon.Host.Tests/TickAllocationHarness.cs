@@ -126,7 +126,7 @@ internal sealed class TickAllocationHarness : IDisposable
             }
         }
 
-        world.BountyBook.WaitForPendingHydrationsAsync().GetAwaiter().GetResult();
+        world.BountyBook.Loader.WaitForPendingAsync().GetAwaiter().GetResult();
 
         return harness;
     }
