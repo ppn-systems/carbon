@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using Carbon.Application.World.Actions;
 using Carbon.Combat.Cooldowns;
 
 namespace Carbon.Application.World.Combat;
@@ -88,8 +87,7 @@ internal sealed class CooldownLedger
 
     // Skills and potions; the swing, cast lock and firework waits end with the visit.
     private static bool IsKept(uint abilityId) =>
-        abilityId == PlayerActionService.ConsumableAbilityId ||
-        (abilityId >= PlayerActionService.SkillAbilityIdBase && abilityId != PlayerActionService.FireworkAbilityId);
+        abilityId == AbilityIds.Consumable || (abilityId >= AbilityIds.SkillBase && abilityId != AbilityIds.Firework);
 
     private void ForgetOverLocked(DateTimeOffset now)
     {
