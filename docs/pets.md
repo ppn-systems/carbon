@@ -31,7 +31,7 @@ A player tames a common wild beast, and it follows, fights and grows beside them
 - A pet eats meat, fish or crops (`foodItems`). The pet window feeds it the item in the player's hand.
 - Releasing a pet in the window takes a second press on Release; a double click does nothing.
 - A full pet starves in 30 minutes of following. A hungry pet follows but does not fight.
-- At 0 health it is knocked out and returns after 3 minutes, also across a relog. A pet never dies.
+- At 0 health it is knocked out and is whole again after 3 minutes, also across a relog and whether or not it was sent home or changed for another. A pet never dies.
 - A pet grows from its own experience (levels 1 to 30) and is drawn larger from level 10 and from level 20.
 
 ## Fighting

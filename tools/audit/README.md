@@ -40,6 +40,7 @@ expects exactly their rows.
 What each tool is made of:
 
 - `DeadCode/`: `SolutionLoader` loads, `UseBinder` binds into `SymbolUses`, `Candidates` picks what is judged and
-  `DeadCodeReport` writes the TSV; `DeadCodeAudit` runs them in that order.
+  `DeadCodeReport` writes the TSV; `Program` calls `SolutionLoader`, and `DeadCodeAudit` runs the others in that order.
 - `WireAudit/`: `SourceTree` and `AuditCompilation` read, `ContractDeclarations`, `CallGraph` and `UseCollector`
-  (with `FieldAccess`) find who uses what, `WireReport` writes the Markdown; `AuditRun` runs them in that order.
+  (with `FieldAccess`) find who uses what, `WireReport` writes the Markdown; `Program` calls `SourceTree`, and `AuditRun`
+  runs the others in that order.
