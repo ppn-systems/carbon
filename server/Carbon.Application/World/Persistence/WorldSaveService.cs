@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.Persistence;
 using Carbon.Application.World.War;
 using Carbon.Economy.Trading;
 using System;
@@ -298,7 +297,7 @@ internal sealed class WorldSaveService
     public async Task FlushAsync(CancellationToken ct)
     {
         List<Exception>? failures = null;
-        await _tower.SaveTowerBestAsync(ex => _logger.StoreFailed(ex, "Tower progress"), ct).ConfigureAwait(false);
+        await _tower.SaveTowerBestAsync(_logger, ct).ConfigureAwait(false);
 
         // The gate is held over the whole save, so an older farm plot row never lands after a newer one (ADR-103).
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);

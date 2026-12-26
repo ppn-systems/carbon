@@ -18,10 +18,7 @@ internal sealed class RiftProgressSaves(RiftLedger ledger, RiftItemRewards items
 
     public async Task SaveAsync(CancellationToken ct)
     {
-        if (ledger.HasUnsaved)
-        {
-            await ledger.SaveAsync(ex => logger.StoreFailed(ex, "Rift progress"), ct).ConfigureAwait(false);
-        }
+        await ledger.SaveAsync(ex => logger.StoreFailed(ex, "Rift progress"), ct).ConfigureAwait(false);
 
         await items.SendAsync(ledger, ex => logger.StoreFailed(ex, "Rift reward mail"), ct).ConfigureAwait(false);
     }

@@ -3,7 +3,6 @@
 using System.Threading;
 using Carbon.Application.World.Rift;
 using Carbon.Application.World.Tower;
-using Carbon.Application.Persistence;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Arenas;
@@ -16,7 +15,7 @@ internal sealed class ArenaDispatch(ArenaGrounds arenas, TowerLedger tower, Rift
     {
         if (arenas.Dispatch())
         {
-            _ = tower.SaveTowerBestAsync(ex => logger.StoreFailed(ex, "Tower progress"), CancellationToken.None);
+            _ = tower.SaveTowerBestAsync(logger, CancellationToken.None);
             rift?.Start();
         }
     }

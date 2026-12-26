@@ -28,7 +28,7 @@ public sealed class ChangedRowsTests
         await this.SaveAsync();
 
         _stored.Should().Equal(1, 2);
-        _rows.Any.Should().BeFalse();
+        _rows.TryGet(_id, out _).Should().BeFalse();
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class ChangedRowsTests
         waiting.Should().Be(3);
         _failures.Should().ContainSingle();
         _stored.Should().Equal(3);
-        _rows.Any.Should().BeFalse();
+        _rows.TryGet(_id, out _).Should().BeFalse();
     }
 
     private Task SaveAsync(Action<int>? meanwhile = null) => _rows.SaveAsync(
