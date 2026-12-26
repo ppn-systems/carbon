@@ -40,10 +40,12 @@ internal sealed class ConflictParts
             built.Ground.Environment, built.Creature.MonsterIdByArchetype, built.Dependencies.WorldId);
         Combat.KillCredit credit = new(
             built.Settlement.BountyKills, built.Character.Codex, built.Character.PlayerDeeds, built.Character.Changes);
+        Combat.WornPieceDrop wornPiece = new(built.Character.Commerce, built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables);
+        Combat.KillLoot loot = new(
+            built.Character.Commerce, built.Character.ProgressionService, built.Ground.Environment, built.Creature.Creatures, wornPiece, spoils);
         this.Rewards = new Combat.MonsterRewardService(
-            built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Commerce, built.Ground.Environment, built.Creature.Creatures, built.Ground.Entropy, built.Ground.Tables,
-            built.Ground.Clock,
-            claims, killPower, announcement, credit, built.Arena.PartyNearby, spoils, built.Pet.PetAttention, built.Pet.TameClaims, built.Pet.PetGrowth, built.Ground.Traits.IsArena);
+            built.Ground.ActorsByNetworkId, claims, killPower, loot, announcement, credit, built.Arena.PartyNearby,
+            built.Pet.PetAttention, built.Pet.TameClaims, built.Pet.PetGrowth, built.Ground.Traits.IsArena);
         Combat.RecentHurters hurters = new(built.Ground.Simulation, built.Ground.Players);
         this.Hurters = hurters;
         this.Deaths = new Combat.MonsterDeath(
