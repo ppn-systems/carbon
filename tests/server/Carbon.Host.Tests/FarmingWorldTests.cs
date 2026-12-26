@@ -281,10 +281,14 @@ public sealed partial class FarmingWorldTests
 
         PaymentPicture picture = PaymentPicture.Take(f.State(Owner), f.Sink);
 
-        OpStatus status = f.Act(FarmActionKind.Harvest, x, y, Fixture.CanSlot);
-        f.World.StepFixedTick();
+        // A harvest starts its save on another thread, which clears the mark; the world lock keeps it out until the read.
+        lock (f.World.Gate)
+        {
+            OpStatus status = f.Act(FarmActionKind.Harvest, x, y, Fixture.CanSlot);
+            f.World.StepFixedTick();
 
-        $"{status} {picture.Read()}".Should().Be(expected);
+            $"{status} {picture.Read()}".Should().Be(expected);
+        }
     }
 
     [Fact]

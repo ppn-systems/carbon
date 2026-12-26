@@ -281,6 +281,33 @@ public sealed class BountyAndWaystoneTests
         $"{status} {picture.Read()} ground {board.Loot.Count}".Should().Be(expected);
     }
 
+    // The second contract of the board pays money and no ticket.
+    [Theory]
+    [InlineData("free", "Ok slots[] gold 138 diamonds 0 wallet 1 bag marked ground 0")]
+    [InlineData("cap", "Conflict slots[] gold 0 diamonds 0 wallet 0 bag unmarked ground 0")]
+    public async Task ClaimOfMoney_Table(string purse, string expected)
+    {
+        BountyBoardFixture board = new();
+        BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 1)).Entries[1];
+        for (int i = 0; i < accepted.RequiredCount; i++)
+        {
+            board.Kill(accepted.TargetId);
+        }
+
+        await board.ActAsync(BountyActionKind.Query);
+        if (purse == "cap")
+        {
+            PaymentPicture.FillPurse(board.Hero);
+        }
+
+        PaymentPicture picture = PaymentPicture.Take(board.Hero, board.Sink);
+
+        OpStatus status = (await board.ActAsync(BountyActionKind.Claim, 1)).Status;
+        board.Step();
+
+        $"{status} {picture.Read()} ground {board.Loot.Count}".Should().Be(expected);
+    }
+
     [Fact]
     public void StatusDurationWard_DungeonWardHalvesDebuffs()
     {
