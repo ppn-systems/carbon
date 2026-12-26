@@ -100,88 +100,6 @@
       "facing": "any",
       "points": [
         [
-          -4.15,
-          4.4
-        ],
-        [
-          -3.77,
-          3.53
-        ],
-        [
-          -2.9,
-          3.15
-        ],
-        [
-          -2.02,
-          3.53
-        ],
-        [
-          -1.65,
-          4.4
-        ],
-        [
-          -2.02,
-          5.28
-        ],
-        [
-          -2.9,
-          5.65
-        ],
-        [
-          -3.77,
-          5.28
-        ]
-      ],
-      "color": "#AEBBD0",
-      "outlineColor": "#0F172A",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "polygon",
-      "bone": "root",
-      "facing": "any",
-      "points": [
-        [
-          -3.35,
-          4.4
-        ],
-        [
-          -3.21,
-          4.08
-        ],
-        [
-          -2.9,
-          3.95
-        ],
-        [
-          -2.58,
-          4.08
-        ],
-        [
-          -2.45,
-          4.4
-        ],
-        [
-          -2.58,
-          4.72
-        ],
-        [
-          -2.9,
-          4.85
-        ],
-        [
-          -3.21,
-          4.72
-        ]
-      ],
-      "color": "#475569"
-    },
-    {
-      "kind": "polygon",
-      "bone": "root",
-      "facing": "any",
-      "points": [
-        [
           3.15,
           -3.9
         ],
@@ -255,6 +173,51 @@
         ]
       ],
       "color": "#E2E8F0"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.8,
+      "y": 5.4,
+      "rx": 3.2,
+      "ry": 3.2,
+      "color": "#AEBBD0",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.8,
+      "y": 5.4,
+      "rx": 1.8,
+      "ry": 1.8,
+      "color": "#475569"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.8,
+      "y": 5.4,
+      "rx": 0.8,
+      "ry": 0.8,
+      "color": "#E2E8F0"
+    },
+    {
+      "kind": "capsule",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.8,
+      "y": 5.4,
+      "x2": 0.8,
+      "y2": 8.4,
+      "thickness": 0.8,
+      "color": "#B98A55",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
     }
   ],
   "iconShapes": [

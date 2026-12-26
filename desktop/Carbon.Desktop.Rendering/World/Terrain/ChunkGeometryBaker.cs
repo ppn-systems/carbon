@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain.Seams;
 using Carbon.Desktop.Rendering.World.Terrain.Shores;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -30,7 +31,13 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 {
     private const int CavernBorder = 2;
 
+    // The part of something standing that lies open to the sky like a table top.
+    private const float TopShare = 0.3f;
+
     private readonly ChunkGroundSampler _ground = new();
+
+    // What the sky does to each tile of the chunk being baked.
+    private readonly ChunkSky _sky = new();
     private readonly ShoreEdgeFinder _finder;
     private readonly ShoreBaker _shore;
     private readonly SeamBaker _seams;
@@ -96,10 +103,11 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 
         int baseX = chunk.ChunkX * Chunk2D.Size;
         int baseY = chunk.ChunkY * Chunk2D.Size;
+        _sky.Ask(chunk, world);
         _shore.Find(baseX, baseY, tileSize, art);
         _seams.Find(baseX, baseY, tileSize, art);
         this.BakeGround(builder, chunk, world, art, cMinX, cMinY, tileSize);
-        this.BakeSeamsAndShore(builder, art, cMinX, cMinY, tileSize);
+        this.BakeSeamsAndShore(builder, chunk, world, art, cMinX, cMinY, tileSize);
         this.BakeOnGround(builder, chunk, art, cMinX, cMinY, tileSize);
 
         // Building Structures (Floors first, then Walls, Doors, Furniture & Roof Interior Shading) in two passes
@@ -112,7 +120,9 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 float tileWorldX = cMinX + (lx * tileSize);
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+                int first = builder.VertexCount;
                 StructureTileBaker.BakeFloors(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize);
+                builder.LiftToBand(first, (int)_sky[lx, ly]);
             }
         }
 
@@ -124,7 +134,9 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 float tileWorldX = cMinX + (lx * tileSize);
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+                int first = builder.VertexCount;
                 StructureTileBaker.BakeStructures(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
+                this.MarkStanding(builder, first, world, wtx, wty, _sky[lx, ly]);
             }
         }
     }
@@ -147,6 +159,24 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
         return true;
     }
 
+    // What stands is upright, so snow lies only on its top; on a wall or a door front not at all.
+    private void MarkStanding(ChunkMeshBuilder builder, int first, ChunkWorld2D world, int wtx, int wty, SkyReach reach)
+    {
+        if (!world.Buildings.TryGetStructure(wtx, wty, out StructureTile stands) || stands.Category == StructureCategory.Floor)
+        {
+            builder.LiftToBand(first, (int)reach);
+        }
+        else if (stands.Category is StructureCategory.Wall or StructureCategory.Door or StructureCategory.Pillar)
+        {
+            builder.LiftToBand(first, (int)SkyReachRule.Upright(reach));
+        }
+        else
+        {
+            SkyReach top = reach == SkyReach.Snows ? SkyReach.Tops : reach;
+            builder.LiftTop(first, (int)top, (int)SkyReachRule.Upright(reach), TopShare);
+        }
+    }
+
     // Ground: a colour per corner, blended within a biome. The centre is the corners' average, the bilinear value
     // there, so no tile shows a diamond; per-tile variety comes from the decals.
     // The bake loops are compiled fully on first call: a screen of chunks is baked before tiered JIT would redo them.
@@ -166,6 +196,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 Vector3 se = _ground.CornerGround(lx + 1, ly + 1, in tile, art);
                 Vector3 sw = _ground.CornerGround(lx, ly + 1, in tile, art);
 
+                int first = builder.VertexCount;
                 builder.AddGradientRectangle(
                     new RectangleF(tileWorldX, tileWorldY, tileSize, tileSize),
                     TerrainSurface.ToColor(nw),
@@ -174,6 +205,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                     TerrainSurface.ToColor(sw),
                     TerrainSurface.ToColor((nw + ne + se + sw) * 0.25f),
                     WaterWading.IsWater(tile.Biome) ? TerrainShader.WaterGround : TerrainShader.Ground);
+                builder.LiftToBand(first, (int)_sky[lx, ly]);
 
                 this.CollectShoreSpots(chunk, world, lx, ly, tileWorldX, tileWorldY, tileSize);
             }
@@ -197,7 +229,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void BakeSeamsAndShore(
-        ChunkMeshBuilder builder, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
+        ChunkMeshBuilder builder, Chunk2D chunk, ChunkWorld2D world, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
     {
         for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
@@ -205,8 +237,15 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             for (int lx = 0; lx < Chunk2D.Size; lx++)
             {
                 float x = cMinX + (lx * tileSize);
+                int first = builder.VertexCount;
                 _seams.Bake(builder, lx, ly, x, y, tileSize, art, this.DrawsSeamDetail, _shore.IsCut(lx, ly));
                 _shore.Bake(builder, lx, ly, x, y, tileSize, art);
+
+                // The shore a water tile draws is its bank's land; the shader leaves the water itself alone.
+                SkyReach reach = WaterWading.IsWater(chunk.GetTile(lx, ly).Biome) && builder.VertexCount > first
+                    ? SkyReachRule.Bank(world, (chunk.ChunkX * Chunk2D.Size) + lx, (chunk.ChunkY * Chunk2D.Size) + ly)
+                    : _sky[lx, ly];
+                builder.LiftToBand(first, (int)reach);
             }
         }
     }
@@ -224,6 +263,8 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
+                SkyReach reach = _sky[lx, ly];
+                int first = builder.VertexCount;
 
                 if (!tile.IsSolid && art is not null && art.TryGetBiome((byte)tile.Biome, out CompiledBiomeArt? biomeArt))
                 {
@@ -239,8 +280,13 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 
                 // 2.5D cliff faces and drop shadows, the contact shade at the foot of a cliff to the north, waterfall foam.
                 _cliffs.BakeFoot(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
+                builder.LiftToBand(first, (int)reach);
+                first = builder.VertexCount;
                 _cliffs.BakeFaces(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);
+                builder.LiftToBand(first, (int)SkyReachRule.Upright(reach));
+                first = builder.VertexCount;
                 _cliffs.BakeSplash(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize);
+                builder.LiftToBand(first, (int)reach);
             }
         }
     }

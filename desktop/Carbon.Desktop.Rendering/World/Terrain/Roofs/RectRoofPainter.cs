@@ -13,9 +13,9 @@ internal sealed class RectRoofPainter(float tileSize, RoofArea area, SideEntranc
     private const int EdgeQuads = 10; // edge, outline and ridge
 
     /// <summary>Draws the roof, spending at most <paramref name="budget"/> quads.</summary>
-    public void Draw(GeometryBatch batch, in RoofRoom room, float time, float alpha, int budget, bool joints, bool snowed)
+    public void Draw(GeometryBatch batch, in RoofRoom room, float time, float alpha, int budget, bool joints, in RoofSky sky)
     {
-        RoofPalette p = RoofPalette.For(room.Style).Faded(alpha);
+        RoofPalette p = RoofPalette.For(room.Style).Under(sky.Wet).Faded(alpha);
         RectangleF roof = area.RectOf(in room);
         float left = roof.X;
         float right = roof.X + roof.Width;
@@ -29,11 +29,11 @@ internal sealed class RectRoofPainter(float tileSize, RoofArea area, SideEntranc
 
         if (room.Style == RoofStyle.FlatClay)
         {
-            FlatRoofPainter.Draw(batch, in p, roof, alpha, snowed);
+            FlatRoofPainter.Draw(batch, in p, roof, alpha, in sky);
         }
         else
         {
-            GableRoofPainter.Draw(batch, room.Style, in p, roof, budget, alpha, joints, snowed);
+            GableRoofPainter.Draw(batch, room.Style, in p, roof, budget, alpha, joints, in sky);
         }
 
         // The eave edge and the outline.

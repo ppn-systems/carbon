@@ -18,7 +18,7 @@ internal static class FlatRoofPainter
     private const float BeamSize = 2f * Px;
     private const float BeamPitch = 8f * Px;
 
-    public static void Draw(GeometryBatch batch, in RoofPalette p, RectangleF roof, float alpha, bool snowed)
+    public static void Draw(GeometryBatch batch, in RoofPalette p, RectangleF roof, float alpha, in RoofSky sky)
     {
         float left = roof.X;
         float top = roof.Y;
@@ -45,7 +45,7 @@ internal static class FlatRoofPainter
 
         RoofThingsPainter.Draw(batch, in p, new RectangleF(x + InnerShade, y + InnerShade, deckW - InnerShade, deckH - InnerShade), alpha);
 
-        if (snowed)
+        if (sky.Snowed)
         {
             RoofSnowPainter.Rim(batch, left, top, w, h, alpha);
         }

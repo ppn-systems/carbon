@@ -83,7 +83,7 @@ internal static class ArtShowcaseRunner
         try
         {
             window.Device.SetViewport(0, 0, (uint)window.Width, (uint)window.Height);
-            using SheetSurface surface = new(window, geom, sprites, fonts.Ui, art, itemRules, outputDir);
+            using SheetSurface surface = new(window, geom, sprites, fonts, art, itemRules, outputDir);
             foreach (IShowcaseSheet sheet in SheetList.All)
             {
                 sheet.Draw(surface);

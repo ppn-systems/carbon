@@ -5,6 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Persistence;
+using Carbon.Application.Persistence;
+using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Tower;
 
@@ -46,9 +48,9 @@ internal sealed class TowerLedger
         return row with { HighestFloor = Math.Max(row.HighestFloor, unsaved) };
     }
 
-    /// <summary>Stores every floor that waits.</summary>
-    public Task SaveTowerBestAsync(Action<Exception> onFailure, CancellationToken ct) =>
-        _unsaved.SaveAsync(_store.SaveHighestFloorAsync, onFailure, ct);
+    /// <summary>Stores every floor that waits; one that fails is logged and tried again by the next call.</summary>
+    public Task SaveTowerBestAsync(ILogger logger, CancellationToken ct) =>
+        _unsaved.SaveAsync(_store.SaveHighestFloorAsync, ex => logger.StoreFailed(ex, "Tower progress"), ct);
 
     /// <summary>Marks a week's milestone claimed; false when it already is.</summary>
     public Task<bool> TryClaimAsync(Guid characterId, int week, int milestoneBit) => _store.TryClaimAsync(characterId, week, milestoneBit);

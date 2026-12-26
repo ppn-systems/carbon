@@ -20,6 +20,9 @@ public sealed class SlowSignInLiveTests
     // Longer than the 5 s the client once waited, shorter than what the server may take (10 s).
     private static readonly TimeSpan s_late = TimeSpan.FromSeconds(6);
 
+    // Longer than the 10 s a silent link is given in a world, shorter than the 12 s a sign-in is waited for.
+    private static readonly TimeSpan s_still = TimeSpan.FromSeconds(10.5);
+
     [Fact]
     public async Task ServerThatAnswersAfterSixSeconds_StillSignsInAndRegisters()
     {
@@ -49,6 +52,25 @@ public sealed class SlowSignInLiveTests
         (await registration.ConfigureAwait(true)).Status.Should().Be(AuthenticationStatus.Registered);
         (await byToken.ConfigureAwait(true)).Status.Should().Be(AuthenticationStatus.SignedIn);
         relay.ServerDelay = TimeSpan.Zero;
+    }
+
+    [Fact]
+    public async Task LinkThatIsStillDuringSignIn_StillSignsIn()
+    {
+        LiveServer server = await LiveServer.StartAsync().ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable serving = server.ConfigureAwait(true);
+        LoopbackRelay relay = new("127.0.0.93", server.TcpPort);
+        await using ConfiguredAsyncDisposable relaying = relay.ConfigureAwait(true);
+        MultiplayerSession client = Client(relay.Port);
+        await using ConfiguredAsyncDisposable closing = client.ConfigureAwait(true);
+        _ = await client.CheckProfileStatusAsync("127.0.0.1", relay.Port, "stalled").ConfigureAwait(true);
+        relay.HoldServer();
+
+        Task<AuthenticationOutcome> registration = client.RegisterAsync("127.0.0.1", relay.Port, "stalled", "password123");
+        await Task.Delay(s_still).ConfigureAwait(true);
+        relay.ReleaseServer();
+
+        (await registration.ConfigureAwait(true)).Status.Should().Be(AuthenticationStatus.Registered);
     }
 
     private static MultiplayerSession Client(ushort port) => new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = port });

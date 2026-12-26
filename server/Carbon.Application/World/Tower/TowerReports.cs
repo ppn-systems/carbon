@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Arenas;
 using System;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Replication;
@@ -9,7 +10,7 @@ using Carbon.Contracts.Items;
 namespace Carbon.Application.World.Tower;
 
 /// <summary>What a climber is told of a run. Call under the tower world's lock.</summary>
-internal sealed class TowerReports(OutboundTickBuffer outbound, TowerTicks ticks)
+internal sealed class TowerReports(OutboundTickBuffer outbound, ArenaTicks ticks)
 {
     /// <summary>Sends the run's state when the seconds or the monsters left changed.</summary>
     public void Push(TowerRun run)
@@ -20,7 +21,7 @@ internal sealed class TowerReports(OutboundTickBuffer outbound, TowerTicks ticks
             return;
         }
 
-        int seconds = ticks.SecondsUntil(run.DeadlineTick);
+        int seconds = (int)ticks.SecondsUntil(run.DeadlineTick);
         if (seconds == run.SentSecondsLeft && run.MonstersLeft == run.SentMonstersLeft)
         {
             return;

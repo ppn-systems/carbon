@@ -72,7 +72,8 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
         HousesInView? interiorHouses,
         int activeBuilding,
         float animTime,
-        bool reduceMotion)
+        bool reduceMotion,
+        bool plain)
     {
         _stack.Clear();
         int named = 0;
@@ -87,7 +88,7 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
             }
 
             LootPose pose = loot.Pose(r.NetworkId, animTime, reduceMotion);
-            Vector2 top = new(r.Position.X + pose.Offset.X, LootDropRenderer.IconTop(in r, in pose));
+            Vector2 top = new(r.Position.X + pose.Offset.X, LootDropRenderer.IconTop(in r, in pose, plain));
             float width = FontOf(in r, font, fontSet).MeasureString(FormatLootLabel(in r, buffer), TextLayoutOptions.Default, 1f).Width + 8f;
             int rank = (int)LootDropRenderer.RarityOf(world.Items.Rules, in r);
             _named[named] = r;

@@ -36,18 +36,18 @@ internal sealed class TransportLinks(
     }
 
     /// <summary>Closes both links and opens a fresh TCP one. Call it holding the gate.</summary>
-    public async Task<TcpSession> OpenAsync(string host, ushort port, bool allowResume, CancellationToken ct)
+    public async Task<TcpSession> OpenAsync(string host, ushort port, CancellationToken ct)
     {
-        await this.CloseAsync(keepResume: allowResume).ConfigureAwait(false);
-        return await this.Tcp.OpenAsync(host, port, allowResume, ct).ConfigureAwait(false);
+        await this.CloseAsync().ConfigureAwait(false);
+        return await this.Tcp.OpenAsync(host, port, ct).ConfigureAwait(false);
     }
 
     /// <summary>Closes both links. Call it holding the gate.</summary>
-    public async Task CloseAsync(bool keepResume = false)
+    public async Task CloseAsync()
     {
         this.Tcp.CancelOperations();
         await this.Udp.CloseAsync().ConfigureAwait(false);
-        await this.Tcp.CloseAsync(keepResume).ConfigureAwait(false);
+        await this.Tcp.CloseAsync().ConfigureAwait(false);
     }
 
     /// <summary>Releases the gates; both links are closed first.</summary>

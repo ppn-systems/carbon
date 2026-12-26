@@ -13,9 +13,6 @@ namespace Carbon.Application.World.Tower;
 /// <summary>A milestone's reward into the bag and the purse, whole or not at all. Call under the world lock.</summary>
 internal sealed class TowerPayout(WorldTables tables, RewardDelivery delivery, ICharacterChanges characters, BagLocks bags)
 {
-    /// <summary>Gets whether a trade, a duel or a commit keeps the bag as it is.</summary>
-    public bool IsBagLocked(ulong connectionId) => bags.IsBagLocked(connectionId);
-
     /// <summary>Says what would keep the reward from being paid; changes nothing.</summary>
     public TowerError Check(ulong connectionId, PlayerState state, TowerBand band) => this.Run(connectionId, state, band, commit: false);
 

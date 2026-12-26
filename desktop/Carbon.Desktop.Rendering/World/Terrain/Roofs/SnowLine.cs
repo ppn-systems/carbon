@@ -16,9 +16,10 @@ internal static class SnowLine
 
     /// <summary>
     /// The column of snow that starts at <paramref name="x"/>, the <paramref name="index"/>th of a cover that ends at
-    /// <paramref name="right"/>. At an edge named in <paramref name="open"/> it stops short, or hangs over the eave.
+    /// <paramref name="right"/>. At an edge named in <paramref name="open"/> it stops short, or hangs over the eave; with
+    /// fresh snow only <paramref name="bare"/> of what it leaves stays bare.
     /// </summary>
-    public static SnowColumn ColumnAt(RectangleF roof, SnowEdge open, float x, float right, int index)
+    public static SnowColumn ColumnAt(RectangleF roof, SnowEdge open, float x, float right, int index, float bare = 1f)
     {
         uint seed = RoofHash.Of(roof.X, roof.Y);
         float width = MathF.Min(right - x, Px * (8 + (int)((seed >> (index % 13)) % 6u)));
@@ -28,10 +29,10 @@ internal static class SnowLine
         }
 
         int kind = (int)(RoofHash.Of(x, roof.Y) % 5u);
-        float from = roof.Y + ((open & SnowEdge.Top) != 0 ? Snap(roof.Height * TopGap(kind)) : 0f);
+        float from = roof.Y + ((open & SnowEdge.Top) != 0 ? Snap(roof.Height * TopGap(kind) * bare) : 0f);
         bool hangs = (open & SnowEdge.Bottom) != 0 && kind == 3;
         float to = roof.Y + roof.Height
-            - ((open & SnowEdge.Bottom) == 0 ? 0f : hangs ? -2f * Px : Snap(MathF.Max(roof.Height, ShortestStep) * BottomGap(kind)));
+            - ((open & SnowEdge.Bottom) == 0 ? 0f : hangs ? -2f * Px : Snap(MathF.Max(roof.Height, ShortestStep) * BottomGap(kind) * bare));
         return new SnowColumn(x, width, from, to);
     }
 
