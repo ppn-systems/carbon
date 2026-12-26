@@ -40,18 +40,19 @@ public sealed class WorldSettingsTests
     }
 
     [Theory]
-    [InlineData(8UL, 0.0008f, 32f, "procedural", "*world 'overworld' with world seed 7, not 8 (CARBON_WORLD_SEED)*")]
+    [InlineData(8UL, 0.0008f, 32f, "procedural", "*world 'overworld' with world seed 7, not 8 (CARBON_WORLD_SEED, or worldSeed in worlds.json)*")]
     [InlineData(7UL, 0.02f, 32f, "procedural", "*world 'overworld' with frequency 0.0008, not 0.02 (worlds.json)*")]
     [InlineData(7UL, 0.0008f, 16f, "procedural", "*world 'overworld' with tile size 32, not 16 (worlds.json)*")]
     [InlineData(7UL, 0.0008f, 32f, "cavern", "*world 'overworld' with generator 'procedural', not 'cavern' (worlds.json)*")]
-    public void ThrowIfDifferent_AnyValueDiffers_NamesTheWorldAndBothValues(ulong seed, float frequency, float tileSize, string generator, string message)
+    public void Compare_AnyValueDiffers_NamesTheWorldAndBothValues(ulong seed, float frequency, float tileSize, string generator, string message)
     {
         WorldSettingsRecord stored = s_overworld with { Seed = 7UL };
 
-        Action start = () => WorldSettingsMismatchException.ThrowIfDifferent(
-            [stored], [new("overworld", seed, frequency, tileSize, generator)], new HashSet<string>());
+        WorldSettingsComparison compared = WorldSettingsComparison.Of(
+            [stored], [new("overworld", seed, frequency, tileSize, generator), s_skyhaven], new HashSet<string>());
 
-        start.Should().Throw<WorldSettingsMismatchException>().WithMessage(message).Which.Message.Should().NotContain("\n");
+        compared.Differing.Should().ContainSingle().Which.Should().Match(message);
+        compared.Unknown.Should().Equal(s_skyhaven);
     }
 
     [Theory]
@@ -98,6 +99,23 @@ public sealed class WorldSettingsTests
         refused.Code.Should().Be(HostExitCode.TerrainMismatch);
         refused.Message.Should().Contain("world 'skyhaven' with world seed 1, not 50501 (worlds.json)");
         (await stores.WorldSettings.LoadAllAsync().ConfigureAwait(true)).Should().Equal(skyhaven);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task Check_AStoredWorldTheDocumentNowBuildsAnew_IsStillCompared(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        await stores.WorldSettings.AddAsync([s_overworld]).ConfigureAwait(true);
+        WorldTemplateCatalog worlds = WorldTemplateCatalog.LoadFromJson(
+            """{ "worlds": [ { "worldId": "overworld", "worldKind": "Overworld", "generatorKind": "warfield", "tileSize": 32, "frequency": 0.0008 } ] }""");
+
+        Func<Task> start = () => WorldSettingsStep.CheckAsync(stores.WorldSettings, worlds, 1001UL);
+
+        RefusedStartException refused = (await start.Should().ThrowAsync<RefusedStartException>().ConfigureAwait(true)).Which;
+        refused.Code.Should().Be(HostExitCode.TerrainMismatch);
+        refused.Message.Should().Contain("generator 'procedural', not 'warfield'").And.NotContain("\n");
     }
 
     [Fact]

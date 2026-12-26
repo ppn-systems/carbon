@@ -48,7 +48,27 @@ public sealed class WorldTemplateCatalog
             }
         }
 
+        RequireCavernsOnTheSurfaceSeed(all);
         this.StarterDefault = starter ?? all[0];
+    }
+
+    // A cavern grows its own copy of the surface from its seed: with another seed the entrances of the two do not meet.
+    private static void RequireCavernsOnTheSurfaceSeed(List<WorldTemplate> all)
+    {
+        WorldTemplate? surface = all.Find(world => world.IsSurface);
+        if (surface is null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (all[i].IsCavern && all[i].OwnSeed != surface.OwnSeed)
+            {
+                throw new InvalidDataException(
+                    $"World '{all[i].WorldId}' must have the worldSeed of '{surface.WorldId}', or neither has one: its entrances lie above.");
+            }
+        }
     }
 
     /// <summary>All configured world templates in catalog order.</summary>

@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Host.Lifecycle;
@@ -22,24 +23,32 @@ internal static class WorldSettingsStep
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(worlds);
         (List<WorldSettingsRecord> built, HashSet<string> ownSeeds) = BuiltFrom(worlds, serverSeed);
-        try
+        WorldSettingsComparison first = await CompareAsync(store, built, ownSeeds).ConfigureAwait(false);
+        List<WorldSettingsRecord> added = [.. first.Unknown.Where(row => KeepsChanges(worlds, row.WorldId))];
+        if (added.Count > 0)
         {
-            IReadOnlyList<WorldSettingsRecord> stored = await store.LoadAllAsync().ConfigureAwait(false);
-            WorldSettingsMismatchException.ThrowIfDifferent(stored, built, ownSeeds);
-            List<WorldSettingsRecord> unknown = built.FindAll(world => !Knows(stored, world.WorldId));
-            if (unknown.Count > 0)
-            {
-                await store.AddAsync(unknown).ConfigureAwait(false);
+            await store.AddAsync(added).ConfigureAwait(false);
 
-                // Another server on the same database may have stored a world first.
-                WorldSettingsMismatchException.ThrowIfDifferent(await store.LoadAllAsync().ConfigureAwait(false), built, ownSeeds);
-            }
-        }
-        catch (WorldSettingsMismatchException refused)
-        {
-            throw new RefusedStartException(HostExitCode.TerrainMismatch, refused.Message, refused);
+            // Another server on the same database may have stored a world first.
+            _ = await CompareAsync(store, built, ownSeeds).ConfigureAwait(false);
         }
     }
+
+    // Every world with a row is compared, whatever its generator says now: the loader hands a world its rows by id.
+    private static async Task<WorldSettingsComparison> CompareAsync(
+        IWorldSettingsStore store, List<WorldSettingsRecord> built, HashSet<string> ownSeeds)
+    {
+        WorldSettingsComparison compared = WorldSettingsComparison.Of(await store.LoadAllAsync().ConfigureAwait(false), built, ownSeeds);
+        return compared.Differing.Count == 0
+            ? compared
+            : throw new RefusedStartException(
+                HostExitCode.TerrainMismatch,
+                $"This database holds {string.Join("; ", compared.Differing)}. Nothing in it was changed. " +
+                "Start the server with the database's values, or give it a new database.");
+    }
+
+    private static bool KeepsChanges(WorldTemplateCatalog worlds, string worldId) =>
+        worlds.All.Any(world => world.KeepsChanges && string.Equals(world.WorldId, worldId, StringComparison.OrdinalIgnoreCase));
 
     private static (List<WorldSettingsRecord> Built, HashSet<string> OwnSeeds) BuiltFrom(WorldTemplateCatalog worlds, ulong serverSeed)
     {
@@ -48,11 +57,6 @@ internal static class WorldSettingsStep
         for (int i = 0; i < worlds.All.Count; i++)
         {
             WorldTemplate world = worlds.All[i];
-            if (!world.KeepsChanges)
-            {
-                continue;
-            }
-
             built.Add(new WorldSettingsRecord(world.WorldId, world.SeedOn(serverSeed), world.Frequency, world.TileSize, world.GeneratorKind));
             if (world.OwnSeed is not null)
             {
@@ -61,18 +65,5 @@ internal static class WorldSettingsStep
         }
 
         return (built, ownSeeds);
-    }
-
-    private static bool Knows(IReadOnlyList<WorldSettingsRecord> stored, string worldId)
-    {
-        for (int i = 0; i < stored.Count; i++)
-        {
-            if (string.Equals(stored[i].WorldId, worldId, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

@@ -126,7 +126,7 @@ public sealed class HostStartRecordTests : IDisposable
         await host.WaitForExitAsync().ConfigureAwait(true);
 
         host.ExitCode.Should().Be(5, host.Log);
-        host.Errors[^1].Should().Contain("world seed 1, not 2 (CARBON_WORLD_SEED)");
+        host.Errors[^1].Should().Contain("world seed 1, not 2 (CARBON_WORLD_SEED, or worldSeed in worlds.json)");
     }
 
     private static Dictionary<string, string> LocalWorld() => new(StringComparer.Ordinal)

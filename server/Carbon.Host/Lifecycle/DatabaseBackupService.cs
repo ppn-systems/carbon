@@ -69,8 +69,7 @@ internal sealed class DatabaseBackupService : IServerBackupPort
     }
 
     /// <inheritdoc/>
-    /// <remarks>The token is not taken: a backup that has begun is not cancelled.</remarks>
-    public Task<(bool Ok, string Message)> BackupAsync(CancellationToken ct = default)
+    public Task<(bool Ok, string Message)> BackupAsync()
     {
         if (_write is null)
         {
@@ -105,7 +104,7 @@ internal sealed class DatabaseBackupService : IServerBackupPort
         }
 
         _lastScheduled = _time.GetTimestamp();
-        _ = this.BackupAsync(CancellationToken.None);
+        _ = this.BackupAsync();
     }
 
     /// <summary>Waits for a backup that still runs, for at most its share of the stop; one that needs longer is warned of.</summary>

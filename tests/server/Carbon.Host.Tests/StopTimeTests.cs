@@ -49,9 +49,10 @@ public sealed partial class StopTimeTests
             ServerTexts.Load(),
             log,
             TimeSpan.Zero,
-            new ManualClock());
+            new ManualClock(),
+            stop.Token);
 
-        Task<(bool Ok, string Message)> asked = service.BackupAsync(stop.Token);
+        Task<(bool Ok, string Message)> asked = service.BackupAsync();
         await Eventually.CompletesAsync(copying.Task, "the copy begins").ConfigureAwait(true);
         await stop.CancelAsync().ConfigureAwait(true);
         release.SetResult();

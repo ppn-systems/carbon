@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.IO;
 using System.Linq;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
@@ -22,6 +24,32 @@ public sealed class WorldTemplateTests
 
         template.OwnSeed.Should().Be(own);
         template.SeedOn(1001UL).Should().Be(built);
+    }
+
+    [Theory]
+    [InlineData("", "", true)]
+    [InlineData("\"worldSeed\": 7,", "\"worldSeed\": 7,", true)]
+    [InlineData("\"worldSeed\": 7,", "", false)]
+    [InlineData("", "\"worldSeed\": 7,", false)]
+    [InlineData("\"worldSeed\": 7,", "\"worldSeed\": 8,", false)]
+    public void Load_ACavernOnAnotherSeedThanTheSurface_IsRefused(string surface, string cavern, bool loads)
+    {
+        Action load = () => WorldTemplateCatalog.LoadFromJson(
+            $$"""
+            { "worlds": [
+                { "worldId": "up", "worldKind": "Overworld", "generatorKind": "procedural", {{surface}} "tileSize": 32, "frequency": 0.0008 },
+                { "worldId": "down", "worldKind": "Dungeon", "generatorKind": "cavern", {{cavern}} "tileSize": 32, "frequency": 0.0008 }
+            ] }
+            """);
+
+        if (loads)
+        {
+            load.Should().NotThrow();
+        }
+        else
+        {
+            load.Should().Throw<InvalidDataException>().WithMessage("*'down'*'up'*");
+        }
     }
 
     [Theory]
