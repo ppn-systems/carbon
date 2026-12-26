@@ -17,6 +17,8 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
+        <InternalsVisibleTo Include="Carbon.Host.Tests" />
         <InternalsVisibleTo Include="Carbon.Survival.Tests" />
     </ItemGroup>
 </Project>

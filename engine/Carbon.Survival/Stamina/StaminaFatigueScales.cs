@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
 using Carbon.Survival.Components;
 
 namespace Carbon.Survival.Stamina;
@@ -8,13 +9,16 @@ namespace Carbon.Survival.Stamina;
 public sealed class StaminaFatigueScales
 {
     /// <summary>Gets the multiplier while <see cref="RestState.Tired"/>.</summary>
-    public float Tired { get; init; } = 1f;
+    [JsonInclude]
+    public float Tired { get; internal set; } = 1f;
 
     /// <summary>Gets the multiplier while <see cref="RestState.VeryTired"/>.</summary>
-    public float VeryTired { get; init; } = 1f;
+    [JsonInclude]
+    public float VeryTired { get; internal set; } = 1f;
 
     /// <summary>Gets the multiplier while <see cref="RestState.Exhausted"/>.</summary>
-    public float Exhausted { get; init; } = 1f;
+    [JsonInclude]
+    public float Exhausted { get; internal set; } = 1f;
 
     /// <summary>Gets the multiplier for <paramref name="state"/> (1 when rested).</summary>
     /// <param name="state">Rest band.</param>
