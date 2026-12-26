@@ -1,0 +1,291 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Social;
+using Carbon.Application.World;
+using Carbon.Application.World.Bounties;
+using Carbon.Application.World.Creative;
+using Carbon.Application.World.Defence;
+using Carbon.Application.World.Duels;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Loot;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Quests;
+using Carbon.Application.World.Rift;
+using Carbon.Application.World.Tower;
+using Carbon.Application.World.Treasure;
+using Carbon.Application.World.War;
+using Carbon.Application.World.WorldBoss;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
+using Carbon.Economy.Loot;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Hydrology;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>What only tests read or do in a world: its features, and the shortcuts past a fight or a build.</summary>
+internal static class WorldSeams
+{
+    extension(AuthoritativeWorld world)
+    {
+        internal Application.World.Combat.PlayerDamageService Damage => world.Features.Damage;
+
+        internal Application.World.Combat.CombatService Combat => world.Features.Combat;
+
+        internal Application.World.Combat.MonsterRewardService Rewards => world.Features.Rewards;
+
+        internal Application.World.Combat.MonsterDeathService Deaths => world.Features.Deaths;
+
+        internal WorldBossService WorldBoss => world.Features.WorldBoss;
+
+        internal Application.World.Commerce.PlayerWalletService Wallets => world.Features.Wallets;
+
+        internal Application.World.Replication.ChunkDeltaServer ChunkDeltas => world.Features.ChunkDeltas;
+
+        internal Application.World.Construction.BuildingService Building => world.Features.Building;
+
+        internal RunningHunts Hunts => world.Features.RunningHunts;
+
+        internal MapSources MapSources => world.Features.MapSources;
+
+        internal GroundLootService GroundLoot => world.Features.GroundLoot;
+
+        internal GroundLootBook LyingLoot => world.Features.LyingLoot;
+
+        internal DefenceGrounds Defence => world.Features.Defence;
+
+        internal CreativeModes CreativeModes => world.Features.CreativeModes;
+
+        internal WorldBountyCoordinator BountyCoordinator => world.Features.WorldBounties;
+
+        internal TowerService Towers => world.Features.Tower;
+
+        internal TowerBests TowerBests => world.Features.TowerBests;
+
+        internal RiftService Rifts => world.Features.Rift;
+
+        internal RiftLedger? RiftLedger => world.Features.Rift.RiftLedger;
+
+        internal Application.World.Seasons.SeasonService Seasons => world.Features.Seasons;
+
+        internal Application.World.Persistence.CharacterPersistenceService Persistence => world.Features.Persistence;
+
+        internal Application.World.Caverns.CavernCryptCoordinator Crypts => world.Features.Crypts;
+
+        internal StructureCatalog StructureCatalog => world.Features.Construction.Catalog;
+
+        internal GuildWarService? War => world.Features.Warfield.War;
+
+        internal WarfieldService Warfield => world.Features.Warfield;
+
+        internal WarReadiness WarReadiness => world.Features.WarReadiness;
+
+        internal DuelService DuelRules => world.Features.Duels;
+
+        internal Carbon.Abstractions.World.Sinks.WorldSinks Sinks => world.Features.Sinks;
+
+        /// <summary>Sets where quests read the best floor and tier; a world alone asks itself.</summary>
+        internal IStoredBests StoredBests
+        {
+            set => world.Features.QuestBest.Source = value;
+        }
+
+        /// <summary>Gets the save started by the latest harvest.</summary>
+        internal Task HarvestSave => world.Features.Fields?.Pace?.HarvestSave ?? Task.CompletedTask;
+
+        /// <summary>Gets the last read of a stored tower or rift best that a quest started.</summary>
+        internal Task QuestBestRead => world.Features.QuestBest.LastRead;
+
+        /// <summary>Gets the item of every stack on the ground.</summary>
+        internal IEnumerable<uint> GroundLootItemIds
+        {
+            get
+            {
+                List<uint> ids = [];
+                foreach (GroundDrop entry in world.Features.LyingLoot.Entries)
+                {
+                    ids.Add(entry.Item.ItemId);
+                }
+
+                return ids;
+            }
+        }
+
+        internal WeatherKind CurrentWeather
+        {
+            get
+            {
+                lock (world.Gate)
+                {
+                    return world.Features.Environment.Weather;
+                }
+            }
+        }
+
+        internal WaterRules WaterRules
+        {
+            get
+            {
+                lock (world.Gate)
+                {
+                    return world.Features.ChunkWorld.WaterRules;
+                }
+            }
+        }
+    }
+
+    internal static void SetHomeRecallCallback(this AuthoritativeWorld world, Func<ulong, Task<Carbon.Abstractions.World.WorldTransferOutcome>> callback) =>
+        world.Features.FastTravel.SetHomeRecallCallback(callback);
+
+    internal static float DetectionScaleAt(this AuthoritativeWorld world, Vector2 position) => world.Features.Weather.DetectionScaleAt(position);
+
+    internal static void BeginRift(this AuthoritativeWorld world, int zone, long partyId, IReadOnlyList<Guid> arrived) =>
+        world.Features.Rift.BeginRift(zone, partyId, arrived);
+
+    internal static bool HasTowerRun(this AuthoritativeWorld world, Guid characterId) => world.Features.Tower.HasTowerRun(characterId);
+
+    internal static bool HasRiftMember(this AuthoritativeWorld world, Guid characterId) => world.Features.Rift.HasRiftMember(characterId);
+
+    internal static bool IsFreeForWar(this AuthoritativeWorld world, ulong connectionId) => world.Features.WarReadiness.IsFreeForWar(connectionId);
+
+    internal static OpStatus TryPlantSapling(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
+        world.Features.Saplings.TryPlantSapling(connectionId, tileX, tileY);
+
+    internal static bool TryReadPartyVitals(this AuthoritativeWorld world, ulong connectionId, out PartyVitalsSnapshot vitals) =>
+        world.Features.PartyRewards.TryReadPartyVitals(connectionId, out vitals);
+
+    internal static async Task WaitForTreasureWorkAsync(this AuthoritativeWorld world)
+    {
+        Task[] work;
+        lock (world.Gate)
+        {
+            work = [.. world.Features.RunningHunts.PendingLoads, .. world.Features.MapStudy.PendingSearches, world.Features.HuntFlush.Started];
+        }
+
+        await Task.WhenAll(work).ConfigureAwait(false);
+    }
+
+    internal static bool TryGetOxygen(this AuthoritativeWorld world, ulong connectionId, out float oxygenSeconds, out SwimState swimState)
+    {
+        lock (world.Gate)
+        {
+            if (world.Features.Players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                oxygenSeconds = world.Features.Oxygen.OxygenOf(state);
+                swimState = state.SwimState;
+                return true;
+            }
+
+            oxygenSeconds = 0f;
+            swimState = SwimState.Walking;
+            return false;
+        }
+    }
+
+    /// <summary>A blow on the boss through the same hooks a real hit calls.</summary>
+    internal static void LandBlowOnWorldBoss(this AuthoritativeWorld world, ulong connectionId, float damage)
+    {
+        WorldFeatures parts = world.Features;
+        lock (world.Gate)
+        {
+            if (!parts.Players.TryGetByConnection(connectionId, out PlayerState? state) || !parts.WorldBoss.WorldBossEntity.IsValid ||
+                !parts.Simulation.TryGetNetworkIdentity(parts.WorldBoss.WorldBossEntity, out NetworkIdentity boss))
+            {
+                return;
+            }
+
+            Entity target = parts.WorldBoss.WorldBossEntity;
+            if (parts.StatusEffects.TryGetBuffer(target, out Carbon.Combat.Statuses.StatusEffectBuffer struck))
+            {
+                struck.LastBlow = damage;
+            }
+
+            HealthComponent hp = parts.Simulation.Entities.GetHealth(target);
+            float left = MathF.Max(0f, hp.Current - damage);
+            parts.Simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
+            parts.Deaths.NoteHurt(state, boss.NetworkId);
+            parts.Rewards.OnDamaged(state, boss.NetworkId, hp.Current - left, left <= 0f);
+            if (left <= 0f)
+            {
+                parts.Deaths.Die(target);
+            }
+        }
+    }
+
+    /// <summary>A hit through the combat path every swing, shot and skill takes.</summary>
+    internal static void StrikeWorldBoss(this AuthoritativeWorld world, ulong connectionId, float damage)
+    {
+        WorldFeatures parts = world.Features;
+        lock (world.Gate)
+        {
+            if (parts.Players.TryGetByConnection(connectionId, out PlayerState? state))
+            {
+                parts.CombatHitScratch[0] = parts.WorldBoss.WorldBossEntity;
+                _ = parts.Combat.ApplyMonsterHits(
+                    state, parts.Simulation.Entities.GetTransform(parts.WorldBoss.WorldBossEntity).Position, Vector2.UnitX,
+                    parts.CombatHitScratch.AsSpan(0, 1), damage, false, 0f, false);
+            }
+        }
+    }
+
+    /// <summary>Holds or releases the saves of a character, as a guild vault commit does.</summary>
+    internal static void HoldSaves(this AuthoritativeWorld world, Guid characterId, bool hold)
+    {
+        lock (world.Gate)
+        {
+            if (hold)
+            {
+                world.Features.Persistence.Hold(characterId);
+            }
+            else
+            {
+                world.Features.Persistence.Unhold(characterId);
+            }
+        }
+    }
+
+    /// <summary>Places a finished structure owned by a character, without materials.</summary>
+    internal static BuildOutcomeCode PlaceOwnedStructure(
+        this AuthoritativeWorld world, Guid characterId, int tileX, int tileY, StructureKind type, StructureRotation rotation)
+    {
+        lock (world.Gate)
+        {
+            BuildActor actor = new(StructureOwners.OwnerIdOf(characterId), tileX, tileY, byte.MaxValue);
+            return world.Features.Construction.PlaceCreativeInstant(in actor, tileX, tileY, type, rotation).Code;
+        }
+    }
+
+    /// <summary>Kills every battle monster through the kill path, as the player of a connection would.</summary>
+    internal static void SlayBattleMonsters(this AuthoritativeWorld world, ulong connectionId)
+    {
+        WorldFeatures parts = world.Features;
+        lock (world.Gate)
+        {
+            if (!parts.Players.TryGetByConnection(connectionId, out PlayerState? player))
+            {
+                return;
+            }
+
+            foreach (DefenceBattle battle in parts.Defence.Battles)
+            {
+                foreach (Entity monster in battle.Monsters)
+                {
+                    if (!parts.Simulation.Entities.IsAlive(monster) || !parts.Simulation.TryGetNetworkIdentity(monster, out NetworkIdentity identity))
+                    {
+                        continue;
+                    }
+
+                    parts.Deaths.NoteHurt(player, identity.NetworkId);
+                    parts.Deaths.Die(monster);
+                }
+            }
+        }
+    }
+}

@@ -188,7 +188,7 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
     {
         AuthoritativeWorld target = _worlds[destination.WorldId];
         if (destination.Kind == WaystoneDestinationKind.Skyhaven ||
-            !target.TryFindArrivalBeside(destination.TileX, destination.TileY, out Vector2 position))
+            !target.Features.FastTravel.TryFindArrivalBeside(destination.TileX, destination.TileY, out Vector2 position))
         {
             target = _getDefaultWorld();
             position = target.DefaultSpawnWorldPosition;

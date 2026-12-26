@@ -35,7 +35,7 @@ namespace Carbon.Application.World;
 /// and routes per-connection commands to them (ADR-050). Who plays where is <see cref="WorldSessions"/>, the moves
 /// between worlds <see cref="WorldTransfers"/>.
 /// </summary>
-public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IAchievementService
+public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibilityService, IWorldAdminService, IWorldSimulationLoop, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IAchievementService
 {
     private readonly ShutdownDoors _shutdownDoors;
     private readonly WorldLoader _loader;
@@ -148,8 +148,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         this.Shared.EveryWorld.Set(_sessions.NotifyEveryWorld);
         for (int i = 0; i < _worldList.Count; i++)
         {
-            _worldList[i].StoredBests = this;
-            _worldList[i].SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
+            _worldList[i].Features.QuestBest.Source = this;
+            _worldList[i].Features.FastTravel.SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
         }
         string[] ids = new string[_worldList.Count];
         for (int i = 0; i < _worldList.Count; i++)
@@ -171,12 +171,12 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
             if (world.IsTowerWorld)
             {
                 _towerWorld = world;
-                this.AttachWayBack(world, WorldTransferPurpose.Tower, world.HasTowerRun, ways);
+                this.AttachWayBack(world, WorldTransferPurpose.Tower, world.Features.Tower.HasTowerRun, ways);
             }
             else if (world.IsRiftWorld)
             {
                 _riftWorld = world;
-                this.AttachWayBack(world, WorldTransferPurpose.Rift, world.HasRiftMember, ways);
+                this.AttachWayBack(world, WorldTransferPurpose.Rift, world.Features.Rift.HasRiftMember, ways);
             }
         }
     }
@@ -186,7 +186,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         if (_riftWorld is { } rift)
         {
             _riftOffers = new RiftOfferService(
-                _transfers, rift.Rifts, this.DefaultWorld.Rifts, rift.Sinks.Players, () => this.Shared.Notices.OrNull,
+                _transfers, rift.Features.Rift, this.DefaultWorld.Features.Rift, rift.Features.Sinks.Players, () => this.Shared.Notices.OrNull,
                 rift.WorldId, _defaultWorldId, rift.TileSize, this.TickRate, _shutdownDoors, this.Shared.PartyRoster, _logger);
         }
     }
@@ -197,9 +197,9 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
         {
             _towerEntry = new TowerEntryService(
                 _transfers,
-                this.ByWorldId(static world => true, static world => world.Towers),
+                this.ByWorldId(static world => true, static world => world.Features.Tower),
                 tower.WorldId,
-                tower.TowerBests,
+                tower.Features.TowerBests,
                 _shutdownDoors);
         }
     }
@@ -216,11 +216,11 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
                 _warWorld = _worldList[i];
                 WarRecruits recruits = new(
                     _transfers,
-                    this.ByWorldId(IsLasting, static world => world.WarReadiness),
+                    this.ByWorldId(IsLasting, static world => world.Features.WarReadiness),
                     connectionId => this.ResolveForConnection(connectionId).IsInCreativeOrGodMode(connectionId),
                     _shutdownDoors);
-                GuildWarMover mover = new(_transfers, recruits, _warWorld.Warfield, _warWorld.WorldId, _warWorld.TileSize);
-                await _warWorld.OpenGuildWarsAsync(roster, store, recruits, mover).ConfigureAwait(false);
+                GuildWarMover mover = new(_transfers, recruits, _warWorld.Features.Warfield, _warWorld.WorldId, _warWorld.TileSize);
+                await _warWorld.Features.Warfield.OpenGuildWarsAsync(roster, store, recruits, mover).ConfigureAwait(false);
             }
         }
     }
@@ -248,7 +248,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     {
         ArenaReturn back = new(
             _transfers, arena.WorldId, _defaultWorldId, this.DefaultWorld.DefaultSpawnWorldPosition, purpose, hasPlace);
-        arena.SetTowerReturnCallback(back.ReturnAsync);
+        arena.Features.Arenas.SetReturnCallback(back.ReturnAsync);
         ways.Add(back);
     }
 
@@ -270,7 +270,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
 
         _sessions.DebugEntryWorldId = target.WorldId;
         // Rift rooms are not where players enter, so this override goes to the rift world whatever the target is.
-        _riftWorld?.DebugRiftClearRooms = overrides.RiftClearRooms;
+        _riftWorld?.Features.Rift.DebugRiftClearRooms = overrides.RiftClearRooms;
 
         return $"world={target.WorldId}, {target.ApplyDebugOverrides(overrides)}";
     }
@@ -502,7 +502,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTran
     internal SharedBuildRights BuildRights => new(_sessions, _worldList, _onTick, _logger);
 
     /// <summary>Gets what guilds ask of the war.</summary>
-    internal War.GuildWarDesk GuildWarDesk => new(() => _warWorld?.War);
+    internal War.GuildWarDesk GuildWarDesk => new(() => _warWorld?.Features.Warfield.War);
 
     /// <summary>Gets what players ask about their own bodies, in whichever world they are.</summary>
     internal DungeonRecall SurvivalRequests => new(_sessions, _transfers, this.DefaultWorld);
