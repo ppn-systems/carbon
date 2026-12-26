@@ -8,6 +8,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
+using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Hud.ItemCells;
 
@@ -58,7 +59,7 @@ internal readonly record struct ItemCellState
             return new ItemCellState { Empty = true };
         }
 
-        ItemRarity rarity = ItemRarityColors.GetRarity(rules, itemId);
+        ItemRarity rarity = ItemRarities.Of(rules, itemId);
         return new ItemCellState { ItemId = itemId, Amount = amount, Rarity = rarity == ItemRarity.Common ? default : ItemRarityColors.GetBorder(rarity) };
     }
 
@@ -71,7 +72,7 @@ internal readonly record struct ItemCellState
             return new ItemCellState { Empty = true };
         }
 
-        ItemRarity rarity = ItemRarityColors.GetRarity(rules, item.ItemId);
+        ItemRarity rarity = ItemRarities.Of(rules, item.ItemId);
         return new ItemCellState
         {
             ItemId = item.ItemId,

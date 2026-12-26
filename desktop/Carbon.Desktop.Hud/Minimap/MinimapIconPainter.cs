@@ -50,7 +50,7 @@ internal sealed class MinimapIconPainter
                 DrawArtOrDot(batch, art, "minimap_smith", icon.Position, 10f);
                 break;
             case MinimapIconKind.CaveEntrance:
-                LandmarkGlyphs.DrawCaveEntrance(batch, icon.Position, icon.IsRimHint ? 3.8f : 5.0f);
+                LandmarkGlyphs.DrawCaveEntrance(batch, icon.Position, 1f);
                 break;
             case MinimapIconKind.CaveExit:
                 if (icon.IsRimHint)
@@ -62,7 +62,7 @@ internal sealed class MinimapIconPainter
                 }
                 else
                 {
-                    LandmarkGlyphs.DrawCaveExit(batch, icon.Position, 5.2f);
+                    LandmarkGlyphs.DrawCaveExit(batch, icon.Position, 1f);
                 }
 
                 break;

@@ -10,8 +10,9 @@ namespace Carbon.Desktop.Hud.Minimap;
 
 /// <summary>
 /// Minimap terrain cached per chunk in a toroidal atlas of <see cref="RingSize"/>² chunk slots (chunk <c>(cx, cy)</c>
-/// lives in slot <c>(cx mod RingSize, cy mod RingSize)</c>). A chunk is baked once, when it first enters the view, and
-/// again only after <see cref="Invalidate"/> marks it dirty (a terrain edit). Only chunks the client already streamed
+/// lives in slot <c>(cx mod RingSize, cy mod RingSize)</c>). A chunk is baked when it first enters the view, again after
+/// <see cref="Invalidate"/> marks it dirty (a terrain edit), and once more when a neighbour it was baked without has come,
+/// so shores and ledges at its border are right. Only chunks the client already streamed
 /// are baked: nothing is sampled or generated for the minimap. Baking reuses one pixel buffer: no per-frame allocation.
 /// </summary>
 internal sealed class MinimapTerrainCache
@@ -26,6 +27,7 @@ internal sealed class MinimapTerrainCache
 
     private readonly long[] _slotKeys = new long[RingSize * RingSize];
     private readonly bool[] _slotDirty = new bool[RingSize * RingSize];
+    private readonly LoadedSides[] _slotSides = new LoadedSides[RingSize * RingSize];
     private readonly byte[] _ground = new byte[ChunkPicture.PixelByteCount];
     private readonly byte[] _biomes = new byte[Chunk2D.Size * Chunk2D.Size];
     private readonly byte[] _picture = new byte[ChunkPicture.PixelByteCount];
@@ -68,8 +70,9 @@ internal sealed class MinimapTerrainCache
     }
 
     /// <summary>
-    /// Bakes the missing or dirty chunks of the inclusive range that are loaded in <paramref name="world"/>, at most
-    /// <paramref name="maxBakes"/> of them, and uploads each to <paramref name="sink"/>.
+    /// Bakes the chunks of the inclusive range that are loaded in <paramref name="world"/>, at most
+    /// <paramref name="maxBakes"/> of them, and uploads each to <paramref name="sink"/>: first those without a picture or
+    /// with a dirty one, then those baked without a neighbour that has come since.
     /// </summary>
     /// <returns>The number of chunks baked by this call.</returns>
     public int Prepare(
@@ -81,6 +84,13 @@ internal sealed class MinimapTerrainCache
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(sink);
+        int baked = this.BakeWhere(world, art, range, sink, maxBakes, mend: false);
+        return baked + this.BakeWhere(world, art, range, sink, maxBakes - baked, mend: true);
+    }
+
+    private int BakeWhere(
+        ChunkWorld2D world, IVectorArtLibrary? art, (int MinX, int MinY, int MaxX, int MaxY) range, IMinimapTextureSink sink, int maxBakes, bool mend)
+    {
         int baked = 0;
         for (int cy = range.MinY; cy <= range.MaxY && baked < maxBakes; cy++)
         {
@@ -88,7 +98,8 @@ internal sealed class MinimapTerrainCache
             {
                 int slot = SlotIndex(cx, cy);
                 long key = Chunk2D.PackKey(cx, cy);
-                if (_slotKeys[slot] == key && !_slotDirty[slot])
+                bool held = _slotKeys[slot] == key && !_slotDirty[slot];
+                if (mend ? !(held && this.HasNewSide(world, slot, cx, cy)) : held)
                 {
                     continue;
                 }
@@ -98,19 +109,32 @@ internal sealed class MinimapTerrainCache
                     continue; // not streamed yet: the slot keeps whatever it had and the map shows its background there
                 }
 
-                ChunkBaker.Bake(chunk, world, art, _ground, _biomes);
-
-                // The minimap counts every neighbour as explored: it has no clouds and no ragged edge.
-                ChunkPicture.Compose(new ChunkGround(_ground, _biomes, cx, cy, ExploredNeighbours.All), _picture);
-                sink.UploadChunk(cx & (RingSize - 1), cy & (RingSize - 1), _picture);
-                _slotKeys[slot] = key;
-                _slotDirty[slot] = false;
-                this.BakeCount++;
+                this.Bake(world, art, chunk, slot, sink);
                 baked++;
             }
         }
 
         return baked;
+    }
+
+    // A chunk baked with all four sides is never asked about again; a side that left changes nothing.
+    private bool HasNewSide(ChunkWorld2D world, int slot, int chunkX, int chunkY) =>
+        _slotSides[slot] != LoadedSides.All && (ChunkSides.LoadedAround(world, chunkX, chunkY) & ~_slotSides[slot]) != 0;
+
+    private void Bake(ChunkWorld2D world, IVectorArtLibrary? art, Chunk2D chunk, int slot, IMinimapTextureSink sink)
+    {
+        int cx = chunk.ChunkX;
+        int cy = chunk.ChunkY;
+        LoadedSides sides = ChunkSides.LoadedAround(world, cx, cy);
+        ChunkBaker.Bake(chunk, world, art, _ground, _biomes);
+
+        // The minimap counts every neighbour as explored: it has no paper and no ragged edge.
+        ChunkPicture.Compose(new ChunkGround(_ground, _biomes, cx, cy, ExploredNeighbours.All), _picture);
+        sink.UploadChunk(cx & (RingSize - 1), cy & (RingSize - 1), _picture);
+        _slotKeys[slot] = Chunk2D.PackKey(cx, cy);
+        _slotDirty[slot] = false;
+        _slotSides[slot] = sides;
+        this.BakeCount++;
     }
 
     private static int SlotIndex(int chunkX, int chunkY) => ((chunkY & (RingSize - 1)) * RingSize) + (chunkX & (RingSize - 1));

@@ -6,14 +6,13 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Ui.Menu.Widgets;
 
 /// <summary>
 /// A two-state segmented toggle (docs/art/menu-ui.md rule 18), e.g. a body type: two halves side by side, the chosen one
-/// lit gold. Click a half, or Left/Right / Space while focused. Labels are localized by the scene.
+/// lit gold. Click a half, or Left/Right while the row has focus. Labels are localized by the scene.
 /// </summary>
 internal sealed class MenuToggle
 {
@@ -54,18 +53,6 @@ internal sealed class MenuToggle
         return side == 0
             ? new RectangleF(this.Bounds.X, this.Bounds.Y, w, this.Bounds.Height)
             : new RectangleF(this.Bounds.X + w, this.Bounds.Y, this.Bounds.Width - w, this.Bounds.Height);
-    }
-
-    /// <summary>Flips to the other side; returns whether it changed.</summary>
-    internal bool Flip()
-    {
-        if (!this.IsEnabled)
-        {
-            return false;
-        }
-
-        this.Selected = 1 - this.Selected;
-        return true;
     }
 
     /// <summary>Tracks the pointer; a click on the other half selects it. Returns whether the choice changed.</summary>
@@ -110,10 +97,8 @@ internal sealed class MenuToggle
         for (int side = 0; side < 2; side++)
         {
             RectangleF half = this.Half(side);
-            string label = UiText.TruncateToWidth(font, side == 0 ? this.First : this.Second, half.Width - 12f, 1f);
-            TextMeasureOutcome m = font.MeasureString(label, TextLayoutOptions.Default, 1f);
             ColorRgba color = !this.IsEnabled ? MenuPalette.DisabledText : side == this.Selected ? UiPalette.TextWarm : UiPalette.TextMuted;
-            spriteBatch.DrawOutlinedString(font, label, new Vector2(MathF.Floor(half.X + ((half.Width - m.Width) * 0.5f)), MathF.Floor(half.Y + ((half.Height - m.Height) * 0.5f))), color, UiPalette.TextOutline, 1f);
+            UiText.DrawCenteredTruncatedText(spriteBatch, font, side == 0 ? this.First : this.Second, in half, half.Width - 12f, color, UiPalette.TextOutline);
         }
     }
 }

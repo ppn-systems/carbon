@@ -84,7 +84,8 @@ internal static class WorldMapSidePanelInput
     }
 
     /// <summary>Takes a click on a row of the saved pins: it chooses the mark, or deletes it at the row's cross.</summary>
-    public static void ClickList(Vector2 mouseCanvas, WorldMapUiState state, MapPins pins, WayMarker way, in WorldMapSidePanel panel, double now)
+    public static void ClickList(
+        Vector2 mouseCanvas, WorldMapUiState state, MapPins pins, WayMarker way, in WorldMapLayout layout, in WorldMapSidePanel panel, double now)
     {
         if (!panel.List.TryHit(mouseCanvas, out int index) || !panel.List.TryGetRect(index, out RectangleF row))
         {
@@ -105,7 +106,7 @@ internal static class WorldMapSidePanelInput
             state.SelectedDeathMarker = true;
             if (way.LastDeathTile is (float dx, float dy))
             {
-                state.CenterOnTile(dx, dy);
+                state.Camera.GlideTo(new Vector2(dx, dy), in layout, now);
             }
 
             return;
@@ -119,6 +120,6 @@ internal static class WorldMapSidePanelInput
         }
 
         state.SelectPin(pin, focusNameEditor: false);
-        state.CenterOnTile(pin.TileX, pin.TileY);
+        state.Camera.GlideTo(new Vector2(pin.TileX, pin.TileY), in layout, now);
     }
 }

@@ -145,7 +145,7 @@ public sealed class WorldEntryScenesTests : IDisposable
         else
         {
             scene.Mode.Should().Be(entry == Entry.NameTaken ? ServerJoinMode.ChangeName : ServerJoinMode.Error);
-            scene.CurrentStatusMessage.Should().Be(entry == Entry.NameTaken
+            scene.Status.Message.Should().Be(entry == Entry.NameTaken
                 ? GameText.Format("server_join.error.name_taken", new TextArg("name", "kestrel"))
                 : WordsOf(entry));
         }

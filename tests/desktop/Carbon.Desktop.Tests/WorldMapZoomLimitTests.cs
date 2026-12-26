@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Maps.Data;
 using FluentAssertions;
@@ -19,13 +20,13 @@ public sealed class WorldMapZoomLimitTests
     {
         WorldMapLayout layout = WorldMapLayout.Compute(width, height);
         WorldMapUiState state = new();
-        state.AdjustZoom(-100);
+        state.Camera.Zoom(-100, layout.MapViewport.Center, in layout, 0.0);
 
         // Every offset of the view against the chunk grid.
         for (int step = 0; step < Chunk2D.Size; step++)
         {
-            state.CenterOnTile(step + 0.5f, step + 0.5f);
-            (int minX, int minY, int maxX, int maxY) = state.View(in layout).VisibleChunks();
+            state.Camera.Place(new Vector2(step + 0.5f, step + 0.5f));
+            (int minX, int minY, int maxX, int maxY) = state.Camera.View(in layout, 9.0).VisibleChunks();
 
             (maxX - minX + 1).Should().BeLessThanOrEqualTo(WorldMapAtlasSlots.RingSize);
             (maxY - minY + 1).Should().BeLessThanOrEqualTo(WorldMapAtlasSlots.RingSize);
@@ -37,11 +38,11 @@ public sealed class WorldMapZoomLimitTests
     {
         WorldMapLayout layout = WorldMapLayout.Compute(1280, 720);
         WorldMapUiState state = new();
-        state.AdjustZoom(-100);
-        float held = state.View(in layout).RadiusTiles;
+        state.Camera.Zoom(-100, layout.MapViewport.Center, in layout, 0.0);
+        float held = state.Camera.View(in layout, 9.0).RadiusTiles;
 
-        state.AdjustZoom(1);
+        state.Camera.Zoom(1, layout.MapViewport.Center, in layout, 1.0);
 
-        state.View(in layout).RadiusTiles.Should().BeLessThan(held);
+        state.Camera.View(in layout, 9.0).RadiusTiles.Should().BeLessThan(held);
     }
 }

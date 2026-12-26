@@ -587,7 +587,7 @@ public sealed partial class JoinCardTests : JoinTestsStage
     {
         StringBuilder card = new();
         _ = card.Append(scene.Mode).Append(' ').Append(Rect(scene.PanelBounds)).Append(" focus ").Append(scene.Focus)
-            .Append(" status ").Append(scene.CurrentStatusMessage.Length == 0 ? "-" : scene.CurrentStatusMessage).Append('\n');
+            .Append(" status ").Append(scene.Status.Message.Length == 0 ? "-" : scene.Status.Message).Append('\n');
         _ = card.Append("skins ").Append(this.Skins(scene)).Append('\n');
         _ = card.Append("shapes ").Append(this.Shapes(scene)).Append('\n');
         _ = card.Append("texts ").Append(this.Texts(scene)).Append('\n');

@@ -2,46 +2,37 @@
 
 using System;
 using System.Numerics;
-using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.Desktop.Scenes.Frame;
+using Carbon.Desktop.Ui.Menu;
 using Carbon.Desktop.Ui.Menu.Widgets;
-using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
-using Silk.NET.Input;
 using Silk.NET.OpenGL;
-using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Scenes;
 
 /// <summary>
-/// Shared frame of the account menus (start, login, register, server; ADR-037): animated backdrop, title, one
-/// nine-slice window, typed-text routing, backspace repeat and a status line.
+/// The life of a menu screen (ADR-037) and the order it draws in. The backdrop, the frame of its <see cref="MenuShape"/>,
+/// the status line and what is typed are each a part of their own.
 /// </summary>
 internal abstract class MenuScene : GameScene
 {
     private readonly IMenuSceneCapture? _capture;
     private readonly MenuTransition _transition;
-    private readonly CachedText _modSyncText = new();
-    private IInputState? _boundInput;
-    private readonly KeyRepeat _backspace = new();
-    private bool _shiftDown;
+    private readonly ModDownloadPill _download = new();
+    private readonly MenuSurfaces _surfaces = new();
+    private readonly MenuScenery _scenery;
 
     protected MenuScene(string name, MenuFlow flow, string captureName)
         : base(name)
@@ -49,72 +40,40 @@ internal abstract class MenuScene : GameScene
         this.Flow = flow ?? throw new ArgumentNullException(nameof(flow));
         _capture = flow.Capture?.CreateMenuCapture(captureName);
         _transition = new MenuTransition(flow.Options.MenuMotion);
+        this.Typing = new MenuTypedInput(this.OnCharacter, this.OnEditingKey, this.OnBackspace);
+        this.Screen = new MenuScreenScale(flow.Ui);
+        _scenery = new MenuScenery(flow.Backdrop, flow.RefreshBackdrop, flow.PlayMenuMusic);
     }
 
     protected MenuFlow Flow { get; }
 
-    protected BitmapFont? Font => this.Flow.Ui.Fonts?.Font;
-
-    /// <summary>
-    /// Gets the screen pixels per layout unit (docs/art/menu-ui.md rule 21): layouts work on a canvas of the window size
-    /// divided by this, so the 1280×720 design fills a 1080p window at 1.5.
-    /// </summary>
-    internal float UiScale => this.Flow.Ui.Scale;
+    /// <summary>Gets how the screen maps onto the window.</summary>
+    internal MenuScreenScale Screen { get; }
 
     /// <summary>Gets the menu window rectangle from the last layout, in canvas units (tests check it fits).</summary>
     internal RectangleF PanelBounds { get; private set; }
 
-    protected NineSliceUiSkin? Skin { get; private set; }
-
-    protected GeometryBatch? Geometry { get; private set; }
+    protected NineSliceUiSkin? Skin => _surfaces.Skin;
 
     protected float Elapsed { get; private set; }
 
     /// <summary>Gets the player's ReduceMotion setting, read when the screen is entered.</summary>
     protected bool ReducedMotion { get; private set; }
 
-    /// <summary>Gets how far the title has arrived, 0 to 1.</summary>
-    protected virtual float TitleArrival => 1f;
-
     /// <summary>Puts the panel in its place at once, for a screen that has an entrance of its own.</summary>
     protected void SettlePanel() => _transition.Settle();
 
-    protected string StatusMessage { get; set; } = string.Empty;
+    /// <summary>Gets the line the screen says how things went on.</summary>
+    internal MenuStatusLine Status { get; } = new();
 
-    /// <summary>Gets the status text shown on the panel banner (tests).</summary>
-    internal string CurrentStatusMessage => this.StatusMessage;
+    /// <summary>Gets how the screen is framed.</summary>
+    protected abstract MenuShape Shape { get; }
 
-    protected bool StatusIsError { get; set; }
-
-    /// <summary>Gets whether the panel draws an opaque 9-slice window behind controls.</summary>
-    protected virtual bool ShowCardWindow => !this.UseFullWidthBandLayout;
-
-    /// <summary>Gets whether the top display title block (<c>CARBON</c>) renders behind this screen.</summary>
-    protected virtual bool ShowGlobalTitle => !this.UseFullWidthBandLayout;
-
-    /// <summary>Gets whether the title subtitle uses the per-launch randomized Minecraft-style splash text.</summary>
-    protected virtual bool UseRandomSplashSubtitle => false;
-
-    /// <summary>Gets an optional full-canvas veil drawn over the animated backdrop when <see cref="UseFullWidthBandLayout"/> is false.</summary>
-    protected virtual ColorRgba BackdropScrim => default;
-
-    /// <summary>Gets whether this screen uses the spacious full-viewport-width 3-band layout (header, dark middle band, footer).</summary>
-    protected virtual bool UseFullWidthBandLayout => false;
-
-    /// <summary>Gets the top Y coordinate of the middle band when <see cref="UseFullWidthBandLayout"/> is enabled.</summary>
-    protected virtual float BandTop => 76f;
-
-    /// <summary>Gets the bottom Y coordinate of the middle band when <see cref="UseFullWidthBandLayout"/> is enabled.</summary>
-    protected virtual float BandBottom(int canvasHeight) => canvasHeight - 122f;
-
-    /// <summary>Gets the caps-lock state inferred from typed letters (password fields warn with it).</summary>
-    protected CapsLockTracker CapsLock { get; } = new();
+    /// <summary>Gets what the screen is typed.</summary>
+    protected MenuTypedInput Typing { get; }
 
     /// <summary>Gets or sets whether this scene is handing over to the world (its <c>Leave</c> frees the backdrop's meshes).</summary>
     protected bool EnteringWorld { get; set; }
-
-    /// <summary>Gets the keyboard hint shown in the footer bar, or <see langword="null"/> for none.</summary>
-    protected virtual string? FooterHint => null;
 
     /// <summary>Gets the panel heading drawn centred over a divider, or <see langword="null"/> for none.</summary>
     protected virtual string? Header => null;
@@ -127,10 +86,8 @@ internal abstract class MenuScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Load(context);
-        this.Geometry = new GeometryBatch(context.Device);
-        this.Skin = NineSliceUiSkin.Load(context.Device);
-        IGraphicsDevice device = context.Device;
-        this.UseFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)), context.WindowWidth, context.WindowHeight);
+        _surfaces.Load(context.Device);
+        this.Screen.LoadFonts(context);
     }
 
     /// <inheritdoc/>
@@ -138,10 +95,7 @@ internal abstract class MenuScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Enter(context);
-        this.DetachInput();
-        _boundInput = context.Input;
-        _boundInput.CharacterReceived += this.ReceiveCharacter;
-        _boundInput.EditingKeyTyped += this.OnEditingKey;
+        this.Typing.Bind(context.Input);
         _transition.Restart();
         DisplaySettings display = this.Flow.Files.Settings.Settings.Display;
         this.ReducedMotion = display.ReduceMotion;
@@ -149,16 +103,13 @@ internal abstract class MenuScene : GameScene
         this.Skin?.Requests.SoftShadows = display.GraphicsQuality != GraphicsQuality.Low;
         if (this.Flow.Notice.Take() is { } notice)
         {
-            this.SetStatus(notice, isError: true);
+            this.Status.Set(notice, isError: true);
         }
 
-        this.Flow.RefreshBackdrop();
-        this.Flow.Backdrop.Resume();
-        this.Flow.PlayMenuMusic();
+        _scenery.Enter();
     }
 
     /// <summary>Gives <paramref name="buttons"/> the hover/click sounds (ADR-057).</summary>
-    /// <param name="buttons">Buttons of this screen.</param>
     protected void AttachSounds(params ReadOnlySpan<MenuButton?> buttons)
     {
         foreach (MenuButton? button in buttons)
@@ -170,20 +121,10 @@ internal abstract class MenuScene : GameScene
     /// <inheritdoc/>
     public override void Leave(SceneContext context)
     {
-        this.DetachInput();
-        this.Flow.Backdrop.Pause();
-        if (this.EnteringWorld)
-        {
-            // No menu draws the backdrop again until the player comes back; free its meshes for the world.
-            this.Flow.Backdrop.ReleaseGpu();
-        }
-
+        this.Typing.Release();
+        _scenery.Leave(forTheWorld: this.EnteringWorld);
         base.Leave(context);
     }
-
-    // Where the pointer is across the window, -1 at the left edge and 1 at the right.
-    private static float PointerAcross(SceneContext context) =>
-        context.WindowWidth > 0 ? (context.Input.Mouse.Position.X / context.WindowWidth * 2f) - 1f : 0f;
 
     /// <inheritdoc/>
     public override void Update(SceneContext context, double dt)
@@ -193,23 +134,12 @@ internal abstract class MenuScene : GameScene
         _ = this.Flow.Mods.PollModAssetRefresh();
         this.Elapsed += (float)dt;
         _transition.Advance((float)dt);
-        this.Flow.Backdrop.Advance((float)dt, PointerAcross(context));
-        if (this.Flow.Ui.NeedsFontReload)
-        {
-            IGraphicsDevice device = context.Device;
-            this.UseFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)), context.WindowWidth, context.WindowHeight);
-        }
-
-        this.ApplyScale(context.WindowWidth, context.WindowHeight);
-        this.PanelBounds = this.Layout(this.CanvasWidth, this.CanvasHeight);
-        KeyboardSnapshot kb = context.Input.Keyboard;
-        _shiftDown = kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight);
-        if (kb.IsKeyPressed(Key.CapsLock))
-        {
-            this.CapsLock.ObserveCapsLockKey();
-        }
-
-        this.HandleBackspaceRepeat(kb, (float)dt);
+        _scenery.Advance(context, (float)dt);
+        this.Screen.ReloadFonts(context);
+        this.Screen.Fit(context.WindowWidth, context.WindowHeight);
+        _surfaces.Sharpen(this.Screen.Scale);
+        this.PanelBounds = this.Layout(this.Screen.CanvasWidth, this.Screen.CanvasHeight);
+        this.Typing.Advance(context.Input.Keyboard, (float)dt);
         this.UpdateMenu(context, (float)dt);
     }
 
@@ -220,13 +150,14 @@ internal abstract class MenuScene : GameScene
         ArgumentNullException.ThrowIfNull(spriteBatch);
         int width = context.WindowWidth;
         int height = context.WindowHeight;
-        if (width <= 0 || height <= 0 || this.Geometry is not { } geometry || this.Skin is not { } skin)
+        if (width <= 0 || height <= 0 || _surfaces.Geometry is not { } geometry || this.Skin is not { } skin)
         {
             return;
         }
 
-        this.ApplyScale(width, height);
-        if (this.Font is not { } font)
+        this.Screen.Fit(width, height);
+        _surfaces.Sharpen(this.Screen.Scale);
+        if (this.Screen.Font is not { } font)
         {
             return;
         }
@@ -234,146 +165,63 @@ internal abstract class MenuScene : GameScene
         context.Device.SetClearColor(new Vector4(0.04f, 0.06f, 0.11f, 1f));
         context.Device.Clear(ClearBufferMask.ColorBufferBit);
 
-        RectangleF card = this.Layout(this.CanvasWidth, this.CanvasHeight);
+        int canvasWidth = this.Screen.CanvasWidth;
+        int canvasHeight = this.Screen.CanvasHeight;
+        RectangleF card = this.Layout(canvasWidth, canvasHeight);
         this.PanelBounds = card;
-        float uiScale = this.UiScale;
+        float uiScale = this.Screen.Scale;
         Matrix4x4 proj = ScreenProjection.TopLeft(width / uiScale, height / uiScale);
-        int canvasWidth = this.CanvasWidth;
-        int canvasHeight = this.CanvasHeight;
 
         // The panel slides in while the backdrop, title and footer stay put (docs/art/menu-ui.md rule 16).
         Matrix4x4 panel = Matrix4x4.CreateTranslation(0f, _transition.Offset, 0f) * proj;
-        float bandTop = this.BandTop;
-        float bandBottom = this.BandBottom(canvasHeight);
-        RectangleF statusPill = this.UseFullWidthBandLayout
-            ? new RectangleF(MathF.Floor((canvasWidth - 620f) * 0.5f), bandBottom - 36f, 620f, 28f)
-            : new RectangleF(card.X + 28f, card.Bottom - 46f, card.Width - 56f, 30f);
-        bool showStatus = this.StatusMessage.Length > 0;
-
-        bool mergeOverlay = this.UseFullWidthBandLayout || this.BackdropScrim.A > 0;
-        this.Flow.Backdrop.Render(context.Device, geometry, width, height, endBatch: !mergeOverlay);
-
-        if (this.UseFullWidthBandLayout)
-        {
-            float pxBandTop = bandTop * uiScale;
-            float pxBandBottom = bandBottom * uiScale;
-            float dividerPx = MathF.Max(1f, uiScale);
-            geometry.FillRectangle(new RectangleF(0f, 0f, width, pxBandTop), new ColorRgba(6, 10, 18, 128));
-            geometry.FillRectangle(new RectangleF(0f, pxBandTop, width, MathF.Max(0f, pxBandBottom - pxBandTop)), new ColorRgba(8, 12, 20, 192));
-            geometry.FillRectangle(new RectangleF(0f, pxBandBottom, width, MathF.Max(0f, height - pxBandBottom)), new ColorRgba(6, 10, 18, 138));
-            geometry.FillRectangle(new RectangleF(0f, pxBandTop, width, dividerPx), MenuPalette.Divider);
-            geometry.FillRectangle(new RectangleF(0f, pxBandBottom - dividerPx, width, dividerPx), MenuPalette.Divider);
-            geometry.End();
-        }
-        else if (this.BackdropScrim.A > 0)
-        {
-            geometry.FillRectangle(new RectangleF(0f, 0f, width, height), this.BackdropScrim);
-            geometry.End();
-        }
+        MenuShape shape = this.Shape;
+        RectangleF plate = MenuStatusLine.Place(in shape, in card, canvasWidth, canvasHeight);
+        this.Flow.Backdrop.Render(context.Device, geometry, width, height, endBatch: !shape.HasGround);
+        MenuShapePainter.DrawGround(geometry, in shape, width, height, canvasHeight, uiScale);
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: panel);
-        if (this.ShowCardWindow)
-        {
-            UiWindowFrame.DrawDialog(spriteBatch, skin, in card);
-        }
-
+        MenuShapePainter.DrawWindow(spriteBatch, skin, in shape, in card);
         this.DrawSkins(spriteBatch, skin);
-        if (showStatus)
-        {
-            HudPlate.Draw(spriteBatch, skin, in statusPill, edge: this.StatusIsError ? UiPalette.DangerBorder : default);
-        }
-
+        this.Status.DrawPlate(spriteBatch, skin, in plate);
         spriteBatch.End();
 
         geometry.Begin(panel);
-        if (!this.UseFullWidthBandLayout && this.Header is not null)
+        string? header = this.Header;
+        if (header is not null)
         {
-            float cx = card.X + (card.Width * 0.5f);
-            float dividerY = card.Y + 54f;
-            geometry.FillRectangle(new RectangleF(card.X + 28f, dividerY, card.Width - 56f, 1f), MenuPalette.Divider);
-            MenuIcons.DrawDiamond(geometry, new Vector2(cx, dividerY + 0.5f), 4f, UiPalette.BorderActive);
+            MenuShapePainter.DrawHeadingRule(geometry, in shape, in card);
         }
 
         this.DrawGeometry(geometry, font);
         geometry.End();
 
-        bool sameTextTransform = MathF.Abs(_transition.Offset) < 0.001f;
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
-        ColorRgba black = UiPalette.TextOutline;
-        if (this.ShowGlobalTitle)
-        {
-            BitmapFont displayFont = this.Flow.Ui.FontSet?.Wordmark ?? font;
-            this.DrawTitle(spriteBatch, skin, displayFont, font, canvasWidth, this.GetTitleTop(canvasHeight));
-        }
-
-        this.DrawFooter(spriteBatch, font, canvasWidth, canvasHeight);
         this.DrawBackdropText(spriteBatch, font, canvasWidth, canvasHeight);
-        if (!sameTextTransform)
+        if (MathF.Abs(_transition.Offset) >= 0.001f)
         {
             spriteBatch.End();
             spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: panel);
         }
 
-        if (this.Header is { } header)
+        if (header is not null)
         {
-            if (this.UseFullWidthBandLayout)
-            {
-                RectangleF headerRect = new(0f, 14f, canvasWidth, 34f);
-                UiText.DrawCenteredText(spriteBatch, font, header, in headerRect, UiPalette.TextWarm, black, 1.15f);
-            }
-            else
-            {
-                TextMeasureOutcome headerMeasure = font.MeasureString(header, TextLayoutOptions.Default, 1f);
-                spriteBatch.DrawOutlinedString(font, header, new Vector2(MathF.Floor(card.X + ((card.Width - headerMeasure.Width) * 0.5f)), card.Y + 26f), UiPalette.TextWarm, black, 1f);
-            }
+            MenuShapePainter.DrawHeading(spriteBatch, font, header, in shape, in card, canvasWidth);
         }
 
         this.DrawTexts(spriteBatch, font);
-        if (showStatus)
-        {
-            ColorRgba statusColor = this.StatusIsError ? MenuPalette.ErrorText : UiPalette.TextPrimary;
-            UiText.DrawTruncatedOutlinedString(spriteBatch, font, this.StatusMessage, new Vector2(statusPill.X + 12f, statusPill.Y + 7f), statusPill.Width - 22f, statusColor, black, 1f);
-        }
-
+        this.Status.DrawText(spriteBatch, font, in plate);
         spriteBatch.End();
 
-        if (this.ShowCardWindow && _transition.Veil > 0.01f)
-        {
-            // The contents rise out of the panel body: a body-coloured veil over them fades away.
-            geometry.Begin(panel);
-            RectangleF inner = new(card.X + 4f, card.Y + 4f, card.Width - 8f, card.Height - 8f);
-            geometry.FillRectangle(in inner, UiPalette.GlassWindow.WithAlpha(255).WithAlphaFactor(_transition.Veil));
-            geometry.End();
-        }
-
+        // The contents rise out of the panel body.
+        MenuShapePainter.DrawRise(geometry, in panel, in shape, in card, _transition.Veil);
         if (this.Flow.Session.ServerModAssetSyncProgress is { IsSyncing: true } syncProgress)
         {
-            this.DrawModSyncPill(spriteBatch, skin, geometry, font, in proj, canvasWidth, in syncProgress);
+            _download.Draw(spriteBatch, skin, geometry, font, in proj, canvasWidth, in syncProgress);
         }
 
         base.Render(context, spriteBatch, dt);
         _capture?.AfterRender(context, this.ReadyForCapture && _transition.IsDone && this.Flow.Backdrop.IsSettled);
     }
-
-    /// <summary>Gets the canvas width in layout units (the window width divided by <see cref="UiScale"/>).</summary>
-    protected int CanvasWidth => this.Flow.Ui.CanvasWidth;
-
-    /// <summary>Gets the canvas height in layout units (the window height divided by <see cref="UiScale"/>).</summary>
-    protected int CanvasHeight => this.Flow.Ui.CanvasHeight;
-
-    /// <summary>
-    /// Supplies the shared font cache if no screen has yet and re-reads the player's UI scale choice: once per screen,
-    /// never per frame. Load calls it with the real font loader; tests hand in a fake one.
-    /// </summary>
-    internal void UseFonts(Func<ScaledFontCache> createFonts, int windowWidth, int windowHeight)
-    {
-        this.Flow.Ui.EnsureFonts(createFonts);
-        this.Flow.Ui.ReloadChoice();
-        this.ApplyScale(windowWidth, windowHeight);
-    }
-
-    /// <summary>Maps the mouse from window pixels to canvas units, where every hit rectangle lives.</summary>
-    protected Vector2 PointerPosition(in MouseSnapshot mouse) => mouse.Position / this.UiScale;
 
     /// <summary>Places the controls for the canvas size and returns the menu window rectangle.</summary>
     protected abstract RectangleF Layout(int width, int height);
@@ -407,105 +255,16 @@ internal abstract class MenuScene : GameScene
     {
     }
 
-    /// <summary>Switches to the scene <paramref name="create"/> builds, disposing it if the switch throws.</summary>
-    protected static void ChangeTo(SceneContext context, Func<GameScene> create)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(create);
-        GameScene? pending = null;
-        try
-        {
-            pending = create();
-
-            // Menu to menu: no fade to black, the shared backdrop and title stay and the new panel slides in.
-            context.Scenes.ChangeScene(pending, transitionDuration: pending is MenuScene ? 0f : 0.15f);
-            pending = null;
-        }
-        finally
-        {
-            pending?.Dispose();
-        }
-    }
-
-    /// <summary>Shows a status line; <paramref name="isError"/> frames it red.</summary>
-    protected void SetStatus(string message, bool isError)
-    {
-        this.StatusMessage = message;
-        this.StatusIsError = isError;
-    }
-
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
-            this.DetachInput();
-            this.Skin?.Dispose();
-            this.Skin = null;
-            this.Geometry?.Dispose();
-            this.Geometry = null;
+            this.Typing.Release();
+            _surfaces.Dispose();
         }
 
         base.Dispose(disposing);
-    }
-
-    /// <summary>
-    /// Resolves the UI scale for the window (re-baking the font only when it changes) and the canvas it leaves.
-    /// </summary>
-    private void ApplyScale(int windowWidth, int windowHeight)
-    {
-        UiScaleState ui = this.Flow.Ui;
-        ui.Resize(windowWidth, windowHeight);
-        _ = ui.Font; // re-bakes only when the scale changed
-        if (this.Skin is { } skin)
-        {
-            skin.PixelScale = ui.Scale;
-        }
-    }
-
-    private void HandleBackspaceRepeat(in KeyboardSnapshot kb, float dt)
-    {
-        // The press itself arrived with the typed letters (EditingKeyTyped); only the repeat of a held key is timed here.
-        if (_backspace.Step(kb.IsKeyPressed(Key.Backspace), kb.IsKeyDown(Key.Backspace), dt))
-        {
-            this.OnBackspace();
-        }
-    }
-
-    /// <summary>Top of the title block on this screen (overridden by frameless title layout).</summary>
-    protected virtual float GetTitleTop(int canvasHeight) => TitleTop(canvasHeight);
-
-    /// <summary>Top of the title block: the same on every menu screen, so it never jumps when the screen changes.</summary>
-    protected static float TitleTop(int height) => MathF.Max(12f, MathF.Floor((height - 600f) * 0.5f));
-
-    private void DrawTitle(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont displayFont, BitmapFont uiFont, int width, float top)
-    {
-        float arrival = this.TitleArrival;
-        TitleWordmark.Draw(spriteBatch, skin, displayFont, GameText.Get("login.title"), width * 0.5f, top, arrival);
-
-        bool useSplash = this.UseRandomSplashSubtitle;
-        string subtitle = useSplash ? this.Flow.Splash.Resolve() : GameText.Get("login.subtitle");
-        ColorRgba subtitleColor = useSplash ? new ColorRgba(248, 224, 132, 255) : UiPalette.TextMuted;
-        float subtitleScale = useSplash && this.Flow.Options.MenuMotion && !this.ReducedMotion
-            ? 1.0f + (0.032f * MathF.Sin(this.Elapsed * 3.4f))
-            : 1.0f;
-        TextMeasureOutcome subMeasure = uiFont.MeasureString(subtitle, TextLayoutOptions.Default, subtitleScale);
-        float subX = MathF.Floor((width - subMeasure.Width) * 0.5f);
-        float subY = MathF.Floor(top + TitleWordmark.SubtitleOffset - ((subMeasure.Height - uiFont.LineHeight) * 0.5f));
-        spriteBatch.DrawOutlinedString(
-            uiFont, subtitle, new Vector2(subX, subY), subtitleColor.WithAlphaFactor(arrival), UiPalette.TextOutline.WithAlphaFactor(arrival), subtitleScale);
-    }
-
-    private void DrawFooter(SpriteBatch spriteBatch, BitmapFont font, int width, int height)
-    {
-        if (this.FooterHint is not { Length: > 0 } hint)
-        {
-            return;
-        }
-
-        Span<char> scratch = stackalloc char[256];
-        ReadOnlySpan<char> fitted = UiText.TruncateToWidth(font, hint.AsSpan(), width - 32f, scratch, out TextMeasureOutcome measure, 1f);
-        spriteBatch.DrawOutlinedString(font, fitted, new Vector2(MathF.Floor((width - measure.Width) * 0.5f), height - 30f), UiPalette.TextMuted, UiPalette.TextOutline, 1f);
     }
 
     /// <summary>Takes an editing key, in the order typed. A menu's text fields take Backspace only.</summary>
@@ -514,63 +273,6 @@ internal abstract class MenuScene : GameScene
         if (press.Key == EditingKey.Backspace)
         {
             this.OnBackspace();
-        }
-    }
-
-    private void ReceiveCharacter(char ch)
-    {
-        this.CapsLock.ObserveCharacter(ch, _shiftDown);
-        this.OnCharacter(ch);
-    }
-
-    private void DrawModSyncPill(
-        SpriteBatch spriteBatch,
-        NineSliceUiSkin skin,
-        GeometryBatch geometry,
-        BitmapFont font,
-        in Matrix4x4 proj,
-        int canvasWidth,
-        in ModAssetSyncProgress progress)
-    {
-        int percent = (int)MathF.Round(progress.Fraction * 100f);
-        string text = _modSyncText.Format(
-            "hud.mod_sync_progress",
-            new TextArg("done", progress.CompletedFiles),
-            new TextArg("total", progress.TotalFiles),
-            new TextArg("percent", percent));
-        float textW = font.MeasureString(text, TextLayoutOptions.Default, 0.86f).Width;
-        float boxW = MathF.Min(MathF.Max(230f, textW + 28f), canvasWidth - 28f);
-        RectangleF box = new(MathF.Floor(canvasWidth - boxW - 14f), 10f, boxW, 32f);
-
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
-        HudPlate.Draw(spriteBatch, skin, in box, accent: UiPalette.Ember);
-        spriteBatch.End();
-
-        geometry.Begin(proj);
-        RectangleF track = new(box.X + 10f, box.Bottom - 7f, box.Width - 20f, 3f);
-        geometry.FillRectangle(in track, UiPalette.BarTrack);
-        float fillW = track.Width * progress.Fraction;
-        if (fillW >= 1f)
-        {
-            RectangleF fill = new(track.X, track.Y, fillW, track.Height);
-            geometry.FillRectangle(in fill, new ColorRgba(82, 188, 134, 255));
-        }
-
-        geometry.End();
-
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
-        RectangleF textBox = new(box.X, box.Y, box.Width, box.Height - 5f);
-        UiText.DrawCenteredText(spriteBatch, font, text, in textBox, UiPalette.TextWarm, UiPalette.TextOutline, 0.86f);
-        spriteBatch.End();
-    }
-
-    private void DetachInput()
-    {
-        if (_boundInput is { } bound)
-        {
-            bound.CharacterReceived -= this.ReceiveCharacter;
-            bound.EditingKeyTyped -= this.OnEditingKey;
-            _boundInput = null;
         }
     }
 }

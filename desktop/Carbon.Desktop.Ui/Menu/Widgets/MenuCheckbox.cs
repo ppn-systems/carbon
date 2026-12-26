@@ -81,8 +81,7 @@ internal sealed class MenuCheckbox
         if (this.Note.Length > 0)
         {
             float x = box.Right + 10f;
-            string note = UiText.TruncateToWidth(font, this.Note, this.Bounds.Right - x, 1f);
-            spriteBatch.DrawOutlinedString(font, note, new Vector2(x, ty + font.LineHeight + 1f), UiPalette.TextMuted, UiPalette.TextOutline, 1f);
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, this.Note, new Vector2(x, ty + font.LineHeight + 1f), this.Bounds.Right - x, UiPalette.TextMuted, UiPalette.TextOutline);
         }
     }
 }

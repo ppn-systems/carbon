@@ -310,7 +310,7 @@ public static class GearEffectsSheet
     private static void DrawSlot(GeometryBatch geom, IVectorArtLibrary art, ItemRules rules, uint itemId, RectangleF rect, byte level, EnchantGlow glow, float time)
     {
         geom.FillRectangle(rect, UiPalette.SlotFill);
-        geom.DrawRectangle(rect, ItemRarityColors.GetBorder(ItemRarityColors.GetRarity(rules, itemId)), 1.5f);
+        geom.DrawRectangle(rect, ItemRarityColors.GetBorder(ItemRarities.Of(rules, itemId)), 1.5f);
         if (art.TryGetItem(itemId, out CompiledItemVectorArt? itemArt))
         {
             Vector2 center = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.46f));

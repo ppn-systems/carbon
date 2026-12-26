@@ -82,7 +82,7 @@ public sealed partial class ServerJoinSceneTests
 
         await _session.Received(1).CheckProfileStatusAsync("127.0.0.1", 57207, "magpie", Arg.Any<CancellationToken>()).ConfigureAwait(true);
         scene.Mode.Should().Be(ServerJoinMode.Login, "magpie is registered");
-        scene.CurrentStatusMessage.Should().Be(
+        scene.Status.Message.Should().Be(
             threw ? GameText.Get("login.status.auth_error") : rejected ? GameText.Get("login.status.remembered_expired")
                 : GameText.Format("auth.error_status", new TextArg("status", "no entry")));
     }

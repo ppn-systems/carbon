@@ -1,0 +1,295 @@
+== pictures mods en 1920
+empty: draws=27 vertices=10465 58B4A57314686AD1
+many: draws=27 vertices=12150 6982B35C7A93E9E0
+scrolled: draws=27 vertices=12157 3EBBE517DD851254
+search: draws=27 vertices=10042 0ABC8621E3DEE583
+search finds nothing: draws=27 vertices=9878 D8FDAFF781F48721
+focus 1: draws=27 vertices=11144 995F6FCDC73B5ED4
+focus 2: draws=27 vertices=11158 0C663AD863AB53B4
+focus 3: draws=27 vertices=11133 6E5A66F03C2AD1C7
+focus 4: draws=27 vertices=11133 D41D9F780E5C3F00
+focus 5: draws=27 vertices=11133 BE42C81635214EE0
+focus 6: draws=27 vertices=11137 6D1DDB63CFB949F2
+locked: draws=27 vertices=11211 138BB14D56E41679
+left out: draws=27 vertices=11001 96077D7A0C898F89
+== pictures mods en 1280
+empty: draws=27 vertices=10409 32B1F5F19661970F
+many: draws=27 vertices=12094 209C4E5D5B5589BB
+scrolled: draws=27 vertices=12101 031B66DB7B996F80
+search: draws=27 vertices=9986 61037BE12CBD34BA
+search finds nothing: draws=27 vertices=9822 783B7E7969914126
+focus 1: draws=27 vertices=11088 258DC92AB79C9328
+focus 2: draws=27 vertices=11102 4DEA698D5A9400CD
+focus 3: draws=27 vertices=11077 359501C78C184A9F
+focus 4: draws=27 vertices=11077 EBF310D8F383CE04
+focus 5: draws=27 vertices=11077 70E3AADEC4EB23B5
+focus 6: draws=27 vertices=11081 D182668898210575
+locked: draws=27 vertices=11155 AE8140B36208D514
+left out: draws=27 vertices=10945 BD4F76DD7094BC93
+== pictures mods vi 1280
+empty: draws=27 vertices=10377 265C91CF90BA418D
+many: draws=27 vertices=12094 03369018AF24AFE4
+scrolled: draws=27 vertices=12101 2E672CCF1E9C610D
+search: draws=27 vertices=10002 8F6A28E7B84B6222
+search finds nothing: draws=27 vertices=9918 2C3471252A9B228E
+focus 1: draws=27 vertices=11072 8A53180A3F576396
+focus 2: draws=27 vertices=11086 7E9CD0844913788B
+focus 3: draws=27 vertices=11061 D125F2F14967C6DD
+focus 4: draws=27 vertices=11061 2427A418A207B024
+focus 5: draws=27 vertices=11061 63E0BDF33C63A9C7
+focus 6: draws=27 vertices=11065 CEE697E041BEEFC4
+locked: draws=27 vertices=11155 42B45A39BF06F3FE
+left out: draws=27 vertices=10921 8F0D7C6E2FEBB0D2
+== pictures mods vi 1920
+empty: draws=27 vertices=10433 FB1BC21AA1C191B8
+many: draws=27 vertices=12150 14F574C3D82DAE1A
+scrolled: draws=27 vertices=12157 3234FE4B2791BA5C
+search: draws=27 vertices=10058 CBDBDA220C4C76B0
+search finds nothing: draws=27 vertices=9974 295290F16A82F4C0
+focus 1: draws=27 vertices=11128 C0995C4A10896610
+focus 2: draws=27 vertices=11142 02AD73FA3D0484D6
+focus 3: draws=27 vertices=11117 5726ED138719ACAD
+focus 4: draws=27 vertices=11117 D344FE96D633D6BF
+focus 5: draws=27 vertices=11117 A495AF7D079D3A3D
+focus 6: draws=27 vertices=11121 79377AB57B33C99E
+locked: draws=27 vertices=11211 680E3D6518C602E5
+left out: draws=27 vertices=10977 402252EF427AA374
+== pictures others en 1280
+title: draws=26 vertices=10305 4E3E8017658BF3A8
+title downloading: draws=29 vertices=10633 5CD838F87AF6864F
+language: draws=27 vertices=9715 CD6BB0B5C763178C
+options: draws=26 vertices=9778 6B51FA6178FEF56E
+joining: draws=27 vertices=9800 52278B9717D758A9
+options downloading: draws=29 vertices=10106 BEEDB4E3AD7F2528
+loading: draws=26 vertices=8854 776EAB5F69084233
+== pictures others vi 1280
+title: draws=26 vertices=10289 5BDF9AD0F40B78B7
+title downloading: draws=29 vertices=10609 B0C86EE14247E14D
+language: draws=27 vertices=9555 E9FFFB4CB8DDFFF5
+options: draws=26 vertices=9810 F73D9355309F28F0
+joining: draws=27 vertices=9688 62F7574D92BAE62D
+options downloading: draws=29 vertices=10130 A7E0862B3E025E46
+loading: draws=26 vertices=8894 F44748EDAFC72818
+== pictures others en 1920
+title: draws=26 vertices=10361 A60971A100504414
+title downloading: draws=29 vertices=10689 51DBF27A92535494
+language: draws=27 vertices=9771 67F407C569A24627
+options: draws=26 vertices=9834 8910ECFF45442620
+joining: draws=27 vertices=9856 124270BFB0C82B2C
+options downloading: draws=29 vertices=10162 4DC6B50B766CFD5B
+loading: draws=26 vertices=8910 80D101F3DBB3E8FC
+== pictures others vi 1920
+title: draws=26 vertices=10345 BE231664E883AF8C
+title downloading: draws=29 vertices=10665 B8C1E04C5E632950
+language: draws=27 vertices=9611 966AB2E3B73D15DE
+options: draws=26 vertices=9866 E69ED4B65F55FD38
+joining: draws=27 vertices=9744 F2DE63764A65BA60
+options downloading: draws=29 vertices=10186 AE649C97496E2C91
+loading: draws=26 vertices=8950 B7011E40CD6B58E8
+== pictures profile vi 1280
+opened: draws=27 vertices=11576 B77D2D562AB074D7
+focus 1: draws=27 vertices=11584 E0D20EAA3AEB867D
+focus 2: draws=27 vertices=11584 F5244F8259B4CC1C
+focus 3: draws=27 vertices=11584 2BA7949C888F5406
+focus 4: draws=27 vertices=11584 4FDC1CACA2499925
+focus 5: draws=27 vertices=11584 88A236F52F538018
+focus 6: draws=27 vertices=11584 1CC2FF567A22DE05
+focus 7: draws=27 vertices=11584 AFDD09E879B09EF9
+name refused: draws=27 vertices=11555 8E7B774D1B6092CF
+character refused: draws=27 vertices=11731 045321C00AA29D74
+six options scrolled: draws=27 vertices=11558 40572BBB6F899D6E
+three bodies: draws=27 vertices=11558 1CBFF9B26A4DEBE9
+hover save: draws=27 vertices=11576 C3AE1AB93CDD5DFA
+== pictures profile en 1280
+opened: draws=27 vertices=11648 2A5506D8A44CC72C
+focus 1: draws=27 vertices=11656 D584B6D3BE7300EB
+focus 2: draws=27 vertices=11656 1B548AF56A68013C
+focus 3: draws=27 vertices=11656 B3C05A1A35BA6822
+focus 4: draws=27 vertices=11656 DE22AFD0DEF12C35
+focus 5: draws=27 vertices=11656 D9E2BF6A93D66A4B
+focus 6: draws=27 vertices=11656 958094043750219A
+focus 7: draws=27 vertices=11656 669BB05BF3590568
+name refused: draws=27 vertices=11619 6A67087A9B2EF9B2
+character refused: draws=27 vertices=11787 4BC23D29DF851346
+six options scrolled: draws=27 vertices=11566 80611D094FA50036
+three bodies: draws=27 vertices=11566 767FF5BDEABCE669
+hover save: draws=27 vertices=11648 88E210C0E6277A62
+== pictures profile en 1920
+opened: draws=27 vertices=11704 409D2D48074BBEC0
+focus 1: draws=27 vertices=11712 3D5F78541668339C
+focus 2: draws=27 vertices=11712 EDC5E78BB90B2DF5
+focus 3: draws=27 vertices=11712 6B3D40E360C606DB
+focus 4: draws=27 vertices=11712 0916D1B9979BCADD
+focus 5: draws=27 vertices=11712 2F390A4612735C87
+focus 6: draws=27 vertices=11712 DED0CA8BCA503FC0
+focus 7: draws=27 vertices=11712 31D62EE149E6E105
+name refused: draws=27 vertices=11675 E785FE835BAE83FF
+character refused: draws=27 vertices=11843 88F1D41C5326CBCF
+six options scrolled: draws=27 vertices=11622 8FFB18703C050771
+three bodies: draws=27 vertices=11622 DD103B43C65E76FB
+hover save: draws=27 vertices=11704 FACC17AF0836A617
+== pictures profile vi 1920
+opened: draws=27 vertices=11632 2E506B692B40D100
+focus 1: draws=27 vertices=11640 D7898350D67D9612
+focus 2: draws=27 vertices=11640 E51024364C628E55
+focus 3: draws=27 vertices=11640 174EE93D41223F3C
+focus 4: draws=27 vertices=11640 B943F3FD2C7D691C
+focus 5: draws=27 vertices=11640 152743FCD92644F0
+focus 6: draws=27 vertices=11640 DCFB24689B6EB910
+focus 7: draws=27 vertices=11640 4257570ADF3F2147
+name refused: draws=27 vertices=11611 BA09758A8B1636F3
+character refused: draws=27 vertices=11787 299BF5489478BCDE
+six options scrolled: draws=27 vertices=11614 0E595424C430EC5C
+three bodies: draws=27 vertices=11614 7189974BBCD73C1A
+hover save: draws=27 vertices=11632 991CBEC889D9E63B
+== profile
+-- keys
+opened name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Tab name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=row0 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Right name='adventurer' note=Success:'The server will accept this name.' look=7/0/000000 focus=row0 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Left name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=row0 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Tab name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=row1 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Right name='adventurer' note=Success:'The server will accept this name.' look=1/1/0000 focus=row1 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Tab name='adventurer' note=Success:'The server will accept this name.' look=1/1/0000 focus=row2 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Right name='adventurer' note=Success:'The server will accept this name.' look=1/1/1000 focus=row2 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Tab name='adventurer' note=Success:'The server will accept this name.' look=1/1/1000 focus=row3 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Left name='adventurer' note=Success:'The server will accept this name.' look=1/1/1300 focus=row3 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Down name='adventurer' note=Success:'The server will accept this name.' look=1/1/1300 focus=row3 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Tab name='adventurer' note=Success:'The server will accept this name.' look=1/1/1300 focus=row4 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+STab name='adventurer' note=Success:'The server will accept this name.' look=1/1/1300 focus=row3 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+STab name='adventurer' note=Success:'The server will accept this name.' look=1/1/1300 focus=row2 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Enter name='adventurer' note=Success:'The server will accept this name.' look=1/1/1300 focus=row2 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Space name='adventurer' note=Success:'The server will accept this name.' look=1/1/1300 focus=row2 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+-- turn
+opened name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Q name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=- turn=3 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+E name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+E name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=- turn=1 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Tab name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=row0 turn=1 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Q name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=row0 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+click:760,195 name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Q name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+type:bc name='adventurerbc' note=Success:'The server will accept this name.' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+-- save by key
+opened name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+click:760,195 name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+type:xy name='adventurerxy' note=Success:'The server will accept this name.' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Enter name='adventurerxy' note=Success:'The server will accept this name.' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurerxy'/1/0/0000 status='' sounds=- scene=Start
+-- name refused
+opened name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+click:760,195 name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+type:! name='adventurer' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='adventure' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='adventur' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='adventu' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='advent' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='adven' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='adve' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='adv' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='ad' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='a' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Back name='' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Enter name='' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+type:ab name='ab' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+KpEnter name='ab' note=Error:'Use only lowercase a-z and digits 0-9 (no uppercase, spaces or accents).' look=1/0/0000 focus=name turn=0 scroll=0 saved='ab'/1/0/0000 status='' sounds=- scene=Start
+-- clicks
+opened name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+click:900,310 name='adventurer' note=Success:'The server will accept this name.' look=1/1/0000 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+click:985,350 name='adventurer' note=Success:'The server will accept this name.' look=1/1/1000 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+click:985,390 name='adventurer' note=Success:'The server will accept this name.' look=1/1/1100 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+click:620,350 name='adventurer' note=Success:'The server will accept this name.' look=1/1/0100 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+click:340,490 name='adventurer' note=Success:'The server will accept this name.' look=1/1/0100 focus=- turn=3 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=hover;click scene=-
+click:480,490 name='adventurer' note=Success:'The server will accept this name.' look=1/1/0100 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+click:480,490 name='adventurer' note=Success:'The server will accept this name.' look=1/1/0100 focus=- turn=1 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+click:900,270 name='adventurer' note=Success:'The server will accept this name.' look=1/1/0100 focus=- turn=1 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+click:985,270 name='adventurer' note=Success:'The server will accept this name.' look=7/0/000000 focus=- turn=1 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+move:800,420 name='adventurer' note=Success:'The server will accept this name.' look=7/0/000000 focus=- turn=1 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+wheel:-1 name='adventurer' note=Success:'The server will accept this name.' look=7/0/000000 focus=- turn=1 scroll=1 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+wheel:-1 name='adventurer' note=Success:'The server will accept this name.' look=7/0/000000 focus=- turn=1 scroll=2 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+wheel:-1 name='adventurer' note=Success:'The server will accept this name.' look=7/0/000000 focus=- turn=1 scroll=2 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+wheel:1 name='adventurer' note=Success:'The server will accept this name.' look=7/0/000000 focus=- turn=1 scroll=1 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+move:520,660 name='adventurer' note=Success:'The server will accept this name.' look=7/0/000000 focus=- turn=1 scroll=1 saved='adventurer'/1/0/0000 status='' sounds=hover scene=-
+click:520,660 name='adventurer' note=Success:'The server will accept this name.' look=7/0/000000 focus=- turn=1 scroll=1 saved='adventurer'/7/0/000000 status='' sounds=click scene=Start
+-- escape
+opened name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Tab name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=row0 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Right name='adventurer' note=Success:'The server will accept this name.' look=7/0/000000 focus=row0 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+Esc name='adventurer' note=Success:'The server will accept this name.' look=7/0/000000 focus=row0 turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=Start
+-- cancel
+opened name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-
+click:760,660 name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=hover;click scene=Start
+== mods
+-- search
+opened focus=search search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+type:pack_0 focus=search search='pack_0' available=[pack_02,pack_03] chosen=[pack_01,pack_00] file=- status='' sounds=- scene=-
+type:3 focus=search search='pack_03' available=[pack_03] chosen=[] file=- status='' sounds=- scene=-
+Back focus=search search='pack_0' available=[pack_02,pack_03] chosen=[pack_01,pack_00] file=- status='' sounds=- scene=-
+Space focus=search search='pack_0' available=[pack_02,pack_03] chosen=[pack_01,pack_00] file=- status='' sounds=- scene=-
+Enter focus=search search='pack_0' available=[pack_02,pack_03] chosen=[pack_01,pack_00] file=- status='' sounds=- scene=-
+STab focus=done search='pack_0' available=[pack_02,pack_03] chosen=[pack_01,pack_00] file=- status='' sounds=- scene=-
+-- tab
+opened focus=search search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=available:pack_02 search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=chosen:pack_01 search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=open-folder search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=refresh search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=done search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=search search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+STab focus=done search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+STab focus=refresh search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+-- move by key
+opened focus=search search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=available:pack_02 search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Down focus=available:pack_03 search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Enter focus=chosen:pack_03 search='' available=[pack_02] chosen=[pack_01,pack_00,pack_03,carbon_default!] file=- status='' sounds=click scene=-
+Space focus=available:pack_03 search='' available=[pack_03,pack_02] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Left focus=available:pack_03 search='' available=[pack_03,pack_02] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Down focus=available:pack_02 search='' available=[pack_03,pack_02] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Right focus=chosen:pack_01 search='' available=[pack_03,pack_02] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Esc focus=chosen:pack_01 search='' available=[pack_03,pack_02] chosen=[pack_01,pack_00,carbon_default!] file={"disabledMods":["pack_03","pack_02"],"loadOrder":["pack_00","pack_01"]} status='' sounds=- scene=MenuSettings
+-- refresh keeps choices
+opened focus=search search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=available:pack_02 search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Enter focus=chosen:pack_02 search='' available=[pack_03] chosen=[pack_01,pack_00,pack_02,carbon_default!] file=- status='' sounds=click scene=-
+Tab focus=open-folder search='' available=[pack_03] chosen=[pack_01,pack_00,pack_02,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=refresh search='' available=[pack_03] chosen=[pack_01,pack_00,pack_02,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=done search='' available=[pack_03] chosen=[pack_01,pack_00,pack_02,carbon_default!] file=- status='' sounds=- scene=-
+Enter focus=done search='' available=[pack_03] chosen=[pack_01,pack_00,pack_02,carbon_default!] file={"disabledMods":["pack_03"],"loadOrder":["pack_02","pack_00","pack_01"]} status='' sounds=- scene=MenuSettings
+-- done by button
+opened focus=search search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+click:200,200 focus=available:pack_02 search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=chosen:pack_01 search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=open-folder search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=refresh search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=done search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=search search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Enter focus=search search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+-- enter with nothing focused
+opened focus=search search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+click:640,400 focus=- search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+Enter focus=- search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=MenuSettings
+-- double click
+opened focus=search search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+dbl:400,185 focus=chosen:pack_02 search='' available=[pack_03] chosen=[pack_01,pack_00,pack_02,carbon_default!] file=- status='' sounds=click scene=-
+dbl:900,185 focus=available:pack_01 search='' available=[pack_01,pack_03] chosen=[pack_00,pack_02,carbon_default!] file=- status='' sounds=- scene=-
+-- emblem
+opened focus=search search='' available=[pack_02,pack_03] chosen=[pack_01,pack_00,carbon_default!] file=- status='' sounds=- scene=-
+click:135,185 focus=chosen:pack_02 search='' available=[pack_03] chosen=[pack_01,pack_00,pack_02,carbon_default!] file=- status='' sounds=click scene=-
+click:679,185 focus=available:pack_01 search='' available=[pack_01,pack_03] chosen=[pack_00,pack_02,carbon_default!] file=- status='' sounds=- scene=-
+-- locked
+opened focus=search search='' available=[pack_01] chosen=[pack_00,realm_pack!,carbon_default!] file=- status='' sounds=- scene=-
+dbl:900,185 focus=available:pack_00 search='' available=[pack_00,pack_01] chosen=[realm_pack!,carbon_default!] file=- status='' sounds=click scene=-
+Tab focus=chosen:realm_pack search='' available=[pack_00,pack_01] chosen=[realm_pack!,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=open-folder search='' available=[pack_00,pack_01] chosen=[realm_pack!,carbon_default!] file=- status='' sounds=- scene=-
+Tab focus=refresh search='' available=[pack_00,pack_01] chosen=[realm_pack!,carbon_default!] file=- status='' sounds=- scene=-
+Enter focus=refresh search='' available=[pack_00,pack_01] chosen=[realm_pack!,carbon_default!] file=- status='' sounds=- scene=-
+-- left out
+opened focus=search search='' available=[pack_01] chosen=[pack_00,carbon_default!] file=- status='broken is broken or unreadable and was left out.' sounds=- scene=-
+Tab focus=available:pack_01 search='' available=[pack_01] chosen=[pack_00,carbon_default!] file=- status='broken is broken or unreadable and was left out.' sounds=- scene=-
+Enter focus=chosen:pack_01 search='' available=[] chosen=[pack_00,pack_01,carbon_default!] file=- status='broken is broken or unreadable and was left out.' sounds=click scene=-

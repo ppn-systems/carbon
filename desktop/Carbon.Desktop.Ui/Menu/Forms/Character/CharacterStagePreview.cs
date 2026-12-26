@@ -44,11 +44,11 @@ internal sealed class CharacterStagePreview(bool enableMotion)
 
     public RectangleF TurnRightBounds => _turnRightBtn.Bounds;
 
-    public void AttachSounds(Action<MenuButton> attach)
-    {
-        attach(_turnLeftBtn);
-        attach(_turnRightBtn);
-    }
+    /// <summary>Gets the button that turns the hero to the left; the page takes its input.</summary>
+    public MenuButton TurnLeftButton => _turnLeftBtn;
+
+    /// <summary>Gets the button that turns the hero to the right; the page takes its input.</summary>
+    public MenuButton TurnRightButton => _turnRightBtn;
 
     public void RefreshLabels()
     {
@@ -68,31 +68,22 @@ internal sealed class CharacterStagePreview(bool enableMotion)
         _turnRightBtn.Bounds = new RectangleF(stageCard.X + 14f + halfW + gapX, y, stageCard.Right - 14f - (stageCard.X + 14f + halfW + gapX), buttonH);
     }
 
-    public void Update(Vector2 mousePos, bool leftDown, bool leftPressed, float dt, bool allowKeyboardTurn, bool qPressed, bool ePressed)
+    /// <summary>Turns the hero by the turn keys: <paramref name="left"/>, <paramref name="right"/> or both.</summary>
+    public void TurnByKeys(bool left, bool right)
     {
-        if (allowKeyboardTurn)
-        {
-            if (qPressed)
-            {
-                _turntable.Turn(-1);
-            }
-
-            if (ePressed)
-            {
-                _turntable.Turn(1);
-            }
-        }
-
-        if (_turnLeftBtn.Update(mousePos, leftDown, leftPressed, dt))
+        if (left)
         {
             _turntable.Turn(-1);
         }
 
-        if (_turnRightBtn.Update(mousePos, leftDown, leftPressed, dt))
+        if (right)
         {
             _turntable.Turn(1);
         }
     }
+
+    /// <summary>Turns the hero <paramref name="step"/> facings.</summary>
+    public void Turn(int step) => _turntable.Turn(step);
 
     public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {

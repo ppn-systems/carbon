@@ -2,24 +2,28 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Rendering.World.Fishing;
 
-/// <summary>Paints a <see cref="FishingScene"/> over the fisher it belongs to: the water's rings, the line, the float and the catch.</summary>
+/// <summary>
+/// Paints a <see cref="CastScene"/> over the fisher it belongs to, in order from the water up: shadow, rings, line, float,
+/// mark and catch. It knows the fisher only by where they stand and where their rod's tip was drawn.
+/// </summary>
 internal static class FishingPresenter
 {
-    private const float RingEvery = 2.4f;
-    private const float BiteRingEvery = 0.5f;
-    private const float LandingSeconds = 0.5f;
-    private static readonly ColorRgba s_ring = new(225, 242, 255, 190);
-    private static readonly Vector2 s_hands = new(0f, -14f);
+    private const float MouthOffset = 6f;
 
-    /// <summary>Draws the cast; <paramref name="tip"/> is where the rod's tip was just drawn.</summary>
-    public static void Draw(GeometryBatch batch, IVectorArtLibrary? art, in FishingScene scene, Vector2 tip, Vector2 fisher)
+    /// <summary>Draws the cast.</summary>
+    /// <param name="batch">Geometry batch.</param>
+    /// <param name="art">The art of the fish.</param>
+    /// <param name="scene">The cast this frame.</param>
+    /// <param name="tip">Where the rod's tip was just drawn.</param>
+    /// <param name="fisher">The fisher's position.</param>
+    /// <param name="rarity">The rarity of the fish of a catch.</param>
+    public static void Draw(GeometryBatch batch, IVectorArtLibrary? art, in CastScene scene, Vector2 tip, Vector2 fisher, ItemRarity rarity)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (!scene.Shows)
@@ -27,64 +31,58 @@ internal static class FishingPresenter
             return;
         }
 
-        bool detailed = batch.MinLineThickness > 0f;
-        if (scene.Leap >= 0f)
+        CastBeat beat = scene.Beat;
+        CompiledItemVectorArt? fish = null;
+        if (beat.Moment is CastMoment.Lift or CastMoment.Hold && art is not null)
         {
-            if (art is not null && art.TryGetItem(scene.ItemId, out CompiledItemVectorArt? fish))
+            _ = art.TryGetItem(scene.ItemId, out fish);
+        }
+
+        if (beat.Moment == CastMoment.Hold)
+        {
+            if (fish is not null)
             {
-                FishingCatchPainter.Draw(batch, fish, scene.Water, fisher + s_hands, scene.Leap, detailed);
+                FishingCatchPainter.DrawHeld(batch, fish, in scene, fisher, rarity);
             }
 
             return;
         }
 
-        float px = PixelGround.Pixel(batch);
-        if (scene.Reel >= 0f)
+        bool detailed = batch.MinLineThickness > 0f;
+        if (detailed)
         {
-            Vector2 back = Vector2.Lerp(scene.Water, tip, scene.Reel);
-            FishingLinePainter.Draw(batch, tip, back, 0f);
-            FishingFloatPainter.Draw(batch, back, 0, afloat: false);
-            return;
+            Vector2 away = scene.Water - fisher;
+            away = away.LengthSquared() > 1f ? Vector2.Normalize(away) : Vector2.UnitY;
+            FishShadowPainter.Draw(batch, in scene, away, rarity);
+            FishingWaterPainter.Draw(batch, in scene);
         }
 
-        bool flying = scene.Flight < 1f;
-        Vector2 point = flying ? FishingFloat.Cast(tip, scene.Water, scene.Flight) : scene.Water;
-        if (detailed && !flying)
+        FloatPose pose = CastFloat.Of(in scene, tip, fisher);
+        float share = beat.Moment == CastMoment.Lift ? FishingCatchPainter.LeapShare(beat.Progress) : -1f;
+        if (beat.Moment == CastMoment.Snap)
         {
-            Rings(batch, in scene);
+            float curl = scene.Still ? 0.6f : Math.Min(1f, beat.Age * 4f);
+            FishingLinePainter.DrawLoose(batch, tip, curl, scene.Water.X >= fisher.X ? 1f : -1f);
+        }
+        else
+        {
+            // The line ends on the float's top, wherever it rides, or in the mouth of a fish in the air.
+            Vector2 end = share >= 0f
+                ? FishingCatchPainter.Leap(scene.Water, fisher, share) + new Vector2(0f, -MouthOffset)
+                : FishingFloatPainter.Top(batch, in pose);
+            LinePose line = CastLine.Of(in scene, tip, end);
+            FishingLinePainter.Draw(batch, tip, in line);
         }
 
-        // The line ends on the float's top, wherever it rides.
-        Vector2 top = point + new Vector2(0f, (scene.Under - FishingFloatPainter.Above) * px);
-        FishingLinePainter.Draw(batch, tip, top, scene.Bite ? 0f : flying ? 1f - scene.Flight : 1f);
-        FishingFloatPainter.Draw(batch, point, flying ? 0 : scene.Under, afloat: !flying);
-        if (scene.Bite)
+        FishingFloatPainter.Draw(batch, in pose);
+        if (beat.Moment == CastMoment.Bite)
         {
-            FishingBitePainter.Draw(batch, scene.Water, fisher, scene.Age, scene.Still);
-        }
-    }
-
-    // Quick rings at a bite, a slow broken one while waiting, one wide one where the float lands.
-    private static void Rings(GeometryBatch batch, in FishingScene scene)
-    {
-        float every = scene.Bite ? BiteRingEvery : RingEvery;
-        float lasts = scene.Bite ? BiteRingEvery : RingEvery * 0.6f;
-        float age = scene.Age % every;
-        float landed = scene.Still ? scene.Age : scene.Age - FishingFloat.FlightSeconds;
-        if (!scene.Bite && landed < LandingSeconds)
-        {
-            lasts = LandingSeconds;
-            age = landed;
+            FishingBitePainter.Draw(batch, scene.Water, fisher, beat.Age, scene.Still);
         }
 
-        if (age >= lasts)
+        if (share >= 0f && fish is not null)
         {
-            return;
+            FishingCatchPainter.DrawLeap(batch, fish, in scene, fisher, share);
         }
-
-        float p = age / lasts;
-        float spread = scene.Still ? 0.5f : p;
-        ColorRgba colour = s_ring.WithAlpha((byte)(s_ring.A * (1f - p)));
-        BrokenRing.Draw(batch, scene.Water, 5f + (spread * 11f), 3f + (spread * 6f), colour, 0.3f);
     }
 }
