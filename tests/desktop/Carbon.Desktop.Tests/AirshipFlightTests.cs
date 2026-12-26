@@ -137,7 +137,7 @@ public sealed class AirshipFlightTests
         (int, int)[] balloons = [(4, 4)];
 
         IReadOnlyList<VertexColor> moored = capture.Draw(batch =>
-            renderer.Draw(batch, balloons, lights, 32f, new ViewBounds(-1000f, -1000f, 1000f, 1000f), 0f, night: 0f, rain: 0f, still: true, steady: false, new HeroSight()));
+            renderer.Draw(batch, balloons, lights, 32f, new ViewBounds(-1000f, -1000f, 1000f, 1000f), new BalloonSky(0f, 0f, 0f, true, false), new HeroSight()));
 
         lights.Should().ContainSingle("the burner is the only light");
         CellPicture flight = new(120, 120);
@@ -185,7 +185,7 @@ public sealed class AirshipFlightTests
         (int, int)[] balloons = [(4, 4)];
         for (float time = 0f; time < 3f; time += 0.25f)
         {
-            capture.Draw(batch => renderer.Draw(batch, balloons, lights, 32f, new ViewBounds(-1000f, -1000f, 1000f, 1000f), time, 0f, 0f, still: false, steady: true, new HeroSight()));
+            capture.Draw(batch => renderer.Draw(batch, balloons, lights, 32f, new ViewBounds(-1000f, -1000f, 1000f, 1000f), new BalloonSky(time, 0f, 0f, false, true), new HeroSight()));
         }
 
         lights.Select(light => light.Intensity).Distinct().Should().ContainSingle();
@@ -264,7 +264,7 @@ public sealed class AirshipFlightTests
         AllocationResult result = AllocationProbe.Measure(64, 64, i =>
         {
             lights.Clear();
-            renderer.Draw(capture.Batch, balloons, lights, 32f, new ViewBounds(-1000f, -1000f, 1000f, 1000f), i * 0.1f, 1f, 0.5f, still: false, steady: false, sight);
+            renderer.Draw(capture.Batch, balloons, lights, 32f, new ViewBounds(-1000f, -1000f, 1000f, 1000f), new BalloonSky(i * 0.1f, 1f, 0.5f, false, false), sight);
             capture.Batch.End();
             capture.Batch.Begin();
         });

@@ -47,7 +47,7 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
                 frame.Mood.HazeColor, frame.Mood.HazeDensity);
         }
 
-        sky.Ground.Draw(batch, frame.World, frame.Chunks, frame.TileSize, lights, in skyFrame, frame.View, bound.Houses?.Opacity);
+        sky.Ground.Draw(batch, frame.World, frame.Chunks, lights, in skyFrame, frame.View, bound.Houses?.Opacity);
         impact.Stains.Draw(batch);
         FarmPlotRenderer.Draw(batch, frame.World, frame.Chunks, frame.View, frame.Time);
         if (frame.ShowSolids)

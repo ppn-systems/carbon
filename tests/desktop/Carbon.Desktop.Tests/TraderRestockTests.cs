@@ -5,10 +5,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
@@ -31,16 +29,14 @@ public sealed class TraderRestockTests : IDisposable
     private readonly HudUiState _state = new();
     private readonly HudOverlayRenderer _hud;
     private readonly ManualClock _time = new();
-    private readonly TradeInteraction _interaction;
 
     public TraderRestockTests()
     {
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state);
+            Substitute.For<IVectorArtLibrary>(), _state, time: _time);
         _session.Inner.Trading.Returns(_trading);
         _session.Inner.RemoteEntities.Returns(new List<RemoteEntityView> { new(Trader, EntityKind.Npc, "trader", Vector2.Zero, Vector2.Zero, 20f, 100f, 100f) });
         _trading.TryOpen(Trader).Returns(true);
-        _interaction = new TradeInteraction(_session, _hud, new DesktopOptions(), static (in _) => true, static () => false, static () => { }, _time);
     }
 
     public void Dispose()
@@ -54,12 +50,12 @@ public sealed class TraderRestockTests : IDisposable
     {
         this.Open(Stock(TraderKind.Merchant, epoch: 1, secondsLeft: 60));
         _ = _hud.TradeWindow.Basket.Cart.AddFromStock(0, _hud.TradeWindow.Content!, 1);
-        _interaction.Sync(1);
+        _hud.TradeWindow.Sync(_session, 0f);
         _trading.DidNotReceive().TryOpen(Trader);
 
         this.Open(Stock(TraderKind.Merchant, epoch: 1, secondsLeft: -1));
-        _interaction.Sync(2);
-        _interaction.Sync(3);
+        _hud.TradeWindow.Sync(_session, 0f);
+        _hud.TradeWindow.Sync(_session, 0f);
         _trading.Received(1).TryOpen(Trader);
 
         TraderView restocked = Stock(TraderKind.Merchant, epoch: 2, secondsLeft: 60, itemId: 2);
@@ -75,12 +71,12 @@ public sealed class TraderRestockTests : IDisposable
     {
         this.Open(Stock(TraderKind.Merchant, epoch: 1, secondsLeft: -1));
         _time.Advance(TimeSpan.FromSeconds(4));
-        _interaction.Sync(1);
+        _hud.TradeWindow.Sync(_session, 0f);
         _trading.Received(1).TryOpen(Trader);
 
         _time.Advance(TimeSpan.FromSeconds(2));
-        _interaction.Sync(2);
-        _interaction.Sync(3);
+        _hud.TradeWindow.Sync(_session, 0f);
+        _hud.TradeWindow.Sync(_session, 0f);
 
         _trading.Received(2).TryOpen(Trader);
     }
@@ -96,7 +92,7 @@ public sealed class TraderRestockTests : IDisposable
         _trading.DidNotReceive().TryOpen(Trader);
 
         this.Stand(StationReach.NpcPx - 5f);
-        _interaction.Sync(1);
+        _hud.TradeWindow.Sync(_session, 0f);
 
         _trading.Received(1).TryOpen(Trader);
     }
@@ -117,6 +113,6 @@ public sealed class TraderRestockTests : IDisposable
     private void Open(TraderView view)
     {
         _trading.ActiveTrader.Returns(view);
-        _interaction.Sync(0);
+        _hud.TradeWindow.Sync(_session, 0f);
     }
 }

@@ -1,16 +1,28 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Contracts.Social;
 
 namespace Carbon.Desktop.Hud.Windows;
 
-/// <summary>One frame's pointer for the open window: where it is, the canvas it is on and what its buttons do.</summary>
+/// <summary>
+/// One frame's input for the open window: where the pointer is, the canvas it is on, what its buttons do and the keys a
+/// window reads.
+/// </summary>
 internal readonly record struct HudWindowInput(
     Vector2 Mouse,
     int ViewportWidth,
     int ViewportHeight,
-    bool LeftPressed,
-    bool LeftHeld,
+    bool LeftPressed = false,
+    bool LeftHeld = false,
     bool RightPressed = false,
     bool Shift = false,
-    int Wheel = 0);
+    int Wheel = 0,
+    bool Confirm = false,
+    bool Tab = false,
+    bool PingPressed = false,
+    PartyPingKind PingKind = default)
+{
+    /// <summary>Gets which button the click being handled came from.</summary>
+    public HudMouseButton Button { get; init; } = HudMouseButton.Left;
+}
