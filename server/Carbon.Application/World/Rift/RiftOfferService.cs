@@ -109,7 +109,6 @@ internal sealed class RiftOfferService
             return RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable);
         }
 
-        RiftLedger ledger = _ledger;
         if (action == RiftAction.Leave)
         {
             return this.IsIn(connectionId, _riftWorldId) && _rift.TryLeaveRift(connectionId)
@@ -145,7 +144,7 @@ internal sealed class RiftOfferService
 
         try
         {
-            await ledger.LoadAsync(characterId).ConfigureAwait(false);
+            await _ledger.LoadAsync(characterId).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -154,21 +153,21 @@ internal sealed class RiftOfferService
         }
 
         return action == RiftAction.Query
-            ? this.QueryRift(characterId, ledger)
-            : await this.OpenRiftAsync(connectionId, characterId, tier, ledger, table).ConfigureAwait(false);
+            ? this.QueryRift(characterId)
+            : await this.OpenRiftAsync(connectionId, characterId, tier, table).ConfigureAwait(false);
     }
 
-    private RiftStatusSnapshot QueryRift(Guid characterId, RiftLedger ledger)
+    private RiftStatusSnapshot QueryRift(Guid characterId)
     {
         lock (_riftGate)
         {
             if (this.FindRiftOfferLocked(characterId, out int self) is { } offer)
             {
-                return this.RiftOfferStatusLocked(offer, self, ledger) with { IsReply = true };
+                return this.RiftOfferStatusLocked(offer, self) with { IsReply = true };
             }
         }
 
-        RiftProgressRecord row = ledger.Get(characterId);
+        RiftProgressRecord row = _ledger.Get(characterId);
         return new RiftStatusSnapshot
         {
             Status = OpStatus.Ok,
@@ -179,7 +178,7 @@ internal sealed class RiftOfferService
         };
     }
 
-    private async ValueTask<RiftStatusSnapshot> OpenRiftAsync(ulong connectionId, Guid leaderId, byte tier, RiftLedger ledger, RiftTable table)
+    private async ValueTask<RiftStatusSnapshot> OpenRiftAsync(ulong connectionId, Guid leaderId, byte tier, RiftTable table)
     {
         if (tier is < 1 or > RiftRules.MaxTier)
         {
@@ -191,7 +190,7 @@ internal sealed class RiftOfferService
             return RiftStatusSnapshot.Refused(OpStatus.Forbidden, RiftError.NotLeader);
         }
 
-        if (tier > RiftRules.OpenTierFor(ledger.Get(leaderId).BestTier))
+        if (tier > RiftRules.OpenTierFor(_ledger.Get(leaderId).BestTier))
         {
             return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.TierLocked);
         }
@@ -206,7 +205,7 @@ internal sealed class RiftOfferService
         {
             foreach ((Guid id, _, _) in candidates)
             {
-                await ledger.LoadAsync(id).ConfigureAwait(false);
+                await _ledger.LoadAsync(id).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -231,13 +230,13 @@ internal sealed class RiftOfferService
             }
 
             DateTimeOffset now = _draw.Now;
-            if (!ledger.TryGetHeld(leaderId, ids, now, out RiftModifier first, out RiftModifier second, out DateTimeOffset drawn))
+            if (!_ledger.TryGetHeld(leaderId, ids, now, out RiftModifier first, out RiftModifier second, out DateTimeOffset drawn))
             {
                 (first, second) = rolled;
                 drawn = now;
             }
 
-            ledger.Hold(ids, first, second, now, TimeSpan.FromSeconds(table.HeldModifierSeconds), drawn);
+            _ledger.Hold(ids, first, second, now, TimeSpan.FromSeconds(table.HeldModifierSeconds), drawn);
             RiftOffer offer = new(partyId, leaderId, tier, first, second, _riftTicks + ((ulong)table.OfferSeconds * _tickRate));
             foreach ((Guid id, string name, ulong connection) in candidates)
             {
@@ -265,8 +264,8 @@ internal sealed class RiftOfferService
                 }
             }
 
-            this.PushRiftOfferLocked(offer, ledger);
-            return this.RiftOfferStatusLocked(offer, self, ledger) with { IsReply = true };
+            this.PushRiftOfferLocked(offer);
+            return this.RiftOfferStatusLocked(offer, self) with { IsReply = true };
         }
     }
 
@@ -336,7 +335,6 @@ internal sealed class RiftOfferService
 
     private RiftStatusSnapshot AnswerRiftOffer(ulong connectionId, Guid characterId, bool ready, bool agree)
     {
-        RiftLedger ledger = _ledger;
         RiftOffer? start = null;
         RiftStatusSnapshot reply;
         lock (_riftGate)
@@ -356,7 +354,7 @@ internal sealed class RiftOfferService
                     return RiftStatusSnapshot.Refused(OpStatus.Forbidden, RiftError.Busy);
                 }
 
-                if (offer.Tier > RiftRules.OpenTierFor(ledger.Get(characterId).BestTier))
+                if (offer.Tier > RiftRules.OpenTierFor(_ledger.Get(characterId).BestTier))
                 {
                     return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.TierLocked);
                 }
@@ -375,7 +373,7 @@ internal sealed class RiftOfferService
                 member.HasDeclined = true;
             }
 
-            reply = this.RiftOfferStatusLocked(offer, self, ledger) with { IsReply = true };
+            reply = this.RiftOfferStatusLocked(offer, self) with { IsReply = true };
             int agreed = offer.AgreedCount;
             bool allAnswered = offer.Members.TrueForAll(m => m.AgreedOn != 0UL || m.HasDeclined);
             if (agreed >= RiftRules.MaxMembers || (allAnswered && agreed >= RiftRules.MinMembers))
@@ -390,7 +388,7 @@ internal sealed class RiftOfferService
             }
             else
             {
-                this.PushRiftOfferLocked(offer, ledger);
+                this.PushRiftOfferLocked(offer);
             }
         }
 
@@ -418,8 +416,6 @@ internal sealed class RiftOfferService
             {
                 return;
             }
-
-            RiftLedger ledger = _ledger;
 
             Span<PartyMemberRef> members = stackalloc PartyMemberRef[PartyRewardSplit.MaxMembers];
             for (int i = _riftOffers.Count - 1; i >= 0; i--)
@@ -472,7 +468,7 @@ internal sealed class RiftOfferService
 
                 if (_riftTicks < offer.ExpiresTick)
                 {
-                    this.PushRiftOfferLocked(offer, ledger);
+                    this.PushRiftOfferLocked(offer);
                 }
                 else if (offer.AgreedCount >= RiftRules.MinMembers)
                 {
@@ -589,7 +585,7 @@ internal sealed class RiftOfferService
         }
     }
 
-    private RiftStatusSnapshot RiftOfferStatusLocked(RiftOffer offer, int self, RiftLedger ledger)
+    private RiftStatusSnapshot RiftOfferStatusLocked(RiftOffer offer, int self)
     {
         int agreed = 0;
         int away = 0;
@@ -599,7 +595,7 @@ internal sealed class RiftOfferService
             away |= offer.Members[i].ConnectionId == 0UL || offer.Members[i].HasDeclined ? 1 << i : 0;
         }
 
-        RiftProgressRecord row = ledger.Get(offer.Members[self].CharacterId);
+        RiftProgressRecord row = _ledger.Get(offer.Members[self].CharacterId);
         ulong left = offer.ExpiresTick > _riftTicks ? offer.ExpiresTick - _riftTicks : 0UL;
         return new RiftStatusSnapshot
         {
@@ -625,7 +621,7 @@ internal sealed class RiftOfferService
         };
     }
 
-    private void PushRiftOfferLocked(RiftOffer offer, RiftLedger ledger)
+    private void PushRiftOfferLocked(RiftOffer offer)
     {
         for (int i = 0; i < offer.Members.Count; i++)
         {
@@ -635,7 +631,7 @@ internal sealed class RiftOfferService
                 continue;
             }
 
-            RiftStatusSnapshot status = this.RiftOfferStatusLocked(offer, i, ledger);
+            RiftStatusSnapshot status = this.RiftOfferStatusLocked(offer, i);
             if (status != member.LastSent)
             {
                 member.LastSent = status;

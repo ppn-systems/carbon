@@ -270,7 +270,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
 
         _sessions.DebugEntryWorldId = target.WorldId;
         // Rift rooms are not where players enter, so this override goes to the rift world whatever the target is.
-        _riftWorld?.Features.RiftAdmission!.DebugRiftClearRooms = overrides.RiftClearRooms;
+        _riftWorld?.Features.RiftWaves!.DebugClearRooms = overrides.RiftClearRooms;
 
         return $"world={target.WorldId}, {target.ApplyDebugOverrides(overrides)}";
     }

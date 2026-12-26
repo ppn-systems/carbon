@@ -18,22 +18,8 @@ internal sealed class RiftAdmission(
     RiftExits exits,
     PlayerRegistry players,
     WorldTables tables,
-    ArenaTicks ticks,
-    RiftWaves waves)
+    ArenaTicks ticks)
 {
-    /// <summary>Gets or sets how many rooms of a run empty themselves (<c>CARBON_DEBUG_RIFT_CLEAR</c>, screenshot tool).</summary>
-    public byte DebugRiftClearRooms
-    {
-        get => waves.DebugClearRooms;
-        set
-        {
-            lock (gate)
-            {
-                waves.DebugClearRooms = value;
-            }
-        }
-    }
-
     /// <summary>Whether the character has a place in a run, connected or not.</summary>
     public bool HasRiftMember(Guid characterId)
     {
