@@ -141,7 +141,7 @@ public sealed class KickedReconnectTests
             roleTracker: roles,
             commandDispatcher: commands,
             commandRoster: chat.Roster,
-            commandAnswers: new WorldOutboundSink(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance));
+            commandAnswers: new global::Carbon.Host.Networking.Sinks.CommandAnswerPort(new StreamSender(transports, NullLogger<StreamSender>.Instance)));
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
         ManualClock clock = new();
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, clock);

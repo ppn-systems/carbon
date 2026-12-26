@@ -3,15 +3,21 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Codex;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-internal sealed partial class WorldOutboundSink
+/// <summary>What a player has discovered.</summary>
+internal sealed class CodexOutboundSink : ICodexOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public CodexOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendCodexStatus(ulong connectionId, in WorldCodexOutcome snapshot)
     {

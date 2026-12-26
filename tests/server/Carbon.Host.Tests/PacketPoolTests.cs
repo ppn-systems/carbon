@@ -1,11 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Testing;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Host.Networking;
+using Carbon.Host.Networking.Sinks;
 using Carbon.Host.Tests.Fakes;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
@@ -130,7 +132,8 @@ public sealed class PacketPoolTests
             PacketRegistry.Configure(this.Manager);
             SessionTransportRegistry registry = new();
             registry.AttachHub(_hub);
-            this.Sink = new WorldOutboundSink(new StreamSender(registry, this.Logger), NullLogger.Instance);
+            this.Sink = new EntityReplicationSink(
+                new StreamSender(registry, this.Logger), new DatagramSender(NullLogger.Instance, new ManualClock()));
             _hub.RegisterConnection(this.Connection);
         }
 
@@ -140,7 +143,7 @@ public sealed class PacketPoolTests
 
         public FailureLogger Logger { get; } = new();
 
-        public WorldOutboundSink Sink { get; }
+        public EntityReplicationSink Sink { get; }
 
         // The dispatchers reach the connection through Nalix's send path; wait until it holds the sends, rather than
         // assume they are queued when the sink call returns.

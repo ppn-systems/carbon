@@ -90,7 +90,6 @@ public sealed class WorldCompositionTests
         ["IdentityHandlers"] = 3,
         ["ItemHandlers"] = 7,
         ["WorldDirectory"] = 5,
-        ["WorldOutboundSink"] = 24,
     };
 
     [Fact]

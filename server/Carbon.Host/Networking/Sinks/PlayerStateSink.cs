@@ -2,24 +2,36 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Contracts.Maps;
-using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Handlers.Items;
+using Carbon.Host.Networking.Columns;
+using Carbon.Progression.Quests;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
-using Carbon.Host.Networking.Columns;
-using Carbon.Handlers.Items;
-using Carbon.Progression.Quests;
+using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-internal sealed partial class WorldOutboundSink
+/// <summary>What one player's own state shows.</summary>
+internal sealed class PlayerStateSink : IPlayerStateSink
 {
+    private readonly StreamSender _sender;
+    private readonly TypedObjectPool<CooldownColumns> _cooldownColumns;
+
+    public PlayerStateSink(StreamSender sender)
+    {
+        _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+        _cooldownColumns = ObjectPool.Default.CreateTypedPool<CooldownColumns>();
+    }
+
     /// <inheritdoc/>
     public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0)
     {
@@ -542,38 +554,6 @@ internal sealed partial class WorldOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             sender.Report(nameof(PlayerOxygenSync), ex);
-        }
-    }
-
-    /// <inheritdoc/>
-    public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotSnapshot plot)
-    {
-        for (int i = 0; i < recipientConnectionIds.Length; i++)
-        {
-            if (_sender.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
-            {
-                _ = DispatchFarmPlotAsync(conn, plot, _sender);
-            }
-        }
-    }
-
-    private static async Task DispatchFarmPlotAsync(IConnection connection, FarmPlotSnapshot plot, StreamSender sender)
-    {
-        try
-        {
-            using PacketScope<FarmPlotSync> lease = PacketFactory<FarmPlotSync>.Acquire();
-            FarmPlotSync pkt = lease.Value;
-            pkt.TileXs = [plot.TileX];
-            pkt.TileYs = [plot.TileY];
-            pkt.Crops = [plot.Crop];
-            pkt.PlotFlags = [plot.Flags];
-            pkt.GrownSeconds = [plot.GrownSeconds];
-            pkt.WateredSeconds = [plot.WateredSeconds];
-            await sender.SendAsync(connection, pkt, nameof(FarmPlotSync)).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            sender.Report(nameof(FarmPlotSync), ex);
         }
     }
 }

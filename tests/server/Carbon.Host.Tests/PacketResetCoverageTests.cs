@@ -76,7 +76,7 @@ public sealed partial class PacketResetCoverageTests
     [Fact]
     public void ResetForPool_EveryPooledType_MatchesAFreshPacketExceptTheKnownDeviations()
     {
-        string sink = ReadWorldOutboundSinkSource();
+        string sink = ReadSinkSource();
         HashSet<string> rented = [.. RentedType().Matches(sink).Select(m => m.Groups[1].Value)];
         List<string> deviations = [];
         foreach (Type type in AllServerToClientPackets().Where(t => rented.Contains(t.Name)))
@@ -103,7 +103,7 @@ public sealed partial class PacketResetCoverageTests
     {
         // A reset field goes back to its type's default, not to its initializer (Level = 1, EatProgress = -1, ...). A pooled
         // packet only matches a fresh one if the sink assigns such fields on every send.
-        string sink = ReadWorldOutboundSinkSource();
+        string sink = ReadSinkSource();
         HashSet<string> rented = [.. RentedType().Matches(sink).Select(m => m.Groups[1].Value)];
         List<string> unset = [];
         foreach (Type type in AllServerToClientPackets().Where(t => rented.Contains(t.Name)))
@@ -213,10 +213,10 @@ public sealed partial class PacketResetCoverageTests
         ? x.Length == y.Length && x.Cast<object?>().SequenceEqual(y.Cast<object?>())
         : Equals(a, b);
 
-    private static string ReadWorldOutboundSinkSource() =>
+    private static string ReadSinkSource() =>
         string.Concat(Directory.GetFiles(
-            Path.Combine(RepositoryRoot(), "server", "Carbon.Host", "Networking"),
-            "WorldOutboundSink*.cs",
+            Path.Combine(RepositoryRoot(), "server", "Carbon.Host", "Networking", "Sinks"),
+            "*.cs",
             SearchOption.TopDirectoryOnly)
             .Select(File.ReadAllText));
 

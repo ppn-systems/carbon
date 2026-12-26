@@ -146,6 +146,19 @@ internal sealed class StreamSender
         return pending is null ? ValueTask.CompletedTask : AwaitAllAsync(pending);
     }
 
+    /// <summary>Lets a send run on by itself; a finished one is consumed at once.</summary>
+    public static void Forget(ValueTask send)
+    {
+        if (send.IsCompletedSuccessfully)
+        {
+            send.GetAwaiter().GetResult();
+        }
+        else
+        {
+            _ = send.AsTask();
+        }
+    }
+
     /// <summary>Waits for a send that is under way and reports its failure.</summary>
     public async ValueTask ObserveAsync(ValueTask send, string packetName)
     {

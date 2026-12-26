@@ -17,7 +17,7 @@ using Xunit.Abstractions;
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// Audit round 3, ALLOC-1 and ADR-043: the steady-state tick through the real <see cref="WorldOutboundSink"/>, not a null
+/// Audit round 3, ALLOC-1 and ADR-043: the steady-state tick through the real sinks of <c>Program.CreateWorldSinks</c>, not a null
 /// sink. Each player has a <see cref="SynchronousConnection"/>, so every send completes synchronously, without a socket:
 /// every send arrives, none fails, and the tick stays within the same allocation budget as with the null sink now that
 /// Nalix's <see cref="PacketRegistry"/> is configured with an <see cref="ObjectPoolManager"/>.

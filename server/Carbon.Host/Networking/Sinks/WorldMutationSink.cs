@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
@@ -10,10 +12,15 @@ using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-internal sealed partial class WorldOutboundSink
+/// <summary>Changes of the map.</summary>
+internal sealed class WorldMutationSink : IWorldMutationSink
 {
+    private readonly StreamSender _sender;
+
+    public WorldMutationSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage)
     {
@@ -171,6 +178,38 @@ internal sealed partial class WorldOutboundSink
         finally
         {
             ListPool<IConnection>.Instance.Return(targets);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendFarmPlot(ReadOnlySpan<ulong> recipientConnectionIds, FarmPlotSnapshot plot)
+    {
+        for (int i = 0; i < recipientConnectionIds.Length; i++)
+        {
+            if (_sender.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
+            {
+                _ = DispatchFarmPlotAsync(conn, plot, _sender);
+            }
+        }
+    }
+
+    private static async Task DispatchFarmPlotAsync(IConnection connection, FarmPlotSnapshot plot, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<FarmPlotSync> lease = PacketFactory<FarmPlotSync>.Acquire();
+            FarmPlotSync pkt = lease.Value;
+            pkt.TileXs = [plot.TileX];
+            pkt.TileYs = [plot.TileY];
+            pkt.Crops = [plot.Crop];
+            pkt.PlotFlags = [plot.Flags];
+            pkt.GrownSeconds = [plot.GrownSeconds];
+            pkt.WateredSeconds = [plot.WateredSeconds];
+            await sender.SendAsync(connection, pkt, nameof(FarmPlotSync)).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(FarmPlotSync), ex);
         }
     }
 }

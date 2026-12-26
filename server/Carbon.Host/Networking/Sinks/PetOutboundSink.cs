@@ -2,16 +2,21 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Entities.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Pets (ADR-104): a status on every change.
-internal sealed partial class WorldOutboundSink
+/// <summary>Pets (ADR-104): a status on every change.</summary>
+internal sealed class PetOutboundSink : IPetOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public PetOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendPetStatus(ulong connectionId, in PetStatusSnapshot status)
     {

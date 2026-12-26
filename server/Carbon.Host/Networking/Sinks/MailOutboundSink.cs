@@ -4,15 +4,20 @@ using System;
 using Carbon.Abstractions.Mail;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
+using Carbon.Host.Networking.Columns;
 using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Mail (ADR-110): one pooled packet per recipient.
-internal sealed partial class WorldOutboundSink : IMailOutboundSink
+/// <summary>Mail (ADR-110): one pooled packet per recipient.</summary>
+internal sealed class MailOutboundSink : IMailOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public MailOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendMailPage(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs)
     {
@@ -49,7 +54,7 @@ internal sealed partial class WorldOutboundSink : IMailOutboundSink
             stacks += inbox.Mails[i].Items.Length;
         }
 
-        ItemSlot[] items = new ItemSlot[stacks];
+        ItemColumns columns = ItemColumns.Create(stacks);
         int next = 0;
         for (int i = 0; i < count; i++)
         {
@@ -59,10 +64,12 @@ internal sealed partial class WorldOutboundSink : IMailOutboundSink
             senders[i] = mail.SenderName;
             texts[i] = mail.Text;
             gold[i] = mail.Gold;
-            seconds[i] = SecondsLeft(mail.ExpiresAtUnixMs, nowUnixMs);
+            seconds[i] = ExpiryColumn.SecondsLeft(mail.ExpiresAtUnixMs, nowUnixMs);
             itemCounts[i] = (byte)mail.Items.Length;
-            mail.Items.CopyTo(items, next);
-            next += mail.Items.Length;
+            foreach (ItemSlot item in mail.Items)
+            {
+                columns.Set(next++, item);
+            }
         }
 
         pkt.Page = (ushort)page;
@@ -79,7 +86,6 @@ internal sealed partial class WorldOutboundSink : IMailOutboundSink
         pkt.Gold = gold;
         pkt.SecondsLeft = seconds;
         pkt.ItemCounts = itemCounts;
-        Columns columns = Columns.Of(items);
         (pkt.ItemIds, pkt.Quantities, pkt.Durabilities) = (columns.ItemIds, columns.Quantities, columns.Durabilities);
         (pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts) = (columns.UpgradeLevels, columns.EnchantLines, columns.EnchantCounts);
         pkt.Sockets = columns.Sockets;

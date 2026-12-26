@@ -25,6 +25,7 @@ using Carbon.Host;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
+using Carbon.Host.Networking.Sinks;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence;
@@ -143,7 +144,6 @@ internal sealed class LiveServer : IAsyncDisposable
         SessionTransportRegistry transports = _transports;
         StreamSender sender = new(transports, NullLogger<StreamSender>.Instance);
         WorldSinks sinks = global::Carbon.Host.Program.CreateWorldSinks(sender, NullLogger.Instance);
-        WorldOutboundSink sink = new(sender, NullLogger.Instance);
         this.TcpPort = FreeTcpPort();
         ListenerSettings listeners = new()
         {
@@ -196,7 +196,7 @@ internal sealed class LiveServer : IAsyncDisposable
         _roster = chat.Roster;
         _social = new SocialParts(
             new SocialRules(),
-            sink,
+            new SocialOutboundSink(sender),
             chat.Notices,
             nameMask,
             _stores.Social,
@@ -207,13 +207,13 @@ internal sealed class LiveServer : IAsyncDisposable
             vaultWorld: this.Worlds,
             vaultConfig: () => this.Worlds.DefaultWorld.GuildConfig);
         PartyParts party = new(
-            new PartyRules(), sink, chat.Notices, connectionId => this.Worlds.ResolveForConnection(connectionId).WorldId, chat.BlockLists);
+            new PartyRules(), new PartyOutboundSink(sender), chat.Notices, connectionId => this.Worlds.ResolveForConnection(connectionId).WorldId, chat.BlockLists);
         this.Worlds.Shared.JoinParties(party.Roster, party.Heartbeat);
-        AuctionService auction = new(_stores.Auction, this.Worlds, sink, () => this.Worlds.DefaultWorld.AuctionTerms, NullLogger.Instance);
+        AuctionService auction = new(_stores.Auction, this.Worlds, new AuctionOutboundSink(sender), () => this.Worlds.DefaultWorld.AuctionTerms, NullLogger.Instance);
         MailService mail = new(
             _stores.Mail,
             this.Worlds,
-            sink,
+            new MailOutboundSink(sender),
             chat.Moderation,
             chatRules.MaskedWords,
             () => this.Worlds.DefaultWorld.MailTerms,

@@ -5,15 +5,121 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social.S2C;
+using Carbon.Host.Networking.Columns;
+using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Friends and guilds (ADR-060): one pooled packet per send, shared by every recipient of that send.
-internal sealed partial class WorldOutboundSink : ISocialOutboundSink
+/// <summary>Friends, guilds (ADR-060) and the guild vault (ADR-085).</summary>
+internal sealed class SocialOutboundSink : ISocialOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public SocialOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
+    /// <inheritdoc/>
+    public void SendGuildVaultStatus(ulong connectionId, GuildVaultView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchGuildVaultStatusAsync(conn, view, _sender);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendGuildVaultLog(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchGuildVaultLogAsync(conn, lines, _sender);
+        }
+    }
+
+    internal static void PopulateGuildVaultStatus(GuildVaultStatus pkt, GuildVaultView view)
+    {
+        pkt.Result = view.Result;
+        pkt.Action = view.Action;
+        pkt.Level = view.Level;
+        pkt.SlotCount = view.SlotCount;
+        pkt.Donated = view.Donated;
+        pkt.LevelGold = view.LevelGold;
+        pkt.NextLevelGold = view.NextLevelGold;
+        pkt.WithdrawalsLeft = view.WithdrawalsLeft;
+
+        int count = view.Slots.Count;
+        byte[] indices = new byte[count];
+        ItemColumns columns = ItemColumns.Create(count, freshness: true);
+        for (int i = 0; i < count; i++)
+        {
+            (byte slot, ItemSlot item) = view.Slots[i];
+            indices[i] = slot;
+            columns.Set(i, item);
+        }
+
+        pkt.SlotIndices = indices;
+        (pkt.ItemIds, pkt.Quantities, pkt.Durabilities) = (columns.ItemIds, columns.Quantities, columns.Durabilities);
+        (pkt.UpgradeLevels, pkt.FreshnessSeconds) = (columns.UpgradeLevels, columns.FreshnessSeconds);
+        (pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets) = (columns.EnchantLines, columns.EnchantCounts, columns.Sockets);
+    }
+
+    internal static void PopulateGuildVaultLog(GuildVaultLog pkt, IReadOnlyList<GuildVaultLogEntry> lines)
+    {
+        int count = lines.Count;
+        string[] names = new string[count];
+        byte[] kinds = new byte[count];
+        ushort[] items = new ushort[count];
+        long[] amounts = new long[count];
+        long[] times = new long[count];
+        for (int i = 0; i < count; i++)
+        {
+            GuildVaultLogEntry line = lines[i];
+            names[i] = line.CharacterName;
+            kinds[i] = (byte)line.Kind;
+            items[i] = line.ItemId;
+            amounts[i] = line.Amount;
+            times[i] = line.AtUnixMs / 1000L;
+        }
+
+        pkt.Names = names;
+        pkt.Kinds = kinds;
+        pkt.ItemIds = items;
+        pkt.Amounts = amounts;
+        pkt.UnixSeconds = times;
+    }
+
+    private static async Task DispatchGuildVaultStatusAsync(IConnection connection, GuildVaultView view, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<GuildVaultStatus> lease = PacketFactory<GuildVaultStatus>.Acquire();
+            PopulateGuildVaultStatus(lease.Value, view);
+            await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(GuildVaultStatus), ex);
+        }
+    }
+
+    private static async Task DispatchGuildVaultLogAsync(IConnection connection, IReadOnlyList<GuildVaultLogEntry> lines, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<GuildVaultLog> lease = PacketFactory<GuildVaultLog>.Acquire();
+            PopulateGuildVaultLog(lease.Value, lines);
+            await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(GuildVaultLog), ex);
+        }
+    }
+
     /// <inheritdoc/>
     public void SendFriendList(ulong connectionId, FriendListView view)
     {

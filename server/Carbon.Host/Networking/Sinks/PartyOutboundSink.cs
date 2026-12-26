@@ -8,11 +8,15 @@ using Carbon.Contracts.Social.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Parties (ADR-101): a status when the roster changes and one member's vitals at most twice a second.
-internal sealed partial class WorldOutboundSink : IPartyOutboundSink
+/// <summary>Parties (ADR-101): the roster when it changes and the vitals of a member.</summary>
+internal sealed class PartyOutboundSink : IPartyOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public PartyOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendPartyPing(ReadOnlySpan<ulong> recipientConnectionIds, string senderName, int tileX, int tileY, PartyPingKind kind)
     {

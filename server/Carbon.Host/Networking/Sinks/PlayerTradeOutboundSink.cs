@@ -2,18 +2,23 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Contracts.Items.S2C;
+using Carbon.Host.Networking.Columns;
 using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
-using Carbon.Abstractions.World.Commerce;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Player-to-player trade (ADR-059): pooled invites and trade states. Trades are rare player actions (normal path), so
-// the line columns are plain arrays sized to the offer.
-internal sealed partial class WorldOutboundSink
+/// <summary>Trades between players (ADR-059): pooled invites and trade states.</summary>
+internal sealed class PlayerTradeOutboundSink : IPlayerTradeOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public PlayerTradeOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite)
     {
@@ -70,34 +75,24 @@ internal sealed partial class WorldOutboundSink
             PlayerTradeLine[] lines = status.Lines ?? [];
             int n = lines.Length;
             ushort[] bagSlots = new ushort[n];
-            ushort[] itemIds = new ushort[n];
             ushort[] quantities = new ushort[n];
-            float[] durabilities = new float[n];
-            byte[] upgradeLevels = new byte[n];
-            ulong[] enchantLines = new ulong[n];
-            byte[] enchantCounts = new byte[n];
-            ushort[] sockets = new ushort[n];
+            // The offer counts in ushort, so it writes its own quantities.
+            ItemColumns columns = ItemColumns.Create(n, quantities: false);
             for (int i = 0; i < n; i++)
             {
                 ItemSlot item = lines[i].Item;
                 bagSlots[i] = lines[i].BagSlot;
-                itemIds[i] = (ushort)Math.Min(item.ItemId, ushort.MaxValue);
                 quantities[i] = (ushort)Math.Clamp(item.Quantity, 0, ushort.MaxValue);
-                durabilities[i] = item.Durability;
-                upgradeLevels[i] = item.UpgradeLevel;
-                enchantLines[i] = item.Enchantments.PackedLines;
-                enchantCounts[i] = item.Enchantments.AppliedCount;
-                sockets[i] = item.Sockets.Packed;
+                columns.Set(i, in item);
+                columns.ItemIds[i] = (ushort)Math.Min(item.ItemId, ushort.MaxValue);
             }
 
             pkt.BagSlots = bagSlots;
-            pkt.ItemIds = itemIds;
+            pkt.ItemIds = columns.ItemIds;
             pkt.Quantities = quantities;
-            pkt.Durabilities = durabilities;
-            pkt.UpgradeLevels = upgradeLevels;
-            pkt.EnchantLines = enchantLines;
-            pkt.EnchantCounts = enchantCounts;
-            pkt.Sockets = sockets;
+            pkt.Durabilities = columns.Durabilities;
+            pkt.UpgradeLevels = columns.UpgradeLevels;
+            (pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets) = (columns.EnchantLines, columns.EnchantCounts, columns.Sockets);
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

@@ -2,16 +2,21 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Maps.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// World boss (ADR-102): one status a second to each Overworld player while a turn shows.
-internal sealed partial class WorldOutboundSink
+/// <summary>The world boss (ADR-102): one status a second while a turn shows.</summary>
+internal sealed class WorldBossOutboundSink : IWorldBossOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public WorldBossOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendWorldBossStatus(ulong connectionId, in WorldBossStatusSnapshot status)
     {

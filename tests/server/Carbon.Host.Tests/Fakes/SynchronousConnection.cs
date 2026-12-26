@@ -17,7 +17,7 @@ namespace Carbon.Host.Tests.Fakes;
 /// <summary>
 /// A stream connection whose sends complete synchronously (or, created with <c>holdSends</c>, stay pending until the
 /// test completes, fails or cancels them) and are only counted: lets the tick allocation guard run the
-/// real <c>WorldOutboundSink</c> (audit round 3, ALLOC-1) without a socket. Written by hand rather than with NSubstitute,
+/// real sinks (audit round 3, ALLOC-1) without a socket. Written by hand rather than with NSubstitute,
 /// whose interception allocates on every call and would be measured too. Members the send path does not use throw, so a
 /// change in what it uses shows up as a logged send failure rather than silently.
 /// <para>

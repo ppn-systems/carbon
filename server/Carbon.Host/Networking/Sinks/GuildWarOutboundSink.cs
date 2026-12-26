@@ -2,16 +2,21 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Social.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Guild wars (ADR-097): a status per change and one a second while a war runs.
-internal sealed partial class WorldOutboundSink
+/// <summary>Guild wars (ADR-097): a status per change and one a second while a war runs.</summary>
+internal sealed class GuildWarOutboundSink : IGuildWarOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public GuildWarOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendGuildWarStatus(ulong connectionId, in GuildWarStatusSnapshot status)
     {

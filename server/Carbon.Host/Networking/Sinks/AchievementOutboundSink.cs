@@ -10,11 +10,15 @@ using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Achievements and titles (ADR-108).
-internal sealed partial class WorldOutboundSink : IAchievementOutboundSink
+/// <summary>Achievements and titles (ADR-108).</summary>
+internal sealed class AchievementOutboundSink : IAchievementOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public AchievementOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendAchievementStatus(ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds)
     {

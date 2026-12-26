@@ -4,21 +4,25 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Nalix.Abstractions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Codec.Pooling;
-using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Host.Networking.Columns;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-internal sealed partial class WorldOutboundSink
+/// <summary>Hits, casts, acts and attack phases; hits go by datagram when the player has one.</summary>
+internal sealed class CombatEventSink : ICombatEventSink
 {
+    private readonly StreamSender _sender;
+
+    public CombatEventSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendCombatHit(
         ReadOnlySpan<ulong> recipientConnectionIds,
@@ -80,28 +84,6 @@ internal sealed partial class WorldOutboundSink
         {
             _ = DispatchAttackPhaseAsync(targets!, snapshot, _sender);
         }
-    }
-
-    /// <inheritdoc/>
-    public void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries)
-    {
-        if (!_sender.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
-        {
-            return;
-        }
-
-        StatusEffectColumns columns;
-        if (entries.Length == 0)
-        {
-            columns = StatusEffectColumns.Empty;
-        }
-        else
-        {
-            columns = _statusEffectColumns.Get();
-            columns.CopyFrom(entries);
-        }
-
-        _ = DispatchStatusEffectsAsync(conn, columns, _statusEffectColumns, _sender);
     }
 
     /// <inheritdoc/>
@@ -369,76 +351,5 @@ internal sealed partial class WorldOutboundSink
         pkt.RemainingHealth = remainingHealth;
         pkt.IsCritical = isCritical;
         pkt.IsKilled = isKilled;
-    }
-
-    /// <summary>Copies the owner's effect list (ADR-029 D9, with levels per ADR-036 D4) into the packet's parallel columns.</summary>
-    internal static void PopulateStatusEffectSync(StatusEffectSync pkt, ReadOnlySpan<StatusEffectEntry> entries)
-    {
-        if (entries.Length == 0)
-        {
-            PopulateStatusEffectSync(pkt, StatusEffectColumns.Empty);
-            return;
-        }
-
-        StatusEffectColumns columns = new();
-        columns.CopyFrom(entries);
-        PopulateStatusEffectSync(pkt, columns);
-    }
-
-    /// <summary>Assigns pre-populated <paramref name="columns"/> to the packet's parallel columns.</summary>
-    internal static void PopulateStatusEffectSync(StatusEffectSync pkt, StatusEffectColumns columns)
-    {
-        pkt.EffectIds = columns.EffectIds;
-        pkt.Stacks = columns.Stacks;
-        pkt.RemainingMs = columns.RemainingMs;
-        pkt.DurationMs = columns.DurationMs;
-        pkt.Magnitudes = columns.Magnitudes;
-        pkt.SourceKinds = columns.SourceKinds;
-        pkt.SourceIds = columns.SourceIds;
-        pkt.Levels = columns.Levels;
-    }
-
-    internal static void ClearStatusEffectColumns(StatusEffectSync pkt)
-    {
-        pkt.EffectIds = ReadOnlyMemory<ushort>.Empty;
-        pkt.Stacks = ReadOnlyMemory<byte>.Empty;
-        pkt.RemainingMs = ReadOnlyMemory<uint>.Empty;
-        pkt.DurationMs = ReadOnlyMemory<uint>.Empty;
-        pkt.Magnitudes = ReadOnlyMemory<float>.Empty;
-        pkt.SourceKinds = ReadOnlyMemory<byte>.Empty;
-        pkt.SourceIds = ReadOnlyMemory<ushort>.Empty;
-        pkt.Levels = ReadOnlyMemory<byte>.Empty;
-    }
-
-    private static async Task DispatchStatusEffectsAsync(
-        IConnection connection,
-        StatusEffectColumns columns,
-        TypedObjectPool<StatusEffectColumns> pool,
-        StreamSender sender)
-    {
-        try
-        {
-            using PacketScope<StatusEffectSync> lease = PacketFactory<StatusEffectSync>.Acquire();
-            PopulateStatusEffectSync(lease.Value, columns);
-            try
-            {
-                await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
-            }
-            finally
-            {
-                ClearStatusEffectColumns(lease.Value);
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            sender.Report(nameof(StatusEffectSync), ex);
-        }
-        finally
-        {
-            if (!ReferenceEquals(columns, StatusEffectColumns.Empty))
-            {
-                pool.Return(columns);
-            }
-        }
     }
 }

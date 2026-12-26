@@ -1,20 +1,23 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Items.Containers;
+using Carbon.Host.Networking.Columns;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Auction house (ADR-086): one pooled packet per recipient.
-internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
+/// <summary>The auction house (ADR-086): one pooled packet per recipient.</summary>
+internal sealed class AuctionOutboundSink : IAuctionOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public AuctionOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendAuctionPage(ulong connectionId, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs)
     {
@@ -52,16 +55,16 @@ internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
         int[] seconds = new int[count];
         string[] sellers = new string[count];
         byte[] own = new byte[count];
-        ItemSlot[] items = new ItemSlot[count];
+        ItemColumns columns = ItemColumns.Create(count);
         for (int i = 0; i < count; i++)
         {
             AuctionListingRecord listing = result.Listings[i];
             ids[i] = (ulong)listing.ListingId;
             prices[i] = listing.Price;
-            seconds[i] = SecondsLeft(listing.ExpiresAtUnixMs, nowUnixMs);
+            seconds[i] = ExpiryColumn.SecondsLeft(listing.ExpiresAtUnixMs, nowUnixMs);
             sellers[i] = listing.SellerName;
             own[i] = listing.SellerAccount == viewerAccount ? (byte)1 : (byte)0;
-            items[i] = listing.Item;
+            columns.Set(i, listing.Item);
         }
 
         pkt.Page = (ushort)page;
@@ -71,7 +74,6 @@ internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
         pkt.SecondsLeft = seconds;
         pkt.SellerNames = sellers;
         pkt.Own = own;
-        Columns columns = Columns.Of(items);
         (pkt.ItemIds, pkt.Quantities, pkt.Durabilities) = (columns.ItemIds, columns.Quantities, columns.Durabilities);
         (pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts) = (columns.UpgradeLevels, columns.EnchantLines, columns.EnchantCounts);
         pkt.Sockets = columns.Sockets;
@@ -84,19 +86,21 @@ internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
         ulong[] ids = new ulong[count];
         long[] gold = new long[count];
         int[] seconds = new int[count];
-        ItemSlot[] items = new ItemSlot[count];
+        ItemColumns columns = ItemColumns.Create(count);
         for (int i = 0; i < count; i++)
         {
             if (i < listings)
             {
                 AuctionListingRecord listing = view.Listings[i];
-                (ids[i], gold[i], items[i]) = ((ulong)listing.ListingId, listing.Price, listing.Item);
-                seconds[i] = SecondsLeft(listing.ExpiresAtUnixMs, view.NowUnixMs);
+                (ids[i], gold[i]) = ((ulong)listing.ListingId, listing.Price);
+                columns.Set(i, listing.Item);
+                seconds[i] = ExpiryColumn.SecondsLeft(listing.ExpiresAtUnixMs, view.NowUnixMs);
             }
             else
             {
                 AuctionClaimRecord claim = view.Claims[i - listings];
-                (ids[i], gold[i], items[i]) = ((ulong)claim.ListingId, claim.Gold, claim.Item);
+                (ids[i], gold[i]) = ((ulong)claim.ListingId, claim.Gold);
+                columns.Set(i, claim.Item);
             }
         }
 
@@ -110,14 +114,10 @@ internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
         pkt.Ids = ids;
         pkt.Gold = gold;
         pkt.SecondsLeft = seconds;
-        Columns columns = Columns.Of(items);
         (pkt.ItemIds, pkt.Quantities, pkt.Durabilities) = (columns.ItemIds, columns.Quantities, columns.Durabilities);
         (pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts) = (columns.UpgradeLevels, columns.EnchantLines, columns.EnchantCounts);
         pkt.Sockets = columns.Sockets;
     }
-
-    private static int SecondsLeft(long expiresAtUnixMs, long nowUnixMs) =>
-        (int)Math.Clamp((expiresAtUnixMs - nowUnixMs) / 1000L, 0L, int.MaxValue);
 
     private static async Task DispatchAuctionPageAsync(
         IConnection connection, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs, StreamSender sender)
@@ -163,29 +163,6 @@ internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             sender.Report(nameof(AuctionResult), ex);
-        }
-    }
-
-    private readonly record struct Columns(
-        ushort[] ItemIds, int[] Quantities, float[] Durabilities, byte[] UpgradeLevels, ulong[] EnchantLines, byte[] EnchantCounts, ushort[] Sockets)
-    {
-        public static Columns Of(IReadOnlyList<ItemSlot> items)
-        {
-            int count = items.Count;
-            Columns columns = new(new ushort[count], new int[count], new float[count], new byte[count], new ulong[count], new byte[count], new ushort[count]);
-            for (int i = 0; i < count; i++)
-            {
-                ItemSlot item = items[i];
-                columns.ItemIds[i] = (ushort)item.ItemId;
-                columns.Quantities[i] = item.Quantity;
-                columns.Durabilities[i] = item.Durability;
-                columns.UpgradeLevels[i] = item.UpgradeLevel;
-                columns.EnchantLines[i] = item.Enchantments.PackedLines;
-                columns.EnchantCounts[i] = item.Enchantments.AppliedCount;
-                columns.Sockets[i] = item.Sockets.Packed;
-            }
-
-            return columns;
         }
     }
 }

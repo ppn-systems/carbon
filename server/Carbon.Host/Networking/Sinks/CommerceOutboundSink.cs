@@ -3,21 +3,32 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
+using Carbon.Host.Networking.Columns;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Host.Networking.Columns;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-internal sealed partial class WorldOutboundSink
+/// <summary>Wallets, traders and forge news.</summary>
+internal sealed class CommerceOutboundSink : ICommerceOutboundSink
 {
+    private readonly StreamSender _sender;
+    private readonly TypedObjectPool<TraderStockColumns> _traderStockColumns;
+
+    public CommerceOutboundSink(StreamSender sender)
+    {
+        _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+        _traderStockColumns = ObjectPool.Default.CreateTypedPool<TraderStockColumns>();
+    }
+
     /// <inheritdoc/>
     public void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence)
     {

@@ -29,6 +29,7 @@ using Carbon.Host.Configuration;
 using Carbon.Host.Identity;
 using Carbon.Host.Lifecycle;
 using Carbon.Host.Networking;
+using Carbon.Host.Networking.Sinks;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence;
@@ -61,26 +62,25 @@ public static class Program
     /// <param name="datagramLogger">Datagram send failures.</param>
     internal static WorldSinks CreateWorldSinks(StreamSender sender, ILogger datagramLogger)
     {
-        WorldOutboundSink sink = new(sender, datagramLogger);
         return new WorldSinks
         {
-            Entities = sink,
-            Mutations = sink,
-            Combat = sink,
-            Statuses = sink,
-            Players = sink,
-            Commerce = sink,
-            Furnaces = sink,
-            Chests = sink,
-            Trades = sink,
-            Duels = sink,
-            Pets = sink,
-            GuildWars = sink,
-            WorldBoss = sink,
-            Chat = sink,
-            Commands = sink,
-            Environment = sink,
-            Codex = sink,
+            Entities = new EntityReplicationSink(sender, new DatagramSender(datagramLogger, TimeProvider.System)),
+            Mutations = new WorldMutationSink(sender),
+            Combat = new CombatEventSink(sender),
+            Statuses = new StatusEffectSink(sender),
+            Players = new PlayerStateSink(sender),
+            Commerce = new CommerceOutboundSink(sender),
+            Furnaces = new FurnaceOutboundSink(sender),
+            Chests = new ChestOutboundSink(sender),
+            Trades = new PlayerTradeOutboundSink(sender),
+            Duels = new DuelOutboundSink(sender),
+            Pets = new PetOutboundSink(sender),
+            GuildWars = new GuildWarOutboundSink(sender),
+            WorldBoss = new WorldBossOutboundSink(sender),
+            Chat = new ChatOutboundSink(sender),
+            Commands = new CommandOutboundSink(sender),
+            Environment = new WorldEnvironmentSink(sender),
+            Codex = new CodexOutboundSink(sender),
         };
     }
 
@@ -180,7 +180,6 @@ public static class Program
         SessionTransportRegistry transportRegistry = new();
         StreamSender streamSender = new(transportRegistry, loggerFactory.CreateLogger<StreamSender>());
         ILogger datagramLogger = loggerFactory.CreateLogger<DatagramSender>();
-        WorldOutboundSink outboundSink = new(streamSender, datagramLogger);
         WorldSinks sinks = CreateWorldSinks(streamSender, datagramLogger);
 
         // Gameplay config is server-authoritative (ADR-014): the server builds its domains from the same snapshot it
@@ -276,7 +275,7 @@ public static class Program
         // the Guild chat channel asks them for its recipients. The founding cost comes from economy.json.
         using SocialParts social = new(
             new SocialRules(),
-            outboundSink,
+            new SocialOutboundSink(streamSender),
             chat.Notices,
             nameMask,
             stores.Social,
@@ -298,7 +297,7 @@ public static class Program
         // ADR-101: parties live in memory and span every world; the directory steps them after the worlds.
         Carbon.Application.Parties.PartyParts party = new(
             new Carbon.Application.Parties.PartyRules(),
-            outboundSink,
+            new PartyOutboundSink(streamSender),
             chat.Notices,
             connectionId => world.ResolveForConnection(connectionId).WorldId,
             chat.BlockLists);
@@ -308,7 +307,7 @@ public static class Program
         Carbon.Application.Auction.AuctionService auction = new(
             stores.Auction,
             world,
-            outboundSink,
+            new AuctionOutboundSink(streamSender),
             () => world.DefaultWorld.AuctionTerms,
             logger);
 
@@ -317,7 +316,7 @@ public static class Program
             ? AchievementCatalog.LoadFromJson(System.Text.Encoding.UTF8.GetString(achievementsEntry.Utf8.Span))
             : AchievementCatalog.LoadEmbedded();
         AchievementBook achievementBook = new(achievementCatalog);
-        AchievementAnnouncer achievementAnnouncer = new(outboundSink, chat.Notices, social.GuildChannel);
+        AchievementAnnouncer achievementAnnouncer = new(new AchievementOutboundSink(streamSender), chat.Notices, social.GuildChannel);
         AchievementStorage achievementStorage = new(
             achievementBook,
             achievementAnnouncer,
@@ -335,7 +334,7 @@ public static class Program
         Carbon.Application.Mail.MailService mail = new(
             stores.Mail,
             world,
-            outboundSink,
+            new MailOutboundSink(streamSender),
             chat.Moderation,
             chatRules.MaskedWords,
             () => world.DefaultWorld.MailTerms,
@@ -523,7 +522,7 @@ public static class Program
             party.Service,
             mail,
             passwords: passwords,
-            commandAnswers: outboundSink,
+            commandAnswers: new CommandAnswerPort(streamSender),
             loopbackOnly: singleplayer is not null);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 

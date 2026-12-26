@@ -3,17 +3,22 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Chat;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Chat (ADR-058): one pooled ChatMessage or SystemNotice per send, shared by every recipient of that send.
-internal sealed partial class WorldOutboundSink
+/// <summary>Chat (ADR-058): one pooled packet per send, shared by every recipient of that send.</summary>
+internal sealed class ChatOutboundSink : IChatOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public ChatOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendChatMessage(
         ReadOnlySpan<ulong> recipientConnectionIds,

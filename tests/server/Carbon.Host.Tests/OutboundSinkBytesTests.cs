@@ -22,6 +22,7 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
 using Carbon.Host.Networking;
+using Carbon.Host.Networking.Sinks;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
@@ -92,22 +93,25 @@ public sealed partial class OutboundSinkBytesTests
             sends.Add((packet, string.Join(' ', frames.Select(Convert.ToHexString))));
         }
 
-        SendWorld(new WorldOutboundSink(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance), Pin);
+        SendWorld(new StreamSender(registry, NullLogger<StreamSender>.Instance), Pin);
         hub.Dispose();
         return sends;
     }
 
-    private static void SendWorld(WorldOutboundSink sink, Action<string, Action> pin)
+    private static void SendWorld(StreamSender sender, Action<string, Action> pin)
     {
+        WorldSinks sinks = Program.CreateWorldSinks(sender, NullLogger.Instance);
         ulong[] to = [Connection];
-        SendEntities(sink, pin);
-        SendCombat(sink, sink, pin, to);
-        SendMutations(sink, pin, to);
-        SendPlayerState(sink, pin);
-        SendItemWindows(sink, sink, sink, sink, sink, sink, pin, to);
-        SendEncounters(sink, sink, sink, sink, sink, pin);
-        SendSocial(sink, sink, sink, sink, pin, to);
-        SendCommands(sink, sink, sink, pin);
+        SendEntities(sinks.Entities, pin);
+        SendCombat(sinks.Combat, sinks.Statuses, pin, to);
+        SendMutations(sinks.Mutations, pin, to);
+        SendPlayerState(sinks.Players, pin);
+        SendItemWindows(
+            sinks.Commerce, sinks.Furnaces, sinks.Chests, sinks.Trades,
+            new AuctionOutboundSink(sender), new MailOutboundSink(sender), pin, to);
+        SendEncounters(sinks.Duels, sinks.Pets, sinks.GuildWars, sinks.WorldBoss, sinks.Codex, pin);
+        SendSocial(new AchievementOutboundSink(sender), sinks.Chat, new PartyOutboundSink(sender), new SocialOutboundSink(sender), pin, to);
+        SendCommands(sinks.Commands, new CommandAnswerPort(sender), sinks.Environment, pin);
     }
 
     private static void SendEntities(IEntityReplicationSink sink, Action<string, Action> pin)

@@ -2,16 +2,21 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Entities.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Duels (ADR-084): a status per change and one a second while a duel runs.
-internal sealed partial class WorldOutboundSink
+/// <summary>Duels (ADR-084): a status per change and one a second while a duel runs.</summary>
+internal sealed class DuelOutboundSink : IDuelOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public DuelOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status)
     {

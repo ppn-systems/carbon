@@ -2,17 +2,22 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Maps.Building.Furnaces;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
-using Carbon.Abstractions.World.Snapshots;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Furnace windows (ADR-053): one pooled FurnaceStatus per watching player.
-internal sealed partial class WorldOutboundSink
+/// <summary>Furnace windows (ADR-053): one pooled status per watching player.</summary>
+internal sealed class FurnaceOutboundSink : IFurnaceOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public FurnaceOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status)
     {
