@@ -30,7 +30,7 @@ namespace Carbon.ScreenshotTool;
 /// <summary>
 /// Opens the windows a player reaches only at a place or through a character, with sample contents where the server would
 /// send them: <c>vault</c>, <c>vault_log</c>, <c>wheel</c>, <c>codex_compendium</c>, <c>codex_bestiary</c>, <c>bounty</c>,
-/// <c>tower</c>, <c>waystone</c>, <c>map_pins</c>, <c>map_far</c>, <c>map_panned</c>, <c>map_legend</c>, <c>map_own</c>, <c>gems</c> and <c>skill_master</c>.
+/// <c>tower</c>, <c>waystone</c>, <c>map_pins</c>, <c>map_far</c>, <c>map_panned</c>, <c>map_legend</c>, <c>map_own</c>, <c>waystone_near</c>, <c>gems</c> and <c>skill_master</c>.
 /// </summary>
 internal static class CaptureWindowSamples
 {
@@ -80,7 +80,12 @@ internal static class CaptureWindowSamples
                 hud.WorldMapWindow.Map.ShowLegend = true;
                 return true;
             case "map_own":
-                ShowOwnPlaces(hud, world);
+                hud.Input.OpenWorldMapModal(world);
+                _ = TellOwnPlaces(world);
+                return true;
+            case "waystone_near":
+                (int stoneX, int stoneY) = TellOwnPlaces(world);
+                hud.WaystoneWindow.Show(world.WorldId, stoneX, stoneY);
                 return true;
             case "map_panned":
                 ShowPannedMap(hud, world);
@@ -198,13 +203,12 @@ internal static class CaptureWindowSamples
         session.Feature<TravelSession>().OnWaystoneList(list);
     }
 
-    // The map after a stone was used: two waystones and the bed of the player's list, standing where the list says.
-    private static void ShowOwnPlaces(HudOverlayRenderer hud, IWorldReadModel world)
+    // What a stone tells once used: two waystones and the bed, standing where the list says. Returns the used stone's tile.
+    private static (int X, int Y) TellOwnPlaces(IWorldReadModel world)
     {
-        hud.Input.OpenWorldMapModal(world);
         if (world is not MultiplayerSession session)
         {
-            return;
+            return default;
         }
 
         float tile = MathF.Max(1f, world.ChunkWorld.TileSize);
@@ -231,6 +235,7 @@ internal static class CaptureWindowSamples
             Biomes = [(byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains],
         };
         session.Feature<TravelSession>().OnWaystoneList(list);
+        return places[0];
     }
 
     // The map dragged away from the player, so that they stand outside the plot.

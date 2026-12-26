@@ -389,8 +389,10 @@ codex_bestiary     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CA
 codex_boss         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_boss
 codex_recipe       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=codex_recipe
 bounty_board       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=bounty
+bounty_village     | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=bounty
 tower_window       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=tower
 waystone_window    | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=waystone
+waystone_village   | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=waystone_near
 title_seen         | CARBON_DEBUG_SPAWN_OFFSET=16,28 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=100 | CARBON_WEATHER=clear CARBON_COMPANION=1 CARBON_COMPANION_WALK=0,-1 CARBON_COMPANION_TITLE=ascendant
 
 # --- mail (ADR-110): the companion mails the player, or stands there to be written to ---
@@ -443,6 +445,7 @@ skill_tooltip      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CA
 # --- target frame: the localized kind of a monster (cursor on it) and of a villager (prompt 81), captured with --lang vi ---
 target_monster     | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster CARBON_CAPTURE_MOUSE=320,440
 target_villager    | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=3,-1 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+target_trader      | CARBON_DEBUG_SPAWN_POI=DesertVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=333,345
 # Villagers by trade (prompt 186): the Skyhaven keepers, a stall at night and a merchant that turns as the hero passes
 hub_people         | CARBON_DEBUG_SPAWN_WORLD=skyhaven CARBON_DEBUG_SPAWN_TILE=0,-3 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
 stall_night        | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_SPAWN_OFFSET=2,-4 CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=clear

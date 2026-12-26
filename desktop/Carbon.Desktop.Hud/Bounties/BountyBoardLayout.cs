@@ -25,9 +25,6 @@ public static class BountyBoardLayout
     /// <summary>Modal panel height in canvas units.</summary>
     public const float PanelH = UiMetrics.WindowContentTop + BannerH + UiMetrics.WindowCardGap + CardsH + UiMetrics.WindowCardGap + FooterH + UiMetrics.WindowInset;
 
-    /// <summary>Where the name of the village stands below the panel's top: between the title and the rule.</summary>
-    public const float VillageTop = 31f;
-
     /// <summary>Rule line height in canvas units.</summary>
     public const float BannerH = 20f;
 

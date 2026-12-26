@@ -111,6 +111,7 @@ internal static class SceneCheck
         "waystone" => state.Windows.Current is WaystoneWindow,
         "map_pins" or "map_far" or "map_panned" or "map_own" => state.Windows.Current is WorldMapWindow,
         "gems" => state.Windows.Current is ForgeWindow,
+        "waystone_near" => state.Windows.Current is WaystoneWindow,
         "map_legend" => state.Windows.Current is WorldMapWindow { Map.ShowLegend: true },
         "skill_master" => state.Windows.Current is SkillMasterWindow,
         "build" => state.BuildPalette.IsOpen,
