@@ -51,8 +51,6 @@ QUIET = {
     "Carbon.Desktop.Tests.RequestRejectionTests": "asserts that a refusal arrives at once, by the wall clock",
     "Carbon.Host.Tests.ShutdownSaveTests": "asserts the seconds a shutdown takes",
     "Carbon.Host.Tests.WorldBossWorldTests": "asserts the milliseconds of a tick",
-    "Carbon.Host.Tests.WorldMessageStreamTests": "its treasure search on the thread pool must land before its ready "
-                                                 "tick; beside busy processes two runs differed",
 }
 
 

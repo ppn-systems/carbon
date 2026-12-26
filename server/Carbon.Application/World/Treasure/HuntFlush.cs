@@ -29,8 +29,13 @@ internal sealed class HuntFlush(Lock gate, TreasureHuntLedger ledger, ILogger lo
         }
     }
 
-    /// <summary>Flushes on the thread pool, so that a won treasure drops soon. A failure is logged.</summary>
-    public void Start() => _ = Task.Run(this.FlushSafeAsync);
+    /// <summary>Gets the flush started by the latest won hunt; the earlier ones may still be running (tests).</summary>
+    public Task Started { get; private set; } = Task.CompletedTask;
+
+    /// <summary>
+    /// Flushes on the thread pool, so that a won treasure drops soon. A failure is logged. Call under the world lock.
+    /// </summary>
+    public void Start() => this.Started = Task.Run(this.FlushSafeAsync);
 
     private async Task FlushSafeAsync()
     {

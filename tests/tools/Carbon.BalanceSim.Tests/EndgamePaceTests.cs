@@ -29,7 +29,7 @@ public sealed class EndgamePaceTests
 
         IReadOnlyList<EndgameEncounter> encounters = pace.Encounters(fromPower, toPower);
 
-        int heroStage = content.Progression.GetEquivalentStage(fromPower + ((toPower - fromPower) / 2UL));
+        int heroStage = content.Progression.StagePower.GetEquivalentStage(fromPower + ((toPower - fromPower) / 2UL));
         encounters.Should().NotBeEmpty();
         encounters.Should().OnlyContain(e => e.Day.Rank == MonsterRank.Normal && !e.Day.IsNight && e.Night.Rank == MonsterRank.Elite && e.Night.IsNight);
         foreach (EndgameKill kill in encounters.SelectMany(e => new[] { e.Day, e.Night }))
@@ -37,8 +37,8 @@ public sealed class EndgamePaceTests
             // As MonsterSpawnService prices the monster's pool and a killing blow takes all of it.
             ScaledMonsterStats monster = kill.Monster;
             float rankExperience = MonsterRankPolicy.GetExperienceMultiplier(content.Creatures.Spawning.Ranks, kill.Rank);
-            ulong pool = content.Progression.ComputeRankedKillReward(monster.MaxHealth, monster.Level, rankExperience, kill.IsNight);
-            kill.Power.Should().Be(content.Progression.ScaleKillReward(pool, monster.Level, heroStage), "{0} at stage {1}", kill.Rank, monster.Level);
+            ulong pool = content.Progression.KillReward.ComputeRankedKillReward(monster.MaxHealth, monster.Level, rankExperience, kill.IsNight);
+            kill.Power.Should().Be(content.Progression.KillReward.ScaleKillReward(pool, monster.Level, heroStage), "{0} at stage {1}", kill.Rank, monster.Level);
         }
     }
 }

@@ -110,7 +110,7 @@ internal sealed class BoutService
 
         HealthComponent hp = _simulation.Entities.GetHealth(target);
         float dealt = _progression.ResolveIncomingDamage(
-            defender, damage, kind, _progression.Config.GetEquivalentStage(attacker.Power), out bool avoided);
+            defender, damage, kind, _progression.Config.StagePower.GetEquivalentStage(attacker.Power), out bool avoided);
         if (avoided)
         {
             _hits.QueueCombatHit(targetPos, attackerId, targetId, 0f, hp.Current, false, false);

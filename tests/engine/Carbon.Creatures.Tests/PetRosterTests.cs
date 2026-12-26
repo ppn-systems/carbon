@@ -9,6 +9,24 @@ namespace Carbon.Creatures.Tests;
 public sealed class PetRosterTests
 {
     [Fact]
+    public void TryRecoverDue_BringsBackEveryPetWhoseWaitIsOver_ChosenOrNot()
+    {
+        PetRoster roster = new();
+        roster.TryAdd(new PetRecord(101, health: 0f, knockedOutUntilMs: 1_000L)).Should().BeTrue();
+        roster.TryAdd(new PetRecord(103, health: 0f, knockedOutUntilMs: 2_000L)).Should().BeTrue();
+        roster.TryAdd(new PetRecord(118, health: 0.5f)).Should().BeTrue();
+        roster.TryChoose(2).Should().BeTrue();
+
+        roster.TryRecoverDue(999L).Should().BeFalse();
+        roster.TryRecoverDue(1_000L).Should().BeTrue();
+
+        (roster[0].IsKnockedOut, roster[0].Health).Should().Be((false, 1f));
+        roster[1].IsKnockedOut.Should().BeTrue();
+        roster[2].Health.Should().Be(0.5f, "a hurt pet that was not knocked out does not heal here");
+        roster.TryRecoverDue(1_000L).Should().BeFalse();
+    }
+
+    [Fact]
     public void Serialize_ThenDeserialize_KeepsPetsTheChoiceAndTheMisses()
     {
         PetRoster roster = new();

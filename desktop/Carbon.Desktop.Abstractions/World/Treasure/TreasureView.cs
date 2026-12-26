@@ -18,6 +18,9 @@ public readonly record struct TreasureView(TreasureEvent Event, byte Tier, int C
     /// <summary>Gets whether a hunt is running and has a circle.</summary>
     public bool IsHunting => this.RadiusTiles > 0;
 
+    /// <summary>Gets whether a dig can be asked: not while the spade is in the ground or the guards stand.</summary>
+    public bool CanDig => this.IsHunting && this.Event is not (TreasureEvent.Digging or TreasureEvent.Guarded);
+
     /// <summary>Gets whether the tracker has something to show.</summary>
     public bool IsShown => this.IsHunting || this.Event == TreasureEvent.Searching;
 }
