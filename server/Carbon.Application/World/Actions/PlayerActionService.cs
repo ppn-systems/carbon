@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Acts;
 using System;
 using System.Numerics;
 using Carbon.Application.World.Bouts;
@@ -62,7 +61,6 @@ internal sealed class PlayerActionService
     private readonly AbilityCooldowns _cooldowns;
     private readonly EquipmentWearService _wear;
     private readonly IWornGear _gear;
-    private readonly PlayerActs _acts;
     private readonly Entity[] _hitScratch = new Entity[32];
     private readonly Entity[] _damagedScratch = new Entity[32];
 
@@ -87,8 +85,7 @@ internal sealed class PlayerActionService
         AbilityCooldowns cooldowns,
         IPlayerActionContext host,
         EquipmentWearService wear,
-        IWornGear gear,
-        PlayerActs acts)
+        IWornGear gear)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tickRate = tickRate;
@@ -110,7 +107,6 @@ internal sealed class PlayerActionService
         _cooldowns = cooldowns ?? throw new ArgumentNullException(nameof(cooldowns));
         _wear = wear ?? throw new ArgumentNullException(nameof(wear));
         _gear = gear ?? throw new ArgumentNullException(nameof(gear));
-        _acts = acts ?? throw new ArgumentNullException(nameof(acts));
     }
 
     private ItemRules Rules => _tables.ItemRules;
@@ -306,7 +302,7 @@ internal sealed class PlayerActionService
         }
 
         // The swing is seen whether it meets anything or not; a shot is seen by its cast.
-        this.Show(state, PlayerAct.Swing, in activeSlot);
+        _held.Show(state, PlayerAct.Swing, in activeSlot);
 
         if (hitCount == 0)
         {
@@ -343,10 +339,6 @@ internal sealed class PlayerActionService
 
         return false;
     }
-
-    // Aimed where the click was, with what the hand held before it was used up.
-    private void Show(PlayerState state, PlayerAct act, in ItemSlot held) =>
-        _acts.Tell(state, act, state.PendingAttackAim, (ushort)held.ItemId);
 
     private bool TryHoldAttack(PlayerState state)
     {

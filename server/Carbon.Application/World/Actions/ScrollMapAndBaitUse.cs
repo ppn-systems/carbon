@@ -19,9 +19,6 @@ internal sealed class ScrollMapAndBaitUse(PetTaming taming, MapUse maps, SkillSc
     private readonly MapUse _maps = maps ?? throw new ArgumentNullException(nameof(maps));
     private readonly SkillScrollService _scrolls = scrolls ?? throw new ArgumentNullException(nameof(scrolls));
 
-    /// <summary>Gets whether the item is a treasure map that does not work in this world.</summary>
-    public bool IsOutOfPlace(uint itemId) => _maps.IsOutOfPlace(itemId);
-
     /// <summary>Uses the item when it is one of these; returns whether it was.</summary>
     public bool TryUse(PlayerState state, ItemArchetype item)
     {

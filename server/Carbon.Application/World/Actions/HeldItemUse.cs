@@ -1,11 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using Carbon.Application.World.Acts;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
+using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -29,14 +31,27 @@ internal sealed class HeldItemUse(
     private readonly CodexDiscoveries _codex = codex ?? throw new ArgumentNullException(nameof(codex));
     private readonly ICharacterChanges _characters = characters ?? throw new ArgumentNullException(nameof(characters));
 
-    /// <summary>Shows the use of <paramref name="held"/>, aimed where the click was.</summary>
+    /// <summary>Gets the consumable in <paramref name="held"/>, when there is one.</summary>
+    public bool TryGetConsumable(in ItemSlot held, [NotNullWhen(true)] out ItemArchetype? item)
+    {
+        item = null;
+        return !held.IsEmpty && held.Quantity > 0 &&
+            _tables.ItemRules.Items.TryGet(held.ItemId, out item) &&
+            item.Category == ItemCategory.Consumable;
+    }
+
+    /// <summary>Shows the use of <paramref name="held"/> as the act its kind of item asks for.</summary>
     public void Show(PlayerState state, in ItemSlot held, bool isMeal)
     {
         ItemRules rules = _tables.ItemRules;
         _ = rules.Items.TryGet(held.ItemId, out ItemArchetype? item);
         _ = rules.ItemCatalog.TryGet(held.ItemId, out ItemCatalogEntry? entry);
-        _acts.Tell(state, ItemActRules.OfHeld(item, entry, isMeal), state.PendingAttackAim, (ushort)held.ItemId);
+        this.Show(state, ItemActRules.OfHeld(item, entry, isMeal), in held);
     }
+
+    /// <summary>Shows <paramref name="act"/> with the held item, aimed where the click was.</summary>
+    public void Show(PlayerState state, PlayerAct act, in ItemSlot held) =>
+        _acts.Tell(state, act, state.PendingAttackAim, (ushort)held.ItemId);
 
     /// <summary>Takes one from the slot in hand and sends the slot; false when the slot held nothing.</summary>
     public bool TryTakeOne(PlayerState state)
@@ -46,12 +61,9 @@ internal sealed class HeldItemUse(
             return false;
         }
 
-        this.StageSlot(state, state.Session.SelectedHotbarSlot);
+        _replicator.StageSlot(state, state.Session.SelectedHotbarSlot);
         return true;
     }
-
-    /// <summary>Sends the owner a slot the use changed.</summary>
-    public void StageSlot(PlayerState state, ushort slotIndex) => _replicator.StageSlot(state, slotIndex);
 
     /// <summary>Records the item in the codex and marks the character for saving.</summary>
     public void Used(PlayerState state, uint itemId, bool inventoryChanged)

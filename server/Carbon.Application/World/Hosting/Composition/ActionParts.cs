@@ -24,7 +24,7 @@ internal sealed class ActionParts
             built.Conflict.Bouts, skillStatuses);
         HeldItemUse held = new(built.Hand.Acts, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Codex, built.Character.Changes);
         Progression.SkillScrollService scrolls = new(
-            built.Ground.Tables, built.Character.ProgressionService, built.Hand.Gear, held, built.Character.Combat, built.Ground.Simulation);
+            built.Ground.Tables, built.Character.ProgressionService, built.Hand.Gear, held, built.Character.Combat, built.Ground.Simulation, built.Ground.BagReplicator);
         ConsumableUseService consumables = new(
             built.Environment.Survival,
             new FireworkLaunch(built.Ground.Cooldowns, built.Ground.Simulation, built.Character.Combat, built.Ground.Tables, held, built.Dependencies.TickRate),
@@ -34,7 +34,7 @@ internal sealed class ActionParts
                 built.Character.ProgressionService, built.Character.Updates, built.Character.Combat, built.Ground.Simulation, built.Defence.WarHorn, built.Field.FastTravel,
                 built.Hand.Consumables),
             held,
-            built.Ground.Tables);
+            built.Treasure.MapUse);
         this.Actions = new PlayerActionService(
             built.Ground.Simulation,
             built.Dependencies.TickRate,
@@ -55,8 +55,7 @@ internal sealed class ActionParts
             built.Ground.Cooldowns,
             actionContext,
             built.Hand.Wear,
-            built.Hand.Gear,
-            built.Hand.Acts);
+            built.Hand.Gear);
 
         Construction.TrapField traps = new(built.Ground.ChunkWorld.Buildings, built.Dependencies.StructureCatalog, built.Dependencies.TileSize);
         this.Siege = new Construction.MonsterSiege(

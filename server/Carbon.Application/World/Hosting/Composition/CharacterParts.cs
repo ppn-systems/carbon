@@ -79,7 +79,7 @@ internal sealed class CharacterParts
             // The deaths are built further down, on top of combat.
             Die, built.Ground.Clock, this.EnchantHooks,
             (attacker, monster, damage, killed) => this.LateDeaths.Value.OnHurt(attacker, monster, damage, killed));
-        PlayerStatsSnapshotBuilder statsSnapshots = new(built.Ground.Simulation, this.ProgressionService, this.Needs, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Tables);
+        PlayerStatsSnapshotBuilder statsSnapshots = new(built.Ground.Simulation, this.ProgressionService, this.Needs, built.Ground.Cooldowns, built.Dependencies.TickRate, built.Ground.Tables);
         this.Chat = new WorldChat.WorldChatService(built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, this.ProgressionService, built.Ground.Clock, this.BagLocks);
         this.Updates = new PlayerUpdateReplicator(built.Ground.Outbound, built.Ground.Area, statsSnapshots, this.Chat, built.Ground.Tables);
         this.Power = new Progression.PowerAwardService(built.Ground.Simulation, this.ProgressionService, this.Updates);

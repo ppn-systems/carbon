@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Progression;
-using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Entities;
 using Carbon.Data.Registry;
 using Carbon.Simulation.ECS.Components;
@@ -26,29 +25,29 @@ internal sealed class PlayerStatsSnapshotBuilder
     private readonly WorldSimulation _simulation;
     private readonly CharacterProgressionService _progression;
     private readonly NeedsService _needs;
-    private readonly IWorldClock _clock;
+    private readonly AbilityCooldowns _cooldowns;
     private readonly ushort _tickRate;
     private readonly WorldTables _tables;
 
     /// <summary>Initializes a new instance of the <see cref="PlayerStatsSnapshotBuilder"/> class.</summary>
-    /// <param name="simulation">World simulation (health components and cooldown trackers).</param>
+    /// <param name="simulation">World simulation (health components).</param>
     /// <param name="progression">Progression tuning (XP curve and stat point budget).</param>
     /// <param name="needs">Survival needs (their snapshot rides along).</param>
-    /// <param name="clock">The world clock.</param>
+    /// <param name="cooldowns">The cooldowns still running.</param>
     /// <param name="tickRate">Fixed simulation tick rate (ticks to seconds).</param>
     /// <param name="tables">The tables as they are when read.</param>
     public PlayerStatsSnapshotBuilder(
         WorldSimulation simulation,
         CharacterProgressionService progression,
         NeedsService needs,
-        IWorldClock clock,
+        AbilityCooldowns cooldowns,
         ushort tickRate,
         WorldTables tables)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _progression = progression ?? throw new ArgumentNullException(nameof(progression));
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
-        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+        _cooldowns = cooldowns ?? throw new ArgumentNullException(nameof(cooldowns));
         _tickRate = tickRate;
         _tables = tables;
     }
@@ -90,18 +89,16 @@ internal sealed class PlayerStatsSnapshotBuilder
     /// <param name="sink">Receives the running cooldowns.</param>
     public void CollectCooldowns(PlayerState state, List<CooldownEntry> sink)
     {
-        if (!_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(state.Entity, out CooldownTracker? tracker) ||
-            tracker.EntryCount == 0)
+        int cap = _cooldowns.Tracked(state.Entity);
+        if (cap == 0)
         {
             return;
         }
 
-        ulong now = _clock.CurrentTick;
-        int cap = tracker.EntryCount;
         Span<(uint AbilityId, uint RemainingTicks)> active = cap <= 32
             ? stackalloc (uint, uint)[32]
             : new (uint, uint)[cap];
-        _ = tracker.TryCopyActive(now, active, out int count);
+        int count = _cooldowns.CopyActive(state.Entity, active);
         DefinitionRegistry<ushort, SkillDefinition> skillBook = _tables.Skills;
 
         for (int i = 0; i < count; i++)

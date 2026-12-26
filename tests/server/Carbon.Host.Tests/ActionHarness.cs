@@ -35,8 +35,6 @@ namespace Carbon.Host.Tests;
 // A real world, its player stood on open ground, served through the step that swings every pending attack.
 internal sealed class ActionHarness
 {
-    public const uint MonsterLayer = 2U;
-
     private const ulong Connection = 9UL;
 
     private readonly AuthoritativeWorld _world;
@@ -148,7 +146,7 @@ internal sealed class ActionHarness
     public Entity SpawnMonster(float health)
     {
         Entity mob = this.Simulation.SpawnNetworkEntity(_ids.Next(), new Vector2(5f, 0f), 8f);
-        this.Simulation.Entities.SetCollider(mob, new Collider2D(ColliderKind.Circle, 8f, false, MonsterLayer, 0U));
+        this.Simulation.Entities.SetCollider(mob, new Collider2D(ColliderKind.Circle, 8f, false, WorldLayers.Monster, 0U));
         this.Simulation.Entities.SetHealth(mob, new HealthComponent(health, health));
         this.Player.PendingAttackAim = new Vector2(50f, 0f);
         return mob;
