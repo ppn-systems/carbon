@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Carbon.Configuration.Modding;
 using Carbon.Testing;
+using FluentAssertions;
 using Xunit;
 
 namespace Carbon.Configuration.Tests;
