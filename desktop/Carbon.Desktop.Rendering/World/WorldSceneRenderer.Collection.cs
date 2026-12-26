@@ -6,6 +6,8 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -202,6 +204,11 @@ public sealed partial class WorldSceneRenderer
         return look with { ScaleY = PropStrikeMotion.BushScaleY(age) };
     }
 
+    private static bool IsInView(Vector2 position, float minX, float maxX, float minY, float maxY) =>
+        position.X + 64f >= minX && position.X - 64f <= maxX && position.Y + 64f >= minY && position.Y - 64f <= maxY;
+
+    private static Vector2 FloatOf(in RemoteCast cast, float tileSize) => new((cast.TileX + 0.5f) * tileSize, (cast.TileY + 0.5f) * tileSize);
+
     private void CollectActors(IWorldReadModel world, float minX, float maxX, float minY, float maxY, Vector2 viewCenter)
     {
         _actorFeetCount = 0;
@@ -240,8 +247,12 @@ public sealed partial class WorldSceneRenderer
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView remote = remotes[i];
-            if (remote.Position.X + 64f >= minX && remote.Position.X - 64f <= maxX &&
-                remote.Position.Y + 64f >= minY && remote.Position.Y - 64f <= maxY &&
+            // An angler outside the view is drawn while the float of their line is in it (ADR-153 D11).
+            bool inView = IsInView(remote.Position, minX, maxX, minY, maxY) ||
+                (remote.Cast.Cast != SeenCast.None &&
+                    IsInView(FloatOf(remote.Cast, world.ChunkWorld.TileSize), minX, maxX, minY, maxY) &&
+                    SeenCastStory.MomentOf(remote.Cast, this.Feel.ReduceMotion) != CastMoment.None);
+            if (inView &&
                 !(remote.Kind == EntityKind.LootDrop && _loot.IsHeld(remote.NetworkId)))
             {
                 int remIdx = _groundRemotes.Count;

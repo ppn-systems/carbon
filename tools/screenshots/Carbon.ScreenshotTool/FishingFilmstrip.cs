@@ -198,6 +198,7 @@ internal static class FishingFilmstrip
             equippedItem: pose.ShowsRod ? rod : null, art: art, heldTipAngle: scene.Shows ? pose.RodAngle : null, heldTip: tip,
             heldBend: pose.Bend);
         FishingPresenter.Draw(geom, art, in scene, tip.Position ?? foot, foot, catchOf.Rarity);
+        FishingPresenter.DrawBiteMark(geom, in scene, foot);
     }
 
     // The first moment the float of this seed twitches, a little way in.

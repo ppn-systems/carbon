@@ -8,7 +8,9 @@ using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Rendering.World.Fishing;
 
-/// <summary>Follows one fisher's cast from what the server says and resolves it frame by frame.</summary>
+/// <summary>
+/// Resolves a cast frame by frame: one's own, followed from what the server says, and another's from what was told of it.
+/// </summary>
 internal sealed class CastDirector
 {
     private readonly CastLog _log = new();
@@ -30,6 +32,22 @@ internal sealed class CastDirector
     public CastScene Prepare(in FishingView view, Vector2 fisher, float tileSize, bool hasRod, ImpactFeelOptions feel, float time)
     {
         CastReport report = _log.Note(in view, fisher, time);
+        return Scene(in report, fisher, tileSize, hasRod, feel, time);
+    }
+
+    /// <summary>
+    /// Resolves another player's cast for this frame (ADR-153). A catch walked off with is put away, as one's own is.
+    /// </summary>
+    public static CastScene OfAnother(
+        in RemoteCast cast, Vector2 fisher, float tileSize, bool hasRod, bool walking, ImpactFeelOptions feel, float time)
+    {
+        CastReport report = SeenCastStory.Of(in cast, feel.ReduceMotion);
+        CastScene scene = Scene(in report, fisher, tileSize, hasRod, feel, time);
+        return walking && scene.Beat.Moment is CastMoment.Lift or CastMoment.Hold ? default : scene;
+    }
+
+    private static CastScene Scene(in CastReport report, Vector2 fisher, float tileSize, bool hasRod, ImpactFeelOptions feel, float time)
+    {
         CastBeat beat = CastStory.Of(
             report.Before, report.Now, report.Age, NibbleSchedule.SeedOf(report.TileX, report.TileY), feel.ReduceMotion);
         if (!hasRod || beat.Moment == CastMoment.None)

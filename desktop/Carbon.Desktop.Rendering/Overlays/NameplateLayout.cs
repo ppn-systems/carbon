@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -11,6 +12,7 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Boats;
+using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -145,6 +147,7 @@ internal sealed class NameplateLayout
             }
 
             Vector2 crownWorld = ResolveHeadCrownWorld(in r, art, world);
+            crownWorld.Y = MathF.Min(crownWorld.Y, AboveCatch(in r, reduceMotion));
             Vector2 head = cameraRig.Camera.WorldToScreen(in crownWorld);
             if (head.X < -90f || head.X > viewportWidth + 90f || head.Y < -70f || head.Y > viewportHeight + 70f)
             {
@@ -284,6 +287,13 @@ internal sealed class NameplateLayout
         return new Vector2(remote.Position.X, footY - worldHeight - lift - CrownClearance) +
             (BoatAboard.Is(world, in remote) ? Sailing(art, remote.EquippedWeaponId, ActorClipResolver.Facing(in remote)) : Vector2.Zero);
     }
+
+    // Where a plate must stay so as not to cover the fish an angler holds up; no limit without one (ADR-153 D10).
+    private static float AboveCatch(in RemoteEntityView remote, bool reduceMotion) =>
+        remote.Cast.Cast == SeenCast.Landed && !ActorGait.IsDrawnWalking(remote.Velocity) &&
+        SeenCastStory.MomentOf(remote.Cast, reduceMotion) is CastMoment.Lift or CastMoment.Hold
+            ? remote.Position.Y - FishingCatchPainter.HeldTop - CrownClearance
+            : float.PositiveInfinity;
 
     // How far the deck of a boat moves a sailor's plate from where they would stand.
     private static Vector2 Sailing(IVectorArtLibrary? art, uint heldItemId, Vector2 facing) =>
