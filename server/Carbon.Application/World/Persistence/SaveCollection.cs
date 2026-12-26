@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Treasure;
+using Carbon.Economy.Trading;
 
 namespace Carbon.Application.World.Persistence;
 
@@ -18,7 +19,7 @@ internal sealed class SaveCollection(
     /// <summary>Call under the world lock, in the world's save turn.</summary>
     public CollectedSave CollectLocked()
     {
-        List<Carbon.Economy.Trading.TraderSalesRecord> changedSales = sales.TakeChangedLocked();
+        List<TraderSalesRecord> changedSales = sales.TakeChangedLocked();
         TreasureHuntLedger.Batch hunts = treasureLedger.CollectLocked();
         WorldPersistenceFlusher.FlushBatch batch = bags.CollectLocked();
 
