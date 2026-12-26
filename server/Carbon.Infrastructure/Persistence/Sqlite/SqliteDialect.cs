@@ -15,7 +15,7 @@ namespace Carbon.Infrastructure.Persistence.Sqlite;
 /// look goes through a read-only one and a refused file stays byte for byte what it was. The transaction takes the write
 /// lock at once, so it needs no lock of its own.
 /// </summary>
-internal sealed class SqliteSchemaDialect(SqliteConnectionFactory factory) : SchemaDialect
+internal sealed class SqliteDialect(SqliteConnectionFactory factory) : SchemaDialect
 {
     private const string Look = """
         SELECT CASE

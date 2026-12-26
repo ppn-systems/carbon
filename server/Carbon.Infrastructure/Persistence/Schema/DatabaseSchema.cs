@@ -33,14 +33,14 @@ public sealed class DatabaseSchema
     /// <summary>Initializes a new instance of the <see cref="DatabaseSchema"/> class for a SQLite file.</summary>
     /// <param name="files">Where connections to the file come from.</param>
     public DatabaseSchema(SqliteConnectionFactory files)
-        : this(new SqliteDatabase(files), new SqliteSchemaDialect(files))
+        : this(new SqliteDatabase(files), new SqliteDialect(files))
     {
     }
 
     /// <summary>Initializes a new instance of the <see cref="DatabaseSchema"/> class for a PostgreSQL database.</summary>
     /// <param name="source">Where connections to the database come from.</param>
     public DatabaseSchema(NpgsqlDataSource source)
-        : this(new PostgresDatabase(source), new PostgresSchemaDialect())
+        : this(new PostgresDatabase(source), new PostgresDialect())
     {
     }
 

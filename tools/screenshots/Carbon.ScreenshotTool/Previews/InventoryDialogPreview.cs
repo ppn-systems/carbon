@@ -18,18 +18,18 @@ internal sealed class InventoryDialogPreview(PreviewSeed seed, bool split) : Inv
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         this.Seed.Session.CopyInventorySlots(slots);
-        if (this.Seed.Hud.InventoryDialog.IsOpen || slots[slot].IsEmpty)
+        if (this.Seed.Hud.InventoryTab.Question.IsOpen || slots[slot].IsEmpty)
         {
             return null;
         }
 
         if (split)
         {
-            _ = this.Seed.Hud.InventoryDialog.OpenSplit(slot, in slots[slot]);
+            _ = this.Seed.Hud.InventoryTab.Question.OpenSplit(slot, in slots[slot]);
         }
         else
         {
-            this.Seed.Hud.InventoryDialog.OpenConfirmDestroy(slot, in slots[slot]);
+            this.Seed.Hud.InventoryTab.Question.OpenConfirmDestroy(slot, in slots[slot]);
         }
 
         return null;

@@ -24,6 +24,13 @@ public sealed class LocalWorldStopTests : IDisposable
     public void Dispose() => Directory.Delete(_dir, recursive: true);
 
     [Fact]
+    public void ExitCodesTheClientKnows_AreTheHosts()
+    {
+        LocalHostReadinessProbe.WorldAlreadyOpenExitCode.Should().Be((int)HostExitCode.WorldInUse);
+        LocalHostReadinessProbe.WorldOutdatedExitCode.Should().Be((int)HostExitCode.SchemaMismatch);
+    }
+
+    [Fact]
     public async Task Stop_OfAHostThatSavedAndEnded_SaysSaved()
     {
         if (OperatingSystem.IsWindows())
@@ -46,7 +53,7 @@ public sealed class LocalWorldStopTests : IDisposable
             return;
         }
 
-        using LocalWorld world = this.Running($"echo 'Final persistence flush failed' >&2; exit {(int)WorldTickStopReason.SaveFailed}");
+        using LocalWorld world = this.Running($"echo 'Final persistence flush failed' >&2; exit {(int)HostExitCode.SaveFailed}");
 
         LocalWorldStop stop = await world.StopAsync().ConfigureAwait(true);
 

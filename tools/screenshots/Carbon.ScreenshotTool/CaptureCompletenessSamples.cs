@@ -20,7 +20,7 @@ namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// The fullest contents a window has to tell (prompt 240): <c>codex_boss</c> is a boss with twelve drops,
-/// <c>codex_recipe</c> an item of ten materials, <c>scroll_shop</c> a merchant that takes Diamonds with a cart the player
+/// <c>codex_new</c> and <c>codex_atlas</c> the walls of a new hero and of a land, <c>codex_recipe</c> an item of ten materials, <c>scroll_shop</c> a merchant that takes Diamonds with a cart the player
 /// cannot pay, and <c>sealed_chest</c> what a crypt chest says while its warden lives.
 /// </summary>
 internal static class CaptureCompletenessSamples
@@ -49,6 +49,15 @@ internal static class CaptureCompletenessSamples
                 Hunt(world);
                 hud.CodexWindow.State.ShowMonster(CrimsonOverlord);
                 return true;
+            case "codex_new":
+                // A hero who has hunted nothing: every creature is a shape.
+                hud.Input.OpenCodexModal();
+                return true;
+            case "codex_atlas":
+                hud.Input.OpenCodexModal();
+                CaptureCodexSample.Fill(world, hud.CodexWindow.State);
+                hud.CodexWindow.State.ActiveTab = CodexModalTab.Biomes;
+                return true;
             case "codex_recipe":
                 hud.Input.OpenCodexModal();
                 hud.CodexWindow.State.ActiveTab = CodexModalTab.Compendium;
@@ -59,7 +68,7 @@ internal static class CaptureCompletenessSamples
                 OpenScrollShop(world);
                 return true;
             case "sealed_chest":
-                hud.PushNotification(GameText.Get("chest.locked_by_boss"));
+                hud.Toasts.Push(GameText.Get("chest.locked_by_boss"));
                 return true;
             default:
                 return false;

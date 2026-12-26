@@ -95,7 +95,6 @@ public sealed class PixelEffectTests
     [InlineData(ActionAnimationKind.SpinSlash)]
     [InlineData(ActionAnimationKind.FlameBurst)]
     [InlineData(ActionAnimationKind.ArcaneWave)]
-    [InlineData(ActionAnimationKind.MonsterSpellCast)]
     [InlineData(ActionAnimationKind.StaffCast)]
     public void Paint_MovesFifteenStepsASecond(ActionAnimationKind kind)
     {

@@ -20,6 +20,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
 using Carbon.Economy.Currency;
+using Carbon.Host.Composition;
 using Carbon.Host.Tests.ScriptedRun;
 using Carbon.Infrastructure.Config;
 using Carbon.Items.Catalog;
@@ -49,7 +50,7 @@ public sealed class LuckyWheelWorldTests
     public async Task ConfigSync_NeverAdvertisesOrServesLuckyWheelOdds_AndSyncedWheelContainsNoWeights()
     {
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-        GameConfigStore store = GameConfigStore.Load(configDir, Program.ServerOnlyDocuments);
+        GameConfigStore store = GameConfigStore.Load(configDir, ContentStep.ServerOnlyDocuments);
 
         using ConfigManifest manifest = store.CreateManifest();
         manifest.Names.Should().Contain("lucky_wheel");

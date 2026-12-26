@@ -8,9 +8,6 @@ namespace Carbon.Abstractions.Persistence;
 /// <summary>A database does not hold the schema of this version, so the server does not start on it (ADR-119 D2).</summary>
 public sealed class SchemaVersionException : Exception
 {
-    /// <summary>The process exit code of a host that refused its database; the desktop client knows it.</summary>
-    public const int ExitCode = 4;
-
     /// <summary>Initializes a new instance of the <see cref="SchemaVersionException"/> class.</summary>
     public SchemaVersionException()
     {

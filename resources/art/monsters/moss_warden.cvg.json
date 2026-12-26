@@ -1354,7 +1354,7 @@
         }
       ]
     },
-    "attack_spell": {
+    "attack_slam": {
       "duration": 0.75,
       "loop": false,
       "phaseMarks": {

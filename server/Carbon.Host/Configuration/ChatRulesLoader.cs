@@ -17,7 +17,7 @@ public static class ChatRulesLoader
     {
         ArgumentNullException.ThrowIfNull(catalog);
         return catalog.TryGet(DocumentName, out ConfigCatalogEntry? entry)
-            ? ChatRules.Parse(Encoding.UTF8.GetString(entry.Utf8.Span))
+            ? ConfigDocuments.Read(DocumentName + ".json", () => ChatRules.Parse(Encoding.UTF8.GetString(entry.Utf8.Span)))
             : new ChatRules();
     }
 }

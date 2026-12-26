@@ -27,7 +27,6 @@ using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Schema;
@@ -285,7 +284,7 @@ public sealed class RequestRejectionTests
             SqlCharacterStore characters = new(new SqliteDatabase(database));
             TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry registry = new();
-            WorldSinks sink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+            WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             ushort tcpPort = FreeTcpPort();
             HostRuntimeOptions file = new();
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
@@ -300,7 +299,7 @@ public sealed class RequestRejectionTests
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
-            NetworkApplication app = Startup.Build(listeners, auth.Services, worlds, registry, NullLogger.Instance);
+            NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, registry).Build();
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(false);
             return new LiveHost(root, database, auth, app, world, tcpPort);
         }

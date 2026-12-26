@@ -22,7 +22,7 @@ internal sealed class MonsterAttackEffects(IWorldPhysics2D terrain, Late<PlayerD
         this.Reaches(world, attacker, victim, origin) && damage.Value.ApplyMonsterHit(attacker, victim, amount);
 
     /// <inheritdoc/>
-    public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
+    public void LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
         damage.Value.LaunchMonsterProjectile(in request);
 
     // Walls stop a blow as they stop a player's: nothing is hit through a closed house.

@@ -26,8 +26,8 @@ internal sealed class HudButtonPresses(
 {
     public bool Handle(in DesktopInputFrame input, int width, int height) =>
         hud.State.IsVisible &&
-        ((input.LeftClickPressed && hud.RiftRunDisplay.HandleRiftRunClick(session, input.MouseScreenPosition, width)) ||
-        (input.LeftClickPressed && hud.TowerRunDisplay.HandleTowerRunClick(session, input.MouseScreenPosition, width)) ||
+        ((input.LeftClickPressed && hud.Elements.RiftRun.HandleRiftRunClick(session, input.MouseScreenPosition, width)) ||
+        (input.LeftClickPressed && hud.Elements.TowerRun.HandleTowerRunClick(session, input.MouseScreenPosition, width)) ||
         (!hud.State.IsSingleplayer &&
             (party.HandleHudClick(in input, width, height) ||
             guildWars.HandleHudClick(in input, width, height) ||
@@ -50,7 +50,7 @@ internal sealed class HudButtonPresses(
         return treasure.HandleClick(
             ui.ToCanvas(input.MouseScreenPosition),
             ui.CanvasWidth,
-            hud.GetTreasureTrackerTop(ui.CanvasWidth),
+            hud.Elements.Column.TreasureTrackerTop(ui.CanvasWidth),
             session.Treasure.View,
             hud.State.FrameTime,
             session.Treasure.TryDig,

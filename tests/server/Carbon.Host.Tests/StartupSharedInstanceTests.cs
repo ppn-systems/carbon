@@ -62,7 +62,7 @@ public sealed class StartupSharedInstanceTests
                 hub!.RegisterConnection(connection);
                 try
                 {
-                    WorldSinks sink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(secondRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+                    WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(secondRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
                     sink.Players.SendInventorySlotChanged(connection.ConnectionId, 0, 1U, 1, 100f);
 
                     connection.Frames.Should().Be(1);
@@ -78,7 +78,7 @@ public sealed class StartupSharedInstanceTests
     private static NetworkApplication BuildApplication(SessionTransportRegistry registry)
     {
         ListenerSettings listeners = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };
-        return Startup.Build(listeners, new AccountServices(Substitute.For<IAccountSignIn>(), Substitute.For<IRememberTokens>(), Substitute.For<IAccountRegistration>(), Substitute.For<IAccountCharacters>()), TestWorld.CreateDirectory(new TestSinks(), static dependencies => dependencies), registry, NullLogger.Instance);
+        return new TestHostNetwork(listeners, new AccountServices(Substitute.For<IAccountSignIn>(), Substitute.For<IRememberTokens>(), Substitute.For<IAccountRegistration>(), Substitute.For<IAccountCharacters>()), TestWorld.CreateDirectory(new TestSinks(), static dependencies => dependencies), registry).Build();
     }
 
     private static ushort FreeTcpPort()

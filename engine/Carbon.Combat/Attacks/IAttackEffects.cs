@@ -34,6 +34,5 @@ public interface IAttackEffects
     /// </summary>
     /// <param name="world">Owning world simulation.</param>
     /// <param name="request">Launch parameters.</param>
-    /// <returns>The spawned projectile entity (or <see cref="Entity.Null"/> if none was spawned).</returns>
-    Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request);
+    void LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request);
 }

@@ -149,7 +149,7 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
             };
             _sprites = new SpriteBatch(this.Device);
             _hud = new HudOverlayRenderer(this.Device, string.Empty, VectorArtLibrary.LoadOrDefault());
-            _hud.Update(world, Width, Height, Step);
+            _hud.Stepper.Update(world, Width, Height, Step);
             _camera.Camera.Position = world.LocalPlayerInterpolatedPosition;
         }
 

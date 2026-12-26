@@ -113,7 +113,7 @@ internal static class CaptureModalOpener
         if (string.Equals(modal, "mods", StringComparison.Ordinal) && modsDirectory is { Length: > 0 } mods)
         {
             CaptureListSamples.Packs(mods);
-            hud.ModSettings.Load(mods, [], isConnected: true);
+            hud.SettingsWindow.Widget.Mods.State.Load(mods, [], isConnected: true);
         }
 
         hud.OpenSettings(

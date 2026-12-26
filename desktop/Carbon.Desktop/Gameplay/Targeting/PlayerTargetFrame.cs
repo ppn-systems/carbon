@@ -42,7 +42,7 @@ internal sealed class PlayerTargetFrame(IWorldSession session, HudOverlayRendere
             return false;
         }
 
-        float top = hud.LeftColumn.TargetTop;
+        float top = hud.Surface.LeftColumn.TargetTop;
         for (int i = 0; i < PlayerTargetWidget.Icons.Length; i++)
         {
             if (PlayerTargetWidget.IconRect(i, top).Contains(mouse))
@@ -104,7 +104,7 @@ internal sealed class PlayerTargetFrame(IWorldSession session, HudOverlayRendere
         {
             if (session.PlayerTrade.TryRequest(target.NetworkId))
             {
-                hud.PushNotification(GameText.Get("player_trade.request_sent"));
+                hud.Toasts.Push(GameText.Get("player_trade.request_sent"));
             }
 
             return;
@@ -134,7 +134,7 @@ internal sealed class PlayerTargetFrame(IWorldSession session, HudOverlayRendere
         }
         else if (glyph == PlayerTradeGlyph.Duel && session.Duels.TrySend(DuelAction.Invite, target.NetworkId))
         {
-            hud.PushNotification(GameText.Get("duel.invite_sent"));
+            hud.Toasts.Push(GameText.Get("duel.invite_sent"));
         }
     }
 }

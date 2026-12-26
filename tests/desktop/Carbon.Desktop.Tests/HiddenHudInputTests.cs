@@ -16,7 +16,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Scenes;
@@ -163,11 +162,11 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
         object hud = typeof(WorldGameplayScene).GetField("_hudRenderer", Private)!.GetValue(_scene)!;
-        ToastsElement element = (ToastsElement)typeof(HudOverlayRenderer).GetField("_toasts", Private)!.GetValue(hud)!;
+        ToastFeedWidget feed = ((HudOverlayRenderer)hud).Toasts;
         List<string> shown = [];
-        for (int i = 0; i < element.Feed.Count; i++)
+        for (int i = 0; i < feed.Count; i++)
         {
-            shown.Add(element.Feed.DisplayText(i));
+            shown.Add(feed.DisplayText(i));
         }
 
         return shown;

@@ -62,8 +62,8 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
 
         void Frame()
         {
-            hud.Update(world, Width, Height, Step);
-            hud.Render(world, sprites, Width, Height, Step);
+            hud.Stepper.Update(world, Width, Height, Step);
+            hud.Painter.Render(world, sprites, Width, Height, Step);
         }
 
         for (int frame = 0; frame < 240; frame++)

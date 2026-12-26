@@ -31,8 +31,8 @@ internal readonly record struct MonsterClip(string Clip, float Time, bool IsNorm
     {
         if (monster.Attack.IsActive)
         {
-            // Server-authoritative phase timeline (ADR-013): kind-specific clip, beats aligned to phase markers.
-            string attackClip = MonsterAttackAnimator.ResolveClip(rig, monster.Attack.AttackKind);
+            // Server-authoritative phase timeline (ADR-013): a clip for the way it strikes, beats aligned to phase markers.
+            string attackClip = MonsterAttackAnimator.ResolveClip(rig, monster.Attack.Way);
             AttackPhaseMarks marks = rig.TryGetAnimation(attackClip, out CompiledVectorAnimation? animation)
                 ? animation.PhaseMarks
                 : AttackPhaseMarks.Default;
@@ -42,7 +42,7 @@ internal readonly record struct MonsterClip(string Clip, float Time, bool IsNorm
         if (monster.AttackAnimRemaining > 0f)
         {
             float progress = 1f - Math.Clamp(monster.AttackAnimRemaining / MathF.Max(0.05f, monster.AttackAnimDuration), 0f, 1f);
-            return new MonsterClip(ActorClipResolver.ResolveMonsterFallbackClip(monster.ActiveActionKind), progress, true);
+            return new MonsterClip(MonsterAttackAnimator.FallbackClip, progress, true);
         }
 
         // Over 3 units a second, the measure of moving every figure uses.

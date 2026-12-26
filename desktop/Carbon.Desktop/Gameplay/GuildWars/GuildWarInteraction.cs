@@ -64,7 +64,7 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
                         : GameText.Format("guild_war.ended", new TextArg("result", line), new TextArg("name", opponent));
                 }
 
-                _hud.PushNotification(line, result == GuildWarResult.Victory ? NoticeTone.Success : NoticeTone.Warning);
+                _hud.Toasts.Push(line, result == GuildWarResult.Victory ? NoticeTone.Success : NoticeTone.Warning);
             }
         }
 
@@ -111,7 +111,7 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
     {
         if (action is GuildWarAction.Accept or GuildWarAction.Decline && !_hud.State.CanAnswerGuildWar)
         {
-            _hud.PushNotification(GameText.Get(GuildWarWidget.ResultKey(GuildWarResult.NotOfficer)), NoticeTone.Warning);
+            _hud.Toasts.Push(GameText.Get(GuildWarWidget.ResultKey(GuildWarResult.NotOfficer)), NoticeTone.Warning);
             return;
         }
 
@@ -138,7 +138,7 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
     {
         if (_session.GuildWars.TrySend(GuildWarAction.Challenge, tag))
         {
-            _hud.PushNotification(GameText.Format("guild_war.challenge_sent", new TextArg("tag", tag)));
+            _hud.Toasts.Push(GameText.Format("guild_war.challenge_sent", new TextArg("tag", tag)));
         }
     }
 

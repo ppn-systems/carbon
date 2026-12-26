@@ -40,7 +40,7 @@ public sealed class DuelHudTests : IDisposable
         hud.State.IsVisible = false;
         hud.State.FrameTime = default;
 
-        hud.Update(new StillWorld(), Width, Height, Step);
+        hud.Stepper.Update(new StillWorld(), Width, Height, Step);
 
         hud.State.FrameTime.Should().NotBe(default);
     }
@@ -55,21 +55,21 @@ public sealed class DuelHudTests : IDisposable
         using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault());
         DateTimeOffset later = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
         hud.State.Duel = new DuelView(DuelPhase.Fighting, true, 7UL, "Ann", Vector2.Zero, 384f, default, later, null);
-        hud.Update(world, Width, Height, Step);
-        hud.PreviewAchievement("first_duel");
-        hud.Update(world, Width, Height, Step);
+        hud.Stepper.Update(world, Width, Height, Step);
+        hud.Elements.Achievement.Show("first_duel", hold: true);
+        hud.Stepper.Update(world, Width, Height, Step);
 
-        hud.TopStack.Duel.Should().BeGreaterThan(0f);
-        hud.AchievementBannerBottom(world).Should().Be(0f, "the banner and its ending have the top of the screen");
+        hud.Surface.TopStack.Duel.Should().BeGreaterThan(0f);
+        hud.Elements.Achievement.GetVisibleBottom(world).Should().Be(0f, "the banner and its ending have the top of the screen");
 
         hud.State.Duel = null;
         for (int frame = 0; frame < 30; frame++)
         {
-            hud.Update(world, Width, Height, Step);
+            hud.Stepper.Update(world, Width, Height, Step);
         }
 
         hud.State.DuelBoard.IsShown.Should().BeFalse();
-        hud.AchievementBannerBottom(world).Should().BeGreaterThan(0f);
+        hud.Elements.Achievement.GetVisibleBottom(world).Should().BeGreaterThan(0f);
     }
 
     [Fact]
@@ -94,8 +94,8 @@ public sealed class DuelHudTests : IDisposable
 
         void Frame()
         {
-            hud.Update(world, Width, Height, Step);
-            hud.Render(world, sprites, Width, Height, Step);
+            hud.Stepper.Update(world, Width, Height, Step);
+            hud.Painter.Render(world, sprites, Width, Height, Step);
         }
 
         for (int frame = 0; frame < 240; frame++)

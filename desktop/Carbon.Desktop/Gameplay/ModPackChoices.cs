@@ -19,7 +19,7 @@ internal sealed class ModPackChoices(IWorldSession session, HudOverlayRenderer h
     /// <summary>Saves once the menu no longer shows its mods page, whichever way it was left.</summary>
     public void SaveOnLeave(bool leavingWorld = false)
     {
-        if (hud.ModSettings.IsDirty && (leavingWorld || !(hud.SettingsWindow.IsOpen && hud.SettingsWindow.Widget.CurrentPage == SettingsPage.Mods)))
+        if (hud.SettingsWindow.Widget.Mods.State.IsDirty && (leavingWorld || !(hud.SettingsWindow.IsOpen && hud.SettingsWindow.Widget.CurrentPage == SettingsPage.Mods)))
         {
             this.Save();
         }
@@ -31,18 +31,18 @@ internal sealed class ModPackChoices(IWorldSession session, HudOverlayRenderer h
         {
             try
             {
-                ModToggleStore.Save(modsDir, hud.ModSettings.BuildToggleDocument());
+                ModToggleStore.Save(modsDir, hud.SettingsWindow.Widget.Mods.State.BuildToggleDocument());
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 Console.Error.WriteLine($"[Mods] Could not write the pack choices: {ex.Message}");
-                hud.PushNotification(GameText.Get("settings.mods_save_failed"), NoticeTone.Warning);
-                hud.ModSettings.Load(modsDir, session.ServerModAssets?.ServerMods ?? [], session.IsConnected);
+                hud.Toasts.Push(GameText.Get("settings.mods_save_failed"), NoticeTone.Warning);
+                hud.SettingsWindow.Widget.Mods.State.Load(modsDir, session.ServerModAssets?.ServerMods ?? [], session.IsConnected);
                 return;
             }
         }
 
-        hud.ModSettings.MarkSaved();
+        hud.SettingsWindow.Widget.Mods.State.MarkSaved();
         flow.Mods.ReloadLocalModAssets();
     }
 }

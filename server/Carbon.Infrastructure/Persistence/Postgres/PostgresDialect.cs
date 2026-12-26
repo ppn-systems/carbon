@@ -13,7 +13,7 @@ namespace Carbon.Infrastructure.Persistence.Postgres;
 /// The schema's start on a PostgreSQL database: an advisory lock holds off a second server, and the tables an extension
 /// brought do not make a database a used one.
 /// </summary>
-internal sealed class PostgresSchemaDialect : SchemaDialect
+internal sealed class PostgresDialect : SchemaDialect
 {
     private const long SchemaAdvisoryLockId = 0x434152424F4E4442L;
 

@@ -58,6 +58,7 @@ public sealed class HostBusyPortTests
             host.ExitCode.Should().Be(7, "the host's log:\n{0}", log);
             log.Should().Contain($"Port {port} is already in use").And.Contain(setting);
             log.Should().Contain("Final persistence flush completed");
+            log.Should().NotContain("Carbon.Host ready", "a server that could not listen never says it is ready");
         }
         finally
         {

@@ -9,9 +9,6 @@ namespace Carbon.Abstractions.Persistence;
 /// <summary>The server was started with terrain settings other than those of its database (ADR-128).</summary>
 public sealed class WorldSettingsMismatchException : Exception
 {
-    /// <summary>The process exit code of a host that refused these settings.</summary>
-    public const int ExitCode = 5;
-
     /// <summary>Initializes a new instance of the <see cref="WorldSettingsMismatchException"/> class.</summary>
     public WorldSettingsMismatchException()
     {

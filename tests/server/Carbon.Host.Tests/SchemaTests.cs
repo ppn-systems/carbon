@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Host.Lifecycle;
 using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
@@ -140,7 +141,7 @@ public sealed class SchemaTests
             }
 
             string output = string.Join('\n', log);
-            host.ExitCode.Should().Be(SchemaVersionException.ExitCode, "its log:\n{0}", output);
+            host.ExitCode.Should().Be((int)HostExitCode.SchemaMismatch, "its log:\n{0}", output);
             output.Should().Contain(database).And.Contain("no Carbon schema version");
             (await File.ReadAllBytesAsync(database).ConfigureAwait(true)).Should().Equal(before);
 
