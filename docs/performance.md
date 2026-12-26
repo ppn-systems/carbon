@@ -171,8 +171,8 @@ Before (`master` at `980ccdb`) and after the terrain renderer baked chunks ahead
 throwaway harness, not in the tree, drew **the terrain pass alone** on a cloud container with 4 vCPU (software OpenGL,
 Mesa llvmpipe under Xvfb, 1920×1080): seed 1337, fixed paths of 3,600 frames at 180 units a second, three interleaved
 runs of each side, range across the runs, in milliseconds, without the first second. "Wall" stands on a chunk corner and
-places or removes a wall every second. No hardware GPU was measured, and the runs predate the water of prompt 279 and
-the air of prompt 280.
+places or removes a wall every second, told to the renderer as a session tells it. No hardware GPU was measured. The
+coast, plains and village runs predate the water of prompt 279 and the air of prompt 280; the wall runs do not.
 
 | Path | Build | p50 before | p50 after | Worst before | Worst after |
 | :--- | :--- | ---: | ---: | ---: | ---: |
@@ -182,8 +182,8 @@ the air of prompt 280.
 | Plains | tiered JIT | 4.13–4.18 | 4.56–4.70 | 32.4–35.6 | 37.8–43.2 |
 | Village | ReadyToRun | 3.93–4.05 | 4.47–4.53 | 14.7–15.1 | 8.5–9.5 |
 | Village | tiered JIT | 4.09–4.14 | 4.66–4.85 | 18.4–19.4 | 12.4–17.8 |
-| Wall | ReadyToRun | 4.25–4.39 | 4.27–4.40 | 35.4–36.5 | 20.3–32.4 |
-| Wall | tiered JIT | 4.44–4.49 | 4.60–4.64 | 61.3–63.8 | 38.7–40.4 |
+| Wall | ReadyToRun | 4.33–4.38 | 4.37–4.82 | 36.6–50.0 | 9.3–13.6 |
+| Wall | tiered JIT | 4.37–4.43 | 4.37–4.64 | 61.4–65.8 | 36.2–38.7 |
 
 - ReadyToRun has no compilation at first use, as the AOT release. In a tiered JIT build the slowest coast frame is the
   first compilation of a baker method (34 ms), which baking ahead moves to another frame and cannot shorten.
@@ -192,7 +192,7 @@ the air of prompt 280.
   sides issued the same 15,972 draws and 741,131,649 indices over a walk, and `Prepare` cost 2–4 µs at the median. That
   more meshes are resident in a software OpenGL is a guess, not a finding.
 - No frame after the first second baked a chunk that was not baked ahead. It costs bakes of chunks that are never seen:
-  72 instead of 32 a minute on the coast, 886 instead of 236 with the wall.
+  72 instead of 32 a minute on the coast, 248 instead of 236 with the wall, never more than 2 in a frame there (4 before).
 
 ### Client start
 
