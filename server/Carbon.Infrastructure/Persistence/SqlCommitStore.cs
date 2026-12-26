@@ -12,8 +12,8 @@ using Carbon.Infrastructure.Persistence.Sql;
 namespace Carbon.Infrastructure.Persistence;
 
 /// <summary>
-/// Shared ADO.NET plumbing of the stores whose commit writes the character row together with their own tables
-/// (ADR-085, ADR-086).
+/// The lock and the look-up of an operation, for the stores whose commit carries an operation id, so that a commit
+/// whose answer was lost can be asked about (ADR-085, ADR-086).
 /// </summary>
 public abstract class SqlCommitStore
 {
