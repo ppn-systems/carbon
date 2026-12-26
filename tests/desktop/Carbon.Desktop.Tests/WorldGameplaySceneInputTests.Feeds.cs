@@ -85,7 +85,7 @@ public sealed partial class WorldGameplaySceneInputTests
     private void Change((int ChunkX, int ChunkY) chunk)
     {
         bool told = false;
-        _session.When(s => s.DrainDirtyChunks(Arg.Any<List<(int ChunkX, int ChunkY)>>())).Do(call =>
+        _session.ChunkChanges.When(s => s.DrainDirtyChunks(Arg.Any<List<(int ChunkX, int ChunkY)>>())).Do(call =>
         {
             if (!told)
             {
@@ -98,7 +98,7 @@ public sealed partial class WorldGameplaySceneInputTests
     private void Say(string line)
     {
         bool said = false;
-        _session.When(s => s.DrainHudNotifications(Arg.Any<List<HudNotice>>())).Do(call =>
+        _session.Events.When(s => s.DrainHudNotifications(Arg.Any<List<HudNotice>>())).Do(call =>
         {
             if (!said)
             {

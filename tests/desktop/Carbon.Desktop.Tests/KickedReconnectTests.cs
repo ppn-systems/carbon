@@ -163,7 +163,7 @@ public sealed class KickedReconnectTests
                 clock.Advance(TimeSpan.FromSeconds(frameSeconds));
                 client.Update(frameSeconds, Vector2.Zero, sprint: false);
                 world.StepFixedTick();
-                client.DrainHudNotifications(notices);
+                client.Events.DrainHudNotifications(notices);
             }
 
             await RunAsync(20, 1f / 30f).ConfigureAwait(true);

@@ -78,7 +78,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
         _vitals.Step(VitalsRatios.From(combat), frameDt);
 
         _itemBreakScratch.Clear();
-        combat.DrainItemBreakEvents(_itemBreakScratch);
+        combat.Events.DrainItemBreakEvents(_itemBreakScratch);
         for (int i = 0; i < _itemBreakScratch.Count; i++)
         {
             _debris.SpawnItemBreakShatter(_itemBreakScratch[i], animTime);
@@ -89,7 +89,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
 
         _fight.Step(frameDt);
         _combatScratch.Clear();
-        combat.DrainCombatEvents(_combatScratch);
+        combat.Events.DrainCombatEvents(_combatScratch);
         _texts.Update(frameDt);
         for (int i = 0; i < _combatScratch.Count; i++)
         {

@@ -296,14 +296,14 @@ public sealed class MultiplayerSessionTests
 
                 (bool enteredB, _) = await clientB.EnterWorldAsync(rosterB[0].CharacterId).ConfigureAwait(true);
                 enteredB.Should().BeTrue();
-                clientB.LocalPlayerClass.Should().Be(Contracts.Identity.HeroArchetypeClass.Arcanist);
+                clientB.Growth.HeroClass.Should().Be(Contracts.Identity.HeroArchetypeClass.Arcanist);
                 clientB.LocalCharacterTraits.HasFlag(Contracts.Common.CharacterTraits.StarterLoadoutGranted).Should().BeTrue();
                 clientB.IsUdpActive.Should().BeTrue();
                 clientB.CopyInventorySlots(copiedSlots);
                 copiedSlots[2].ItemId.Should().Be(StarterGameCatalog.ArcaneStaff);
                 clientB.Bag.SelectHotbarSlot(2);
                 _ = clientB.TryTriggerPrimaryAction(clientB.LocalPlayerInterpolatedPosition + new Vector2(64f, 0f));
-                clientB.CurrentAction.Kind.Should().Be(ActionAnimationKind.StaffCast);
+                clientB.Pose.Action.Kind.Should().Be(ActionAnimationKind.StaffCast);
 
                 // 4. Drive UDP movement + fixed server ticks until peer spawns and moves over AoI.
                 await Eventually.UntilAsync(
@@ -333,18 +333,18 @@ public sealed class MultiplayerSessionTests
                 Vector2 swingAim = clientA.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f);
                 clientA.Bag.SelectHotbarSlot(0);
                 _ = clientA.TryTriggerPrimaryAction(swingAim);
-                clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.AxeChop);
-                clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
+                clientA.Pose.Action.Kind.Should().Be(ActionAnimationKind.AxeChop);
+                clientA.Pose.SwingTimer.Should().BeGreaterThan(0f);
 
                 clientA.Bag.SelectHotbarSlot(1);
                 _ = clientA.TryTriggerPrimaryAction(swingAim);
-                clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.PickaxeMine);
-                clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
+                clientA.Pose.Action.Kind.Should().Be(ActionAnimationKind.PickaxeMine);
+                clientA.Pose.SwingTimer.Should().BeGreaterThan(0f);
 
                 clientA.Bag.SelectHotbarSlot(2);
                 _ = clientA.TryTriggerPrimaryAction(swingAim);
-                clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.SwordSlash);
-                clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
+                clientA.Pose.Action.Kind.Should().Be(ActionAnimationKind.SwordSlash);
+                clientA.Pose.SwingTimer.Should().BeGreaterThan(0f);
 
                 for (int i = 0; i < 18; i++)
                 {

@@ -45,7 +45,7 @@ internal sealed class SkillCastCaptureDriver(IWorldSession session, string? requ
         }
 
         Vector2 aim = session.LocalPlayerInterpolatedPosition + new Vector2(96f, 0f);
-        if (session.GetSkillRank(_skillId) == 0)
+        if (session.Growth.GetSkillRank(_skillId) == 0)
         {
             session.Bag.SelectHotbarSlot(0);
             _ = session.TryTriggerPrimaryAction(aim);

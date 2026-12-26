@@ -62,7 +62,7 @@ internal sealed class WorldMapMarkCollector
         Vector2 at = view.ProjectWorld(world.LocalPlayerInterpolatedPosition, MathF.Max(1f, world.ChunkWorld.TileSize));
         if (plot.Contains(at, HeroMargin))
         {
-            list.Add(new MapMark(MapMarkKind.Hero, MapMarkRank.Hero, at, new Vector2(HeroHalf)) { Direction = world.LocalFacingDirection });
+            list.Add(new MapMark(MapMarkKind.Hero, MapMarkRank.Hero, at, new Vector2(HeroHalf)) { Direction = world.Pose.Facing });
         }
         else
         {

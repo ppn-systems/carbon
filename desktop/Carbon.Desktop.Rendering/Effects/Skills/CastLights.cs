@@ -14,7 +14,7 @@ internal static class CastLights
 {
     public static void Collect(List<PointLight> lights, IWorldReadModel world)
     {
-        ActionState own = world.CurrentAction;
+        ActionState own = world.Pose.Action;
         if (own.IsActive)
         {
             Add(lights, own.Kind, own.Progress, world.LocalPlayerInterpolatedPosition, own.AimDirection);

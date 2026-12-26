@@ -340,8 +340,8 @@ public sealed class UnderwaterViewTests
             widget.TryHitTestSkill(fake, new Vector2(expectedX + 12f, expectedBottom - 12f), 1920, 1080, out _).Should().BeFalse();
 
             // Assign skills to sparse high indices (slot 2 and slot 7) -> compacts to 2 visible slots above Level/HP/MP.
-            fake.Inner.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
-            fake.Inner.GetSkillRank(TestSkillIds.IronAegisId).Returns((byte)1);
+            fake.Inner.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
+            fake.Inner.Growth.GetSkillRank(TestSkillIds.IronAegisId).Returns((byte)1);
             fake.EquippedSkills[2] = SkillCatalog.WhirlwindId;
             fake.EquippedSkills[7] = TestSkillIds.IronAegisId;
 

@@ -141,7 +141,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 Invoke(Get(c, "_lightning")!, "OnWarning", warning, 0.0, 30);
             }),
         ["LocalActionState"] = new(
-            static c => (c.CurrentAction, c.LocalHitFlashTimer, c.LocalDamageVignetteTimer, Get(c, "_action._running._combo._started")),
+            static c => (c.Pose.Action, c.Pose.HitFlashTimer, c.Pose.VignetteTimer, Get(c, "_action._running._combo._started")),
             static c =>
             {
                 Invoke(Get(c, "_action")!, "Begin", ActionAnimationKind.SwordSlash, Vector2.UnitX, 0U, 0f, false, false);

@@ -50,7 +50,7 @@ public sealed class SkillsTab : HudPlayerTab
         else if ((right || !_widget.TrySwitchTab(p.Mouse, p.ViewportWidth, p.ViewportHeight)) &&
                  _widget.TryHandleBarAssignmentClick(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, right, out byte slot, out ushort skill))
         {
-            _ = session.TryEquipSkillSlot(slot, skill);
+            _ = session.Growth.TryEquipSkillSlot(slot, skill);
         }
 
         return true;

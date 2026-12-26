@@ -90,7 +90,7 @@ public sealed class RunningActionTests
             figure();
             own.Pose(kind, 0U, Vector2.UnitX);
             RemoteEntityView view = session.RemoteEntities[0];
-            ActionState hero = session.CurrentAction;
+            ActionState hero = session.Pose.Action;
             view.ActiveActionKind.Should().Be(kind);
             hero.Kind.Should().Be(kind);
             view.ComboStep.Should().Be(hero.ComboStep, $"swing {swing} of {kind}");
@@ -101,11 +101,11 @@ public sealed class RunningActionTests
             }
         }
 
-        for (int frame = 0; session.CurrentAction.IsActive || session.RemoteEntities[0].ActiveActionKind != ActionAnimationKind.None; frame++)
+        for (int frame = 0; session.Pose.Action.IsActive || session.RemoteEntities[0].ActiveActionKind != ActionAnimationKind.None; frame++)
         {
             frame.Should().BeLessThan(200, $"{kind} ends");
             session.Update(Frame, Vector2.Zero, sprint: false);
-            session.RemoteEntities[0].AttackAnimRemaining.Should().Be(session.CurrentAction.RemainingSeconds, $"{kind} runs and ends alike");
+            session.RemoteEntities[0].AttackAnimRemaining.Should().Be(session.Pose.Action.RemainingSeconds, $"{kind} runs and ends alike");
         }
 
         // A pause longer than the combo's window before the next kind.

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Mail;
@@ -93,24 +92,6 @@ public interface IGameplayController
 
     /// <summary>Selects or cycles the nearest alive hostile monster within <paramref name="maxRange"/> world units.</summary>
     bool CycleNearestHostileTarget(float maxRange = 340f);
-
-    /// <summary>Allocates potential points to an attribute (ADR-080).</summary>
-    bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1);
-
-    /// <summary>Consumes one attribute-reset elixir from the backpack and refunds 100% of spent Potential (ADR-081).</summary>
-    bool TryRespecAttributes();
-
-    /// <summary>Starts, skips with Diamonds, or cancels timed skill training at a Skill Master NPC (ADR-080).</summary>
-    bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation);
-
-    /// <summary>Assigns or clears an active skill bar slot (<c>0..4</c>) (ADR-048).</summary>
-    bool TryEquipSkillSlot(byte slotIndex, ushort skillId);
-
-    /// <summary>
-    /// Asks the server to rest (sleep in a nearby bed, otherwise sit) or, when already resting, to stand up (ADR-018).
-    /// </summary>
-    /// <returns><see langword="true"/> when the request was sent.</returns>
-    bool TryToggleRest();
 
     /// <summary>
     /// Requests boarding a world portal or Skyhaven airship balloon dock (ADR-050).

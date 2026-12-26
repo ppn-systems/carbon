@@ -76,10 +76,10 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         WadingRenderer.Wade wade = footing.Wade;
         ActorVisualEffectMask localVfx = WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects;
         bool riding = footing.IsRiding;
-        ActionState action = ActorClipResolver.ShownAction(world.CurrentAction, impact);
+        ActionState action = ActorClipResolver.ShownAction(world.Pose.Action, impact);
         Vector2 facing = action.IsActive
             ? action.AimDirection
-            : (world.LocalFacingDirection.LengthSquared() > 1e-4f ? world.LocalFacingDirection : world.LastAttackDirection);
+            : (world.Pose.Facing.LengthSquared() > 1e-4f ? world.Pose.Facing : world.Pose.AimDirection);
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
         bool downed = previewDowned || fallen;
         bool moving = ActorGait.IsDrawnWalking(velocity);
@@ -92,7 +92,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         bool acting = !downed && action.IsActive && ActPicture.IsAct(action.Kind);
         bool eating = !downed && world.Needs.EatProgress >= 0f;
         bool consuming = !downed && action.IsActive && action.Kind is ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink;
-        string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, world.AttackSwingTimer, moving);
+        string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, world.Pose.SwingTimer, moving);
         ItemSlot activeItem = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
             ? world.GetInventorySlot(world.SelectedHotbarSlot)
             : ItemSlot.Empty;
@@ -101,7 +101,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         CastScene fishing = _fishing.Prepare(in line, entityPos, tileSize, hasRod, feel, animTime);
         CastBody body = CastBody.Of(in fishing, entityPos, moving);
         dir8 = body.Facing(dir8);
-        float swingTimer = world.AttackSwingTimer;
+        float swingTimer = world.Pose.SwingTimer;
         if (body.Posed)
         {
             // The cast's own action is not a swing.
@@ -182,7 +182,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             : action.IsActive
                 ? action.Progress
                 : (swingTimer > 0f ? 1f - Math.Clamp(swingTimer / 0.24f, 0f, 1f) : animTime);
-        float flash = feel.ScaleFlash(world.LocalHitFlashTimer > 0f ? Math.Clamp(world.LocalHitFlashTimer / HurtWindow.Seconds, 0f, 0.8f) : 0f);
+        float flash = feel.ScaleFlash(world.Pose.HitFlashTimer > 0f ? Math.Clamp(world.Pose.HitFlashTimer / HurtWindow.Seconds, 0f, 0.8f) : 0f);
 
         // The body commits toward the target in every facing (docs/art/combat-animation.md §3.3).
         Vector2 lean = action.IsActive ? ActorClipResolver.AttackLean(in action) : Vector2.Zero;
@@ -264,7 +264,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 loadout = ActTool.Holding(loadout, shownId);
             }
 
-            ActorMotion.DrawBehindFigure(batch, entityPos, world.CurrentAction);
+            ActorMotion.DrawBehindFigure(batch, entityPos, world.Pose.Action);
             float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
             if (!downed)
             {
@@ -298,13 +298,13 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
                 layers: ActorMotion.WithHit(animStates.Update(LocalActorTrackKey, rig, clip, rowing ? boat.Stroke : eval, isNorm || rowing, animTime) with
                 {
                     RunLean = runLean,
-                    HurtWeight = downed ? 0f : ActorMotion.HurtLayerWeight(world.LocalHitFlashTimer, 1f),
+                    HurtWeight = downed ? 0f : ActorMotion.HurtLayerWeight(world.Pose.HitFlashTimer, 1f),
                     CapeRadians = secondary.CapeRadians,
                     TailRadians = secondary.TailRadians,
                     LegsClip = legs,
                     LegsTime = legsTime,
                     Upright = acting && feel.ReduceMotion,
-                }, world.LocalHitFlashTimer, downed),
+                }, world.Pose.HitFlashTimer, downed),
                 reduceFlashes: feel.ReduceFlashes,
                 heldTipAngle: body.TipAngle,
                 heldTip: _rodTip,

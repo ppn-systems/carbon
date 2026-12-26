@@ -126,7 +126,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
     private List<HudNotice> Notices()
     {
         List<HudNotice> notices = [];
-        _client.DrainHudNotifications(notices);
+        _client.Events.DrainHudNotifications(notices);
         return notices;
     }
 }

@@ -259,14 +259,14 @@ public sealed class BagRecordedRunTests : IAsyncDisposable
         }
 
         List<HudNotice> notices = [];
-        _session.DrainHudNotifications(notices);
+        _session.Events.DrainHudNotifications(notices);
         foreach (HudNotice notice in notices)
         {
             _ = _text.Append("notice ").Append(notice.Tone).Append(' ').Append(notice.Text).Append('\n');
         }
 
         List<CombatFeedbackEvent> numbers = [];
-        _session.DrainCombatEvents(numbers);
+        _session.Events.DrainCombatEvents(numbers);
         foreach (CombatFeedbackEvent number in numbers)
         {
             _ = _text.Append(CultureInfo.InvariantCulture, $"number {number.Label} {number.Amount} at {number.WorldPosition.X} {number.WorldPosition.Y}")
@@ -274,7 +274,7 @@ public sealed class BagRecordedRunTests : IAsyncDisposable
         }
 
         List<ItemBreakEvent> breaks = [];
-        _session.DrainItemBreakEvents(breaks);
+        _session.Events.DrainItemBreakEvents(breaks);
         foreach (ItemBreakEvent broke in breaks)
         {
             _ = _text.Append(CultureInfo.InvariantCulture, $"broke {broke.ItemId} +{broke.UpgradeLevel}\n");

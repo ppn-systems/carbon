@@ -167,7 +167,7 @@ internal sealed class SkillTooltipBuilder
             return false;
         }
 
-        _ = this.Update(skill, world.GetSkillRank(skill.Id), world.LocalPlayerMaxMana, world.LocalPlayerMaxStamina, world.Progression?.Current);
+        _ = this.Update(skill, world.Growth.GetSkillRank(skill.Id), world.LocalPlayerMaxMana, world.LocalPlayerMaxStamina, world.Progression?.Current);
         return true;
     }
 

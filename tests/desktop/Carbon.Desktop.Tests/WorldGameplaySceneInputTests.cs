@@ -202,7 +202,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     [Fact]
     public void Inventory_SkillsButton_WithoutClassSkillsWhileCarryingItem_PreservesCarriedItem()
     {
-        _session.LocalPlayerRaceId.Returns((ushort)99);
+        _session.Growth.RaceId.Returns((ushort)99);
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         this.Press(Key.E);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
@@ -369,7 +369,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.T);
         this.Press(Key.Tab);
 
-        _session.Received(1).TryToggleRest();
+        _session.Growth.Received(1).TryToggleRest();
         _session.Received(1).CycleNearestHostileTarget();
     }
 
@@ -381,7 +381,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.T);
         this.Press(Key.Tab);
 
-        _session.DidNotReceive().TryToggleRest();
+        _session.Growth.DidNotReceive().TryToggleRest();
         _session.DidNotReceive().CycleNearestHostileTarget();
     }
 
@@ -471,7 +471,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _session.Skills.Returns(skills);
         _session.Items.Returns(new SyncedItemCatalog());
         _session.Foods.Returns(new SyncedFoodCatalog());
-        _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)7);
+        _session.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)7);
         _fake.Inventory[0] = new ItemSlot(222U, 5);
 
         this.Click(MouseButton.Left, new Vector2(640f, 300f));

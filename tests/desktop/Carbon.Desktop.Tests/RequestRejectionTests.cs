@@ -165,7 +165,7 @@ public sealed class RequestRejectionTests
             await Eventually.UntilAsync(
                 () =>
                 {
-                    client.DrainHudNotifications(notices);
+                    client.Events.DrainHudNotifications(notices);
                     return notices.Count > 0;
                 },
                 "the server answers the request").ConfigureAwait(true);
@@ -207,7 +207,7 @@ public sealed class RequestRejectionTests
         // Past the 4 s request timeout: the absence of a callback is the behaviour under test.
         await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
         List<HudNotice> notices = [];
-        client.DrainHudNotifications(notices);
+        client.Events.DrainHudNotifications(notices);
         notices.Should().BeEmpty();
     }
 

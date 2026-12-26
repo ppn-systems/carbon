@@ -78,7 +78,7 @@ public sealed class SkillMasterWindow : HudWindow
         {
             if (_confirm.Click(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
             {
-                _ = session.TrySkillTraining(this.NpcNetworkId, _confirm.SkillId, _confirm.Operation);
+                _ = session.Growth.TrySkillTraining(this.NpcNetworkId, _confirm.SkillId, _confirm.Operation);
             }
 
             return true;
@@ -95,7 +95,7 @@ public sealed class SkillMasterWindow : HudWindow
         switch (action)
         {
             case SkillMasterModalWidget.ActionKind.StartTraining:
-                _ = session.TrySkillTraining(this.NpcNetworkId, skillId, SkillTrainingOp.Start);
+                _ = session.Growth.TrySkillTraining(this.NpcNetworkId, skillId, SkillTrainingOp.Start);
                 return true;
             case SkillMasterModalWidget.ActionKind.SkipWithDiamonds:
                 _confirm.Open(SkillTrainingOp.SkipWithDiamonds, skillId, this.Now);

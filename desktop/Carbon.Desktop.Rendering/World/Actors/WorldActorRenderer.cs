@@ -116,7 +116,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
 
     public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos, bool reduceMotion, bool reduceFlashes = false)
     {
-        ActionState activeAction = combat.CurrentAction;
+        ActionState activeAction = combat.Pose.Action;
         if (activeAction.IsActive)
         {
             if (ActorClipResolver.ReleaseVfxProgress(activeAction.Kind, activeAction.ComboStep, activeAction.Progress) is float localVfx)
@@ -134,14 +134,14 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
                     reduceFlashes);
             }
         }
-        else if (combat.AttackSwingTimer > 0f)
+        else if (combat.Pose.SwingTimer > 0f)
         {
             ActionVfxRenderer.DrawActionTrail(
                 batch,
                 playerPos,
                 ActionAnimationKind.SwordSlash,
-                combat.LastAttackDirection,
-                1f - Math.Clamp(combat.AttackSwingTimer / 0.24f, 0f, 1f),
+                combat.Pose.AimDirection,
+                1f - Math.Clamp(combat.Pose.SwingTimer / 0.24f, 0f, 1f),
                 0,
                 reduceMotion: reduceMotion);
         }

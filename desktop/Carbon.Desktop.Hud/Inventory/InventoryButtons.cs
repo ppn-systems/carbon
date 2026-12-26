@@ -121,7 +121,7 @@ internal sealed class InventoryButtons
             case InventoryButton.Close:
             default:
                 bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
-                bool training = hasClassSkills && world.LocalTrainingSkillId != 0;
+                bool training = hasClassSkills && world.Growth.TrainingSkillId != 0;
                 return (training ? "inventory.skills_btn_training" : "inventory.skills_btn", training, hasClassSkills);
         }
     }

@@ -177,7 +177,7 @@ internal sealed class SkillBarWidget
             }
 
             ColorRgba accent = SkillGlyphRenderer.ResolveAccentColor(skill);
-            SkillSpec spec = skill.EvaluateRank(world.GetSkillRank(skillId));
+            SkillSpec spec = skill.EvaluateRank(world.Growth.GetSkillRank(skillId));
             float cd = world.Waits.Cooldown(skillId);
             float gcdRem = world.Waits.LockRemaining;
             float gcdDur = MathF.Max(0.1f, world.Waits.LockDuration);
@@ -303,7 +303,7 @@ internal sealed class SkillBarWidget
             }
 
             RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
-            byte rank = world.GetSkillRank(skillId);
+            byte rank = world.Growth.GetSkillRank(skillId);
             SkillSpec spec = skill.EvaluateRank(rank);
             ReadOnlySpan<char> mpSpan = FormatManaCostSpan(in spec, labelBuf);
             float mpW = captionFont.MeasureString(mpSpan, scale: 1f).Width;
@@ -349,11 +349,11 @@ internal sealed class SkillBarWidget
     private static RectangleF TooltipAnchor(in RectangleF frame, float slotX) => new(slotX, frame.Y, SlotSize, frame.Height);
 
     private void UpdateTooltip(IWorldCombatView world, SkillDefinition skill) =>
-        _ = _tooltip.Update(skill, world.GetSkillRank(skill.Id), world.LocalPlayerMaxMana, world.LocalPlayerMaxStamina, world.Progression?.Current);
+        _ = _tooltip.Update(skill, world.Growth.GetSkillRank(skill.Id), world.LocalPlayerMaxMana, world.LocalPlayerMaxStamina, world.Progression?.Current);
 
     internal static int CountVisibleSlots(IWorldCombatView world, Span<ushort> buffer)
     {
-        world.CopyEquippedSkillSlots(buffer);
+        world.Growth.CopyEquippedSkillSlots(buffer);
         int count = 0;
         for (int i = 0; i < buffer.Length && i < SlotCount; i++)
         {
@@ -390,7 +390,7 @@ internal sealed class SkillBarWidget
 
     private int LoadVisibleSlots(IWorldCombatView world)
     {
-        world.CopyEquippedSkillSlots(_slots);
+        world.Growth.CopyEquippedSkillSlots(_slots);
         int count = 0;
         for (int i = 0; i < SlotCount; i++)
         {
@@ -407,5 +407,5 @@ internal sealed class SkillBarWidget
 
     // The bar shows the equipped skills the player has learned.
     private static bool IsShown(IWorldCombatView world, ushort skillId) =>
-        skillId != 0 && ResolveSkills(world).TryGet(skillId, out _) && world.GetSkillRank(skillId) > 0;
+        skillId != 0 && ResolveSkills(world).TryGet(skillId, out _) && world.Growth.GetSkillRank(skillId) > 0;
 }

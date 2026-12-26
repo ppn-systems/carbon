@@ -44,7 +44,7 @@ public sealed class BiomeAndHitRendererTests
 
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.RemoteEntities.Returns([new RemoteEntityView(42UL, EntityKind.Monster, "slime", Vector2.Zero, Vector2.Zero, 8f, 0f, 10f, ArchetypeId: slime)]);
-        world.When(w => w.DrainStrikeImpactEvents(Arg.Any<List<StrikeImpactEvent>>()))
+        world.Events.When(w => w.DrainStrikeImpactEvents(Arg.Any<List<StrikeImpactEvent>>()))
             .Do(call => call.Arg<List<StrikeImpactEvent>>().Add(new StrikeImpactEvent(2UL, 42UL, Vector2.Zero, 5f, 50f, false, true, false, false)));
 
         renderer.Clocks.UpdateImpact(world, new RectangleF(-100f, -100f, 200f, 200f), renderer.Feel, Dt);

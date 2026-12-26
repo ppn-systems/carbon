@@ -89,8 +89,8 @@ public sealed class ImpactPresenter
     {
         ArgumentNullException.ThrowIfNull(world);
         _scratch.Clear();
-        world.DrainStrikeImpactEvents(_scratch);
-        this.Step(world.CurrentAction, world.LastAttackDirection, CollectionsMarshal.AsSpan(_scratch), dt, options, particles);
+        world.Events.DrainStrikeImpactEvents(_scratch);
+        this.Step(world.Pose.Action, world.Pose.AimDirection, CollectionsMarshal.AsSpan(_scratch), dt, options, particles);
     }
 
     /// <summary>

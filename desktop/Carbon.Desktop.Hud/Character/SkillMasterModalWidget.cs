@@ -72,7 +72,7 @@ internal sealed class SkillMasterModalWidget
             return ActionKind.OpenTomeShop;
         }
 
-        if (world.LocalTrainingSkillId != 0)
+        if (world.Growth.TrainingSkillId != 0)
         {
             if (GetSkipButtonRect(in layout).Contains(mousePos))
             {
@@ -81,20 +81,20 @@ internal sealed class SkillMasterModalWidget
                     return ActionKind.None;
                 }
 
-                skillId = world.LocalTrainingSkillId;
+                skillId = world.Growth.TrainingSkillId;
                 return ActionKind.SkipWithDiamonds;
             }
 
             if (GetCancelButtonRect(in layout).Contains(mousePos))
             {
-                skillId = world.LocalTrainingSkillId;
+                skillId = world.Growth.TrainingSkillId;
                 return ActionKind.CancelTraining;
             }
         }
 
         _tabs.Populate(world);
         ProgressionConfig? cfg = world.Progression?.Current;
-        bool isTrainingAny = world.LocalTrainingSkillId != 0;
+        bool isTrainingAny = world.Growth.TrainingSkillId != 0;
         for (int i = 0; i < _tabs.Shown.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             if (!ClassSkillsLayout.GetTrainButtonRect(in layout, i).Contains(mousePos))
@@ -108,7 +108,7 @@ internal sealed class SkillMasterModalWidget
             }
 
             SkillDefinition skill = _tabs.Shown[i];
-            if (MayTrain(world, cfg, skill, world.GetSkillRank(skill.Id)))
+            if (MayTrain(world, cfg, skill, world.Growth.GetSkillRank(skill.Id)))
             {
                 skillId = skill.Id;
                 return ActionKind.StartTraining;
@@ -179,12 +179,12 @@ internal sealed class SkillMasterModalWidget
         UiButton.Draw(spriteBatch, skin, in shopRect, UiButtonKind.Secondary, UiButton.Resolve(in shopRect, mouseScreenPos, pointerDown));
 
         ProgressionConfig? cfg = world.Progression?.Current;
-        bool isTrainingAny = world.LocalTrainingSkillId != 0;
+        bool isTrainingAny = world.Growth.TrainingSkillId != 0;
         for (int i = 0; i < _tabs.Shown.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             SkillDefinition skill = _tabs.Shown[i];
-            byte rank = world.GetSkillRank(skill.Id);
-            bool isThisTraining = world.LocalTrainingSkillId == skill.Id;
+            byte rank = world.Growth.GetSkillRank(skill.Id);
+            bool isThisTraining = world.Growth.TrainingSkillId == skill.Id;
             RectangleF cardRect = ClassSkillsLayout.GetCardRect(in layout, i);
 
             bool hover = mouseScreenPos is { } at && cardRect.Contains(at);
@@ -231,13 +231,13 @@ internal sealed class SkillMasterModalWidget
     internal static int SkipCost(IWorldReadModel world)
     {
         ProgressionConfig? cfg = world.Progression?.Current;
-        if (cfg is null || !world.Skills.Current.TryGet(world.LocalTrainingSkillId, out SkillDefinition? skill))
+        if (cfg is null || !world.Skills.Current.TryGet(world.Growth.TrainingSkillId, out SkillDefinition? skill))
         {
             return 0;
         }
 
-        long remaining = Math.Max(0L, world.LocalTrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-        return cfg.SkillTraining.ComputeRemainingSkipDiamonds(world.LocalTrainingTargetRank, skill.TrainingTier, remaining);
+        long remaining = Math.Max(0L, world.Growth.TrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        return cfg.SkillTraining.ComputeRemainingSkipDiamonds(world.Growth.TrainingTargetRank, skill.TrainingTier, remaining);
     }
 
     /// <summary>Whether the diamonds cover finishing now; the button is greyed when they do not.</summary>
@@ -255,7 +255,7 @@ internal sealed class SkillMasterModalWidget
         for (int i = 0; i < _tabs.Shown.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             SkillDefinition skill = _tabs.Shown[i];
-            byte rank = world.GetSkillRank(skill.Id);
+            byte rank = world.Growth.GetSkillRank(skill.Id);
             byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
             RectangleF iconSocket = ClassSkillsLayout.GetIconSocketRect(in layout, i);
             Vector2 center = new(iconSocket.X + (iconSocket.Width * 0.5f), iconSocket.Y + (iconSocket.Height * 0.5f));
@@ -300,11 +300,11 @@ internal sealed class SkillMasterModalWidget
         _tabs.DrawText(spriteBatch, uiFont, in layout);
 
         ProgressionConfig? cfg = world.Progression?.Current;
-        bool isTrainingAny = world.LocalTrainingSkillId != 0;
+        bool isTrainingAny = world.Growth.TrainingSkillId != 0;
         for (int i = 0; i < _tabs.Shown.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             SkillDefinition skill = _tabs.Shown[i];
-            byte rank = world.GetSkillRank(skill.Id);
+            byte rank = world.Growth.GetSkillRank(skill.Id);
             RectangleF btnRect = ClassSkillsLayout.GetTrainButtonRect(in layout, i);
             RectangleF text = ClassSkillsLayout.GetCardTextRect(in layout, i);
 
@@ -335,9 +335,9 @@ internal sealed class SkillMasterModalWidget
 
             string btnLabel = GameText.Get("skill_master.train_btn");
             bool actionable = false;
-            if (world.LocalTrainingSkillId == skill.Id)
+            if (world.Growth.TrainingSkillId == skill.Id)
             {
-                int remSec = (int)Math.Max(0L, (world.LocalTrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 999L) / 1000L);
+                int remSec = (int)Math.Max(0L, (world.Growth.TrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 999L) / 1000L);
                 btnLabel = _remaining[i].Get(remSec, static v => DurationTextFormatter.FormatClock(v));
             }
             else if (rank >= skill.MaxRank)
@@ -370,14 +370,14 @@ internal sealed class SkillMasterModalWidget
             UiButton.DrawLabel(spriteBatch, uiFont, btnLabel, in btnRect, actionable ? UiButtonState.Normal : UiButtonState.Disabled, UiMetrics.CaptionScale);
         }
 
-        if (isTrainingAny && world.Skills.Current.TryGet(world.LocalTrainingSkillId, out SkillDefinition? trDef))
+        if (isTrainingAny && world.Skills.Current.TryGet(world.Growth.TrainingSkillId, out SkillDefinition? trDef))
         {
             RectangleF strip = ClassSkillsLayout.GetBarStripRect(in layout);
-            long remMs = Math.Max(0L, world.LocalTrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            long remMs = Math.Max(0L, world.Growth.TrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             int remSec = (int)((remMs + 999L) / 1000L);
             int diamonds = SkipCost(world);
             string banner = _bannerText.Get(
-                (_skillNames.Text(trDef.Code, trDef.DisplayName), world.LocalTrainingTargetRank, remSec, GameText.Current.Version),
+                (_skillNames.Text(trDef.Code, trDef.DisplayName), world.Growth.TrainingTargetRank, remSec, GameText.Current.Version),
                 static k => GameText.Format(
                     "skill_master.training_banner",
                     new TextArg("name", k.Name),

@@ -169,7 +169,7 @@ public sealed class BoatAndRodReviewTests
         fished.LocalFishing = new FishingView(FishingPhase.Cancelled, 43, 40);
         fished.Simulation.Entities.SetVelocity(fished.LocalPlayer, new Velocity2D(-90f, 0f));
         plain.Simulation.Entities.SetVelocity(plain.LocalPlayer, new Velocity2D(-90f, 0f));
-        fished.LocalFacingDirection = plain.LocalFacingDirection = -Vector2.UnitX;
+        fished.Facing = plain.Facing = -Vector2.UnitX;
 
         _ = Draw(angler, fished, 12.1f);
         _ = Draw(walker, plain, 12.1f);

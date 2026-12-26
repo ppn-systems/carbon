@@ -238,9 +238,9 @@ internal sealed class HeroActsRun : IAsyncDisposable
 
         this.Session.Feedback.Notices.Clear();
         this.Session.Feedback.Vfx.Clear();
-        this.Line("pose", this.Session.CurrentAction);
-        this.Note($"facing {Vector(this.Session.LocalFacingDirection)} aim {Vector(this.Session.LastAttackDirection)} " +
-            $"swing {Number(this.Session.AttackSwingTimer)}");
+        this.Line("pose", this.Session.Pose.Action);
+        this.Note($"facing {Vector(this.Session.Pose.Facing)} aim {Vector(this.Session.Pose.AimDirection)} " +
+            $"swing {Number(this.Session.Pose.SwingTimer)}");
         SkillWaits waits = ((LocalPlayerState)JoinRunFeatures.Field(this.Session, "_local")).Waits;
         this.Note($"lock {Number(waits.LockRemaining)}/{Number(waits.LockDuration)} cooldowns " +
             string.Join(' ', waits.Cooldowns.Where(static c => c.Value > 0f).OrderBy(static c => c.Key).Select(static c => $"{c.Key}={Number(c.Value)}")));

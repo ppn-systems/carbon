@@ -33,13 +33,17 @@ internal sealed class ReplicatedWorld
     /// <summary>Gets the world lock. Every read or write of the members below holds it.</summary>
     public Lock Gate { get; } = new();
 
-    public ReplicatedWorld() => this.Entities = new EntityRoster(this.Gate);
+    public ReplicatedWorld()
+    {
+        this.Entities = new EntityRoster(this.Gate);
+        this.Changed = new ChangedChunks(this.Gate);
+    }
 
     /// <summary>Gets who is here; under <see cref="Gate"/>.</summary>
     public EntityRoster Entities { get; }
 
     /// <summary>Gets the chunks to draw again; under <see cref="Gate"/>.</summary>
-    public ChangedChunks Changed { get; } = new();
+    public ChangedChunks Changed { get; }
 
     /// <summary>Gets or sets the streamed chunk world, or <see langword="null"/> outside a world.</summary>
     public ChunkWorld2D? ChunkWorld { get; set; }

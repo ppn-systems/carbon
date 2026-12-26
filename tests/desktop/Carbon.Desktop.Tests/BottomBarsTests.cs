@@ -331,7 +331,7 @@ public sealed class BottomBarsTests : IDisposable
         ushort[] known = [.. SkillBookCatalog.Embedded.All.ToArray().Take(2).Select(skill => skill.Id)];
         _session.EquippedSkills[0] = known[0];
         _session.EquippedSkills[1] = known[1];
-        _session.Inner.GetSkillRank(known[1]).Returns((byte)1);
+        _session.Inner.Growth.GetSkillRank(known[1]).Returns((byte)1);
         SkillBarWidget bar = new();
         RectangleF frame = HudBarLayout.GetSkillBarFrameRect(1280, 720, 1);
         RectangleF first = HudBarLayout.GetSkillBarSlotRect(in frame, 0, 1280);

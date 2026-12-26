@@ -143,18 +143,18 @@ public static class ItemUseRules
             return null;
         }
 
-        if (world.LocalTrainingSkillId == skill.Id)
+        if (world.Growth.TrainingSkillId == skill.Id)
         {
             return Warning("hud.skills.scroll_in_training");
         }
 
-        if (!skill.IsAllowedForRace(world.LocalPlayerRaceId))
+        if (!skill.IsAllowedForRace(world.Growth.RaceId))
         {
             return Warning("hud.skills.scroll_wrong_race");
         }
 
         SkillRankCheck next = SkillRankRequirement.Check(
-            world.Progression?.Current?.SkillTraining, skill, world.GetSkillRank(skill.Id), world.LocalPlayerPower, world.IsLocalPlayerCreative);
+            world.Progression?.Current?.SkillTraining, skill, world.Growth.GetSkillRank(skill.Id), world.LocalPlayerPower, world.IsLocalPlayerCreative);
         if (next.Verdict == SkillRankVerdict.HighestRank)
         {
             return Warning("hud.skills.scroll_max_rank");

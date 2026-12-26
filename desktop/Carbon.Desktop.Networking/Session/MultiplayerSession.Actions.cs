@@ -1,10 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Networking.Session;
@@ -33,26 +30,6 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
-        _growth.TryAllocateCharacterPoint(kind, targetId, amount);
-
-    /// <inheritdoc/>
-    public bool TryRespecAttributes() =>
-        _growth.TryRespecAttributes();
-
-    /// <inheritdoc/>
-    public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) =>
-        _growth.TrySkillTraining(npcNetworkId, skillId, operation);
-
-    /// <inheritdoc/>
-    public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) =>
-        _growth.TryEquipSkillSlot(slotIndex, skillId);
-
-    /// <inheritdoc/>
-    public bool TryToggleRest() =>
-        _growth.TryToggleRest();
-
-    /// <inheritdoc/>
     public IBagRequests Bag => _bagRequests;
 
     /// <inheritdoc/>
@@ -76,28 +53,6 @@ public sealed partial class MultiplayerSession
 
         _ = _commands.SendCreativeFlightRequestAsync(isFlying);
         return true;
-    }
-
-    /// <inheritdoc/>
-    public void DrainChangedChunks(List<(int ChunkX, int ChunkY)> maps, List<(int ChunkX, int ChunkY)> meshes, List<(int ChunkX, int ChunkY)> tiles)
-    {
-        ArgumentNullException.ThrowIfNull(maps);
-        ArgumentNullException.ThrowIfNull(meshes);
-        ArgumentNullException.ThrowIfNull(tiles);
-        lock (_world.Gate)
-        {
-            _world.Changed.DrainLiveInto(maps, meshes, tiles);
-        }
-    }
-
-    /// <inheritdoc/>
-    public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination)
-    {
-        ArgumentNullException.ThrowIfNull(destination);
-        lock (_world.Gate)
-        {
-            _world.Changed.DrainWholeInto(destination);
-        }
     }
 
     /// <summary>Requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>

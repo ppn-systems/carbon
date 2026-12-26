@@ -87,8 +87,8 @@ public sealed class StructureRefreshBakeTests
                 {
                     client.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
                     world.StepFixedTick();
-                    client.DrainChangedChunks(maps, meshes, tiles);
-                    client.DrainDirtyChunks(whole);
+                    client.ChunkChanges.DrainChangedChunks(maps, meshes, tiles);
+                    client.ChunkChanges.DrainDirtyChunks(whole);
                 }
 
                 // Lets the chunks around the hero arrive: forty frames in a row without a new one.

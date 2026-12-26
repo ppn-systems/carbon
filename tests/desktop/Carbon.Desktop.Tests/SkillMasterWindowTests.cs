@@ -38,9 +38,9 @@ public sealed class SkillMasterWindowTests
         progression.Apply(ShippedConfig.Catalog("progression")).Should().BeTrue();
         _world.Skills.Returns(skills);
         _world.Progression.Returns(progression);
-        _world.LocalTrainingSkillId.Returns(SkillCatalog.WhirlwindId);
-        _world.LocalTrainingTargetRank.Returns((byte)2);
-        _world.LocalTrainingFinishUtcMs.Returns(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 1_000_000L);
+        _world.Growth.TrainingSkillId.Returns(SkillCatalog.WhirlwindId);
+        _world.Growth.TrainingTargetRank.Returns((byte)2);
+        _world.Growth.TrainingFinishUtcMs.Returns(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 1_000_000L);
     }
 
     [Theory]
@@ -95,11 +95,11 @@ public sealed class SkillMasterWindowTests
         }
 
         Press(cancel);
-        _world.DidNotReceiveWithAnyArgs().TrySkillTraining(default, default, default);
+        _world.Growth.DidNotReceiveWithAnyArgs().TrySkillTraining(default, default, default);
         clock.Advance(TimeSpan.FromSeconds(1.0));
         Press(confirm);
 
-        _ = _world.Received(1).TrySkillTraining(9UL, SkillCatalog.WhirlwindId, SkillTrainingOp.Cancel);
+        _ = _world.Growth.Received(1).TrySkillTraining(9UL, SkillCatalog.WhirlwindId, SkillTrainingOp.Cancel);
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public sealed class SkillMasterWindowTests
     {
         TrainingQuestion question = new();
         question.Open(SkillTrainingOp.Cancel, SkillCatalog.WhirlwindId, now: 1.0);
-        _world.LocalTrainingSkillId.Returns((ushort)0);
+        _world.Growth.TrainingSkillId.Returns((ushort)0);
         RectangleF confirm = UiDialogLayout.For(Width, Height, hasCell: false, hasStepper: false).Confirm;
 
         question.Click(_world, new Vector2(confirm.X + 1f, confirm.Y + 1f), Width, Height, now: 2.0).Should().BeFalse();

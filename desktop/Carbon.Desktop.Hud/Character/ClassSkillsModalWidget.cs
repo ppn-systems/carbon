@@ -91,14 +91,14 @@ internal sealed class ClassSkillsModalWidget
         }
 
         _tabs.Populate(world);
-        world.CopyEquippedSkillSlots(_equippedSlots);
+        world.Growth.CopyEquippedSkillSlots(_equippedSlots);
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(viewportWidth, viewportHeight);
 
         if (!isRightClick)
         {
             for (int i = 0; i < _tabs.Shown.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
             {
-                if (ClassSkillsLayout.GetCardRect(in layout, i).Contains(mousePos) && world.GetSkillRank(_tabs.Shown[i].Id) > 0)
+                if (ClassSkillsLayout.GetCardRect(in layout, i).Contains(mousePos) && world.Growth.GetSkillRank(_tabs.Shown[i].Id) > 0)
                 {
                     _selectedSkillForBar = _tabs.Shown[i].Id;
                     return false;
@@ -159,7 +159,7 @@ internal sealed class ClassSkillsModalWidget
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(f.ViewportWidth, f.ViewportHeight);
         _tabs.Populate(f.World);
-        f.World.CopyEquippedSkillSlots(_equippedSlots);
+        f.World.Growth.CopyEquippedSkillSlots(_equippedSlots);
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         this.DrawSkin(in f, in layout, pointerDown);
@@ -197,12 +197,12 @@ internal sealed class ClassSkillsModalWidget
         for (int i = 0; i < _tabs.Shown.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             SkillDefinition skill = _tabs.Shown[i];
-            bool learned = f.World.GetSkillRank(skill.Id) > 0;
+            bool learned = f.World.Growth.GetSkillRank(skill.Id) > 0;
             bool isSelected = learned && skill.Id == selected;
             RectangleF card = ClassSkillsLayout.GetCardRect(in layout, i);
             bool hover = learned && !_tabs.ShowPassives && f.Mouse is { } at && card.Contains(at);
             UiRow.Draw(spriteBatch, skin, in card, hover, isSelected);
-            if (!isSelected && f.World.LocalTrainingSkillId == skill.Id)
+            if (!isSelected && f.World.Growth.TrainingSkillId == skill.Id)
             {
                 skin.DrawEdge(spriteBatch, in card, UiSide.Left, UiRow.ChosenBarWidth, UiPalette.GaugeFill);
             }
@@ -233,7 +233,7 @@ internal sealed class ClassSkillsModalWidget
         for (int i = 0; i < _tabs.Shown.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             SkillDefinition skill = _tabs.Shown[i];
-            byte rank = world.GetSkillRank(skill.Id);
+            byte rank = world.Growth.GetSkillRank(skill.Id);
             byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
             RectangleF socket = ClassSkillsLayout.GetIconSocketRect(in layout, i);
             Vector2 center = new(socket.X + (socket.Width * 0.5f), socket.Y + (socket.Height * 0.5f));
@@ -258,7 +258,7 @@ internal sealed class ClassSkillsModalWidget
                 continue;
             }
 
-            byte rank = world.GetSkillRank(equipped);
+            byte rank = world.Growth.GetSkillRank(equipped);
             byte tier = SkillDefinition.ResolveTier(Math.Max((byte)1, rank));
             RectangleF slot = ClassSkillsLayout.GetBarSlotRect(in layout, b);
             Vector2 center = new(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f));
@@ -281,7 +281,7 @@ internal sealed class ClassSkillsModalWidget
         for (int i = 0; i < _tabs.Shown.Count && i < ClassSkillsLayout.MaxRenderedCards; i++)
         {
             SkillDefinition skill = _tabs.Shown[i];
-            byte rank = world.GetSkillRank(skill.Id);
+            byte rank = world.Growth.GetSkillRank(skill.Id);
             RectangleF text = ClassSkillsLayout.GetCardTextRect(in layout, i);
             (string note, ColorRgba noteColor) = this.Note(world, skill, rank, i);
             float noteWidth = note.Length > 0 ? font.MeasureString(note, scale: UiMetrics.CaptionScale).Width : 0f;
@@ -318,13 +318,13 @@ internal sealed class ClassSkillsModalWidget
 
     private void DrawTrainingHeader(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in PlayerModalLayout layout, float left)
     {
-        if (world.LocalTrainingSkillId == 0 || !world.Skills.Current.TryGet(world.LocalTrainingSkillId, out SkillDefinition? skill))
+        if (world.Growth.TrainingSkillId == 0 || !world.Skills.Current.TryGet(world.Growth.TrainingSkillId, out SkillDefinition? skill))
         {
             return;
         }
 
         string name = _skillNames.Text(skill.Code, skill.DisplayName);
-        string text = _training.Get((name, world.LocalTrainingTargetRank, RemainingSeconds(world), GameText.Current.Version), static k => GameText.Format(
+        string text = _training.Get((name, world.Growth.TrainingTargetRank, RemainingSeconds(world), GameText.Current.Version), static k => GameText.Format(
             "hud.skills.training_header",
             new TextArg("name", k.Name),
             new TextArg("rank", k.Rank),
@@ -381,7 +381,7 @@ internal sealed class ClassSkillsModalWidget
     // What stands at the right of a card's name: the one place the next rank's requirement is said.
     private (string Text, ColorRgba Color) Note(IWorldCombatView world, SkillDefinition skill, byte rank, int row)
     {
-        if (world.LocalTrainingSkillId == skill.Id)
+        if (world.Growth.TrainingSkillId == skill.Id)
         {
             return (_remaining[row].Get(RemainingSeconds(world), static s => DurationTextFormatter.FormatClock(s)), UiPalette.TextWarm);
         }
@@ -401,18 +401,18 @@ internal sealed class ClassSkillsModalWidget
     }
 
     private static int RemainingSeconds(IWorldCombatView world) =>
-        (int)Math.Max(0L, (world.LocalTrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 999L) / 1000L);
+        (int)Math.Max(0L, (world.Growth.TrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 999L) / 1000L);
 
     private ushort ResolveSelectedSkill(IWorldCombatView world)
     {
-        if (_selectedSkillForBar != 0 && world.GetSkillRank(_selectedSkillForBar) > 0)
+        if (_selectedSkillForBar != 0 && world.Growth.GetSkillRank(_selectedSkillForBar) > 0)
         {
             return _selectedSkillForBar;
         }
 
         for (int i = 0; i < _tabs.Shown.Count; i++)
         {
-            if (world.GetSkillRank(_tabs.Shown[i].Id) > 0)
+            if (world.Growth.GetSkillRank(_tabs.Shown[i].Id) > 0)
             {
                 _selectedSkillForBar = _tabs.Shown[i].Id;
                 return _selectedSkillForBar;

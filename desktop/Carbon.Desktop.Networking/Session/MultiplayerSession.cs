@@ -25,7 +25,6 @@ using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
@@ -36,7 +35,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Codex;
-using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Abstractions.World.Parties;
@@ -572,91 +570,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public INeedsView Needs => _local.Needs;
 
     /// <inheritdoc/>
-    public HeroArchetypeClass LocalPlayerClass => _local.Growth.Class;
-
-    /// <inheritdoc/>
     public CharacterTraits LocalCharacterTraits => _local.Growth.Traits;
 
     /// <inheritdoc/>
-    public CharacterSkillMask LocalUnlockedSkillMask
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                return _local.Growth.Progression.UnlockedSkillMask;
-            }
-        }
-    }
-
-    /// <inheritdoc/>
     public ISkillWaitsView Waits => _local.Waits;
-
-    /// <inheritdoc/>
-    public ushort LocalTrainingSkillId
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                return _local.Growth.TrainingSkillId;
-            }
-        }
-    }
-
-    /// <inheritdoc/>
-    public byte LocalTrainingTargetRank
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                return _local.Growth.TrainingTargetRank;
-            }
-        }
-    }
-
-    /// <inheritdoc/>
-    public long LocalTrainingFinishUtcMs
-    {
-        get
-        {
-            lock (_world.Gate)
-            {
-                return _local.Growth.TrainingFinishUtcMs;
-            }
-        }
-    }
-
-    /// <inheritdoc/>
-    public uint GetAttributePoints(PrimaryAttributeId attribute)
-    {
-        lock (_world.Gate)
-        {
-            return _local.Growth.Progression.GetAttribute(attribute);
-        }
-    }
-
-    /// <inheritdoc/>
-    public byte GetSkillRank(ushort skillId)
-    {
-        lock (_world.Gate)
-        {
-            return _local.Growth.Progression.GetSkillRank(skillId);
-        }
-    }
-
-    /// <inheritdoc/>
-    public ushort LocalPlayerRaceId => _local.Growth.RaceId;
-
-    /// <inheritdoc/>
-    public void CopyEquippedSkillSlots(Span<ushort> destination)
-    {
-        lock (_world.Gate)
-        {
-            _local.Growth.Progression.CopyEquippedSkills(destination);
-        }
-    }
 
     /// <inheritdoc/>
     public byte SelectedHotbarSlot => _bag.SelectedSlot;
@@ -680,22 +597,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public int StorageRevision => _chest.StorageRevision;
 
     /// <inheritdoc/>
-    public Vector2 LastAttackDirection => _action.AimDirection;
-
-    /// <inheritdoc/>
-    public float AttackSwingTimer => _action.SwingTimer;
-
-    /// <inheritdoc/>
-    public Vector2 LocalFacingDirection => _action.Facing;
-
-    /// <inheritdoc/>
-    public float LocalHitFlashTimer => _action.HitFlashTimer;
-
-    /// <inheritdoc/>
     public IReadOnlyList<LocalStatusEffect> LocalStatusEffects => _statusEffects.Effects;
-
-    /// <inheritdoc/>
-    public float LocalDamageVignetteTimer => _action.VignetteTimer;
 
     /// <inheritdoc/>
     public StatusEffectCatalog StatusEffectDefinitions => _statusEffects.Definitions;
@@ -705,9 +607,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
     /// <inheritdoc/>
     public string? ResolveMonsterNameKey(ushort archetypeId) => _gameData.EntityNames.Resolve(EntityKind.Monster, archetypeId, LootCurrency.None, null);
-
-    /// <inheritdoc/>
-    public ActionState CurrentAction => _action.Action;
 
     /// <inheritdoc/>
     public ulong LockedTargetNetworkId => _world.Entities.Target.NetworkId;
@@ -794,28 +693,22 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public ISkyView Sky => _sky;
 
     /// <inheritdoc/>
+    public IHeroGrowth Growth => _growth;
+
+    /// <inheritdoc/>
+    public IHeroPose Pose => _action;
+
+    /// <inheritdoc/>
+    public ICombatEventFeed Events => _feedback;
+
+    /// <inheritdoc/>
+    public IChunkChanges ChunkChanges => _world.Changed;
+
+    /// <inheritdoc/>
     public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => _gameData.Npcs.Current.GetSpec(archetypeId).Capabilities;
 
     /// <inheritdoc/>
     public byte GetZoneTier(int tileX, int tileY) => Carbon.Maps.Generators.WorldProgression.GetZoneTier(this.WorldSeed, tileX, tileY);
-
-    /// <inheritdoc/>
-    public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => _feedback.DrainCombat(destination);
-
-    /// <inheritdoc/>
-    public void DrainVfxEvents(List<WorldVfxEvent> destination) => _feedback.DrainVfx(destination);
-
-    /// <inheritdoc/>
-    public void DrainItemBreakEvents(List<ItemBreakEvent> destination) => _feedback.DrainItemBreaks(destination);
-
-    /// <inheritdoc/>
-    public void DrainStrikeImpactEvents(List<StrikeImpactEvent> destination) => _feedback.DrainStrikeImpacts(destination);
-
-    /// <inheritdoc/>
-    public void DrainPropImpactEvents(List<PropImpactEvent> destination) => _feedback.DrainPropImpacts(destination);
-
-    /// <inheritdoc/>
-    public void DrainHudNotifications(List<HudNotice> destination) => _feedback.DrainNotices(destination);
 
     /// <summary>Applies queued network world mutations on the calling (main) thread, under the world lock.</summary>
     private void DrainWorldInbox()

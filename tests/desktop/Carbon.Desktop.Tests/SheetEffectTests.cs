@@ -41,7 +41,7 @@ public sealed class SheetEffectTests : IDisposable
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.RemoteEntities.Returns([]);
         world.LocalPlayerInterpolatedPosition.Returns(s_hero);
-        world.When(w => w.DrainVfxEvents(Arg.Any<List<WorldVfxEvent>>())).Do(call => call.Arg<List<WorldVfxEvent>>().AddRange(events));
+        world.Events.When(w => w.DrainVfxEvents(Arg.Any<List<WorldVfxEvent>>())).Do(call => call.Arg<List<WorldVfxEvent>>().AddRange(events));
         _layer.Update(world, _library, seconds);
     }
 

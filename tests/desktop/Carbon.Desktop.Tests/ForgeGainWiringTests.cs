@@ -47,7 +47,7 @@ public sealed class ForgeGainWiringTests
 
         gains.StepLocked(1f);
         List<HudNotice> notices = [];
-        client.DrainHudNotifications(notices);
+        client.Events.DrainHudNotifications(notices);
 
         HudNotice gain = notices.Find(n => n.Text.StartsWith("+1 ", System.StringComparison.Ordinal));
         gain.Text.EndsWith('!').Should().Be(replied, "without the reply it is an ordinary gain");
