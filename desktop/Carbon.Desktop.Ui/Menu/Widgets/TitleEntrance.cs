@@ -21,4 +21,7 @@ internal static class TitleEntrance
     /// the screen appeared, 0 to 1.
     /// </summary>
     public static float Arrival(float elapsed, int order) => UiMotion.EaseOutCubic((elapsed - (order * StaggerSeconds)) / PartSeconds);
+
+    /// <summary>Gets whether the part <paramref name="order"/> has arrived in full.</summary>
+    public static bool HasArrived(float elapsed, int order) => elapsed >= PartSeconds + (order * StaggerSeconds);
 }

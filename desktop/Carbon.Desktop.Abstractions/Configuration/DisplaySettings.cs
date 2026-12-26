@@ -158,7 +158,7 @@ public sealed class DisplaySettings : IPlayerFileGroup
                 bool pixelRead = PixelArtPolicy.TryParseScale(value, out int? pixelScale);
                 this.PixelScaleChoice = pixelScale;
                 return pixelRead;
-            case "graphics_quality":
+            case "quality":
                 // An unknown preset falls back to auto.
                 bool known = GraphicsQualityPolicy.TryParse(value, out GraphicsQuality quality);
                 this.GraphicsQuality = known ? quality : null;
@@ -178,7 +178,7 @@ public sealed class DisplaySettings : IPlayerFileGroup
         ("reduce_flashes", SettingText.Of(this.ReduceFlashes)),
         ("reduce_motion", SettingText.Of(this.ReduceMotion)),
         ("camera_zoom", SettingText.Of(this.CameraZoomPreset)),
-        ("graphics_quality", this.GraphicsQuality is { } quality ? GraphicsQualityPolicy.ToSettingValue(quality) : "auto"),
+        ("quality", this.GraphicsQuality is { } quality ? GraphicsQualityPolicy.ToSettingValue(quality) : "auto"),
         ("pixel_art", SettingText.Of(this.PixelArtMode)),
         ("pixel_scale", PixelArtPolicy.ToSettingValue(this.PixelScaleChoice)),
         ("ui_scale", UiScale.ToSettingValue(this.UiScaleChoice)),
