@@ -8,8 +8,7 @@ namespace Carbon.Application.World.Commands;
 
 /// <summary>
 /// A mutating request waiting for the next tick, with the completion its handler awaits. <see cref="Payload"/> carries
-/// the lines of a variable-length request (a trader basket); fixed-size requests leave it <see langword="null"/>. An
-/// enhancement reads no tile: its <see cref="TileX"/> is a salt for the roll that tests set and no submit does.
+/// the lines of a variable-length request (a trader basket); fixed-size requests leave it <see langword="null"/>.
 /// </summary>
 internal readonly record struct WorldCommand(
     WorldCommandKind Kind,

@@ -25,7 +25,7 @@ namespace Carbon.Application.World.Sockets;
 internal sealed class SocketWork(
     BagWorkRunner runner, CraftingVenueQuery venues, WorldTables tables, IWorldClock clock, IGameplayEntropy entropy,
     PlayerDeeds deeds, WorldChatService notices)
-    : IBagWork, IWorldCommandHandler
+    : IBagWork<SocketAttempt>, IWorldCommandHandler
 {
     private ulong _cuts;
 
@@ -37,13 +37,13 @@ internal sealed class SocketWork(
 
     /// <summary>A refusal is <see cref="OpStatus.Conflict"/> (or <see cref="OpStatus.OutOfRange"/> without a forge).</summary>
     /// <inheritdoc/>
-    public WorkDone DoLocked(PlayerState state, Vector2 position, in WorldCommand command)
+    public WorkDone<SocketAttempt> DoLocked(PlayerState state, Vector2 position, in WorldCommand command)
     {
         ArgumentNullException.ThrowIfNull(state);
         SocketAction action = (SocketAction)(command.Arg2 & 0xFF);
         if (!venues.IsNearForgeStation(position))
         {
-            return WorkDone.Refuse(OpStatus.OutOfRange);
+            return WorkDone<SocketAttempt>.Refuse(OpStatus.OutOfRange);
         }
 
         ulong tick = clock.CurrentTick;
@@ -52,30 +52,31 @@ internal sealed class SocketWork(
             tables.ItemRules, state.Wallet, state.Inventory, action, command.Arg0, (byte)((command.Arg2 >> 8) & 0xFF), command.Arg1, ref random, tick);
         if (!attempt.IsOk)
         {
-            return WorkDone.Refuse(attempt.Error == SocketError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Conflict);
+            return WorkDone<SocketAttempt>.Refuse(attempt.Error == SocketError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Conflict);
         }
 
-        return new WorkDone(
+        return new WorkDone<SocketAttempt>(
             new WorldMutationOutcome(OpStatus.Ok, attempt.ResultItemId),
-            new BagChange(Recomputes: true, SendsStats: true, PurseChanged: attempt.GoldSpent > 0L));
+            new BagChange(Recomputes: true, SendsStats: true, PurseChanged: attempt.GoldSpent > 0L),
+            attempt);
     }
 
     /// <inheritdoc/>
-    public void MarkedLocked(PlayerState state, in WorldCommand command, in WorkDone done)
+    public void MarkedLocked(PlayerState state, in WorldCommand command, in SocketAttempt result)
     {
         ArgumentNullException.ThrowIfNull(state);
         SocketAction action = (SocketAction)(command.Arg2 & 0xFF);
-        uint result = done.Outcome.Revision;
+        uint gem = result.ResultItemId;
         if (action == SocketAction.Insert)
         {
-            deeds.RecordDeed(state, AchievementDeed.GemSocketed, result);
+            deeds.RecordDeed(state, AchievementDeed.GemSocketed, gem);
             deeds.RecordQuestDeed(state, PlayerDeed.Socket, 0U);
         }
 
         // The cut is the only random result, so the player is told which gem came out.
         if (action == SocketAction.Cut)
         {
-            notices.QueueSystemNoticeLocked(command.ConnectionId, SystemNoticeKind.GemCut, [result.ToString(CultureInfo.InvariantCulture)]);
+            notices.QueueSystemNoticeLocked(command.ConnectionId, SystemNoticeKind.GemCut, [gem.ToString(CultureInfo.InvariantCulture)]);
         }
     }
 }

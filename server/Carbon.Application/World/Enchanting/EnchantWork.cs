@@ -20,7 +20,7 @@ namespace Carbon.Application.World.Enchanting;
 /// count of attempts (ADR-026).
 /// </summary>
 internal sealed class EnchantWork(BagWorkRunner runner, CraftingVenueQuery venues, WorldTables tables, IWorldClock clock, IGameplayEntropy entropy)
-    : IBagWork, IWorldCommandHandler
+    : IBagWork<NothingMore>, IWorldCommandHandler
 {
     private ulong _attempts;
 
@@ -35,7 +35,7 @@ internal sealed class EnchantWork(BagWorkRunner runner, CraftingVenueQuery venue
     /// <see cref="OpStatus.OutOfRange"/>) with the reason in the receipt.
     /// </summary>
     /// <inheritdoc/>
-    public WorkDone DoLocked(PlayerState state, Vector2 position, in WorldCommand command)
+    public WorkDone<NothingMore> DoLocked(PlayerState state, Vector2 position, in WorldCommand command)
     {
         ArgumentNullException.ThrowIfNull(state);
         ushort slotIndex = command.Arg0;
@@ -44,12 +44,12 @@ internal sealed class EnchantWork(BagWorkRunner runner, CraftingVenueQuery venue
         if (!attempt.IsOk)
         {
             OpStatus refused = attempt.Error == EnchantError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Conflict;
-            return new WorkDone(new WorldMutationOutcome(refused, new EnchantReceipt(attempt.Error, 0, 0, 0).Pack()));
+            return new WorkDone<NothingMore>(new WorldMutationOutcome(refused, new EnchantReceipt(attempt.Error, 0, 0, 0).Pack()));
         }
 
         // Others see the glint of the held weapon (ADR-052), so an equipped or held item re-broadcasts the look.
-        bool held = slotIndex >= PlayerInventoryLayout.BagLimit || slotIndex == state.Session.SelectedHotbarSlot;
-        return new WorkDone(
+        bool held = InventorySlotRules.IsHeldOrWorn(slotIndex, state.Session.SelectedHotbarSlot);
+        return new WorkDone<NothingMore>(
             new WorldMutationOutcome(OpStatus.Ok, new EnchantReceipt(EnchantError.None, attempt.LineIndex, attempt.EnchantId, attempt.Rank).Pack()),
             new BagChange(Recomputes: true, SendsStats: true, PurseChanged: attempt.GoldSpent > 0L, ShowsLook: held));
     }

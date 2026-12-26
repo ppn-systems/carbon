@@ -23,7 +23,8 @@ internal sealed class BagWorkRunner(Lock gate, PlayerRegistry players, LivingPla
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _changed = new(8);
 
     /// <summary>Runs a work of a living player; the changed slots are told in index order.</summary>
-    public WorldMutationOutcome Run(IBagWork work, in WorldCommand command)
+    public WorldMutationOutcome Run<TResult>(IBagWork<TResult> work, in WorldCommand command)
+        where TResult : struct
     {
         ArgumentNullException.ThrowIfNull(work);
         lock (gate)
@@ -41,19 +42,20 @@ internal sealed class BagWorkRunner(Lock gate, PlayerRegistry players, LivingPla
 
             Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
             state.Inventory.Slots.CopyTo(before);
-            WorkDone done = work.DoLocked(state, position, in command);
+            WorkDone<TResult> done = work.DoLocked(state, position, in command);
             if (done.Refused)
             {
                 return done.Outcome;
             }
 
             aftermath.KeepLocked(state, done.Change.Recomputes);
-            work.MarkedLocked(state, in command, in done);
+            TResult result = done.Result;
+            work.MarkedLocked(state, in command, in result);
             _changed.Clear();
             InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _changed);
             BagChange change = done.Change;
             aftermath.TellLocked(state, _changed, position, in change);
-            work.ToldLocked(state, in command, in done);
+            work.ToldLocked(state, in command, in result);
             return done.Outcome;
         }
     }

@@ -15,7 +15,7 @@ namespace Carbon.Application.World.Inventory;
 
 /// <summary>Repairing ONE item for materials (and the blacksmith fee) at a venue (ADR-028).</summary>
 internal sealed class RepairWork(BagWorkRunner runner, CraftingVenueQuery venues, WorldTables tables, IWorldClock clock)
-    : IBagWork, IWorldCommandHandler
+    : IBagWork<NothingMore>, IWorldCommandHandler
 {
     /// <inheritdoc/>
     public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.RepairItem];
@@ -46,16 +46,16 @@ internal sealed class RepairWork(BagWorkRunner runner, CraftingVenueQuery venues
     /// <see cref="OpStatus.OutOfRange"/>) with the reason in the receipt.
     /// </summary>
     /// <inheritdoc/>
-    public WorkDone DoLocked(PlayerState state, Vector2 position, in WorldCommand command)
+    public WorkDone<NothingMore> DoLocked(PlayerState state, Vector2 position, in WorldCommand command)
     {
         RepairAttempt attempt = this.RepairLocked(state, command.Arg0, command.Arg1, (byte)command.Arg2, (RepairVenue)command.Arg3, position);
         if (!attempt.IsOk)
         {
             OpStatus refused = attempt.Error == RepairError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Conflict;
-            return new WorkDone(new WorldMutationOutcome(refused, new RepairReceipt(attempt.Error, 0).Pack()));
+            return new WorkDone<NothingMore>(new WorldMutationOutcome(refused, new RepairReceipt(attempt.Error, 0).Pack()));
         }
 
-        return new WorkDone(
+        return new WorkDone<NothingMore>(
             new WorldMutationOutcome(OpStatus.Ok, new RepairReceipt(RepairError.None, (byte)attempt.Steps).Pack()),
             new BagChange(Recomputes: true, SendsStats: true, PurseChanged: attempt.GoldSpent > 0L));
     }

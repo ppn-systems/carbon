@@ -507,12 +507,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.TryGetInventorySnapshot(701UL, refunded).Should().BeTrue();
             refunded.Where(s => s.Slot.ItemId == TestItemIds.StoneChunk).Sum(s => s.Slot.Quantity).Should().Be(50);
 
-            // +3 -> +4 is a safe level (enhancement.json): a failed roll spends the costs but keeps +3. Fixed seeds keep it deterministic.
+            // +3 -> +4 is a safe level (enhancement.json): a failed roll spends the costs but keeps +3. A fixed secret keeps it deterministic.
             List<(ushort SlotIndex, ItemSlot Slot)> postFailInv = [];
             OpStatus attempt = OpStatus.EnhancementFailed;
-            for (uint seed = 1U; seed < 64U && attempt == OpStatus.EnhancementFailed; seed++)
+            for (int roll = 0; roll < 63 && attempt == OpStatus.EnhancementFailed; roll++)
             {
-                attempt = world.TryUpgradeInventoryItem(701UL, slotIndex: 0, deterministicRollSeed: seed);
+                attempt = world.TryUpgradeInventoryItem(701UL, slotIndex: 0);
                 if (attempt == OpStatus.EnhancementFailed)
                 {
                     postFailInv.Clear();
@@ -521,7 +521,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 }
             }
 
-            attempt.Should().Be(OpStatus.Ok, "an 80% roll succeeds within a few fixed seeds");
+            attempt.Should().Be(OpStatus.Ok, "an 80% roll succeeds within a few rolls");
             postFailInv.Clear();
             world.TryGetInventorySnapshot(701UL, postFailInv).Should().BeTrue();
             postFailInv.Should().Contain(s => s.SlotIndex == 0 && ItemEnhancementPolicy.GetUpgradeLevel(in s.Slot) == 4);
@@ -589,9 +589,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             int before = sink.ArmorFxChanges.Count;
             OpStatus attempt = OpStatus.EnhancementFailed;
-            for (uint seed = 1U; seed < 64U && attempt == OpStatus.EnhancementFailed; seed++)
+            for (int roll = 0; roll < 63 && attempt == OpStatus.EnhancementFailed; roll++)
             {
-                attempt = world.TryUpgradeInventoryItem(801UL, PlayerInventoryLayout.ChestSlot, deterministicRollSeed: seed);
+                attempt = world.TryUpgradeInventoryItem(801UL, PlayerInventoryLayout.ChestSlot);
             }
 
             attempt.Should().Be(OpStatus.Ok);
@@ -804,7 +804,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 world.StepFixedTick();
             }
 
-            world.TryUpgradeInventoryItem(hunterConn, slotIndex: 2, deterministicRollSeed: 2U).Should().Be(OpStatus.Ok);
+            world.TryUpgradeInventoryItem(hunterConn, slotIndex: 2).Should().Be(OpStatus.Ok);
             _ = anvilTx;
             _ = anvilTy;
         }

@@ -107,5 +107,13 @@ public sealed class InventorySlotRulesTests
         InventorySlotRules.StillHolds(bag, (ushort)slot, (ushort)expected).Should().Be(holds);
     }
 
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    [InlineData(PlayerInventoryLayout.BagLimit - 1, false)]
+    [InlineData(PlayerInventoryLayout.BagLimit, true)]
+    public void IsHeldOrWorn_TheHeldSlotOrEquipment_IsTrue(int slot, bool heldOrWorn) =>
+        InventorySlotRules.IsHeldOrWorn((ushort)slot, selectedHotbarSlot: 2).Should().Be(heldOrWorn);
+
     private static InventoryContainer NewBag() => new(PlayerInventoryLayout.TotalCapacity);
 }

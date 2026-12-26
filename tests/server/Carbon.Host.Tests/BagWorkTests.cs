@@ -172,7 +172,7 @@ public sealed class BagWorkTests
     {
         Harness h = new();
 
-        h.Bag.Enhance.UpgradeLocked(h.Player, 0, 0, Vector2.Zero, 1U, out ForgeAttempt attempt, out uint experience)
+        h.Bag.Enhance.UpgradeLocked(h.Player, 0, 0, Vector2.Zero, out ForgeAttempt attempt, out uint experience)
             .Should().Be(OpStatus.OutOfRange);
         attempt.Outcome.Should().Be(EnhancementOutcome.None);
         experience.Should().Be(0U);

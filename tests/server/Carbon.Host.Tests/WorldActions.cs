@@ -176,9 +176,9 @@ internal static class WorldActions
     public static ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(this AuthoritativeWorld world, ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
         world.Features.ForgeRequests.SubmitSocketItemAsync(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
 
-    public static WorldMutationOutcome TryEnhanceInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId, uint deterministicRollSeed = 0U) =>
+    public static WorldMutationOutcome TryEnhanceInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId) =>
         world.Features.EnhanceWork.Run(Command(
-            WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId, rollSalt: deterministicRollSeed));
+            WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId));
 
     public static WorldMutationOutcome TryRepairItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
         world.Features.RepairWork.Run(Command(WorldCommandKind.RepairItem, connectionId, slotIndex, expectedItemId, steps, (ushort)venue));
@@ -192,8 +192,8 @@ internal static class WorldActions
 
     // One command as the queue builds it, run at once by its handler: no gate of the queue stands before it.
     private static WorldCommand Command(
-        WorldCommandKind kind, ulong connectionId, ushort arg0 = 0, ushort arg1 = 0, int arg2 = 0, ushort arg3 = 0, uint rollSalt = 0U) =>
-        new(kind, connectionId, (int)rollSalt, 0, default, default, arg0, arg1, arg2, arg3, null!);
+        WorldCommandKind kind, ulong connectionId, ushort arg0 = 0, ushort arg1 = 0, int arg2 = 0, ushort arg3 = 0) =>
+        new(kind, connectionId, 0, 0, default, default, arg0, arg1, arg2, arg3, null!);
 
     public static ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation) =>
         world.Features.CreativeRequests.SubmitCreativeSpawnItemAsync(connectionId, itemId, quantity, targetSlot, operation);

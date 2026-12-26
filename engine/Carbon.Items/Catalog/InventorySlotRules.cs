@@ -30,13 +30,17 @@ public static class InventorySlotRules
         }
     }
 
+    /// <summary>Gets whether <paramref name="slot"/> is an equipment slot or the held hotbar slot.</summary>
+    public static bool IsHeldOrWorn(ushort slot, byte selectedHotbarSlot) =>
+        slot >= PlayerInventoryLayout.BagLimit || slot == selectedHotbarSlot;
+
     /// <summary>Gets whether <paramref name="modified"/> touches an equipment slot or the held hotbar slot (stats and look change).</summary>
     public static bool TouchesGear(List<(ushort SlotIndex, ItemSlot Slot)> modified, byte selectedHotbarSlot)
     {
         ArgumentNullException.ThrowIfNull(modified);
         for (int i = 0; i < modified.Count; i++)
         {
-            if (modified[i].SlotIndex >= PlayerInventoryLayout.BagLimit || modified[i].SlotIndex == selectedHotbarSlot)
+            if (IsHeldOrWorn(modified[i].SlotIndex, selectedHotbarSlot))
             {
                 return true;
             }

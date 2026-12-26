@@ -19,7 +19,7 @@ namespace Carbon.Application.World.Inventory;
 internal sealed class CraftWork(
     BagWorkRunner runner, WorldTables tables, BagCraft craft, PowerAwardService power, CodexDiscoveries codex, PlayerDeeds deeds,
     CraftingVenueQuery venues)
-    : IBagWork, IWorldCommandHandler
+    : IBagWork<NothingMore>, IWorldCommandHandler
 {
     /// <inheritdoc/>
     public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.CraftRecipe];
@@ -39,7 +39,7 @@ internal sealed class CraftWork(
         tables.ItemRules.Recipes.TryGet(command.Arg0, out _) ? OpStatus.Ok : OpStatus.NotFound;
 
     /// <inheritdoc/>
-    public WorkDone DoLocked(PlayerState state, Vector2 position, in WorldCommand command)
+    public WorkDone<NothingMore> DoLocked(PlayerState state, Vector2 position, in WorldCommand command)
     {
         ArgumentNullException.ThrowIfNull(state);
         _ = tables.ItemRules.Recipes.TryGet(command.Arg0, out CraftingRecipe? recipe);
@@ -47,14 +47,14 @@ internal sealed class CraftWork(
         OpStatus status = craft.CraftLocked(state, recipe!, command.Arg1, position, out int crafted);
         if (status != OpStatus.Ok)
         {
-            return WorkDone.Refuse(status);
+            return WorkDone<NothingMore>.Refuse(status);
         }
 
         power.Grant(state, (ulong)Math.Round(15 * crafted * venues.GetCraftExperienceScale(position)));
         codex.RecordItemDiscoveredLocked(state, recipe!.Output.ItemId);
         deeds.RecordDeed(state, AchievementDeed.ItemCrafted, recipe.Output.ItemId, (uint)Math.Max(0, crafted));
         deeds.RecordQuestDeed(state, PlayerDeed.Craft, recipe.Output.ItemId, crafted * recipe.Output.Quantity);
-        return new WorkDone(
+        return new WorkDone<NothingMore>(
             new WorldMutationOutcome(OpStatus.Ok, 0U),
             new BagChange(Recomputes: false, SendsStats: true, TellsLevelUp: true, PurseChanged: state.Wallet.Sequence != purseBefore));
     }
