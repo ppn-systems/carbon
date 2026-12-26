@@ -1,13 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using System.Numerics;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Simulation.ECS;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 
@@ -74,9 +70,6 @@ public interface IWorldCombatView
     /// <summary>Gets the waits of the local player's skills and the lock they share.</summary>
     ISkillWaitsView Waits { get; }
 
-    /// <summary>Gets the character's persisted archetype class.</summary>
-    HeroArchetypeClass LocalPlayerClass { get; }
-
     /// <summary>Gets persisted character progression traits bitmask.</summary>
     CharacterTraits LocalCharacterTraits { get; }
 
@@ -87,36 +80,6 @@ public interface IWorldCombatView
     bool IsLocalPlayerCreativeFlying =>
         (this.LocalCharacterTraits & (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying)) ==
         (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying);
-
-    /// <summary>Gets the unlocked skill bitmask.</summary>
-    CharacterSkillMask LocalUnlockedSkillMask { get; }
-
-    /// <summary>Gets the skill ID currently undergoing timed training at a Skill Master NPC, or <c>0</c>.</summary>
-    ushort LocalTrainingSkillId => 0;
-
-    /// <summary>Gets the target rank of the active timed skill training, or <c>0</c>.</summary>
-    byte LocalTrainingTargetRank => 0;
-
-    /// <summary>Gets the UTC finish timestamp in milliseconds of the active timed skill training, or <c>0</c>.</summary>
-    long LocalTrainingFinishUtcMs => 0L;
-
-    /// <summary>Gets allocated upgrade steps for <paramref name="attribute"/>.</summary>
-    uint GetAttributePoints(PrimaryAttributeId attribute);
-
-    /// <summary>Gets learned mastery rank (<c>0</c>=locked, <c>1..MaxRank</c>=learned) for <paramref name="skillId"/>.</summary>
-    byte GetSkillRank(ushort skillId);
-
-    /// <summary>Gets the normalized direction vector of the most recent swing/attack.</summary>
-    Vector2 LastAttackDirection { get; }
-
-    /// <summary>Gets remaining visual swing arc timer in seconds (&gt; 0 while swinging).</summary>
-    float AttackSwingTimer { get; }
-
-    /// <summary>Gets remaining white hit-flash seconds when the local player takes damage.</summary>
-    float LocalHitFlashTimer { get; }
-
-    /// <summary>Gets the semantic visual action state for vector rig animation and VFX selection.</summary>
-    ActionState CurrentAction { get; }
 
     /// <summary>Gets the network ID of the currently tab/click-locked hostile target (<c>0</c> if none).</summary>
     ulong LockedTargetNetworkId { get; }
@@ -138,17 +101,11 @@ public interface IWorldCombatView
     /// <returns>The key, or <see langword="null"/>.</returns>
     string? ResolveMonsterNameKey(ushort archetypeId) => null;
 
-    /// <summary>Gets the seconds left on the red damage vignette (&gt; 0 just after the local player took damage).</summary>
-    float LocalDamageVignetteTimer => 0f;
+    /// <summary>Gets what the character has grown into, and the requests that change it.</summary>
+    IHeroGrowth Growth { get; }
 
-    /// <summary>Seconds the red frame of a hit lasts: the timer starts here and the frame fades over it.</summary>
-    const float HitVignetteFadeSeconds = 0.45f;
-
-    /// <summary>Gets the local character's race ID from <c>races.json</c> (ADR-042 / ADR-048).</summary>
-    ushort LocalPlayerRaceId => 1;
-
-    /// <summary>Copies the 9 active skill bar slot IDs into <paramref name="destination"/> (0 = empty).</summary>
-    void CopyEquippedSkillSlots(System.Span<ushort> destination) => destination.Clear();
+    /// <summary>Gets how the local player is posed right now.</summary>
+    IHeroPose Pose { get; }
 
     /// <summary>Gets the death feature.</summary>
     IDeathSession Death { get; }

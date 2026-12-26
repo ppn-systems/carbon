@@ -15,23 +15,23 @@ public sealed partial class MultiplayerSession
 {
     /// <inheritdoc/>
     public Task<ProfileStatusOutcome> CheckProfileStatusAsync(string host, ushort tcpPort, string profileName, CancellationToken ct = default) =>
-        _nameCheck.RunAsync(host, tcpPort, profileName, ct);
+        _parts.Core.NameCheck.RunAsync(host, tcpPort, profileName, ct);
 
     /// <inheritdoc/>
     public Task<AuthenticationOutcome> LoginAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) =>
-        _signInAttempt.RunAsync(host, tcpPort, new PasswordSignIn(username, password), ct);
+        _parts.Core.SignIn.RunAsync(host, tcpPort, new PasswordSignIn(username, password), ct);
 
     /// <inheritdoc/>
     public Task<AuthenticationOutcome> RegisterAsync(string host, ushort tcpPort, string username, string password, CancellationToken ct = default) =>
-        _signInAttempt.RunAsync(host, tcpPort, new NewAccountSignIn(username, password), ct);
+        _parts.Core.SignIn.RunAsync(host, tcpPort, new NewAccountSignIn(username, password), ct);
 
     /// <inheritdoc/>
     public Task<AuthenticationOutcome> LoginWithTokenAsync(string host, ushort tcpPort, Bytes32 token, CancellationToken ct = default) =>
-        _signInAttempt.RunAsync(host, tcpPort, new TokenSignIn(token), ct);
+        _parts.Core.SignIn.RunAsync(host, tcpPort, new TokenSignIn(token), ct);
 
     /// <inheritdoc/>
     public Task<RememberTokenGrant?> RequestRememberTokenAsync(CancellationToken ct = default) =>
-        _tokens.RequestRememberTokenAsync(ct);
+        _parts.Core.Tokens.RequestRememberTokenAsync(ct);
 
     /// <inheritdoc/>
     public Task<PasswordChangeOutcome> ChangePasswordAsync(
@@ -39,92 +39,37 @@ public sealed partial class MultiplayerSession
         string newPassword,
         string? rememberedUsername,
         CancellationToken ct = default) =>
-        _tokens.ChangePasswordAsync(currentPassword, newPassword, rememberedUsername, ct);
+        _parts.Core.Tokens.ChangePasswordAsync(currentPassword, newPassword, rememberedUsername, ct);
 
     /// <inheritdoc/>
     public Task RevokeRememberTokenAsync(string host, ushort tcpPort, Bytes32 token, CancellationToken ct = default) =>
-        _tokens.RevokeRememberTokenAsync(host, tcpPort, token, ct);
+        _parts.Core.Tokens.RevokeRememberTokenAsync(host, tcpPort, token, ct);
 
     /// <inheritdoc/>
     public Task<IReadOnlyList<CharacterRosterEntry>> ListCharactersAsync(CancellationToken ct = default) =>
-        _roster.ListCharactersAsync(ct);
+        _parts.Core.Roster.ListCharactersAsync(ct);
 
     /// <inheritdoc/>
     public Task<CharacterCreationOutcome> CreateCharacterAsync(string characterName, CharacterLook look, CancellationToken ct = default) =>
-        _roster.CreateCharacterAsync(characterName, look, ct);
+        _parts.Core.Roster.CreateCharacterAsync(characterName, look, ct);
 
     /// <inheritdoc/>
     public Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CharacterLook? look = null, CancellationToken ct = default) =>
-        _entry.EnterWorldAsync(characterId, look, ct);
+        _parts.Scene.Entry.EnterWorldAsync(characterId, look, ct);
 
     /// <inheritdoc/>
     public async Task LogoutAsync(CancellationToken ct = default)
     {
-        _avatar.CharacterId = Guid.Empty;
+        _parts.Core.Avatar.CharacterId = Guid.Empty;
         await _connection.SignOutAsync(
             () =>
             {
-                this.ClearWorldState();
-                _avatar.CharacterName = string.Empty;
+                _parts.Core.ClearWorldState();
+                _parts.Core.Avatar.CharacterName = string.Empty;
             },
             ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
-    public async Task InitializeAsync(CancellationToken ct = default)
-    {
-        AuthenticationOutcome loginOutcome = await this.LoginAsync(
-            _server.ServerHost,
-            _server.ServerTcpPort,
-            _server.Username,
-            _server.Password,
-            ct).ConfigureAwait(false);
-
-        if (!loginOutcome.Succeeded)
-        {
-            AuthenticationOutcome regOutcome = await this.RegisterAsync(
-                _server.ServerHost,
-                _server.ServerTcpPort,
-                _server.Username,
-                _server.Password,
-                ct).ConfigureAwait(false);
-
-            if (!regOutcome.Succeeded)
-            {
-                throw new InvalidOperationException($"Auto authentication failed: {loginOutcome.Status} {loginOutcome.Reason} / {regOutcome.Status} {regOutcome.Reason}");
-            }
-        }
-
-        IReadOnlyList<CharacterRosterEntry> roster = await this.ListCharactersAsync(ct).ConfigureAwait(false);
-        Guid selectedCharacterId;
-        if (roster.Count > 0)
-        {
-            selectedCharacterId = roster[0].CharacterId;
-        }
-        else
-        {
-            // The starter look is the creator's default from the server's races.json (ADR-042).
-            _ = _gameData.Races.Apply(await this.WaitForGameConfigAsync(ct).ConfigureAwait(false));
-            CharacterLook starterLook = CharacterRoster.StarterLook(_gameData.Races.Current, _server.CharacterBodyCode);
-            CharacterCreationOutcome created = await this.CreateCharacterAsync(_server.CharacterName, starterLook, ct: ct).ConfigureAwait(false);
-            if (!created.Succeeded)
-            {
-                throw new InvalidOperationException($"Failed to create starter character: {created.Status} {created.Reason}");
-            }
-
-            IReadOnlyList<CharacterRosterEntry> updated = await this.ListCharactersAsync(ct).ConfigureAwait(false);
-            if (updated.Count == 0)
-            {
-                throw new InvalidOperationException("Character list remained empty after creation.");
-            }
-
-            selectedCharacterId = updated[0].CharacterId;
-        }
-
-        (bool entered, string enterMsg) = await this.EnterWorldAsync(selectedCharacterId, ct: ct).ConfigureAwait(false);
-        if (!entered)
-        {
-            throw new InvalidOperationException(enterMsg);
-        }
-    }
+    public Task InitializeAsync(CancellationToken ct = default) => _automaticSignIn.RunAsync(ct);
 }

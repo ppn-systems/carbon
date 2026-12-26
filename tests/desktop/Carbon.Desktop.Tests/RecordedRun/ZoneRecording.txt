@@ -1,0 +1,141 @@
+entered True Entered world.
+== a ring around the hero, four at a time
+asks -1,-1 after 0
+asks 0,-1 after 0
+asks 1,-1 after 0
+asks 0,0 after 0
+then asks -1,0 after 0
+then asks 1,0 after 0
+then asks -1,1 after 0
+then asks 0,1 after 0
+then asks 1,1 after 0
+then asks -2,-2 after 0
+then asks -1,-2 after 0
+then asks 0,-2 after 0
+then asks 1,-2 after 0
+then asks 2,-2 after 0
+then asks -2,-1 after 0
+then asks 2,-1 after 0
+then asks -2,0 after 0
+then asks 2,0 after 0
+then asks -2,1 after 0
+then asks 2,1 after 0
+then asks -2,2 after 0
+then asks -1,2 after 0
+then asks 0,2 after 0
+then asks 1,2 after 0
+then asks 2,2 after 0
+== the ring is answered
+== another player strikes a tree
+== the tree struck
+tile -90 -90: bare prop OakTree 5
+impact -90 -90 OakTree Flora dealt 615 left 5/620 tier 1 None Wood
+== another player builds a wall
+asks 1,0 after 0
+== the wall and its chunk
+tile -90 -90: bare prop OakTree 5
+tile 40 5: WoodWall
+maps 1,0
+meshes 1,-1 1,0
+tiles 1,0
+== the wall is struck
+== a struck wall
+tile -90 -90: bare prop OakTree 5
+tile 40 5: WoodWall
+impact 40 5 None Structure dealt 10 left 1/100 tier 0 WoodWall Wood
+== news of a prop the client does not have
+asks 0,0 after 0
+== its chunk answered
+tile -90 -90: bare prop OakTree 5
+tile 40 5: WoodWall
+tile 8 20: bare
+== a piece and a prop in a chunk not loaded
+== news from far off
+tile -90 -90: bare prop OakTree 5
+tile 40 5: WoodWall
+tile 8 20: bare
+tile 3200 3200: WoodWall
+maps 99,99 100,99 99,100 100,100
+meshes 99,99 100,99 99,100 100,100
+tiles 100,100
+== a journey asks its ring
+asks -1,-1 after 0
+asks 0,-1 after 0
+asks 1,-1 after 0
+asks 0,0 after 0
+== left again before an answer
+== the new world's ring, once the old answers are in
+asks -1,-1 after 0
+asks 0,-1 after 0
+asks 1,-1 after 0
+asks 0,0 after 0
+then asks -1,0 after 0
+then asks 1,0 after 0
+then asks -1,1 after 0
+then asks 0,1 after 0
+then asks 1,1 after 0
+then asks -2,-2 after 0
+then asks -1,-2 after 0
+then asks 0,-2 after 0
+then asks 1,-2 after 0
+then asks 2,-2 after 0
+then asks -2,-1 after 0
+then asks 2,-1 after 0
+then asks -2,0 after 0
+then asks 2,0 after 0
+then asks -2,1 after 0
+then asks 2,1 after 0
+then asks -2,2 after 0
+then asks -1,2 after 0
+then asks 0,2 after 0
+then asks 1,2 after 0
+then asks 2,2 after 0
+== nothing of the world left behind
+tile -90 -90: bare prop OakTree 620
+tile 40 5: WoodWall
+tile 8 20: bare
+tile 3200 3200: not loaded
+tile 1 1: bare
+tile -31 -31: bare
+tile 1 -31: bare
+tile 33 -31: bare
+chunks 1,0
+returned True
+== a return into the same zone
+asks -1,-1 after 0
+asks 0,-1 after 0
+asks 1,-1 after 0
+asks 0,0 after 0
+the same ground True
+then asks -1,0 after 0
+then asks 1,0 after 0
+then asks -1,1 after 0
+then asks 0,1 after 0
+then asks 1,1 after 0
+then asks -2,-2 after 0
+then asks -1,-2 after 0
+then asks 0,-2 after 0
+then asks 1,-2 after 0
+then asks 2,-2 after 0
+then asks -2,-1 after 0
+then asks 2,-1 after 0
+then asks -2,0 after 0
+then asks 2,0 after 0
+then asks -2,1 after 0
+then asks 2,1 after 0
+then asks -2,2 after 0
+then asks -1,2 after 0
+then asks 0,2 after 0
+then asks 1,2 after 0
+then asks 2,2 after 0
+== the ring is answered again
+tile -90 -90: bare prop OakTree 620
+tile 40 5: WoodWall
+tile 8 20: bare
+tile 3200 3200: not loaded
+tile 1 1: bare
+tile -31 -31: bare
+tile 1 -31: bare
+tile 33 -31: bare
+chunks 1,0
+notice Error Connection lost. Reconnecting...

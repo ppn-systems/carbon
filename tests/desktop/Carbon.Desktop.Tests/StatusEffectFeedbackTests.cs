@@ -64,7 +64,7 @@ public sealed class StatusEffectFeedbackTests
     private static IWorldReadModel World(float vignette, params LocalStatusEffect[] effects)
     {
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
-        world.LocalDamageVignetteTimer.Returns(vignette);
+        world.Pose.VignetteTimer.Returns(vignette);
         world.LocalStatusEffects.Returns(effects);
         world.StatusEffectDefinitions.Returns(s_shipped);
         return world;

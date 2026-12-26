@@ -102,7 +102,7 @@ public sealed class HudUiStateRulesTests : IDisposable
     [Fact]
     public void OpenOrTogglePlayerTab_SkillsWithoutRaceSkills_IsRefusedAndChangesNothing()
     {
-        _world.LocalPlayerRaceId.Returns((ushort)99);
+        _world.Growth.RaceId.Returns((ushort)99);
         _hud.State.Windows.Open(_hud.ForgeWindow);
 
         _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Skills).Should().BeFalse();
@@ -114,7 +114,7 @@ public sealed class HudUiStateRulesTests : IDisposable
     [Fact]
     public void OpenOrTogglePlayerTab_SkillsWithRaceSkills_Opens()
     {
-        _world.LocalPlayerRaceId.Returns((ushort)1);
+        _world.Growth.RaceId.Returns((ushort)1);
 
         _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Skills).Should().BeTrue();
 

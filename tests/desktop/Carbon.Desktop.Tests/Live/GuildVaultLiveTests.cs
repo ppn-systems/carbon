@@ -40,7 +40,7 @@ public sealed class GuildVaultLiveTests
 
             await live.UntilAsync(() => bob.See(alice) is not null, "bob sees alice").ConfigureAwait(true);
             alice.Client.Social.Vault.TryOpen().Should().BeTrue();
-            alice.Client.CurrentAction.Kind.Should().Be(ActionAnimationKind.Reach, "the own hero reaches at the click");
+            alice.Client.Pose.Action.Kind.Should().Be(ActionAnimationKind.Reach, "the own hero reaches at the click");
             await live.UntilAsync(() => bob.See(alice)?.ActiveActionKind == ActionAnimationKind.Reach, "bob sees alice reach for the guild chest").ConfigureAwait(true);
             bob.Client.Social.Vault.TryOpen().Should().BeTrue();
             await live.UntilAsync(() => alice.Client.Social.Vault.Active is not null && bob.Client.Social.Vault.Active is not null, "both windows open").ConfigureAwait(true);

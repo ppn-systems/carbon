@@ -41,7 +41,7 @@ internal sealed class Walkers
         if (ActorFooting.TryLocal(world, world.LocalPlayer, art, previewDowned, time, out ActorFooting own))
         {
             bool fallen = previewDowned || WorldActorRenderer.IsLocalFallen(world);
-            this.Add(world, Hero, in own, world.LocalFacingDirection, player: true, fallen, 0f);
+            this.Add(world, Hero, in own, world.Pose.Facing, player: true, fallen, 0f);
         }
 
         for (int i = 0; i < world.RemoteEntities.Count; i++)

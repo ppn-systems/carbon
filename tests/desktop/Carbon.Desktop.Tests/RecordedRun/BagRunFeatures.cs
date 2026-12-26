@@ -20,11 +20,8 @@ internal sealed class BagRunFeatures(MultiplayerSession session)
 
     /// <summary>Starts reading the server's whole bag.</summary>
     public Task FetchAsync(TcpSession tcp, CancellationToken ct) =>
-        this.Part<InventoryFilling>("_filling").FetchAsync(tcp, RequestOptions.Default.WithTimeout(10_000), ct);
+        session.Parts.Carried.Filling.FetchAsync(tcp, RequestOptions.Default.WithTimeout(10_000), ct);
 
     public void LoseTheConnection() =>
         _ = typeof(MultiplayerSession).GetMethod("OnConnectionLost", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(session, null);
-
-    private T Part<T>(string field) =>
-        (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
 }

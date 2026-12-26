@@ -22,7 +22,7 @@ internal sealed class BagSigns
                 return new BagSignState(true, PotentialHeader.PaysForSomething(world));
             case InventoryButton.Skills:
                 bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _scratch);
-                return new BagSignState(hasClassSkills, hasClassSkills && world.LocalTrainingSkillId != 0);
+                return new BagSignState(hasClassSkills, hasClassSkills && world.Growth.TrainingSkillId != 0);
             case InventoryButton.QuickStack:
             case InventoryButton.Sort:
             case InventoryButton.Close:

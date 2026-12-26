@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Networking.Player;
@@ -23,8 +22,8 @@ public sealed class PerishableCountdownTests : IAsyncDisposable
 
     public PerishableCountdownTests()
     {
-        _inventory = this.Part<InventorySession>("_inventory");
-        _bag = this.Part<InventoryBag>("_bag");
+        _inventory = _client.Parts.Carried.Inventory;
+        _bag = _client.Parts.Carried.Bag;
     }
 
     public async ValueTask DisposeAsync() => await _client.DisposeAsync().ConfigureAwait(false);
@@ -65,9 +64,6 @@ public sealed class PerishableCountdownTests : IAsyncDisposable
         _bag.GetSlot(0).FreshnessSeconds.Should().Be(6f);
         _bag.GetSlot(1).FreshnessSeconds.Should().Be(20f);
     }
-
-    private T Part<T>(string field) =>
-        (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_client)!;
 
     private void Push(ushort slot, float freshness)
     {
