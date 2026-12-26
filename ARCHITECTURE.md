@@ -250,6 +250,12 @@ Each frame:
 7. **HUD** — hotbar, health/mana/stamina bars, minimap, status effect icons
 8. **Modal UI** — nine-slice panels for inventory, character sheet, crafting, trade, settings
 
+### The world frame
+
+`WorldSceneRenderer` keeps the GPU resources, opens and ends the batches and calls the passes in `Rendering/World/Passes`. `FrameClocks` moves everything that has a clock, then `FrameComposer` makes one `WorldFrame` that every pass reads and none writes. `PropsInView` and `FiguresInView` collect what is in view before the scene's batch begins.
+
+The order of drawing: terrain meshes; in one geometry batch the land, shadows and remnants, the building aids, arenas and moments on the ground, wakes, houses, festival decorations and the ground under figures, then everything that stands by `DepthOrder`, building sites, tree crowns, effects in the air and the weather; sprite effects, lighting and additive effects; the house mask, lightning and fireworks in batches of their own when there is something; the screen overlays.
+
 ### Client-Side Prediction
 
 `Carbon.Prediction` runs the same `Carbon.Physics` and movement code that the server runs. Player position is predicted locally on input and reconciled with the authoritative server snapshot on each `EntityDeltaBatch`. Remote entities are interpolated from the last two received snapshots.
