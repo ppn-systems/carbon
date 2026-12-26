@@ -314,7 +314,7 @@ internal sealed class WorldSaveService
         {
             if (_bounties is not null)
             {
-                await _bounties.FlushDirtyAsync(ct).ConfigureAwait(false);
+                await _bounties.Writer.FlushAsync(only: null, ct).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

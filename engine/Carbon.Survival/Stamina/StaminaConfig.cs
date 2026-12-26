@@ -4,6 +4,7 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json.Serialization;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Validation;
 using Carbon.Survival.Serialization;
@@ -16,7 +17,7 @@ namespace Carbon.Survival.Stamina;
 /// </summary>
 public sealed class StaminaConfig
 {
-    private readonly IReadOnlyDictionary<string, float> _itemSwingCosts = FrozenDictionary<string, float>.Empty;
+    private IReadOnlyDictionary<string, float> _itemSwingCosts = FrozenDictionary<string, float>.Empty;
 
     /// <summary>Config document name (<c>stamina.json</c>).</summary>
     public const string DocumentName = "stamina";
@@ -34,7 +35,8 @@ public sealed class StaminaConfig
     public float RegenPerSecondMoving { get; init; }
 
     /// <summary>Gets the regen multiplier while sitting or sleeping.</summary>
-    public float RestingRegenMultiplier { get; init; } = 1f;
+    [JsonInclude]
+    public float RestingRegenMultiplier { get; internal set; } = 1f;
 
     /// <summary>Gets the fraction of max stamina an exhausted player must regain before acting or sprinting again.</summary>
     public float ExhaustedRecoverFraction { get; init; }
@@ -43,19 +45,23 @@ public sealed class StaminaConfig
     public float MinimumRegenScale { get; init; }
 
     /// <summary>Gets the regen multipliers per rest band.</summary>
-    public StaminaFatigueScales FatigueRegenScale { get; init; } = new();
+    [JsonRequired, JsonInclude]
+    public StaminaFatigueScales FatigueRegenScale { get; internal set; } = new();
 
     /// <summary>Gets the regen multipliers per hunger band.</summary>
-    public StaminaHungerScales HungerRegenScale { get; init; } = new();
+    [JsonRequired, JsonInclude]
+    public StaminaHungerScales HungerRegenScale { get; internal set; } = new();
 
     /// <summary>Gets the default swing cost per swing kind.</summary>
-    public StaminaSwingCosts SwingCosts { get; init; } = new();
+    [JsonRequired, JsonInclude]
+    public StaminaSwingCosts SwingCosts { get; internal set; } = new();
 
     /// <summary>Gets per-item swing costs by item code; they override <see cref="SwingCosts"/>.</summary>
+    [JsonRequired, JsonInclude]
     public IReadOnlyDictionary<string, float> ItemSwingCosts
     {
         get => _itemSwingCosts;
-        init => _itemSwingCosts = value;
+        internal set => _itemSwingCosts = value;
     }
 
     /// <summary>Gets the stamina drained per second while a construction or deconstruction job makes progress.</summary>
@@ -161,11 +167,6 @@ public sealed class StaminaConfig
         RequireRange(this.MinimumRegenScale, 0.01f, 1f, "minimumRegenScale");
         RequireRange(this.BuildWorkPerSecond, 0f, 1_000f, "buildWorkPerSecond");
         RequireRange(this.SwimDrainPerSecond, 0f, 1_000f, "swimDrainPerSecond");
-        if (this.FatigueRegenScale is null || this.HungerRegenScale is null || this.SwingCosts is null || this.ItemSwingCosts is null)
-        {
-            throw new InvalidDataException("stamina.json must define fatigueRegenScale, hungerRegenScale, swingCosts and itemSwingCosts.");
-        }
-
         this.FatigueRegenScale.Validate();
         this.HungerRegenScale.Validate();
         this.SwingCosts.Validate();

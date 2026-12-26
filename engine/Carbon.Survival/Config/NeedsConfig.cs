@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Carbon.Primitives.Validation;
 using Carbon.Survival.Components;
 using Carbon.Survival.Serialization;
@@ -16,13 +17,16 @@ namespace Carbon.Survival.Config;
 public sealed class NeedsConfig
 {
     /// <summary>Gets the food capacity.</summary>
-    public float FoodMax { get; init; } = 100f;
+    [JsonInclude]
+    public float FoodMax { get; internal set; } = 100f;
 
     /// <summary>Gets the food drained per minute at activity multiplier 1 (walking).</summary>
-    public float FoodDecayPerMinute { get; init; } = 100f / 60f;
+    [JsonInclude]
+    public float FoodDecayPerMinute { get; internal set; } = 100f / 60f;
 
     /// <summary>Gets the per-activity multipliers for food drain.</summary>
-    public ActivityRates FoodActivity { get; init; } = new()
+    [JsonRequired, JsonInclude]
+    public ActivityRates FoodActivity { get; internal set; } = new()
     {
         Idle = 0.5f,
         Walking = 1f,
@@ -33,55 +37,72 @@ public sealed class NeedsConfig
     };
 
     /// <summary>Gets the food fraction below which the entity is <see cref="HungerState.Hungry"/>.</summary>
-    public float HungryThreshold { get; init; } = 0.25f;
+    [JsonInclude]
+    public float HungryThreshold { get; internal set; } = 0.25f;
 
     /// <summary>Gets the food fraction below which the entity is <see cref="HungerState.UrgentlyHungry"/>.</summary>
-    public float UrgentlyHungryThreshold { get; init; } = 0.125f;
+    [JsonInclude]
+    public float UrgentlyHungryThreshold { get; internal set; } = 0.125f;
 
     /// <summary>Gets the food fraction at or above which eating is refused (overeating cap).</summary>
-    public float FullThreshold { get; init; } = 0.9f;
+    [JsonInclude]
+    public float FullThreshold { get; internal set; } = 0.9f;
 
     /// <summary>Gets the mood offset while hungry.</summary>
-    public float HungryMood { get; init; } = -6f;
+    [JsonInclude]
+    public float HungryMood { get; internal set; } = -6f;
 
     /// <summary>Gets the mood offset while urgently hungry.</summary>
-    public float UrgentlyHungryMood { get; init; } = -12f;
+    [JsonInclude]
+    public float UrgentlyHungryMood { get; internal set; } = -12f;
 
     /// <summary>Gets the mood offset while starving.</summary>
-    public float StarvingMood { get; init; } = -20f;
+    [JsonInclude]
+    public float StarvingMood { get; internal set; } = -20f;
 
     /// <summary>Gets the movement and attack speed multiplier while urgently hungry.</summary>
-    public float UrgentlyHungrySpeedScale { get; init; } = 0.8f;
+    [JsonInclude]
+    public float UrgentlyHungrySpeedScale { get; internal set; } = 0.8f;
 
     /// <summary>Gets the movement and attack speed multiplier while starving.</summary>
-    public float StarvingSpeedScale { get; init; } = 0.65f;
+    [JsonInclude]
+    public float StarvingSpeedScale { get; internal set; } = 0.65f;
 
     /// <summary>Gets the malnutrition severity gained per minute while starving.</summary>
-    public float MalnutritionGainPerMinute { get; init; } = 0.1f;
+    [JsonInclude]
+    public float MalnutritionGainPerMinute { get; internal set; } = 0.1f;
 
     /// <summary>Gets the malnutrition severity recovered per minute while not starving.</summary>
-    public float MalnutritionRecoveryPerMinute { get; init; } = 0.05f;
+    [JsonInclude]
+    public float MalnutritionRecoveryPerMinute { get; internal set; } = 0.05f;
 
     /// <summary>Gets the seconds between starvation damage pulses.</summary>
-    public float StarvationDamageIntervalSeconds { get; init; } = 5f;
+    [JsonInclude]
+    public float StarvationDamageIntervalSeconds { get; internal set; } = 5f;
 
     /// <summary>Gets the flat damage of each starvation pulse.</summary>
-    public float StarvationDamageBase { get; init; } = 0.25f;
+    [JsonInclude]
+    public float StarvationDamageBase { get; internal set; } = 0.25f;
 
     /// <summary>Gets the extra pulse damage per point of malnutrition severity (0..1).</summary>
-    public float StarvationDamagePerSeverity { get; init; } = 1f;
+    [JsonInclude]
+    public float StarvationDamagePerSeverity { get; internal set; } = 1f;
 
     /// <summary>Gets a value indicating whether rest drains at all. Hosts without a rest action set this to false.</summary>
-    public bool RestEnabled { get; init; } = true;
+    [JsonInclude]
+    public bool RestEnabled { get; internal set; } = true;
 
     /// <summary>Gets the rest capacity.</summary>
-    public float RestMax { get; init; } = 100f;
+    [JsonInclude]
+    public float RestMax { get; internal set; } = 100f;
 
     /// <summary>Gets the rest drained per minute at activity multiplier 1 while awake.</summary>
-    public float RestDecayPerMinute { get; init; } = 100f / 120f;
+    [JsonInclude]
+    public float RestDecayPerMinute { get; internal set; } = 100f / 120f;
 
     /// <summary>Gets the per-activity multipliers for rest drain (the resting entry is ignored).</summary>
-    public ActivityRates RestActivity { get; init; } = new()
+    [JsonRequired, JsonInclude]
+    public ActivityRates RestActivity { get; internal set; } = new()
     {
         Idle = 0.8f,
         Walking = 1f,
@@ -92,64 +113,84 @@ public sealed class NeedsConfig
     };
 
     /// <summary>Gets the rest recovered per minute while sleeping in a bed (the reference recovery rate).</summary>
-    public float RestRecoveryPerMinute { get; init; } = 10f;
+    [JsonInclude]
+    public float RestRecoveryPerMinute { get; internal set; } = 10f;
 
     /// <summary>Gets the fraction of <see cref="RestRecoveryPerMinute"/> recovered while sitting.</summary>
-    public float SitRecoveryMultiplier { get; init; } = 0.3f;
+    [JsonInclude]
+    public float SitRecoveryMultiplier { get; internal set; } = 0.3f;
 
     /// <summary>Gets the recovery multiplier for sleeping in a bed inside an enclosed, roofed room.</summary>
-    public float ComfortRecoveryMultiplier { get; init; } = 1.5f;
+    [JsonInclude]
+    public float ComfortRecoveryMultiplier { get; internal set; } = 1.5f;
 
     /// <summary>Gets the room rest bonus added while sleeping in a bed in a bedroom (ADR-125).</summary>
-    public float BedroomRestBonus { get; init; } = 0.5f;
+    [JsonInclude]
+    public float BedroomRestBonus { get; internal set; } = 0.5f;
 
     /// <summary>Gets how far (in tiles) a bed may be from the player to sleep in it.</summary>
-    public float BedReachTiles { get; init; } = 1.6f;
+    [JsonInclude]
+    public float BedReachTiles { get; internal set; } = 1.6f;
 
     /// <summary>Gets the rest fraction below which the entity is <see cref="RestState.Tired"/>.</summary>
-    public float TiredThreshold { get; init; } = 0.28f;
+    [JsonInclude]
+    public float TiredThreshold { get; internal set; } = 0.28f;
 
     /// <summary>Gets the rest fraction below which the entity is <see cref="RestState.VeryTired"/>.</summary>
-    public float VeryTiredThreshold { get; init; } = 0.14f;
+    [JsonInclude]
+    public float VeryTiredThreshold { get; internal set; } = 0.14f;
 
     /// <summary>Gets the mood offset while tired.</summary>
-    public float TiredMood { get; init; } = -6f;
+    [JsonInclude]
+    public float TiredMood { get; internal set; } = -6f;
 
     /// <summary>Gets the mood offset while very tired.</summary>
-    public float VeryTiredMood { get; init; } = -12f;
+    [JsonInclude]
+    public float VeryTiredMood { get; internal set; } = -12f;
 
     /// <summary>Gets the mood offset while exhausted.</summary>
-    public float ExhaustedMood { get; init; } = -18f;
+    [JsonInclude]
+    public float ExhaustedMood { get; internal set; } = -18f;
 
     /// <summary>Gets the movement and attack speed multiplier while very tired.</summary>
-    public float VeryTiredSpeedScale { get; init; } = 0.93f;
+    [JsonInclude]
+    public float VeryTiredSpeedScale { get; internal set; } = 0.93f;
 
     /// <summary>Gets the movement and attack speed multiplier while exhausted (health regen is also blocked).</summary>
-    public float ExhaustedSpeedScale { get; init; } = 0.85f;
+    [JsonInclude]
+    public float ExhaustedSpeedScale { get; internal set; } = 0.85f;
 
     /// <summary>Gets the baseline mood with no thoughts.</summary>
-    public float MoodBaseline { get; init; } = 50f;
+    [JsonInclude]
+    public float MoodBaseline { get; internal set; } = 50f;
 
     /// <summary>Gets the mood below which the entity is <see cref="MoodState.Miserable"/>.</summary>
-    public float MiserableBelow { get; init; } = 20f;
+    [JsonInclude]
+    public float MiserableBelow { get; internal set; } = 20f;
 
     /// <summary>Gets the mood below which the entity is <see cref="MoodState.Stressed"/>.</summary>
-    public float StressedBelow { get; init; } = 35f;
+    [JsonInclude]
+    public float StressedBelow { get; internal set; } = 35f;
 
     /// <summary>Gets the mood at or above which the entity is <see cref="MoodState.Content"/>.</summary>
-    public float ContentAtOrAbove { get; init; } = 65f;
+    [JsonInclude]
+    public float ContentAtOrAbove { get; internal set; } = 65f;
 
     /// <summary>Gets the mood at or above which the entity is <see cref="MoodState.Happy"/>.</summary>
-    public float HappyAtOrAbove { get; init; } = 85f;
+    [JsonInclude]
+    public float HappyAtOrAbove { get; internal set; } = 85f;
 
     /// <summary>Gets the seconds food poisoning lasts.</summary>
-    public float PoisonDurationSeconds { get; init; } = 120f;
+    [JsonInclude]
+    public float PoisonDurationSeconds { get; internal set; } = 120f;
 
     /// <summary>Gets the mood offset while poisoned.</summary>
-    public float PoisonMood { get; init; } = -12f;
+    [JsonInclude]
+    public float PoisonMood { get; internal set; } = -12f;
 
     /// <summary>Gets the movement and attack speed multiplier while poisoned.</summary>
-    public float PoisonSpeedScale { get; init; } = 0.85f;
+    [JsonInclude]
+    public float PoisonSpeedScale { get; internal set; } = 0.85f;
 
     /// <summary>
     /// Parses and validates a <c>needs.json</c> payload.
@@ -244,11 +285,6 @@ public sealed class NeedsConfig
         ConfigRange.Require(this.PoisonDurationSeconds, 0f, 3_600f, "needs.json", "poisonDurationSeconds");
         ConfigRange.Require(this.PoisonMood, -100f, 0f, "needs.json", "poisonMood");
         ConfigRange.Require(this.PoisonSpeedScale, 0.1f, 1f, "needs.json", "poisonSpeedScale");
-
-        if (this.FoodActivity is null || this.RestActivity is null)
-        {
-            throw new InvalidDataException("needs.json must define foodActivity and restActivity.");
-        }
 
         this.FoodActivity.Validate("foodActivity");
         this.RestActivity.Validate("restActivity");

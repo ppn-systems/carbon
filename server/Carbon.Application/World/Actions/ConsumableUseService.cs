@@ -14,7 +14,7 @@ namespace Carbon.Application.World.Actions;
 /// a map at the wrong place, a map, a scroll, then what a consumable is taken for. Called only under the world lock.
 /// </summary>
 internal sealed class ConsumableUseService(
-    SurvivalService survival,
+    PlayerMeals meals,
     FireworkLaunch fireworks,
     ConsumableWait wait,
     ScrollMapAndBaitUse ownRules,
@@ -22,7 +22,7 @@ internal sealed class ConsumableUseService(
     HeldItemUse held,
     MapUse maps)
 {
-    private readonly SurvivalService _survival = survival ?? throw new ArgumentNullException(nameof(survival));
+    private readonly PlayerMeals _meals = meals ?? throw new ArgumentNullException(nameof(meals));
     private readonly FireworkLaunch _fireworks = fireworks ?? throw new ArgumentNullException(nameof(fireworks));
     private readonly ConsumableWait _wait = wait ?? throw new ArgumentNullException(nameof(wait));
     private readonly ScrollMapAndBaitUse _ownRules = ownRules ?? throw new ArgumentNullException(nameof(ownRules));
@@ -34,7 +34,7 @@ internal sealed class ConsumableUseService(
     public bool TryUse(PlayerState state, in ItemSlot activeSlot)
     {
         int eatingBefore = state.EatingSlot;
-        if (_survival.TryBeginEatingActiveSlotLocked(state, in activeSlot))
+        if (_meals.TryBeginActiveSlotLocked(state, in activeSlot))
         {
             if (eatingBefore < 0 && state.EatingSlot >= 0)
             {

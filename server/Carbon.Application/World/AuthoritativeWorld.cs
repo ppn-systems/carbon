@@ -673,7 +673,7 @@ public sealed class AuthoritativeWorld
         await _parts.Saves.SaveTransferredAsync(transferredRecord, ct).ConfigureAwait(false);
         if (_parts.BountyBook is { } bounties)
         {
-            await bounties.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);
+            await bounties.Writer.FlushAsync(transferredRecord.Id, ct).ConfigureAwait(false);
         }
 
         await _parts.CodexSaver.FlushCharacterDirtyAsync(transferredRecord.Id, ct).ConfigureAwait(false);

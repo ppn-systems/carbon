@@ -184,7 +184,7 @@ internal sealed class WorldTransfers : IWorldJourneys
         if (notifyOutbound)
         {
             target.Features.Sinks.Environment.SendWorldZoneTransfer(connectionId, in transfer);
-            target.Features.Sinks.Environment.SendWorldEnvironment(connectionId, target.Features.Admin.GetEnvironmentSnapshot());
+            target.Features.Sinks.Environment.SendWorldEnvironment(connectionId, target.Features.AdminReads.GetEnvironmentSnapshot());
             target.RefreshPlayerVisibility(connectionId);
         }
 

@@ -176,13 +176,15 @@ internal static class SchemaText
             CREATE INDEX ix_guild_applications_character ON guild_applications (character_id);
 
             -- ADR-077
-            CREATE TABLE character_bounties (
-                character_id  {id}    NOT NULL,
-                day_number    INTEGER NOT NULL,
-                slot_index    INTEGER NOT NULL,
-                state         INTEGER NOT NULL,
-                progress      INTEGER NOT NULL,
-                PRIMARY KEY (character_id, day_number, slot_index)
+            CREATE TABLE bounty_boards (
+                character_id   {id}    NOT NULL PRIMARY KEY,
+                day_number     INTEGER NOT NULL,
+                stamp          INTEGER NOT NULL,
+                turns_used     INTEGER NOT NULL,
+                slot_index     INTEGER,
+                target_id      INTEGER,
+                required_count INTEGER,
+                progress       INTEGER
             );
 
             -- ADR-079

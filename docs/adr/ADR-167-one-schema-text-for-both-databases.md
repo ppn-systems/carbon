@@ -2,8 +2,8 @@
 
 - **Date**: 2026-12-26
 - **Status**: Accepted (theo ủy quyền của owner, prompt 328)
-- **Scope**: `server/Carbon.Infrastructure`, `server/Carbon.Abstractions`
-- **Amends**: [ADR-119](ADR-119-no-readers-for-old-data.md) D1 và D3; [ADR-077](ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md) (cách lưu một bảng truy nã, ở phần 2 của prompt)
+- **Scope**: `server/Carbon.Infrastructure`, `server/Carbon.Abstractions`, `server/Carbon.Application/World/Bounties`, `engine/Carbon.Economy/Bounties`
+- **Amends**: [ADR-119](ADR-119-no-readers-for-old-data.md) D1 và D3; [ADR-077](ADR-077-dungeon-lighting-boss-crypts-alchemy-bounties-and-waystones.md) (cách lưu một bảng truy nã, D5)
 
 ## Context
 
@@ -24,6 +24,7 @@ Mỗi hệ cơ sở dữ liệu có một văn bản lược đồ riêng, kho�
 - **D2 — Một cách khởi động.** Một lớp (`DatabaseSchema`) nhìn, tạo, đánh dấu và từ chối. Phương ngữ nói nhìn thế nào, làm gì trước (SQLite: nhìn qua kết nối chỉ đọc; PostgreSQL: khóa advisory), cơ sở dữ liệu tên gì và người vận hành làm được gì. File bị từ chối giữ nguyên từng byte, và lời từ chối không đổi.
 - **D3 — Một phiên bản.** Một số phiên bản cho cả hai; nó tăng khi văn bản đổi.
 - **D4 — Cột phải có người đọc.** Thời điểm ghi mà không mã nào dùng, mặc định mà không câu chèn nào cần (trừ `vault_level`, `donated_gold`, `renown` của `guilds`), ràng buộc và chỉ mục trùng đều bị bỏ. `mail_send_days` giữ một dòng mỗi người gửi kèm ngày nó đang đếm.
+- **D5 — Một bảng truy nã là một dòng.** Bảng `bounty_boards`, khóa là người chơi: ngày, dấu đã gieo, số lượt đã dùng, và ô, mục tiêu, số lượng, tiến độ của hợp đồng đang giữ (để trống khi không có). Hoàn thành là tiến độ đạt số lượng, không lưu lần thứ hai. Chỉ `BountyDay` nói một bảng đã lưu còn đứng ở hôm nay hay không. Kho đọc một dòng, ghi nhiều bảng trong một giao dịch, và lúc khởi động quên các bảng không giữ hợp đồng. Bảng ghi không được vẫn là bảng đã đổi; lần ghi sau lấy trạng thái hiện tại, nên trạng thái cũ không đè lên trạng thái mới.
 
 ## Alternatives considered
 
