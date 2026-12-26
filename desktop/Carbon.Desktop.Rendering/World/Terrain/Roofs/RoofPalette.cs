@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
@@ -13,6 +14,17 @@ internal readonly record struct RoofPalette(
 {
     /// <summary>Gets the quads one shingle course costs: a lit edge under its row line is a second one.</summary>
     public int LinesPerRow => this.Sheen.A > 0 ? 2 : 1;
+
+    /// <summary>Gets the palette as it looks at <paramref name="wet"/> (0..1) in rain.</summary>
+    public RoofPalette Under(float wet) => new(
+        WetTone.Of(this.Light, wet),
+        WetTone.Of(this.Dark, wet),
+        WetTone.Of(this.Line, wet),
+        WetTone.Of(this.Ridge, wet),
+        WetTone.Of(this.Fascia, wet),
+        WetTone.Of(this.Outline, wet),
+        WetTone.Of(this.Crest, wet),
+        WetTone.Of(this.Sheen, wet));
 
     public RoofPalette Faded(float alpha) => new(
         this.Light.WithAlphaFactor(alpha),

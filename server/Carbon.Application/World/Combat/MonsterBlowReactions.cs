@@ -17,7 +17,7 @@ internal sealed class MonsterBlowReactions(
     BoatService boats,
     MountService mounts,
     SurvivalService survival,
-    RiftService rift,
+    RiftModifierEffects? rift,
     ChunkWorld2D chunkWorld)
 {
     /// <summary>Gets whether the player is past harming, such as on the way out of the tower.</summary>
@@ -39,7 +39,7 @@ internal sealed class MonsterBlowReactions(
     }
 
     /// <summary>A monster's attack dealt <paramref name="dealt"/> damage.</summary>
-    public void Struck(Entity attacker, float dealt) => rift.OnRiftMonsterHit(attacker, dealt);
+    public void Struck(Entity attacker, float dealt) => rift?.MonsterHit(attacker, dealt);
 
     // Wears the boat and unsaddles.
     private void ShakeMount(PlayerState state)

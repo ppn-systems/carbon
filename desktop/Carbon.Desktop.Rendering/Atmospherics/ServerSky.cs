@@ -11,10 +11,12 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// <param name="Moon">The lunar phase; without it the night event is not taken either.</param>
 /// <param name="NightEvent">The special night event.</param>
 /// <param name="NightEventPhase">Its lifecycle phase.</param>
+/// <param name="Night">Whether it is night there.</param>
 internal readonly record struct ServerSky(
     float? Hour = null,
     WeatherKind? Weather = null,
     float? RainIntensity = null,
     MoonPhase? Moon = null,
     NightEventKind NightEvent = NightEventKind.None,
-    NightEventPhase NightEventPhase = NightEventPhase.None);
+    NightEventPhase NightEventPhase = NightEventPhase.None,
+    bool? Night = null);

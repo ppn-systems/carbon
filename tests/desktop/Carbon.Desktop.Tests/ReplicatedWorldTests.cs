@@ -50,7 +50,7 @@ public sealed class ReplicatedWorldTests
         _world.Drain(_handler);
 
         _handler.Calls.Should().BeEmpty("there is no chunk world to import into");
-        _world.DirtyChunks.Should().Equal((2, -3));
+        _world.Changed.Whole.Should().Equal((2, -3));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class ReplicatedWorldTests
         _world.Drain(_handler);
 
         _handler.Calls.Should().Equal("delta 0,0");
-        _world.DirtyChunks.Should().Equal((0, 0));
+        _world.Changed.Whole.Should().Equal((0, 0));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class ReplicatedWorldTests
         _world.Drain(_handler);
 
         _handler.Calls.Should().Equal("delta 1,0");
-        _world.DirtyChunks.Should().Equal((1, 0));
+        _world.Changed.Whole.Should().Equal((1, 0));
     }
 
     private sealed class RecordingHandler(ReplicatedWorld world) : IWorldInboxSink
@@ -104,9 +104,9 @@ public sealed class ReplicatedWorldTests
 
         public void ImportRefreshedChunkLocked(ChunkDelta delta) => this.Record($"refresh {delta.ChunkX},{delta.ChunkY}");
 
-        public void ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage) => this.Record($"prop {tileX},{tileY}");
+        public void ApplyMapPropChanged(in WorldInboxEvent evt) => this.Record($"prop {evt.TileX},{evt.TileY}");
 
-        public void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof) => this.Record($"structure {tileX},{tileY}");
+        public void ApplyMapStructureChanged(in WorldInboxEvent evt) => this.Record($"structure {evt.TileX},{evt.TileY}");
 
         public void ApplyConstructionMarker(ConstructionMarker marker) => this.Record("marker");
 

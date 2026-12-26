@@ -70,7 +70,7 @@ internal sealed class ConnectionSender(TransportLinks links, ConnectionState sta
     }
 
     /// <summary>
-    /// Takes a failed TCP send: closes <paramref name="faulted"/>, keeping what resumes it, unless a newer link replaced it.
+    /// Takes a failed TCP send: closes <paramref name="faulted"/>, unless a newer link replaced it.
     /// </summary>
     public async Task DropTcpAsync(TcpSession faulted)
     {
@@ -94,7 +94,7 @@ internal sealed class ConnectionSender(TransportLinks links, ConnectionState sta
             if (!shutdown.IsCancellationRequested && ReferenceEquals(_links.Tcp.Session, faulted))
             {
                 _ = _state.LinkLost();
-                await _links.CloseAsync(keepResume: true).ConfigureAwait(false);
+                await _links.CloseAsync().ConfigureAwait(false);
             }
         }
     }

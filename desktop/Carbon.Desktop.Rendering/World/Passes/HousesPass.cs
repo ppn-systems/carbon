@@ -26,6 +26,7 @@ internal sealed class HousesPass(BoundWorld bound, LoadedArt art)
         ViewBounds view = ViewBounds.Of(frame.View.Rect);
         SunShadow.State sun = frame.Plain ? default : frame.Sun;
         houses.Survey.Refresh(frame.Chunks.Buildings, in view);
+        houses.Renderer.Weather = frame.Sky.Ground;
         houses.Place.Follow(frame.Chunks.Buildings, frame.Hero, frame.Camera.InteriorBlend);
         houses.Opacity.Follow(HeroOutline.LocalBox(frame.World, art.Library), frame.Dt, frame.Feel.ReduceMotion);
         houses.Renderer.DrawShadows(batch, in view, in sun);
