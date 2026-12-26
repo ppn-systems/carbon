@@ -17,7 +17,8 @@ internal static class FishingWaterPainter
 {
     private const float RingEvery = 2.4f;
     private const float BiteRingEvery = 0.45f;
-    private const float LandingSeconds = 0.55f;
+    /// <summary>How long the ring of a float that has just landed shows.</summary>
+    public const float LandingSeconds = 0.55f;
     private const float SplashSeconds = 0.4f;
 
     private static readonly ColorRgba s_ring = new(225, 242, 255, 200);

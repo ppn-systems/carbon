@@ -1,5 +1,6 @@
 > cast Ok
 SendFishingStatus 71 Waiting -21 24 0
+SendAnglerSeen [72,] 1001 Thrown -21 24 0
 = waiting
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0
@@ -7,6 +8,7 @@ SendFishingStatus 71 Waiting -21 24 0
 SendPlayerTradeInvite 72 PlayerTradeInviteSnapshot{RequesterNetworkId=1001;RequesterName="Hero";ExpiresInSeconds=20;}
 SendPlayerTradeStatus 71 PlayerTradeStatusSnapshot{SessionId=1;Phase=Requested;Result=None;PartnerNetworkId=1002;PartnerName="Partner";Revision=1;ConfirmCountdownMs=0;Flags=0;MyGold=0;TheirGold=0;MyLineCount=0;Lines=null;}
 SendFishingStatus 71 Cancelled -21 24 0
+SendAnglerSeen [72,] 1001 CalledOff -21 24 0
 SendPlayerTradeStatus 71 PlayerTradeStatusSnapshot{SessionId=1;Phase=Open;Result=None;PartnerNetworkId=1002;PartnerName="Partner";Revision=1;ConfirmCountdownMs=0;Flags=0;MyGold=0;TheirGold=0;MyLineCount=0;Lines=null;}
 SendPlayerTradeStatus 72 PlayerTradeStatusSnapshot{SessionId=1;Phase=Open;Result=None;PartnerNetworkId=1001;PartnerName="Hero";Revision=1;ConfirmCountdownMs=0;Flags=0;MyGold=0;TheirGold=0;MyLineCount=0;Lines=null;}
 = broken

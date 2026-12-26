@@ -3,6 +3,7 @@
 using System.Linq;
 using System.Numerics;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World;
 using Carbon.Application.World.Replication;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Combat.Statuses;
@@ -98,7 +99,7 @@ public sealed class AoiReplicatorTests
         // batch is a slice of it. A wrong offset or count would hand observer B the entities observer A sees.
         WorldSimulation simulation = new();
         OutboundTickBuffer outbound = new();
-        AoiReplicator replication = new(simulation, outbound, viewRadius: 768f, defaultRadius: 7f, _ => SpawnIdentity.Unknown);
+        AoiReplicator replication = new(simulation, outbound, new SpatialAoiTracker(768f), defaultRadius: 7f, _ => SpawnIdentity.Unknown);
         const ulong connA = 21UL, connB = 22UL, observerA = 300UL, observerB = 301UL, mobNearA = 400UL, mobNearB = 401UL;
         Vector2 posA = Vector2.Zero;
         Vector2 posB = new(5_000f, 0f);
@@ -166,7 +167,7 @@ public sealed class AoiReplicatorTests
             this.Replication = new AoiReplicator(
                 this.Simulation,
                 this.Outbound,
-                viewRadius: 768f,
+                new SpatialAoiTracker(768f),
                 defaultRadius: 7f,
                 netId => netId == MobNetId
                     ? SpawnIdentity.Unknown with { Kind = EntityKind.Monster, Name = "Slime" }
