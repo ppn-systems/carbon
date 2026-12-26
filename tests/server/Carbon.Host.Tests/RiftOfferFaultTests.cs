@@ -81,4 +81,49 @@ public sealed class RiftOfferFaultTests
         f.Notices.Lines.Count(line => line.Kind == SystemNoticeKind.RiftCancelled).Should().Be(3);
         party.Should().OnlyContain(hero => f.WorldOf(hero) == f.Town);
     }
+
+    [Theory]
+    [InlineData("leaves the party")]
+    [InlineData("leaves Skyhaven")]
+    [InlineData("disconnects")]
+    public async Task Offer_WhoIsGoneHasAnswered_SoItStartsWithTheRest(string how)
+    {
+        using RiftWorldFixture f = new();
+        Hero[] party = f.Party("An", "Binh", "Chi");
+        await f.SendAsync(party[0], RiftAction.Open, 1);
+        await f.SendAsync(party[1], RiftAction.Agree);
+        switch (how)
+        {
+            case "leaves the party":
+                f.Parties.Service.Command(party[2].Connection, PartyAction.Leave, null);
+                break;
+            case "leaves Skyhaven":
+                await f.Directory.SubmitAdminWorldTransferAsync(party[2].Connection, "overworld");
+                break;
+            default:
+                await f.DisconnectAsync(party[2]);
+                break;
+        }
+
+        f.Step(1);
+
+        f.WorldOf(party[0]).Should().BeSameAs(f.Rift);
+        f.WorldOf(party[1]).Should().BeSameAs(f.Rift);
+    }
+
+    [Fact]
+    public async Task Offer_WhenTheLeaderLeavesTheParty_IsCancelled()
+    {
+        using RiftWorldFixture f = new();
+        Hero[] party = f.Party("An", "Binh", "Chi");
+        await f.SendAsync(party[0], RiftAction.Open, 1);
+        await f.SendAsync(party[1], RiftAction.Agree);
+
+        f.Parties.Service.Command(party[0].Connection, PartyAction.Leave, null);
+        f.Step(1);
+
+        (f.LastStatus(party[1]).Phase, f.LastStatus(party[1]).EndReason).Should().Be((RiftPhase.Ended, RiftEndReason.Cancelled));
+        f.Notices.Lines.Count(line => line.Kind == SystemNoticeKind.RiftCancelled).Should().Be(3);
+        (await f.SendAsync(party[2], RiftAction.Agree)).Error.Should().Be(RiftError.InvalidRequest);
+    }
 }

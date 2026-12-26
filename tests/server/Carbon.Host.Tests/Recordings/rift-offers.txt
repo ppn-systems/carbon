@@ -218,12 +218,6 @@ An: Open 1
 Binh disconnects
 tick 1
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh
-tick 30
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, MemberCount=2, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh
-tick 60
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, MemberCount=2, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh
-tick 90
   -> An Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. An RiftCancelled 
      at An=skyhaven[ToxicFloor+Bodyguards] Binh=skyhaven[ToxicFloor+Bodyguards]
@@ -237,25 +231,12 @@ An: Open 1
 Binh comes back
 tick 1
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
-  -> #703 Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
+  -> An Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
+  .. An RiftCancelled 
 Binh: Agree 0
-  <- reply: Status=Ok, IsReply=True
-     at An=rift[ToxicFloor+Bodyguards] Binh=rift[ToxicFloor+Bodyguards]
-tick 4
-  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Binh
-  -> Binh Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, Member0=An, Member1=Binh
-tick 33
-  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, MemberCount=2, Member0=An, Member1=Binh
-  -> Binh Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, SelfIndex=1, MemberCount=2, Member0=An, Member1=Binh
-tick 63
-  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, MemberCount=2, Member0=An, Member1=Binh
-  -> Binh Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, SelfIndex=1, MemberCount=2, Member0=An, Member1=Binh
-tick 93
-  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, MemberCount=2, Member0=An, Member1=Binh
-  -> Binh Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, SelfIndex=1, MemberCount=2, Member0=An, Member1=Binh
-     at An=rift[ToxicFloor+Bodyguards] Binh=rift[ToxicFloor+Bodyguards]
+  <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
+     at An=skyhaven[ToxicFloor+Bodyguards] Binh=skyhaven[ToxicFloor+Bodyguards]
+     at An=skyhaven[ToxicFloor+Bodyguards] Binh=skyhaven[ToxicFloor+Bodyguards]
 == 2: the second member leaves Skyhaven, before agreeing
 An: Open 1
   .. Binh RiftOffered An
@@ -267,12 +248,6 @@ Binh leaves Skyhaven
 Binh: to overworld
 tick 1
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh
-tick 30
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, MemberCount=2, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh
-tick 60
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, MemberCount=2, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh
-tick 90
   -> An Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. An RiftCancelled 
      at An=skyhaven[ToxicFloor+Bodyguards] Binh=overworld[ToxicFloor+Bodyguards]
@@ -685,19 +660,20 @@ tick 1
   -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=3, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
   -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
 Chi: Agree 0
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-     at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
-tick 30
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-tick 60
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-tick 91
+  <- reply: Status=Ok, IsReply=True
+     at An=rift[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
+tick 3
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Chi
   -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 32
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 62
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 92
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
      at An=rift[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
 == 3: the second member disconnects, before agreeing
 An: Open 1
@@ -714,19 +690,20 @@ tick 1
   -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=3, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
   -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
 Chi: Agree 0
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-     at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
-tick 30
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-tick 60
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-tick 91
+  <- reply: Status=Ok, IsReply=True
+     at An=rift[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
+tick 3
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Chi
   -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 32
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 62
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 92
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
      at An=rift[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
 == 3: the second member comes back, after agreeing
 An: Open 1
@@ -842,19 +819,20 @@ tick 1
   -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=3, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
   -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
 Chi: Agree 0
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-     at An=skyhaven[Fortified+Bodyguards] Binh=overworld[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
-tick 30
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-tick 60
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-tick 91
+  <- reply: Status=Ok, IsReply=True
+     at An=rift[Fortified+Bodyguards] Binh=overworld[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
+tick 3
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Chi
   -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 32
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 62
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 92
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
      at An=rift[Fortified+Bodyguards] Binh=overworld[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
 == 3: the second member leaves Skyhaven, before agreeing
 An: Open 1
@@ -872,19 +850,20 @@ tick 1
   -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=3, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
   -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
 Chi: Agree 0
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-     at An=skyhaven[Fortified+Bodyguards] Binh=overworld[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
-tick 30
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-tick 60
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-tick 91
+  <- reply: Status=Ok, IsReply=True
+     at An=rift[Fortified+Bodyguards] Binh=overworld[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
+tick 3
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Chi
   -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 32
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 62
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 92
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
      at An=rift[Fortified+Bodyguards] Binh=overworld[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
 == 3: the second member leaves the party, after agreeing
 An: Open 1
@@ -911,19 +890,20 @@ tick 1
   -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=3, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
   -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
 Chi: Agree 0
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-     at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
-tick 30
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-tick 60
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-tick 91
+  <- reply: Status=Ok, IsReply=True
+     at An=rift[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
+tick 3
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Chi
   -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 32
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 62
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 92
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
      at An=rift[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
 == 3: the second member leaves the party, before agreeing
 An: Open 1
@@ -944,19 +924,20 @@ tick 1
   -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=3, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
   -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
 Chi: Agree 0
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-     at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
-tick 30
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-tick 60
-  -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=5, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi
-tick 91
+  <- reply: Status=Ok, IsReply=True
+     at An=rift[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
+tick 3
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Chi
   -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 32
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=119, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 62
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=118, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
+tick 92
+  -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, MemberCount=2, Member0=An, Member1=Chi
+  -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=117, SelfIndex=1, MemberCount=2, Member0=An, Member1=Chi
      at An=rift[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
 == 3: time up with 1 agreed
 An: Open 1
@@ -1135,23 +1116,15 @@ An: party Leave
   .. Binh PartyLeaderChanged Binh
   .. Chi PartyLeaderChanged Binh
 tick 1
-  -> An Status=Ok, Phase=Ended, EndReason=Cancelled
-  -> Binh Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=3, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi
-Binh: Query 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=3, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi
-     at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
-tick 30
-  -> Binh Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, SelfIndex=1, MemberCount=3, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=2, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi
-tick 60
-  -> Binh Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, SelfIndex=1, MemberCount=3, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=1, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi
-tick 90
+  -> An Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
+  .. An RiftCancelled 
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. Binh RiftCancelled 
   -> Chi Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. Chi RiftCancelled 
+Binh: Query 0
+  <- reply: Status=Ok, IsReply=True, MaxTier=1
+     at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
      at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
 == 3: the leader disbands
 An: Open 1
@@ -2448,25 +2421,8 @@ An: party Leave
   .. Dung PartyLeaderChanged Binh
   .. Em PartyLeaderChanged Binh
 tick 1
-  -> An Status=Ok, Phase=Ended, EndReason=Cancelled
-  -> Binh Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=5, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=5, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
-  -> Dung Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
-  -> Em Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=4, MemberCount=5, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
-Binh: Query 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=5, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
-     at An=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
-tick 30
-  -> Binh Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=2, MaxTier=1, SelfIndex=1, MemberCount=5, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=2, MaxTier=1, SelfIndex=2, MemberCount=5, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
-  -> Dung Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=2, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
-  -> Em Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=2, MaxTier=1, SelfIndex=4, MemberCount=5, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
-tick 60
-  -> Binh Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=1, MaxTier=1, SelfIndex=1, MemberCount=5, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
-  -> Chi Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=1, MaxTier=1, SelfIndex=2, MemberCount=5, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
-  -> Dung Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=1, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
-  -> Em Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=1, MaxTier=1, SelfIndex=4, MemberCount=5, AgreedMask=2, AwayMask=1, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
-tick 90
+  -> An Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
+  .. An RiftCancelled 
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. Binh RiftCancelled 
   -> Chi Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
@@ -2475,6 +2431,9 @@ tick 90
   .. Dung RiftCancelled 
   -> Em Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. Em RiftCancelled 
+Binh: Query 0
+  <- reply: Status=Ok, IsReply=True, MaxTier=1
+     at An=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
      at An=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 == 5: the leader disbands
 An: Open 1

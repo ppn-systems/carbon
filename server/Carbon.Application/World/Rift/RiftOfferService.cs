@@ -383,7 +383,7 @@ internal sealed class RiftOfferService
             }
 
             int agreed = offer.AgreedCount;
-            bool allAnswered = offer.Members.TrueForAll(m => m.AgreedOn != 0UL || m.HasDeclined);
+            bool allAnswered = AllAnswered(offer);
             // The reply goes out last, so it must not show an offer this answer has closed.
             if (agreed >= RiftRules.MaxMembers || (allAnswered && agreed >= RiftRules.MinMembers))
             {
@@ -410,6 +410,20 @@ internal sealed class RiftOfferService
         }
 
         return reply;
+    }
+
+    // Who is asked and gone has answered: they cannot agree until they are back.
+    private static bool AllAnswered(RiftOffer offer)
+    {
+        foreach (RiftCandidate member in offer.Members)
+        {
+            if (member.AgreedOn == 0UL && !member.HasDeclined && (member.ConnectionId != 0UL || member.CharacterId == offer.LeaderId))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static RiftStatusSnapshot Cancelled =>
@@ -444,6 +458,12 @@ internal sealed class RiftOfferService
 
                 // A closing server sends no party in; one already setting out goes on.
                 if (_doors.IsClosed)
+                {
+                    this.CancelRiftOfferLocked(offer, RiftEndReason.Cancelled);
+                    continue;
+                }
+
+                if (!parties.TryGetPartyId(offer.LeaderId, out long leaderParty) || leaderParty != offer.PartyId)
                 {
                     this.CancelRiftOfferLocked(offer, RiftEndReason.Cancelled);
                     continue;
@@ -488,7 +508,7 @@ internal sealed class RiftOfferService
                     }
                 }
 
-                if (_riftTicks < offer.ExpiresTick)
+                if (_riftTicks < offer.ExpiresTick && !AllAnswered(offer))
                 {
                     this.PushRiftOfferLocked(offer);
                 }
