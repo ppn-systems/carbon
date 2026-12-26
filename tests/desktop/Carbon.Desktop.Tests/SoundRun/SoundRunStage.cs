@@ -155,7 +155,8 @@ internal sealed class SoundRunStage
             new NearbyFires(this.Furnace, this.Campfire),
             this.Doors,
             this.Strikes,
-            this.StrikeAt),
+            this.StrikeAt,
+            Severed: false),
         Line = new WaterLine(this.Fishing, this.Float, 0.3f, 0.2f),
     };
 }

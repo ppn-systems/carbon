@@ -30,23 +30,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     /// <summary>How far music and ambience go down while the heart beats.</summary>
     public const float HeartbeatDuckDecibels = -4f;
 
-    private const int MaxTrackedProjectiles = 64;
-    private const int MaxTrackedStatusActors = 64;
-
     private readonly GameAudio _audio;
-    private readonly ulong[] _projectileIds = new ulong[MaxTrackedProjectiles];
-    private readonly Vector2[] _projectilePositions = new Vector2[MaxTrackedProjectiles];
-    private readonly ulong[] _seenIds = new ulong[MaxTrackedProjectiles];
-    private readonly Vector2[] _seenPositions = new Vector2[MaxTrackedProjectiles];
-    private readonly ulong[] _statusActorIds = new ulong[MaxTrackedStatusActors];
-    private readonly ActorVisualEffectMask[] _statusActorMasks = new ActorVisualEffectMask[MaxTrackedStatusActors];
-    private readonly ulong[] _seenStatusIds = new ulong[MaxTrackedStatusActors];
-    private readonly ActorVisualEffectMask[] _seenStatusMasks = new ActorVisualEffectMask[MaxTrackedStatusActors];
-    private int _projectileCount;
-    private int _statusActorCount;
     private WorldSoundFrame _previous;
     private bool _primed;
-    private bool _remotesPrimed;
     private float _stepTimer;
 
     private float _swimTimer;
@@ -62,6 +48,8 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly SoundLoop _rainLoop = new(AudioCueIds.Rain);
     private readonly ActorVoices _voices;
     private readonly BossEntranceVoice _bossVoice;
+    private readonly ArrowVoice _arrows;
+    private readonly StatusVoice _statuses;
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
     private BiomeBed _bed;
@@ -75,6 +63,8 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _audio = audio ?? throw new ArgumentNullException(nameof(audio));
         _voices = new ActorVoices(audio);
         _bossVoice = new BossEntranceVoice(audio);
+        _arrows = new ArrowVoice(audio);
+        _statuses = new StatusVoice(audio);
     }
 
     /// <summary>Gets the music cue the director last asked for (tests, diagnostics).</summary>
@@ -96,6 +86,12 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _audio.Engine.ListenerPosition = frame.Listener;
         _combatTimer = MathF.Max(0f, _combatTimer - dt);
         _rememberedBossSeconds = MathF.Max(0f, _rememberedBossSeconds - dt);
+        // While the link is down the world stands still: whoever was in sight is forgotten, and nobody is heard.
+        if (frame.Around.Severed)
+        {
+            this.ForgetSighted();
+        }
+
         if (!_primed)
         {
             _previous = frame;
@@ -109,7 +105,11 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         this.UpdateHeartbeat(in frame, dt);
         _voices.Advance(dt);
         this.UpdateLoops(in frame);
-        this.UpdateRemotes(in frame, remotes);
+        if (!frame.Around.Severed)
+        {
+            this.UpdateRemotes(in frame, remotes);
+        }
+
         this.UpdateBeds(in frame, dt);
         _previous = frame;
     }
@@ -223,6 +223,13 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     private static bool IsNewAction(in ActionState now, in ActionState before) =>
         now.IsActive && (!before.IsActive || now.Kind != before.Kind || now.ComboStep != before.ComboStep || now.RemainingSeconds > before.RemainingSeconds + 0.01f);
+
+    private void ForgetSighted()
+    {
+        _voices.Forget();
+        _arrows.Forget();
+        _statuses.Forget();
+    }
 
     private void UpdateMovement(in WorldSoundFrame frame, float dt)
     {
@@ -365,25 +372,12 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _audio.Play(WorldSoundCues.TravelCue(airship));
             _bossId = 0;
             _rememberedBossId = 0;
-            _projectileCount = 0;
-            _statusActorCount = 0;
-            _remotesPrimed = false;
-            _voices.Reset();
+            this.ForgetSighted();
             _thunder.Clear();
             _bed = default;
         }
 
-        if ((frame.Stance.Effects & ActorVisualEffectMask.Slimed) != 0 &&
-            (_previous.Stance.Effects & ActorVisualEffectMask.Slimed) == 0)
-        {
-            _audio.Play(AudioCueIds.StatusSlimed);
-        }
-
-        if ((frame.Stance.Effects & ActorVisualEffectMask.WarHaste) != 0 &&
-            (_previous.Stance.Effects & ActorVisualEffectMask.WarHaste) == 0)
-        {
-            _audio.Play(AudioCueIds.StatusWarHaste);
-        }
+        _statuses.HearHero(frame.Stance.Effects, _previous.Stance.Effects);
     }
 
     // ADR-091: a warned strike landed; its thunder arrives later the farther it fell.
@@ -426,8 +420,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     private void UpdateRemotes(in WorldSoundFrame frame, IReadOnlyList<RemoteEntityView> remotes)
     {
-        int seen = 0;
-        int seenStatus = 0;
+        _voices.Look();
+        _arrows.Look();
+        _statuses.Look();
         ulong boss = 0;
         float bossDistance = float.MaxValue;
         bool bossArrived = false;
@@ -435,50 +430,14 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView entity = remotes[i];
-            _voices.Observe(in entity);
-            if (entity.Kind == EntityKind.Projectile && seen < MaxTrackedProjectiles)
+            if (entity.Kind == EntityKind.Projectile)
             {
-                _seenIds[seen] = entity.NetworkId;
-                _seenPositions[seen] = entity.Position;
-                seen++;
-                if (Array.IndexOf(_projectileIds, entity.NetworkId, 0, _projectileCount) < 0)
-                {
-                    _audio.PlayAt(AudioCueIds.ProjectileLaunch, entity.Position);
-                }
-
+                _arrows.Observe(in entity);
                 continue;
             }
 
-            ActorVisualEffectMask audioVfx = entity.VisualEffects & (ActorVisualEffectMask.Slimed | ActorVisualEffectMask.WarHaste);
-            if (audioVfx != ActorVisualEffectMask.None && seenStatus < MaxTrackedStatusActors)
-            {
-                _seenStatusIds[seenStatus] = entity.NetworkId;
-                _seenStatusMasks[seenStatus] = audioVfx;
-                seenStatus++;
-
-                if (_remotesPrimed)
-                {
-                    ActorVisualEffectMask prevMask = ActorVisualEffectMask.None;
-                    int prevIdx = Array.IndexOf(_statusActorIds, entity.NetworkId, 0, _statusActorCount);
-                    if (prevIdx >= 0)
-                    {
-                        prevMask = _statusActorMasks[prevIdx];
-                    }
-
-                    if ((audioVfx & ActorVisualEffectMask.WarHaste) != 0 &&
-                        (prevMask & ActorVisualEffectMask.WarHaste) == 0)
-                    {
-                        _audio.PlayAt(AudioCueIds.StatusWarHaste, entity.Position);
-                    }
-
-                    if ((audioVfx & ActorVisualEffectMask.Slimed) != 0 &&
-                        (prevMask & ActorVisualEffectMask.Slimed) == 0)
-                    {
-                        _audio.PlayAt(AudioCueIds.StatusSlimed, entity.Position);
-                    }
-                }
-            }
-
+            _voices.Observe(in entity);
+            _statuses.Observe(in entity);
             if (entity.Kind == EntityKind.Monster && entity.Rank == MonsterRank.Boss && entity.CurrentHealth > 0f)
             {
                 float distance = Vector2.Distance(entity.Position, frame.Stance.Position);
@@ -493,22 +452,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             }
         }
 
-        for (int i = 0; i < _projectileCount; i++)
-        {
-            if (Array.IndexOf(_seenIds, _projectileIds[i], 0, seen) < 0)
-            {
-                _audio.PlayAt(AudioCueIds.ProjectileImpact, _projectilePositions[i]);
-            }
-        }
-
-        Array.Copy(_seenIds, _projectileIds, seen);
-        Array.Copy(_seenPositions, _projectilePositions, seen);
-        _projectileCount = seen;
-
-        Array.Copy(_seenStatusIds, _statusActorIds, seenStatus);
-        Array.Copy(_seenStatusMasks, _statusActorMasks, seenStatus);
-        _statusActorCount = seenStatus;
-        _remotesPrimed = true;
+        _arrows.Land();
 
         // A boss seen arriving has roared already; one that was there all along roars at its first wound.
         if (boss != 0 && boss != _bossId && !bossArrived)

@@ -127,12 +127,12 @@ public sealed class SoundsOfTheWorldTests
         RemoteEntityView[] attacking = Pack(AttackPhase.Windup, [.. six, 600f, 100f]);
         attacking[7] = attacking[7] with { Attack = default };
         this.Step(attacking);
-        _sound.Started.Should().HaveCount(ActorVoices.MaxCreatureVoices);
+        _sound.Started.Should().HaveCount(CreatureChoir.MaxVoices);
         _sound.VoicesStopped.Should().Be(0);
 
         attacking[7] = Monster(8, Wolf, 100f, AttackPhase.Windup);
         this.Step(attacking);
-        _sound.Started.Should().HaveCount(ActorVoices.MaxCreatureVoices + 1);
+        _sound.Started.Should().HaveCount(CreatureChoir.MaxVoices + 1);
         _sound.VoicesStopped.Should().Be(1, "the farthest of the six made room");
     }
 
@@ -191,6 +191,25 @@ public sealed class SoundsOfTheWorldTests
     public void OtherPlayer_AlreadySwingingWhenSeen_IsSilent()
     {
         this.Step(Player(9) with { AttackAnimRemaining = 0.3f, ActiveActionKind = ActionAnimationKind.SwordSlash });
+
+        _sound.Started.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Reconnect_WhileTheLinkIsDown_ForgetsInSilence_AndNoArrowStrikes()
+    {
+        RemoteEntityView arrow = new(3, EntityKind.Projectile, "arrow", new Vector2(64f, 0f), Vector2.Zero, 2f, 1f, 1f);
+        this.Step();
+        this.Step(arrow);
+        _sound.Started.Clear();
+
+        // The link drops, the roster is forgotten, and the world is filled again.
+        WorldSoundFrame severed = Meadow();
+        severed.Around = severed.Around with { Severed = true };
+        _director.Update(severed, [arrow], Frame);
+        _director.Update(severed, [], Frame);
+        this.Step(arrow);
+        this.Step(arrow);
 
         _sound.Started.Should().BeEmpty();
     }

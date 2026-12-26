@@ -455,7 +455,6 @@
 ## a slime slimed, leaving and returning
   play status_slimed 0.26 +0.26
   play status_war_haste 0.20 +0.23
-  play status_slimed 0.26 +0.26
 ## the hero slimed and hasted
   play status_slimed 0.26 0.00
   play status_war_haste 0.20 0.00
@@ -556,7 +555,6 @@
   music music_town
 ## back to the overworld, an arrow in the air and a slimed slime in sight
   play portal_travel 0.25 0.00
-  play combat_projectile_launch 0.15 +0.15
   music music_temperate_day
 ## another arrow
   play combat_projectile_launch 0.15 +0.15

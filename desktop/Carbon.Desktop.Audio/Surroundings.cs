@@ -16,6 +16,7 @@ namespace Carbon.Desktop.Audio;
 /// <param name="DoorsMoved">Doors within earshot that opened or shut this frame (see <see cref="DoorSounds"/>).</param>
 /// <param name="LandedStrikes">Lightning strikes that have landed.</param>
 /// <param name="StrikePosition">Where the latest strike landed.</param>
+/// <param name="Severed">Whether the link to the server is down, so that the world stands still.</param>
 public readonly record struct Surroundings(
     string WorldId,
     WorldKind WorldKind,
@@ -25,4 +26,5 @@ public readonly record struct Surroundings(
     NearbyFires Fires,
     ReadOnlyMemory<DoorMove> DoorsMoved,
     uint LandedStrikes,
-    Vector2 StrikePosition);
+    Vector2 StrikePosition,
+    bool Severed);

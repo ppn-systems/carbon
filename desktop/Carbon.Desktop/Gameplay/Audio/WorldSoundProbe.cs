@@ -92,7 +92,8 @@ internal sealed class WorldSoundProbe
                 FireSearch.Around(buildings, ptx, pty, tileSize),
                 _doors.Look(buildings, ptx, pty, tileSize, session.WorldId),
                 strikes,
-                struck),
+                struck,
+                session.LinkState != SessionLinkState.Online),
             // The cast's own story says when its float lands and its fish breaks out.
             Line = new WaterLine(
                 line,

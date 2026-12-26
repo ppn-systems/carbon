@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Contracts.Entities;
@@ -15,39 +14,34 @@ namespace Carbon.Desktop.Audio;
 /// </summary>
 internal sealed class ActorVoices
 {
-    /// <summary>Most creature voices at once; the nearest keep theirs.</summary>
-    public const int MaxCreatureVoices = 6;
-
     /// <summary>Shortest time between two voices of one actor.</summary>
     public const float ActorQuietSeconds = 0.25f;
 
     /// <summary>Distance from the listener (world pixels) at which actors stop being heard.</summary>
     public const float HearingDistance = 720f;
 
-    private const int Capacity = 128;
+    private const int Capacity = 256;
 
     private readonly GameAudio _audio;
-    private readonly ulong[] _ids = new ulong[Capacity];
+    private readonly CreatureChoir _choir;
+    private readonly SightMemory _sight = new(Capacity);
     private readonly Actor[] _actors = new Actor[Capacity];
-    private readonly Voice[] _voices = new Voice[MaxCreatureVoices];
     private double _now;
-    private uint _frame = 1;
 
-    public ActorVoices(GameAudio audio) => _audio = audio;
-
-    /// <summary>Starts a frame.</summary>
-    public void Advance(float dt)
+    public ActorVoices(GameAudio audio)
     {
-        _now += dt;
-        _frame++;
+        _audio = audio;
+        _choir = new CreatureChoir(audio);
     }
 
-    /// <summary>Forgets every actor (the world changed).</summary>
-    public void Reset()
-    {
-        Array.Clear(_ids);
-        Array.Clear(_actors);
-    }
+    /// <summary>Lets the time pass that keeps one actor quiet.</summary>
+    public void Advance(float dt) => _now += dt;
+
+    /// <summary>Starts a look at who is in sight.</summary>
+    public void Look() => _sight.Look();
+
+    /// <summary>Forgets every actor.</summary>
+    public void Forget() => _sight.Forget();
 
     /// <summary>Voices what one visible monster or player started since the last frame.</summary>
     public void Observe(in RemoteEntityView entity)
@@ -57,16 +51,16 @@ internal sealed class ActorVoices
             return;
         }
 
-        int slot = this.Find(entity.NetworkId);
-        // Someone who just came into view may be mid-attack already: note where they are and say nothing.
-        bool known = slot >= 0 && _actors[slot].SeenFrame == _frame - 1;
-        if (slot < 0)
+        Sighting sighting = _sight.See(entity.NetworkId);
+        if (!sighting.IsRemembered)
         {
-            slot = this.Claim(entity.NetworkId);
-            if (slot < 0)
-            {
-                return;
-            }
+            return;
+        }
+
+        int slot = sighting.Slot;
+        if (!sighting.Known)
+        {
+            _actors[slot] = default;
         }
 
         ref Actor actor = ref _actors[slot];
@@ -82,8 +76,8 @@ internal sealed class ActorVoices
         bool heard = ActPicture.IsAct(entity.ActiveActionKind)
             ? swingBefore > landsAt && entity.AttackAnimRemaining <= landsAt && entity.AttackAnimRemaining > 0f && !ActorGait.IsDrawnWalking(entity.Velocity)
             : entity.AttackAnimRemaining > swingBefore;
-        actor.SeenFrame = _frame;
-        if (!known)
+        // Someone who just came into view may be mid-attack already: note where they are and say nothing.
+        if (!sighting.Here)
         {
             return;
         }
@@ -115,7 +109,7 @@ internal sealed class ActorVoices
     /// <summary>Voices a hit that landed on <paramref name="networkId"/> and says who that was.</summary>
     public DefenderVoice Hit(ulong networkId, Vector2 position, bool killed)
     {
-        int slot = this.Find(networkId);
+        int slot = _sight.Find(networkId);
         if (slot < 0)
         {
             return DefenderVoice.Unknown;
@@ -157,68 +151,13 @@ internal sealed class ActorVoices
             return;
         }
 
-        int free = this.FreeVoice(position);
-        if (free < 0)
+        if (!_choir.TryStart(CreatureFamilies.Cue(family, sound, actor.Boss), position, out SoundHandle handle))
         {
             return;
         }
 
-        actor.Voice = _audio.Start(CreatureFamilies.Cue(family, sound, actor.Boss), position);
-        _voices[free] = new Voice { Handle = actor.Voice, Position = position };
+        actor.Voice = handle;
         actor.ReadyAt = _now + ActorQuietSeconds;
-    }
-
-    // A silent slot, or else the farthest voice when the newcomer is nearer than it.
-    private int FreeVoice(Vector2 position)
-    {
-        Vector2 listener = _audio.Engine.ListenerPosition;
-        int farthest = -1;
-        float distance = Vector2.DistanceSquared(position, listener);
-        for (int i = 0; i < _voices.Length; i++)
-        {
-            if (!_audio.IsPlaying(_voices[i].Handle))
-            {
-                return i;
-            }
-
-            float other = Vector2.DistanceSquared(_voices[i].Position, listener);
-            if (other > distance)
-            {
-                farthest = i;
-                distance = other;
-            }
-        }
-
-        if (farthest >= 0)
-        {
-            _audio.Stop(_voices[farthest].Handle);
-        }
-
-        return farthest;
-    }
-
-    private int Find(ulong networkId) => networkId == 0 ? -1 : Array.IndexOf(_ids, networkId);
-
-    // The slot seen longest ago; none when every slot was seen this frame or the last.
-    private int Claim(ulong networkId)
-    {
-        int oldest = 0;
-        for (int i = 1; i < Capacity; i++)
-        {
-            if (_actors[i].SeenFrame < _actors[oldest].SeenFrame)
-            {
-                oldest = i;
-            }
-        }
-
-        if (_actors[oldest].SeenFrame >= _frame - 1)
-        {
-            return -1;
-        }
-
-        _ids[oldest] = networkId;
-        _actors[oldest] = default;
-        return oldest;
     }
 
     private struct Actor
@@ -228,14 +167,7 @@ internal sealed class ActorVoices
         public bool Boss;
         public AttackPhase Phase;
         public float Swing;
-        public uint SeenFrame;
         public double ReadyAt;
         public SoundHandle Voice;
-    }
-
-    private struct Voice
-    {
-        public SoundHandle Handle;
-        public Vector2 Position;
     }
 }
