@@ -124,7 +124,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 using FishingStatus status = new() { Phase = FishingPhase.Waiting, TileX = 1, TileY = 1 };
                 Feed(c, "_fishing", "OnStatus", status);
             }),
-        ["ForgeSession"] = new(static c => c.Forge.FeedbackTimer, static c => Set(c, "_forge.FeedbackTimer", 0.6f)),
+        ["ForgeSession"] = new(static c => c.Forge.FeedbackTimer, static c => Set(c, "_forgeResults.FeedbackTimer", 0.6f)),
         ["FurnaceSession"] = new(static c => Get(c, "_furnace._active"), static c => Fill(c, "_furnace._active")),
         ["GuildVaultSession"] = new(static c => Get(c, "_social._vault._active"), static c => Fill(c, "_social._vault._active")),
         ["GuildWarSession"] = new(

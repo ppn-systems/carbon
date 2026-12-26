@@ -1,13 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
@@ -27,7 +25,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     private readonly Func<string, string>? _titleOf = titleOf;
     private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     private readonly Lock _gate = new();
-    private readonly Dictionary<string, string> _tags = new(StringComparer.OrdinalIgnoreCase);
+    private readonly GuildTags _tags = new();
     private SocialSnapshot _snapshot = SocialSnapshot.Empty;
     private readonly GuildVaultSession _vault = new(outbox, vaultReached);
 
@@ -43,14 +41,9 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     /// <inheritdoc/>
     public string GetGuildTag(string playerName)
     {
-        if (string.IsNullOrEmpty(playerName))
-        {
-            return string.Empty;
-        }
-
         lock (_gate)
         {
-            return _tags.TryGetValue(playerName, out string? tag) ? tag : string.Empty;
+            return _tags.OfLocked(playerName);
         }
     }
 
@@ -111,25 +104,10 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     public void OnFriendList(FriendList pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
-        string[] names = pkt.Names ?? [];
-        byte[] online = pkt.Online ?? [];
-        ulong[] powers = pkt.Powers ?? [];
-        byte[] classIds = pkt.ClassIds ?? [];
-        long[] lastOnline = pkt.LastOnlineUnixSeconds ?? [];
-        FriendEntry[] friends = new FriendEntry[names.Length];
-        for (int i = 0; i < names.Length; i++)
-        {
-            friends[i] = new FriendEntry(
-                names[i] ?? string.Empty,
-                i < online.Length && online[i] != 0,
-                HeroVitals.AtLeast(i < powers.Length ? powers[i] : 0UL),
-                i < classIds.Length ? classIds[i] : (byte)255,
-                i < lastOnline.Length ? lastOnline[i] : 0L);
-        }
-
+        FriendEntry[] friends = FriendBook.From(pkt);
         lock (_gate)
         {
-            this.Publish(_snapshot with { Friends = SortFriends(friends) });
+            this.Publish(_snapshot with { Friends = friends });
         }
     }
 
@@ -140,30 +118,9 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
         ArgumentNullException.ThrowIfNull(pkt);
         lock (_gate)
         {
-            IReadOnlyList<FriendEntry> current = _snapshot.Friends;
-            FriendEntry[] friends = new FriendEntry[current.Count];
-            bool found = false;
-            for (int i = 0; i < friends.Length; i++)
+            if (FriendBook.After(_snapshot.Friends, pkt) is { } friends)
             {
-                FriendEntry f = current[i];
-                if (string.Equals(f.Name, pkt.Name, StringComparison.OrdinalIgnoreCase))
-                {
-                    f = f with
-                    {
-                        Online = pkt.Online,
-                        Power = pkt.Power > 0UL ? pkt.Power : f.Power,
-                        ClassId = pkt.ClassId,
-                        LastOnlineUnixSeconds = pkt.Online ? 0L : pkt.LastOnlineUnixSeconds,
-                    };
-                    found = true;
-                }
-
-                friends[i] = f;
-            }
-
-            if (found)
-            {
-                this.Publish(_snapshot with { Friends = SortFriends(friends) });
+                this.Publish(_snapshot with { Friends = friends });
             }
         }
     }
@@ -173,46 +130,9 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     public void OnGuildInfo(GuildInfo pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
-        string[] names = pkt.MemberNames ?? [];
-        byte[] ranks = pkt.MemberRanks ?? [];
-        byte[] online = pkt.MemberOnline ?? [];
-        ulong[] powers = pkt.MemberPowers ?? [];
-        byte[] classIds = pkt.MemberClassIds ?? [];
-        long[] lastOnline = pkt.MemberLastOnlineUnixSeconds ?? [];
-        GuildMemberEntry[] members = new GuildMemberEntry[names.Length];
-        for (int i = 0; i < names.Length; i++)
-        {
-            GuildRank rank = i < ranks.Length ? (GuildRank)ranks[i] : GuildRank.Member;
-            members[i] = new GuildMemberEntry(
-                names[i] ?? string.Empty,
-                rank,
-                i < online.Length && online[i] != 0,
-                HeroVitals.AtLeast(i < powers.Length ? powers[i] : 0UL),
-                i < classIds.Length ? classIds[i] : (byte)255,
-                i < lastOnline.Length ? lastOnline[i] : 0L);
-        }
-
-        Array.Sort(members, static (a, b) =>
-        {
-            int c = b.Online.CompareTo(a.Online);
-            c = c != 0 ? c : b.Rank.CompareTo(a.Rank);
-            return c != 0 ? c : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
-        });
-
         lock (_gate)
         {
-            this.Publish(_snapshot with
-            {
-                GuildName = pkt.Name ?? string.Empty,
-                GuildTag = pkt.Tag ?? string.Empty,
-                MyRank = pkt.MyRank,
-                Members = members,
-                CreateCostGold = pkt.CreateCostGold,
-                GuildCreatedUnixSeconds = pkt.CreatedUnixSeconds,
-                GuildNotice = pkt.Notice ?? string.Empty,
-                GuildLeaderboardRank = pkt.LeaderboardRank,
-                GuildTotalPower = pkt.TotalPower,
-            });
+            this.Publish(GuildBook.With(_snapshot, pkt));
         }
     }
 
@@ -221,17 +141,10 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     public void OnBlockedList(BlockedList pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
-        string[] raw = pkt.Names ?? [];
-        string[] copy = new string[raw.Length];
-        for (int i = 0; i < raw.Length; i++)
-        {
-            copy[i] = raw[i] ?? string.Empty;
-        }
-
-        Array.Sort(copy, StringComparer.OrdinalIgnoreCase);
+        string[] blocked = FriendBook.Blocked(pkt);
         lock (_gate)
         {
-            this.Publish(_snapshot with { BlockedPlayers = copy });
+            this.Publish(_snapshot with { BlockedPlayers = blocked });
         }
     }
 
@@ -240,52 +153,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     public void OnGuildDirectorySync(GuildDirectorySync pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
-        ushort[] ranks = pkt.Ranks ?? [];
-        string[] names = pkt.Names ?? [];
-        string[] tags = pkt.Tags ?? [];
-        string[] leaders = pkt.LeaderNames ?? [];
-        byte[] members = pkt.MemberCounts ?? [];
-        byte[] online = pkt.OnlineCounts ?? [];
-        byte[] maxMembers = pkt.MaxMembers ?? [];
-        ulong[] totalPowers = pkt.TotalPowers ?? [];
-        ulong[] avgPowers = pkt.AveragePowers ?? [];
-        long[] created = pkt.CreatedUnixSeconds ?? [];
-        string[] notices = pkt.Notices ?? [];
-        uint[] renowns = pkt.Renowns ?? [];
-        string[] appliedRaw = pkt.AppliedGuildTags ?? [];
-
-        GuildDirectoryEntry[] entries = new GuildDirectoryEntry[names.Length];
-        for (int i = 0; i < names.Length; i++)
-        {
-            entries[i] = new GuildDirectoryEntry(
-                i < ranks.Length ? ranks[i] : (ushort)(i + 1),
-                names[i] ?? string.Empty,
-                i < tags.Length ? tags[i] ?? string.Empty : string.Empty,
-                i < leaders.Length ? leaders[i] ?? string.Empty : string.Empty,
-                i < members.Length ? members[i] : (byte)0,
-                i < online.Length ? online[i] : (byte)0,
-                i < maxMembers.Length ? maxMembers[i] : (byte)SocialLimits.MaxGuildMembers,
-                i < totalPowers.Length ? totalPowers[i] : 0UL,
-                i < avgPowers.Length ? avgPowers[i] : 0UL,
-                i < created.Length ? created[i] : 0L,
-                i < notices.Length ? notices[i] ?? string.Empty : string.Empty,
-                i < renowns.Length ? renowns[i] : 0U);
-        }
-
-        string[] applied = new string[appliedRaw.Length];
-        for (int i = 0; i < appliedRaw.Length; i++)
-        {
-            applied[i] = appliedRaw[i] ?? string.Empty;
-        }
-
-        GuildDirectorySnapshot directory = new(
-            pkt.Page,
-            pkt.TotalGuilds,
-            pkt.TotalAllGuilds,
-            pkt.Sort,
-            entries,
-            applied);
-
+        GuildDirectorySnapshot directory = GuildBook.Directory(pkt);
         lock (_gate)
         {
             this.Publish(_snapshot with { Directory = directory });
@@ -297,22 +165,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     public void OnGuildApplicationsSync(GuildApplicationsSync pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
-        string[] names = pkt.ApplicantNames ?? [];
-        ulong[] powers = pkt.ApplicantPowers ?? [];
-        byte[] classIds = pkt.ApplicantClassIds ?? [];
-        byte[] online = pkt.ApplicantOnline ?? [];
-        long[] appliedAt = pkt.AppliedUnixSeconds ?? [];
-        GuildApplicationEntry[] entries = new GuildApplicationEntry[names.Length];
-        for (int i = 0; i < names.Length; i++)
-        {
-            entries[i] = new GuildApplicationEntry(
-                names[i] ?? string.Empty,
-                HeroVitals.AtLeast(i < powers.Length ? powers[i] : 0UL),
-                i < classIds.Length ? classIds[i] : (byte)255,
-                i < online.Length && online[i] != 0,
-                i < appliedAt.Length ? appliedAt[i] : 0L);
-        }
-
+        GuildApplicationEntry[] entries = GuildBook.Applications(pkt);
         lock (_gate)
         {
             this.Publish(_snapshot with { GuildApplications = entries });
@@ -324,38 +177,10 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     public void OnGuildTagSync(GuildTagSync pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
-        string[] names = pkt.Names ?? [];
-        string[] tags = pkt.Tags ?? [];
         lock (_gate)
         {
-            if (pkt.Replace)
-            {
-                _tags.Clear();
-            }
-
-            for (int i = 0; i < names.Length; i++)
-            {
-                string tag = i < tags.Length ? tags[i] ?? string.Empty : string.Empty;
-                if (tag.Length == 0)
-                {
-                    _ = _tags.Remove(names[i] ?? string.Empty);
-                }
-                else if (!string.IsNullOrEmpty(names[i]))
-                {
-                    _tags[names[i]] = tag;
-                }
-            }
+            _tags.TakeLocked(pkt);
         }
-    }
-
-    private static FriendEntry[] SortFriends(FriendEntry[] friends)
-    {
-        Array.Sort(friends, static (a, b) =>
-        {
-            int c = b.Online.CompareTo(a.Online);
-            return c != 0 ? c : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
-        });
-        return friends;
     }
 
     /// <summary>Forgets friends, guild, tags and the vault (the world session ended).</summary>
@@ -363,7 +188,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
     {
         lock (_gate)
         {
-            _tags.Clear();
+            _tags.ClearLocked();
             this.Publish(SocialSnapshot.Empty);
         }
 

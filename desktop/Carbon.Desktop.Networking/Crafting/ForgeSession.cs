@@ -1,187 +1,70 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Contracts.Common;
+using Carbon.Items.Catalog;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Crafting;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Items.Enhancement;
-using System.Threading;
-using System.Threading.Tasks;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items.C2S;
-using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
-using Nalix.Codec.Pooling;
-using Nalix.SDK.Options;
-using Nalix.SDK.Transport;
-using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Crafting;
 
-/// <summary>
-/// Work on items at the anvil: upgrading (ADR-020), enchanting (ADR-052) and socketing (ADR-093). It checks only what
-/// would make a request pointless, sends it, and keeps the last server result of each for the panel effects. Results
-/// are recorded and turned into notices under the world lock.
-/// </summary>
-internal sealed class ForgeSession : SessionFeature, IForgeSession
+/// <summary>Work on items at the anvil, as the panel asks for it and reads it.</summary>
+/// <param name="outbox">Where requests are sent from.</param>
+/// <param name="checks">What is worth asking.</param>
+/// <param name="requests">The asking.</param>
+/// <param name="results">The answers.</param>
+/// <param name="numbers">The numbers of item requests.</param>
+internal sealed class ForgeSession(
+    PacketOutbox outbox, AnvilChecks checks, AnvilRequests requests, ForgeResults results, ItemRequestNumbers numbers)
+    : SessionFeature, IForgeSession
 {
-    private const float FeedbackSeconds = 1.25f;
-
-    private readonly PacketOutbox _outbox;
-    private readonly HeroPurse _local;
-    private readonly SyncedItemCatalog _items;
-    private readonly InventoryBag _bag;
-    private readonly ItemRequestNumbers _numbers;
-    private readonly SessionFeedback _feedback;
-    private readonly ForgeNotices _notices;
-    private readonly Action<PlayerAct> _began;
-    private uint _forgeResultSerial;
-    private uint _enchantResultSerial;
-    private EnchantOutcomeView _lastEnchantResult;
-
-    /// <summary>Initializes the session.</summary>
-    /// <param name="outbox">Where requests are sent from.</param>
-    /// <param name="local">The player's gold.</param>
-    /// <param name="items">The item rules in use.</param>
-    /// <param name="bag">The bag the items and costs are in; results are recorded under its lock, the world's.</param>
-    /// <param name="notices">What is told about the replies.</param>
-    /// <param name="numbers">The numbers of item requests.</param>
-    /// <param name="feedback">Where notices go.</param>
-    /// <param name="began">Starts the player's own act where they stand.</param>
-    public ForgeSession(
-        PacketOutbox outbox,
-        HeroPurse local,
-        SyncedItemCatalog items,
-        InventoryBag bag,
-        ForgeNotices notices,
-        ItemRequestNumbers numbers,
-        SessionFeedback feedback,
-        Action<PlayerAct> began)
-    {
-        _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
-        _local = local ?? throw new ArgumentNullException(nameof(local));
-        _items = items ?? throw new ArgumentNullException(nameof(items));
-        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
-        _numbers = numbers ?? throw new ArgumentNullException(nameof(numbers));
-        _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
-        _began = began ?? throw new ArgumentNullException(nameof(began));
-        _notices = notices ?? throw new ArgumentNullException(nameof(notices));
-    }
+    private readonly PacketOutbox _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
+    private readonly AnvilChecks _checks = checks ?? throw new ArgumentNullException(nameof(checks));
+    private readonly AnvilRequests _requests = requests ?? throw new ArgumentNullException(nameof(requests));
+    private readonly ForgeResults _results = results ?? throw new ArgumentNullException(nameof(results));
+    private readonly ItemRequestNumbers _numbers = numbers ?? throw new ArgumentNullException(nameof(numbers));
 
     /// <inheritdoc/>
-    /// <remarks>Read without the lock, like a HUD poll.</remarks>
-    public float FeedbackTimer { get; private set; }
-
-    /// <summary>Gets a value indicating whether the last forge result was a success.</summary>
-    public bool LastSucceeded { get; private set; }
+    public float FeedbackTimer => _results.FeedbackTimer;
 
     /// <inheritdoc/>
-    public EnhancementOutcome LastOutcome { get; private set; }
+    public EnhancementOutcome LastOutcome => _results.LastOutcome;
 
     /// <inheritdoc/>
-    public byte LastNewLevel { get; private set; }
+    public byte LastNewLevel => _results.LastNewLevel;
 
     /// <inheritdoc/>
-    public uint ForgeResultSerial => Volatile.Read(ref _forgeResultSerial);
+    public uint ForgeResultSerial => _results.ForgeResultSerial;
 
     /// <inheritdoc/>
-    public uint EnchantResultSerial => Volatile.Read(ref _enchantResultSerial);
+    public uint EnchantResultSerial => _results.EnchantResultSerial;
 
     /// <inheritdoc/>
-    public EnchantOutcomeView LastEnchantResult
-    {
-        get
-        {
-            lock (_bag.Gate)
-            {
-                return _lastEnchantResult;
-            }
-        }
-    }
+    public EnchantOutcomeView LastEnchantResult => _results.LastEnchantResult;
 
     /// <inheritdoc/>
     public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0)
     {
-        if (!_outbox.CanSend ||
-            slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        if (!_outbox.CanSend || !_checks.MayUpgrade(slotIndex, protectionItemId))
         {
             return false;
         }
 
-        // A local pre-check only avoids pointless requests; the server re-checks every cost and rolls the outcome.
-        string? missing;
-        lock (_bag.Gate)
-        {
-            ItemRules rules = _items.Rules;
-            ItemSlot target = _bag.Container.GetSlot(slotIndex);
-            if (!ItemEnhancementPolicy.TryGetStep(rules, in target, out EnhancementStep? step))
-            {
-                return false;
-            }
-
-            EnhancementStock stock = ItemEnhancementPolicy.CheckStock(_bag.Container.Slots, step, protectionItemId);
-            missing = stock == EnhancementStock.MissingMaterial ? GameText.Get("forge.missing_materials")
-                : _local.Gold < step.Gold ? GameText.Get("forge.not_enough_gold")
-                : stock == EnhancementStock.MissingProtection ? GameText.Get("forge.no_scroll")
-                : null;
-
-            if (missing is not null)
-            {
-                _feedback.Notices.Add(HudNotice.Warning(missing));
-            }
-        }
-
-        if (missing is not null)
-        {
-            return false;
-        }
-
-        ushort seq = _numbers.Next();
-        this.SendUpgrade(slotIndex, protectionItemId, seq);
+        _requests.SendUpgrade(slotIndex, protectionItemId, _numbers.Next());
         return true;
     }
 
     /// <inheritdoc/>
     public bool TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex)
     {
-        if (!_outbox.CanSend ||
-            slotIndex >= PlayerInventoryLayout.TotalCapacity ||
-            scrollItemId == 0)
+        if (!_outbox.CanSend || !_checks.MayEnchant(slotIndex, action, scrollItemId, out ushort expectedItemId))
         {
             return false;
         }
 
-        // A local pre-check only avoids pointless requests; the server re-checks everything and rolls the line (ADR-052).
-        // A refusal shows only on the panel (dimmed button, red cost, shake), never as a HUD sentence.
-        ushort expectedItemId;
-        lock (_bag.Gate)
-        {
-            ItemRules rules = _items.Rules;
-            ItemSlot target = _bag.Container.GetSlot(slotIndex);
-            if (target.IsEmpty)
-            {
-                return false;
-            }
-
-            expectedItemId = (ushort)target.ItemId;
-            int tier = rules.GetItemTier(target.ItemId);
-            long gold = action == EnchantAction.Enchant
-                ? rules.Enchantments.Cost.GetEnchantGold(tier, target.Enchantments.AppliedCount)
-                : rules.Enchantments.Cost.GetServiceGold(tier, target.Enchantments.AppliedCount);
-            if (_bag.Container.CountItem(scrollItemId) < 1 || _local.Gold < gold)
-            {
-                return false;
-            }
-        }
-
-        ushort seq = _numbers.Next();
-        this.SendEnchant(slotIndex, expectedItemId, action, scrollItemId, lineIndex, seq);
+        _requests.SendEnchant(slotIndex, expectedItemId, action, scrollItemId, lineIndex, _numbers.Next());
         return true;
     }
 
@@ -189,209 +72,12 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
     public bool TrySocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
     {
         // The socket tab only offers actions it could check; the server re-checks everything and rolls the cut (ADR-093).
-        if (!_outbox.CanSend ||
-            slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        if (!_outbox.CanSend || slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
         }
 
-        this.SendSocket(action, slotIndex, socketIndex, gemSlotIndex, _numbers.Next(), _notices.OnSocketRefused);
+        _requests.SendSocket(action, slotIndex, socketIndex, gemSlotIndex, _numbers.Next());
         return true;
-    }
-
-    /// <summary>Sends an upgrade request; the reply is recorded when it arrives.</summary>
-    public void SendUpgrade(ushort slotIndex, ushort protectionItemId, ushort seq)
-    {
-        _began(PlayerAct.Hammer);
-        _ = this.ExecuteUpgradeRequestAsync(slotIndex, protectionItemId, seq);
-    }
-
-    /// <summary>Sends an enchant request; the reply is recorded when it arrives.</summary>
-    public void SendEnchant(ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex, ushort seq)
-    {
-        _began(PlayerAct.Reach);
-        _ = this.ExecuteEnchantRequestAsync(slotIndex, expectedItemId, action, scrollItemId, lineIndex, seq);
-    }
-
-    /// <summary>Sends one socket action (ADR-093); <paramref name="onRefused"/> runs for a refusal, the slots arrive on their own.</summary>
-    public void SendSocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex, ushort seq, Action<OpStatus> onRefused)
-    {
-        _began(PlayerAct.Reach);
-        _ = this.ExecuteSocketRequestAsync(action, slotIndex, socketIndex, gemSlotIndex, seq, onRefused);
-    }
-
-    /// <summary>Runs the pulse down; the caller holds the world lock.</summary>
-    public void TickLocked(float dt)
-    {
-        if (this.FeedbackTimer > 0f)
-        {
-            this.FeedbackTimer = MathF.Max(0f, this.FeedbackTimer - dt);
-        }
-    }
-
-    /// <summary>Clears the pulse on world entry or disconnect; outcome, level and serials stay. The caller holds the world lock.</summary>
-    public void ResetLocked()
-    {
-        this.FeedbackTimer = 0f;
-        this.LastSucceeded = false;
-    }
-
-    /// <summary>Clears the pulse, taking the lock.</summary>
-    public void Forget()
-    {
-        lock (_bag.Gate)
-        {
-            this.ResetLocked();
-        }
-    }
-
-    internal void ApplyForgeReply(OpStatus status, EnhancementOutcome outcome, ushort itemId, byte newLevel, bool protectionConsumed)
-    {
-        lock (_bag.Gate)
-        {
-            if (status == OpStatus.Ok)
-            {
-                this.FeedbackTimer = FeedbackSeconds;
-                this.LastSucceeded = outcome == EnhancementOutcome.Success;
-                this.LastOutcome = outcome;
-                this.LastNewLevel = newLevel;
-                _ = Interlocked.Increment(ref _forgeResultSerial);
-            }
-
-            _notices.OnForgeResultLocked(status, outcome, itemId, newLevel, protectionConsumed);
-        }
-    }
-
-    internal void ApplyEnchantReply(EnchantOutcomeView result, OpStatus status)
-    {
-        lock (_bag.Gate)
-        {
-            _lastEnchantResult = result;
-            _ = Interlocked.Increment(ref _enchantResultSerial);
-            _notices.OnEnchantResultLocked(result, status);
-        }
-    }
-
-    private async Task ExecuteUpgradeRequestAsync(ushort slotIndex, ushort protectionItemId, ushort seq)
-    {
-        TcpSession? tcp = _outbox.Current;
-        if (tcp is null || !tcp.IsConnected)
-        {
-            return;
-        }
-
-        try
-        {
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(4000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-            using PacketScope<UpgradeInventoryItem> lease = PacketFactory<UpgradeInventoryItem>.Acquire();
-            lease.Value.SlotIndex = slotIndex;
-            lease.Value.ProtectionItemId = protectionItemId;
-            lease.Value.SequenceId = seq;
-
-            using EnhancementResult reply = await tcp.RequestAsync<EnhancementResult>(
-                lease.Value,
-                reqOpts,
-                predicate: null,
-                CancellationToken.None).ConfigureAwait(false);
-            this.ApplyForgeReply(reply.Status, reply.Outcome, reply.ItemId, reply.NewLevel, reply.ProtectionConsumed);
-        }
-        catch (RequestRejectedException ex)
-        {
-            this.ApplyForgeReply(RequestRejections.StatusOf(ex, OpStatus.Invalid), EnhancementOutcome.None, 0, 0, protectionConsumed: false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // Transient transport error ignored cleanly.
-        }
-    }
-
-    private async Task ExecuteEnchantRequestAsync(ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex, ushort seq)
-    {
-        TcpSession? tcp = _outbox.Current;
-        if (tcp is null || !tcp.IsConnected)
-        {
-            return;
-        }
-
-        try
-        {
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(4000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-            using PacketScope<EnchantItemRequest> lease = PacketFactory<EnchantItemRequest>.Acquire();
-            EnchantItemRequest request = lease.Value;
-            request.SlotIndex = slotIndex;
-            request.ExpectedItemId = expectedItemId;
-            request.Action = action;
-            request.ScrollItemId = scrollItemId;
-            request.LineIndex = lineIndex;
-            request.SequenceId = seq;
-
-            using EnchantItemResult reply = await tcp.RequestAsync<EnchantItemResult>(
-                request,
-                reqOpts,
-                predicate: null,
-                CancellationToken.None).ConfigureAwait(false);
-            this.ApplyEnchantReply(new EnchantOutcomeView(
-                reply.Status == OpStatus.Ok ? EnchantError.None : reply.Error == EnchantError.None ? EnchantError.InvalidRequest : reply.Error,
-                reply.Action,
-                reply.SlotIndex,
-                reply.LineIndex,
-                reply.EnchantId,
-                reply.Rank), reply.Status);
-        }
-        catch (RequestRejectedException ex)
-        {
-            this.ApplyEnchantReply(
-                new EnchantOutcomeView(EnchantError.InvalidRequest, action, slotIndex, lineIndex, 0, 0),
-                RequestRejections.StatusOf(ex, OpStatus.Invalid));
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // Transient transport error ignored cleanly.
-        }
-    }
-
-    private async Task ExecuteSocketRequestAsync(
-        SocketAction action,
-        ushort slotIndex,
-        byte socketIndex,
-        ushort gemSlotIndex,
-        ushort seq,
-        Action<OpStatus> onRefused)
-    {
-        TcpSession? tcp = _outbox.Current;
-        if (tcp is null || !tcp.IsConnected)
-        {
-            return;
-        }
-
-        try
-        {
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(4000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
-            using PacketScope<SocketItemRequest> lease = PacketFactory<SocketItemRequest>.Acquire();
-            SocketItemRequest request = lease.Value;
-            request.Action = action;
-            request.SlotIndex = slotIndex;
-            request.SocketIndex = socketIndex;
-            request.GemSlotIndex = gemSlotIndex;
-            request.SequenceId = seq;
-
-            using MutationResult reply = await tcp.RequestAsync<MutationResult>(
-                request,
-                reqOpts,
-                MutationReplies.SocketItem,
-                CancellationToken.None).ConfigureAwait(false);
-            if (reply.Status != OpStatus.Ok)
-            {
-                onRefused(reply.Status);
-            }
-        }
-        catch (RequestRejectedException ex)
-        {
-            onRefused(RequestRejections.StatusOf(ex, OpStatus.Invalid));
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // Transient transport error ignored cleanly.
-        }
     }
 }

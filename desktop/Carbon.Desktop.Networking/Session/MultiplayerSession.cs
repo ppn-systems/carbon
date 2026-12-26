@@ -145,6 +145,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly LocomotionSession _locomotion;
     private readonly StationSession _stations;
     private readonly ForgeSession _forge;
+    private readonly ForgeResults _forgeResults;
     private readonly LuckyWheelSession _luckyWheel;
     private readonly StatusEffectState _statusEffects = new();
     private readonly InventorySession _inventory;
@@ -358,8 +359,14 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             outbox, _commands, _feedback, () => this.BuildReachTiles);
         _growth = new GrowthSession(_world, _local, _gameData.Progression, _bag, _gameData.Items, outbox, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
+        ForgeNotices forgeNotices = new(_avatar, _gameData.Items, _gains, _feedback);
+        _forgeResults = new ForgeResults(_bag, forgeNotices);
         _forge = new ForgeSession(
-            outbox, _local.Purse, _gameData.Items, _bag, new ForgeNotices(_avatar, _gameData.Items, _gains, _feedback), itemNumbers, _feedback, ActHere);
+            outbox,
+            new AnvilChecks(_gameData.Items, _bag, _local.Purse, _feedback),
+            new AnvilRequests(outbox, _forgeResults, forgeNotices, ActHere),
+            _forgeResults,
+            itemNumbers);
         _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world, _avatar, _gameData.Items, itemNumbers);
         _tower = new TowerSession(() => outbox.Ready, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => outbox.Ready);
@@ -396,7 +403,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Free(nameof(StatusEffectSession), Gone | Partings.Entry, statusEffects.Clear)
             .Free(nameof(LocomotionSession), Gone, _locomotion.ForgetOxygen)
             .Free(nameof(ActionSession), Gone | Partings.Entry, _actions.Forget)
-            .Free(nameof(ForgeSession), Gone | Partings.Entry, _forge.Forget)
+            .Free(nameof(ForgeSession), Gone | Partings.Entry, _forgeResults.Forget)
             .Free(nameof(LuckyWheelSession), Gone | Partings.Entry, _luckyWheel.Forget)
             .Free(nameof(EnvironmentSession), Gone, _sky.Forget)
             .Free(nameof(ChatSession), Partings.SignOut, _chat.Reset)
@@ -897,7 +904,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         lock (_world.Gate)
         {
             _action.TickTimers(fdt);
-            _forge.TickLocked(fdt);
+            _forgeResults.TickLocked(fdt);
             _action.TickAction(fdt, _world.Simulation is { } running && running.Entities.HasVelocity(_avatar.Entity) &&
                 ActorGait.IsDrawnWalking(running.Entities.GetVelocity(_avatar.Entity).Linear));
             _bag.AgeLocked(fdt);
