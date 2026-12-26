@@ -129,6 +129,6 @@ internal sealed class MinimapOverlayPainter
         }
 
         HeroRing.Draw(batch, map.Center, in look);
-        HeroMark.Draw(batch, map.Center, world.LocalFacingDirection, HeroMark.MinimapSize);
+        HeroMark.Draw(batch, map.Center, world.Pose.Facing, HeroMark.MinimapSize);
     }
 }

@@ -94,8 +94,8 @@ internal sealed class PropImpactPresenter
         _felling.Age(dt);
         this.FollowSwing(combat);
         _drained.Clear();
-        combat.DrainPropImpactEvents(_drained);
-        ActionState action = combat.CurrentAction;
+        combat.Events.DrainPropImpactEvents(_drained);
+        ActionState action = combat.Pose.Action;
         StructureCatalog? structures = combat.StructureDefinitions;
         for (int i = 0; i < _drained.Count; i++)
         {
@@ -152,10 +152,10 @@ internal sealed class PropImpactPresenter
     // A swing is new when one starts, or when its remaining time grows again.
     private void FollowSwing(IWorldCombatView combat)
     {
-        ActionState action = combat.CurrentAction;
+        ActionState action = combat.Pose.Action;
         // Pouring or reaching is no strike: a stranger's chop beside it is not the hero's (ADR-135).
         float swinging = HeroAttackTiming.IsSwing(action.Kind, action.ComboStep) ? action.RemainingSeconds : 0f;
-        float remaining = action.IsActive ? swinging : combat.AttackSwingTimer;
+        float remaining = action.IsActive ? swinging : combat.Pose.SwingTimer;
         bool running = remaining > 0f;
         if (running && (!_running || action.Kind != _kind || action.ComboStep != _combo || remaining > _remaining + 1e-4f))
         {
@@ -183,7 +183,7 @@ internal sealed class PropImpactPresenter
         }
 
         Vector2 toTile = new Vector2((impact.TileX + 0.5f) * tileSize, (impact.TileY + 0.5f) * tileSize) - player;
-        Vector2 aim = combat.LastAttackDirection;
+        Vector2 aim = combat.Pose.AimDirection;
         if (toTile.LengthSquared() > 1e-4f && aim.LengthSquared() > 1e-4f &&
             Vector2.Dot(Vector2.Normalize(toTile), Vector2.Normalize(aim)) < AimCone)
         {
@@ -235,12 +235,12 @@ internal sealed class PropImpactPresenter
         {
             _feedback.Debris.SpawnStrikeBurst(
                 impact.WorldPosition + new Vector2(0f, -6f),
-                combat.LastAttackDirection,
+                combat.Pose.AimDirection,
                 impact.Category == PropCategory.Mineral ? ImpactMaterial.Stone : ImpactMaterial.Wood,
                 impact.IsDestroyed ? 1.4f : 1f);
         }
 
-        ActionState action = combat.CurrentAction;
+        ActionState action = combat.Pose.Action;
         _swing.HoldSwing(in action, impact.IsDestroyed ? LastHoldSeconds : HoldSeconds);
     }
 

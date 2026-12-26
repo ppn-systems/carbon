@@ -126,7 +126,7 @@ public sealed class MonsterDeathPresentationTests
         dying[0].Entity.Position.Should().Be(new Vector2(240f, 180f));
 
         System.Collections.Generic.List<Carbon.Desktop.Abstractions.Events.CombatFeedbackEvent> events = [];
-        session.DrainCombatEvents(events);
+        session.Events.DrainCombatEvents(events);
         events.Should().ContainSingle().Which.WorldPosition.Should().Be(new Vector2(240f, 180f));
 
         await session.DisposeAsync().ConfigureAwait(true);

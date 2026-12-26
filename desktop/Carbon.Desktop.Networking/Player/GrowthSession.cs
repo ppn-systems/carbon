@@ -8,6 +8,8 @@ using Carbon.Contracts.Entities.C2S;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Contracts.Identity;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -18,7 +20,7 @@ using Nalix.Codec.Pooling;
 namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>The character's growth and posture: attribute points, respec, skill training and slots, and resting.</summary>
-internal sealed class GrowthSession
+internal sealed class GrowthSession : IHeroGrowth
 {
     private static readonly Func<MutationResult, bool> s_trainingReply = static r => r.RequestOpCode == EntityOpCode.SkillTrainingRequest;
 
@@ -52,7 +54,88 @@ internal sealed class GrowthSession
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
     }
 
-    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    /// <inheritdoc/>
+    public HeroArchetypeClass HeroClass => _local.Growth.Class;
+
+    /// <inheritdoc/>
+    public ushort RaceId => _local.Growth.RaceId;
+
+    /// <inheritdoc/>
+    public CharacterSkillMask UnlockedSkillMask
+    {
+        get
+        {
+            lock (_world.Gate)
+            {
+                return _local.Growth.Progression.UnlockedSkillMask;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public ushort TrainingSkillId
+    {
+        get
+        {
+            lock (_world.Gate)
+            {
+                return _local.Growth.TrainingSkillId;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public byte TrainingTargetRank
+    {
+        get
+        {
+            lock (_world.Gate)
+            {
+                return _local.Growth.TrainingTargetRank;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public long TrainingFinishUtcMs
+    {
+        get
+        {
+            lock (_world.Gate)
+            {
+                return _local.Growth.TrainingFinishUtcMs;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public uint GetAttributePoints(PrimaryAttributeId attribute)
+    {
+        lock (_world.Gate)
+        {
+            return _local.Growth.Progression.GetAttribute(attribute);
+        }
+    }
+
+    /// <inheritdoc/>
+    public byte GetSkillRank(ushort skillId)
+    {
+        lock (_world.Gate)
+        {
+            return _local.Growth.Progression.GetSkillRank(skillId);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void CopyEquippedSkillSlots(Span<ushort> destination)
+    {
+        lock (_world.Gate)
+        {
+            _local.Growth.Progression.CopyEquippedSkills(destination);
+        }
+    }
+
+    /// <inheritdoc/>
     public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1)
     {
         if (!_outbox.CanSend || amount == 0)
@@ -64,7 +147,7 @@ internal sealed class GrowthSession
         return true;
     }
 
-    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    /// <inheritdoc/>
     public bool TryRespecAttributes()
     {
         if (!_outbox.CanSend)
@@ -112,7 +195,7 @@ internal sealed class GrowthSession
         return false;
     }
 
-    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    /// <inheritdoc/>
     public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation)
     {
         if (!_outbox.CanSend)
@@ -151,7 +234,7 @@ internal sealed class GrowthSession
             : "skill_master.refused";
     }
 
-    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    /// <inheritdoc/>
     public bool TryEquipSkillSlot(byte slotIndex, ushort skillId)
     {
         if (!_outbox.CanSend ||
@@ -174,7 +257,7 @@ internal sealed class GrowthSession
         return true;
     }
 
-    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    /// <inheritdoc/>
     public bool TryToggleRest()
     {
         if (!_outbox.CanSend)

@@ -36,7 +36,7 @@ internal sealed class SkillStripView
             RectangleF slot = layout.BarSlot(i);
             if (book.Find(equipped[i]) is { } skill)
             {
-                byte rank = f.World.GetSkillRank(skill.Id);
+                byte rank = f.World.Growth.GetSkillRank(skill.Id);
                 Vector2 center = new(slot.X + MathF.Round(slot.Width * 0.5f), slot.Y + MathF.Round(slot.Height * 0.5f));
                 SkillGlyphRenderer.Draw(
                     f.Geometry, skill.AnimArchetype, center, SkillGlyphRenderer.ResolveAccentColor(skill), rank > 0,

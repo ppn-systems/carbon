@@ -37,7 +37,7 @@ public sealed class SkillRankAnswersTests
         progression.Apply(ShippedConfig.Catalog("progression")).Should().BeTrue();
         _world.Skills.Returns(skills);
         _world.Progression.Returns(progression);
-        _world.LocalPlayerRaceId.Returns((ushort)1);
+        _world.Growth.RaceId.Returns((ushort)1);
         _world.GetInventorySlot(Arg.Any<int>()).Returns(
             call => call.Arg<int>() == 0 && _scrolls > 0 ? new ItemSlot(WhirlwindScroll, _scrolls) : default);
         _whirlwind = skills.Current.GetRequired(SkillCatalog.WhirlwindId);
@@ -122,11 +122,11 @@ public sealed class SkillRankAnswersTests
 
     private void Hero(int rank, ulong power, ulong potential, bool creative, int race, int training)
     {
-        _world.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)rank);
+        _world.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)rank);
         _world.LocalPlayerPower.Returns(power);
         _world.LocalPlayerPotential.Returns(potential);
         _world.IsLocalPlayerCreative.Returns(creative);
-        _world.LocalPlayerRaceId.Returns((ushort)race);
-        _world.LocalTrainingSkillId.Returns((ushort)training);
+        _world.Growth.RaceId.Returns((ushort)race);
+        _world.Growth.TrainingSkillId.Returns((ushort)training);
     }
 }

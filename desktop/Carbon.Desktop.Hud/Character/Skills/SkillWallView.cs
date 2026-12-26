@@ -126,7 +126,7 @@ internal sealed class SkillWallView
         for (int i = 0; i < skills.Count; i++)
         {
             SkillDefinition skill = skills[i];
-            byte rank = f.World.GetSkillRank(skill.Id);
+            byte rank = f.World.Growth.GetSkillRank(skill.Id);
             RectangleF cell = layout.SkillCell(passive, i);
             Vector2 center = new(cell.X + MathF.Round(cell.Width * 0.5f), cell.Y + layout.Units(30f));
             ColorRgba accent = SkillGlyphRenderer.ResolveAccentColor(skill);

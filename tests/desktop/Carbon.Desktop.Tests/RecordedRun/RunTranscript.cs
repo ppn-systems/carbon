@@ -46,9 +46,9 @@ internal sealed class RunTranscript(MultiplayerSession session)
         _ = _text.Append('/');
         this.Value(session.LocalPlayerMaxHealth);
         _ = _text.Append(" flash ");
-        this.Value(session.LocalHitFlashTimer);
+        this.Value(session.Pose.HitFlashTimer);
         _ = _text.Append(" vignette ");
-        this.Value(session.LocalDamageVignetteTimer);
+        this.Value(session.Pose.VignetteTimer);
         _ = _text.Append('\n');
 
         this.Drain("vfx", session.Feedback.Vfx);

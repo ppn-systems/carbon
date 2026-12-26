@@ -20,10 +20,15 @@ public sealed class HeroPaceTests
     [InlineData(true, false, 1.6f, 284.7074890136719f)] // flight takes none either
     [InlineData(true, true, 0f, 363.24749755859375f)]
     public void Speed_EveryPace_GivesTheNumberOfTheOldFormula(bool flying, bool sprinting, float mountSpeed, float expected) =>
-        HeroPace.Speed(flying, sprinting, mountSpeed, statsScale: 1.1f, needsScale: 0.85f, statusScale: 0.7f).Should().Be(expected);
+        HeroPace.Speed(flying, sprinting, mountSpeed, statsScale: 1.1f, creative: false, needsScale: 0.85f, statusScale: 0.7f).Should().Be(expected);
+
+    [Fact]
+    public void Speed_Creative_IsNotSlowedByNeeds() =>
+        HeroPace.Speed(flying: false, sprinting: false, mountSpeed: 0f, statsScale: 1.1f, creative: true, needsScale: 0.85f, statusScale: 0.7f)
+            .Should().Be(HeroPace.Speed(flying: false, sprinting: false, mountSpeed: 0f, statsScale: 1.1f, creative: false, needsScale: 1f, statusScale: 0.7f));
 
     [Fact]
     public void Speed_HeldStill_IsNothing() =>
-        HeroPace.Speed(flying: false, sprinting: false, mountSpeed: 1.6f, statsScale: 1.1f, needsScale: 0.85f, statusScale: 0f)
+        HeroPace.Speed(flying: false, sprinting: false, mountSpeed: 1.6f, statsScale: 1.1f, creative: false, needsScale: 0.85f, statusScale: 0f)
             .Should().Be(0f);
 }

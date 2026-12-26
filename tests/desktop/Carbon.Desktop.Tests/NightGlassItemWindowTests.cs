@@ -98,6 +98,7 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
         _hud.Input.DeliverInput(session, in press);
 
         session.ReceivedCalls().Concat(session.Building.ReceivedCalls()).Concat(session.Bag.ReceivedCalls())
+            .Concat(session.Growth.ReceivedCalls())
             .Should().NotContain(call => call.GetMethodInfo().Name.StartsWith("Try", System.StringComparison.Ordinal));
         _hud.PlayerWindow.IsOpen.Should().BeFalse();
     }
