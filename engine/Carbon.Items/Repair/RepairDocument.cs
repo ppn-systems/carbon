@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace Carbon.Items.Repair;
 
@@ -14,26 +15,33 @@ public sealed record RepairDocument
     public int StepPercent { get; init; }
 
     /// <summary>Gets the material multiplier per item tier, in percent, indexed by <c>items.json</c> tier.</summary>
-    public IReadOnlyList<int> TierPercent { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<int> TierPercent { get; internal set; } = [];
 
     /// <summary>Gets the tier of each repair venue.</summary>
-    public RepairStationTiers Stations { get; init; } = new();
+    [JsonInclude]
+    public RepairStationTiers Stations { get; internal set; } = new();
 
     /// <summary>Gets the blacksmith's gold fee.</summary>
-    public RepairFeeDefinition BlacksmithFee { get; init; } = new();
+    [JsonInclude]
+    public RepairFeeDefinition BlacksmithFee { get; internal set; } = new();
 
     /// <summary>Gets the material families. Every item with durability is in exactly one family or in <see cref="NotRepairable"/>.</summary>
-    public IReadOnlyList<RepairFamilyDefinition> Families { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<RepairFamilyDefinition> Families { get; internal set; } = [];
 
     /// <summary>Gets the items that wear but cannot be repaired, such as one whose durability is what it holds.</summary>
-    public IReadOnlyList<string> NotRepairable { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<string> NotRepairable { get; internal set; } = [];
 
     /// <summary>Gets when a durability bar warns before the item breaks (ADR-035).</summary>
-    public DurabilityWarningDefinition DurabilityWarning { get; init; } = new();
+    [JsonInclude]
+    public DurabilityWarningDefinition DurabilityWarning { get; internal set; } = new();
 
     /// <summary>Gets per-strike combat durability wear for weapons, indexed by <c>items.json</c> tier (defaults to <c>[1.5]</c> when omitted, ADR-081).</summary>
     public IReadOnlyList<float>? WeaponStrikeWearByTier { get; init; }
 
     /// <summary>Gets per-strike combat durability wear when fighting with a non-weapon tool (defaults to <c>2.2</c>, ADR-081).</summary>
-    public float ToolCombatStrikeWear { get; init; } = 2.2f;
+    [JsonInclude]
+    public float ToolCombatStrikeWear { get; internal set; } = 2.2f;
 }

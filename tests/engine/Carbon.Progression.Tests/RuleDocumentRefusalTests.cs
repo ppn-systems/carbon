@@ -15,5 +15,12 @@ public sealed class RuleDocumentRefusalTests
         RefusalRecording.Verify(
             "tests/engine/Carbon.Progression.Tests/Recordings/races.refusals.txt",
             File.ReadAllText(RepositoryPaths.ConfigFile("races.json")),
-            json => RaceCatalog.LoadFromJson(json));
+            json => RaceCompiler.LoadFromJson(json));
+
+    [Fact]
+    public void RaceReload_EachSpoiledCopy_IsRefusedAsRecorded() =>
+        RefusalRecording.Verify(
+            "tests/engine/Carbon.Progression.Tests/Recordings/race_reload.refusals.txt",
+            File.ReadAllText(RepositoryPaths.ConfigFile("races.json")),
+            json => RaceCompatibility.Require(RaceCompiler.LoadFromJson(json), RaceCatalog.LoadShippedDefaults()));
 }

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 using Carbon.Items.Crafting;
 
 namespace Carbon.Items.Enhancement;
@@ -33,5 +34,6 @@ public sealed record EnhancementLevelDefinition
     public int Catalysts { get; init; }
 
     /// <summary>Gets the tier-independent materials spent on every attempt.</summary>
-    public IReadOnlyList<RecipeItemAmount> Materials { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<RecipeItemAmount> Materials { get; internal set; } = [];
 }

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
+
 namespace Carbon.Items.Enhancement;
 
 /// <summary>
@@ -13,11 +15,14 @@ public sealed record EnhancementTierDefinition
     public int Tier { get; init; }
 
     /// <summary>Gets the gold multiplier applied to every level's gold fee.</summary>
-    public int GoldMultiplier { get; init; } = 1;
+    [JsonInclude]
+    public int GoldMultiplier { get; internal set; } = 1;
 
     /// <summary>Gets the item code of the tier's metal ingot (smelting, ADR-053).</summary>
-    public string Ingot { get; init; } = string.Empty;
+    [JsonInclude]
+    public string Ingot { get; internal set; } = string.Empty;
 
     /// <summary>Gets the item code of the tier's rare catalyst drop (the top levels only).</summary>
-    public string Catalyst { get; init; } = string.Empty;
+    [JsonInclude]
+    public string Catalyst { get; internal set; } = string.Empty;
 }

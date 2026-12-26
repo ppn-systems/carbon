@@ -34,3 +34,10 @@ families[0] = null => InvalidDataException: repair.json families[0] is null.
 families[0].materials[0] = null => InvalidDataException: repair.json families[0].materials[0] is null.
 families[0].items[0] = null => InvalidDataException: repair.json families[0].items[0] is null.
 notRepairable[0] = null => InvalidDataException: repair.json notRepairable[0] is null.
+
+# A key left out keeps its default.
+toolCombatStrikeWear - => accepted
+stations - => InvalidDataException: repair.json needs 1 <= stations.workbench <= stations.forgeAnvil <= stations.blacksmith.
+durabilityWarning - => InvalidDataException: repair.json needs 1 <= durabilityWarning.criticalPercent < durabilityWarning.lowPercent < 100.
+blacksmithFee - => accepted
+blacksmithFee.rarityPercent - => accepted

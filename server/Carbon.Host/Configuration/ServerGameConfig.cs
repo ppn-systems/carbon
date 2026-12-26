@@ -155,7 +155,7 @@ internal sealed record ServerGameConfig(
             PropRegrowthRules props = Read(catalog, PropRegrowthRules.DocumentName + ".json", PropRegrowthRules.LoadFromJson);
             PropHarvestTable harvest = Read(catalog, PropRegrowthRules.DocumentName + ".json", PropHarvestTable.LoadFromJson);
             RequireKnownHarvestItems(harvest, economy);
-            RaceCatalog races = Read(catalog, RaceCatalog.DocumentName + ".json", RaceCatalog.LoadFromJson);
+            RaceCatalog races = Read(catalog, RaceCatalog.DocumentName + ".json", RaceCompiler.LoadFromJson);
             DefinitionRegistry<ushort, SkillDefinition> skills = catalog.TryGet(SkillBookCatalog.DocumentName, out ConfigCatalogEntry? skillsEntry)
                 ? ConfigDocuments.Read(SkillBookCatalog.DocumentName + ".json", () => SkillBookCatalog.LoadFromJson(Encoding.UTF8.GetString(skillsEntry.Utf8.Span)))
                 : SkillBookCatalog.LoadEmbedded();
@@ -244,7 +244,7 @@ internal sealed record ServerGameConfig(
             }
 
             ServerGameConfig data = Load(next);
-            data.Races.RequireCompatibleWith(currentRaces());
+            RaceCompatibility.Require(data.Races, currentRaces());
             WorldCatalogSnapshot snapshot = new(
                 data.Economy,
                 data.Needs,

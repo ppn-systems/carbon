@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Items.Repair;
@@ -14,5 +15,6 @@ public sealed record RepairFeeDefinition
     public long Minimum { get; init; }
 
     /// <summary>Gets the fee multiplier per rarity, in percent.</summary>
-    public RarityPercents RarityPercent { get; init; } = new();
+    [JsonInclude]
+    public RarityPercents RarityPercent { get; internal set; } = new();
 }

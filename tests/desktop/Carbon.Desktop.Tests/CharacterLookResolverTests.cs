@@ -46,7 +46,7 @@ public sealed class CharacterLookResolverTests
     [Fact]
     public void ResolvePalette_ConfigOnlyRace_ReadsColoursAndPartsByRole()
     {
-        RaceDefinition kin = RaceCatalog.LoadFromJson(TestRaceJson).FindRace(4242)!;
+        RaceDefinition kin = RaceCompiler.LoadFromJson(TestRaceJson).FindRace(4242)!;
 
         CharacterPalette p = CharacterLookResolver.ResolvePalette(kin, new CharacterLook(4242, 5, [1, 1]));
 
@@ -71,7 +71,7 @@ public sealed class CharacterLookResolverTests
     [Fact]
     public void CharacterAppearance_ConfigOnlyRace_IsOfferedAndProducesAValidLook()
     {
-        RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
+        RaceCatalog races = RaceCompiler.LoadFromJson(TestRaceJson);
         CharacterAppearance appearance = new();
         appearance.Bind(races);
 

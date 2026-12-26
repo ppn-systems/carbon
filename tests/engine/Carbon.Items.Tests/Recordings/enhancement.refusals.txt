@@ -36,3 +36,8 @@ tiers[0] = null => InvalidDataException: enhancement.json tiers[0] is null.
 levels[0] = null => InvalidDataException: enhancement.json levels[0] is null.
 levels[0].materials = [null] => InvalidDataException: enhancement.json levels[0].materials[0] is null.
 protections[0] = null => InvalidDataException: enhancement.json protections[0] is null.
+
+# A key left out keeps its default.
+announce - => accepted
+tiers[0].goldMultiplier - => accepted
+levels[0].materials - => accepted

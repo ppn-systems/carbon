@@ -33,5 +33,9 @@ races[0].options[1].choices[0].colors = [] => InvalidDataException: races.json r
 races[0].options[1].choices[1].part = "x" => InvalidDataException: races.json races[0].options[1].choices[1] must carry 1..4 'colors' and no 'part', like the option's first choice.
 races[0].options[1].choices[0].colors[0] = "red" => InvalidDataException: races.json races[0].options[1].choices[0].colors[0] must be '#RRGGBB'.
 races[0].options[1].choices[0].colors[0] = null => InvalidDataException: races.json races[0].options[1].choices[0].colors[0] must be '#RRGGBB'.
-races[0].statModifiers = null => InvalidDataException: races.json is malformed: The property or field 'statModifiers' on type 'Carbon.Progression.Races.RaceDefinition' doesn't allow setting null values. Consider updating its nullability annotation. Path: $.races[0].statModifiers | LineNumber: 0 | BytePositionInLine: 1615.
+races[0].statModifiers = null => InvalidDataException: races.json is malformed: The property or field 'statModifiers' on type 'Carbon.Progression.Races.RaceDefinition' doesn't allow setting null values. Consider updating its nullability annotation. Path: $.races[0].statModifiers | LineNumber: 0 | BytePositionInLine: 1618.
 races[0].statModifiers.maxHealth = 100000 => InvalidDataException: races.json races[0].statModifiers must be finite and within ±10000.
+
+# A key left out keeps its default.
+races[0].statModifiers - => accepted
+races[0].options - => accepted

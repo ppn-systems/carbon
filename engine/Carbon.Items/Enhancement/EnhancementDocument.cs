@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace Carbon.Items.Enhancement;
 
@@ -23,20 +24,26 @@ public sealed record EnhancementDocument
     /// Gets the stat bonus in percent at each level <c>0..maxLevel</c> (weapon damage, harvest power, armor and
     /// the other forged stats). Starts at 0 and never falls.
     /// </summary>
-    public IReadOnlyList<int> StatBonusPercentByLevel { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<int> StatBonusPercentByLevel { get; internal set; } = [];
 
     /// <summary>Gets the max-durability bonus in percent at each level <c>0..maxLevel</c>. Starts at 0 and never falls.</summary>
-    public IReadOnlyList<int> DurabilityBonusPercentByLevel { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<int> DurabilityBonusPercentByLevel { get; internal set; } = [];
 
     /// <summary>Gets the per item tier gold multiplier, ingot and catalyst, one entry per tier from 1.</summary>
-    public IReadOnlyList<EnhancementTierDefinition> Tiers { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<EnhancementTierDefinition> Tiers { get; internal set; } = [];
 
     /// <summary>Gets when an attempt is announced to the whole world.</summary>
-    public EnhancementAnnounceRules Announce { get; init; } = new();
+    [JsonInclude]
+    public EnhancementAnnounceRules Announce { get; internal set; } = new();
 
     /// <summary>Gets one row per current level <c>0..maxLevel-1</c>.</summary>
-    public IReadOnlyList<EnhancementLevelDefinition> Levels { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<EnhancementLevelDefinition> Levels { get; internal set; } = [];
 
     /// <summary>Gets the protection scrolls.</summary>
-    public IReadOnlyList<EnhancementProtectionDefinition> Protections { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<EnhancementProtectionDefinition> Protections { get; internal set; } = [];
 }
