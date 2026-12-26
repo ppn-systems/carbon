@@ -25,8 +25,11 @@ public interface IGameplayController
     /// <summary>Advances client simulation, prediction reconciliation, chunk streaming, and interpolation for the frame.</summary>
     void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false);
 
-    /// <summary>Executes primary attack, structure placement, tool harvest, or consumable action aimed toward <paramref name="aimWorldPosition"/>.</summary>
-    bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk);
+    /// <summary>
+    /// Executes primary attack, structure placement, tool harvest, or consumable action aimed toward
+    /// <paramref name="aimWorldPosition"/>; <c>false</c> when nothing of it was sent but perhaps a fishing cast.
+    /// </summary>
+    bool TryTriggerPrimaryAction(Vector2 aimWorldPosition);
 
     /// <summary>Gets the requests of the bag and the hotbar (ADR-020).</summary>
     IBagRequests Bag { get; }
@@ -71,7 +74,7 @@ public interface IGameplayController
     ITraderSession Trading { get; }
 
     /// <summary>Attempts to harvest or damage the nearest natural prop beside the local player.</summary>
-    bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk);
+    bool TryHarvestNearbyProp();
 
     /// <summary>Casts active skill <paramref name="skillId"/> toward <paramref name="aimWorldPosition"/>.</summary>
     bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition);

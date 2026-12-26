@@ -72,6 +72,6 @@ internal sealed class Striking(IWorldSession session, HudOverlayRenderer hud, Po
             return;
         }
 
-        _ = session.TryTriggerPrimaryAction(aim, out _);
+        _ = session.TryTriggerPrimaryAction(aim);
     }
 }

@@ -7,7 +7,6 @@ using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Maps.Hydrology;
-using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
 using Carbon.Survival.Stamina;
@@ -81,15 +80,15 @@ internal sealed class PlayerMovementStep(
         if (state.HasPendingInput)
         {
             // ADR-033: sprint drains stamina and is off while exhausted.
-            float baseMoveSpeed = state.IsCreativeFlying
-                ? MovementSystem.SprintSpeed * (isSprinting ? CreativeColliders.FlightSprintMultiplier : CreativeColliders.FlightSpeedMultiplier)
-                : (isSprinting ? MovementSystem.SprintSpeed : MovementSystem.BaseWalkSpeed * (mountSpeed > 0f ? mountSpeed : 1f));
             float speed = movementLocked
                 ? 0f
-                : baseMoveSpeed
-                    * state.Stats.MoveSpeedMultiplier
-                    * (state.IsCreative ? 1f : needs.GetMoveScale(state.Entity))
-                    * statusMoveScale;
+                : HeroPace.Speed(
+                    state.IsCreativeFlying,
+                    isSprinting,
+                    mountSpeed,
+                    state.Stats.MoveSpeedMultiplier,
+                    state.IsCreative ? 1f : needs.GetMoveScale(state.Entity),
+                    statusMoveScale);
             simulation.EnqueueCommand(SimulationCommand.MoveInput(
                 state.Entity,
                 state.PendingDirection,

@@ -114,6 +114,47 @@ public sealed class QuietFrameAllocationTests
     }
 
     [Fact]
+    public async Task Movement_WalkingTurningAndStandingForTenSeconds_AllocatesNothing()
+    {
+        string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-quiet-walk-{Guid.NewGuid():N}");
+        try
+        {
+            MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+            await using (session.ConfigureAwait(true))
+            {
+                session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                    playerNetworkId: 9UL,
+                    worldId: "skyhaven",
+                    worldKind: WorldKind.TownHub,
+                    generatorKind: "skyhaven",
+                    worldSeed: 50501UL,
+                    frequency: 0.02f,
+                    position: Vector2.Zero));
+                Vector2[] turns = [Vector2.UnitX, Vector2.UnitY, -Vector2.UnitX, -Vector2.UnitY, Vector2.Zero];
+                float furthest = 0f;
+
+                // A round is ten seconds: two in each direction and two standing.
+                AllocationResult result = AllocationProbe.Measure(600, warmupIterations: 1800, frame =>
+                {
+                    session.Update(1.0 / 60.0, turns[frame / 120 % turns.Length], sprint: false);
+                    furthest = MathF.Max(furthest, session.LocalPlayerInterpolatedPosition.Length());
+                });
+
+                furthest.Should().BeGreaterThan(100f, "the hero has to have walked");
+                result.Bytes.Should().Be(0L, result.ToString());
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(cacheDir))
+            {
+                Directory.Delete(cacheDir, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public void MatchClock_ASecondNotShownYet_CostsNothing()
     {
         _ = MatchClock.Format(TimeSpan.Zero);

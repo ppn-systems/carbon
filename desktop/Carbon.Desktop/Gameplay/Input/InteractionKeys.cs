@@ -22,7 +22,7 @@ internal sealed class InteractionKeys(IWorldSession session, InteractionControll
 
         if (input.HarvestPressed)
         {
-            _ = session.TryHarvestNearbyProp(out _);
+            _ = session.TryHarvestNearbyProp();
         }
 
         if (input.ToggleDoorPressed)

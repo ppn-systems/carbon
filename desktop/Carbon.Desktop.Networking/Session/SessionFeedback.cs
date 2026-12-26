@@ -30,6 +30,9 @@ internal sealed class SessionFeedback(Lock gate)
 
     private readonly Lock _gate = gate ?? throw new ArgumentNullException(nameof(gate));
 
+    /// <summary>Gets the lock the lists are written under: the world's.</summary>
+    public Lock Gate => _gate;
+
     /// <summary>Gets the floating combat numbers and labels not yet drained.</summary>
     public List<CombatFeedbackEvent> Combat { get; } = new(MaxCombat);
 

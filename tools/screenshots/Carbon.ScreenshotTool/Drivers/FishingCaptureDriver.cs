@@ -226,7 +226,7 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
         return true;
     }
 
-    private void Press() => _ = _session.TryTriggerPrimaryAction(this.Water(), out _);
+    private void Press() => _ = _session.TryTriggerPrimaryAction(this.Water());
 
     // The moment the world shows, read the way the renderer reads it.
     private CastBeat Beat()
