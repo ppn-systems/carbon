@@ -12,7 +12,7 @@ using Carbon.Primitives.Random;
 namespace Carbon.Application.World.Tower;
 
 /// <summary>The monsters of a floor: raised into an arena and swept out of it. Call under the tower world's lock.</summary>
-internal sealed class TowerWaves(ArenaGrounds grounds, GameplayEntropy entropy, TowerTicks ticks)
+internal sealed class TowerWaves(ArenaGrounds grounds, GameplayEntropy entropy, ArenaTicks ticks)
 {
     private ulong _ordinal;
 

@@ -150,7 +150,7 @@ internal sealed class RiftWorldFixture : IDisposable
 
     /// <summary>Makes the next offer of these members draw exactly this pair.</summary>
     public void Force(Hero[] heroes, RiftModifier first, RiftModifier second) =>
-        this.Rift.RiftLedger!.Hold([.. heroes.Select(h => h.Record.Id)], first, second, this.Time.GetUtcNow(), TimeSpan.FromMinutes(10));
+        this.Rift.RiftLedger.Hold([.. heroes.Select(h => h.Record.Id)], first, second, this.Time.GetUtcNow(), TimeSpan.FromMinutes(10));
 
     public void Step(int ticks)
     {

@@ -23,6 +23,8 @@ internal static class RoofSnowPainter
     /// <summary>UI: depth of the layer along the upper rim of a flat roof, in world pixels.</summary>
     internal const float RimDepth = 7f;
 
+    private const float FreshCloses = 0.7f;
+
     // Room the ragged sides of a cover move in, in world units.
     private const float SideRoom = 6f;
 
@@ -34,20 +36,23 @@ internal static class RoofSnowPainter
     /// Snow on a piece of a sloped roof: columns of different lengths, lit on one slope and shaded on the other, a crest
     /// line along the ridge. At an edge named in <paramref name="open"/> the roof shows past the snow. Returns the quads.
     /// </summary>
-    public static int Cover(GeometryBatch batch, RectangleF roof, in SnowSlopes slopes, SnowEdge open, float alpha)
+    public static int Cover(GeometryBatch batch, RectangleF roof, in SnowSlopes slopes, SnowEdge open, float alpha, float fresh = 0f)
     {
         ColorRgba lit = Snow.WithAlphaFactor(alpha);
         ColorRgba shaded = Shade.WithAlphaFactor(alpha);
         ColorRgba hollow = s_hollow.WithAlphaFactor(alpha);
-        float left = roof.X + ((open & SnowEdge.Left) != 0 ? SideRoom : 0f);
-        float right = roof.X + roof.Width - ((open & SnowEdge.Right) != 0 ? SideRoom : 0f);
+        // Fresh snow closes most of each bare run, not all of it: a roof closed to its rim reads as blank paper.
+        float bare = 1f - (FreshCloses * fresh);
+        float room = SnowLine.Snap(SideRoom * bare);
+        float left = roof.X + ((open & SnowEdge.Left) != 0 ? room : 0f);
+        float right = roof.X + roof.Width - ((open & SnowEdge.Right) != 0 ? room : 0f);
         uint seed = RoofHash.Of(roof.X, roof.Y);
         int quads = 0;
 
         float x = left;
         for (int i = 0; x < right; i++)
         {
-            (_, float width, float from, float to) = SnowLine.ColumnAt(roof, open, x, right, i);
+            (_, float width, float from, float to) = SnowLine.ColumnAt(roof, open, x, right, i, bare);
             quads += Column(batch, x, width, from, to, in slopes, lit, shaded);
             if ((open & SnowEdge.Bottom) != 0)
             {
@@ -59,7 +64,7 @@ internal static class RoofSnowPainter
             x += width;
         }
 
-        quads += Sides(batch, roof, in slopes, open, seed, lit, shaded);
+        quads += Sides(batch, roof, in slopes, open, seed, lit, shaded, room);
         quads += Crest(batch, left, right, roof, open, in slopes, lit, hollow);
 
         // Small hollows in the drifts keep a wide cap from reading as blank paper.
@@ -163,7 +168,7 @@ internal static class RoofSnowPainter
 
     // Tabs of snow past the columns on the two sides, so no side of the cover is one straight line.
     private static int Sides(
-        GeometryBatch batch, RectangleF roof, in SnowSlopes slopes, SnowEdge open, uint seed, ColorRgba lit, ColorRgba shaded)
+        GeometryBatch batch, RectangleF roof, in SnowSlopes slopes, SnowEdge open, uint seed, ColorRgba lit, ColorRgba shaded, float room)
     {
         float top = roof.Y + SnowLine.Snap(roof.Height * 0.12f);
         float bottom = roof.Y + roof.Height - SnowLine.Snap(roof.Height * 0.3f);
@@ -182,7 +187,7 @@ internal static class RoofSnowPainter
                 float reach = Px * (int)((seed + (uint)((i * 3) + side)) % 4u);
                 if (reach > 0f)
                 {
-                    float x = side == 0 ? roof.X + SideRoom - reach : roof.X + roof.Width - SideRoom;
+                    float x = side == 0 ? roof.X + room - reach : roof.X + roof.Width - room;
                     bool onLit = slopes.RidgeAlongX ? y + (run * 0.5f) < slopes.Ridge : x < slopes.Ridge;
                     batch.Fill(x, y, reach, run, onLit ? lit : shaded);
                     quads++;

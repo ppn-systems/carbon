@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
@@ -52,7 +53,7 @@ internal sealed class BuildingGrouper(ITileSource ground)
                 }
             }
 
-            bool snowed = RoofSnow.LiesOn(_ground.SampleTile((box.MinX + box.MaxX) >> 1, (box.MinY + box.MaxY) >> 1).Biome);
+            bool snowed = SnowLand.Is(_ground.SampleTile((box.MinX + box.MaxX) >> 1, (box.MinY + box.MaxY) >> 1).Biome);
             houses.AddBuilding(_members, box, snowed);
         }
     }

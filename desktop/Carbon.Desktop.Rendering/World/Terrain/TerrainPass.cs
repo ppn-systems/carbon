@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.States;
 using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
@@ -17,6 +18,8 @@ internal sealed class TerrainPass : IDisposable
     private readonly GlShader _shader;
     private readonly int _uViewProjLocation;
     private readonly int _uWindLocation;
+    private readonly int _uWeatherLocation;
+    private Vector3 _weather;
     private Vector3 _wind = new(0f, 0f, DefaultArtPixel);
     private Matrix4x4 _lastViewProj;
     private bool _hasViewProj;
@@ -30,6 +33,7 @@ internal sealed class TerrainPass : IDisposable
         _shader = TerrainShader.Create(device.Gl, _stateCache);
         _uViewProjLocation = _shader.GetUniformLocation("uViewProjection");
         _uWindLocation = _shader.GetUniformLocation(TerrainShader.WindUniform);
+        _uWeatherLocation = _shader.GetUniformLocation(TerrainShader.WeatherUniform);
     }
 
     /// <summary>Gets whether <see cref="Begin"/> has run and <see cref="End"/> has not.</summary>
@@ -38,6 +42,9 @@ internal sealed class TerrainPass : IDisposable
     /// <summary>Sets the wind that bends the baked plants from the next <see cref="Begin"/> on.</summary>
     public void SetWind(float time, float strength, float artPixel) =>
         _wind = new Vector3(time, strength, artPixel > 0f ? artPixel : DefaultArtPixel);
+
+    /// <summary>Sets what the weather has left on the baked ground from the next <see cref="Begin"/> on; nothing bakes.</summary>
+    public void SetWeather(in GroundWeather ground) => _weather = new Vector3(ground.Wet, ground.Sand, ground.Snow);
 
     /// <summary>Binds the shader and the camera.</summary>
     public void Begin(in Matrix4x4 viewProjection)
@@ -58,6 +65,11 @@ internal sealed class TerrainPass : IDisposable
         if (_uWindLocation != -1)
         {
             _shader.SetUniform(_uWindLocation, in _wind);
+        }
+
+        if (_uWeatherLocation != -1)
+        {
+            _shader.SetUniform(_uWeatherLocation, in _weather);
         }
 
         _stateCache.SetBlendState(BlendState.NonPremultiplied);

@@ -23,9 +23,8 @@ internal sealed class ItemCellSheet : IShowcaseSheet
     {
         surface.Clear(SheetColours.Page);
         using (NineSliceUiSkin skin = NineSliceUiSkin.Load(surface.Device))
-        using (GameFontSet fonts = new(surface.Font))
         {
-            DrawCells(surface, skin, fonts, States(surface.Items));
+            DrawCells(surface, skin, surface.Fonts, States(surface.Items));
         }
 
         surface.Save("item_cells.bmp");
