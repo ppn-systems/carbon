@@ -136,7 +136,7 @@ public sealed class StationWindowTests : IDisposable
     {
         BountyContractView offer = new(0, BountyObjectiveKind.DeliverMaterial, BountySlotState.Available, Wood, 1, 0, 1, 0UL, 0, 0);
         _session.Inner.Bounties.Board.Returns(new BountyBoardView(1, [offer]));
-        _hud.BountyBoardWindow.Open(_tileX, _tileY);
+        _hud.BountyBoardWindow.Open(_session, _tileX, _tileY);
         (float ox, float oy) = BountyBoardLayout.Origin(this.CanvasWidth, this.CanvasHeight);
 
         this.Deliver(this.Press(BountyBoardLayout.ActionRect(BountyBoardLayout.CardRect(ox, oy, 0))), Width, Height);
@@ -213,7 +213,7 @@ public sealed class StationWindowTests : IDisposable
     public void Bounty_WalkingAway_ClosesTheBoard()
     {
         _session.Inner.Bounties.Board.Returns(BountyBoardView.Empty);
-        _hud.BountyBoardWindow.Open(_tileX, _tileY);
+        _hud.BountyBoardWindow.Open(_session, _tileX, _tileY);
         this.StandAt(s_far);
 
         this.Sync(_hud.BountyBoardWindow);
@@ -235,6 +235,32 @@ public sealed class StationWindowTests : IDisposable
         _session.Inner.Smelting.Received(1).Close();
         _session.Inner.Storage.Received(1).Close();
         _hud.State.Windows.Current.Should().BeSameAs(_hud.PlayerWindow);
+    }
+
+    // A window no station names, such as the Codex, holds its place too.
+    [Fact]
+    public void AViewThatArrivesUnderTheCodex_IsClosedOnce_AndTheCodexStays()
+    {
+        _hud.Input.OpenCodexModal();
+        _session.Inner.Smelting.Active.Returns(this.Furnace(), (FurnaceView?)null);
+        _session.Inner.Auction.Active.Returns(Auction(), (AuctionContents?)null);
+
+        this.Sync(_hud.FurnaceWindow);
+        this.Sync(_hud.FurnaceWindow);
+        this.Sync(_hud.AuctionWindow);
+        this.Sync(_hud.AuctionWindow);
+
+        _session.Inner.Smelting.Received(1).Close();
+        _session.Inner.Auction.Received(1).Close();
+        _hud.State.Windows.Current.Should().BeSameAs(_hud.CodexWindow);
+    }
+
+    [Fact]
+    public void Bounty_Opening_AsksTheBoardWhatHangsOnIt()
+    {
+        _hud.BountyBoardWindow.Open(_session, _tileX, _tileY);
+
+        _ = _session.Inner.Bounties.Received(1).TryQuery(_tileX, _tileY);
     }
 
     [Fact]

@@ -104,7 +104,7 @@ internal static class CaptureWindowSamples
         }
 
         float tile = session.ChunkWorld.TileSize;
-        hud.BountyBoardWindow.Open((int)(session.LocalPlayerInterpolatedPosition.X / tile), (int)(session.LocalPlayerInterpolatedPosition.Y / tile));
+        hud.BountyBoardWindow.Show((int)(session.LocalPlayerInterpolatedPosition.X / tile), (int)(session.LocalPlayerInterpolatedPosition.Y / tile));
         using BountyStatusSync status = new()
         {
             DayNumber = 12,

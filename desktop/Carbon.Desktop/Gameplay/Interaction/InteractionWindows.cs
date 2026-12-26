@@ -30,8 +30,7 @@ internal sealed class InteractionWindows(
             case InteractionKind.Auction:
                 return _session.Auction.TryOpen();
             case InteractionKind.BountyBoard:
-                _ = _session.Bounties.TryQuery(target.TileX, target.TileY);
-                _hud.BountyBoardWindow.Open(target.TileX, target.TileY);
+                _hud.BountyBoardWindow.Open(_session, target.TileX, target.TileY);
                 return true;
             case InteractionKind.SkillMaster:
                 _hud.SkillMasterWindow.Open(target.NetworkId);
