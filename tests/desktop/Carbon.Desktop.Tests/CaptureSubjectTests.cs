@@ -92,6 +92,41 @@ public sealed class CaptureSubjectTests
 
     private static RemoteEntityView Monster(Vector2 position) => new(1UL, EntityKind.Monster, "slime", position, Vector2.Zero, 10f, 10f, 10f);
 
+    [Theory]
+    [InlineData("monster:129", 129)]
+    [InlineData("monster:130,131", 131)]
+    public void IsCaptureWaiting_SpeciesSubject_WaitsForOneOfItsSpecies(string asked, int species)
+    {
+        CaptureSubject subject = new(asked);
+        RemoteEntityView other = Monster(new Vector2(640f, 360f)) with { ArchetypeId = 1 };
+
+        subject.IsCaptureWaiting(View(30, [other], s_dry)).Should().BeTrue("another species is not the subject");
+        subject.IsCaptureWaiting(View(31, [other, other with { ArchetypeId = (ushort)species }], s_dry)).Should().BeFalse();
+        subject.Failure.Should().BeNull();
+    }
+
+    [Fact]
+    public void Steer_SpeciesSubject_WalksTowardTheNearestOfItsSpecies()
+    {
+        CaptureSubject subject = new("monster:129,130");
+        RemoteEntityView near = Monster(new Vector2(0f, 200f)) with { ArchetypeId = 1 };
+        RemoteEntityView wanted = Monster(new Vector2(900f, 0f)) with { ArchetypeId = 130 };
+        RemoteEntityView farther = Monster(new Vector2(-2000f, 0f)) with { ArchetypeId = 129 };
+
+        subject.Steer(Vector2.Zero, [near, farther, wanted], Vector2.Zero).Should().Be(Vector2.UnitX);
+    }
+
+    [Theory]
+    [InlineData("monster:")]
+    [InlineData("monster:yeti")]
+    public void IsCaptureWaiting_SpeciesThatIsNoNumber_Fails(string asked)
+    {
+        CaptureSubject subject = new(asked);
+
+        subject.IsCaptureWaiting(View(900, [], s_dry)).Should().BeFalse();
+        subject.Failure.Should().Contain("unknown subject");
+    }
+
     private static CaptureFrame View(int frame, IReadOnlyList<RemoteEntityView> world, WaterView water, bool playerDead = false, bool playerFallen = false) =>
         new(frame, world, water, static p => p, new Vector2(1280f, 720f), playerDead, playerFallen);
 }

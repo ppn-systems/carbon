@@ -3,14 +3,13 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Hydrology;
 
 namespace Carbon.ScreenshotTool.Drivers;
 
 /// <summary>
-/// The screenshot tool's subject check (<c>CARBON_CAPTURE_SUBJECT=monster|boss|arrival|arrival_boss|petfight|swim|dive|fallen|companion</c>): holds
+/// The screenshot tool's subject check (<c>CARBON_CAPTURE_SUBJECT=monster|monster:&lt;archetype ids&gt;|boss|arrival|arrival_boss|petfight|swim|dive|fallen|companion</c>): holds
 /// the automatic capture until a monster or another player is on screen, the player swims or dives, or the player lies
 /// fallen in a rift, for at most
 /// <see cref="MaxWaitFrames"/> frames (<see cref="MaxFallWaitFrames"/> for a fall), then logs
@@ -37,7 +36,7 @@ internal sealed class CaptureSubject(string subject) : CaptureDriver
     /// <summary>World distance to the nearest monster at which the player stops walking toward it (under five tiles, inside the framed middle of the screen).</summary>
     private const float SteerStopDistance = 150f;
 
-    private readonly string _subject = subject ?? string.Empty;
+    private readonly SubjectName _name = SubjectName.Parse(subject);
     private bool _reported;
 
     private string? _failure;
@@ -48,16 +47,16 @@ internal sealed class CaptureSubject(string subject) : CaptureDriver
     /// <summary>Returns whether the capture should still wait for the subject on this frame.</summary>
     public override bool IsCaptureWaiting(in CaptureFrame view)
     {
-        if (_subject.Length == 0 || _reported)
+        if (_name.Kind.Length == 0 || _reported)
         {
             return false;
         }
 
         (int frame, IReadOnlyList<RemoteEntityView> world, WaterView water, Func<Vector2, Vector2> onScreen, Vector2 window, bool dead, bool fallen) = view;
-        int framed = _subject switch
+        int framed = _name.Kind switch
         {
-            "monster" => SubjectFraming.Monsters(world, onScreen, window, bossOnly: false),
-            "boss" => SubjectFraming.Monsters(world, onScreen, window, bossOnly: true),
+            "monster" => SubjectFraming.Monsters(world, onScreen, window, bossOnly: false, _name.Species),
+            "boss" => SubjectFraming.Monsters(world, onScreen, window, bossOnly: true, species: null),
             "arrival" => SubjectFraming.Arrivals(world, onScreen, window, bossOnly: false),
             "arrival_boss" => SubjectFraming.Arrivals(world, onScreen, window, bossOnly: true),
             "petfight" => SubjectFraming.PetFights(world, onScreen, window),
@@ -70,23 +69,23 @@ internal sealed class CaptureSubject(string subject) : CaptureDriver
         if (dead)
         {
             _reported = true;
-            _failure = $"{_subject}: the player died at frame {frame}";
+            _failure = $"{_name.Text}: the player died at frame {frame}";
             return false;
         }
 
-        bool longWait = _subject is "fallen" or "arrival_boss";
+        bool longWait = _name.Kind is "fallen" or "arrival_boss";
         if (framed != 0 || frame >= (longWait ? MaxFallWaitFrames : MaxWaitFrames))
         {
             _reported = true;
             if (framed > 0)
             {
-                Console.WriteLine($"[Subject] {_subject} framed ({framed}) at frame {frame}");
+                Console.WriteLine($"[Subject] {_name.Text} framed ({framed}) at frame {frame}");
             }
             else
             {
                 _failure = framed == 0
-                    ? $"{_subject} after {frame} frames (player {water.SwimState})"
-                    : $"unknown subject '{_subject}' (use monster, boss, arrival, arrival_boss, petfight, swim, dive, fallen or companion)";
+                    ? $"{_name.Text} after {frame} frames (player {water.SwimState})"
+                    : $"unknown subject '{_name.Text}' (use monster, monster:<ids>, boss, arrival, arrival_boss, petfight, swim, dive, fallen or companion)";
             }
 
             return false;
@@ -110,7 +109,7 @@ internal sealed class CaptureSubject(string subject) : CaptureDriver
     public override Vector2 Steer(Vector2 move, IReadOnlyList<RemoteEntityView> remotes, Vector2 player)
     {
         ArgumentNullException.ThrowIfNull(remotes);
-        if (_reported || _subject is not ("monster" or "petfight"))
+        if (_reported || _name.Kind is not ("monster" or "petfight"))
         {
             return move;
         }
@@ -120,7 +119,7 @@ internal sealed class CaptureSubject(string subject) : CaptureDriver
         for (int i = 0; i < remotes.Count; i++)
         {
             float distance = Vector2.DistanceSquared(remotes[i].Position, player);
-            if (remotes[i].Kind == EntityKind.Monster && distance < best)
+            if (_name.Takes(remotes[i]) && distance < best)
             {
                 best = distance;
                 target = remotes[i].Position;

@@ -17,12 +17,12 @@ internal static class SubjectFraming
     private const float TopMargin = 0.2f;
     private const float BottomMargin = 0.25f;
 
-    public static int Monsters(IReadOnlyList<RemoteEntityView> world, Func<Vector2, Vector2> worldToScreen, Vector2 window, bool bossOnly)
+    public static int Monsters(IReadOnlyList<RemoteEntityView> world, Func<Vector2, Vector2> worldToScreen, Vector2 window, bool bossOnly, IReadOnlyList<ushort>? species)
     {
         int count = 0;
         for (int i = 0; i < world.Count; i++)
         {
-            if (world[i].Kind != EntityKind.Monster || (bossOnly && world[i].Rank != MonsterRank.Boss))
+            if (world[i].Kind != EntityKind.Monster || (bossOnly && world[i].Rank != MonsterRank.Boss) || !SubjectName.IsOf(species, world[i].ArchetypeId))
             {
                 continue;
             }
