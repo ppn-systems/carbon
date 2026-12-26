@@ -75,7 +75,7 @@ internal static class PuddlePlaces
             return false;
         }
 
-        return !world.Buildings.IsRoofedAt(tx, ty)
+        return !world.Buildings.Roofs.IsRoofedAt(tx, ty)
             && (!world.Buildings.TryGetStructure(tx, ty, out StructureTile built) || built.Category == StructureCategory.Floor);
     }
 }

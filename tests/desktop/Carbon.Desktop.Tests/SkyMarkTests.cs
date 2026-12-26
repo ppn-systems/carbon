@@ -34,7 +34,7 @@ public sealed class SkyMarkTests
 
         ReadOnlySpan<GroundVertex> baked = Bake(world, x, y);
 
-        world.Buildings.IsRoofedAt(x + 2, y + 2).Should().BeTrue();
+        world.Buildings.Roofs.IsRoofedAt(x + 2, y + 2).Should().BeTrue();
         foreach (GroundVertex vertex in baked)
         {
             if (Inside(vertex.Position, x + 1, y + 1, x + 5, y + 4, margin: 1f))

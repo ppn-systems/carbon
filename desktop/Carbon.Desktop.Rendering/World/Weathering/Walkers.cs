@@ -64,7 +64,7 @@ internal sealed class Walkers
     {
         int tx = (int)MathF.Floor(footing.Foot.X / world.ChunkWorld.TileSize);
         int ty = (int)MathF.Floor(footing.Foot.Y / world.ChunkWorld.TileSize);
-        if (!SnowLand.Is(world.ChunkWorld.PeekTileAtWorld(tx, ty).Biome) || world.ChunkWorld.Buildings.IsRoofedAt(tx, ty))
+        if (!SnowLand.Is(world.ChunkWorld.PeekTileAtWorld(tx, ty).Biome) || world.ChunkWorld.Buildings.Roofs.IsRoofedAt(tx, ty))
         {
             return;
         }

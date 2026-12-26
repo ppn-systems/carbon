@@ -13,7 +13,7 @@ internal static class SkyReachRule
     /// <summary>Gets what the sky does to the ground of the tile at (<paramref name="wtx"/>, <paramref name="wty"/>).</summary>
     public static SkyReach Of(ChunkWorld2D world, int wtx, int wty, in MapTile tile)
     {
-        if (world.Buildings.IsRoofedAt(wtx, wty) || WaterWading.IsWater(tile.Biome) || tile.Biome == BiomeKind.Cavern)
+        if (world.Buildings.Roofs.IsRoofedAt(wtx, wty) || WaterWading.IsWater(tile.Biome) || tile.Biome == BiomeKind.Cavern)
         {
             return SkyReach.Sheltered;
         }
