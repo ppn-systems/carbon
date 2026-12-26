@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Testing;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
@@ -51,7 +50,7 @@ public sealed class AnsweredInvitationTests : IDisposable
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state);
         _duels = new DuelInteraction(_world, _hud, new DesktopOptions());
-        _trade = new PlayerTradeDriver(_world, _hud, new ManualClock());
+        _trade = new PlayerTradeDriver(_world, _hud, TimeProvider.System);
         _party = new PartyInteraction(_world, _hud, new DesktopOptions());
         _session.RemoteEntities.Returns([]);
         _session.Duels.Current.Returns((DuelView?)null);
