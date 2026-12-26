@@ -115,7 +115,11 @@ internal sealed class WorldFeatures
     public required PrizeDrop Prizes { get; init; }
     public required TreasurePrize Prize { get; init; }
     public required RaidRound BaseDefence { get; init; }
-    public required WorldBossService WorldBoss { get; init; }
+    public required WorldBossService? WorldBoss { get; init; }
+    public required WorldBossFight BossFight { get; init; }
+    public required WorldBossAnnouncements WorldBossAnnouncements { get; init; }
+    public required WorldBossClaimService WorldBossClaims { get; init; }
+    public required WorldBossStatusSender WorldBossStatus { get; init; }
     public required ProjectileService Projectiles { get; init; }
     public required ProjectileImpactService ProjectileImpacts { get; init; }
     public required PlayerAttackStep PlayerAttacks { get; init; }

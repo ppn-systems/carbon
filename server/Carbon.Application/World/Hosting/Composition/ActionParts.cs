@@ -78,7 +78,7 @@ internal sealed class ActionParts
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Clock,
             traps,
             new Construction.TrapBites(
-                built.Ground.Simulation, traps, built.Character.Combat, built.Building.Strikes, built.Settlement.Defence, built.Environment.WorldBoss, built.Conflict.Deaths),
+                built.Ground.Simulation, traps, built.Character.Combat, built.Building.Strikes, built.Settlement.Defence, built.Environment.BossFight, built.Conflict.Deaths),
             new Construction.SiegeBreaking(built.Ground.Simulation, built.Ground.ChunkWorld.Buildings, built.Building.Strikes, built.Dependencies.TileSize),
             built.Dependencies.TickRate);
     }
