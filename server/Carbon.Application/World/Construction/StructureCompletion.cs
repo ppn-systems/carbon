@@ -5,32 +5,32 @@ using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Storage;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Application.World.Construction;
 
-/// <summary>What follows when a structure is finished.</summary>
+/// <summary>What follows when a structure is finished. Call under the world lock.</summary>
 internal sealed class StructureCompletion(
     ChestService chests,
-    BuildingService building,
-    ConstructionService construction,
+    ConstructionLedger ledger,
     PlayerRegistry players,
     AchievementRecorder achievements,
     QuestGoals quests)
 {
-    // Construction reports no builder: the finished structure's owner is the player who did it.
-    public void OnCompletedLocked(int tileX, int tileY, StructureKind kind)
+    // The deed of building is the builder's; the quest goal is the owner's, who may be someone else.
+    public void OnCompletedLocked(int tileX, int tileY, StructureKind kind, PlayerState? builder)
     {
         chests.OnStructureCompletedLocked(tileX, tileY, kind);
-        if (building.CurrentBuilder is { } builder)
+        if (builder is not null)
         {
             achievements.OnAchievementDeedLocked(builder, AchievementDeed.StructureBuilt, (uint)kind);
         }
 
         foreach (KeyValuePair<ulong, PlayerState> player in players)
         {
-            if (construction.IsOwnedBy(tileX, tileY, StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id)))
+            if (ledger.IsOwnedBy(tileX, tileY, StructureOwners.OwnerIdOf(player.Value.SourceCharacter.Id)))
             {
                 quests.OnPlayerDeedLocked(player.Value, PlayerDeed.Build, (uint)kind);
                 return;

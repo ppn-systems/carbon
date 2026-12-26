@@ -5,6 +5,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Containers;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Skills;
@@ -15,19 +16,24 @@ namespace Carbon.Application.World.Construction;
 /// A player's swing at a structure (ADR-136 D2): how hard the held tool hits it, and the answer to a refused blow. The
 /// right is judged where the damage is done. Reach and line of sight are the caller's. Called only under the world lock.
 /// </summary>
-internal sealed class StructureBlowService(ConstructionService construction, WorldTables tables, OutboundTickBuffer outbound)
+internal sealed class StructureBlowService(
+    BuildActors actors,
+    StructureStrikes strikes,
+    BuildingGrid buildings,
+    WorldTables tables,
+    OutboundTickBuffer outbound)
 {
     private const float CreativeDamage = 999999f;
 
     public void Strike(PlayerState state, int tileX, int tileY, in StructureTile target, in ItemSlot heldSlot)
     {
-        if (!construction.TryCreateActor(state.Entity, state.SourceCharacter.Id, state.Inventory.Slots, out BuildActor actor, state.IsCreative))
+        if (!actors.TryCreate(state.Entity, state.SourceCharacter.Id, state.Inventory.Slots, out BuildActor actor, state.IsCreative))
         {
             return;
         }
 
         float damage = state.IsCreative ? CreativeDamage : this.DamageOf(state, in target, in heldSlot);
-        if (construction.DamageStructure(actor, tileX, tileY, damage, dropRefund: !state.IsCreative) != BuildOutcomeCode.Ok)
+        if (strikes.ByPlayer(actor, tileX, tileY, damage, dropRefund: !state.IsCreative) != BuildOutcomeCode.Ok)
         {
             this.QueueUnchanged(state.Session.ConnectionId, tileX, tileY);
         }
@@ -50,6 +56,6 @@ internal sealed class StructureBlowService(ConstructionService construction, Wor
     {
         int offset = outbound.Pending.Recipients.Count;
         outbound.Pending.Recipients.Add(connectionId);
-        outbound.Pending.StructureChanges.Add(OutboundStructureChange.Of(construction.Buildings, offset, 1, tileX, tileY));
+        outbound.Pending.StructureChanges.Add(OutboundStructureChange.Of(buildings, offset, 1, tileX, tileY));
     }
 }

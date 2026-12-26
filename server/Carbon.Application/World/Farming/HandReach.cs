@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building.Structures;
 using System;
 using System.Numerics;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Simulation.World;
@@ -16,17 +16,17 @@ internal sealed class HandReach
     private readonly WorldSimulation _simulation;
     private readonly BagLocks _bags;
     private readonly PlayerVehicles _vehicles;
-    private readonly ConstructionService _construction;
+    private readonly StructureCatalog _catalog;
     private readonly float _tileSize;
 
     public HandReach(
-        PlayerRegistry players, WorldSimulation simulation, BagLocks bags, PlayerVehicles vehicles, ConstructionService construction, float tileSize)
+        PlayerRegistry players, WorldSimulation simulation, BagLocks bags, PlayerVehicles vehicles, StructureCatalog catalog, float tileSize)
     {
         _players = players;
         _simulation = simulation;
         _bags = bags;
         _vehicles = vehicles;
-        _construction = construction;
+        _catalog = catalog;
         _tileSize = tileSize;
     }
 
@@ -39,7 +39,7 @@ internal sealed class HandReach
         }
 
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-        int reach = _construction.Catalog.Rules.BuilderReachTiles;
+        int reach = _catalog.Rules.BuilderReachTiles;
         if (Math.Abs((long)tileX - (int)MathF.Floor(position.X / _tileSize)) > reach ||
             Math.Abs((long)tileY - (int)MathF.Floor(position.Y / _tileSize)) > reach)
         {

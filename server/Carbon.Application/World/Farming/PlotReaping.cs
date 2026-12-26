@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Items.Definitions;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Codex;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
@@ -23,7 +23,7 @@ internal sealed class PlotReaping
     private readonly RewardDelivery _delivery;
     private readonly CodexDiscoveries _codex;
     private readonly PlayerDeeds _deeds;
-    private readonly ConstructionService _construction;
+    private readonly ConstructionLedger _ledger;
 
     public PlotReaping(
         FieldClimate climate,
@@ -32,7 +32,7 @@ internal sealed class PlotReaping
         RewardDelivery delivery,
         CodexDiscoveries codex,
         PlayerDeeds deeds,
-        ConstructionService construction)
+        ConstructionLedger ledger)
     {
         _climate = climate;
         _roll = roll;
@@ -40,7 +40,7 @@ internal sealed class PlotReaping
         _delivery = delivery;
         _codex = codex;
         _deeds = deeds;
-        _construction = construction;
+        _ledger = ledger;
     }
 
     public OpStatus Harvest(PlayerState state, FarmPlot plot)
@@ -68,7 +68,7 @@ internal sealed class PlotReaping
 
         _codex.RecordItemDiscoveredLocked(state, crops.ItemId);
         // ADR-121 D2: a guest harvesting somebody else's plot is not the goal.
-        if (_construction.IsOwnedBy(plot.TileX, plot.TileY, StructureOwners.OwnerIdOf(state.SourceCharacter.Id)))
+        if (_ledger.IsOwnedBy(plot.TileX, plot.TileY, StructureOwners.OwnerIdOf(state.SourceCharacter.Id)))
         {
             _deeds.RecordQuestDeed(state, PlayerDeed.Harvest, 0U);
         }

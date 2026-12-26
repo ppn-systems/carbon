@@ -9,7 +9,6 @@ using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
-using Carbon.Application.World.Construction;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
@@ -185,7 +184,7 @@ public sealed class ChestServiceTests
             bag => bag.SetSlot(WoodLogBagSlot, new ItemSlot(f.WoodLog, 4))).ConfigureAwait(true);
 
         // Player-owned chest denies unauthorized guest, allows after Grant.
-        f.SetChestOwner(f.ChestX, f.ChestY, ConstructionService.OwnerIdOf(f.OwnerCharId));
+        f.SetChestOwner(f.ChestX, f.ChestY, StructureOwners.OwnerIdOf(f.OwnerCharId));
         (await f.OpenAsync(GuestConn, f.ChestX, f.ChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Forbidden);
         (await f.PutAsync(GuestConn, f.ChestX, f.ChestY, 0, WoodLogBagSlot, 0, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Forbidden);
 
@@ -249,7 +248,7 @@ public sealed class ChestServiceTests
                 bag.SetSlot(SwordBagSlot, new ItemSlot(f.WoodSword, 1, InstanceId: 991UL, Durability: 60f, UpgradeLevel: 3));
             }).ConfigureAwait(true);
 
-        f.SetChestOwner(f.ChestX, f.ChestY, ConstructionService.OwnerIdOf(f.OwnerCharId));
+        f.SetChestOwner(f.ChestX, f.ChestY, StructureOwners.OwnerIdOf(f.OwnerCharId));
         (await f.OpenAsync(OwnerConn, f.ChestX, f.ChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
         (await f.PutAsync(OwnerConn, f.ChestX, f.ChestY, 0, WoodLogBagSlot, 0, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
         (await f.PutAsync(OwnerConn, f.ChestX, f.ChestY, 5, SwordBagSlot, 0, (ushort)f.WoodSword).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
@@ -688,7 +687,7 @@ public sealed class ChestServiceTests
         public void PlacePlayerChest(int tileX, int tileY, Guid ownerCharId)
         {
             this.World.Chunks.Buildings.ForcePlaceStructure(tileX, tileY, StructureKind.WoodChest);
-            this.SetChestOwner(tileX, tileY, ConstructionService.OwnerIdOf(ownerCharId));
+            this.SetChestOwner(tileX, tileY, StructureOwners.OwnerIdOf(ownerCharId));
         }
 
         public void PlaceVillageChest(int tileX, int tileY)
