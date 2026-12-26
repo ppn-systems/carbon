@@ -13,6 +13,7 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
+using Carbon.Application.World.Commands;
 using Carbon.Host.Composition;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.S2C;
@@ -35,9 +36,13 @@ internal static class WorldActions
         world.Features.FishingRequests.SubmitFishingReelAsync(connectionId);
 
     public static OpStatus TryFishingCast(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
-        world.Features.Cast.TryFishingCast(connectionId, tileX, tileY);
+        RunFishing(world, WorldCommandKind.FishingCast, connectionId, tileX, tileY);
 
-    public static OpStatus TryFishingReel(this AuthoritativeWorld world, ulong connectionId) => world.Features.Reel.TryFishingReel(connectionId);
+    public static OpStatus TryFishingReel(this AuthoritativeWorld world, ulong connectionId) =>
+        RunFishing(world, WorldCommandKind.FishingReel, connectionId, 0, 0);
+
+    private static OpStatus RunFishing(AuthoritativeWorld world, WorldCommandKind kind, ulong connectionId, int tileX, int tileY) =>
+        world.Features.FishingRequests.Run(new WorldCommand(kind, connectionId, tileX, tileY, default, default, 0, 0, 0, 0, null!)).Status;
 
 
     public static ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(this AuthoritativeWorld world, ulong connectionId, TreasureAction action) =>

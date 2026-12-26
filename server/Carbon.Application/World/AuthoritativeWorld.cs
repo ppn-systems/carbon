@@ -759,12 +759,6 @@ public sealed class AuthoritativeWorld :
     public bool StopBackgroundBuilds(TimeSpan timeout) =>
         (_parts.Generator as ProceduralWorldGenerator)?.StopBackgroundBuilds(timeout) ?? true;
 
-    /// <inheritdoc/>
-    public bool IsBagFrozen(ulong connectionId) => _parts.BagLocks.IsBagFrozen(connectionId);
-
-    /// <inheritdoc cref="BagLocks.IsBagLocked"/>
-    public bool IsBagLocked(ulong connectionId) => _parts.BagLocks.IsBagLocked(connectionId);
-
     // Debug overrides (folded from AuthoritativeWorld.DebugOverrides.cs):
     // Developer-only overrides for the screenshot review tool: a forced spawn tile and a start hour. They come
     // from the host configuration (Debug builds only), never from a client packet.
@@ -1056,9 +1050,6 @@ public sealed class AuthoritativeWorld :
 
     /// <inheritdoc cref="PlayerDeathService.IsPlayerDead"/>
     public bool IsPlayerDead(ulong connectionId) => _parts.Death.IsPlayerDead(connectionId);
-
-    /// <inheritdoc/>
-    public bool IsDueling(ulong connectionId) => _parts.Players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
 
     /// <inheritdoc/>
     public OpStatus EnforceSingleplayerGameModePolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode = null) =>

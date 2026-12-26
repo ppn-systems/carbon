@@ -144,6 +144,13 @@ internal static class WorldSeams
     internal static void SetHomeRecallCallback(this AuthoritativeWorld world, Func<ulong, Task<Carbon.Abstractions.World.WorldTransferOutcome>> callback) =>
         world.Features.FastTravel.SetHomeRecallCallback(callback);
 
+    internal static bool IsBagFrozen(this AuthoritativeWorld world, ulong connectionId) => world.Features.BagLocks.IsBagFrozen(connectionId);
+
+    internal static bool IsBagLocked(this AuthoritativeWorld world, ulong connectionId) => world.Features.BagLocks.IsBagLocked(connectionId);
+
+    internal static bool IsDueling(this AuthoritativeWorld world, ulong connectionId) =>
+        world.Features.Players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
+
     internal static float DetectionScaleAt(this AuthoritativeWorld world, Vector2 position) => world.Features.Weather.DetectionScaleAt(position);
 
     internal static void BeginRift(this AuthoritativeWorld world, int zone, long partyId, IReadOnlyList<Guid> arrived) =>

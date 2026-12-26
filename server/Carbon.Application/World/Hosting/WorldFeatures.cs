@@ -165,7 +165,6 @@ internal sealed class WorldFeatures
     public required BagLocks BagLocks { get; init; }
     public IBuildPermissionStore? BuildPermissionStore { get; init; }
     public required BurningFurnaces BurningFurnaces { get; init; }
-    public required FishingCast Cast { get; init; }
     public required SeasonRequests SeasonRequests { get; init; }
 
     public required FarmRequests FarmRequests { get; init; }
@@ -242,7 +241,6 @@ internal sealed class WorldFeatures
     public required QuestRequests QuestRequests { get; init; }
     public required RaidRecovery RaidRecovery { get; init; }
     public required DepartureRecord Record { get; init; }
-    public required FishingReel Reel { get; init; }
     public required WorldReload Reload { get; init; }
     public required Combat.MonsterRewardService Rewards { get; init; }
     public required RunningHunts RunningHunts { get; init; }
