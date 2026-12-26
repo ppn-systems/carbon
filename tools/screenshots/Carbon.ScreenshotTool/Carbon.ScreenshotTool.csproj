@@ -23,6 +23,8 @@
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.Ui\Carbon.Desktop.Ui.csproj" />
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop.VectorArt\Carbon.Desktop.VectorArt.csproj" />
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop\Carbon.Desktop.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Combat\Carbon.Combat.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Creatures\Carbon.Creatures.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Items\Carbon.Items.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Progression\Carbon.Progression.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Maps\Carbon.Maps.csproj" />
@@ -36,6 +38,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Content Include="..\..\..\resources\config\monsters.json" Link="resources\config\monsters.json" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\..\..\resources\art\**\*" Link="resources\art\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\..\..\resources\fonts\**\*" Link="resources\fonts\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
         <Content Include="..\..\..\resources\ui\**\*" Link="resources\ui\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

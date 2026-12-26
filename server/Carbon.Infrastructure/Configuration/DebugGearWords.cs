@@ -54,7 +54,7 @@ internal static class DebugGearWords
 
         return percents.Length > 0 ? (false, percents) : throw Refused();
 
-        InvalidOperationException Refused() =>
+        RefusedSettingException Refused() =>
             VariableReader.Refusal(name, "1, 0, true, false or a list of percents from 1 to 100", raw);
     }
 

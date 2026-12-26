@@ -54,9 +54,6 @@ internal static class ActorClipResolver
                 ActionAnimationKind.PickaxeMine => "mine",
                 ActionAnimationKind.SwordSlash
                 or ActionAnimationKind.MonsterStrike
-                or ActionAnimationKind.MonsterBowShot
-                or ActionAnimationKind.MonsterSpellCast
-                or ActionAnimationKind.MonsterHeavySlam
                 or ActionAnimationKind.SpinSlash
                 or ActionAnimationKind.EarthSlam
                 or ActionAnimationKind.ShadowDash => "slash",
@@ -99,9 +96,6 @@ internal static class ActorClipResolver
             or ActionAnimationKind.SwordSlash
             or ActionAnimationKind.Punch
             or ActionAnimationKind.MonsterStrike
-            or ActionAnimationKind.MonsterBowShot
-            or ActionAnimationKind.MonsterSpellCast
-            or ActionAnimationKind.MonsterHeavySlam
             or ActionAnimationKind.SpinSlash
             or ActionAnimationKind.EarthSlam
             or ActionAnimationKind.ShadowDash
@@ -111,42 +105,6 @@ internal static class ActorClipResolver
     // A rig's skillClips table names the clip of each skill; skills it does not list fall back to the generic clips.
     private static string? SkillClip(CompiledVectorRig? rig, ActionAnimationKind kind) =>
         rig is not null && rig.SkillClips.TryGetValue(kind, out string? clip) ? clip : null;
-
-    public static string ResolveMonsterFallbackClip(ActionAnimationKind kind) => kind switch
-    {
-        ActionAnimationKind.MonsterBowShot => "attack_bow",
-        ActionAnimationKind.MonsterSpellCast => "attack_cast",
-        ActionAnimationKind.MonsterHeavySlam => "attack_slam",
-        ActionAnimationKind.None
-        or ActionAnimationKind.Punch
-        or ActionAnimationKind.SwordSlash
-        or ActionAnimationKind.AxeChop
-        or ActionAnimationKind.PickaxeMine
-        or ActionAnimationKind.MonsterStrike
-        or ActionAnimationKind.ConsumeItem
-        or ActionAnimationKind.Hammer
-        or ActionAnimationKind.Drink
-        or ActionAnimationKind.Reach
-        or ActionAnimationKind.Fell
-        or ActionAnimationKind.Till
-        or ActionAnimationKind.Sow
-        or ActionAnimationKind.Pour
-        or ActionAnimationKind.Pluck
-        or ActionAnimationKind.Dig
-        or ActionAnimationKind.Kneel
-        or ActionAnimationKind.SpinSlash
-        or ActionAnimationKind.ArcaneWave
-        or ActionAnimationKind.SelfAura
-        or ActionAnimationKind.BowShot
-        or ActionAnimationKind.StaffCast
-        or ActionAnimationKind.EarthSlam
-        or ActionAnimationKind.ShadowDash
-        or ActionAnimationKind.VolleyShot
-        or ActionAnimationKind.FlameBurst
-        or ActionAnimationKind.LightningStrike
-        or ActionAnimationKind.GuardAegis
-        or _ => "attack",
-    };
 
     public static float ResolveMonsterRankHeight(CompiledVectorRig rig, MonsterRank rank)
     {

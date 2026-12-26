@@ -1,0 +1,107 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Abstractions.World;
+using System;
+using Carbon.Application.Chat;
+using Carbon.Application.Permissions;
+using Carbon.Application.World;
+using Carbon.Application.World.Bounties;
+using Carbon.Application.World.Hosting;
+using Carbon.Contracts.Common;
+using Carbon.Host.Configuration;
+using Carbon.Host.Networking;
+using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence;
+using Carbon.Simulation.Clock;
+using Microsoft.Extensions.Logging;
+
+namespace Carbon.Host.Composition;
+
+/// <summary>Builds the worlds of the catalogue with what they are born with.</summary>
+internal static class WorldStep
+{
+    /// <summary>Creates the worlds; their stored state is loaded later, by <see cref="WorldBootStep"/>.</summary>
+    public static HostWorlds Create(HostSettings settings, HostContent content, HostStores stores, HostWire wire, ILogger logger)
+    {
+        ServerLaunch launch = settings.Launch;
+        SingleplayerSettings? singleplayer = launch.Singleplayer;
+        PersistenceStores database = stores.Stores;
+        ServerGameConfig game = content.Game;
+
+        ChatProfanityMask nameMask = new(content.ChatRules.MaskedWords);
+        ShutdownDoors doors = new();
+
+        // What the worlds share is made before the first of them.
+        SharedWorldState shared = new(database.Tower, new SharedBounties(database.Bounties, stores.Entropy, game.Creatures, game.Economy.Items));
+
+        // Built before the worlds, which are born with the Creative Mode policy (ADR-078).
+        RoleCommandAuthorization authorization = new(content.Roles);
+        ConnectionRoleTracker roles = new(
+            authorization,
+            singleplayerAllowCheats: singleplayer?.AllowCheats == true,
+            ownerAccountsCsv: launch.Accounts.Owners,
+            privilegeSink: new TransportPrivilegeSink(wire.Transports));
+
+        WorldDirectory directory = new(content.Worlds, template => new AuthoritativeWorldDependencies
+        {
+            WorldId = template.WorldId,
+            WorldKind = template.WorldKind,
+            GeneratorKind = template.GeneratorKind,
+            WorldSeed = template.WorldKind != WorldKind.TownHub ? launch.World.Seed : template.WorldSeed,
+            TileSize = template.TileSize,
+            Frequency = template.Frequency,
+            TickRate = FixedTickClock.WorldTickRate,
+            ChunkDeltaStore = database.ChunkDeltas,
+            CharacterStore = database.Characters,
+            Sinks = wire.Sinks,
+            NeedsConfig = game.Needs,
+            FoodCatalog = game.Food,
+            Economy = game.Economy,
+            StructureCatalog = content.Structures,
+            Creatures = game.Creatures,
+            Progression = game.Progression,
+            TraderStock = database.TraderStocks,
+            Entropy = stores.Entropy,
+            StatusEffects = game.StatusEffects,
+            Stamina = game.Stamina,
+            Water = game.Water,
+            Races = game.Races,
+            PropHarvest = game.Harvest,
+            Logger = logger,
+            BuildPermissions = database.BuildPermissions,
+            NameMask = nameMask,
+            ClosedArrivalGround = singleplayer is null,
+            Shared = shared,
+            SingleplayerMode = singleplayer is not null,
+            SingleplayerDefaultGameMode = singleplayer?.GameMode ?? GameMode.Survival,
+            SingleplayerCheatsOverride = roles,
+            RoleTracker = roles,
+            CodexStore = database.Codex,
+            TreasureStore = database.TreasureHunts,
+            FarmPlots = database.FarmPlots,
+            Farming = game.Farming,
+            FarmingOdds = game.FarmingOdds,
+            RiftStore = database.Rift,
+            Skills = game.Skills,
+            Npcs = game.Npcs,
+            Weather = game.Weather,
+            Quests = game.Quests,
+            Doors = doors,
+            Time = TimeProvider.System,
+            PropRegrowth = game.Props,
+        });
+
+        ServerGameConfig.BindHotReload(content.Config, directory);
+        return new HostWorlds
+        {
+            Directory = directory,
+            Shared = shared,
+            Doors = doors,
+            NameMask = nameMask,
+            Authorization = authorization,
+            Roles = roles,
+            Wire = wire,
+            Config = content.Config,
+        };
+    }
+}

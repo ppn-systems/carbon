@@ -17,7 +17,7 @@ A feature has these, and the core of the world learns none of them (ADR-111):
 1. **Port**: an interface in `Carbon.Abstractions/World` with the requests of that feature only, as `IWorldFishingService`.
 2. **Request class** in the feature's folder: it implements the port by queuing a `WorldCommandKind`, and `IWorldCommandHandler` to run it on the tick. `RequestParts` makes or registers it; two handlers for one kind stop the boot.
 3. **Handler class** in a folder of `Carbon.Handlers` named for the feature: takes an `IConnectionPort` of the port and calls `Resolve(connectionId)` for the world of the connection.
-4. **One line each** in `WorldPorts` and `HostStartupBindings`, and the opcode's row in `tests/architecture/Carbon.Architecture.Tests/OpcodeTable.txt`.
+4. **One line each** in `WorldPorts` and `WorldHandlerBindings`, and the opcode's row in `tests/architecture/Carbon.Architecture.Tests/OpcodeTable.txt`.
 
 The gates every command passes (dead, bag frozen, bag locked, dueling) are one table in `WorldCommandExecutor`.
 The forwards on `WorldDirectory` (auction, mail, guild vault, chat fees, admin) are what is left to move; add nothing to them.

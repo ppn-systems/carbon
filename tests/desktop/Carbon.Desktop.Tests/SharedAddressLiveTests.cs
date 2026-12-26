@@ -165,7 +165,7 @@ public sealed class SharedAddressLiveTests
             CreatureContent creatures = CreatureContent.LoadDefault();
             creatures.Spawning.PlayerBudget = 0;
             SessionTransportRegistry transports = new();
-            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TileSize = file.TileSize,
@@ -180,7 +180,7 @@ public sealed class SharedAddressLiveTests
             });
             host._world = worlds.DefaultWorld;
             await host._world.InitializeFromStoreAsync().ConfigureAwait(true);
-            host._app = Startup.Build(listeners, host._auth.Services, worlds, transports, NullLogger.Instance, GameConfigStore.Load(config));
+            host._app = new TestHostNetwork(listeners, host._auth.Services, worlds, transports) { Config = GameConfigStore.Load(config) }.Build();
             await host._app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
             return host;
         }
