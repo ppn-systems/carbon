@@ -24,42 +24,11 @@ public sealed class ItemArtShapeTests
 
     private const int MostShapes = 24;
 
-    // Items whose icons are still too alike, each line a group linked by such pairs. Part 2 of prompt 310 empties it.
-    private static readonly string[] s_stillAlike =
-    [
-        "amethyst_1 amethyst_2 amethyst_3",
-        "ancient_treasure_map old_treasure_map silver_treasure_map",
-        "beast_pelt boar_hide gnoll_hide lurker_hide shade_pelt",
-        "blood_amulet matriarch_venom_locket",
-        "boar_tusk harpy_talon",
-        "cactus_fiber plant_fiber",
-        "charcoal coal",
-        "chitin_plate reaver_shell siren_scale",
-        "cinder_gland slime_core",
-        "cleansing_scroll enchant_scroll_ancient enchant_scroll_greater enchant_scroll_minor forge_ward_scroll home_recall_scroll reroll_scroll scroll_arcane_nova scroll_earthshatter scroll_flame_burst scroll_iron_aegis scroll_shadow_dash scroll_thunderstrike scroll_venom_volley scroll_vital_surge",
-        "coconut heartwood pearl ruby_1 ruby_2 ruby_3 token_mid_autumn",
-        "cooked_meat raw_meat",
-        "copper_ore emberite_ore silverthorn_ore starfall_ore stone_core",
-        "crystal_rod iron_rod wood_rod",
-        "djinn_ember ember_shard",
-        "ember_tonic greater_health_potion",
-        "emberite_ingot silverthorn_ingot starfall_ingot",
-        "emerald_1 emerald_2 emerald_3",
-        "hound_fang wolf_fang",
-        "mud_carp sun_bass",
-        "pumpkin_soup tomato_soup",
-        "salamander_scale wyrm_scale",
-        "sapphire_1 sapphire_2 sapphire_3",
-        "topaz_1 topaz_2 topaz_3",
-        "wolf_pelt yeti_fur",
-    ];
-
     // Files drawn before the limit of shapes. This list may only get shorter.
     private static readonly string[] s_overTheLimit =
     [
-        "beast_pelt", "boar_hide", "brown_horse", "christmas_tree", "forest_stag", "gnoll_hide", "grey_wolf", "kumquat_tree",
-        "lion_head", "lurker_hide", "mooncake", "peach_blossom", "roc_galeforce_bow", "scroll_venom_volley", "scroll_whirlwind",
-        "shade_pelt", "star_lantern", "stormcaller_bow", "wolf_pelt", "yeti_fur", "yule_log",
+        "brown_horse", "christmas_tree", "forest_stag", "grey_wolf", "kumquat_tree", "lion_head", "mooncake", "peach_blossom",
+        "roc_galeforce_bow", "scroll_whirlwind", "star_lantern", "stormcaller_bow", "wolf_pelt", "yule_log",
     ];
 
     // How far the far end of each weapon drawn again by prompt 310 lay from the grip before, in design units.
@@ -89,7 +58,15 @@ public sealed class ItemArtShapeTests
             icons.Add((item.Code, ItemSilhouette.Of(capture, art!)));
         }
 
-        Groups(icons).Should().BeEquivalentTo(s_stillAlike, "a new twin needs its own shape; a removed one leaves the list");
+        string[] twins =
+        [
+            .. from i in Enumerable.Range(0, icons.Count)
+               from j in Enumerable.Range(i + 1, icons.Count - i - 1)
+               where ItemSilhouette.Likeness(icons[i].Cells, icons[j].Cells) >= TooAlike
+               select icons[i].Id + " " + icons[j].Id,
+        ];
+
+        twins.Should().BeEmpty("an item is told apart by its shape without its colour");
     }
 
     [Theory]
@@ -180,32 +157,6 @@ public sealed class ItemArtShapeTests
             string[] outlines = [.. shapes.EnumerateArray().Where(s => s.TryGetProperty("outlineColor", out _)).Select(s => s.GetProperty("outlineColor").GetString()!)];
             outlines.Should().NotBeEmpty(id).And.OnlyContain(c => c == "#0F172A", id);
         }
-    }
-
-    // The items linked by pairs that are too alike, one line a group.
-    private static List<string> Groups(List<(string Id, bool[] Cells)> icons)
-    {
-        int[] group = [.. Enumerable.Range(0, icons.Count)];
-        for (int i = 0; i < icons.Count; i++)
-        {
-            for (int j = i + 1; j < icons.Count; j++)
-            {
-                if (group[i] != group[j] && ItemSilhouette.Likeness(icons[i].Cells, icons[j].Cells) >= TooAlike)
-                {
-                    int gone = group[j];
-                    group = [.. group.Select(g => g == gone ? group[i] : g)];
-                }
-            }
-        }
-
-        return
-        [
-            .. group.Select((g, i) => (Group: g, icons[i].Id))
-                .GroupBy(member => member.Group)
-                .Where(members => members.Count() > 1)
-                .Select(members => string.Join(' ', members.Select(m => m.Id).Order(StringComparer.Ordinal)))
-                .Order(StringComparer.Ordinal),
-        ];
     }
 
     private static JsonElement[] Shapes(string file)
