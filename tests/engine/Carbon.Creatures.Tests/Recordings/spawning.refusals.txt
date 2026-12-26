@@ -53,3 +53,23 @@ ranks.tiers[0] = null => NullReferenceException: Object reference not set to an 
 ranks.affixes[0] = null => NullReferenceException: Object reference not set to an instance of an object.
 ranks.eliteSpecies.chances[0] = null => NullReferenceException: Object reference not set to an instance of an object.
 ranks.normal.chances[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+# A key left out keeps its default.
+placementAttempts - => accepted
+scanIntervalTicks - => accepted
+despawnMeanTicks - => accepted
+night - => accepted
+night.statMultiplier - ;; night.densityMultiplier - => accepted
+bloodMoon - => accepted
+bloodMoon.minDayNumber - ;; bloodMoon.statMultiplier - ;; bloodMoon.moveSpeedMultiplier - ;; bloodMoon.densityMultiplier - ;; bloodMoon.aggroMultiplierBonus - ;; bloodMoon.experienceMultiplier - => accepted
+level.maxLevel - => accepted
+statCurves - => accepted
+statCurves.hp.exponent - ;; statCurves.hp.maxMultiplier - => accepted
+ranks - => accepted
+ranks.distanceScale - => accepted
+ranks.tiers - => accepted
+ranks.eliteSpecies - => accepted
+ranks.normal - => accepted
+dungeon - => accepted
+dungeon.fillHalfTicks - ;; dungeon.refillBurst - => accepted
+bossLairs.activationRadius - ;; bossLairs.respawnTicks - ;; bossLairs.idleDespawnTicks - => ArgumentException: bossLairs needs a monster, a lairChance in [0, 1], a positive activationRadius, respawnTicks and idleDespawnTicks.
+landBossLairs[0].activationRadius - ;; landBossLairs[0].respawnTicks - => ArgumentException: landBossLairs[0] needs a monster, a lairChance in [0, 1], a positive activationRadius, respawnTicks and idleDespawnTicks.

@@ -49,3 +49,13 @@ monsters[0].attacks[0].summonMonsterId = "nope" => ArgumentException: Attack pro
 monsters += @monsters[0] => InvalidOperationException: Duplicate definition id 'wild_slime' in MonsterDefinition registry.
 monsters[0] = null => ArgumentException: Definitions collection cannot contain null entries. (Parameter 'definitions')
 monsters[0].attacks[0] = null => NullReferenceException: Object reference not set to an instance of an object.
+# A key left out keeps its default.
+monsters[0].radius - => accepted
+monsters[0].minLevel - => accepted
+monsters[0].maxLevel - => accepted
+monsters[0].behavior - => accepted
+monsters[0].behavior.nightAggroMultiplier - ;; monsters[0].behavior.nightLeashMultiplier - => accepted
+monsters[0].behavior.fleeStatusEffectLevel - => accepted
+monsters[0].rareProc.hitChance - => accepted
+monsters[0].attacks[0].activeTicks - ;; monsters[0].attacks[0].procEffectKey - => accepted
+schemaVersion - => accepted
