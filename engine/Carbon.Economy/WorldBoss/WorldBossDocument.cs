@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace Carbon.Economy.WorldBoss;
 
@@ -80,8 +81,10 @@ public sealed class WorldBossDocument
     public float SignatureChance { get; init; }
 
     /// <summary>Bosses that can appear; at least three.</summary>
-    public IReadOnlyList<WorldBossSpecies> Species { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<WorldBossSpecies> Species { get; internal set; } = [];
 
     /// <summary>Materials by player stage, ascending.</summary>
-    public IReadOnlyList<WorldBossMaterialBand> Materials { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<WorldBossMaterialBand> Materials { get; internal set; } = [];
 }
