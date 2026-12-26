@@ -36,7 +36,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly ChunkStreamer _streamer;
     private readonly ChunkDeltaRecorder _deltaBridge;
     private readonly BuildingGrid _buildings;
-    private readonly ConstructionLedger _construction;
+    private readonly SiteBook _siteBook;
+    private readonly RecordBook _records;
+    private readonly ChunkBuildingImport _buildingImport;
     private readonly PropLookup _propLookup;
     private readonly PropStrikes _propStrikes;
     private readonly PropStateReceiver _propStates;
@@ -54,10 +56,11 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// </summary>
     public BuildingGrid Buildings => _buildings;
 
-    /// <summary>
-    /// Gets the store of construction sites (blueprints / frames) and structure ownership records, mirrored into chunk deltas.
-    /// </summary>
-    public ConstructionLedger Construction => _construction;
+    /// <summary>Gets the construction sites (blueprints / frames), mirrored into chunk deltas.</summary>
+    public SiteBook SiteBook => _siteBook;
+
+    /// <summary>Gets the ownership records of completed structures, mirrored into chunk deltas.</summary>
+    public RecordBook Records => _records;
 
     /// <summary>
     /// Gets the spatial navigation grid managing terrain walkability, pathfinding traversal costs, and cliffs.
@@ -149,13 +152,17 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         _frequency = frequency ?? generator.Settings.Frequency;
         _streamer = new ChunkStreamer(generator, _deltas, _gate, _frequency, _tileSize);
         _deltaBridge = new ChunkDeltaRecorder(_gate, _deltas, _streamer);
-        _buildings = new BuildingGrid(generator.Structures, _deltaBridge.OnStructureChanged, _deltaBridge.OnStructureConnectivityUpdated, _deltaBridge.OnNoRoofChanged);
-        _construction = new ConstructionLedger(_deltaBridge.OnConstructionSiteChanged, _deltaBridge.OnStructureRecordChanged, _buildings.Bridges.NoteBeneath);
+        _buildings = new BuildingGrid(
+            generator.Structures,
+            new PieceListeners(_deltaBridge.OnStructureChanged, _deltaBridge.OnStructureConnectivityUpdated, _deltaBridge.OnNoRoofChanged));
+        _siteBook = new SiteBook(_deltaBridge.OnConstructionSiteChanged);
+        _records = new RecordBook(_deltaBridge.OnStructureRecordChanged, _buildings.Bridges.NoteBeneath);
+        _buildingImport = new ChunkBuildingImport(_buildings, _siteBook, _records);
         _propLookup = new PropLookup(_gate, _streamer);
         _propStrikes = new PropStrikes(_gate, _deltas, _streamer);
         _propStates = new PropStateReceiver(_gate, _deltas, _streamer, _tileSize);
-        _trees = new TreeTending(_gate, _deltas, _streamer, _buildings, _construction, _tileSize);
-        _regrowth = new PropRegrowth(_gate, _deltas, _streamer, _buildings, _construction);
+        _trees = new TreeTending(_gate, _deltas, _streamer, _buildings, _siteBook, _tileSize);
+        _regrowth = new PropRegrowth(_gate, _deltas, _streamer, _buildings, _siteBook);
         _waterQueries = new ChunkWorldWaterQueries(this, _buildings, _tileSize);
 
         IWorldGenerator genRef = _generator;
@@ -239,9 +246,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         lock (_gate)
         {
             _deltas.Set(delta);
-            _buildings.ApplyChunkStructures(delta.ChunkX, delta.ChunkY, delta.Buildings.Structures);
-            _buildings.ApplyChunkNoRoof(delta.ChunkX, delta.ChunkY, delta.Buildings.NoRoofTiles);
-            _construction.ApplyChunk(delta.ChunkX, delta.ChunkY, delta.Buildings.Sites, delta.Buildings.StructureRecords);
+            _buildingImport.Apply(delta.ChunkX, delta.ChunkY, delta.Buildings);
             _streamer.RebuildIfResident(delta.ChunkX, delta.ChunkY);
         }
 

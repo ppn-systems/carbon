@@ -175,7 +175,7 @@ public sealed class DeathGoldDropTests
             this.Book = loot.Book;
             this.Inventory = new InventoryService(
                 this.Simulation,
-                new BuildingGrid(TestStructures.Shipped),
+                new BuildingGrid(TestStructures.Shipped, PieceListeners.None),
                 32f,
                 TestGameplayEntropy.Create(1UL),
                 tables,

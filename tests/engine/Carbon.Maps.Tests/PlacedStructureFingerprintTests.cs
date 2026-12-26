@@ -82,7 +82,7 @@ public sealed class PlacedStructureFingerprintTests
         foreach (((int x, int y), StructureTile tile) in placed)
         {
             _ = text.Append(CultureInfo.InvariantCulture, $"{x},{y} {tile.Type} {tile.Connectivity} {tile.DoorState} {tile.CurrentDurability}");
-            if (world.Construction.TryGetRecord(x, y, out StructureRecord record))
+            if (world.Records.TryGetRecord(x, y, out StructureRecord record))
             {
                 _ = text.Append(CultureInfo.InvariantCulture, $" {record.OwnerId} {record.AnchorOffsetX},{record.AnchorOffsetY} {record.Rotation} {record.FloorBeneath}");
             }

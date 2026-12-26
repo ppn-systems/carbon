@@ -89,7 +89,7 @@ public sealed class ConstructionSessionTests
 
         construction.ApplyConstructionMarker(blueprint with { Stage = ConstructionStage.Complete, Progress = 1f });
 
-        _world.Construction.TryGetSiteAt(_freeTile.X, _freeTile.Y, out _, out _, out _).Should().BeFalse("a finished site leaves the ledger");
+        _world.SiteBook.TryGetSiteAt(_freeTile.X, _freeTile.Y, out _, out _, out _).Should().BeFalse("a finished site leaves the ledger");
     }
 
     [Fact]

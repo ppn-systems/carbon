@@ -31,7 +31,7 @@ internal sealed class UpkeepOrders(
             return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
         }
 
-        if (building.Ledger.TryGetSiteAt(tileX, tileY, out int anchorX, out int anchorY, out ConstructionSite site))
+        if (building.SiteBook.TryGetSiteAt(tileX, tileY, out int anchorX, out int anchorY, out ConstructionSite site))
         {
             StructureKind siteType = site.Type;
             BuildMutationOutcome cancelled = building.Sites.CancelBlueprint(actor, tileX, tileY, materials);

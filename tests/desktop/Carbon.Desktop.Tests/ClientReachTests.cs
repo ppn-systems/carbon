@@ -42,7 +42,7 @@ public sealed class ClientReachTests
     [InlineData(6, false)]
     public void IsAnvilInReach_AnvilTilesAway_CountsWithinTheServersFiveTiles(int tilesAway, bool expected)
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
         grid.ForcePlaceStructure(tilesAway, 0, StructureKind.ForgeAnvil);
 
         StationSession.IsAnvilInReach(grid, new Vector2(0.5f * TileSize, 0.5f * TileSize), TileSize).Should().Be(expected);
@@ -51,7 +51,7 @@ public sealed class ClientReachTests
     [Fact]
     public void IsAnvilInReach_Workbench_DoesNotCount()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
         grid.ForcePlaceStructure(1, 0, StructureKind.Workbench);
 
         StationSession.IsAnvilInReach(grid, new Vector2(0.5f * TileSize, 0.5f * TileSize), TileSize).Should().BeFalse();

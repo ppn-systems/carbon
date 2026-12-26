@@ -60,7 +60,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 BuildOutcomeCode code = validator.Placement.Validate(tileX, tileY, piece.Type, expected);
                 code.Should().NotBe(BuildOutcomeCode.RotationNotAllowed, "{0} turned {1}", piece.Type, expected);
                 // An open frame of the same piece is not in the way: the order takes up the work on it (prompt 227 D2).
-                if (server.Chunks.Construction.TryGetSiteAt(tileX, tileY, out _, out _, out ConstructionSite frame) && frame.Type == piece.Type)
+                if (server.Chunks.SiteBook.TryGetSiteAt(tileX, tileY, out _, out _, out ConstructionSite frame) && frame.Type == piece.Type)
                 {
                     code = BuildOutcomeCode.Ok;
                 }

@@ -177,21 +177,25 @@ public sealed class BuildingChanges
 
     internal void RestoreNoRoof(int index) => _ = _noRoof.Add(index);
 
-    // A prop a structure stands on is gone.
+    // Every piece in the chunk takes what grew beneath it.
     internal void ApplyTo(Chunk2D chunk)
     {
         foreach (KeyValuePair<int, StructureTile> kvp in _structures)
         {
-            if (!kvp.Value.IsOccupied)
+            if (kvp.Value.IsOccupied)
             {
-                continue;
+                TakePropBeneath(chunk, kvp.Key & Chunk2D.SizeMask, kvp.Key >> Chunk2D.SizeBits);
             }
+        }
+    }
 
-            int index = chunk.Props.FindIndexAt(kvp.Key & Chunk2D.SizeMask, kvp.Key >> Chunk2D.SizeBits);
-            if (index >= 0 && chunk.Props[index].Destructibility.IsDestructible && !chunk.Props[index].Destructibility.IsDestroyed)
-            {
-                chunk.Props.Set(index, chunk.Props[index] with { Destructibility = chunk.Props[index].Destructibility.ApplyDamage(float.MaxValue) });
-            }
+    // A prop a structure stands on is gone.
+    internal static void TakePropBeneath(Chunk2D chunk, int localX, int localY)
+    {
+        int index = chunk.Props.FindIndexAt(localX, localY);
+        if (index >= 0 && chunk.Props[index].Destructibility.IsDestructible && !chunk.Props[index].Destructibility.IsDestroyed)
+        {
+            chunk.Props.Set(index, chunk.Props[index] with { Destructibility = chunk.Props[index].Destructibility.ApplyDamage(float.MaxValue) });
         }
     }
 }

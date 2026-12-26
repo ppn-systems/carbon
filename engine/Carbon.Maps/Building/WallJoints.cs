@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Building;
@@ -12,11 +11,11 @@ namespace Carbon.Maps.Building;
 /// </summary>
 internal sealed class WallJoints
 {
-    private readonly ConcurrentDictionary<(int X, int Y), StructureTile> _pieces;
+    private readonly PieceStore _pieces;
     private readonly Action<int, int, WallConnectivityMask>? _onJoined;
     private readonly Func<int, int, bool> _isConnectable;
 
-    public WallJoints(ConcurrentDictionary<(int X, int Y), StructureTile> pieces, Action<int, int, WallConnectivityMask>? onJoined)
+    public WallJoints(PieceStore pieces, Action<int, int, WallConnectivityMask>? onJoined)
     {
         _pieces = pieces;
         _onJoined = onJoined;
@@ -38,7 +37,8 @@ internal sealed class WallJoints
         }
 
         mask = WallAutotiler.ComputeConnectivity(x, y, _isConnectable);
-        _pieces[(x, y)] = _pieces[(x, y)].WithConnectivity(mask);
+        _ = _pieces.TryGet(x, y, out StructureTile piece);
+        _pieces.Set(x, y, piece.WithConnectivity(mask));
         return true;
     }
 
@@ -60,7 +60,7 @@ internal sealed class WallJoints
     }
 
     private bool IsConnectableAt(int x, int y) =>
-        _pieces.TryGetValue((x, y), out StructureTile neighbor) &&
+        _pieces.TryGet(x, y, out StructureTile neighbor) &&
         !neighbor.IsDestroyed &&
         WallAutotiler.CanConnectToWall(neighbor.Category);
 }
