@@ -32,6 +32,19 @@ internal sealed class SiteCache<TValue>(int capacity)
         return false;
     }
 
+    /// <summary>Gets a cell only once it is computed: one still in flight is not waited for.</summary>
+    public bool TryGetFinished(int x, int y, out TValue value)
+    {
+        if (_cells.TryGetValue(TileKey.Pack(x, y), out Lazy<TValue>? cell) && cell.IsValueCreated)
+        {
+            value = cell.Value;
+            return true;
+        }
+
+        value = default;
+        return false;
+    }
+
     /// <summary>Adds the cell computed by <paramref name="compute"/>, or joins the one already there.</summary>
     public TValue GetOrCompute(int x, int y, Func<TValue> compute)
     {

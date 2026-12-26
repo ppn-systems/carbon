@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading;
+using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
@@ -25,6 +26,7 @@ public sealed class SitePrewarmerRequestTests
 
     private readonly PointOfInterestResolver _landmarks;
     private readonly CaveEntranceResolver _caves;
+    private readonly WildBalloonResolver _balloons;
     private readonly SitePrewarmer _prewarmer;
 
     public SitePrewarmerRequestTests()
@@ -32,7 +34,8 @@ public sealed class SitePrewarmerRequestTests
         Ocean ocean = new();
         _landmarks = new PointOfInterestResolver(1UL, ocean, ocean, StructureCatalog.LoadEmbedded());
         _caves = new CaveEntranceResolver(1UL, ocean, ocean, _landmarks);
-        _prewarmer = new SitePrewarmer(_landmarks, _caves);
+        _balloons = new WildBalloonResolver(1UL, ocean, ocean, _landmarks, _caves, new Lazy<(int X, int Y)>(() => (0, 0)));
+        _prewarmer = new SitePrewarmer(_landmarks, _caves, _balloons);
     }
 
     [Fact]

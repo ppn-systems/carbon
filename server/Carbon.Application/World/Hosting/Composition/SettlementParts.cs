@@ -42,8 +42,8 @@ internal sealed class SettlementParts
             built.Character.Changes);
         this.TokenDrop = new(
             seasonNow, built.Ground.Tables, built.Ground.Entropy, built.Creature.GroundLoot, built.Ground.Clock, built.Dependencies.TickRate);
-        this.CavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(built.Ground.ChunkWorld, built.Treasure.Crypts.SeedCavernChestLocked);
-        this.Population = new WorldPopulation(villagePopulation, this.CavePortals, built.Ground.Flusher, built.Dependencies.TileSize);
+        this.Sites = new Carbon.Maps.Landmarks.GeneratedSiteStreamer(built.Ground.ChunkWorld, built.Treasure.Crypts.SeedCavernChestLocked);
+        this.Population = new WorldPopulation(villagePopulation, this.Sites, built.Ground.Flusher, built.Dependencies.TileSize);
         BountyProgressBook? bountyBook = built.Ground.Shared.Bounties?.Progress;
         BountyToday bountyToday = new(built.Ground.Clock, built.Dependencies.TickRate);
         BountyGoldCap bountyGoldCap = new(built.Ground.Tables, built.Character.ProgressionService);
@@ -76,7 +76,7 @@ internal sealed class SettlementParts
 
     internal BountyKillCounter BountyKills { get; }
 
-    internal Carbon.Maps.Caverns.CavePortalStreamer CavePortals { get; }
+    internal Carbon.Maps.Landmarks.GeneratedSiteStreamer Sites { get; }
 
     internal DefenceGrounds Defence { get; }
 
