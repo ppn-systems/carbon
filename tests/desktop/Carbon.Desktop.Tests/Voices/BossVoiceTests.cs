@@ -70,6 +70,25 @@ public sealed class BossVoiceTests
         _stage.Heard().Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Observe_APhaseThatFellWhileTheBossWasOutOfSight_IsNoNews(bool linkDropped)
+    {
+        BossVoice voice = new(_stage.Audio);
+        Frame(voice, Boss(900f));
+        _ = _stage.Heard();
+        if (linkDropped)
+        {
+            voice.ForgetSight();
+        }
+
+        Frame(voice);
+        Frame(voice, Boss(400f));
+
+        _stage.Heard().Should().BeEmpty();
+    }
+
     [Fact]
     public void Forget_AfterAJourney_TheBossRoarsAnew()
     {

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Audio;
+using Carbon.Maps.Biomes;
 using FluentAssertions;
 using Xunit;
 
@@ -14,13 +15,12 @@ public sealed class MusicVoiceTests
     public void Update_AfterAFight_KeepsCombatMusicForAWhileThenLetsItGo()
     {
         MusicVoice voice = new(_stage.Audio);
-        WorldSoundFrame frame = default;
 
         voice.Fought();
-        voice.Update(in frame, bossFight: false, 0.1f);
+        Play(voice);
         string? fighting = voice.Music;
         voice.Advance(MusicVoice.CombatLingerSeconds);
-        voice.Update(in frame, bossFight: false, 0.1f);
+        Play(voice);
 
         fighting.Should().Be(AudioCueIds.MusicCombat);
         voice.Music.Should().NotBe(AudioCueIds.MusicCombat);
@@ -30,8 +30,7 @@ public sealed class MusicVoiceTests
     public void Mourn_AtTheFrameOfDeath_PlaysItOnceAndStopsTheMusic()
     {
         MusicVoice voice = new(_stage.Audio);
-        WorldSoundFrame frame = default;
-        voice.Update(in frame, bossFight: false, 0.1f);
+        Play(voice);
         _ = _stage.Heard();
 
         voice.Mourn(dead: true, wasDead: false);
@@ -41,4 +40,7 @@ public sealed class MusicVoiceTests
         (first > 0, voice.Music).Should().Be((true, null));
         _stage.Heard().Should().BeEmpty();
     }
+
+    private static void Play(MusicVoice voice) =>
+        voice.Update(BiomeKind.LushPlains, default, dead: false, bossFight: false, 0.1f);
 }

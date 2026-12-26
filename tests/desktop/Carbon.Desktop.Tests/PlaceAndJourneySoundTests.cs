@@ -40,6 +40,23 @@ public sealed class PlaceAndJourneySoundTests
         director.DesiredMusic.Should().Be(AudioCueIds.MusicTown);
     }
 
+    [Fact]
+    public void Steps_AreHeardFromTheWayTheHeroCovers_WithNoKeyAsked()
+    {
+        using NamedAudio sound = NamedAudio.Create();
+        WorldSoundDirector director = new(sound.Audio);
+        WorldSoundFrame frame = In("overworld", WorldKind.Overworld);
+        director.Update(in frame, [], Frame);
+
+        for (int i = 0; i < 8; i++)
+        {
+            frame.Stance = frame.Stance with { Position = new Vector2((i + 1) * 9f, 0f) };
+            director.Update(in frame, [], Frame);
+        }
+
+        sound.Count("step_").Should().Be(1);
+    }
+
     [Theory]
     [InlineData("move_splash")]
     [InlineData("fishing_land")]

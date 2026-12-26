@@ -112,7 +112,7 @@ A step is heard each 68 world units the drawn hero has moved, each 81 when faste
 
 ## Who is in sight
 
-Creatures, status effects, arrows and the boss share one memory of who is in sight. Whoever just came into view is silent about what was already going on. An arrow that appears is news, but not at the first look in a world. When the link drops, everybody is forgotten in silence, and no arrow strikes.
+Creatures, status effects, arrows and the boss share one memory of who is in sight. Whoever just came into view is silent about what was already going on. An arrow that appears is news, but not at the first look in a world. A phase a boss fell into while out of sight is not news. When the link drops, everybody is forgotten in silence, and no arrow strikes.
 
 ## Thunder and low health
 

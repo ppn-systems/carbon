@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Audio;
+using Carbon.Maps.Biomes;
 using FluentAssertions;
 using Xunit;
 
@@ -19,12 +20,10 @@ public sealed class BlowVoiceTests
         BlowVoice voice = new(_stage.Audio, new ActorVoices(_stage.Audio), new BossVoice(_stage.Audio), music);
         StrikeImpactEvent hit = new(2, 1, Vector2.Zero, 5f, 50f, IsCritical: false, IsKilled: false, IsLocalAttacker: false, IsLocalVictim: true);
 
-        WorldSoundFrame frame = default;
-
         voice.Landed(in hit);
 
         _stage.Heard().Should().Equal("player_hurt_1");
-        music.Update(in frame, bossFight: false, 0.1f);
+        music.Update(BiomeKind.LushPlains, default, dead: false, bossFight: false, 0.1f);
         music.Music.Should().Be(AudioCueIds.MusicCombat);
     }
 }

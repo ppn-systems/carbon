@@ -41,5 +41,6 @@ internal sealed class SightedRound(ActorVoices actors, ArrowVoice arrows, Status
         actors.Forget();
         arrows.Forget();
         statuses.Forget();
+        boss.ForgetSight();
     }
 }

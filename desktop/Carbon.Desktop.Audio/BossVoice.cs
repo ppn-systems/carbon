@@ -23,6 +23,7 @@ internal sealed class BossVoice(GameAudio audio)
     private const int Remembered = 32;
 
     private readonly BossPhaseWatch _phases = new();
+    private readonly SightMemory _sight = new(Remembered);
     private readonly ulong[] _roared = new ulong[Remembered];
     private int _next;
     private ulong _engaged;
@@ -43,6 +44,7 @@ internal sealed class BossVoice(GameAudio audio)
     /// <summary>Starts a look at who is in sight.</summary>
     public void Look()
     {
+        _sight.Look();
         _nearest = 0;
         _nearestDistance = float.MaxValue;
     }
@@ -55,9 +57,11 @@ internal sealed class BossVoice(GameAudio audio)
             return;
         }
 
+        // A phase it fell into while out of sight is what was already going on (the watch still takes it).
+        bool here = _sight.See(entity.NetworkId).Here;
         float distance = Vector2.Distance(entity.Position, hero);
         bool near = distance < EngageDistance;
-        this.HearTurningPoint(in entity, near);
+        this.HearTurningPoint(in entity, near, here);
         if (entity.CurrentHealth < entity.MaxHealth && near && distance < _nearestDistance)
         {
             _nearest = entity.NetworkId;
@@ -99,12 +103,16 @@ internal sealed class BossVoice(GameAudio audio)
         return true;
     }
 
+    /// <summary>Forgets who was in sight (the link dropped); who has roared stays.</summary>
+    public void ForgetSight() => _sight.Forget();
+
     /// <summary>Ends the fight (the world changed).</summary>
     public void Forget()
     {
         _engaged = 0;
         _fallen = 0;
         Array.Clear(_roared);
+        this.ForgetSight();
     }
 
     private bool HasRoared(ulong networkId) => Array.IndexOf(_roared, networkId) >= 0;
@@ -115,9 +123,9 @@ internal sealed class BossVoice(GameAudio audio)
         _next = (_next + 1) % Remembered;
     }
 
-    private void HearTurningPoint(in RemoteEntityView boss, bool near)
+    private void HearTurningPoint(in RemoteEntityView boss, bool near, bool here)
     {
-        bool passed = _phases.Passes(boss.NetworkId, boss.CurrentHealth, boss.MaxHealth, out bool rage);
+        bool passed = _phases.Passes(boss.NetworkId, boss.CurrentHealth, boss.MaxHealth, out bool rage) && here;
         bool enters = boss.ArrivalSeconds >= ArrivalBeats.RoarSeconds && boss.ArrivalSeconds < ArrivalBeats.RoarSeconds + RoarWindowSeconds &&
             !this.HasRoared(boss.NetworkId);
         if (near && enters)

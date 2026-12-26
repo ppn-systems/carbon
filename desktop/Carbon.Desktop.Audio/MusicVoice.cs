@@ -43,24 +43,24 @@ internal sealed class MusicVoice(GameAudio audio)
     }
 
     /// <summary>Asks for the ambience and the music of where the hero is now.</summary>
-    public void Update(in WorldSoundFrame frame, bool bossFight, float dt)
+    public void Update(BiomeKind under, in Surroundings around, bool dead, bool bossFight, float dt)
     {
-        BiomeKind biome = _bed.Follow(frame.Stance.Biome, dt);
-        string ambience = WorldSoundCues.AmbienceCue(biome, frame.Around.Night);
+        BiomeKind biome = _bed.Follow(under, dt);
+        string ambience = WorldSoundCues.AmbienceCue(biome, around.Night);
         if (!string.Equals(ambience, this.Ambience, StringComparison.Ordinal))
         {
             this.Ambience = ambience;
             audio.PlayAmbience(ambience);
         }
 
-        if (frame.Health.Dead)
+        if (dead)
         {
             return;
         }
 
         string music = audio.CombatMusic && bossFight ? AudioCueIds.MusicBoss
             : audio.CombatMusic && _combatSeconds > 0f ? AudioCueIds.MusicCombat
-            : WorldSoundCues.ExplorationMusic(frame.Around.WorldKind, ArenaWorlds.Contains(frame.Around.WorldId), biome, frame.Around.Night);
+            : WorldSoundCues.ExplorationMusic(around.WorldKind, ArenaWorlds.Contains(around.WorldId), biome, around.Night);
         if (!string.Equals(music, this.Music, StringComparison.Ordinal))
         {
             this.Music = music;

@@ -95,7 +95,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _sighted.Hear(remotes, frame.Stance.Position);
         }
 
-        _music.Update(in frame, _boss.Engaged, dt);
+        _music.Update(frame.Stance.Biome, frame.Around, frame.Health.Dead, _boss.Engaged, dt);
         _previous = frame;
     }
 
