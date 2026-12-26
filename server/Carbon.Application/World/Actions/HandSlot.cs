@@ -3,26 +3,17 @@
 using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Inventory;
-using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 
 namespace Carbon.Application.World.Actions;
 
-/// <summary>The hotbar slot in a player's hand: changing it, and what kind of item it holds. Called only under the world lock.</summary>
-internal sealed class HandSlot(
-    InventoryService inventory,
-    IWornGear gear,
-    ICharacterChanges characters,
-    NeedsService needs,
-    WorldTables tables)
+/// <summary>The hotbar slot in a player's hand: what it holds, and changing it. Called only under the world lock.</summary>
+internal sealed class HandSlot(InventoryService inventory, IWornGear gear, ICharacterChanges characters)
 {
     private readonly InventoryService _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
     private readonly IWornGear _gear = gear ?? throw new ArgumentNullException(nameof(gear));
     private readonly ICharacterChanges _characters = characters ?? throw new ArgumentNullException(nameof(characters));
-    private readonly NeedsService _needs = needs ?? throw new ArgumentNullException(nameof(needs));
-    private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
 
     /// <summary>Gets what the hand holds; empty when the selected slot is outside the bag.</summary>
     public static ItemSlot Read(PlayerState state) => state.Session.SelectedHotbarSlot < state.Inventory.Capacity
@@ -44,11 +35,4 @@ internal sealed class HandSlot(
         state.IsStatsDirty = true;
         _characters.MarkDirty(state, inventoryChanged: false);
     }
-
-    /// <summary>Gets whether the item is eaten, drunk or placed, which a duel forbids (ADR-084 D7).</summary>
-    public bool IsBarredFromDuel(in ItemSlot held) =>
-        _needs.TryGetFoodCode(held.ItemId, out _) ||
-        (_tables.ItemRules.Items.TryGet(held.ItemId, out ItemArchetype? item) && item.Category is ItemCategory.Consumable or ItemCategory.Placeable);
-
-    public bool IsFirework(in ItemSlot held) => _tables.ItemRules.Items.TryGet(held.ItemId, out ItemArchetype? item) && item.Firework > 0;
 }

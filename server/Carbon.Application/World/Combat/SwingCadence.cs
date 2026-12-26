@@ -19,6 +19,9 @@ internal sealed class SwingCadence(AbilityCooldowns cooldowns, NeedsService need
     /// <summary>Gets whether the last swing's wait is over.</summary>
     public bool IsReady(PlayerState state) => _cooldowns.IsReady(state.Entity, AbilityIds.Attack);
 
+    /// <summary>Gets whether the lock of a skill that is being cast still keeps the player from swinging.</summary>
+    public bool IsLockedByCast(PlayerState state) => !_cooldowns.IsReady(state.Entity, AbilityIds.ActionLock);
+
     /// <summary>
     /// Holds a press that came within <see cref="AttackInputBuffer.Seconds"/> of the end of the wait; returns whether it
     /// is held.

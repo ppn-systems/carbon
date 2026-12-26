@@ -16,17 +16,17 @@ namespace Carbon.Application.World.Actions;
 internal sealed class PrimaryAction(
     BodyState body,
     HandSlot hand,
+    HeldItemKinds kinds,
     ConsumableUseService consumables,
-    PlayerRousing rousing,
-    AbilityCooldowns cooldowns,
+    SwingCadence cadence,
     SwingButton swing,
     SkillCastService skills)
 {
     private readonly BodyState _body = body ?? throw new ArgumentNullException(nameof(body));
     private readonly HandSlot _hand = hand ?? throw new ArgumentNullException(nameof(hand));
+    private readonly HeldItemKinds _kinds = kinds ?? throw new ArgumentNullException(nameof(kinds));
     private readonly ConsumableUseService _consumables = consumables ?? throw new ArgumentNullException(nameof(consumables));
-    private readonly PlayerRousing _rousing = rousing ?? throw new ArgumentNullException(nameof(rousing));
-    private readonly AbilityCooldowns _cooldowns = cooldowns ?? throw new ArgumentNullException(nameof(cooldowns));
+    private readonly SwingCadence _cadence = cadence ?? throw new ArgumentNullException(nameof(cadence));
     private readonly SwingButton _swing = swing ?? throw new ArgumentNullException(nameof(swing));
     private readonly SkillCastService _skills = skills ?? throw new ArgumentNullException(nameof(skills));
 
@@ -49,7 +49,7 @@ internal sealed class PrimaryAction(
                 return false;
             }
 
-            if (!_cooldowns.IsReady(state.Entity, AbilityIds.Attack))
+            if (!_cadence.IsReady(state))
             {
                 return true;
             }
@@ -66,7 +66,7 @@ internal sealed class PrimaryAction(
         }
 
         // ADR-084: nothing acts before the countdown ends.
-        if (state.Bout is { IsFighting: false } || !_cooldowns.IsReady(state.Entity, AbilityIds.ActionLock))
+        if (state.Bout is { IsFighting: false } || _cadence.IsLockedByCast(state))
         {
             return false;
         }
@@ -81,19 +81,17 @@ internal sealed class PrimaryAction(
         }
 
         // ADR-084 D7: no consumables in a duel; one in hand does nothing.
-        if (state.Bout is not null && _hand.IsBarredFromDuel(in held))
+        if (state.Bout is not null && _kinds.IsBarredFromDuel(in held))
         {
             return false;
         }
 
         // A town lets nothing through but a firework (ADR-109 D5), whatever the slot holds by now.
-        if ((state.PendingAttackFireworkOnly && !_hand.IsFirework(in held)) || _consumables.TryUse(state, in held))
+        if ((state.PendingAttackFireworkOnly && !_kinds.IsFirework(in held)) || _consumables.TryUse(state, in held))
         {
             return false;
         }
 
-        // Attacking, harvesting or building stands a resting player up (eating does not), and gives up protection (ADR-124 D3).
-        _rousing.Rouse(state);
         return _swing.Press(state, in held);
     }
 }

@@ -31,8 +31,8 @@ internal sealed class StrikeTargets(WorldSimulation simulation, CombatService co
     private readonly Entity[] _found = new Entity[32];
     private readonly Entity[] _inArc = new Entity[32];
 
-    /// <summary>Gets the monsters or struck opponents the last query left.</summary>
-    public Span<Entity> Found => _found;
+    /// <summary>Gets the monsters the last query left.</summary>
+    public ReadOnlySpan<Entity> Found => _found;
 
     /// <summary>
     /// Gets how many the swing of the item in hand reaches: monsters, left in <see cref="Found"/>, or in a duel the

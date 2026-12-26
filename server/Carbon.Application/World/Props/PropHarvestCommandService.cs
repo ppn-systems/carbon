@@ -28,7 +28,6 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
     private readonly PropStrikeService _strikes;
     private readonly PropChangeNotice _notice;
     private readonly TileReach _reach;
-    private readonly AbilityCooldowns _cooldowns;
     private readonly StaminaService _stamina;
     private readonly SwingCadence _cadence;
     private readonly BagReplicator _replicator;
@@ -43,7 +42,6 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
         PropStrikeService strikes,
         PropChangeNotice notice,
         TileReach reach,
-        AbilityCooldowns cooldowns,
         StaminaService stamina,
         SwingCadence cadence,
         BagReplicator replicator,
@@ -58,7 +56,6 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
         _strikes = strikes;
         _notice = notice;
         _reach = reach;
-        _cooldowns = cooldowns;
         _stamina = stamina;
         _cadence = cadence;
         _replicator = replicator;
@@ -96,8 +93,7 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
             // Shares the attack cooldown with the tick-path tool swing, so the packet path cannot strike faster
             // than a normal swing (previously only the global per-connection packet limit applied).
             if (!state.IsCreative &&
-                (!_cadence.IsReady(state) ||
-                 !_cooldowns.IsReady(state.Entity, AbilityIds.ActionLock)))
+                (!_cadence.IsReady(state) || _cadence.IsLockedByCast(state)))
             {
                 return new WorldMutationOutcome(OpStatus.RateLimited, 0);
             }

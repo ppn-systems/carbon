@@ -10,11 +10,12 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Actions;
 
 /// <summary>
-/// The main button once the hand holds something that is not used up: it waits for the last swing, places a kit, or
-/// attacks. Called only under the world lock.
+/// The main button once the hand holds something that is not used up: the player is up and unprotected, then it waits for
+/// the last swing, places a kit, or attacks. Called only under the world lock.
 /// </summary>
-internal sealed class SwingButton(SwingCadence cadence, KitUse kits, WeaponAttackService weapons, WorldSimulation simulation)
+internal sealed class SwingButton(PlayerRousing rousing, SwingCadence cadence, KitUse kits, WeaponAttackService weapons, WorldSimulation simulation)
 {
+    private readonly PlayerRousing _rousing = rousing ?? throw new ArgumentNullException(nameof(rousing));
     private readonly SwingCadence _cadence = cadence ?? throw new ArgumentNullException(nameof(cadence));
     private readonly KitUse _kits = kits ?? throw new ArgumentNullException(nameof(kits));
     private readonly WeaponAttackService _weapons = weapons ?? throw new ArgumentNullException(nameof(weapons));
@@ -23,6 +24,8 @@ internal sealed class SwingButton(SwingCadence cadence, KitUse kits, WeaponAttac
     /// <summary>Returns whether the press has to stay pending.</summary>
     public bool Press(PlayerState state, in ItemSlot held)
     {
+        // Attacking, harvesting or building stands a resting player up (eating does not), and gives up protection (ADR-124 D3).
+        _rousing.Rouse(state);
         if (!_cadence.IsReady(state))
         {
             return _cadence.TryHold(state);

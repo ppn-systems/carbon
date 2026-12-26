@@ -50,7 +50,7 @@ internal sealed class CommandParts
         this.Shrines = new Shrines.ShrineService(
             built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Hand.Mounts.IsRidingLocked, built.Dependencies.TickRate);
         this.Harvest = new Props.PropHarvestCommandService(
-            built.Gate, built.Ground.ChunkWorld, built.Hand.PropStrikes, built.Hand.PropNotice, built.Hand.Reach, built.Ground.Cooldowns, built.Hand.Stamina, built.Hand.Cadence, built.Ground.BagReplicator,
+            built.Gate, built.Ground.ChunkWorld, built.Hand.PropStrikes, built.Hand.PropNotice, built.Hand.Reach, built.Hand.Stamina, built.Hand.Cadence, built.Ground.BagReplicator,
             built.Ground.Tables, built.Hand.Vehicles, built.Ground.Traits.IsBuildingForbidden, built.Ground.Commands);
         this.ChunkDeltas = new Replication.ChunkDeltaServer(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Settlement.VillageSites, built.Settlement.CavePortals, built.Ground.Flusher, built.Ground.Logger, built.Ground.Clock, built.Dependencies.TileSize, built.Dependencies.TickRate,

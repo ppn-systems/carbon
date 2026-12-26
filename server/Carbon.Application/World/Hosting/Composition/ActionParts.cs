@@ -61,11 +61,12 @@ internal sealed class ActionParts
             built.Ground.Simulation);
         this.Actions = new PrimaryAction(
             new BodyState(built.Ground.Simulation, built.Hand.Vehicles),
-            new HandSlot(built.Character.Inventory, built.Hand.Gear, built.Character.Changes, built.Character.Needs, built.Ground.Tables),
+            new HandSlot(built.Character.Inventory, built.Hand.Gear, built.Character.Changes),
+            new HeldItemKinds(built.Character.Needs, built.Ground.Tables),
             consumables,
-            rousing,
-            built.Ground.Cooldowns,
+            built.Hand.Cadence,
             new SwingButton(
+                rousing,
                 built.Hand.Cadence,
                 new KitUse(built.Hand.Cadence, built.Building.HandPlacement, held, built.Ground.Tables),
                 weapons,

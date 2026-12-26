@@ -33,12 +33,12 @@ internal sealed class SkillArea(StrikeTargets targets, DuelBlows duel, CombatSer
             {
                 bool critical = _criticals.Roll(state, critBonus);
                 DamageKind kind = skill.ScalingMode == SkillScalingMode.ArcaneSpell ? DamageKind.Magical : DamageKind.Physical;
-                int struck = _duel.Strike(
+                ReadOnlySpan<Entity> struck = _duel.Strike(
                     state, shot.Center, shot.Direction, spec.Radius, halfAngle,
                     CombatRoll.ApplyCritical(damage, critical, state.Stats.CritDamage), critical, skill.KnockbackSpeed, weaponStrike: false, kind);
-                if (struck > 0 && state.Bout is not null)
+                if (!struck.IsEmpty && state.Bout is not null)
                 {
-                    _statuses.ApplyToMonsters(state, skill, in spec, _targets.Found[..struck]);
+                    _statuses.ApplyToMonsters(state, skill, in spec, struck);
                 }
             }
 

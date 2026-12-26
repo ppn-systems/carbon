@@ -14,9 +14,10 @@ internal sealed class DuelBlows(StrikeTargets targets, BoutService bouts)
 {
     private readonly StrikeTargets _targets = targets ?? throw new ArgumentNullException(nameof(targets));
     private readonly BoutService _bouts = bouts ?? throw new ArgumentNullException(nameof(bouts));
+    private readonly Entity[] _struck = new Entity[32];
 
-    /// <summary>Returns how many were hurt; they are left in <see cref="StrikeTargets.Found"/>.</summary>
-    public int Strike(
+    /// <summary>Returns those who were hurt, in a buffer that holds until the next blow.</summary>
+    public ReadOnlySpan<Entity> Strike(
         PlayerState state,
         Vector2 origin,
         Vector2 aimDir,
@@ -40,10 +41,10 @@ internal sealed class DuelBlows(StrikeTargets targets, BoutService bouts)
             if (_targets.IsReached(state, opponent, origin, radius, inArc) &&
                 _bouts.StrikeOpponentLocked(state, opponent, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind))
             {
-                _targets.Found[struck++] = entity;
+                _struck[struck++] = entity;
             }
         }
 
-        return struck;
+        return _struck.AsSpan(0, struck);
     }
 }
