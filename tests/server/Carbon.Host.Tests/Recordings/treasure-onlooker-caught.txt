@@ -1,0 +1,24 @@
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+= waiting
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 279
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+> reel Ok
+SendInventorySlotChanged 71 0 371 1 59 0 0 0 0 0
+SendInventorySlotChanged 71 2 374 1 0 0 0 0 0 0
+SendFishingStatus 71 Caught -21 24 374
+SendCodexProgress 71 ItemDiscovered 374 1 []
+= ended
+  row none; no hunt
+  bag [0]371x1/59 [1]385x3/0 [2]374x1/0
+  ground
+= after
+  row none; no hunt
+  bag [0]371x1/59 [1]385x3/0 [2]374x1/0
+  ground

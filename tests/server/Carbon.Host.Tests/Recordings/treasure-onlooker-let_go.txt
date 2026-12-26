@@ -1,0 +1,24 @@
+> cast Ok
+SendFishingStatus 71 Waiting -21 24 0
+= waiting
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+SendFishingStatus 71 Bite -21 24 0
+= bite at tick 279
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+SendFishingStatus 71 Missed -21 24 0
+= the window
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+= ended
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
+= after
+  row none; no hunt
+  bag [0]371x1/60 [1]385x3/0
+  ground
