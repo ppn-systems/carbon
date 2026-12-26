@@ -37,6 +37,20 @@ internal sealed class PotentialHeader
         return open;
     }
 
+    /// <summary>Gets whether some open price is one the Potential pays.</summary>
+    public static bool PaysForSomething(IWorldReadModel world)
+    {
+        for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
+        {
+            if (AttributeOffer.For(world, CharacterStatsPreview.Attributes[i]).CanBuy)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Gets the sign and the number of the Potential, the part a tip hangs on.</summary>
     public RectangleF Number(BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout)
     {

@@ -55,4 +55,7 @@ public enum ActorVisualEffectMask : ushort
 
     /// <summary>Entity is blinded (<c>blindness</c>).</summary>
     Blinded = 1 << 13,
+
+    /// <summary>Preparing a journey by waystone, recall scroll or balloon (ADR-187 D5): clients draw the runes.</summary>
+    Preparing = 1 << 14,
 }

@@ -204,6 +204,7 @@ public sealed partial class OutboundSinkBytesTests
         pin("SeasonStatus", () => sinks.Seasons.SendSeasonStatus(Connection, (SeasonKind)1, 1234L));
         pin("TreasureStatus", () => sinks.Treasure.SendTreasureStatus(Connection, (TreasureEvent)1, 2, 3, 4, 5));
         pin("ShrineStatus", () => sinks.Shrines.SendShrineStatus(Connection, (ShrinePhase)1, 2, [3, 4], [5, 6]));
+        pin("JourneyStatus", () => sinks.Players.SendJourneyStatus(Connection, (JourneyPhase)1, (JourneyKind)2, (JourneyStop)3, (JourneyGoal)4, 5UL, 6000U));
     }
 
     private static void SendItemWindows(

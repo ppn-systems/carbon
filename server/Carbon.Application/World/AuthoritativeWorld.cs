@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Death;
-using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
@@ -880,22 +879,11 @@ public sealed class AuthoritativeWorld
         (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.X / this.TileSize),
         (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.Y / this.TileSize));
 
-    /// <summary>Asks <see cref="FastTravel.TravelRules"/> for the connection's player.</summary>
-    internal OpStatus CheckTravel(ulong connectionId, WorldTransferPurpose purpose)
-    {
-        lock (_gate)
-        {
-            return _parts.Players.TryGetByConnection(connectionId, out PlayerState? state)
-                ? _parts.Travel.Check(state, purpose)
-                : OpStatus.NotFound;
-        }
-    }
-
     /// <inheritdoc cref="Construction.BuildRightsRequests.Load"/>
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _parts.BuildRightsRequests.Load(grants);
 
     /// <summary>Writes dirty chunk changes and player state to the stores.</summary>
-    public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _parts.Saves.FlushAsync(ct);
+    public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _parts.Flush.FlushAsync(ct);
 
     /// <summary>Counts what a flush still has to write, one running now included.</summary>
     public UnsavedWorldRows CountUnsaved()

@@ -6,12 +6,12 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
@@ -134,7 +134,7 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
                 {
                     RectangleF cell = CellRect(viewportWidth, y, k);
                     Vector2 centre = new(cell.X + MathF.Floor(cell.Width * 0.5f), cell.Y + (IconSize * 0.5f));
-                    GearIcon.Draw(batch, item, centre, IconSize, upgradeLevel: 0, glow: default, time, quality);
+                    InterfaceArt.Gear(batch, item, centre, IconSize, upgradeLevel: 0, glow: default, time, quality);
                 }
             }
 

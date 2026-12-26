@@ -179,7 +179,11 @@ internal sealed class WorldFeatures
 
     public required TickChanges TickChanges { get; init; }
     public required PowerAwardService Power { get; init; }
-    public required HomeRecalls HomeRecalls { get; init; }
+    public required JourneyDepartures JourneyDepartures { get; init; }
+    public required JourneyPreparations Journeys { get; init; }
+    public required JourneyWatch JourneyWatch { get; init; }
+    public required TravelWeariness TravelWeariness { get; init; }
+    public required BalloonArrivals BalloonArrivals { get; init; }
     public required TravelPlaces TravelPlaces { get; init; }
     public required StationAccess StationAccess { get; init; }
     public required WorldLifecycleEventBuffer LifecycleEvents { get; init; }
@@ -307,6 +311,7 @@ internal sealed class WorldFeatures
     public required RunningHunts RunningHunts { get; init; }
     public required SaplingPlanting Saplings { get; init; }
     public required Persistence.WorldSaveService Saves { get; init; }
+    public required Persistence.WorldFlush Flush { get; init; }
     public required Hosting.SharedWorldState Shared { get; init; }
     public required ShutdownDoors ShutdownDoors { get; init; }
     public required StaminaService Stamina { get; init; }

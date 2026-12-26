@@ -106,7 +106,9 @@ public sealed partial class NoticeLengthTests
         "count" or "held" or "tn" or "power" or "renown" => "999999",
         "id" => "4294967295",
         "seconds" or "minutes" => "3600",
+        "hours" => "99",
         "level" or "rank" or "tier" => "99",
+        "time" => DurationTextFormatter.Format(3599f),
         _ => throw new InvalidOperationException($"Say what the longest {{{name}}} is."),
     };
 

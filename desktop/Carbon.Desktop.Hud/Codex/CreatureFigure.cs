@@ -2,11 +2,11 @@
 
 using System.Numerics;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.ArtPixels;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Codex;
 
@@ -24,8 +24,10 @@ internal static class CreatureFigure
             return;
         }
 
+        // The veil cuts what is queued, so the scope holds both.
+        using ArtPixelScope scope = InterfaceArt.Scope(batch);
         int mark = batch.BeginVeil();
-        VectorRigRenderer.DrawPortraitRig(batch, rig, center, side, Direction8.South, "idle", met ? time : 0f, art: art);
+        InterfaceArt.Portrait(batch, rig, center, side, art, met ? time : 0f);
         if (!met)
         {
             batch.EndVeil(mark, box.Y, box.Bottom, s_unmet, 1f);

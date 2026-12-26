@@ -10,7 +10,6 @@ namespace Carbon.Desktop.Hud.Character;
 internal readonly record struct PlayerModalLayout(
     float Scale,
     float TextScale,
-    float TitleScale,
     float Ox,
     float Oy,
     float PanelW,

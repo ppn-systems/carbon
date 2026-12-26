@@ -7,12 +7,12 @@ using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.ItemCells;
 
@@ -66,7 +66,7 @@ internal static class ItemCardPainter
         {
             RectangleF well = WellRect(in box);
             Vector2 center = new(well.X + (well.Width * 0.5f), well.Y + (well.Height * 0.5f));
-            GearIcon.Draw(batch, icon, center, ItemCardLayout.IconSide, content.Level, content.Glow, time, quality, (byte)Math.Clamp(alpha * 255f, 0f, 255f));
+            InterfaceArt.Gear(batch, icon, center, ItemCardLayout.IconSide, content.Level, content.Glow, time, quality, (byte)Math.Clamp(alpha * 255f, 0f, 255f));
         }
     }
 

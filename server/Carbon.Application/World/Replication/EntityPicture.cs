@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.Acts;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
 using Carbon.Combat.Statuses;
@@ -103,6 +104,11 @@ internal sealed class EntityPicture
         if (_simulation.Entities.TryGetComponent(entity, out AiBrainComponent brain) && brain.State == AiState.Arriving)
         {
             mask |= ActorVisualEffectMask.Arriving;
+        }
+
+        if (_simulation.Entities.GetAttachmentStore<PreparingMark>().TryGet(entity, out PreparingMark? preparing) && preparing is { IsOn: true })
+        {
+            mask |= ActorVisualEffectMask.Preparing;
         }
 
         return (ushort)mask;

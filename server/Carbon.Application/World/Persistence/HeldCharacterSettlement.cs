@@ -38,7 +38,7 @@ internal sealed partial class HeldCharacterSettlement
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly IWorldClock _clock;
     private readonly Func<Guid, Task> _saveHarvest;
-    private readonly Late<WorldSaveService> _saves;
+    private readonly Late<SaveSoon> _saves;
 
     /// <summary>Gold room kept per held character; it outlives the wallet, which is rebuilt when the player enters again.</summary>
     private readonly Dictionary<Guid, long> _goldRoom = [];
@@ -57,7 +57,7 @@ internal sealed partial class HeldCharacterSettlement
         Action<PlayerState> markInventoryDirty,
         IWorldClock clock,
         Func<Guid, Task> saveHarvest,
-        Late<WorldSaveService> saves)
+        Late<SaveSoon> saves)
     {
         _players = players;
         _simulation = simulation;
@@ -79,7 +79,7 @@ internal sealed partial class HeldCharacterSettlement
     /// Gets the save a commit has to wait for before it may change the bag, or null: the commit writes the bag alone, so
     /// what the character exchanged items with is saved together with it first.
     /// </summary>
-    public Task? SaveExchangesFirstAsync(Guid characterId) => _exchanges.OwesExchange(characterId) ? _saves.Value.SaveExchangesAsync() : null;
+    public Task? SaveExchangesFirstAsync(Guid characterId) => _exchanges.OwesExchange(characterId) ? _saves.Value.AskAsync() : null;
 
     /// <summary>Holds the character's saves and gets the older saves the commit must wait for.</summary>
     public Task HoldAsync(Guid characterId)

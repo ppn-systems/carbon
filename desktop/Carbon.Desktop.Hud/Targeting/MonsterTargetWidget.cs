@@ -11,7 +11,6 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -22,7 +21,7 @@ using Carbon.Desktop.Hud.Villages;
 using Carbon.Progression.Actors;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Vitals;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Targeting;
 
@@ -135,16 +134,8 @@ internal sealed class MonsterTargetWidget
         CompiledVectorRig? rig = ResolveRig(art, _races, in _activeTarget, out _palette);
         if (rig is not null && opacity >= 0.5f)
         {
-            VectorRigRenderer.DrawPortraitRig(
-                batch,
-                rig,
-                new Vector2(pBox.X + 26f, pBox.Y + 26f),
-                boxSize: 44f,
-                Direction8.South,
-                _activeTarget.AttackAnimRemaining > 0f ? "attack" : "idle",
-                animTime,
-                palette: _palette,
-                art: art);
+            InterfaceArt.Portrait(
+                batch, rig, new Vector2(pBox.X + 26f, pBox.Y + 26f), 44f, art, animTime, _activeTarget.AttackAnimRemaining > 0f ? "attack" : "idle", _palette);
         }
 
         float barX = x + 70f;

@@ -26,6 +26,7 @@ internal static class SkillGlyphRenderer
     private static readonly ColorRgba s_warm = new(255, 246, 200, 255);
     private static readonly ColorRgba s_cool = new(42, 31, 92, 255);
     private static readonly ColorRgba s_masterLight = new(254, 240, 138, 255);
+    private static readonly ColorRgba s_white = new(255, 255, 255, 255);
 
     internal static ColorRgba ResolveAccentColor(SkillDefinition skill) =>
         ParseHexColor(skill.AccentHex, UiPalette.BorderActive);
@@ -47,13 +48,18 @@ internal static class SkillGlyphRenderer
         ColorRgba accent,
         bool ready,
         byte tier = 1,
-        float scale = 1f)
+        float scale = 1f,
+        float white = 0f)
     {
         float brightness = ready ? 1f : DimmedBrightness;
         ColorRgba middle = Scale(accent, brightness);
         ColorRgba light = Scale(tier >= 3 ? s_masterLight : Mix(accent, s_warm, 0.55f), brightness);
         ColorRgba dark = Scale(Mix(accent, s_cool, 0.5f), brightness);
         ColorRgba outline = s_outline;
+        if (white > 0f)
+        {
+            (middle, light, dark) = (Mix(middle, s_white, white), Mix(light, s_white, white), Mix(dark, s_white, white));
+        }
 
         int cell = CellPixels(scale);
         float left = MathF.Round(center.X - (SkillIconPixels.Size * cell * 0.5f));

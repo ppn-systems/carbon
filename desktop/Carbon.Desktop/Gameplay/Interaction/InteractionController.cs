@@ -75,6 +75,13 @@ internal sealed class InteractionController(IWorldSession session)
     public InteractionPrompt? BuildPrompt(Func<Vector2, Vector2> worldToScreen, RectangleF hero, Func<ulong, RectangleF>? textBox = null, RectangleF heroPlate = default)
     {
         ArgumentNullException.ThrowIfNull(worldToScreen);
+
+        // A journey being prepared has the cast bar where the prompt would stand (ADR-187 D5).
+        if (_session.Travel.Journey.Preparing)
+        {
+            return null;
+        }
+
         InteractionTarget target = this.Current;
         bool farm = target.Kind is InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmHarvest or InteractionKind.FarmClear;
 
@@ -105,7 +112,12 @@ internal sealed class InteractionController(IWorldSession session)
             thing = new RectangleF(thing.X, text.Y, thing.Width, thing.Y + thing.Height - text.Y);
         }
 
-        return new InteractionPrompt(target.Kind, thing, OnScreen(worldToScreen, hero), plot) { HeroPlate = heroPlate, ThingText = text };
+        return new InteractionPrompt(target.Kind, thing, OnScreen(worldToScreen, hero), plot)
+        {
+            HeroPlate = heroPlate,
+            ThingText = text,
+            FliesBack = target.Kind == InteractionKind.Portal && string.Equals(_session.WorldId, WorldPortalTargets.Skyhaven, StringComparison.OrdinalIgnoreCase),
+        };
     }
 
     // The room a thing takes as it is drawn, in world units around its position: a drop lies low, a person stands tall,

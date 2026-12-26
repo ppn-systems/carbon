@@ -77,12 +77,12 @@ internal sealed class JourneyScene(TranscriptSink text, ManualClock clock, GameE
         text.Note($"sailed {ScriptStage.State(wild, Rider).BoatMovingSeconds > 0f}");
 
         // The balloon beside the spawn goes up to town, and the town's airship comes down again.
-        await this.TravelAsync(directory, stage, "skyhaven", balloonX, balloonY).ConfigureAwait(false);
-        await this.TravelAsync(directory, stage, "overworld", 0, 41).ConfigureAwait(false);
+        await this.TravelAsync(directory, stage, "skyhaven", balloonX, balloonY, beside: 1).ConfigureAwait(false);
+        await this.TravelAsync(directory, stage, "overworld", 0, 41, beside: 1).ConfigureAwait(false);
 
         CaveEntranceSite cave = FindCave();
-        await this.TravelAsync(directory, stage, "caverns", cave.TileX, cave.TileY).ConfigureAwait(false);
-        await this.TravelAsync(directory, stage, "overworld", cave.TileX, cave.TileY).ConfigureAwait(false);
+        await this.TravelAsync(directory, stage, "caverns", cave.TileX, cave.TileY, beside: 0).ConfigureAwait(false);
+        await this.TravelAsync(directory, stage, "overworld", cave.TileX, cave.TileY, beside: 0).ConfigureAwait(false);
 
         text.Note("leave", directory.LeaveWorld(Rider));
         stage.Step(2);
@@ -125,14 +125,19 @@ internal sealed class JourneyScene(TranscriptSink text, ManualClock clock, GameE
         }
     }
 
-    // Stands the traveller on the portal's tile and asks for the journey, as the client does.
-    private async Task TravelAsync(WorldDirectory directory, ScriptStage stage, string to, int tileX, int tileY)
+    // Stands the traveller at the portal (on a cave mouth, north of a balloon) and asks for the journey, as the client does.
+    private async Task TravelAsync(WorldDirectory directory, ScriptStage stage, string to, int tileX, int tileY, int beside)
     {
-        ScriptStage.Move(directory.ResolveForConnection(Rider), Rider, ScriptStage.Centre(tileX, tileY));
+        ScriptStage.Move(directory.ResolveForConnection(Rider), Rider, ScriptStage.Centre(tileX, tileY - beside));
         stage.Step(2);
         string from = directory.ResolveForConnection(Rider).WorldId;
         WorldTransferOutcome outcome = await directory.SubmitPortalInteractAsync(Rider, to, tileX, tileY).ConfigureAwait(false);
         _services.Flush();
+        if (outcome.Told)
+        {
+            stage.Step(JourneySteps.LongestTicks);
+        }
+
         text.Note($"travel {from}->{to} {outcome.Status}", outcome);
         text.Note($"now in {directory.ResolveForConnection(Rider).WorldId}");
         stage.Step(TestWorld.TickRate);

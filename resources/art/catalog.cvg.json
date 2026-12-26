@@ -3669,6 +3669,10 @@
       "file": "ui/status_focus.cvg.json"
     },
     {
+      "id": "status_travel_weary",
+      "file": "ui/status_travel_weary.cvg.json"
+    },
+    {
       "id": "status_unsaddled",
       "file": "ui/status_unsaddled.cvg.json"
     },

@@ -7,12 +7,12 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Inventory;
 
@@ -99,7 +99,7 @@ internal sealed class CatalogTabs(CreativeCatalogState catalog)
                     art.TryGetItem(chest.Id, out CompiledItemVectorArt? chestArt) &&
                     chestArt is not null)
                 {
-                    GearIcon.Draw(batch, chestArt, center, size, 0, EnchantGlow.None, animTime, quality);
+                    InterfaceArt.Gear(batch, chestArt, center, size, 0, EnchantGlow.None, animTime, quality);
                 }
                 else
                 {
@@ -114,7 +114,7 @@ internal sealed class CatalogTabs(CreativeCatalogState catalog)
                 uint itemId = CatalogTabIcons.RepresentativeItemId(world.Items.Rules.ItemCatalog, category);
                 if (itemId != 0U && art.TryGetItem(itemId, out CompiledItemVectorArt? tabArt) && tabArt is not null)
                 {
-                    GearIcon.Draw(batch, tabArt, center, size, 0, EnchantGlow.None, animTime, quality);
+                    InterfaceArt.Gear(batch, tabArt, center, size, 0, EnchantGlow.None, animTime, quality);
                 }
             }
         }
