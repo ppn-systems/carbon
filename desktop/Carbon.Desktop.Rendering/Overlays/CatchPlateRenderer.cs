@@ -39,18 +39,18 @@ internal sealed class CatchPlateRenderer
     private OverlayScale _scale = OverlayScale.One;
 
     /// <summary>
-    /// Places this frame's plate and returns the box of the world no name plate may be laid over: <paramref name="badge"/>,
-    /// the hero's status badge, together with the plate and the fish under it when there is a catch.
+    /// Places this frame's plate and returns the box of the world no name plate may be laid over: the plate and the fish
+    /// under it when there is a catch, else nothing.
     /// </summary>
     public RectangleF Layout(
-        CatchCard? card, IWorldReadModel world, CameraRig2D cameraRig, BitmapFont font, OverlayScale scale, bool reduceMotion, RectangleF badge)
+        CatchCard? card, IWorldReadModel world, CameraRig2D cameraRig, BitmapFont font, OverlayScale scale, bool reduceMotion)
     {
         if (card is not { } shown)
         {
             _itemId = 0U;
             _plate = default;
             _alpha = 0f;
-            return badge;
+            return default;
         }
 
         if (shown.ItemId != _itemId)
@@ -72,7 +72,7 @@ internal sealed class CatchPlateRenderer
         Vector2 topLeft = cameraRig.Camera.ScreenToWorld(new Vector2(_plate.X, _plate.Y));
         float right = cameraRig.Camera.ScreenToWorld(new Vector2(_plate.Right, _plate.Y)).X;
         float foot = shown.Anchor.Y + FishingCatchPainter.HeldSize;
-        return Both(badge, new RectangleF(topLeft.X, topLeft.Y, right - topLeft.X, foot - topLeft.Y));
+        return new RectangleF(topLeft.X, topLeft.Y, right - topLeft.X, foot - topLeft.Y);
     }
 
     /// <summary>Draws the glass, the hairline and the bar.</summary>
@@ -106,19 +106,6 @@ internal sealed class CatchPlateRenderer
         ColorRgba outline = NameplateStyle.Fade(UiPalette.TextOutline, _alpha);
         spriteBatch.DrawOutlinedString(font, _name, _scale.Units(x, y), NameplateStyle.Fade(UiPalette.TextPrimary, _alpha), outline, NameScale);
         spriteBatch.DrawOutlinedString(font, _rarity, _scale.Units(x, y + _nameHeight), NameplateStyle.Fade(_bar, _alpha), outline, RarityScale);
-    }
-
-    // The smallest box over both; an empty badge asks for nothing.
-    private static RectangleF Both(RectangleF badge, RectangleF held)
-    {
-        if (badge.Width <= 0f)
-        {
-            return held;
-        }
-
-        float x = MathF.Min(badge.X, held.X);
-        float y = MathF.Min(badge.Y, held.Y);
-        return new RectangleF(x, y, MathF.Max(badge.Right, held.Right) - x, MathF.Max(badge.Bottom, held.Bottom) - y);
     }
 
     private static Vector2 Size(BitmapFont font, string text, float scale)

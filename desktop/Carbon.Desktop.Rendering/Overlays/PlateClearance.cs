@@ -40,9 +40,9 @@ internal static class PlateClearance
             reserve.Add(frame.OnScreen(HeroOutline.LocalBox(world, frame.Art)));
         }
 
-        if (frame.HeroBadge.Width > 0f)
+        if (frame.CatchPlate.Width > 0f)
         {
-            reserve.Add(frame.OnScreen(frame.HeroBadge));
+            reserve.Add(frame.OnScreen(frame.CatchPlate));
         }
 
         reserve.Add(in targetHead);

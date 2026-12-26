@@ -190,7 +190,7 @@ public sealed class BoatAndRodReviewTests
     }
 
     [Fact]
-    public void AHeldCatch_IsKeptClear_TogetherWithTheStatusBadge()
+    public void AHeldCatch_IsKeptClear()
     {
         StillWorld world = new();
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
@@ -198,16 +198,12 @@ public sealed class BoatAndRodReviewTests
         using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Carbon.Desktop.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
         CatchPlateRenderer plate = new();
         CatchCard card = new(374U, s_land - new Vector2(0f, 57f), 1f);
-        RectangleF badge = new(s_land.X + 40f, s_land.Y - 40f, 10f, 10f);
 
-        RectangleF alone = plate.Layout(card, world, camera, font, OverlayScale.One, reduceMotion: true, default);
-        RectangleF both = plate.Layout(card, world, camera, font, OverlayScale.One, reduceMotion: true, badge);
+        RectangleF kept = plate.Layout(card, world, camera, font, OverlayScale.One, reduceMotion: true);
 
-        both.X.Should().Be(MathF.Min(alone.X, badge.X));
-        both.Y.Should().Be(MathF.Min(alone.Y, badge.Y));
-        both.Right.Should().Be(MathF.Max(alone.Right, badge.Right));
-        both.Bottom.Should().Be(MathF.Max(alone.Bottom, badge.Bottom));
-        plate.Layout(null, world, camera, font, OverlayScale.One, reduceMotion: true, badge).Should().Be(badge);
+        kept.Width.Should().BePositive();
+        kept.Bottom.Should().BeGreaterThan(card.Anchor.Y, "the fish under the plate is kept clear too");
+        plate.Layout(null, world, camera, font, OverlayScale.One, reduceMotion: true).Should().Be(default(RectangleF));
     }
 
     // The own figure with a line out, drawn after the rest it was told to take.
