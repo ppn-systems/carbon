@@ -1778,7 +1778,9 @@
       "volumeJitter": 0.1,
       "maxInstances": 2,
       "cooldownMs": 250,
-      "priority": 40
+      "priority": 40,
+      "spatial": true,
+      "maxDistance": 720
     },
     {
       "id": "fishing_lift",
@@ -1793,7 +1795,9 @@
       "volumeJitter": 0.1,
       "maxInstances": 2,
       "cooldownMs": 250,
-      "priority": 45
+      "priority": 45,
+      "spatial": true,
+      "maxDistance": 720
     },
     {
       "id": "fishing_snap",
@@ -1823,7 +1827,9 @@
       "volumeJitter": 0.1,
       "maxInstances": 2,
       "cooldownMs": 300,
-      "priority": 45
+      "priority": 45,
+      "spatial": true,
+      "maxDistance": 720
     },
     {
       "id": "move_swim",

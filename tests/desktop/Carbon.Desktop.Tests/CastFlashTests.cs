@@ -65,7 +65,7 @@ public sealed class CastFlashTests
     }
 
     [Fact]
-    public void No_sheet_of_a_skill_that_lands_on_its_caster_is_drawn()
+    public void No_sheet_is_queued_for_a_skill_that_lands_on_its_caster()
     {
         List<WorldVfxEvent> effects = [];
         foreach (SkillDefinition skill in SkillCatalog.Skills.All)
@@ -78,12 +78,11 @@ public sealed class CastFlashTests
             for (byte level = 1; level <= skill.MaxRank; level++)
             {
                 SkillSpec spec = skill.EvaluateRank(level);
-                SkillVfx.Emit(effects, s_caster, s_caster + new Vector2(50f, 0f), Vector2.UnitX, skill, in spec, followEntityId: 0UL, followLocal: true);
+                SkillVfx.Emit(effects, s_caster, s_caster + new Vector2(50f, 0f), Vector2.UnitX, skill, in spec);
             }
         }
 
-        effects.Should().NotBeEmpty("the sheets are still heard");
-        effects.Should().OnlyContain(e => e.Unseen);
+        effects.Should().BeEmpty("a sheet on the body of the caster would hide the cast");
     }
 
     private static ColorRgba UiAccent => new(192, 132, 252);

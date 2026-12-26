@@ -135,7 +135,8 @@ internal sealed class FramePictures
             s.ImpactDistance,
             s.Arrival.Seconds,
             s.ActItemId,
-            s.Repose?.Posture ?? default);
+            s.Repose?.Posture ?? default,
+            SilentAct: s.SilentAct);
     }
 
     /// <summary>Gets whether ground loot <paramref name="s"/> is still reserved for another player (ADR-019); the server decides.</summary>

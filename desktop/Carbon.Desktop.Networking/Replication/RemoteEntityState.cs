@@ -58,6 +58,8 @@ internal sealed class RemoteEntityState
     /// <summary>Gets the item of the running act; 0 for any other swing.</summary>
     public ushort ActItemId { get; private set; }
 
+    public bool SilentAct { get; private set; }
+
     public AnnouncedAttack Attack { get; } = new();
     public FigureDeath Death { get; } = new();
     public FigureArrival Arrival { get; private init; } = new(float.PositiveInfinity);
@@ -196,11 +198,13 @@ internal sealed class RemoteEntityState
     /// <param name="kind">Action kind.</param>
     /// <param name="impactDistance">How far along the facing a ground skill lands.</param>
     /// <param name="itemId">The item of an act.</param>
-    public void Swing(ActionAnimationKind kind, float impactDistance = 0f, ushort itemId = 0)
+    /// <param name="silent">Whether the act is seen and not heard.</param>
+    public void Swing(ActionAnimationKind kind, float impactDistance = 0f, ushort itemId = 0, bool silent = false)
     {
         this.Action.Start(kind);
         this.ImpactDistance = impactDistance;
         this.ActItemId = itemId;
+        this.SilentAct = silent;
     }
 
     /// <summary>Takes the health a hit left.</summary>

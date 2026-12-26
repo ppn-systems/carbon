@@ -2,12 +2,15 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
@@ -75,9 +78,9 @@ public sealed class WorldSoundProbeTests : IDisposable
         _hud.Windows.Open(hud.SettingsWindow);
         WorldSoundFrame covered = this.Read();
 
-        trading.TraderOpen.Should().BeTrue();
-        covered.TraderOpen.Should().BeFalse("Settings stands above the trader's window");
-        covered.WindowOpen.Should().BeTrue();
+        trading.Results.Trader.Should().BeTrue();
+        covered.Results.Trader.Should().BeFalse("Settings stands above the trader's window");
+        covered.Results.Open.Should().BeTrue();
     }
 
     [Fact]
@@ -183,11 +186,34 @@ public sealed class WorldSoundProbeTests : IDisposable
     [Fact]
     public void ALitFurnace_OutOfReach_IsSilent()
     {
-        this.Furnace(HeroX + WorldSoundProbe.FireRadiusTiles + 1, HeroY, lit: true);
+        this.Furnace(HeroX + FireSearch.RadiusTiles + 1, HeroY, lit: true);
 
         this.Look();
 
         _sound.Count("furnace_loop").Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData(SessionLinkState.Online, false)]
+    [InlineData(SessionLinkState.Reconnecting, true)]
+    public void Read_TheLink_IsSeveredWhileItIsNotUp(SessionLinkState link, bool severed)
+    {
+        _session.Inner.LinkState.Returns(link);
+
+        this.Read().Around.Severed.Should().Be(severed);
+    }
+
+    [Theory]
+    [InlineData(BoatStage.Rowing, true)]
+    [InlineData(0U, false)]
+    public void Read_ABoatInHandOnOpenWater_IsAboard(uint held, bool aboard)
+    {
+        _session.Inner.Items.Returns(new SyncedItemCatalog());
+        _session.Inventory[0] = held == 0U ? ItemSlot.Empty : new ItemSlot(held, 1);
+        _session.Inner.GetInventorySlot(0).Returns(_session.Inventory[0]);
+        this.StandOnOpenWater();
+
+        this.Read().Stance.Aboard.Should().Be(aboard);
     }
 
     public void Dispose()
@@ -209,6 +235,20 @@ public sealed class WorldSoundProbeTests : IDisposable
             doors.Look(i % 2 == 0 ? _world.Buildings : opened, HeroX, HeroY, _world.TileSize, "overworld"));
 
         window.Bytes.Should().Be(0, $"the doors are looked at every frame ({window})");
+    }
+
+    private void StandOnOpenWater()
+    {
+        for (int x = 0; x < 2000; x++)
+        {
+            this.StandAt(x, HeroY);
+            if (_world.FloatsHull(_hero))
+            {
+                return;
+            }
+        }
+
+        throw new InvalidOperationException("no open water on the way east");
     }
 
     private int Heard() => _sound.Count("door_");
@@ -234,7 +274,7 @@ public sealed class WorldSoundProbeTests : IDisposable
     private void Set(int tileX, int tileY, DoorState state) =>
         _world.Buildings.SetDoorState(tileX, tileY, state, out _).Should().BeTrue();
 
-    private WorldSoundFrame Read() => _probe.Read(_session, _hud, _hero, Vector2.Zero, sprint: false, night: false, rain: 0f);
+    private WorldSoundFrame Read() => _probe.Read(_session, _hud, _hero, night: false, rain: 0f);
 
     private void Look()
     {
