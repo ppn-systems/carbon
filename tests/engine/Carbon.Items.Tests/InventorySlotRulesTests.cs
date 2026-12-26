@@ -93,5 +93,19 @@ public sealed class InventorySlotRulesTests
         InventorySlotRules.TouchesGear([(PlayerInventoryLayout.BagLimit, ItemSlot.Empty)], selectedHotbarSlot: 2).Should().BeTrue("equipment changes stats");
     }
 
+    [Theory]
+    [InlineData(11, StarterGameCatalog.WoodLog, true)]
+    [InlineData(11, TestItemIds.StoneChunk, false)]
+    [InlineData(11, 0, true)]
+    [InlineData(12, TestItemIds.StoneChunk, true)]
+    [InlineData(ushort.MaxValue, TestItemIds.StoneChunk, true)]
+    public void StillHolds_TheItemTheClientSaw_IsFalseOnlyForAnotherItemInTheSlot(int slot, int expected, bool holds)
+    {
+        InventoryContainer bag = NewBag();
+        bag.SetSlot(11, new ItemSlot(StarterGameCatalog.WoodLog, 9));
+
+        InventorySlotRules.StillHolds(bag, (ushort)slot, (ushort)expected).Should().Be(holds);
+    }
+
     private static InventoryContainer NewBag() => new(PlayerInventoryLayout.TotalCapacity);
 }
