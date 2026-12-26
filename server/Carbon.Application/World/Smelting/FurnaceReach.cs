@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building.Structures;
 using System;
 using System.Numerics;
 using Carbon.Application.World.Construction;
@@ -70,5 +71,5 @@ internal sealed class FurnaceReach(
 
     /// <summary>Gets whether the player may use the furnace on the tile, near or far.</summary>
     public bool MayUse(PlayerState state, int tileX, int tileY) =>
-        StructureAccess.MayUse(_chunkWorld.Construction, _permissions, ConstructionService.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY);
+        StructureAccess.MayUse(_chunkWorld.Construction, _permissions, StructureOwners.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY);
 }

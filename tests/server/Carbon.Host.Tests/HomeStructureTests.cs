@@ -4,7 +4,6 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
-using Carbon.Application.World.Construction;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
@@ -40,7 +39,7 @@ public sealed class HomeStructureTests
     public async Task Furnace_Owned_RefusesAStrangerAndServesTheOwnerAndATrustedFriend()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
-        f.PlaceFurnace(f.X + 1, f.Y, ConstructionService.OwnerIdOf(s_owner));
+        f.PlaceFurnace(f.X + 1, f.Y, StructureOwners.OwnerIdOf(s_owner));
         f.Enter(OwnerConn, s_owner, "Owner");
         f.Enter(GuestConn, s_guest, "Guest");
         f.Put(OwnerConn, f.X + 1, f.Y, quantity: 2).Should().Be(OpStatus.Ok);
@@ -60,7 +59,7 @@ public sealed class HomeStructureTests
     public async Task Furnace_RightTakenBackWithTheWindowOpen_EndsThePushesAndTheTransfers()
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
-        f.PlaceFurnace(f.X + 1, f.Y, ConstructionService.OwnerIdOf(s_owner));
+        f.PlaceFurnace(f.X + 1, f.Y, StructureOwners.OwnerIdOf(s_owner));
         f.Enter(OwnerConn, s_owner, "Owner");
         f.Enter(GuestConn, s_guest, "Guest");
         f.World.TryUpdateBuildPermission(OwnerConn, "Guest", allow: true).Should().Be(OpStatus.Ok);

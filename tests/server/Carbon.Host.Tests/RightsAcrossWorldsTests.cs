@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
-using Carbon.Application.World.Construction;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -137,7 +136,7 @@ public sealed class RightsAcrossWorldsTests
         delta!.Buildings.SetStructureRecord(
             Chunk2D.ToLocalCoord(tileX),
             Chunk2D.ToLocalCoord(tileY),
-            new StructureRecord(ConstructionService.OwnerIdOf(owner), 0, 0, StructureRotation.North, StructureKind.WoodFloor));
+            new StructureRecord(StructureOwners.OwnerIdOf(owner), 0, 0, StructureRotation.North, StructureKind.WoodFloor));
         world.Chunks.ImportDelta(delta);
     }
 

@@ -503,7 +503,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
             return OpStatus.Conflict;
         }
 
-        if (!this.MayOpenLocked(ConstructionService.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, structure.Type))
+        if (!this.MayOpenLocked(StructureOwners.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, structure.Type))
         {
             return OpStatus.Forbidden;
         }
@@ -801,7 +801,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
     private bool HoldsRightLocked(ulong connectionId, int tileX, int tileY) =>
         _players.TryGetByConnection(connectionId, out PlayerState? state) &&
         _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) &&
-        this.MayOpenLocked(ConstructionService.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, structure.Type);
+        this.MayOpenLocked(StructureOwners.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, structure.Type);
 
     private void Queue(
         ulong connectionId,

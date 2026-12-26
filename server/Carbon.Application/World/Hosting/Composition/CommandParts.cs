@@ -2,8 +2,6 @@
 
 using Carbon.Application.World.Admin;
 using Carbon.Application.World.Creative;
-using Carbon.Application.World.Props;
-using Carbon.Contracts.Common;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -51,22 +49,6 @@ internal sealed class CommandParts
             built.Character.Power, built.Character.PlayerDeeds);
         this.Shrines = new Shrines.ShrineService(
             built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Hand.Mounts.IsRidingLocked, built.Dependencies.TickRate);
-        Hosting.ArrivalGround? arrivalGround = null;
-        if (built.Dependencies.ClosedArrivalGround)
-        {
-            arrivalGround = new Hosting.ArrivalGround(
-                built.Dependencies.WorldKind == WorldKind.Overworld ? WorldTerrain.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, built.Dependencies.TileSize) : null, built.Ground.Generator.Caves, built.Creature.Construction.Catalog);
-        }
-
-        Construction.ReservedGround reserved = new(built.Environment.WorldBoss, arrivalGround);
-        this.Saplings = new SaplingPlanting(built.Hand.PropRegrowth, arrivalGround, built.Ground.Traits.IsBuildingForbidden);
-        this.Building = new Construction.BuildingService(
-            built.Gate, built.Ground.Players, built.Creature.Construction, built.Creature.Permissions, built.Creature.Doors, built.Hand.Reach, built.Ground.Area, built.Ground.Outbound,
-            built.Ground.Tables, built.Hand.Stamina, reserved, this.Saplings,
-            new Construction.PlayerMaterialSource(built.Creature.Construction, built.Ground.Simulation, built.Creature.GroundLoot, built.Ground.BagReplicator, built.Character.Changes, built.Station.Chests, built.Character.BagLocks), built.Dependencies.TileSize, built.Dependencies.TickRate,
-            built.Ground.Traits.IsBuildingForbidden, built.Ground.ChunkWorld.Buildings);
-        this.StructureCompletion = new Construction.StructureCompletion(built.Station.Chests, this.Building, built.Creature.Construction, built.Ground.Players, built.Character.AchievementRecorder, built.Character.QuestGoals);
-        built.Settlement.LateStructureCompletion.Set(this.StructureCompletion);
         this.Harvest = new Props.PropHarvestCommandService(
             built.Gate, built.Ground.ChunkWorld, built.Hand.PropStrikes, built.Hand.PropNotice, built.Hand.Reach, built.Ground.Cooldowns, built.Hand.Stamina, built.Character.Needs, built.Ground.BagReplicator,
             built.Ground.Tables, built.Hand.Vehicles, built.Dependencies.TickRate, built.Ground.Traits.IsBuildingForbidden, built.Ground.Commands);
@@ -78,8 +60,6 @@ internal sealed class CommandParts
     internal WorldAdminService Admin { get; }
 
     internal Inventory.InventoryCommandService Bag { get; }
-
-    internal Construction.BuildingService Building { get; }
 
     internal Replication.ChunkDeltaServer ChunkDeltas { get; }
 
@@ -95,13 +75,9 @@ internal sealed class CommandParts
 
     internal Props.PropHarvestCommandService Harvest { get; }
 
-    internal SaplingPlanting Saplings { get; }
-
     internal Shrines.ShrineService Shrines { get; }
 
     internal Sockets.SocketService Sockets { get; }
-
-    internal Construction.StructureCompletion StructureCompletion { get; }
 
     internal Commerce.PlayerWalletService Wallets { get; }
 }

@@ -26,7 +26,7 @@ internal sealed class StationParts
         this.TraderSales = new TraderSalesLedger(traderBook, built.Dependencies.TraderStock);
         ushort furnaceTickRate = built.Dependencies.TickRate == 0 ? (ushort)30 : built.Dependencies.TickRate;
         FurnaceTiles furnaceTiles = new(built.Ground.ChunkWorld);
-        FurnaceReach furnaceReach = new(built.Ground.LivingPlayers, built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.Construction.Permissions, furnaceTiles, built.Dependencies.TileSize);
+        FurnaceReach furnaceReach = new(built.Ground.LivingPlayers, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.BuildRights.Table, furnaceTiles, built.Dependencies.TileSize);
         this.BurningFurnaces = new BurningFurnaces(built.Ground.ChunkWorld, built.Ground.Area, built.Ground.Outbound, built.Ground.Flusher);
         this.FurnaceWatchers = new FurnaceWatchers(furnaceReach, furnaceTiles, built.Ground.Players, this.BurningFurnaces, built.Ground.Tables, built.Ground.Outbound, furnaceTickRate);
         FurnaceChanges furnaceChanges = new(this.FurnaceWatchers, built.Ground.Flusher);
@@ -45,7 +45,7 @@ internal sealed class StationParts
             built.Ground.LivingPlayers,
             built.Ground.Simulation,
             built.Ground.ChunkWorld,
-            built.Creature.Construction.Permissions,
+            built.Ground.BuildRights.Table,
             built.Dependencies.TileSize,
             built.Dependencies.TickRate,
             built.Ground.Tables,
