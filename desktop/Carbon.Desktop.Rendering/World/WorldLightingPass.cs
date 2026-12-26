@@ -24,8 +24,7 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
 {
     private const float CoreShare = 0.45f;
 
-    private Texture2D? _lampTexture;
-    private Texture2D? _ringTexture;
+    private Texture2D? _glowTexture;
     private WorldPostPipeline? _post;
 
     /// <summary>Creates the glow sprites; does nothing on a device without a GL context.</summary>
@@ -33,8 +32,7 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
     {
         if (device.Gl is not null)
         {
-            _lampTexture = CreateGlowTexture(device, LampFalloff);
-            _ringTexture = CreateGlowTexture(device, RingFalloff);
+            _glowTexture = CreateGlowTexture(device);
         }
     }
 
@@ -67,10 +65,10 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
             if (hasLights)
             {
                 post.BeginLightMap(scene.SceneAmbient);
-                if (spriteBatch is not null && _lampTexture is not null && _ringTexture is not null)
+                if (spriteBatch is not null && _glowTexture is not null)
                 {
                     spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
-                    LampQuads.DrawLightMap(spriteBatch, _lampTexture, _ringTexture, lights, sky.Gloom);
+                    LampQuads.DrawLightMap(spriteBatch, _glowTexture, lights, sky.Gloom);
                     spriteBatch.End();
                 }
             }
@@ -91,10 +89,10 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
             AmbientWash.Draw(geometry, scene.SceneAmbient, frame.View);
             geometry.End();
 
-            if (spriteBatch is not null && _lampTexture is not null && _ringTexture is not null)
+            if (spriteBatch is not null && _glowTexture is not null)
             {
                 spriteBatch.Begin(DepthSortMode.Immediate, BlendState.Additive, transformMatrix: viewProj);
-                LampQuads.Draw(spriteBatch, _lampTexture, _ringTexture, lights, sky.Gloom);
+                LampQuads.Draw(spriteBatch, _glowTexture, lights, sky.Gloom);
                 spriteBatch.End();
             }
         }
@@ -120,24 +118,26 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
     public void Dispose()
     {
         _post?.Dispose();
-        _lampTexture?.Dispose();
-        _ringTexture?.Dispose();
+        _glowTexture?.Dispose();
     }
 
-    private static Texture2D CreateGlowTexture(IGraphicsDevice device, Func<float, float> falloff)
+    // The lamp's falloff on the left, the plain ring's on the right.
+    private static Texture2D CreateGlowTexture(IGraphicsDevice device)
     {
-        const int size = 64;
+        const int size = LampQuads.GlowSize;
+        const int width = size * 2;
         const float half = size * 0.5f;
-        byte[] rgba = new byte[size * size * 4];
+        byte[] rgba = new byte[width * size * 4];
         for (int y = 0; y < size; y++)
         {
             float v = ((y + 0.5f) / half) - 1f;
-            for (int x = 0; x < size; x++)
+            for (int x = 0; x < width; x++)
             {
-                float u = ((x + 0.5f) / half) - 1f;
+                float u = (((x % size) + 0.5f) / half) - 1f;
                 float dist = MathF.Sqrt((u * u) + (v * v));
-                byte alpha = (byte)MathF.Round(Math.Clamp(falloff(dist), 0f, 1f) * 255f);
-                int idx = ((y * size) + x) * 4;
+                float falloff = x < size ? LampFalloff(dist) : RingFalloff(dist);
+                byte alpha = (byte)MathF.Round(Math.Clamp(falloff, 0f, 1f) * 255f);
+                int idx = ((y * width) + x) * 4;
                 rgba[idx] = 255;
                 rgba[idx + 1] = 255;
                 rgba[idx + 2] = 255;
@@ -151,7 +151,7 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
             tex = new Texture2D(
                 device.Gl,
                 device.StateCache,
-                size,
+                width,
                 size,
                 TextureFormat.Rgba8,
                 TextureFilter.Linear,
