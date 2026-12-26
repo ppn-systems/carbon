@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
@@ -8,7 +9,6 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
-using Carbon.Desktop.Rendering.World.Terrain.Shores;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
