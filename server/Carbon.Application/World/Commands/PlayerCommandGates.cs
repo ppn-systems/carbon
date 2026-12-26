@@ -1,0 +1,18 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Application.World.Death;
+using Carbon.Application.World.Players;
+
+namespace Carbon.Application.World.Commands;
+
+/// <summary>Answers the gates of the command executor from the world's players.</summary>
+internal sealed class PlayerCommandGates(PlayerDeathService death, BagLocks bags, PlayerRegistry players) : ICommandGates
+{
+    public bool IsPlayerDead(ulong connectionId) => death.IsPlayerDead(connectionId);
+
+    public bool IsBagFrozen(ulong connectionId) => bags.IsBagFrozen(connectionId);
+
+    public bool IsBagLocked(ulong connectionId) => bags.IsBagLocked(connectionId);
+
+    public bool IsDueling(ulong connectionId) => players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
+}

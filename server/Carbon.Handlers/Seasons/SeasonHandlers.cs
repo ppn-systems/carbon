@@ -1,0 +1,37 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
+using Carbon.Abstractions.World;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.C2S;
+using Carbon.Handlers.Internal;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Security;
+
+namespace Carbon.Handlers.Seasons;
+
+/// <summary>Seasonal event packets (ADR-109).</summary>
+[PacketHandler("Carbon.Seasons")]
+public sealed class SeasonHandlers
+{
+    private readonly IConnectionPort<IWorldSeasonService> _seasons;
+    private readonly ISessionTransportRegistry _transports;
+
+    /// <summary>Initializes a new instance of the <see cref="SeasonHandlers"/> class.</summary>
+    public SeasonHandlers(IConnectionPort<IWorldSeasonService> seasons, ISessionTransportRegistry transports)
+    {
+        _seasons = seasons ?? throw new ArgumentNullException(nameof(seasons));
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+    }
+
+    /// <summary>Opcode <c>0x4076</c>. Trades event tokens at the festival keeper (ADR-109).</summary>
+    [PacketOpcode(ItemOpCode.SeasonExchange)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(10, 5)]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleSeasonExchangeAsync(IPacketContext<SeasonExchange> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SeasonExchange, (connId, req) =>
+            _seasons.Resolve(connId).SubmitSeasonExchangeAsync(connId, req.KeeperNetworkId, req.ItemId, req.Quantity));
+}

@@ -25,6 +25,7 @@
         <PackageReference Include="Nalix.Hosting" />
     </ItemGroup>
     <ItemGroup>
+        <Compile Include="..\..\server\Carbon.Host.Tests\WorldActions.cs" Link="Doubles\WorldActions.cs" />
     </ItemGroup>
 
     <ItemGroup>

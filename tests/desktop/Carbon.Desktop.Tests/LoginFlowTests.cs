@@ -259,7 +259,7 @@ public sealed class LoginFlowTests : IDisposable
             WorldSinks outboundSink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
-            AuthoritativeWorld world = TestWorld.Create(outboundSink, d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TileSize = file.TileSize,
@@ -269,8 +269,9 @@ public sealed class LoginFlowTests : IDisposable
                 CharacterStore = characters,
                 Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
             });
+            AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            NetworkApplication app = Startup.Build(listeners, authService, world, transportRegistry, NullLogger.Instance);
+            NetworkApplication app = Startup.Build(listeners, authService, worlds, transportRegistry, NullLogger.Instance);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
             DesktopOptions options = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, AccountFile = this.AccountFile };

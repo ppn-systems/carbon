@@ -11,9 +11,6 @@ namespace Carbon.Abstractions.World;
 /// </summary>
 public interface IWorldEntityCommandService
 {
-    /// <summary>Gets the duel requests (ADR-084).</summary>
-    IWorldDuelService Duels { get; }
-
     /// <summary>Enqueues a client movement input command for the next fixed simulation tick.</summary>
     void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false);
 
@@ -77,6 +74,4 @@ public interface IWorldEntityCommandService
     ValueTask<WorldMutationOutcome> SubmitCharacterRespecAsync(ulong connectionId) =>
         ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0));
 
-    /// <summary>Summons, dismisses, feeds or releases a pet on the world tick (ADR-104).</summary>
-    ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, Carbon.Contracts.Entities.PetAction action, byte slot, byte bagSlot);
 }

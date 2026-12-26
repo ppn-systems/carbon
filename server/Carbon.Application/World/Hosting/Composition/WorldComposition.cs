@@ -7,7 +7,8 @@ namespace Carbon.Application.World.Hosting.Composition;
 
 /// <summary>
 /// Builds one world, area by area, in the order its parts need each other (ADR-111). A new feature is one class in its
-/// folder, one line in an area here and one property in <see cref="WorldFeatures"/>.
+/// folder, one line that builds it and one property in an area here, one property in <see cref="WorldFeatures"/> and one
+/// line in <see cref="WorldFeaturesAssembly"/>.
 /// </summary>
 internal static class WorldComposition
 {
@@ -36,6 +37,7 @@ internal static class WorldComposition
         built.Lifecycle = new LifecycleParts(built);
         built.Entry = new EntryParts(built);
         built.Tick = new TickParts(built);
+        built.Request = new RequestParts(built);
         return WorldFeaturesAssembly.From(built);
     }
 }
