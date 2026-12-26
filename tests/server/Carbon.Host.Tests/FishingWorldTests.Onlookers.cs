@@ -54,6 +54,9 @@ public sealed partial class FishingWorldTests
         biting.Should().Equal(waiting);
     }
 
+    /// <summary>Well beyond the view of 24 tiles.</summary>
+    private const int FarTiles = 60;
+
     // Every message to the partner tick by tick, from the cast to a few ticks short of the end of the window.
     private static List<string> ToTheOnlooker(int minWaitSeconds, out int bites)
     {
@@ -80,6 +83,59 @@ public sealed partial class FishingWorldTests
     {
         string[] parts = line.Split(' ');
         return parts.Length > 1 && (parts[1] == $"{connection}" || (parts[1].StartsWith('[') && parts[1].Trim('[', ']', ',').Split(',').Contains($"{connection}")));
+    }
+
+    [Theory]
+    [InlineData("walking_in")]
+    [InlineData("joining")]
+    public void WhoeverArrivesLate_SeesTheLineLying_AfterTheSpawn(string how)
+    {
+        TranscriptSink sink = new();
+        Fixture f = new(partner: how == "walking_in", sink: sink);
+        if (how == "walking_in")
+        {
+            f.MovePartner(FarTiles);
+            f.Step(2);
+        }
+
+        f.Cast().Should().Be(OpStatus.Ok);
+        f.Step(2);
+        int before = sink.Text.Split('\n').Length;
+
+        if (how == "walking_in")
+        {
+            f.MovePartner(0);
+        }
+        else
+        {
+            f.Join();
+        }
+
+        f.Step(3);
+
+        string[] since = [.. sink.Text.Split('\n').Skip(before - 1)];
+        string[] seen = [.. since.Where(line => line.StartsWith("SendAnglerSeen", System.StringComparison.Ordinal))];
+        seen.Should().Equal($"SendAnglerSeen [{PartnerConn},] {f.HeroNetworkId} {SeenCast.Lying} {f.WaterX} {f.StandY} 0");
+        int spawn = System.Array.FindIndex(since, line => line.StartsWith($"SendEntitySpawn {PartnerConn} ", System.StringComparison.Ordinal) &&
+            line.Contains($"{f.HeroNetworkId}", System.StringComparison.Ordinal));
+        spawn.Should().BeInRange(0, System.Array.IndexOf(since, seen[0]) - 1, "the angler is spawned before their line is told of");
+    }
+
+    [Fact]
+    public void WhoeverArrivesAsTheLineEnds_IsNotToldOfOne()
+    {
+        TranscriptSink sink = new();
+        Fixture f = new(partner: true, sink: sink);
+        f.MovePartner(FarTiles);
+        f.Step(2);
+        f.Cast().Should().Be(OpStatus.Ok);
+        f.Step(2);
+
+        f.MovePartner(0);
+        f.SetHealth(50f);
+        f.Step(3);
+
+        sink.Text.Should().NotContain("SendAnglerSeen");
     }
 
     [Fact]

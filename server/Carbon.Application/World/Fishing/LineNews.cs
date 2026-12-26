@@ -11,7 +11,7 @@ namespace Carbon.Application.World.Fishing;
 /// Who hears what of a line: it is told that one was thrown, that a fish bit and how it ended, and stages the messages.
 /// Called only under the world lock.
 /// </summary>
-internal sealed class LineNews(OutboundTickBuffer outbound, Onlookers onlookers)
+internal sealed class LineNews(PlayerRegistry players, OutboundTickBuffer outbound, Onlookers onlookers)
 {
     /// <summary>A line is in the water.</summary>
     public void ThrownLocked(PlayerState angler, in FishingLine line)
@@ -34,6 +34,24 @@ internal sealed class LineNews(OutboundTickBuffer outbound, Onlookers onlookers)
         this.TellAnglerLocked(angler.Session.ConnectionId, result, line.TileX, line.TileY, itemId);
         SeenCast seen = EndSeenByOthers.Of(line.Phase, result);
         this.TellOthersLocked(angler, seen, in line, seen == SeenCast.Landed ? (ushort)itemId : (ushort)0);
+    }
+
+    /// <summary>
+    /// <paramref name="networkId"/> came into an observer's view. With a line out, that observer alone is told it lies
+    /// there (ADR-153 D5).
+    /// </summary>
+    public void ArrivedLocked(ulong observerConnectionId, ulong networkId)
+    {
+        if (!players.TryGetByNetworkId(networkId, out PlayerState? angler) || !angler.Fishing.IsActive ||
+            angler.Session.ConnectionId == observerConnectionId)
+        {
+            return;
+        }
+
+        OutboundBatch pending = outbound.Pending;
+        pending.AnglersSeen.Add(new OutboundAnglerSeen(
+            pending.Recipients.Count, 1, networkId, SeenCast.Lying, angler.Fishing.TileX, angler.Fishing.TileY, 0));
+        pending.Recipients.Add(observerConnectionId);
     }
 
     private void TellOthersLocked(PlayerState angler, SeenCast cast, in FishingLine line, ushort itemId)

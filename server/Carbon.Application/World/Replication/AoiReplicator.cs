@@ -50,6 +50,12 @@ internal sealed class AoiReplicator
         _tracker = tracker ?? throw new ArgumentNullException(nameof(tracker));
     }
 
+    /// <summary>
+    /// Raised under the world lock for each entity whose spawn was staged because it entered an observer's view: the
+    /// observer's connection, then the entity's network id. What is raised is staged after that spawn (ADR-153 D5).
+    /// </summary>
+    public event Action<ulong, ulong>? Entered;
+
     /// <summary>Gets the view radius in world units.</summary>
     public float ViewRadius => _tracker.ViewRadius;
 
@@ -83,6 +89,7 @@ internal sealed class AoiReplicator
             if (this.TryBuildSpawnSnapshot(_entered[i], out EntitySpawnSnapshot snap))
             {
                 pending.Spawns.Add(new OutboundSpawn(connectionId, snap));
+                this.Entered?.Invoke(connectionId, _entered[i]);
             }
         }
 
