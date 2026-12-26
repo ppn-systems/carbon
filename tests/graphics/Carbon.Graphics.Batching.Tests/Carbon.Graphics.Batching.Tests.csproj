@@ -9,6 +9,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Include="..\..\shared\HeadlessGl.cs" Link="shared/HeadlessGl.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
         <!-- The triangles RecordedFrameTests compares with. -->
         <EmbeddedResource Include="Recorded\*.txt" />
     </ItemGroup>

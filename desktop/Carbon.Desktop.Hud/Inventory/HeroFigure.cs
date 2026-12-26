@@ -20,10 +20,11 @@ namespace Carbon.Desktop.Hud.Inventory;
 /// <summary>The character beside the worn slots: its shadow, and the figure in the gear it wears and holds.</summary>
 internal static class HeroFigure
 {
-    private const float FigureHeight = 128f;
-    private const float FigureFootInset = 24f;
-    private const float FigureShadowHalfWidth = 30f;
+    private const float FigureHeight = 148f;
+    private const float FigureFootInset = 16f;
+    private const float FigureShadowHalfWidth = 34f;
     private const float FigureShadowHalfHeight = 6f;
+    private const float FigureShift = 8f;
 
     private static readonly ColorRgba s_figureShadow = new(18, 22, 40, 170);
 
@@ -51,7 +52,8 @@ internal static class HeroFigure
                 (ushort)activeItem.ItemId,
                 ItemEnhancementPolicy.GetUpgradeLevel(in activeItem));
 
-            Vector2 pedPos = new(doll.X + MathF.Floor(doll.Width * 0.5f), doll.Bottom - FigureFootInset);
+            // Left of the middle, so a held tool stays in the card.
+            Vector2 pedPos = new(doll.X + MathF.Floor(doll.Width * 0.5f) - FigureShift, doll.Bottom - FigureFootInset);
             using ArtPixelScope scope = InterfaceArt.Scope(batch);
             DrawFigureShadow(batch, batch.SnapToArtPixel(pedPos));
             InterfaceArt.Figure(batch, heroRig, pedPos, FigureHeight, Direction8.South, art, animTime, palette, loadout, weaponArt);
