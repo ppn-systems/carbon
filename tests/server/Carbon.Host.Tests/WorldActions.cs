@@ -3,7 +3,6 @@
 using System.Threading.Tasks;
 using Carbon.Contracts.Social;
 using System;
-using Carbon.Application.World.FastTravel;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Building.Structures;
 using System.Numerics;
@@ -44,9 +43,6 @@ internal static class WorldActions
     private static OpStatus RunFishing(AuthoritativeWorld world, WorldCommandKind kind, ulong connectionId, int tileX, int tileY) =>
         world.Features.FishingRequests.Run(new WorldCommand(kind, connectionId, tileX, tileY, default, default, 0, 0, 0, 0, null!)).Status;
 
-
-    public static ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(this AuthoritativeWorld world, ulong connectionId, TreasureAction action) =>
-        world.Features.TreasureRequests.SubmitTreasureActionAsync(connectionId, action);
 
     public static OpStatus TryTreasureAction(this AuthoritativeWorld world, ulong connectionId, TreasureAction action) =>
         world.Features.TreasureRequests.TryTreasureAction(connectionId, action);
@@ -100,9 +96,6 @@ internal static class WorldActions
     public static bool TryPopulateFarmPlotSync(this AuthoritativeWorld world, ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet) =>
         world.Features.FarmRequests.TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, packet);
 
-
-    public static ValueTask<WorldMutationOutcome> SubmitShrinePrayAsync(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
-        world.Features.ShrineRequests.SubmitShrinePrayAsync(connectionId, tileX, tileY);
 
     public static OpStatus TryPray(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
         world.Features.ShrineRequests.TryPray(connectionId, tileX, tileY);
@@ -223,12 +216,6 @@ internal static class WorldActions
     public static ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(this AuthoritativeWorld world, ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
         world.Features.ProgressionRequests.SubmitAllocateCharacterPointAsync(connectionId, kind, targetId, amount);
 
-    public static ValueTask<WorldMutationOutcome> SubmitSkillTrainingAsync(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) =>
-        world.Features.ProgressionRequests.SubmitSkillTrainingAsync(connectionId, npcNetworkId, skillId, operation);
-
-    public static ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(this AuthoritativeWorld world, ulong connectionId, byte slotIndex, ushort skillId) =>
-        world.Features.ProgressionRequests.SubmitEquipSkillAsync(connectionId, slotIndex, skillId);
-
     public static ValueTask<WorldMutationOutcome> SubmitCharacterRespecAsync(this AuthoritativeWorld world, ulong connectionId) =>
         world.Features.ProgressionRequests.SubmitCharacterRespecAsync(connectionId);
 
@@ -239,16 +226,21 @@ internal static class WorldActions
         world.Features.SurvivalRequests.SubmitRespawnAsync(connectionId, mode);
 
     public static OpStatus TryAllocateCharacterPoint(this AuthoritativeWorld world, ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
-        world.Features.ProgressionRequests.TryAllocateCharacterPoint(connectionId, kind, targetId, amount);
+        RunProgression(world, new WorldCommand(WorldCommandKind.AllocateCharacterPoint, connectionId, 0, 0, default, default, (ushort)kind, targetId, amount, 0, null!));
 
     public static OpStatus TrySkillTraining(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) =>
-        world.Features.ProgressionRequests.TrySkillTraining(connectionId, npcNetworkId, skillId, operation);
+        RunProgression(world, new WorldCommand(
+            WorldCommandKind.SkillTraining, connectionId, unchecked((int)(uint)npcNetworkId), unchecked((int)(uint)(npcNetworkId >> 32)),
+            default, default, skillId, (ushort)operation, 0, 0, null!));
 
     public static OpStatus TryEquipSkillSlot(this AuthoritativeWorld world, ulong connectionId, byte slotIndex, ushort skillId) =>
-        world.Features.ProgressionRequests.TryEquipSkillSlot(connectionId, slotIndex, skillId);
+        RunProgression(world, new WorldCommand(WorldCommandKind.EquipSkillSlot, connectionId, 0, 0, default, default, slotIndex, skillId, 0, 0, null!));
 
     public static OpStatus TryCharacterRespec(this AuthoritativeWorld world, ulong connectionId) =>
-        world.Features.ProgressionRequests.TryCharacterRespec(connectionId);
+        RunProgression(world, new WorldCommand(WorldCommandKind.CharacterRespec, connectionId, 0, 0, default, default, 0, 0, 0, 0, null!));
+
+    private static OpStatus RunProgression(AuthoritativeWorld world, in WorldCommand command) =>
+        world.Features.ProgressionRequests.Run(in command).Status;
 
     public static OpStatus TrySetResting(this AuthoritativeWorld world, ulong connectionId, bool rest) =>
         world.Features.Survival.TrySetResting(connectionId, rest);
@@ -312,27 +304,6 @@ internal static class WorldActions
 
     public static OpStatus TryUpdateBuildPermission(this AuthoritativeWorld world, ulong connectionId, string targetCharacterName, bool allow) =>
         world.Features.BuildRightsRequests.TryUpdate(connectionId, targetCharacterName, allow);
-
-    public static OpStatus TryRenameWaystone(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY, string name) =>
-        world.Features.WaystoneRequests.TryRename(connectionId, tileX, tileY, name);
-
-    public static OpStatus TryBountyAction(this AuthoritativeWorld world, ulong connectionId, BountyActionKind action, byte slotIndex, int tileX, int tileY, int dayNumber) =>
-        world.Features.WorldBounties.TryActLocked(connectionId, action, slotIndex, tileX, tileY, dayNumber);
-
-    public static async ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
-        this AuthoritativeWorld world, ulong connectionId, WaystoneCommandKind kind, int tileX, int tileY, string name)
-    {
-        if (kind == WaystoneCommandKind.Rename)
-        {
-            WorldMutationOutcome renamed = await world.Features.WaystoneRequests.SubmitRenameAsync(connectionId, tileX, tileY, name).ConfigureAwait(false);
-            if (renamed.Status != OpStatus.Ok)
-            {
-                return WaystoneListOutcome.Failed(renamed.Status);
-            }
-        }
-
-        return WaystoneLists.Build(world, [world], world, connectionId, tileX, tileY);
-    }
 
     public static ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(this WorldDirectory worlds, ulong connectionId, string targetCharacterName, bool allow) =>
         worlds.BuildRights.SubmitBuildPermissionUpdateAsync(connectionId, targetCharacterName, allow);

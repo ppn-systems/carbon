@@ -18,14 +18,15 @@ internal sealed class RequestParts
         this.CreativeRequests = new(built.Command.CreativeHand, built.Command.CreativeFlight, built.Ground.Commands);
         this.InputRequests = new(built.Gate, built.Ground.Players, built.Ground.Traits, built.Settlement.Seasons, built.Lifecycle.MoveInputs);
         this.ProgressionRequests = new(
-            built.Gate,
-            built.Ground.Players,
-            built.Ground.Simulation,
-            built.Character.ProgressionService,
-            built.Character.Updates,
-            built.Ground.Time,
-            built.Ground.ActorsByNetworkId,
-            built.Ground.Npcs,
+            new(
+                built.Gate,
+                built.Ground.Players,
+                built.Ground.Simulation,
+                built.Character.ProgressionService,
+                built.Character.Updates,
+                built.Ground.Time,
+                built.Ground.ActorsByNetworkId,
+                built.Ground.Npcs),
             new(
                 built.Gate,
                 built.Ground.Players,

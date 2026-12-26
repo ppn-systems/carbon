@@ -59,10 +59,18 @@ public sealed class WorldCompositionTests
     private static readonly string[] s_partialFiles = [];
 
     /// <summary>
-    /// The router moves a player between worlds, so it looks worlds up. It is not a feature of one world.
-    /// May only shrink.
+    /// What builds, ticks, stops and crosses the worlds holds them: the directory and its parts at the root, and the router
+    /// that moves a player between them. None is a feature of one world. May only shrink.
     /// </summary>
-    private static readonly string[] s_worldHolders = [WorldFolder + "/FastTravel/WorldFastTravelRouter.cs"];
+    private static readonly string[] s_worldHolders =
+    [
+        WorldFolder + "/FastTravel/WorldFastTravelRouter.cs",
+        WorldFolder + "/WorldDirectory.cs",
+        WorldFolder + "/WorldLoader.cs",
+        WorldFolder + "/WorldSessions.cs",
+        WorldFolder + "/WorldShutdown.cs",
+        WorldFolder + "/WorldTransfers.cs",
+    ];
 
     /// <summary>
     /// Interfaces <c>AuthoritativeWorld</c> implements, those it inherits through another one of <c>server/</c>
@@ -189,12 +197,12 @@ public sealed class WorldCompositionTests
     }
 
     [Fact]
-    public void FeatureFolders_ShouldNotHoldTheWorld()
+    public void WorldClasses_ShouldNotHoldTheWorld()
     {
         Violations.ShouldBeEmpty(
             SourceFiles(WorldFolder)
                 .Select(RepositoryLayout.Relative)
-                .Where(file => file[(WorldFolder.Length + 1)..].Contains('/', StringComparison.Ordinal) && !s_worldHolders.Contains(file))
+                .Where(file => !s_worldHolders.Contains(file))
                 .SelectMany(file => FindWorldHolders(File.ReadAllText(Path.Combine(RepositoryLayout.Root, file))).Select(name => $"{file}: {name}")),
             "take the services you need, or a narrow interface from World/Hosting (ADR-111 D3)");
     }
