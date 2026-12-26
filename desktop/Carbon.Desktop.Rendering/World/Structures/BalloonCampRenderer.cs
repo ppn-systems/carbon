@@ -61,8 +61,7 @@ internal sealed class BalloonCampRenderer
             return false;
         }
 
-        WildBalloonSite site = wild.GetCell(cellX, cellY);
-        return site.Exists && site.TileX == tileX && site.TileY == tileY;
+        return wild.TryPeekCell(cellX, cellY, out WildBalloonSite site) && site.Exists && site.TileX == tileX && site.TileY == tileY;
     }
 
     private void DrawCamp(GeometryBatch batch, List<PointLight> lights, Vector2 anchor, float time, float night, bool still)

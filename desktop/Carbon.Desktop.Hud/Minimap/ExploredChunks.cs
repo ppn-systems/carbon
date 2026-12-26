@@ -234,8 +234,7 @@ internal sealed class ExploredChunks
             return;
         }
 
-        WildBalloonSite site = balloons.GetCell(cellX, cellY);
-        if (site.Exists && Chunk2D.ToChunkCoord(site.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(site.TileY) == chunk.ChunkY)
+        if (balloons.TryPeekCell(cellX, cellY, out WildBalloonSite site) && site.Exists && Chunk2D.ToChunkCoord(site.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(site.TileY) == chunk.ChunkY)
         {
             _map.AddPoi(site.TileX, site.TileY, MapLandmarkKind.Balloon);
         }

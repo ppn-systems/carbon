@@ -85,6 +85,12 @@ public sealed class WildBalloonResolver
     public WildBalloonSite GetCell(int cellX, int cellY) =>
         _cells.TryGet(cellX, cellY, out WildBalloonSite cached) ? cached : this.ComputeCell(cellX, cellY);
 
+    /// <summary>
+    /// Gets a cell that has already been asked for, without resolving one: what the frame reads, for a cold cell costs a
+    /// tenth of a second and the chunks that load resolve theirs.
+    /// </summary>
+    public bool TryPeekCell(int cellX, int cellY, out WildBalloonSite site) => _cells.TryGet(cellX, cellY, out site);
+
     /// <summary>Gets whether a cell is cached or being computed.</summary>
     internal bool HasCell(int cellX, int cellY) => _cells.Contains(cellX, cellY);
 

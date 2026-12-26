@@ -214,7 +214,11 @@ internal static class MinimapIconCollector
                     continue;
                 }
 
-                WildBalloonSite site = balloons.GetCell(cellX, cellY);
+                if (!balloons.TryPeekCell(cellX, cellY, out WildBalloonSite site))
+                {
+                    continue;
+                }
+
                 int chunkX = Chunk2D.ToChunkCoord(site.TileX);
                 int chunkY = Chunk2D.ToChunkCoord(site.TileY);
                 if (site.Exists && chunkX >= minX && chunkX <= maxX && chunkY >= minY && chunkY <= maxY &&

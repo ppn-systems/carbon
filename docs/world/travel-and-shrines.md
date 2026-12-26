@@ -17,6 +17,18 @@ place of arrival in [ADR-139](../adr/ADR-139-home-is-where-you-slept.md); the ti
   up: beside the stone or balloon used, the spot the scroll was read on, or the cave mouth used from the caverns.
   With no free tile there they land beside the balloon at the spawn.
 
+## Balloons in the wild
+
+- Besides the dock and the balloon by the spawn, balloons stand moored out in the overworld: at most one a cell of 1152
+  tiles, at least 600 tiles from each other and from the spawn, outside every village, on a flat dry pad under open sky
+  that one can walk to. From a random spot on land the median way to one is 400 to 500 tiles, and about one cell in a
+  hundred has none. They come from the public seed (ADR-187 D10 to D13); players never build one.
+- Each has a small camp: mooring posts, two lanterns, crates, rope and a windsock. Nothing grows in it, nothing can be
+  built in it (6 tiles each way), and nothing harms the balloon. No one trades there and it gives no safety.
+- A balloon is boarded as the one at the spawn is, and the flight down from Skyhaven returns to the one boarded.
+- The maps mark it only once it has been seen.
+- The generator's version is 2: a new world is needed to have them in their places.
+
 ## Waystones
 
 - Use your own waystone to see where it can take you: your waystones of every world (at most 32), your home bed and
