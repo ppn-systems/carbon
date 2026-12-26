@@ -145,6 +145,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly LuckyWheelSession _luckyWheel;
     private readonly StatusEffectState _statusEffects = new();
     private readonly InventorySession _inventory;
+    private readonly InventoryBag _bag;
+    private readonly InventoryGainTracker _gains;
+    private readonly InventoryFilling _filling;
+    private readonly InventoryRequests _bagRequests;
     private readonly MovementSession _movement;
     private readonly WorldEntrySession _entry;
     private readonly CancellationTokenSource _disposeCts = new();
@@ -304,14 +308,19 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _achievements = new AchievementSession(outbox, _gameData.Achievements);
         _social = new SocialSession(outbox, () => ActHere(PlayerAct.Reach), _achievements.GetTitle);
         _commands = new GameplayCommandSender(_connection.Sender);
-        _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback, _gameData.Foods, outbox);
-        _ownActs = new OwnActs(_world, _avatar, _action, _inventory, _gameData.Items, _gameData.Foods);
+        _bag = new InventoryBag(_world);
+        _gains = new InventoryGainTracker(_bag, _gameData.Items, _gameData.Foods, () => _avatar.PositionLocked, _feedback);
+        _filling = new InventoryFilling(_bag, _gains, outbox);
+        _inventory = new InventorySession(_bag, _filling, _gains, _gameData.Items, _avatar, _feedback);
+        ItemRequestNumbers itemNumbers = new();
+        _bagRequests = new InventoryRequests(_bag, _gameData.Items, _local, outbox, _commands, itemNumbers, _feedback);
+        _ownActs = new OwnActs(_world, _avatar, _action, _bag, _gameData.Items, _gameData.Foods);
         _locomotion = new LocomotionSession(
-            _world, _avatar, _local, _gameData.Items, _inventory, _statusEffects, _feedback,
+            _world, _avatar, _local, _gameData.Items, _bag, _statusEffects, _feedback,
             () => _death.View is not null,
             () => _duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting });
         _movement = new MovementSession(
-            _world, _avatar, _local, _action, _correction, _statusEffects, _locomotion, _inventory, _gameData, _commands,
+            _world, _avatar, _local, _action, _correction, _statusEffects, _locomotion, _bag, _gameData, _commands,
             () => _connection.IsConnected);
         _pictures = new FramePictures(_world, _clock, _avatar);
         RemoteEntitySession remotes = new(_world, _avatar, _local, _clock, _correction, _pictures, new SpawnedFigures(_gameData.EntityNames, _gameData.Npcs));
@@ -329,26 +338,27 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         CombatHitSession blows = new(_world, _avatar, _clock, _pictures, _statusEffects, _feedback, ownBlows);
         ConstructionSession construction = new();
         _zone = new ZoneWorldSession(
-            _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _inventory, _locomotion, construction, _connection, _feedback,
+            _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _bag, _locomotion, construction, _connection, _feedback,
             _farming.Plots, _disposeCts.Token);
         _building = new BuildingSession(
-            _world, _avatar, _local, _gameData.Structures, _gameData.Items, _inventory, construction, outbox, _commands, _ownActs, _feedback,
+            _world, _avatar, _local, _gameData.Structures, _gameData.Items, _bag, construction, outbox, _commands, _ownActs, _feedback,
             () => _pictures.Views, () => _worldBoss.View);
         _sky = new EnvironmentSession(_clock, _world.Gate, _farming, () => this.IsReady && _connection.IsConnected);
-        _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _inventory, _locomotion, _feedback);
+        _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _bag, _locomotion, _feedback);
         _actions = new ActionSession(
-            _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _inventory, _locomotion, _statusEffects, _world.Entities.Target, _action, _ownActs, _fishing,
+            _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _bag, _locomotion, _statusEffects, _world.Entities.Target, _action, _ownActs, _fishing,
             outbox, _commands, _feedback, () => this.BuildReachTiles);
-        _growth = new GrowthSession(_world, _local, _gameData.Progression, _inventory, outbox, _commands, _feedback);
+        _growth = new GrowthSession(_world, _local, _gameData.Progression, _bag, _gameData.Items, outbox, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
-        _forge = new ForgeSession(outbox, _world, _avatar, _local, _gameData.Items, _inventory, _feedback, ActHere);
-        _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world, _avatar, _gameData.Items, _inventory);
+        _forge = new ForgeSession(
+            outbox, _local, _gameData.Items, _bag, new ForgeNotices(_avatar, _gameData.Items, _gains, _feedback), itemNumbers, _feedback, ActHere);
+        _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world, _avatar, _gameData.Items, itemNumbers);
         _tower = new TowerSession(() => outbox.Ready, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => outbox.Ready);
         _travel = new TravelSession(() => outbox.Ready, () => _world.Id, _feedback.Notify, ActAtTile);
         StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
         _entry = new WorldEntrySession(
-            _world, _avatar, _local, _clock, _connection, _roster, _gameData, _zone, _movement, _correction, _inventory, _locomotion,
+            _world, _avatar, _local, _clock, _connection, _roster, _gameData, _zone, _movement, _correction, _bag, _filling, _locomotion,
             _action, statusEffects, _forge, _luckyWheel, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
             () => _features!.OnZoneLeft());
         HeroRejoin hero = new(() => _avatar.IsReady && _avatar.CharacterId != Guid.Empty, _entry.RejoinAsync);
@@ -555,19 +565,19 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     }
 
     /// <inheritdoc/>
-    public byte SelectedHotbarSlot => _inventory.SelectedSlot;
+    public byte SelectedHotbarSlot => _bag.SelectedSlot;
 
     /// <inheritdoc/>
-    public InventoryContainer Inventory => _inventory.Container;
+    public InventoryContainer Inventory => _bag.Container;
 
     /// <inheritdoc/>
-    public ItemSlot GetInventorySlot(int slotIndex) => _inventory.GetSlot(slotIndex);
+    public ItemSlot GetInventorySlot(int slotIndex) => _bag.GetSlot(slotIndex);
 
     /// <inheritdoc/>
-    public bool IsInventoryLoaded => _inventory.Loaded;
+    public bool IsInventoryLoaded => _bag.HasArrived;
 
     /// <inheritdoc/>
-    public void CopyInventorySlots(Span<ItemSlot> destination) => _inventory.CopySlots(destination);
+    public void CopyInventorySlots(Span<ItemSlot> destination) => _bag.CopySlots(destination);
 
     /// <inheritdoc/>
     public int CountInStorage(uint itemId) => _chest.CountInStorage(itemId);
@@ -792,8 +802,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _forge.TickLocked(fdt);
             _action.TickAction(fdt, _world.Simulation is { } running && running.Entities.HasVelocity(_avatar.Entity) &&
                 ActorGait.IsDrawnWalking(running.Entities.GetVelocity(_avatar.Entity).Linear));
-            _inventory.AgePerishableSlotsLocked(fdt);
-            _inventory.AnnounceGainsLocked(fdt);
+            _bag.AgeLocked(fdt);
+            _gains.StepLocked(fdt);
             _local.TickCooldowns(fdt);
             _remoteFrames.AdvanceLocked(fdt);
             _world.Entities.Target.DropIfLostLocked();
@@ -802,7 +812,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
             Vector2 pos = _world.Simulation!.Entities.GetTransform(_avatar.Entity).Position;
             _zone.FollowLocked(pos);
-            _refusals.CheckAutoPickup(_pictures.Views, pos, _inventory.Container, _gameData.Items);
+            _refusals.CheckAutoPickup(_pictures.Views, pos, _bag.Container, _gameData.Items);
             _feedback.TrimLocked();
         }
     }
@@ -847,7 +857,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _world.ChangedMapChunks.Clear();
             _world.ChangedMeshChunks.Clear();
             _world.ChangedTileChunks.Clear();
-            _inventory.ResetLocked();
+            _filling.ForgetLocked();
             _movement.ResetLocked();
             _world.ChunkWorld = null;
             _building.ClearLocked();

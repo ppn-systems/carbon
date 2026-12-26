@@ -35,7 +35,7 @@ internal sealed class ActionSession : SessionFeature
     private readonly SyncedItemCatalog _items;
     private readonly SyncedFoodCatalog _foods;
     private readonly SyncedSkillCatalog _skills;
-    private readonly InventorySession _inventory;
+    private readonly InventoryBag _bag;
     private readonly LocomotionSession _locomotion;
     private readonly StatusEffectState _statusEffects;
     private readonly TargetLock _target;
@@ -55,7 +55,7 @@ internal sealed class ActionSession : SessionFeature
         SyncedItemCatalog items,
         SyncedFoodCatalog foods,
         SyncedSkillCatalog skills,
-        InventorySession inventory,
+        InventoryBag bag,
         LocomotionSession locomotion,
         StatusEffectState statusEffects,
         TargetLock target,
@@ -73,7 +73,7 @@ internal sealed class ActionSession : SessionFeature
         _items = items ?? throw new ArgumentNullException(nameof(items));
         _foods = foods ?? throw new ArgumentNullException(nameof(foods));
         _skills = skills ?? throw new ArgumentNullException(nameof(skills));
-        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _target = target ?? throw new ArgumentNullException(nameof(target));
@@ -113,7 +113,7 @@ internal sealed class ActionSession : SessionFeature
         bool onActionLock;
         lock (_world.Gate)
         {
-            activeSlot = _inventory.Container.GetSlot(_inventory.SelectedSlot);
+            activeSlot = _bag.Container.GetSlot(_bag.SelectedSlot);
             hasArchetype = activeSlot.ItemId > 0 && _items.Rules.Items.TryGet(activeSlot.ItemId, out archetype);
             if (!hasArchetype)
             {
@@ -181,7 +181,7 @@ internal sealed class ActionSession : SessionFeature
 
         _acts.BeginPrimaryAction(archetype, activeSlot.ItemId);
 
-        byte slot = _inventory.SelectedSlot;
+        byte slot = _bag.SelectedSlot;
         _avatar.RecordSwing(aimWorldPosition, Stopwatch.GetElapsedTime(0).TotalSeconds);
         _ = _commands.SendAttackInputAsync(targetNetId, aimWorldPosition, slot);
         // The wait starts with the send: the server's word of it comes only with the next stats.
@@ -320,7 +320,7 @@ internal sealed class ActionSession : SessionFeature
         ulong targetNetId;
         lock (_world.Gate)
         {
-            heldItemId = _inventory.Container.GetSlot(_inventory.SelectedSlot).ItemId;
+            heldItemId = _bag.Container.GetSlot(_bag.SelectedSlot).ItemId;
             targetNetId = _target.NetworkId;
         }
 
@@ -387,7 +387,7 @@ internal sealed class ActionSession : SessionFeature
         ItemSlot heldSlot;
         lock (_world.Gate)
         {
-            heldSlot = _inventory.Container.GetSlot(_inventory.SelectedSlot);
+            heldSlot = _bag.Container.GetSlot(_bag.SelectedSlot);
         }
 
         if (_locomotion.RefuseSwingWhileExhausted(_items.Rules.Items.TryGet(heldSlot.ItemId, out ItemArchetype? held) ? held : null))
@@ -422,7 +422,7 @@ internal sealed class ActionSession : SessionFeature
         lock (_world.Gate)
         {
             return _local.SkillCooldowns.GetValueOrDefault(ItemUseRules.PotionWaitId) > 0f &&
-                ItemUseRules.WaitsForPotionCooldown(_items, _foods, _inventory.Container.GetSlot(_inventory.SelectedSlot).ItemId);
+                ItemUseRules.WaitsForPotionCooldown(_items, _foods, _bag.Container.GetSlot(_bag.SelectedSlot).ItemId);
         }
     }
 

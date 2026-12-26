@@ -31,7 +31,7 @@ internal sealed class MovementSession
     private readonly PendingCorrection _correction;
     private readonly StatusEffectState _statusEffects;
     private readonly LocomotionSession _locomotion;
-    private readonly InventorySession _inventory;
+    private readonly InventoryBag _bag;
     private readonly GameConfigSession _gameData;
     private readonly GameplayCommandSender _commands;
     private readonly Func<bool> _isConnected;
@@ -49,7 +49,7 @@ internal sealed class MovementSession
     /// <param name="correction">The server's correction still to replay.</param>
     /// <param name="statusEffects">The effects on the player.</param>
     /// <param name="locomotion">Stamina, water, mounts and boats.</param>
-    /// <param name="inventory">The bag, for the speed stats of the held item.</param>
+    /// <param name="bag">The bag, for the speed stats of the held item.</param>
     /// <param name="gameData">The synced catalogs.</param>
     /// <param name="commands">Where the movement input is sent.</param>
     /// <param name="isConnected">Whether input can be sent now.</param>
@@ -61,7 +61,7 @@ internal sealed class MovementSession
         PendingCorrection correction,
         StatusEffectState statusEffects,
         LocomotionSession locomotion,
-        InventorySession inventory,
+        InventoryBag bag,
         GameConfigSession gameData,
         GameplayCommandSender commands,
         Func<bool> isConnected)
@@ -73,7 +73,7 @@ internal sealed class MovementSession
         _correction = correction ?? throw new ArgumentNullException(nameof(correction));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
-        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
         _gameData = gameData ?? throw new ArgumentNullException(nameof(gameData));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
         _isConnected = isConnected ?? throw new ArgumentNullException(nameof(isConnected));
@@ -279,8 +279,8 @@ internal sealed class MovementSession
             DerivedCharacterStats stats = CharacterStatCalculator.Compute(
                 _gameData.Items.Rules,
                 progression,
-                _inventory.Container,
-                _inventory.SelectedSlot,
+                _bag.Container,
+                _bag.SelectedSlot,
                 _local.Progression,
                 raceModifiers);
             moveSpeedMultiplier = stats.MoveSpeedMultiplier;

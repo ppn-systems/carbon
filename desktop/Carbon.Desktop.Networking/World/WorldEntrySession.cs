@@ -49,7 +49,8 @@ internal sealed class WorldEntrySession : SessionFeature
     private readonly ZoneWorldSession _zone;
     private readonly MovementSession _movement;
     private readonly PendingCorrection _correction;
-    private readonly InventorySession _inventory;
+    private readonly InventoryBag _bag;
+    private readonly InventoryFilling _filling;
     private readonly LocomotionSession _locomotion;
     private readonly LocalActionState _action;
     private readonly StatusEffectSession _statusEffects;
@@ -75,7 +76,8 @@ internal sealed class WorldEntrySession : SessionFeature
     /// <param name="zone">The zone's chunk world.</param>
     /// <param name="movement">The predicted movement.</param>
     /// <param name="correction">The server's correction still to replay.</param>
-    /// <param name="inventory">The bag.</param>
+    /// <param name="bag">The bag.</param>
+    /// <param name="filling">Fills the bag from the server.</param>
     /// <param name="locomotion">Stamina.</param>
     /// <param name="action">The player's pose.</param>
     /// <param name="statusEffects">The effects on the player.</param>
@@ -100,7 +102,8 @@ internal sealed class WorldEntrySession : SessionFeature
         ZoneWorldSession zone,
         MovementSession movement,
         PendingCorrection correction,
-        InventorySession inventory,
+        InventoryBag bag,
+        InventoryFilling filling,
         LocomotionSession locomotion,
         LocalActionState action,
         StatusEffectSession statusEffects,
@@ -125,7 +128,8 @@ internal sealed class WorldEntrySession : SessionFeature
         _zone = zone ?? throw new ArgumentNullException(nameof(zone));
         _movement = movement ?? throw new ArgumentNullException(nameof(movement));
         _correction = correction ?? throw new ArgumentNullException(nameof(correction));
-        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
+        _filling = filling ?? throw new ArgumentNullException(nameof(filling));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
         _action = action ?? throw new ArgumentNullException(nameof(action));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
@@ -239,7 +243,7 @@ internal sealed class WorldEntrySession : SessionFeature
             this.ApplyLocalCharacterEntryLocked(enter);
             _forge.ResetLocked();
             _luckyWheel.ResetLocked();
-            _inventory.ResetLocked(); // another character's bag, or none
+            _filling.ForgetLocked(); // another character's bag, or none
             _action.Facing = new Vector2(0f, 1f);
             _action.Reset();
             _action.ResetCombo();
@@ -259,7 +263,7 @@ internal sealed class WorldEntrySession : SessionFeature
                 initialPos);
         }
 
-        await _inventory.FetchSnapshotAsync(tcp, reqOpts, answered).ConfigureAwait(false);
+        await _filling.FetchAsync(tcp, reqOpts, answered).ConfigureAwait(false);
         _zone.RequestMissingChunkDeltasAround(new Vector2(enter.PositionX, enter.PositionY));
         _ = _bounties.TryQuery();
         await _connection.HeroEnteredAsync(tcp, ct).ConfigureAwait(false);
@@ -298,7 +302,7 @@ internal sealed class WorldEntrySession : SessionFeature
 
         this.ApplyReconnectedWorldState(enter);
         // Outside the reconnect's deadline and gate: it asks again until the bag is complete.
-        _ = _inventory.RefillAsync(tcp, reqOpts, _connection.LinkToken);
+        _ = _filling.RefillAsync(tcp, reqOpts, _connection.LinkToken);
 
         _zone.RequestMissingChunkDeltasAround(new Vector2(enter.PositionX, enter.PositionY));
         _ = _bounties.TryQuery();
@@ -318,7 +322,7 @@ internal sealed class WorldEntrySession : SessionFeature
         _clock.Time = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
         _correction.Consume();
         _avatar.VisualOffset = Vector2.Zero;
-        _inventory.SelectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
+        _bag.SelectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
         _locomotion.Stamina.Reset(enter.CurrentStamina);
         _local.ApplyEnterWorld(enter);
         _avatar.TileSize = enter.TileSize > 0f ? enter.TileSize : 32f;

@@ -78,7 +78,7 @@ public sealed class BoatVoyageTests
         sim.Entities.SetCollider(player, SwimmingColliders.AsSwimmer(sim.Entities.GetCollider(player)));
         client.Inventory.SetSlot(0, bag.GetSlot(0));
         client.Inventory.SetSlot(1, bag.GetSlot(1));
-        client.SelectHotbarSlot(0);
+        client.Bag.SelectHotbarSlot(0);
         double dt = sim.Clock.DeltaTime;
         uint tick = 0U;
         float longestStride = 0f;
@@ -101,7 +101,7 @@ public sealed class BoatVoyageTests
 
         void Select(byte slot)
         {
-            client.SelectHotbarSlot(slot);
+            client.Bag.SelectHotbarSlot(slot);
             server.TrySelectHotbarSlot(Conn, slot);
         }
 

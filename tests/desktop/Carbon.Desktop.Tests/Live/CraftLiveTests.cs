@@ -44,7 +44,7 @@ public sealed class CraftLiveTests
             }).ConfigureAwait(true);
             live.World(LiveWorld.Overworld).ItemRules.RecipeCatalog.TryGetByCode("craft_soul_lantern", out CraftingRecipe? recipe).Should().BeTrue();
 
-            alice.Client.TryCraftRecipe((ushort)recipe!.Id).Should().BeTrue("the server alone says whether the materials suffice");
+            alice.Client.Bag.TryCraftRecipe((ushort)recipe!.Id).Should().BeTrue("the server alone says whether the materials suffice");
             HudNotice missing = HudNotice.Warning(GameText.Get("refusal.craft.conflict"));
             await live.UntilAsync(() => alice.Notices.Contains(missing), "the craft is refused out loud").ConfigureAwait(true);
             alice.Count(lantern).Should().Be(1);
@@ -74,7 +74,7 @@ public sealed class CraftLiveTests
             alice.Client.Storage.Close();
             live.World(LiveWorld.Overworld).ItemRules.RecipeCatalog.TryGetByCode("wood_plank", out CraftingRecipe? planks).Should().BeTrue();
 
-            alice.Client.TryCraftRecipe((ushort)planks!.Id).Should().BeTrue();
+            alice.Client.Bag.TryCraftRecipe((ushort)planks!.Id).Should().BeTrue();
 
             await live.UntilAsync(() => alice.Count(plank) > 0, "the planks come from the chest's logs").ConfigureAwait(true);
             live.ShouldHaveSent(typeof(CraftItem));
@@ -107,15 +107,15 @@ public sealed class CraftLiveTests
             recipes.TryGetByCode("wood_plank", out CraftingRecipe? planks).Should().BeTrue();
             recipes.TryGetByCode("stone_pickaxe", out CraftingRecipe? pickaxe).Should().BeTrue();
 
-            alice.Client.TryCraftRecipe((ushort)pickaxe!.Id).Should().BeTrue();
+            alice.Client.Bag.TryCraftRecipe((ushort)pickaxe!.Id).Should().BeTrue();
             HudNotice noBench = HudNotice.Warning(GameText.Get("refusal.craft.out_of_range"));
             await live.UntilAsync(() => alice.Notices.Contains(noBench), "the bench recipe is refused").ConfigureAwait(true);
             alice.Count(plank).Should().Be(5);
 
-            alice.Client.TryCraftRecipe((ushort)planks!.Id, 3).Should().BeTrue();
+            alice.Client.Bag.TryCraftRecipe((ushort)planks!.Id, 3).Should().BeTrue();
             await live.UntilAsync(() => alice.Count(plank) == 11 && alice.Count(log) == 0, "alice has the planks").ConfigureAwait(true);
 
-            alice.Client.TryDropInventoryItem(alice.SlotOf(plank), 5).Should().BeTrue();
+            alice.Client.Bag.TryDropInventoryItem(alice.SlotOf(plank), 5).Should().BeTrue();
             await live.UntilAsync(() => bob.Client.RemoteEntities.Any(e => e.Kind == EntityKind.LootDrop && e.ArchetypeId == plank), "bob sees the planks on the ground").ConfigureAwait(true);
             RemoteEntityView drop = bob.Client.RemoteEntities.Single(e => e.Kind == EntityKind.LootDrop);
             (drop.LootCount, drop.IsLootLocked).Should().Be((5, true), "what a player throws stays theirs for a while (economy.json)");

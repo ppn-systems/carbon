@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Survival.Food;
@@ -18,7 +19,17 @@ namespace Carbon.Desktop.Networking.Player;
 /// one server action have settled (a steady stream is cut at a short gap), and reports only a net change: moving, equipping, splitting and swapping add nothing.
 /// Food that turned into its spoiled item is a warning, and a level a forge reply reported as risen is the forge message. The caller holds the world lock.
 /// </summary>
-internal sealed class InventoryGainTracker
+/// <param name="bag">The bag that is counted.</param>
+/// <param name="items">The item names.</param>
+/// <param name="foods">What spoils into what.</param>
+/// <param name="position">Gets where the player stands, under the world lock: the numbers float over them.</param>
+/// <param name="feedback">Where the news goes.</param>
+internal sealed class InventoryGainTracker(
+    InventoryBag bag,
+    SyncedItemCatalog items,
+    SyncedFoodCatalog foods,
+    Func<Vector2> position,
+    SessionFeedback feedback)
 {
     /// <summary>Seconds without a count change before the difference is announced.</summary>
     internal const float QuietSeconds = 0.25f;
@@ -32,6 +43,11 @@ internal sealed class InventoryGainTracker
     /// <summary>Seconds after which a stream without any gap is announced anyway.</summary>
     internal const float MaxWaitSeconds = 1.5f;
 
+    private readonly InventoryBag _bag = bag ?? throw new ArgumentNullException(nameof(bag));
+    private readonly SyncedItemCatalog _items = items ?? throw new ArgumentNullException(nameof(items));
+    private readonly SyncedFoodCatalog _foods = foods ?? throw new ArgumentNullException(nameof(foods));
+    private readonly Func<Vector2> _position = position ?? throw new ArgumentNullException(nameof(position));
+    private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
     private Dictionary<(uint ItemId, byte Level), int> _baseline = new(64);
     private Dictionary<(uint ItemId, byte Level), int> _current = new(64);
     private readonly Dictionary<(uint ItemId, byte Level), int> _delta = new(64);
@@ -43,10 +59,10 @@ internal sealed class InventoryGainTracker
     /// <summary>Gets whether a change is waiting to be announced.</summary>
     public bool Pending { get; private set; }
 
-    /// <summary>Takes <paramref name="inventory"/> as already known, so nothing in it is news.</summary>
-    public void Rebase(InventoryContainer inventory)
+    /// <summary>Takes what is in the bag as already known, so nothing in it is news: its arrival has changed.</summary>
+    public void Rebase()
     {
-        Count(inventory, _baseline);
+        Count(_bag.Container, _baseline);
         _forged.Clear();
         this.Pending = false;
     }
@@ -77,14 +93,7 @@ internal sealed class InventoryGainTracker
     }
 
     /// <summary>Advances the quiet window and announces the net change when it ends.</summary>
-    public void Step(
-        float dt,
-        InventoryContainer inventory,
-        SyncedItemCatalog items,
-        SyncedFoodCatalog foods,
-        Vector2 playerPosition,
-        List<CombatFeedbackEvent> combatEvents,
-        List<HudNotice> hudNotifications)
+    public void StepLocked(float dt)
     {
         if (!this.Pending)
         {
@@ -100,18 +109,19 @@ internal sealed class InventoryGainTracker
         }
 
         this.Pending = false;
-        Count(inventory, _current);
+        Count(_bag.Container, _current);
         this.CollectDelta();
-        this.AnnounceSpoiled(items, foods, hudNotifications);
-        this.AnnounceForged(items, playerPosition, combatEvents, hudNotifications);
+        this.AnnounceSpoiled();
+        Vector2 playerPosition = _position();
+        this.AnnounceForged(playerPosition);
         for (int i = 0; i < _keys.Count; i++)
         {
             int gained = _delta[_keys[i]];
             if (gained > 0)
             {
-                string popup = $"+{GameText.Numbers.Quantity(gained)} {items.GetDisplayName(_keys[i].ItemId)}";
-                combatEvents.Add(new CombatFeedbackEvent(playerPosition + new Vector2(0f, -12f), gained, IsCritical: false, IsHeal: true, Label: popup));
-                hudNotifications.Add(HudNotice.Success(popup));
+                string popup = $"+{GameText.Numbers.Quantity(gained)} {_items.GetDisplayName(_keys[i].ItemId)}";
+                _feedback.Combat.Add(new CombatFeedbackEvent(playerPosition + new Vector2(0f, -12f), gained, IsCritical: false, IsHeal: true, Label: popup));
+                _feedback.Notices.Add(HudNotice.Success(popup));
             }
         }
 
@@ -153,12 +163,12 @@ internal sealed class InventoryGainTracker
     }
 
     // A food that went down while its spoiled item went up spoiled; neither side is a gain.
-    private void AnnounceSpoiled(SyncedItemCatalog items, SyncedFoodCatalog foods, List<HudNotice> hudNotifications)
+    private void AnnounceSpoiled()
     {
         for (int i = 0; i < _keys.Count; i++)
         {
             (uint ItemId, byte Level) food = _keys[i];
-            if (_delta[food] >= 0 || !foods.TryGet(items, food.ItemId, out FoodDefinition? definition) || definition.SpoilsInto.Length == 0)
+            if (_delta[food] >= 0 || !_foods.TryGet(_items, food.ItemId, out FoodDefinition? definition) || definition.SpoilsInto.Length == 0)
             {
                 continue;
             }
@@ -166,12 +176,12 @@ internal sealed class InventoryGainTracker
             for (int j = 0; j < _keys.Count; j++)
             {
                 (uint ItemId, byte Level) spoiled = _keys[j];
-                if (_delta[spoiled] > 0 && items.TryGet(spoiled.ItemId, out ItemCatalogEntry? entry) && string.Equals(entry.Code, definition.SpoilsInto, StringComparison.Ordinal))
+                if (_delta[spoiled] > 0 && _items.TryGet(spoiled.ItemId, out ItemCatalogEntry? entry) && string.Equals(entry.Code, definition.SpoilsInto, StringComparison.Ordinal))
                 {
                     int count = Math.Min(-_delta[food], _delta[spoiled]);
                     _delta[food] += count;
                     _delta[spoiled] -= count;
-                    hudNotifications.Add(HudNotice.Warning(GameText.Format("inventory.spoiled", new TextArg("item", items.GetDisplayName(food.ItemId)))));
+                    _feedback.Notices.Add(HudNotice.Warning(GameText.Format("inventory.spoiled", new TextArg("item", _items.GetDisplayName(food.ItemId)))));
                     break;
                 }
             }
@@ -179,7 +189,7 @@ internal sealed class InventoryGainTracker
     }
 
     // Only the forge reply makes a level change the forge's work: a rise is announced, a fall is not a gain.
-    private void AnnounceForged(SyncedItemCatalog items, Vector2 playerPosition, List<CombatFeedbackEvent> combatEvents, List<HudNotice> hudNotifications)
+    private void AnnounceForged(Vector2 playerPosition)
     {
         for (int i = 0; i < _forged.Count; i++)
         {
@@ -193,9 +203,9 @@ internal sealed class InventoryGainTracker
             _delta[(itemId, to)]--;
             if (to > from)
             {
-                string message = GameText.Format("hud.item_forged", new TextArg("level", to), new TextArg("item", items.GetDisplayName(itemId)));
-                combatEvents.Add(new CombatFeedbackEvent(playerPosition + new Vector2(0f, -14f), to, IsCritical: true, IsHeal: true, Label: message));
-                hudNotifications.Add(HudNotice.Success(message));
+                string message = GameText.Format("hud.item_forged", new TextArg("level", to), new TextArg("item", _items.GetDisplayName(itemId)));
+                _feedback.Combat.Add(new CombatFeedbackEvent(playerPosition + new Vector2(0f, -14f), to, IsCritical: true, IsHeal: true, Label: message));
+                _feedback.Notices.Add(HudNotice.Success(message));
             }
         }
 

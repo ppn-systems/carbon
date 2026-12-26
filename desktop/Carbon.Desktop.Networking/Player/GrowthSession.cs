@@ -9,6 +9,9 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Progression.Characters;
 using Nalix.Codec.Pooling;
 
@@ -22,7 +25,8 @@ internal sealed class GrowthSession
     private readonly ReplicatedWorld _world;
     private readonly LocalPlayerState _local;
     private readonly SyncedProgressionConfig _progression;
-    private readonly InventorySession _inventory;
+    private readonly InventoryBag _bag;
+    private readonly SyncedItemCatalog _items;
     private readonly PacketOutbox _outbox;
     private readonly GameplayCommandSender _commands;
     private readonly SessionFeedback _feedback;
@@ -32,7 +36,8 @@ internal sealed class GrowthSession
         ReplicatedWorld world,
         LocalPlayerState local,
         SyncedProgressionConfig progression,
-        InventorySession inventory,
+        InventoryBag bag,
+        SyncedItemCatalog items,
         PacketOutbox outbox,
         GameplayCommandSender commands,
         SessionFeedback feedback)
@@ -40,7 +45,8 @@ internal sealed class GrowthSession
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _progression = progression ?? throw new ArgumentNullException(nameof(progression));
-        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
+        _items = items ?? throw new ArgumentNullException(nameof(items));
         _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
@@ -76,7 +82,7 @@ internal sealed class GrowthSession
             }
 
             bool isCreative = (_local.Traits & CharacterTraits.CreativeMode) != 0;
-            if (!isCreative && !_inventory.HasRespecElixirLocked())
+            if (!isCreative && !this.HasElixirLocked())
             {
                 _feedback.Notices.Add(HudNotice.Warning(GameText.Get("character.respec_need_elixir")));
                 return false;
@@ -90,6 +96,20 @@ internal sealed class GrowthSession
 
         _ = _commands.SendCharacterRespecAsync();
         return true;
+    }
+
+    // An elixir that resets attributes, anywhere in the bag or hotbar (ADR-081).
+    private bool HasElixirLocked()
+    {
+        foreach (ItemSlot slot in _bag.Container.Slots[..Math.Min(PlayerInventoryLayout.BagLimit, _bag.Container.Capacity)])
+        {
+            if (!slot.IsEmpty && _items.Rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) && def.ResetsAttributes)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>

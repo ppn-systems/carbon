@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
+using System.Threading;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Items.S2C;
@@ -11,6 +12,7 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;
@@ -24,10 +26,18 @@ public sealed class InventoryGainTrackerTests
 {
     private static readonly Vector2 s_player = new(100f, 200f);
     private static readonly (SyncedItemCatalog Items, SyncedFoodCatalog Foods) s_catalogs = Load();
-    private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
-    private readonly InventoryGainTracker _tracker = new();
-    private readonly List<CombatFeedbackEvent> _combat = [];
-    private readonly List<HudNotice> _hud = [];
+    private readonly InventoryBag _bag = new(new ReplicatedWorld());
+    private readonly SessionFeedback _feedback = new(new Lock());
+    private readonly InventoryGainTracker _tracker;
+    private readonly List<CombatFeedbackEvent> _combat;
+    private readonly List<HudNotice> _hud;
+
+    public InventoryGainTrackerTests()
+    {
+        _tracker = new InventoryGainTracker(_bag, s_catalogs.Items, s_catalogs.Foods, static () => s_player, _feedback);
+        _combat = _feedback.Combat;
+        _hud = _feedback.Notices;
+    }
 
     [Fact]
     public void Step_AfterMoveSwapSplitAndEquip_SaysNothing()
@@ -35,7 +45,7 @@ public sealed class InventoryGainTrackerTests
         this.Push(0, "raw_meat", 5);
         this.Push(1, "copper_ore", 2);
         this.Push(2, "leather_cap", 1);
-        _tracker.Rebase(_inventory);
+        _tracker.Rebase();
 
         this.Push(0, "copper_ore", 2); // swap
         this.Push(1, "raw_meat", 5);
@@ -53,11 +63,11 @@ public sealed class InventoryGainTrackerTests
     public void Step_AfterAPickup_AnnouncesTheNetGainOnce()
     {
         this.Push(0, "copper_ore", 2);
-        _tracker.Rebase(_inventory);
+        _tracker.Rebase();
 
         this.Push(0, "copper_ore", 4);
         this.Push(1, "copper_ore", 3);
-        _tracker.Step(InventoryGainTracker.QuietSeconds / 2f, _inventory, s_catalogs.Items, s_catalogs.Foods, s_player, _combat, _hud);
+        _tracker.StepLocked(InventoryGainTracker.QuietSeconds / 2f);
         _hud.Should().BeEmpty("the pushes of one action have not settled");
         this.Settle();
 
@@ -73,7 +83,7 @@ public sealed class InventoryGainTrackerTests
     public void Step_WhenFoodSpoils_WarnsWhichFoodAndShowsNoGain()
     {
         this.Push(0, "raw_meat", 4);
-        _tracker.Rebase(_inventory);
+        _tracker.Rebase();
 
         this.Push(0, "rotten_food", 4);
         this.Settle();
@@ -86,7 +96,7 @@ public sealed class InventoryGainTrackerTests
     public void Step_WhenTheForgeRaisesALevel_ShowsTheForgeLine()
     {
         this.Push(0, "wood_sword", 1);
-        _tracker.Rebase(_inventory);
+        _tracker.Rebase();
 
         _tracker.NoteForge(Id("wood_sword"), 1, rose: true);
         this.Push(0, "wood_sword", 1, level: 1);
@@ -104,7 +114,7 @@ public sealed class InventoryGainTrackerTests
     {
         this.Push(0, "wood_sword", 1, level: before);
         this.Push(1, "wood_sword", 1);
-        _tracker.Rebase(_inventory);
+        _tracker.Rebase();
 
         if (after < before)
         {
@@ -124,7 +134,7 @@ public sealed class InventoryGainTrackerTests
     public void Step_ATradedPieceOfAnotherLevel_IsAnOrdinaryGain(byte given, byte taken)
     {
         this.Push(0, "wood_sword", 1, level: given);
-        _tracker.Rebase(_inventory);
+        _tracker.Rebase();
 
         this.Push(0, "wood_sword", 1, level: taken);
         this.Settle();
@@ -135,7 +145,7 @@ public sealed class InventoryGainTrackerTests
     [Fact]
     public void Step_DuringASteadyStream_AnnouncesAboutEverySecondAndAHalf()
     {
-        _tracker.Rebase(_inventory);
+        _tracker.Rebase();
         List<float> announcedAt = [];
         float time = 0f;
 
@@ -146,7 +156,7 @@ public sealed class InventoryGainTrackerTests
             for (int frame = 0; frame < 6; frame++)
             {
                 int before = _hud.Count;
-                _tracker.Step(1f / 60f, _inventory, s_catalogs.Items, s_catalogs.Foods, s_player, _combat, _hud);
+                _tracker.StepLocked(1f / 60f);
                 time += 1f / 60f;
                 if (_hud.Count > before)
                 {
@@ -166,41 +176,40 @@ public sealed class InventoryGainTrackerTests
     [Fact]
     public void Step_AtTheLimit_WaitsForTheRestOfTheAction()
     {
-        _tracker.Rebase(_inventory);
+        _tracker.Rebase();
         for (int i = 0; i < 12; i++)
         {
             this.Push(0, "copper_ore", i + 1);
-            _tracker.Step(0.1f, _inventory, s_catalogs.Items, s_catalogs.Foods, s_player, _combat, _hud);
+            _tracker.StepLocked(0.1f);
         }
 
         _hud.Clear();
 
         // The second push of one action lands a frame after the first, just as the wait runs out.
         this.Push(1, "raw_meat", 2);
-        _tracker.Step(0.04f, _inventory, s_catalogs.Items, s_catalogs.Foods, s_player, _combat, _hud);
+        _tracker.StepLocked(0.04f);
         _hud.Should().BeEmpty("the pushes of the action may not all be in");
         this.Push(2, "raw_meat", 3);
-        _tracker.Step(InventoryGainTracker.GapSeconds + 0.01f, _inventory, s_catalogs.Items, s_catalogs.Foods, s_player, _combat, _hud);
+        _tracker.StepLocked(InventoryGainTracker.GapSeconds + 0.01f);
 
         _hud.Should().Contain(HudNotice.Success("+5 " + Name("raw_meat")));
     }
 
     [Fact]
-    public void Apply_WearAlone_IsNotACountChange()
+    public void PutLocked_WearAlone_IsNotACountChange()
     {
         this.Push(0, "wood_sword", 1);
 
         this.Push(0, "wood_sword", 1, durability: 0.5f).Should().BeFalse();
         this.Push(0, "wood_sword", 1, level: 1).Should().BeTrue();
-        this.Push((ushort)_inventory.Capacity, "wood_sword", 1).Should().BeFalse("the slot is out of range");
+        this.Push((ushort)_bag.Container.Capacity, "wood_sword", 1).Should().BeFalse("the slot is out of range");
     }
 
     private static string Name(string code) => s_catalogs.Items.GetDisplayName(Id(code));
 
     private static ushort Id(string code) => (ushort)s_catalogs.Items.Rules.ItemCatalog.ResolveId(code);
 
-    private void Settle() =>
-        _tracker.Step(1f, _inventory, s_catalogs.Items, s_catalogs.Foods, s_player, _combat, _hud);
+    private void Settle() => _tracker.StepLocked(1f);
 
     private bool Push(ushort slot, string? code, int count, byte level = 0, float durability = 1f)
     {
@@ -212,7 +221,8 @@ public sealed class InventoryGainTrackerTests
             Durability = durability,
             UpgradeLevel = level,
         };
-        bool changed = InventorySlotApplier.Apply(pkt, _inventory);
+        ItemSlot next = new WireItem(pkt.Durability, pkt.UpgradeLevel, 0UL, 0, 0, 0f).Read(pkt.ItemId, pkt.Count);
+        bool changed = _bag.PutLocked(pkt.SlotIndex, in next);
         if (changed)
         {
             _tracker.Touch();

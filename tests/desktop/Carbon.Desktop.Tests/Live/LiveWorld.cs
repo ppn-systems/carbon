@@ -129,7 +129,7 @@ internal sealed class LiveWorld : IAsyncDisposable
 
         (bool entered, string message) = await client.EnterWorldAsync(id).ConfigureAwait(true);
         entered.Should().BeTrue(message);
-        client.SelectHotbarSlot(0);
+        client.Bag.SelectHotbarSlot(0);
         await this.UntilAsync(() => client.IsReady && client.TryGetChunkWorld() is not null, $"{name} is in the world").ConfigureAwait(true);
         return hero;
     }

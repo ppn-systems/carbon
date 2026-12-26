@@ -47,7 +47,7 @@ internal sealed class BuildingSession : SessionFeature
     private readonly LocalPlayerState _local;
     private readonly SyncedStructureCatalog _structures;
     private readonly SyncedItemCatalog _items;
-    private readonly InventorySession _inventory;
+    private readonly InventoryBag _bag;
     private readonly ConstructionSession _construction;
     private readonly PacketOutbox _outbox;
     private readonly GameplayCommandSender _commands;
@@ -63,7 +63,7 @@ internal sealed class BuildingSession : SessionFeature
         LocalPlayerState local,
         SyncedStructureCatalog structures,
         SyncedItemCatalog items,
-        InventorySession inventory,
+        InventoryBag bag,
         ConstructionSession construction,
         PacketOutbox outbox,
         GameplayCommandSender commands,
@@ -77,7 +77,7 @@ internal sealed class BuildingSession : SessionFeature
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _structures = structures ?? throw new ArgumentNullException(nameof(structures));
         _items = items ?? throw new ArgumentNullException(nameof(items));
-        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
         _construction = construction ?? throw new ArgumentNullException(nameof(construction));
         _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
@@ -419,7 +419,7 @@ internal sealed class BuildingSession : SessionFeature
         lock (_world.Gate)
         {
             return _items.Rules.CanPlaceStructure(
-                _inventory.Container.Slots, _inventory.SelectedSlot, type, toolTier, (_local.Traits & CharacterTraits.CreativeMode) != 0);
+                _bag.Container.Slots, _bag.SelectedSlot, type, toolTier, (_local.Traits & CharacterTraits.CreativeMode) != 0);
         }
     }
 

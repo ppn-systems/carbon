@@ -130,7 +130,7 @@ internal sealed class LiveHero : IAsyncDisposable
 
         (bool entered, _) = await client.EnterWorldAsync(id).ConfigureAwait(true);
         entered.Should().BeTrue();
-        client.SelectHotbarSlot(0);
+        client.Bag.SelectHotbarSlot(0);
         await hero.StepAsync(10).ConfigureAwait(true);
         return hero;
     }

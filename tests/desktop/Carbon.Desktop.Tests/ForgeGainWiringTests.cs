@@ -33,8 +33,11 @@ public sealed class ForgeGainWiringTests
         ForgeSession forge = (ForgeSession)typeof(MultiplayerSession).GetField("_forge", Private)!.GetValue(client)!;
         using InventorySlotChanged plain = Slot(level: 0);
         using InventorySlotChanged raised = Slot(level: 1);
+        InventoryBag bag = (InventoryBag)typeof(MultiplayerSession).GetField("_bag", Private)!.GetValue(client)!;
+        InventoryGainTracker gains = (InventoryGainTracker)typeof(MultiplayerSession).GetField("_gains", Private)!.GetValue(client)!;
         inventory.OnSlotChanged(plain);
-        inventory.Loaded = true;
+        bag.ReplaceLocked(bag.Container);
+        gains.Rebase();
 
         inventory.OnSlotChanged(raised);
         if (replied)
@@ -42,7 +45,7 @@ public sealed class ForgeGainWiringTests
             forge.ApplyForgeReply(OpStatus.Ok, EnhancementOutcome.Success, 1, 1, protectionConsumed: false);
         }
 
-        inventory.AnnounceGainsLocked(1f);
+        gains.StepLocked(1f);
         List<HudNotice> notices = [];
         client.DrainHudNotifications(notices);
 

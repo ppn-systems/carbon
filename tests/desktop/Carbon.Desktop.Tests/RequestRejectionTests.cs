@@ -217,11 +217,11 @@ public sealed class RequestRejectionTests
         T Part<T>(string field) => (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client)!;
         return new ForgeSession(
             new PacketOutbox(tcp, static () => false),
-            Part<ReplicatedWorld>("_world"),
-            Part<LocalAvatar>("_avatar"),
             Part<LocalPlayerState>("_local"),
             Part<GameConfigSession>("_gameData").Items,
-            Part<InventorySession>("_inventory"),
+            Part<InventoryBag>("_bag"),
+            new ForgeNotices(Part<LocalAvatar>("_avatar"), Part<GameConfigSession>("_gameData").Items, Part<InventoryGainTracker>("_gains"), Part<SessionFeedback>("_feedback")),
+            new ItemRequestNumbers(),
             Part<SessionFeedback>("_feedback"),
             static _ => { });
     }

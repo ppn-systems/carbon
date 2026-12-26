@@ -54,40 +54,40 @@ public sealed class BagRequestsLiveTests
             live.World(LiveWorld.Skyhaven).ItemRules.RecipeCatalog.TryGetByCode("wood_plank", out CraftingRecipe? planks).Should().BeTrue();
             this.Listen(live);
 
-            await this.AskAsync(live, "select 2", () => { hero.Client.SelectHotbarSlot(2); return true; }, 1).ConfigureAwait(true);
-            this.Held("select 9", () => { hero.Client.SelectHotbarSlot(9); return false; });
-            await this.AskAsync(live, "move 0 to 10", () => hero.Client.TryMoveInventorySlot(0, 10), 1).ConfigureAwait(true);
+            await this.AskAsync(live, "select 2", () => { hero.Client.Bag.SelectHotbarSlot(2); return true; }, 1).ConfigureAwait(true);
+            this.Held("select 9", () => { hero.Client.Bag.SelectHotbarSlot(9); return false; });
+            await this.AskAsync(live, "move 0 to 10", () => hero.Client.Bag.TryMoveInventorySlot(0, 10), 1).ConfigureAwait(true);
             await live.UntilAsync(() => hero.SlotOf(ore) == 10, "the move came back").ConfigureAwait(true);
-            this.Held("move of an empty slot", () => hero.Client.TryMoveInventorySlot(20, 21));
-            await this.AskAsync(live, "quick move 9", () => hero.Client.TryQuickMoveInventorySlot(9), 1).ConfigureAwait(true);
+            this.Held("move of an empty slot", () => hero.Client.Bag.TryMoveInventorySlot(20, 21));
+            await this.AskAsync(live, "quick move 9", () => hero.Client.Bag.TryQuickMoveInventorySlot(9), 1).ConfigureAwait(true);
             await live.UntilAsync(() => hero.SlotOf(log) == 0, "the quick move came back").ConfigureAwait(true);
-            this.Held("quick move of an empty slot", () => hero.Client.TryQuickMoveInventorySlot(30));
-            await this.AskAsync(live, "split 10", () => hero.Client.TrySplitInventorySlot(10, 4), 1).ConfigureAwait(true);
+            this.Held("quick move of an empty slot", () => hero.Client.Bag.TryQuickMoveInventorySlot(30));
+            await this.AskAsync(live, "split 10", () => hero.Client.Bag.TrySplitInventorySlot(10, 4), 1).ConfigureAwait(true);
             await live.UntilAsync(() => hero.Client.GetInventorySlot(10).Quantity == 6, "the split came back").ConfigureAwait(true);
-            this.Held("split of a sword", () => hero.Client.TrySplitInventorySlot(1, 1));
-            await this.AskAsync(live, "drop 10", () => hero.Client.TryDropInventoryItem(10, 2), 1).ConfigureAwait(true);
-            this.Held("drop of an empty slot", () => hero.Client.TryDropInventoryItem(30, 1));
-            await this.AskAsync(live, "sort", hero.Client.TrySortInventory, 1).ConfigureAwait(true);
-            await this.AskAsync(live, "destroy 1", () => hero.Client.TryDestroyInventoryItem(1, 0), 1).ConfigureAwait(true);
-            this.Held("destroy of an empty slot", () => hero.Client.TryDestroyInventoryItem(30, 1));
-            await this.AskAsync(live, "craft planks", () => hero.Client.TryCraftRecipe((ushort)planks!.Id), 1).ConfigureAwait(true);
-            this.Held("craft of an unknown recipe", () => hero.Client.TryCraftRecipe(9999));
-            this.Held("craft of none", () => hero.Client.TryCraftRecipe((ushort)planks!.Id, 0));
+            this.Held("split of a sword", () => hero.Client.Bag.TrySplitInventorySlot(1, 1));
+            await this.AskAsync(live, "drop 10", () => hero.Client.Bag.TryDropInventoryItem(10, 2), 1).ConfigureAwait(true);
+            this.Held("drop of an empty slot", () => hero.Client.Bag.TryDropInventoryItem(30, 1));
+            await this.AskAsync(live, "sort", hero.Client.Bag.TrySortInventory, 1).ConfigureAwait(true);
+            await this.AskAsync(live, "destroy 1", () => hero.Client.Bag.TryDestroyInventoryItem(1, 0), 1).ConfigureAwait(true);
+            this.Held("destroy of an empty slot", () => hero.Client.Bag.TryDestroyInventoryItem(30, 1));
+            await this.AskAsync(live, "craft planks", () => hero.Client.Bag.TryCraftRecipe((ushort)planks!.Id), 1).ConfigureAwait(true);
+            this.Held("craft of an unknown recipe", () => hero.Client.Bag.TryCraftRecipe(9999));
+            this.Held("craft of none", () => hero.Client.Bag.TryCraftRecipe((ushort)planks!.Id, 0));
             await this.AskAsync(
-                live, "creative add", () => creator.Client.TryCreativeSpawnItem((ushort)log, 1, 0, CreativeInventoryOp.AddToBag), 1)
+                live, "creative add", () => creator.Client.Bag.TryCreativeSpawnItem((ushort)log, 1, 0, CreativeInventoryOp.AddToBag), 1)
                 .ConfigureAwait(true);
-            this.Held("creative without the trait", () => hero.Client.TryCreativeSpawnItem((ushort)log, 1, 0, CreativeInventoryOp.AddToBag));
+            this.Held("creative without the trait", () => hero.Client.Bag.TryCreativeSpawnItem((ushort)log, 1, 0, CreativeInventoryOp.AddToBag));
 
             MultiplayerSession device = await live.SignInAgainAsync(0).ConfigureAwait(true);
-            this.Held("move outside the world", () => device.TryMoveInventorySlot(0, 1));
-            this.Held("quick move outside the world", () => device.TryQuickMoveInventorySlot(0));
-            this.Held("split outside the world", () => device.TrySplitInventorySlot(0, 1));
-            this.Held("drop outside the world", () => device.TryDropInventoryItem(0, 1));
-            this.Held("sort outside the world", device.TrySortInventory);
-            this.Held("destroy outside the world", () => device.TryDestroyInventoryItem(0, 1));
-            this.Held("creative outside the world", () => device.TryCreativeSpawnItem((ushort)log, 1, 0, CreativeInventoryOp.AddToBag));
-            this.Held("craft outside the world", () => device.TryCraftRecipe((ushort)planks!.Id));
-            await this.AskAsync(live, "sort at the end", creator.Client.TrySortInventory, 1).ConfigureAwait(true);
+            this.Held("move outside the world", () => device.Bag.TryMoveInventorySlot(0, 1));
+            this.Held("quick move outside the world", () => device.Bag.TryQuickMoveInventorySlot(0));
+            this.Held("split outside the world", () => device.Bag.TrySplitInventorySlot(0, 1));
+            this.Held("drop outside the world", () => device.Bag.TryDropInventoryItem(0, 1));
+            this.Held("sort outside the world", device.Bag.TrySortInventory);
+            this.Held("destroy outside the world", () => device.Bag.TryDestroyInventoryItem(0, 1));
+            this.Held("creative outside the world", () => device.Bag.TryCreativeSpawnItem((ushort)log, 1, 0, CreativeInventoryOp.AddToBag));
+            this.Held("craft outside the world", () => device.Bag.TryCraftRecipe((ushort)planks!.Id));
+            await this.AskAsync(live, "sort at the end", creator.Client.Bag.TrySortInventory, 1).ConfigureAwait(true);
 
             _asked.Should().Equal(
                 "select 2: sent",
