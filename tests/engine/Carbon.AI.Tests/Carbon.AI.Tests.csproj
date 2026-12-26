@@ -9,5 +9,6 @@
     </ItemGroup>
   <ItemGroup>
     <Compile Include="..\..\shared\TileObstacleGrid.cs" Link="shared\TileObstacleGrid.cs" />
+    <Compile Include="..\..\shared\TestGround.cs" Link="shared\TestGround.cs" />
   </ItemGroup>
 </Project>
