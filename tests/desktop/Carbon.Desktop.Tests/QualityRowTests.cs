@@ -44,7 +44,27 @@ public sealed class QualityRowTests : IDisposable
         }
     }
 
-    public void Dispose() => File.Delete(_path);
+    [Fact]
+    public void A_quality_left_over_from_the_old_start_is_auto()
+    {
+        File.WriteAllText(_path, "display.graphics_quality = high\n");
+        using StringWriter said = new();
+        UiSettingsStore store = new(_path, said);
+
+        store.Settings.Display.GraphicsQuality.Should().BeNull("the line of the old start says nothing about what was chosen");
+        said.ToString().Should().Contain(".ini:1:", "it is reported by its number");
+
+        store.Save(store.Settings.Display);
+
+        File.ReadAllText(_path).Should().Contain("display.quality = auto").And.NotContain("graphics_quality");
+        File.ReadAllText(_path + ".bak").Should().Contain("display.graphics_quality = high");
+    }
+
+    public void Dispose()
+    {
+        File.Delete(_path);
+        File.Delete(_path + ".bak");
+    }
 
     private static SettingsModalAction Press(SettingsModalWidget modal)
     {
