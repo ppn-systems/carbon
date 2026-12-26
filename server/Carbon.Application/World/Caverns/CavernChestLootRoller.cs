@@ -104,13 +104,11 @@ internal static class CavernChestLootRoller
         int written = 0;
         for (int r = 0; r < desiredCount; r++)
         {
-            int pick = rng.NextInt(0, table.TotalWeight);
-            int acc = 0;
+            WeightedPick pick = WeightedPick.Draw(table.TotalWeight, ref rng);
             for (int i = 0; i < table.Entries.Length; i++)
             {
                 ResolvedEntry entry = table.Entries[i];
-                acc += entry.Weight;
-                if (pick < acc)
+                if (pick.Takes(entry.Weight))
                 {
                     ItemCatalogEntry item = entry.Item;
                     if (item.MaxDurability > 0f)

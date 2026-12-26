@@ -30,9 +30,6 @@ public sealed class ItemSetCatalog
         _setByItem = setByItem.ToFrozenDictionary();
     }
 
-    /// <summary>Gets a catalog without sets.</summary>
-    public static ItemSetCatalog Empty { get; } = new([], []);
-
     /// <summary>Gets every set in file order.</summary>
     internal ReadOnlySpan<ItemSetDefinition> All => _sets.AsSpan();
 

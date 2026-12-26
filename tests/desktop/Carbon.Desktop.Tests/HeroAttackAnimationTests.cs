@@ -56,7 +56,7 @@ public sealed class HeroAttackAnimationTests
             activeStart.Should().BeLessThanOrEqualTo(tick + NominalRoundTrip, $"{style} at {tickRate} Hz must make contact before a typical confirmed hit");
             activeEnd.Should().BeGreaterThanOrEqualTo(tick, $"{style} at {tickRate} Hz must still be live when a LAN hit lands");
 
-            // Base swing cooldown, PlayerActionService.GetAttackCooldownTicks: max(10, tickRate / 2) ticks.
+            // Base swing cooldown, SwingInterval.Ticks: max(10, tickRate / 2) ticks.
             float cooldown = Math.Max(10, tickRate / 2) / (float)tickRate;
             timing.Total.Should().BeLessThan(cooldown, $"{style} must finish before the server allows the next swing at {tickRate} Hz");
         }
