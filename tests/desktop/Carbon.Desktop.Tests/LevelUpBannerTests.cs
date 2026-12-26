@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Hud.Banners;
@@ -64,5 +64,5 @@ public sealed class LevelUpBannerTests
 
     [Fact]
     public void MainHud_DrawList_IncludesTheLevelUpBanner() =>
-        HudComposition.MainHud.ToArray().Should().Contain(HudElement.LevelUpBanner);
+        HudLists.Of(c => c.MainHud).Should().Contain(typeof(LevelUpBannerElement));
 }

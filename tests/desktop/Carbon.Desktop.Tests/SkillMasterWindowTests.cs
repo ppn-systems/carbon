@@ -81,9 +81,10 @@ public sealed class SkillMasterWindowTests
     [Fact]
     public void Window_CancelsATraining_OnlyAfterTheQuestionIsAnswered()
     {
-        HudUiState state = new() { ShowSkillMasterModal = true, SkillMasterNpcNetworkId = 9UL };
+        HudUiState state = new();
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), state);
+        hud.SkillMasterWindow.Open(9UL);
         IGameplayController controller = Substitute.For<IGameplayController>();
         ManualClock clock = new();
         hud.SkillMasterWindow.Time = clock;
@@ -105,23 +106,24 @@ public sealed class SkillMasterWindowTests
     [Fact]
     public void Escape_OnTheQuestion_ClosesItAndKeepsTheWindow()
     {
-        HudUiState state = new() { ShowSkillMasterModal = true, SkillMasterNpcNetworkId = 9UL };
+        HudUiState state = new();
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), state);
+        hud.SkillMasterWindow.Open(9UL);
         IGameplayController controller = Substitute.For<IGameplayController>();
         PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
         RectangleF cancel = SkillMasterModalWidget.GetCancelButtonRect(in layout);
         _ = hud.Input.RouteWindowClick(_world, controller, Substitute.For<ITraderSession>(), Substitute.For<Carbon.Desktop.Abstractions.Social.ISocialSession>(), new Vector2(cancel.X + 1f, cancel.Y + 1f), leftClickPressed: true, Width, Height);
         IWorldSession session = QuietWorld.For<IWorldSession>();
         GameplayHotkeyRouter router = new(
-            session, hud, state, new InventoryInputController(session), new RepairInteraction(session, state, new DesktopOptions(), hud.UiScale), static () => { });
+            session, hud, state, new InventoryInputController(session), new RepairInteraction(session, state.Windows, hud.RepairWindow, new DesktopOptions(), hud.UiScale), static () => { });
         DesktopInputFrame escape = default(DesktopInputFrame) with { EscapePressed = true };
 
         router.RouteEscape(in escape);
-        state.ShowSkillMasterModal.Should().BeTrue("the question closes first");
+        hud.SkillMasterWindow.IsOpen.Should().BeTrue("the question closes first");
         router.RouteEscape(in escape);
 
-        state.ShowSkillMasterModal.Should().BeFalse();
+        hud.SkillMasterWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]

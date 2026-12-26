@@ -38,32 +38,30 @@ internal static class CaptureWindowSamples
     /// <summary>Opens the window <paramref name="modal"/> names; <see langword="false"/> when it is none of these.</summary>
     public static bool TryOpen(HudOverlayRenderer hud, IWorldReadModel world, string modal)
     {
-        HudUiState state = hud.State;
         switch (modal)
         {
             case "vault":
             case "vault_log":
             case "vault_donate":
-                state.GuildVault = Vault(world.Items.Rules.ItemCatalog);
-                state.GuildVaultView.ShowLog = modal == "vault_log";
-                state.GuildVaultView.ConfirmDonate = modal == "vault_donate" ? 2 : -1;
+                hud.GuildVaultWindow.Show(Vault(world.Items.Rules.ItemCatalog));
+                hud.GuildVaultWindow.View.ShowLog = modal == "vault_log";
+                hud.GuildVaultWindow.View.ConfirmDonate = modal == "vault_donate" ? 2 : -1;
                 return true;
             case "wheel":
-                state.OpenLuckyWheel(0UL);
+                hud.LuckyWheelWindow.Show(0UL);
                 return true;
             case "codex_compendium":
             case "codex_bestiary":
                 hud.Input.OpenCodexModal();
-                state.Codex.ActiveTab = modal == "codex_bestiary" ? CodexModalTab.Bestiary : CodexModalTab.Compendium;
-                CaptureCodexSample.Fill(world, state.Codex);
+                hud.CodexWindow.State.ActiveTab = modal == "codex_bestiary" ? CodexModalTab.Bestiary : CodexModalTab.Compendium;
+                CaptureCodexSample.Fill(world, hud.CodexWindow.State);
                 return true;
             case "bounty":
-                state.CloseAllModals();
-                Board(world, state);
-                state.ShowBountyBoardModal = true;
+                hud.State.Windows.CloseAll();
+                Board(hud, world);
                 return true;
             case "tower":
-                state.OpenTower(0UL);
+                hud.TowerWindow.Show(0UL);
                 Tower(world);
                 return true;
             case "waystone":
@@ -74,19 +72,19 @@ internal static class CaptureWindowSamples
                 return true;
             case "map_far":
                 hud.Input.OpenWorldMapModal(world);
-                state.WorldMap.RadiusTiles = WorldMapUiState.MaxRadiusTiles;
+                hud.WorldMapWindow.Map.RadiusTiles = WorldMapUiState.MaxRadiusTiles;
                 return true;
             case "map_panned":
                 ShowPannedMap(hud, world);
                 return true;
             case "gems":
-                state.CloseAllModals();
-                state.ShowForgeModal = true;
-                hud.ForgeSocketMode = true;
+                hud.State.Windows.CloseAll();
+                hud.State.Windows.Open(hud.ForgeWindow);
+                hud.ForgeWindow.SocketMode = true;
                 return true;
             case "skill_master":
-                state.CloseAllModals();
-                state.ShowSkillMasterModal = true;
+                hud.State.Windows.CloseAll();
+                hud.State.Windows.Open(hud.SkillMasterWindow);
                 return true;
             default:
                 return CaptureCompletenessSamples.TryOpen(hud, world, modal);
@@ -94,7 +92,7 @@ internal static class CaptureWindowSamples
     }
 
     // Eight contracts with the third ready to hand in, read at the player's own tile so that the board stays open.
-    private static void Board(IWorldReadModel world, HudUiState state)
+    private static void Board(HudOverlayRenderer hud, IWorldReadModel world)
     {
         if (world is not IWorldSession { Bounties: BountySession bounties } session)
         {
@@ -102,7 +100,7 @@ internal static class CaptureWindowSamples
         }
 
         float tile = session.ChunkWorld.TileSize;
-        state.BountyBoardTile = ((int)(session.LocalPlayerInterpolatedPosition.X / tile), (int)(session.LocalPlayerInterpolatedPosition.Y / tile));
+        hud.BountyBoardWindow.Open((int)(session.LocalPlayerInterpolatedPosition.X / tile), (int)(session.LocalPlayerInterpolatedPosition.Y / tile));
         using BountyStatusSync status = new()
         {
             DayNumber = 12,
@@ -196,7 +194,7 @@ internal static class CaptureWindowSamples
     private static void ShowPannedMap(HudOverlayRenderer hud, IWorldReadModel world)
     {
         hud.Input.OpenWorldMapModal(world);
-        WorldMapUiState map = hud.State.WorldMap;
+        WorldMapUiState map = hud.WorldMapWindow.Map;
         map.CenterOnTile(map.CenterTileX + 150f, map.CenterTileY + 60f);
     }
 
@@ -211,7 +209,7 @@ internal static class CaptureWindowSamples
         _ = map.Pins.Add(at.X + 18f, at.Y - 12f, MapPinIconKind.Home, "Trại chính");
         _ = map.Pins.Add(at.X - 22f, at.Y - 16f, MapPinIconKind.Treasure, "Old chest by the river bend");
         MapPinEntry? chosen = map.Pins.Add(at.X + 20f, at.Y + 18f, MapPinIconKind.Danger, "Hang sói");
-        hud.State.WorldMap.SelectPin(chosen);
+        hud.WorldMapWindow.Map.SelectPin(chosen);
     }
 
     // A level 2 guild's vault with a few stacks and a few lines of its log.

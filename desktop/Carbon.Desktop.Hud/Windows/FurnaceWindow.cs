@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Hud.Elements;
@@ -14,7 +13,7 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The furnace window (ADR-053).</summary>
-public sealed class FurnaceWindow : HudWindow
+public sealed class FurnaceWindow : HudViewWindow<FurnaceView>
 {
     private readonly HudSurface _surface;
     private readonly FurnaceModalWidget _widget = new();
@@ -22,15 +21,20 @@ public sealed class FurnaceWindow : HudWindow
 
     internal FurnaceWindow(HudSurface surface) => _surface = surface;
 
-    internal override HudModalKind Kind => HudModalKind.Furnace;
+    /// <summary>Gets or sets the bag slot being dragged in the window, or -1.</summary>
+    public int DragSlot { get; set; } = -1;
+
+    internal override bool IsCarryingStack => this.DragSlot >= 0;
+
+    internal override void OnClosed() => this.DragSlot = -1;
 
     internal override void Render(in HudWindowFrame f)
     {
         HudUiState state = _surface.State;
-        if (state.DisplayedFurnace is FurnaceView furnace)
+        if (this.Displayed is FurnaceView furnace)
         {
-            _widget.Render(in f, furnace, state.FurnaceDragSlot, DateTimeOffset.UtcNow, state.PointerDown);
-            if (state.FurnaceDragSlot < 0 && f.Mouse is { } mouse &&
+            _widget.Render(in f, furnace, this.DragSlot, DateTimeOffset.UtcNow, state.PointerDown);
+            if (this.DragSlot < 0 && f.Mouse is { } mouse &&
                 _widget.TryGetHovered(mouse, furnace, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
                 _card.Render(in f, in item, in anchor, bagSlot);

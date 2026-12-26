@@ -3,12 +3,25 @@
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
+using Carbon.Desktop.Hud.Character;
 
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>One tab of the player window: the window draws, hit-tests and focuses through the active one.</summary>
 public abstract class HudPlayerTab
 {
+    /// <summary>Gets or sets the window the tab is in.</summary>
+    internal PlayerWindow? Window { get; set; }
+
+    /// <summary>Gets which tab this is.</summary>
+    internal abstract PlayerModalTab Tab { get; }
+
+    /// <summary>Gets whether the tab is on screen.</summary>
+    internal bool IsShowing => this.Window is { IsOpen: true } window && window.ActiveTab == this.Tab;
+
+    /// <summary>Gets whether a text box of the tab has the keyboard.</summary>
+    internal virtual bool IsCapturingText => false;
+
     internal virtual int FocusPage => 0;
 
     internal abstract void Render(in HudWindowFrame frame);

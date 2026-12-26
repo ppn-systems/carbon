@@ -53,14 +53,14 @@ public sealed class WaystoneWindowTests : IDisposable
         Vector2 over = WaystoneWindowLayout.Panel(Width, Height).Center;
 
         this.Wheel(-1, over);
-        _state.WaystonePage.Should().Be(0);
+        _hud.WaystoneWindow.Page.Should().Be(0);
         this.Wheel(1, over);
-        _state.WaystonePage.Should().Be(1);
+        _hud.WaystoneWindow.Page.Should().Be(1);
         this.Wheel(1, over);
         this.Wheel(1, over);
-        _state.WaystonePage.Should().Be(2, "there are three pages");
+        _hud.WaystoneWindow.Page.Should().Be(2, "there are three pages");
         this.Wheel(-1, over);
-        _state.WaystonePage.Should().Be(1);
+        _hud.WaystoneWindow.Page.Should().Be(1);
     }
 
     private void Wheel(int notches, Vector2 mouse)

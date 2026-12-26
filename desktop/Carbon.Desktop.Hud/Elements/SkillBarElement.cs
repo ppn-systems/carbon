@@ -23,8 +23,6 @@ public sealed class SkillBarElement : HudElementView
 
     private ushort _hoveredSkill; // found by the geometry pass, described by the text pass
 
-    internal override HudElement Element => HudElement.SkillBar;
-
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
         _skillBar.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, f.AnimTime, _surface.Settings.Display.ReduceMotion, hideBar: _surface.State.IsBuildPaletteShown);
 

@@ -10,8 +10,6 @@ internal sealed class TargetFrameElement(HudSurface surface) : HudElementView
 {
     private readonly MonsterTargetWidget _widget = new();
 
-    internal override HudElement Element => HudElement.TargetFrame;
-
     public TopCard Card => _widget.Card;
 
     internal override void Prepare(in HudStep step) =>

@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud;
@@ -99,6 +100,25 @@ public sealed class ChestRefusalTests : IDisposable
 
         _hud.Toasts.Count.Should().Be(1);
         _hud.Toasts.DisplayText(0).Should().Be(GameText.Get("chest.access_lost"));
+    }
+
+    [Fact]
+    public void AChestThatAnswersLate_IsClosed_AndTheOpenPlayerTradeStays()
+    {
+        _hud.PlayerTradeWindow.Show(new PlayerTradeView(
+            1U, PlayerTradePhase.Open, 2UL, "Ann", 1U, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []));
+        Vector2 me = _world.LocalPlayerInterpolatedPosition;
+        float tile = _world.ChunkWorld.TileSize;
+        ChestView? reply = new((int)MathF.Floor(me.X / tile), (int)MathF.Floor(me.Y / tile), 27, new ItemSlot[27]);
+        _storage.Active.Returns(_ => reply);
+        _storage.When(chest => chest.Close()).Do(_ => reply = null);
+        ChestInteraction interaction = new(_world, _hud);
+
+        interaction.Sync();
+        interaction.Sync();
+
+        _hud.State.Windows.Current.Should().BeSameAs(_hud.PlayerTradeWindow);
+        _storage.Received(1).Close();
     }
 
     private static DesktopInputFrame Press(Vector2 mouse, bool down) => new(

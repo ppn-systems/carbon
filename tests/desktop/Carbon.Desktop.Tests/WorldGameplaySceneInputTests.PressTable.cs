@@ -376,16 +376,16 @@ public sealed partial class WorldGameplaySceneInputTests
         BuildPaletteState palette = this.Hud.BuildPalette;
         return new Dictionary<string, string>
         {
-            ["map"] = this.Hud.ShowWorldMapModal.ToString(),
+            ["map"] = _scene.HudRenderer!.WorldMapWindow.IsOpen.ToString(),
             ["palette"] = palette.IsOpen.ToString(),
             ["tool"] = palette.ToolMode.ToString(),
             ["drag"] = palette.IsDragging.ToString(),
-            ["quests"] = this.Hud.ShowQuestModal.ToString(),
-            ["festival"] = this.Hud.ShowFestivalModal.ToString(),
-            ["rift"] = this.Hud.ShowRiftModal.ToString(),
-            ["tower"] = this.Hud.ShowTowerModal.ToString(),
-            ["wheel"] = this.Hud.ShowLuckyWheelModal.ToString(),
-            ["forge"] = this.Hud.ShowForgeModal.ToString(),
+            ["quests"] = _scene.HudRenderer!.QuestWindow.IsOpen.ToString(),
+            ["festival"] = _scene.HudRenderer!.FestivalWindow.IsOpen.ToString(),
+            ["rift"] = _scene.HudRenderer!.RiftWindow.IsOpen.ToString(),
+            ["tower"] = _scene.HudRenderer!.TowerWindow.IsOpen.ToString(),
+            ["wheel"] = _scene.HudRenderer!.LuckyWheelWindow.IsOpen.ToString(),
+            ["forge"] = _scene.HudRenderer!.ForgeWindow.IsOpen.ToString(),
             ["targets"] = string.Join('+', this.Hud.PlayerTargets),
             ["toasts"] = _scene.HudRenderer!.Toasts.Count.ToString(CultureInfo.InvariantCulture),
         };
@@ -706,7 +706,7 @@ public sealed partial class WorldGameplaySceneInputTests
         bool hit = hud.MinimapPanel.TryHandleMinimapNavigationBannerClick(_fake, point, 1280);
         if (hit)
         {
-            this.Hud.CloseAllModals();
+            _scene.HudRenderer!.State.Windows.CloseAll();
             hud.Explored.Way.RecordDeath(_player + new Vector2(900f, 0f), 32f);
             hud.Explored.Way.TrackDeath(true);
         }

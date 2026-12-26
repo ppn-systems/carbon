@@ -2,19 +2,73 @@
 
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Abstractions.Session;
+using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>
 /// One window of the HUD: what it draws, where its close button and its surface are, which controls take the keyboard focus
-/// and what a click does. Its open state is the <see cref="Kind"/> bit of <see cref="HudUiState"/>.
+/// and what a click does. It owns what only it shows; whether it is open is the <see cref="HudWindowRegistry"/>'s to say.
 /// </summary>
 public abstract class HudWindow
 {
-    /// <summary>Gets the kind <see cref="HudComposition"/> orders this window by.</summary>
-    internal abstract HudModalKind Kind { get; }
+    private HudWindowRegistry? _registry;
+
+    /// <summary>Gets whether the window is open.</summary>
+    public bool IsOpen => _registry?.IsOpen(this) == true;
+
+    /// <summary>Gets whether a text box of the open window has the keyboard.</summary>
+    public virtual bool IsCapturingText => false;
+
+    /// <summary>Gets the registry the window is in.</summary>
+    internal HudWindowRegistry Registry => _registry ?? throw new InvalidOperationException($"{this.GetType().Name} is not registered.");
+
+    /// <summary>Gets the window's place among the registered ones, from 1.</summary>
+    internal int Ordinal { get; private set; }
+
+    /// <summary>Gets whether the window stands over another one instead of taking its place.</summary>
+    internal virtual bool StaysAbove => false;
+
+    /// <summary>Gets whether a view the server sends late may not take this window's place: closing it ends a player trade.</summary>
+    internal virtual bool HoldsItsPlace => false;
+
+    /// <summary>Gets whether a stack of this window hangs on the pointer.</summary>
+    internal virtual bool IsCarryingStack => false;
+
+    /// <summary>Gets whether the window's whole input is <see cref="HandlePointer"/>; the others are driven by the scene.</summary>
+    internal virtual bool TakesPointerOnly => false;
+
+    internal void Join(HudWindowRegistry registry, int ordinal)
+    {
+        if (_registry is not null)
+        {
+            throw new InvalidOperationException($"{this.GetType().Name} is registered twice.");
+        }
+
+        _registry = registry;
+        this.Ordinal = ordinal;
+    }
+
+    /// <summary>Follows the registry opening the window.</summary>
+    internal virtual void OnOpened()
+    {
+    }
+
+    /// <summary>Puts away what belongs to the open window; what it showed stays until <see cref="OnFadeEnded"/>.</summary>
+    internal virtual void OnClosed()
+    {
+    }
+
+    /// <summary>Follows another window taking a place under this one.</summary>
+    internal virtual void OnAnotherOpened()
+    {
+    }
+
+    /// <summary>Forgets what a closed window showed: its closing animation is over.</summary>
+    internal virtual void OnFadeEnded()
+    {
+    }
 
     /// <summary>Gets a number that changes when another tab, page or dialog of the window is on top, so focus does not carry over.</summary>
     internal virtual int FocusPage => 0;

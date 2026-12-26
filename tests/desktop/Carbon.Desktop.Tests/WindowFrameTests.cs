@@ -113,22 +113,22 @@ public sealed class WindowFrameTests : IAsyncDisposable
         DesktopInputFrame click = default(DesktopInputFrame) with { LeftClickPressed = true, LeftMouseDown = true, MouseScreenPosition = close };
         controller.HandleTabInput(in click, Width, Height);
 
-        _state.ShowPlayerModal.Should().BeFalse();
+        _hud.PlayerWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]
     public void InventoryCloseButton_WhileCarryingAnItem_IsInsideTheWindowSoNothingIsDropped()
     {
         Vector2 close = this.OpenInventoryAndGetCloseCenter();
-        _state.CarriedInventorySlot = PlayerInventoryLayout.BackpackStart;
+        _hud.InventoryTab.CarriedSlot = PlayerInventoryLayout.BackpackStart;
 
         ((IInventoryInputHud)_hud).IsPointInActiveModal(close, Width, Height).Should().BeTrue();
     }
 
     private Vector2 OpenInventoryAndGetCloseCenter()
     {
-        _state.ShowPlayerModal = true;
-        _state.ActivePlayerTab = PlayerModalTab.Inventory;
+        _hud.State.Windows.Open(_hud.PlayerWindow);
+        _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(Width, Height);
         return Center(UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), layout.Scale));
     }

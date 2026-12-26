@@ -4,7 +4,6 @@ using System;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Elements;
 
@@ -25,7 +24,17 @@ public sealed class SkillMasterWindow : HudWindow
 
     internal SkillMasterWindow(HudSurface surface) => _surface = surface;
 
-    internal override HudModalKind Kind => HudModalKind.SkillMaster;
+    /// <summary>Gets the network id of the Skill Master the window was opened at (ADR-080).</summary>
+    public ulong NpcNetworkId { get; private set; }
+
+    /// <summary>Opens the window at <paramref name="npcNetworkId"/>.</summary>
+    public void Open(ulong npcNetworkId)
+    {
+        this.NpcNetworkId = npcNetworkId;
+        this.Registry.Open(this);
+    }
+
+    internal override bool TakesPointerOnly => true;
 
     internal override void Render(in HudWindowFrame f)
     {
@@ -68,7 +77,7 @@ public sealed class SkillMasterWindow : HudWindow
         {
             if (_confirm.Click(p.World, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
             {
-                _ = p.Controller.TrySkillTraining(_surface.State.SkillMasterNpcNetworkId, _confirm.SkillId, _confirm.Operation);
+                _ = p.Controller.TrySkillTraining(this.NpcNetworkId, _confirm.SkillId, _confirm.Operation);
             }
 
             return true;
@@ -77,7 +86,7 @@ public sealed class SkillMasterWindow : HudWindow
         if (SkillMasterModalWidget.TryHitTestCloseButton(p.Mouse, p.ViewportWidth, p.ViewportHeight) ||
             !SkillMasterModalWidget.ContainsPoint(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
-            _surface.State.ShowSkillMasterModal = false;
+            this.Registry.Close(this);
             return true;
         }
 
@@ -85,7 +94,7 @@ public sealed class SkillMasterWindow : HudWindow
         switch (action)
         {
             case SkillMasterModalWidget.ActionKind.StartTraining:
-                _ = p.Controller.TrySkillTraining(_surface.State.SkillMasterNpcNetworkId, skillId, SkillTrainingOp.Start);
+                _ = p.Controller.TrySkillTraining(this.NpcNetworkId, skillId, SkillTrainingOp.Start);
                 return true;
             case SkillMasterModalWidget.ActionKind.SkipWithDiamonds:
                 _confirm.Open(SkillTrainingOp.SkipWithDiamonds, skillId, this.Now);
@@ -94,8 +103,8 @@ public sealed class SkillMasterWindow : HudWindow
                 _confirm.Open(SkillTrainingOp.Cancel, skillId, this.Now);
                 return true;
             case SkillMasterModalWidget.ActionKind.OpenTomeShop:
-                ulong npcId = _surface.State.SkillMasterNpcNetworkId;
-                _surface.State.ShowSkillMasterModal = false;
+                ulong npcId = this.NpcNetworkId;
+                this.Registry.Close(this);
                 _ = p.Trading.TryOpen(npcId);
                 return true;
             case SkillMasterModalWidget.ActionKind.None:
