@@ -48,7 +48,7 @@ internal sealed class SightGround
 
     public static SightGround Sea()
     {
-        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
         {
             WorldSeed = 42UL,
             Frequency = Carbon.Maps.Generators.ProceduralWorldGenerator.DefaultFrequency,
