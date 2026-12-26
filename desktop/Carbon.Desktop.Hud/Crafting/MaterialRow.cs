@@ -34,7 +34,8 @@ internal static class MaterialRow
         string count,
         bool enough,
         string note = "",
-        ColorRgba? shortfall = null)
+        bool quiet = false,
+        bool mutedName = false)
     {
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(font);
@@ -42,7 +43,7 @@ internal static class MaterialRow
         ArgumentNullException.ThrowIfNull(note);
         float countLeft = MathF.Floor(row.Right - UiMetrics.Space1 - font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.BodyScale).Width);
         float textY = MathF.Floor(row.Y + ((row.Height - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, count, new Vector2(countLeft, textY), enough ? UiPalette.SuccessText : shortfall ?? Missing, UiPalette.TextOutline, UiMetrics.BodyScale);
+        spriteBatch.DrawOutlinedString(font, count, new Vector2(countLeft, textY), enough ? UiPalette.SuccessText : quiet ? UiPalette.TextMuted : Missing, UiPalette.TextOutline, UiMetrics.BodyScale);
         float nameRight = countLeft - UiMetrics.Space2;
         if (!enough)
         {
@@ -53,7 +54,7 @@ internal static class MaterialRow
         }
 
         float left = row.X + NameLeft;
-        UiText.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(left, textY), nameRight - left, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(left, textY), nameRight - left, mutedName && !enough ? UiPalette.TextMuted : UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
         if (enough || note.Length == 0)
         {
             return;

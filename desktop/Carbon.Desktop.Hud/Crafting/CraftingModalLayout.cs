@@ -26,6 +26,7 @@ internal static class CraftingModalLayout
     private const float ReadyWidth = 72f;
     private const float CountWidth = 160f;
     private const float PinWidth = 72f;
+    private const float StageSide = 96f;
     private const float CraftWidth = 140f;
     private const float StepperWidth = 144f;
 
@@ -81,29 +82,32 @@ internal static class CraftingModalLayout
         return new RectangleF(left, top, layout.ContentX + layout.ContentW - left, layout.ContentY + layout.ContentH - top);
     }
 
-    internal static RectangleF GetOutputIconRect(in PlayerModalLayout layout)
+    /// <summary>Gets the stage of what the recipe makes: the head of the pane is as high.</summary>
+    internal static RectangleF GetStageRect(in PlayerModalLayout layout)
     {
         RectangleF pane = GetRightPaneRect(in layout);
-        return new RectangleF(pane.X + UiMetrics.CardInset, pane.Y + UiMetrics.CardInset, ItemCell.Large, ItemCell.Large);
+        return new RectangleF(pane.X + UiMetrics.CardInset, pane.Y + UiMetrics.CardInset, StageSide, StageSide);
     }
 
+    /// <summary>Gets the pin, at the foot: the head has its whole width for the name.</summary>
     internal static RectangleF GetPinRect(in PlayerModalLayout layout)
     {
-        RectangleF pane = GetRightPaneRect(in layout);
-        return new RectangleF(pane.Right - UiMetrics.CardInset - PinWidth, pane.Y + UiMetrics.CardInset, PinWidth, 24f);
+        RectangleF stepper = GetStepperRect(in layout);
+        return new RectangleF(stepper.Right + UiMetrics.Space3, stepper.Y, PinWidth, stepper.Height);
     }
 
     internal static RectangleF GetUseRect(in PlayerModalLayout layout)
     {
-        RectangleF cell = GetOutputIconRect(in layout);
-        RectangleF pane = GetRightPaneRect(in layout);
-        return new RectangleF(cell.X, cell.Bottom + 6f, pane.Width - (UiMetrics.CardInset * 2f), 34f);
+        RectangleF stage = GetStageRect(in layout);
+        float left = stage.Right + UiMetrics.Space2;
+        return new RectangleF(left, stage.Y + 30f, GetRightPaneRect(in layout).Right - UiMetrics.CardInset - left, 36f);
     }
 
     internal static RectangleF GetIngredientRect(in PlayerModalLayout layout, int index)
     {
-        RectangleF use = GetUseRect(in layout);
-        return new RectangleF(use.X, use.Bottom + UiMetrics.Space2 + (index * ItemRow.CompactPitch), use.Width, ItemRow.CompactHeight);
+        RectangleF stage = GetStageRect(in layout);
+        float width = GetRightPaneRect(in layout).Width - (UiMetrics.CardInset * 2f);
+        return new RectangleF(stage.X, stage.Bottom + UiMetrics.Space2 + (index * ItemRow.CompactPitch), width, ItemRow.CompactHeight);
     }
 
     internal static RectangleF GetCraftButtonRect(in PlayerModalLayout layout)
@@ -131,9 +135,9 @@ internal static class CraftingModalLayout
 
     internal static RectangleF GetFeeRect(in PlayerModalLayout layout)
     {
-        RectangleF stepper = GetStepperRect(in layout);
+        RectangleF pin = GetPinRect(in layout);
         float right = GetRightPaneRect(in layout).Right - UiMetrics.CardInset;
-        return new RectangleF(stepper.Right + UiMetrics.Space3, stepper.Y, right - stepper.Right - UiMetrics.Space3, stepper.Height);
+        return new RectangleF(pin.Right + UiMetrics.Space2, pin.Y, right - pin.Right - UiMetrics.Space2, pin.Height);
     }
 
     internal static Vector2 Center(in RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
