@@ -297,8 +297,8 @@ public static class Program
             characters: stores.Characters);
 
         social.Load(
-            await stores.Social.LoadGuildsAsync().ConfigureAwait(false),
-            await stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));
+            await stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(false),
+            await stores.Social.Applications.LoadGuildApplicationsAsync().ConfigureAwait(false));
 
         await world.OpenGuildWarsAsync(social.WarRoster, stores.GuildWar).ConfigureAwait(false);
 

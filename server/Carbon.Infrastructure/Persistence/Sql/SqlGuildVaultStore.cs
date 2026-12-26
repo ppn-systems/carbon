@@ -23,6 +23,12 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 /// </summary>
 public sealed class SqlGuildVaultStore : SqlCommitStore, IGuildVaultStore
 {
+    /// <summary>Deletes every slot of one guild's vault (<c>@id</c>); the end of a guild runs it in its own transaction.</summary>
+    internal const string DeleteSlotsOfGuildSql = "DELETE FROM guild_vault_slots WHERE guild_id = @id;";
+
+    /// <summary>Deletes one guild's vault log (<c>@id</c>); the end of a guild runs it in its own transaction.</summary>
+    internal const string DeleteLogOfGuildSql = "DELETE FROM guild_vault_log WHERE guild_id = @id;";
+
     private const string GuildLoadSql = "SELECT vault_level, donated_gold FROM guilds WHERE guild_id = @guild;";
 
     private const string SlotsLoadSql = """

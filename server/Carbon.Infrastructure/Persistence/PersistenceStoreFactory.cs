@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Social;
 using Carbon.Infrastructure.Persistence.Caching;
 using Carbon.Infrastructure.Persistence.Postgres;
 using Carbon.Infrastructure.Persistence.Schema;
@@ -55,7 +56,7 @@ public static class PersistenceStoreFactory
             GameplaySecrets = new SqlGameplaySecretStore(database),
             RememberTokens = new CachedRememberTokenStore(new SqlRememberTokenStore(database), cache.Cache),
             ChatModeration = new SqlChatModerationStore(database),
-            Social = new SqlSocialStore(database),
+            Social = new SocialStores(new SqlFriendStore(database), new SqlGuildStore(database), new SqlGuildApplicationStore(database)),
             Bounties = new SqlBountyStore(database),
             Codex = new SqlCodexStore(database),
             TreasureHunts = new SqlTreasureHuntStore(database),

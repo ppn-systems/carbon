@@ -59,7 +59,7 @@ public sealed class PersistenceStores : IDisposable
     public required IChatModerationStore ChatModeration { get; init; }
 
     /// <summary>Gets the friend list and guild store (ADR-060).</summary>
-    public required ISocialStore Social { get; init; }
+    public required SocialStores Social { get; init; }
 
     /// <summary>Gets the daily bounty progress store (ADR-077).</summary>
     public required IBountyStore Bounties { get; init; }

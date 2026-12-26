@@ -15,20 +15,20 @@ namespace Carbon.Application.Social.Friends;
 /// </summary>
 /// <param name="store">Saved friendships, or <see langword="null"/> when nothing is saved.</param>
 /// <param name="saves">Orders and retries the writes.</param>
-internal sealed class FriendshipLedger(ISocialStore? store, SocialSaveQueue saves)
+internal sealed class FriendshipLedger(IFriendStore? store, SocialSaveQueue saves)
 {
-    private readonly ISocialStore? _store = store;
+    private readonly IFriendStore? _store = store;
     private readonly Lock _gate = new();
     private readonly List<Change> _unstored = [];
     private readonly List<Read> _reads = [];
 
     /// <summary>Saves a friendship on both sides.</summary>
     public void Add(FriendRecord a, FriendRecord b) =>
-        this.Record(new Change(a.FriendId, b.FriendId, a, b), to => to.AddFriendshipAsync(a, b));
+        this.Record(new Change(a.FriendId, b.FriendId, a, b), to => to.Friends.AddFriendshipAsync(a, b));
 
     /// <summary>Deletes a friendship on both sides.</summary>
     public void Remove(Guid first, Guid second) =>
-        this.Record(new Change(first, second, null, null), to => to.RemoveFriendshipAsync(first, second));
+        this.Record(new Change(first, second, null, null), to => to.Friends.RemoveFriendshipAsync(first, second));
 
     /// <summary>Starts a read of a character's friends; every change from now until it is disposed counts.</summary>
     public Read Begin(Guid characterId)
@@ -47,7 +47,7 @@ internal sealed class FriendshipLedger(ISocialStore? store, SocialSaveQueue save
         return read;
     }
 
-    private void Record(Change change, Func<ISocialStore, Task> save)
+    private void Record(Change change, Func<SocialStores, Task> save)
     {
         if (_store is not null)
         {

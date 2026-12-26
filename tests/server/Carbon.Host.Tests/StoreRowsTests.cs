@@ -31,10 +31,10 @@ public sealed class StoreRowsTests
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         GuildRecord guild = Guild(Members(SocialLimits.MaxGuildMembers));
 
-        await stores.Social.SaveGuildAsync(guild).ConfigureAwait(true);
-        await stores.Social.SaveGuildAsync(guild).ConfigureAwait(true);
+        await stores.Social.Guilds.SaveGuildAsync(guild).ConfigureAwait(true);
+        await stores.Social.Guilds.SaveGuildAsync(guild).ConfigureAwait(true);
 
-        GuildRecord loaded = (await stores.Social.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Subject;
+        GuildRecord loaded = (await stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Subject;
         loaded.Members.Should().BeEquivalentTo(guild.Members);
     }
 
@@ -45,14 +45,14 @@ public sealed class StoreRowsTests
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         GuildRecord before = Guild(Members(3));
-        await stores.Social.SaveGuildAsync(before).ConfigureAwait(true);
+        await stores.Social.Guilds.SaveGuildAsync(before).ConfigureAwait(true);
         await database.BreakAsync("guild_members", "INSERT", "NEW.character_name = 'Member49'").ConfigureAwait(true);
 
-        await FluentActions.Awaiting(() => stores.Social.SaveGuildAsync(
+        await FluentActions.Awaiting(() => stores.Social.Guilds.SaveGuildAsync(
                 before with { Notice = "new", Members = Members(SocialLimits.MaxGuildMembers) }))
             .Should().ThrowAsync<Exception>();
 
-        GuildRecord loaded = (await stores.Social.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Subject;
+        GuildRecord loaded = (await stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Subject;
         loaded.Notice.Should().BeEmpty();
         loaded.Members.Should().BeEquivalentTo(before.Members);
     }
@@ -65,7 +65,7 @@ public sealed class StoreRowsTests
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         CharacterRecord actor = await CharacterAsync(stores).ConfigureAwait(true);
         GuildRecord guild = Guild([new GuildMember(actor.Id, "Ann", GuildRank.Leader)]);
-        await stores.Social.SaveGuildAsync(guild).ConfigureAwait(true);
+        await stores.Social.Guilds.SaveGuildAsync(guild).ConfigureAwait(true);
         GuildVaultSlotRecord[] stored = [new(0, Item(1)), new(1, Item(2))];
         await stores.GuildVault.CommitAsync(Commit(actor, guild.GuildId, stored)).ConfigureAwait(true);
         await database.BreakAsync("guild_vault_slots", "INSERT", "NEW.slot = 3").ConfigureAwait(true);

@@ -7,6 +7,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -23,7 +24,7 @@ public sealed class PersistenceStoreFactoryTests
         {
             using PersistenceStores stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={dbPath}");
             stores.Schema.Should().BeOfType<DatabaseSchema>();
-            stores.CreateSqliteBackup(null, 1, TimeProvider.System).Should().NotBeNull();
+            stores.CreateSqliteBackup(null, 1, new ManualClock(DateTimeOffset.UnixEpoch)).Should().NotBeNull();
             stores.ChunkDeltas.Should().BeOfType<SqlChunkDeltaStore>();
             stores.TraderStocks.Should().BeOfType<SqlTraderStockStore>();
             stores.BuildPermissions.Should().BeOfType<SqlBuildPermissionStore>();
@@ -59,7 +60,7 @@ public sealed class PersistenceStoreFactoryTests
             "Host=127.0.0.1;Port=5432;Database=carbon;Username=carbon;Password=carbon");
 
         stores.Schema.Should().BeOfType<DatabaseSchema>();
-        stores.CreateSqliteBackup(null, 1, TimeProvider.System).Should().BeNull();
+        stores.CreateSqliteBackup(null, 1, new ManualClock(DateTimeOffset.UnixEpoch)).Should().BeNull();
         stores.ChunkDeltas.Should().BeOfType<SqlChunkDeltaStore>();
         stores.TraderStocks.Should().BeOfType<SqlTraderStockStore>();
         stores.BuildPermissions.Should().BeOfType<SqlBuildPermissionStore>();
