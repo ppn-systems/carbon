@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
@@ -37,10 +38,10 @@ internal sealed class AimPass(LoadedArt art)
     public void DrawSites(in WorldFrame frame, GeometryBatch batch, RoofCover? cover) =>
         _sites.DrawMarkers(batch, art.Library, frame.TileSize, frame.View, frame.Time, cover);
 
-    public void DrawText(in WorldFrame frame, SpriteBatch sprites, BitmapFont font)
+    public void DrawText(in WorldFrame frame, SpriteBatch sprites, BitmapFont font, OverlayScale scale)
     {
-        _ghost.DrawText(sprites, font, frame.Camera, frame.TileSize);
-        _sites.DrawText(sprites, font, frame.Camera, frame.Hero, frame.TileSize);
+        _ghost.DrawText(sprites, font, scale, frame.Camera, frame.TileSize);
+        _sites.DrawText(sprites, font, scale, frame.Camera, frame.Hero, frame.TileSize);
     }
 
     private static void Highlight(GeometryBatch batch, IWorldInventoryView world, ChunkWorld2D chunks, int tileX, int tileY)

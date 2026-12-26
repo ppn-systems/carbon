@@ -22,7 +22,7 @@ internal sealed class HudResourceSet : IDisposable
     private readonly bool _ownsUi;
 
     private GeometryBatch _geometryBatch = null!;
-    private GameFontSet _worldFontSet = null!;
+    private NumberFontCache _numbers = null!;
     private Texture2D _whitePixel = null!;
     private NineSliceUiSkin _uiSkin = null!;
     private int _fontLanguageVersion;
@@ -50,15 +50,6 @@ internal sealed class HudResourceSet : IDisposable
         }
     }
 
-    public GameFontSet WorldFontSet
-    {
-        get
-        {
-            this.EnsureReady();
-            return _worldFontSet;
-        }
-    }
-
     public NineSliceUiSkin UiSkin
     {
         get
@@ -73,7 +64,17 @@ internal sealed class HudResourceSet : IDisposable
         get
         {
             this.EnsureReady();
-            return _ui.FontSet ?? _worldFontSet;
+            return _ui.FontSet!;
+        }
+    }
+
+    /// <summary>Gets the faces of the numbers over the world at the UI scale.</summary>
+    public NumberFontSet NumberFonts
+    {
+        get
+        {
+            this.EnsureReady();
+            return _numbers.Get(_ui.Scale);
         }
     }
 
@@ -104,8 +105,9 @@ internal sealed class HudResourceSet : IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
         _geometryBatch = new GeometryBatch(_device);
         _fontLanguageVersion = GameText.Current.Version;
-        (_worldFontSet, _whitePixel) = GameFontLoader.LoadSet(_device);
+        _whitePixel = GameFontLoader.LoadWhitePixel(_device);
         IGraphicsDevice device = _device;
+        _numbers = new NumberFontCache(scale => GameFontLoader.LoadNumberFonts(device, locale: null, scale));
         _ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
         _uiSkin = NineSliceUiSkin.Load(_device);
         _gpuReady = true;
@@ -121,9 +123,7 @@ internal sealed class HudResourceSet : IDisposable
 
         _fontLanguageVersion = version;
         _ui.Fonts?.Invalidate();
-        GameFontSet previous = _worldFontSet;
-        _worldFontSet = GameFontLoader.LoadFontSet(_device, locale: null, 1f);
-        previous.Dispose();
+        _numbers?.Invalidate();
     }
 
     public void Dispose()
@@ -137,7 +137,7 @@ internal sealed class HudResourceSet : IDisposable
         {
             _uiSkin.Dispose();
             _geometryBatch.Dispose();
-            _worldFontSet.Dispose();
+            _numbers.Dispose();
             _whitePixel.Dispose();
         }
 

@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
@@ -106,12 +107,12 @@ public sealed class ConstructionSiteRendererTests : IDisposable
         object[] expected = this.Queued(() => _sprites.DrawOutlinedString(
             font,
             text,
-            new Vector2(MathF.Floor(screen.X - (size.Width * 0.5f)), MathF.Floor(screen.Y - 22f - size.Height)),
+            new Vector2(MathF.Round(screen.X - (size.Width * 0.5f)), MathF.Round(screen.Y - 22f - MathF.Ceiling(size.Height))),
             color,
             new ColorRgba(10, 12, 18, 255),
             1f));
 
-        object[] drawn = this.Queued(() => sites.DrawText(_sprites, font, camera, above, Tile));
+        object[] drawn = this.Queued(() => sites.DrawText(_sprites, font, OverlayScale.One, camera, above, Tile));
 
         expected.Should().NotBeEmpty();
         drawn.Should().Equal(expected);
@@ -123,7 +124,7 @@ public sealed class ConstructionSiteRendererTests : IDisposable
         ConstructionSiteRenderer sites = Sites(Site(ConstructionStage.Frame, 0.4f));
         using BitmapFont font = Font();
 
-        object[] drawn = this.Queued(() => sites.DrawText(_sprites, font, new CameraRig2D(new Camera2D(1280f, 720f), macroView: false), new Vector2(160f + 261f, 160f), Tile));
+        object[] drawn = this.Queued(() => sites.DrawText(_sprites, font, OverlayScale.One, new CameraRig2D(new Camera2D(1280f, 720f), macroView: false), new Vector2(160f + 261f, 160f), Tile));
 
         drawn.Should().BeEmpty();
     }

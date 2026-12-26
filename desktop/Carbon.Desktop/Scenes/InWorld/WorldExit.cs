@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud;
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -64,12 +65,15 @@ internal sealed class WorldExit(MenuFlow flow)
     }
 
     /// <summary>Draws the saving picture, if it is time for it.</summary>
-    public void Draw(SceneContext context, SpriteBatch spriteBatch, BitmapFont font)
+    public void Draw(SceneContext context, SpriteBatch spriteBatch, HudOverlayRenderer hud)
     {
         context.Device.SetClearColor(new Vector4(0.04f, 0.06f, 0.11f, 1f));
         context.Device.Clear(Silk.NET.OpenGL.ClearBufferMask.ColorBufferBit | Silk.NET.OpenGL.ClearBufferMask.DepthBufferBit);
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: ScreenProjection.TopLeft(context.WindowWidth, context.WindowHeight));
-        RectangleF screen = new(0f, 0f, context.WindowWidth, context.WindowHeight);
+        hud.UiScale.Resize(context.WindowWidth, context.WindowHeight);
+        float scale = hud.UiScale.Scale;
+        BitmapFont font = hud.Fonts.Ui;
+        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: ScreenProjection.TopLeft(context.WindowWidth / scale, context.WindowHeight / scale));
+        RectangleF screen = new(0f, 0f, context.WindowWidth / scale, context.WindowHeight / scale);
         UiText.DrawCenteredText(spriteBatch, font, GameText.Get("login.saving_world"), in screen, UiPalette.TextWarm, UiPalette.TextOutline, 1.15f);
         spriteBatch.End();
     }

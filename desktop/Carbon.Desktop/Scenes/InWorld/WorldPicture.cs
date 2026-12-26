@@ -87,6 +87,13 @@ internal sealed class WorldPicture
         _hud.Painter.Render(_session, spriteBatch, context.WindowWidth, context.WindowHeight, frameDt, mouseScreen, backdrop);
     }
 
+    // The world writes with the HUD's fonts, at the HUD's scale.
+    private OverlayText WorldText(SceneContext context, DisplaySettings display)
+    {
+        _hud.UiScale.Resize(context.WindowWidth, context.WindowHeight);
+        return new OverlayText(_hud.Fonts, _hud.NumberFonts, _hud.UiScale.Scale, display.ShowCombatNumbers, display.ShowRealmTitles);
+    }
+
     private void DrawWorld(SceneContext context, SpriteBatch spriteBatch, float frameDt, Vector2 mouseWorld)
     {
         DisplaySettings display = _hud.Settings.Display;
@@ -102,6 +109,6 @@ internal sealed class WorldPicture
             new FrameStep(context.WindowWidth, context.WindowHeight, frameDt, _options.TimeScale),
             spriteBatch,
             new AimInput(mouseWorld, _hud.State.BuildPalette),
-            new OverlayText(_hud.WorldFontSet, display.ShowCombatNumbers, display.ShowRealmTitles));
+            this.WorldText(context, display));
     }
 }

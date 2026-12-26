@@ -23,12 +23,17 @@ internal sealed class NameplatePlacement
     private readonly bool[] _musts = new bool[Capacity];
     private readonly bool[] _shown = new bool[Capacity];
     private int _count;
+    private OverlayScale _scale = OverlayScale.One;
 
     /// <summary>Gets how many plates were asked for this frame.</summary>
     public int Count => _count;
 
     /// <summary>Starts a new frame.</summary>
-    public void Clear() => _count = 0;
+    public void Clear(OverlayScale scale)
+    {
+        _count = 0;
+        _scale = scale;
+    }
 
     /// <summary>
     /// Asks for a place. Returns the slot, or -1 when all 64 are taken by plates that come before this one; when full, a
@@ -98,7 +103,7 @@ internal sealed class NameplatePlacement
             PlatePlace first = PlatePlace.None;
             for (PlatePlace place = PlatePlace.Own; place <= PlatePlace.Below; place++)
             {
-                RectangleF candidate = PlatePlaces.Rect(place, in own, _feet[slot]);
+                RectangleF candidate = PlatePlaces.Rect(place, in own, _feet[slot], _scale);
                 if (this.IsFree(in candidate, order[..n], in reserve))
                 {
                     first = place;
@@ -109,7 +114,7 @@ internal sealed class NameplatePlacement
             bool keptFree = false;
             if (seat.Place != PlatePlace.None)
             {
-                RectangleF kept = PlatePlaces.Rect(seat.Place, in own, _feet[slot]);
+                RectangleF kept = PlatePlaces.Rect(seat.Place, in own, _feet[slot], _scale);
                 keptFree = this.IsFree(in kept, order[..n], in reserve);
             }
 
@@ -123,7 +128,7 @@ internal sealed class NameplatePlacement
             _shown[slot] = seat.Place != PlatePlace.None;
             if (_shown[slot])
             {
-                _rects[slot] = PlatePlaces.Rect(seat.Place, in own, _feet[slot]);
+                _rects[slot] = PlatePlaces.Rect(seat.Place, in own, _feet[slot], _scale);
             }
         }
     }

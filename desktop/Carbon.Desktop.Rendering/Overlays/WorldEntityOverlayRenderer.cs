@@ -1,17 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Passes;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Maps.Building;
 using Carbon.Desktop.Rendering.World;
-using Carbon.Desktop.Rendering.World.Passes;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
@@ -23,36 +21,48 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt
 {
     private readonly NameplateRenderer _plates = new();
     private readonly LootLabelRenderer _lootLabels = new(loot);
-    /// <summary>Lays out and draws the shapes of the plates, bars, loot names and numbers.</summary>
-    /// <param name="batch">The screen batch.</param>
-    /// <param name="frame">The frame.</param>
-    /// <param name="text">The fonts and what the player shows.</param>
-    /// <param name="damagedProps">The props that show their durability.</param>
-    /// <param name="lights">The lights of the frame, which a plate is bright by.</param>
-    /// <param name="indoors">The houses whose yard is masked and the one the hero is in, if any.</param>
-    /// <param name="heroBadge">The box no plate may be laid over.</param>
-    public void DrawGeometry(
-        GeometryBatch batch,
+
+    /// <summary>Gets what this frame hands to the overlays.</summary>
+    public OverlayFrame FrameOf(
         in WorldFrame frame,
         in OverlayText text,
-        ReadOnlySpan<DamagedPropOverlayMarker> damagedProps,
-        ReadOnlySpan<PointLight> lights,
+        List<PointLight> lights,
         (HousesInView? Houses, int ActiveBuilding) indoors,
-        RectangleF heroBadge)
-    {
-        BitmapFont font = text.Fonts!.Ui;
-        CameraRig2D cameraRig = frame.Camera;
-        BuildingGrid buildings = frame.Chunks.Buildings;
-        PropBarRenderer.DrawGeometry(batch, cameraRig, damagedProps, frame.Width, frame.Height, buildings, indoors.Houses, indoors.ActiveBuilding);
-        _plates.Placed.Layout(
-            frame.World, art.Library, feedback, cameraRig, font, text.Fonts, frame.Width, frame.Height, frame.Time, frame.Light.Darkness, lights,
-            text.RealmTitles, buildings, indoors.Houses, indoors.ActiveBuilding, heroBadge, frame.Feel.ReduceMotion);
-        _plates.DrawGeometry(batch, frame.Time, frame.Feel.ReduceFlashes);
-        _lootLabels.Layout(font, text.Fonts, cameraRig, frame.World, buildings, indoors.Houses, indoors.ActiveBuilding, frame.Time, frame.Feel.ReduceMotion, frame.Plain);
-        _lootLabels.DrawGeometry(batch, font, text.Fonts, frame.World);
-        if (text.CombatNumbers)
+        RectangleF heroBadge) => new()
         {
-            CombatTextRenderer.DrawGeometry(batch, feedback.Texts, cameraRig, frame.Feel, frame.Plain);
+            World = frame.World,
+            Art = art.Library,
+            Feedback = feedback,
+            Camera = frame.Camera,
+            Fonts = text.Fonts!,
+            Numbers = text.Numbers,
+            Scale = new OverlayScale(text.UiScale),
+            Width = frame.Width,
+            Height = frame.Height,
+            Time = frame.Time,
+            Darkness = frame.Light.Darkness,
+            Lights = lights,
+            RealmTitles = text.RealmTitles,
+            CombatNumbers = text.CombatNumbers,
+            Buildings = frame.Chunks.Buildings,
+            InteriorHouses = indoors.Houses,
+            ActiveBuilding = indoors.ActiveBuilding,
+            HeroBadge = heroBadge,
+            Feel = frame.Feel,
+            Plain = frame.Plain,
+        };
+
+    /// <summary>Lays out and draws the shapes of the plates, bars, loot names and numbers.</summary>
+    public void DrawGeometry(GeometryBatch batch, in OverlayFrame frame, ReadOnlySpan<DamagedPropOverlayMarker> damagedProps)
+    {
+        PropBarRenderer.DrawGeometry(batch, in frame, damagedProps);
+        _plates.Placed.Layout(in frame);
+        _plates.DrawGeometry(batch, frame.Time, frame.Feel.ReduceFlashes);
+        _lootLabels.Layout(in frame);
+        _lootLabels.DrawGeometry(batch, frame.Fonts, frame.World);
+        if (frame.CombatNumbers)
+        {
+            CombatTextRenderer.DrawGeometry(batch, in frame);
         }
     }
 
@@ -66,14 +76,13 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt
     public RectangleF HeroPlateBox => _plates.Placed.HeroPlateBox;
 
     /// <summary>Writes the text of what <see cref="DrawGeometry"/> laid out.</summary>
-    public void DrawText(SpriteBatch spriteBatch, in WorldFrame frame, in OverlayText text)
+    public void DrawText(SpriteBatch spriteBatch, in OverlayFrame frame)
     {
-        BitmapFont font = text.Fonts!.Ui;
         _plates.DrawText(spriteBatch);
-        _lootLabels.DrawText(spriteBatch, font, text.Fonts, frame.World);
-        if (text.CombatNumbers)
+        _lootLabels.DrawText(spriteBatch, frame.Fonts, frame.World);
+        if (frame.CombatNumbers)
         {
-            CombatTextRenderer.DrawText(spriteBatch, text.Fonts.Numeric ?? font, feedback.Texts, frame.Camera, frame.Feel);
+            CombatTextRenderer.DrawText(spriteBatch, in frame);
         }
     }
 }

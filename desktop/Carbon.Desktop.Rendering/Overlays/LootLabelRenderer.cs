@@ -6,10 +6,8 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -18,7 +16,6 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
@@ -41,6 +38,7 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
 
     private int _count;
     private float _lineHeight;
+    private OverlayScale _scale = OverlayScale.One;
 
     /// <summary>
     /// Gets the screen y of the top of the names over the heap of the drop <paramref name="networkId"/>, as last placed;
@@ -63,103 +61,97 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
     public ReadOnlySpan<LootLine> Lines => _stack.Lines;
 
     /// <summary>Places the names of this frame; call it before the draw calls.</summary>
-    public void Layout(
-        BitmapFont font,
-        GameFontSet? fontSet,
-        CameraRig2D cameraRig,
-        IWorldReadModel world,
-        BuildingGrid? buildings,
-        HousesInView? interiorHouses,
-        int activeBuilding,
-        float animTime,
-        bool reduceMotion,
-        bool plain)
+    public void Layout(in OverlayFrame frame)
     {
-        _stack.Clear();
+        _stack.Clear(frame.Scale);
+        _scale = frame.Scale;
         int named = 0;
         Span<char> buffer = stackalloc char[128];
+        IWorldReadModel world = frame.World;
+        GameFontSet fontSet = frame.Fonts;
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
         for (int i = 0; i < remotes.Count && named < _named.Length; i++)
         {
             RemoteEntityView r = remotes[i];
-            if (!IsLabelled(in r, world, buildings, interiorHouses, activeBuilding) || loot.IsHeld(r.NetworkId))
+            if (!IsLabelled(in r, in frame) || loot.IsHeld(r.NetworkId))
             {
                 continue;
             }
 
-            LootPose pose = loot.Pose(r.NetworkId, animTime, reduceMotion);
-            Vector2 top = new(r.Position.X + pose.Offset.X, LootDropRenderer.IconTop(in r, in pose, plain));
-            float width = FontOf(in r, font, fontSet).MeasureString(FormatLootLabel(in r, buffer), TextLayoutOptions.Default, 1f).Width + 8f;
+            LootPose pose = loot.Pose(r.NetworkId, frame.Time, frame.Feel.ReduceMotion);
+            Vector2 top = new(r.Position.X + pose.Offset.X, LootDropRenderer.IconTop(in r, in pose, frame.Plain));
+            float width = frame.Scale.Span(FontOf(in r, fontSet).MeasureString(FormatLootLabel(in r, buffer), TextLayoutOptions.Default, 1f).Width + 8f);
             int rank = (int)LootDropRenderer.RarityOf(world.Items.Rules, in r);
             _named[named] = r;
-            _stack.Add(named++, r.Position, cameraRig.Camera.WorldToScreen(in top), width, rank);
+            _stack.Add(named++, r.Position, frame.Camera.Camera.WorldToScreen(in top), width, rank);
         }
 
         _stack.Solve();
         _count = named;
-        _lineHeight = MathF.Max(font.Metrics.LineHeight, (fontSet?.Arcane ?? font).Metrics.LineHeight);
+        _lineHeight = frame.Scale.Span(MathF.Max(fontSet.Ui.Metrics.LineHeight, fontSet.Arcane.Metrics.LineHeight));
     }
 
-    public void DrawGeometry(GeometryBatch batch, BitmapFont font, GameFontSet? fontSet, IWorldReadModel world)
+    public void DrawGeometry(GeometryBatch batch, GameFontSet fonts, IWorldReadModel world)
     {
         Span<char> buffer = stackalloc char[128];
         foreach (ref readonly LootLine line in _stack.Lines)
         {
-            ReadOnlySpan<char> label = this.TextOf(in line, world, font, fontSet, buffer, out BitmapFont labelFont, out _);
-            RectangleF quad = QuadOf(new Vector2(line.CentreX, line.Bottom), label, labelFont);
-            NameplateStyle.DrawSoftQuad(batch, in quad, 1f);
+            ReadOnlySpan<char> label = this.TextOf(in line, world, fonts, buffer, out BitmapFont labelFont, out _);
+            RectangleF quad = QuadOf(new Vector2(line.CentreX, line.Bottom), label, labelFont, _scale);
+            NameplateStyle.DrawSoftQuad(batch, in quad, 1f, _scale);
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, GameFontSet? fontSet, IWorldReadModel world)
+    public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, IWorldReadModel world)
     {
         Span<char> buffer = stackalloc char[128];
         foreach (ref readonly LootLine line in _stack.Lines)
         {
-            ReadOnlySpan<char> label = this.TextOf(in line, world, font, fontSet, buffer, out BitmapFont labelFont, out ColorRgba color);
+            ReadOnlySpan<char> label = this.TextOf(in line, world, fonts, buffer, out BitmapFont labelFont, out ColorRgba color);
             TextMeasureOutcome size = labelFont.MeasureString(label, TextLayoutOptions.Default, 1f);
-            Vector2 pos = new(MathF.Floor(line.CentreX - (size.Width * 0.5f)), MathF.Floor(line.Bottom - size.Height));
+            Vector2 pos = _scale.Units(line.CentreX - (size.Width * _scale.Pixels * 0.5f), line.Bottom - _scale.Span(size.Height));
             spriteBatch.DrawOutlinedString(labelFont, label, pos, color, UiPalette.TextOutline, 1f);
         }
     }
 
     /// <summary>Gets the soft quad of a label whose foot is <paramref name="foot"/>: measured with the font the label is drawn in.</summary>
-    internal static RectangleF QuadOf(Vector2 foot, ReadOnlySpan<char> label, BitmapFont labelFont)
+    internal static RectangleF QuadOf(Vector2 foot, ReadOnlySpan<char> label, BitmapFont labelFont, OverlayScale scale)
     {
         TextMeasureOutcome size = labelFont.MeasureString(label, TextLayoutOptions.Default, 1f);
-        return new RectangleF(MathF.Floor(foot.X - (size.Width * 0.5f)) - 4f, MathF.Floor(foot.Y - size.Height), size.Width + 8f, size.Height);
+        float width = scale.Span(size.Width);
+        float height = scale.Span(size.Height);
+        float pad = scale.Round(4f);
+        return new RectangleF(MathF.Floor(foot.X - (width * 0.5f)) - pad, MathF.Floor(foot.Y - height), width + (pad * 2f), height);
     }
 
     /// <summary>Gets the colour of the name of a drop of <paramref name="rarity"/>.</summary>
     internal static ColorRgba ColorOf(ItemRarity rarity) => rarity == ItemRarity.Common ? UiPalette.TextPrimary : RarityPalette.Of(rarity);
 
-    internal static BitmapFont FontOf(in RemoteEntityView r, BitmapFont font, GameFontSet? fontSet) =>
-        r.WeaponUpgradeLevel > 0 ? (fontSet?.Arcane ?? font) : font;
+    internal static BitmapFont FontOf(in RemoteEntityView r, GameFontSet fonts) => r.WeaponUpgradeLevel > 0 ? fonts.Arcane : fonts.Ui;
 
-    private static bool IsLabelled(in RemoteEntityView r, IWorldReadModel world, BuildingGrid? buildings, HousesInView? interiorHouses, int activeBuilding) =>
+    private static bool IsLabelled(in RemoteEntityView r, in OverlayFrame frame) =>
         r.Kind == EntityKind.LootDrop && !string.IsNullOrEmpty(r.Name) &&
-        Vector2.DistanceSquared(world.LocalPlayerInterpolatedPosition, r.Position) <= LabelRadiusSq &&
-        (activeBuilding < 0 || interiorHouses is null || buildings is null || interiorHouses.IsWorldPositionInBuilding(buildings, r.Position, activeBuilding));
+        Vector2.DistanceSquared(frame.World.LocalPlayerInterpolatedPosition, r.Position) <= LabelRadiusSq &&
+        !frame.IsMaskedOut(r.Position);
 
     // The words, font and colour of one line.
     private ReadOnlySpan<char> TextOf(
         in LootLine line,
         IWorldReadModel world,
-        BitmapFont font,
-        GameFontSet? fontSet,
+        GameFontSet fonts,
         Span<char> buffer,
         out BitmapFont labelFont,
         out ColorRgba color)
     {
         if (line.Source < 0)
         {
-            labelFont = font;
+            labelFont = fonts.Ui;
             color = UiPalette.TextPrimary;
             return s_more[Math.Min(line.More, s_more.Length - 1)];
         }
 
         ref readonly RemoteEntityView r = ref _named[line.Source];
-        labelFont = FontOf(in r, font, fontSet);
+        labelFont = FontOf(in r, fonts);
         color = ColorOf(LootDropRenderer.RarityOf(world.Items.Rules, in r));
         if (r.IsLootLocked)
         {

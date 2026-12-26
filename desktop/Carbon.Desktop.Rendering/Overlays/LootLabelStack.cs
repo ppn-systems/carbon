@@ -19,10 +19,10 @@ internal sealed class LootLabelStack
     /// <summary>Most names one heap shows.</summary>
     public const int MostNames = 4;
 
-    /// <summary>Screen pixels from one name of a heap to the next.</summary>
+    /// <summary>Units from one name of a heap to the next.</summary>
     public const float LineStep = 15f;
 
-    /// <summary>Screen pixels between the top of an icon and the name over it.</summary>
+    /// <summary>Units between the top of an icon and the name over it.</summary>
     public const float IconGap = 6f;
 
     // World units within which a drop belongs to the heap of another.
@@ -39,12 +39,19 @@ internal sealed class LootLabelStack
     private readonly LootLine[] _lines = new LootLine[Capacity];
     private int _drop;
     private int _line;
+    private float _step = LineStep;
+    private float _gap = IconGap;
 
     /// <summary>Gets the lines of the last <see cref="Solve"/>.</summary>
     public ReadOnlySpan<LootLine> Lines => _lines.AsSpan(0, _line);
 
     /// <summary>Starts a new frame.</summary>
-    public void Clear() => _drop = _line = 0;
+    public void Clear(OverlayScale scale)
+    {
+        _drop = _line = 0;
+        _step = scale.Round(LineStep);
+        _gap = scale.Round(IconGap);
+    }
 
     /// <summary>
     /// Asks for a name: <paramref name="source"/> is handed back with its line, <paramref name="world"/> says which heap it
@@ -134,7 +141,7 @@ internal sealed class LootLabelStack
         foreach (int i in members)
         {
             centre += _drops[i].Icon.X;
-            bottom = MathF.Min(bottom, _drops[i].Icon.Y - IconGap);
+            bottom = MathF.Min(bottom, _drops[i].Icon.Y - _gap);
         }
 
         int names = Math.Min(members.Length, MostNames);
@@ -145,24 +152,24 @@ internal sealed class LootLabelStack
 
         int rows = names + (members.Length > names ? 1 : 0);
         centre = MathF.Floor(centre / members.Length);
-        RectangleF block = new(centre - (width * 0.5f), MathF.Floor(bottom) - (rows * LineStep), width, rows * LineStep);
+        RectangleF block = new(centre - (width * 0.5f), MathF.Floor(bottom) - (rows * _step), width, rows * _step);
         for (int lift = 0; lift < MaxLifts && this.Crosses(in block, placed); lift++)
         {
-            block = block with { Y = block.Y - LineStep };
+            block = block with { Y = block.Y - _step };
         }
 
         float floor = block.Y + block.Height;
         for (int k = 0; k < names; k++)
         {
-            _lines[_line++] = new LootLine(_drops[members[k]].Source, 0, centre, floor - (k * LineStep));
+            _lines[_line++] = new LootLine(_drops[members[k]].Source, 0, centre, floor - (k * _step));
         }
 
         if (members.Length > names && _line < Capacity)
         {
-            _lines[_line++] = new LootLine(-1, members.Length - names, centre, floor - (names * LineStep));
+            _lines[_line++] = new LootLine(-1, members.Length - names, centre, floor - (names * _step));
         }
 
-        float highest = floor - ((rows - 1) * LineStep);
+        float highest = floor - ((rows - 1) * _step);
         foreach (int i in members)
         {
             _highest[i] = highest;

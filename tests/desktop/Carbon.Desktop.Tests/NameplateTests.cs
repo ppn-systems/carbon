@@ -93,7 +93,7 @@ public sealed class NameplateTests
         AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 600, frame =>
         {
             memories.BeginFrame();
-            placement.Clear();
+            placement.Clear(OverlayScale.One);
             OverlayReserve reserve = default;
             reserve.Add(new RectangleF(60f, 30f, 24f, 30f));
             for (int i = 0; i < 80; i++)

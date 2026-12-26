@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Tests.Fakes;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -64,7 +65,7 @@ public sealed class NameplateLayoutTests
         float level = display.MeasureString(plate.Title!.Level, TextLayoutOptions.Default, 1f).Width;
         float name = display.MeasureString(plate.Title.Name, TextLayoutOptions.Default, 1f).Width;
         plate.NameFont.Should().BeSameAs(display);
-        plate.TextQuad.Width.Should().Be(level + NameplatePlate.LevelGap + name + (NameplatePlate.QuadPad * 2f));
+        plate.TextQuad.Width.Should().Be(MathF.Ceiling(level + NameplatePlate.LevelGap + name + (NameplatePlate.QuadPad * 2f)));
     }
 
     [Fact]
@@ -76,11 +77,11 @@ public sealed class NameplateLayoutTests
 
         using GameFontSet fonts = new(ui, ui, arcane, ui);
 
-        BitmapFont drawnIn = LootLabelRenderer.FontOf(in drop, ui, fonts);
-        RectangleF quad = LootLabelRenderer.QuadOf(Vector2.Zero, "+3 Iron Sword", drawnIn);
+        BitmapFont drawnIn = LootLabelRenderer.FontOf(in drop, fonts);
+        RectangleF quad = LootLabelRenderer.QuadOf(Vector2.Zero, "+3 Iron Sword", drawnIn, OverlayScale.One);
 
         drawnIn.Should().BeSameAs(arcane);
-        quad.Width.Should().Be(arcane.MeasureString("+3 Iron Sword", TextLayoutOptions.Default, 1f).Width + 8f);
+        quad.Width.Should().Be(MathF.Ceiling(arcane.MeasureString("+3 Iron Sword", TextLayoutOptions.Default, 1f).Width + 8f));
     }
 
     private static RemoteEntityView Monster(ulong id, Vector2 position, MonsterRank rank) =>
@@ -100,7 +101,7 @@ public sealed class NameplateLayoutTests
         // A second frame, past the 150 ms fade.
         for (int frame = 1; frame <= 3; frame++)
         {
-            layout.Layout(world, null, feedback, camera, fonts.Ui, fonts, 1280, 720, frame * 0.1f, 0f, default, false, null, null, -1, default, false);
+            layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, frame * 0.1f));
         }
 
         return layout.Plates.ToArray();

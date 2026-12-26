@@ -55,25 +55,29 @@ internal static class NameplateStyle
     /// Fills the dim quad that keeps outlined text readable over any ground: cut corners, and a faint rim around a
     /// stronger middle so it has no hard edge.
     /// </summary>
-    public static void DrawSoftQuad(GeometryBatch batch, in RectangleF rect, float alpha)
+    public static void DrawSoftQuad(GeometryBatch batch, in RectangleF rect, float alpha, OverlayScale scale)
     {
-        CutRectangle(batch, new RectangleF(rect.X - 2f, rect.Y - 1f, rect.Width + 4f, rect.Height + 2f), QuadAlpha * 0.35f * alpha);
-        CutRectangle(batch, in rect, QuadAlpha * 0.7f * alpha);
+        float side = scale.Line(2f);
+        float edge = scale.Line(1f);
+        float corner = scale.Round(QuadCorner);
+        RectangleF rim = new(rect.X - side, rect.Y - edge, rect.Width + (side * 2f), rect.Height + (edge * 2f));
+        CutRectangle(batch, in rim, corner, QuadAlpha * 0.35f * alpha);
+        CutRectangle(batch, in rect, corner, QuadAlpha * 0.7f * alpha);
     }
 
     /// <summary>Draws a rank diamond with a dark rim; <paramref name="size"/> is the width of the colour.</summary>
-    public static void DrawDiamond(GeometryBatch batch, Vector2 centre, float size, ColorRgba fill, float alpha)
+    public static void DrawDiamond(GeometryBatch batch, Vector2 centre, float size, ColorRgba fill, float alpha, OverlayScale scale)
     {
-        Diamond(batch, centre, (size * 0.5f) + 1.5f, Fade(new ColorRgba(10, 14, 24, 245), alpha));
+        Diamond(batch, centre, (size * 0.5f) + (1.5f * scale.Pixels), Fade(new ColorRgba(10, 14, 24, 245), alpha));
         Diamond(batch, centre, size * 0.5f, Fade(fill, alpha));
     }
 
     /// <summary>Scales a colour's opacity.</summary>
     public static ColorRgba Fade(ColorRgba color, float alpha) => new(color.R, color.G, color.B, (byte)(color.A * alpha));
 
-    private static void CutRectangle(GeometryBatch batch, in RectangleF rect, float alpha)
+    private static void CutRectangle(GeometryBatch batch, in RectangleF rect, float corner, float alpha)
     {
-        float c = MathF.Min(QuadCorner, rect.Height * 0.5f);
+        float c = MathF.Min(corner, rect.Height * 0.5f);
         float right = rect.X + rect.Width;
         float bottom = rect.Y + rect.Height;
         Span<Vector2> points =

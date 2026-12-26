@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -21,13 +22,15 @@ internal static class CombatTextRenderer
     // The star is wider than tall, like the number in front of it.
     private const float StarStretch = 1.25f;
 
-    public static void DrawGeometry(GeometryBatch batch, CombatTextFeed feed, CameraRig2D cameraRig, ImpactFeelOptions feel, bool staticShapes = false)
+    public static void DrawGeometry(GeometryBatch batch, in OverlayFrame frame)
     {
-        if (feel.ReduceFlashes)
+        if (frame.Feel.ReduceFlashes)
         {
             return;
         }
 
+        CombatTextFeed feed = frame.Feedback.Texts;
+        float pixels = frame.Scale.Pixels;
         for (int i = 0; i < CombatTextFeed.Capacity; i++)
         {
             ref readonly FloatingCombatText text = ref feed.FromOldest(i);
@@ -36,63 +39,79 @@ internal static class CombatTextRenderer
                 continue;
             }
 
-            Vector2 centre = CentreOf(in text, cameraRig, feel.ReduceMotion, width: 0f);
-            float radius = CombatTextMotion.StarRadius(text.Age, staticShapes || feel.ReduceMotion);
+            Vector2 centre = CentreOf(in text, frame.Camera, frame.Scale, frame.Feel.ReduceMotion, width: 0f);
+            float radius = CombatTextMotion.StarRadius(text.Age, frame.Plain || frame.Feel.ReduceMotion) * pixels;
             float alpha = CombatTextMotion.StarAlpha(text.Age);
-            DrawStar(batch, centre, radius + 1f, StarHalfWidth + 1f, new ColorRgba(10, 12, 18, (byte)(alpha * 190f)));
-            DrawStar(batch, centre, radius, StarHalfWidth, new ColorRgba(255, 233, 160, (byte)(alpha * 255f)));
-        }
-    }
-
-    public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, CombatTextFeed feed, CameraRig2D cameraRig, ImpactFeelOptions feel)
-    {
-        for (int i = 0; i < CombatTextFeed.Capacity; i++)
-        {
-            ref readonly FloatingCombatText text = ref feed.FromOldest(i);
-            if (!CombatTextFeed.IsAlive(in text))
-            {
-                continue;
-            }
-
-            byte alpha = (byte)(CombatTextMotion.Alpha(text.Age) * 255f);
-            float scale = CombatTextMotion.Scale(text.Kind, text.Age, feel.ReduceMotion);
-            RectangleF box = BoxOf(in text, font, cameraRig, feel.ReduceMotion);
-            Vector2 pos = new(box.X, box.Y);
-            spriteBatch.DrawOutlinedString(
-                font,
-                text.Text,
-                pos,
-                new ColorRgba(text.Color.R, text.Color.G, text.Color.B, alpha),
-                new ColorRgba(10, 12, 18, alpha),
-                scale);
+            DrawStar(batch, centre, radius + pixels, (StarHalfWidth + 1f) * pixels, new ColorRgba(10, 12, 18, (byte)(alpha * 190f)));
+            DrawStar(batch, centre, radius, StarHalfWidth * pixels, new ColorRgba(255, 233, 160, (byte)(alpha * 255f)));
         }
     }
 
     /// <summary>
-    /// Gets where a number is drawn on screen. Damage the hero takes stands beside their head, on the side it drifts to,
-    /// so it never covers their face.
+    /// Writes the numbers, size by size: each size has an atlas of its own, so the draw calls do not follow the numbers' ages.
     /// </summary>
-    internal static RectangleF BoxOf(in FloatingCombatText text, BitmapFont font, CameraRig2D cameraRig, bool reduceMotion)
+    public static void DrawText(SpriteBatch spriteBatch, in OverlayFrame frame)
     {
-        float scale = CombatTextMotion.Scale(text.Kind, text.Age, reduceMotion);
-        TextMeasureOutcome size = font.MeasureString(text.Text, TextLayoutOptions.Default, scale);
-        Vector2 centre = CentreOf(in text, cameraRig, reduceMotion, size.Width);
-        float top = centre.Y - (size.Height * 0.5f);
+        CombatTextFeed feed = frame.Feedback.Texts;
+        for (CombatNumberSize size = CombatNumberSize.Small; size <= CombatNumberSize.Large; size++)
+        {
+            BitmapFont font = FontOf(size, frame.Fonts, frame.Numbers);
+            for (int i = 0; i < CombatTextFeed.Capacity; i++)
+            {
+                ref readonly FloatingCombatText text = ref feed.FromOldest(i);
+                if (!CombatTextFeed.IsAlive(in text) || CombatTextMotion.SizeOf(in text) != size)
+                {
+                    continue;
+                }
+
+                byte alpha = (byte)(CombatTextMotion.Alpha(text.Age) * 255f);
+                RectangleF box = BoxOf(in text, font, frame.Camera, frame.Scale, frame.Feel.ReduceMotion);
+                spriteBatch.DrawOutlinedString(
+                    font,
+                    text.Text,
+                    frame.Scale.Units(box.X, box.Y),
+                    new ColorRgba(text.Color.R, text.Color.G, text.Color.B, alpha),
+                    new ColorRgba(10, 12, 18, alpha),
+                    CombatTextMotion.Scale(text.Age, frame.Feel.ReduceMotion));
+            }
+        }
+    }
+
+    /// <summary>Gets the face of a size.</summary>
+    public static BitmapFont FontOf(CombatNumberSize size, GameFontSet fonts, NumberFontSet? numbers) => size switch
+    {
+        CombatNumberSize.Medium => numbers?.Medium ?? fonts.Numeric,
+        CombatNumberSize.Large => numbers?.Large ?? fonts.Numeric,
+        CombatNumberSize.Small or _ => fonts.Numeric,
+    };
+
+    /// <summary>
+    /// Gets where a number is drawn on screen, in pixels. Damage the hero takes stands beside their head, on the side it
+    /// drifts to, so it never covers their face.
+    /// </summary>
+    internal static RectangleF BoxOf(in FloatingCombatText text, BitmapFont font, CameraRig2D cameraRig, OverlayScale scale, bool reduceMotion)
+    {
+        float pop = CombatTextMotion.Scale(text.Age, reduceMotion);
+        TextMeasureOutcome size = font.MeasureString(text.Text, TextLayoutOptions.Default, pop);
+        float width = size.Width * scale.Pixels;
+        float height = size.Height * scale.Pixels;
+        Vector2 centre = CentreOf(in text, cameraRig, scale, reduceMotion, width);
+        float top = centre.Y - (height * 0.5f);
         if (text.Lift < 0f)
         {
             // A number over another pops upwards only: it keeps the foot it settles with.
-            float settled = font.MeasureString(text.Text, TextLayoutOptions.Default, CombatTextMotion.Scale(text.Kind, text.Age, reduceMotion: true)).Height;
-            top = centre.Y + (settled * 0.5f) - size.Height;
+            float settled = font.MeasureString(text.Text, TextLayoutOptions.Default, 1f).Height * scale.Pixels;
+            top = centre.Y + (settled * 0.5f) - height;
         }
 
-        return new RectangleF(MathF.Floor(centre.X - (size.Width * 0.5f)), MathF.Floor(top), size.Width, size.Height);
+        return new RectangleF(MathF.Floor(centre.X - (width * 0.5f)), MathF.Floor(top), width, height);
     }
 
-    private static Vector2 CentreOf(in FloatingCombatText text, CameraRig2D cameraRig, bool reduceMotion, float width)
+    private static Vector2 CentreOf(in FloatingCombatText text, CameraRig2D cameraRig, OverlayScale scale, bool reduceMotion, float width)
     {
         Vector2 world = text.Position;
-        Vector2 screen = cameraRig.Camera.WorldToScreen(in world) + new Vector2(0f, text.Lift) +
-            CombatTextMotion.Offset(text.Kind, text.Age, text.Side, reduceMotion);
+        Vector2 screen = cameraRig.Camera.WorldToScreen(in world) +
+            ((new Vector2(0f, text.Lift) + CombatTextMotion.Offset(text.Kind, text.Age, text.Side, reduceMotion)) * scale.Pixels);
         if (text.Kind == CombatTextKind.Taken)
         {
             screen.X += text.Side * ((HeroOutline.HalfWidth * cameraRig.Camera.Zoom) + (width * 0.5f));

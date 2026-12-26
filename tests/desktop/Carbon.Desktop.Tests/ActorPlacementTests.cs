@@ -91,7 +91,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         s_art.TryGetMonster(Slime, out CompiledVectorRig? rig).Should().BeTrue();
         RemoteEntityView actor = new(1UL, kind, "Slime", new Vector2(100f, 200f), Vector2.Zero, 8f, 10f, 10f, Slime, Level: (ushort)level, Rank: rank);
 
-        Vector2 crown = NameplateLayout.ResolveHeadCrownWorld(in actor, s_art, this._session);
+        Vector2 crown = FigureCrown.Over(in actor, s_art, this._session);
 
         crown.Y.Should().BeApproximately(208f - (rig!.WorldHeight * scale) - 4f, 0.01f);
     }
@@ -110,12 +110,12 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         RemoteEntityView rider = walker with { EquippedWeaponId = 442 };
         RemoteEntityView fallen = rider with { CurrentHealth = 0f };
 
-        float onFoot = NameplateLayout.ResolveHeadCrownWorld(in walker, s_art, this._session).Y;
+        float onFoot = FigureCrown.Over(in walker, s_art, this._session).Y;
         s_art.TryGetRide(442U, out CompiledRideArt? stag).Should().BeTrue();
 
-        NameplateLayout.ResolveHeadCrownWorld(in rider, s_art, this._session).Y
+        FigureCrown.Over(in rider, s_art, this._session).Y
             .Should().BeApproximately(onFoot - RiderSeat.Lift(stag!), 0.01f);
-        NameplateLayout.ResolveHeadCrownWorld(in fallen, s_art, this._session).Y
+        FigureCrown.Over(in fallen, s_art, this._session).Y
             .Should().BeApproximately(onFoot, 0.01f);
     }
 

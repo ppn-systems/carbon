@@ -192,8 +192,9 @@ public sealed class NothingOnTheHeroTests
 
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
         NameplateLayout layout = LayOut(world, out CameraRig2D camera, frames: 40);
+        using GameFontSet fonts = new(font);
         LootLabelRenderer labels = new(new LootDropTracker());
-        labels.Layout(font, null, camera, world, null, null, -1, 0f, reduceMotion: false, plain: false);
+        labels.Layout(TestOverlay.Frame(world, new CombatFeedbackTracker(), camera, fonts));
         float textTop = drop ? labels.TextTopOf(6UL) : layout.TextTopOf(6UL);
         textTop.Should().NotBe(float.PositiveInfinity);
         Vector2 screen = camera.Camera.WorldToScreen(in at);
@@ -254,8 +255,8 @@ public sealed class NothingOnTheHeroTests
 
         for (int step = 0; step < 8; step++)
         {
-            RectangleF first = CombatTextRenderer.BoxOf(in feed.FromOldest(CombatTextFeed.Capacity - 2), font, camera, reduceMotion: false);
-            RectangleF second = CombatTextRenderer.BoxOf(in feed.FromOldest(CombatTextFeed.Capacity - 1), font, camera, reduceMotion: false);
+            RectangleF first = CombatTextRenderer.BoxOf(in feed.FromOldest(CombatTextFeed.Capacity - 2), font, camera, OverlayScale.One, reduceMotion: false);
+            RectangleF second = CombatTextRenderer.BoxOf(in feed.FromOldest(CombatTextFeed.Capacity - 1), font, camera, OverlayScale.One, reduceMotion: false);
             first.Overlaps(in second).Should().BeFalse($"step {step}: {first} and {second}");
             first.Overlaps(in head).Should().BeFalse($"step {step}: {first} covers the face");
             second.Overlaps(in head).Should().BeFalse($"step {step}: {second} covers the face");
@@ -280,8 +281,8 @@ public sealed class NothingOnTheHeroTests
         for (float age = 0.15f; age < 0.7f; age += 0.1f)
         {
             feed.Update(0.1f);
-            RectangleF first = CombatTextRenderer.BoxOf(in feed.FromOldest(CombatTextFeed.Capacity - 2), font, camera, reduceMotion: false);
-            RectangleF second = CombatTextRenderer.BoxOf(in feed.FromOldest(CombatTextFeed.Capacity - 1), font, camera, reduceMotion: false);
+            RectangleF first = CombatTextRenderer.BoxOf(in feed.FromOldest(CombatTextFeed.Capacity - 2), font, camera, OverlayScale.One, reduceMotion: false);
+            RectangleF second = CombatTextRenderer.BoxOf(in feed.FromOldest(CombatTextFeed.Capacity - 1), font, camera, OverlayScale.One, reduceMotion: false);
             first.Overlaps(in second).Should().BeFalse($"age {age}: {first} and {second}");
         }
     }
@@ -330,16 +331,17 @@ public sealed class NothingOnTheHeroTests
         using GeometryBatch geometry = new(device);
         using SpriteBatch sprites = new(device);
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using GameFontSet fonts = new(font);
         LootLabelRenderer renderer = new(new LootDropTracker());
-        renderer.Layout(font, null, new CameraRig2D(new Camera2D(1280, 720), false), world, null, null, -1, 0f, reduceMotion: false, plain: false);
+        renderer.Layout(TestOverlay.Frame(world, new CombatFeedbackTracker(), new CameraRig2D(new Camera2D(1280, 720), false), fonts));
         renderer.Lines.Length.Should().Be(1);
 
         world.Entities.Clear(); // picked up between the layout and the draw calls
 
         geometry.Begin();
         sprites.Begin();
-        renderer.DrawGeometry(geometry, font, null, world);
-        renderer.DrawText(sprites, font, null, world);
+        renderer.DrawGeometry(geometry, fonts, world);
+        renderer.DrawText(sprites, fonts, world);
         sprites.End();
         geometry.End();
     }
@@ -453,7 +455,7 @@ public sealed class NothingOnTheHeroTests
         NameplateLayout layout = new();
         for (int frame = 1; frame <= frames; frame++)
         {
-            layout.Layout(world, HeroArt.Library, feedback, camera, fonts.Ui, fonts, 1280, 720, frame * Frame, 0f, default, true, null, null, -1, default, false);
+            layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, frame * Frame) with { Art = HeroArt.Library, RealmTitles = true });
         }
 
         return layout;

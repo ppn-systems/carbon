@@ -16,6 +16,7 @@ internal struct NameplatePlate
     public const float PipSize = 6f;
 
     public ulong Id;
+    public OverlayScale Scale;
     public NameplateTier Tier;
     public bool Wanted;
     public float CentreX;
@@ -42,28 +43,38 @@ internal struct NameplatePlate
     public int Diamonds;
     public float Alpha;
 
-    /// <summary>Gets the width of the level and the name in one row.</summary>
+    /// <summary>Gets the width in pixels of the level and the name in one row.</summary>
     public readonly float NameRowWidth =>
         this.Title is not { } title ? 0f
-        : title.Level.Length > 0 ? title.LevelWidth + LevelGap + title.NameWidth
-        : title.NameWidth;
+        : this.Scale.Span(title.Level.Length > 0 ? title.LevelWidth + LevelGap + title.NameWidth : title.NameWidth);
+
+    /// <summary>Gets the width in pixels of the wider row.</summary>
+    public readonly float TextWidth => this.Title is { } title ? MathF.Max(this.NameRowWidth, this.Scale.Span(title.RealmWidth)) : 0f;
+
+    /// <summary>Gets the height in pixels of the name's row.</summary>
+    public readonly float LineHeight => this.Title is { } title ? this.Scale.Span(title.LineHeight) : 0f;
+
+    /// <summary>Gets the height in pixels of the title's row.</summary>
+    public readonly float RealmHeight => this.Title is { } title ? this.Scale.Span(title.RealmHeight) : 0f;
 
     /// <summary>Gets the y the text rows end at.</summary>
-    public readonly float TextBottom => this.BarWidth > 0f ? this.Bottom - 1f - this.BarHeight - RowGap : this.Bottom;
+    public readonly float TextBottom =>
+        this.BarWidth > 0f ? this.Bottom - this.Scale.Line(1f) - this.BarHeight - this.Scale.Round(RowGap) : this.Bottom;
 
     /// <summary>Gets the soft quad behind the text; it is measured with the fonts the text is drawn in.</summary>
     public readonly RectangleF TextQuad
     {
         get
         {
-            if (this.Title is not { } title)
+            if (this.Title is null)
             {
                 return default;
             }
 
-            float width = MathF.Max(this.NameRowWidth, title.RealmWidth);
-            float height = title.LineHeight + title.RealmHeight;
-            return new RectangleF(MathF.Floor(this.CentreX - (width * 0.5f) - QuadPad), this.TextBottom - height, width + (QuadPad * 2f), height);
+            float width = this.TextWidth;
+            float height = this.LineHeight + this.RealmHeight;
+            float pad = this.Scale.Round(QuadPad);
+            return new RectangleF(MathF.Floor(this.CentreX - (width * 0.5f) - pad), this.TextBottom - height, width + (pad * 2f), height);
         }
     }
 }

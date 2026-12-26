@@ -200,14 +200,14 @@ public sealed class BoatAndRodReviewTests
         CatchCard card = new(374U, s_land - new Vector2(0f, 57f), 1f);
         RectangleF badge = new(s_land.X + 40f, s_land.Y - 40f, 10f, 10f);
 
-        RectangleF alone = plate.Layout(card, world, camera, font, reduceMotion: true, default);
-        RectangleF both = plate.Layout(card, world, camera, font, reduceMotion: true, badge);
+        RectangleF alone = plate.Layout(card, world, camera, font, OverlayScale.One, reduceMotion: true, default);
+        RectangleF both = plate.Layout(card, world, camera, font, OverlayScale.One, reduceMotion: true, badge);
 
         both.X.Should().Be(MathF.Min(alone.X, badge.X));
         both.Y.Should().Be(MathF.Min(alone.Y, badge.Y));
         both.Right.Should().Be(MathF.Max(alone.Right, badge.Right));
         both.Bottom.Should().Be(MathF.Max(alone.Bottom, badge.Bottom));
-        plate.Layout(null, world, camera, font, reduceMotion: true, badge).Should().Be(badge);
+        plate.Layout(null, world, camera, font, OverlayScale.One, reduceMotion: true, badge).Should().Be(badge);
     }
 
     // The own figure with a line out, drawn after the rest it was told to take.
@@ -277,7 +277,7 @@ public sealed class BoatAndRodReviewTests
         NameplateLayout layout = new();
         for (int frame = 1; frame <= 3; frame++)
         {
-            layout.Layout(world, HeroArt.Library, feedback, camera, fonts.Ui, fonts, 1280, 720, frame * 0.1f, 0f, default, true, null, null, -1, default, false);
+            layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, frame * 0.1f) with { Art = HeroArt.Library, RealmTitles = true });
         }
 
         return layout.Plates.ToArray().Single(static plate => plate.Id == ulong.MaxValue);

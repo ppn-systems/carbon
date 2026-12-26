@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Overlays;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -85,7 +86,7 @@ internal sealed class ConstructionSiteRenderer
     }
 
     /// <summary>Draws the labels of the sites and deconstructions near the player (screen space).</summary>
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, CameraRig2D cameraRig, Vector2 playerPos, float tileSize)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, OverlayScale scale, CameraRig2D cameraRig, Vector2 playerPos, float tileSize)
     {
         Span<char> labelBuf = stackalloc char[64];
         float radiusSq = LabelRadiusPx * LabelRadiusPx;
@@ -105,7 +106,7 @@ internal sealed class ConstructionSiteRenderer
                     ? FormatPercentLabel("build.progress", percent, labelBuf)
                     : GameText.Get("build.needs_materials");
             ColorRgba color = m.IsDeconstruction ? new ColorRgba(253, 186, 116, 255) : new ColorRgba(191, 219, 254, 255);
-            FootprintArt.DrawCenteredLabel(spriteBatch, font, cameraRig, top, label, color, offsetY: 22f);
+            FootprintArt.DrawCenteredLabel(spriteBatch, font, scale, cameraRig.Camera.WorldToScreen(in top), label, color, offsetY: 22f);
         }
     }
 

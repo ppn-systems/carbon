@@ -29,11 +29,12 @@ internal sealed class NameplateRenderer
 
             if (plate.Tier == NameplateTier.Pip)
             {
-                NameplateStyle.DrawDiamond(batch, new Vector2(plate.CentreX, plate.Bottom - 4f), NameplatePlate.PipSize, plate.Accent, plate.Alpha);
+                Vector2 pip = new(plate.CentreX, plate.Bottom - plate.Scale.Round(4f));
+                NameplateStyle.DrawDiamond(batch, pip, plate.Scale.Round(NameplatePlate.PipSize), plate.Accent, plate.Alpha, plate.Scale);
                 continue;
             }
 
-            float barTop = plate.Bottom - 1f - plate.BarHeight;
+            float barTop = plate.Bottom - plate.Scale.Line(1f) - plate.BarHeight;
             if (plate.BarWidth > 0f)
             {
                 DrawBar(batch, in plate, barTop, animTime, reduceFlashes);
@@ -42,7 +43,7 @@ internal sealed class NameplateRenderer
             if (plate.Title is not null && plate.NameFont is not null)
             {
                 RectangleF quad = plate.TextQuad;
-                NameplateStyle.DrawSoftQuad(batch, in quad, plate.Alpha);
+                NameplateStyle.DrawSoftQuad(batch, in quad, plate.Alpha, plate.Scale);
             }
         }
     }
@@ -58,24 +59,25 @@ internal sealed class NameplateRenderer
                 continue;
             }
 
-            float nameY = plate.TextBottom - title.LineHeight;
+            OverlayScale scale = plate.Scale;
+            float nameY = plate.TextBottom - plate.LineHeight;
             float x = MathF.Floor(plate.CentreX - (plate.NameRowWidth * 0.5f));
             ColorRgba outline = NameplateStyle.Fade(UiPalette.TextOutline, plate.Alpha);
             if (title.Level.Length > 0 && plate.Tier == NameplateTier.Full)
             {
-                spriteBatch.DrawOutlinedString(nameFont, title.Level, new Vector2(x, nameY), NameplateStyle.Fade(plate.LevelColor, plate.Alpha), outline, 1f);
-                x += MathF.Floor(title.LevelWidth + NameplatePlate.LevelGap);
+                spriteBatch.DrawOutlinedString(nameFont, title.Level, scale.Units(x, nameY), NameplateStyle.Fade(plate.LevelColor, plate.Alpha), outline, 1f);
+                x += scale.Round(title.LevelWidth + NameplatePlate.LevelGap);
             }
             else
             {
-                x = MathF.Floor(plate.CentreX - (title.NameWidth * 0.5f));
+                x = MathF.Floor(plate.CentreX - (title.NameWidth * scale.Pixels * 0.5f));
             }
 
-            spriteBatch.DrawOutlinedString(nameFont, title.Name, new Vector2(x, nameY), NameplateStyle.Fade(plate.NameColor, plate.Alpha), outline, 1f);
+            spriteBatch.DrawOutlinedString(nameFont, title.Name, scale.Units(x, nameY), NameplateStyle.Fade(plate.NameColor, plate.Alpha), outline, 1f);
             if (title.Realm.Length > 0 && plate.RealmFont is { } realmFont)
             {
-                Vector2 realmPos = new(MathF.Floor(plate.CentreX - (title.RealmWidth * 0.5f)), nameY - title.RealmHeight);
-                spriteBatch.DrawOutlinedString(realmFont, title.Realm, realmPos, NameplateStyle.Fade(plate.RealmColor, plate.Alpha), outline, 1f);
+                Vector2 realm = scale.Units(plate.CentreX - (title.RealmWidth * scale.Pixels * 0.5f), nameY - plate.RealmHeight);
+                spriteBatch.DrawOutlinedString(realmFont, title.Realm, realm, NameplateStyle.Fade(plate.RealmColor, plate.Alpha), outline, 1f);
             }
         }
     }
@@ -91,7 +93,8 @@ internal sealed class NameplateRenderer
             ? new ColorRgba(248, 113, 113, (byte)(180 + (75 * pulse)))
             : new ColorRgba(8, 12, 20, 240);
 
-        batch.FillRectangle(new RectangleF(x - 1f, top - 1f, width + 2f, height + 2f), NameplateStyle.Fade(border, alpha));
+        float line = plate.Scale.Line(1f);
+        batch.FillRectangle(new RectangleF(x - line, top - line, width + (line * 2f), height + (line * 2f)), NameplateStyle.Fade(border, alpha));
         batch.FillRectangle(new RectangleF(x, top, width, height), NameplateStyle.Fade(new ColorRgba(22, 30, 46, 240), alpha));
 
         // White-amber ghost damage trail smoothly catching up to actual HP
@@ -105,7 +108,7 @@ internal sealed class NameplateRenderer
         if (fill > 0.5f)
         {
             batch.FillRectangle(new RectangleF(x, top, fill, height), NameplateStyle.Fade(plate.Fill, alpha));
-            batch.FillRectangle(new RectangleF(x, top, fill, 2f), NameplateStyle.Fade(new ColorRgba(255, 255, 255, 85), alpha));
+            batch.FillRectangle(new RectangleF(x, top, fill, plate.Scale.Line(2f)), NameplateStyle.Fade(new ColorRgba(255, 255, 255, 85), alpha));
         }
 
         if (plate.Tier == NameplateTier.Full)
@@ -113,14 +116,14 @@ internal sealed class NameplateRenderer
             for (int segment = 1; segment <= 3; segment++)
             {
                 float tick = MathF.Floor(x + (width * segment * 0.25f));
-                batch.FillRectangle(new RectangleF(tick, top, 1f, height), NameplateStyle.Fade(new ColorRgba(8, 12, 20, 150), alpha));
+                batch.FillRectangle(new RectangleF(tick, top, line, height), NameplateStyle.Fade(new ColorRgba(8, 12, 20, 150), alpha));
             }
         }
 
         for (int i = 0; i < plate.Diamonds; i++)
         {
-            Vector2 centre = new(x - 6f - (i * NameplatePlate.DiamondStep), top + MathF.Floor(height * 0.5f));
-            NameplateStyle.DrawDiamond(batch, centre, 6f, plate.Accent, alpha);
+            Vector2 centre = new(x - plate.Scale.Round(6f) - (i * plate.Scale.Round(NameplatePlate.DiamondStep)), top + MathF.Floor(height * 0.5f));
+            NameplateStyle.DrawDiamond(batch, centre, plate.Scale.Round(6f), plate.Accent, alpha, plate.Scale);
         }
     }
 }
