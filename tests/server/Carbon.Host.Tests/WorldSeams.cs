@@ -43,6 +43,8 @@ internal static class WorldSeams
 
         internal Application.World.Combat.MonsterDeathService Deaths => world.Features.Deaths;
 
+        internal Application.World.Combat.RecentHurters Hurters => world.Features.Hurters;
+
         internal WorldBossFight BossFight => world.Features.BossFight;
 
         internal bool BossSearching => world.Features.WorldBoss?.IsSearching == true;
@@ -248,7 +250,7 @@ internal static class WorldSeams
             HealthComponent hp = parts.Simulation.Entities.GetHealth(target);
             float left = MathF.Max(0f, hp.Current - damage);
             parts.Simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
-            parts.Deaths.NoteHurt(state, boss.NetworkId);
+            parts.Hurters.Note(state, boss.NetworkId);
             parts.Rewards.OnDamaged(state, boss.NetworkId, hp.Current - left, left <= 0f);
             if (left <= 0f)
             {
@@ -329,7 +331,7 @@ internal static class WorldSeams
                         continue;
                     }
 
-                    parts.Deaths.NoteHurt(player, identity.NetworkId);
+                    parts.Hurters.Note(player, identity.NetworkId);
                     parts.Deaths.Die(monster);
                 }
             }

@@ -5,8 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
-using Carbon.Combat;
-using Carbon.Combat.Components;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
@@ -21,7 +19,7 @@ namespace Carbon.Application.World.Combat;
 internal sealed class MonsterDeathService
 {
     private readonly WorldSimulation _simulation;
-    private readonly PlayerRegistry _players;
+    private readonly RecentHurters _hurters;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly Func<ulong, bool> _takeGuardKill;
     private readonly Func<ulong, bool> _takeBossKill;
@@ -33,7 +31,7 @@ internal sealed class MonsterDeathService
     /// <summary>Initializes a new instance of the <see cref="MonsterDeathService"/> class.</summary>
     public MonsterDeathService(
         WorldSimulation simulation,
-        PlayerRegistry players,
+        RecentHurters hurters,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         Func<ulong, bool> takeGuardKill,
         Func<ulong, bool> takeBossKill,
@@ -43,7 +41,7 @@ internal sealed class MonsterDeathService
         Action<ushort, Vector2> monsterDied)
     {
         _simulation = simulation;
-        _players = players;
+        _hurters = hurters;
         _actorsByNetworkId = actorsByNetworkId;
         _takeGuardKill = takeGuardKill;
         _takeBossKill = takeBossKill;
@@ -56,20 +54,8 @@ internal sealed class MonsterDeathService
     /// <summary>A hit that took health: notes who hurt the monster and pays what the hit itself earns.</summary>
     public void OnHurt(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
     {
-        this.NoteHurt(attacker, monsterNetworkId);
+        _hurters.Note(attacker, monsterNetworkId);
         _rewards.OnDamaged(attacker, monsterNetworkId, effectiveDamage, isKilled);
-    }
-
-    /// <summary>Remembers that <paramref name="attacker"/> hurt the monster.</summary>
-    public void NoteHurt(PlayerState attacker, ulong monsterNetworkId)
-    {
-        if (!_simulation.TryGetEntityByNetworkId(monsterNetworkId, out Entity monster))
-        {
-            return;
-        }
-
-        _ = _simulation.Entities.TryGetComponent(monster, out RecentHurtersComponent hurters);
-        _simulation.Entities.SetComponent(monster, RecentHurtersRule.Note(hurters, attacker.SourceCharacter.Id));
     }
 
     /// <summary>
@@ -113,27 +99,9 @@ internal sealed class MonsterDeathService
         _monsterDied(meta.ArchetypeId, meta.HomePos); // ADR-126 D2: a dead warden frees its chest to refill.
 
         // ADR-096 D5: battle monsters pay nothing and count for nothing.
-        if (!meta.IsBattleMonster && this.FindCredited(monster) is { } credited)
+        if (!meta.IsBattleMonster && _hurters.Credited(monster) is { } credited)
         {
             _rewards.Pay(credited, networkId, in meta, position);
         }
-    }
-
-    private PlayerState? FindCredited(Entity monster)
-    {
-        if (!_simulation.Entities.TryGetComponent(monster, out RecentHurtersComponent hurters))
-        {
-            return null;
-        }
-
-        for (int i = 0; i < RecentHurtersComponent.Capacity && hurters[i] != Guid.Empty; i++)
-        {
-            if (_players.FindByCharacter(hurters[i]) is { } player)
-            {
-                return player;
-            }
-        }
-
-        return null;
     }
 }

@@ -148,6 +148,7 @@ internal static class WorldFeaturesAssembly
         Crypts = built.Treasure.Crypts,
         Damage = built.Action.Damage,
         Deaths = built.Conflict.Deaths,
+        Hurters = built.Conflict.Hurters,
         DebugArrival = built.Ground.DebugArrival,
         Defence = built.Settlement.Defence,
         Departure = built.Lifecycle.Departure,

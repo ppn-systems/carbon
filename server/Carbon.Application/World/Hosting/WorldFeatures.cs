@@ -242,6 +242,8 @@ internal sealed class WorldFeatures
     public required CavernCryptCoordinator Crypts { get; init; }
     public required Combat.PlayerDamageService Damage { get; init; }
     public required Combat.MonsterDeathService Deaths { get; init; }
+
+    public required Combat.RecentHurters Hurters { get; init; }
     public required DebugArrival DebugArrival { get; init; }
     public required DefenceGrounds Defence { get; init; }
     public required PlayerDepartureService Departure { get; init; }

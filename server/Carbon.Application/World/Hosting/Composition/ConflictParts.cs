@@ -35,11 +35,13 @@ internal sealed class ConflictParts
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Commerce, built.Ground.Environment, built.Creature.Creatures, built.Ground.Entropy, built.Ground.Tables, built.Ground.PartyShare,
             built.Settlement.BountyKills, built.Character.Codex, built.Ground.LifecycleEvents, () => built.Ground.Shared.LifecycleObserver.OrNull is not null, built.Creature.MonsterIdByArchetype, built.Ground.Clock, built.Character.Power, built.Character.PlayerDeeds, built.Character.Changes,
             claims, built.Arena.PartyRewards, spoils, built.Pet.PetAttention, built.Pet.TameClaims, built.Pet.PetGrowth, built.Dependencies.WorldId, built.Ground.Traits.IsArena);
+        Combat.RecentHurters hurters = new(built.Ground.Simulation, built.Ground.Players);
+        this.Hurters = hurters;
         this.Deaths = new Combat.MonsterDeathService(
-            built.Ground.Simulation, built.Ground.Players, built.Ground.ActorsByNetworkId, built.Treasure.TreasureGuards.TryTakeKilledLocked, built.Environment.BossEnd.TryTakeKilledLocked,
+            built.Ground.Simulation, hurters, built.Ground.ActorsByNetworkId, built.Treasure.TreasureGuards.TryTakeKilledLocked, built.Environment.BossEnd.TryTakeKilledLocked,
             this.Rewards, built.Ground.Traits.IsArena, position => built.Arena.Rift.Effects?.MonsterKilled(position), built.Treasure.Crypts.OnMonsterDiedLocked);
         built.Character.LateDeaths.Set(this.Deaths);
-        StatusEffects.MonsterPulses pulses = new(built.Environment.BossFight, this.Rewards, this.Deaths);
+        StatusEffects.MonsterPulses pulses = new(built.Environment.BossFight, hurters, this.Rewards, this.Deaths);
         this.StatusPulses = new StatusEffects.StatusPulseService(
             built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Character.NeedsStatuses, new OwnerStatusList(built.Character.StatusEffects, built.Character.NeedsStatuses, built.Dependencies.TickRate),
             built.Hand.Oxygen, built.Character.Needs, built.Ground.Outbound, built.Character.Changes, this.Death, built.Character.Combat, this.Bouts, pulses);
@@ -50,6 +52,8 @@ internal sealed class ConflictParts
     internal PlayerDeathService Death { get; }
 
     internal Combat.MonsterDeathService Deaths { get; }
+
+    internal Combat.RecentHurters Hurters { get; }
 
     internal Combat.MonsterRewardService Rewards { get; }
 
