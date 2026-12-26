@@ -13,13 +13,13 @@ internal sealed class ModalDriver(CaptureSetup setup, bool staged) : CaptureDriv
     private const int OpenFrame = 15;
     private const int SettleFrames = 45;
 
-    private readonly string _modal = setup.Options.CaptureModal;
+    private readonly string _modal = setup.Automation.CaptureModal;
 
     public override void AfterRender(in CaptureFrame view)
     {
         if (view.Frame == OpenFrame && _modal.Length > 0 && !staged)
         {
-            CaptureModalOpener.Open(setup.Hud, setup.Session, _modal, setup.Words, setup.Options.ModsDirectory);
+            CaptureModalOpener.Open(setup.Hud, setup.Session, _modal, setup.Words, setup.Paths.ModsDirectory);
         }
     }
 

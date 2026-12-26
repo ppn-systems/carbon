@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Config.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Connection;
@@ -26,10 +26,10 @@ internal sealed class GameConfigSession : SessionFeature
     private readonly Action<ConfigCatalog> _applyToFeatures;
 
     /// <summary>Initializes the catalogs and the two syncs.</summary>
-    /// <param name="options">Client runtime options, for the cache directories.</param>
+    /// <param name="options">The cache directories.</param>
     /// <param name="connection">The connection the downloads run over.</param>
     /// <param name="applyToFeatures">Applies the parts of a new catalog that a feature owns, before it is published.</param>
-    public GameConfigSession(DesktopOptions options, ServerConnection connection, Action<ConfigCatalog> applyToFeatures)
+    public GameConfigSession(PathOptions options, ServerConnection connection, Action<ConfigCatalog> applyToFeatures)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(connection);

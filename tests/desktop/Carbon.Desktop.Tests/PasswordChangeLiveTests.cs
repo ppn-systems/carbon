@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Carbon.Contracts.Identity;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
@@ -68,5 +68,5 @@ public sealed class PasswordChangeLiveTests
     }
 
     private static MultiplayerSession Client(ushort port) =>
-        new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = port });
+        new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, new PathOptions());
 }

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Arenas;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
@@ -193,7 +193,7 @@ public sealed class ArenaGroundTests
     {
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
-        using WorldSceneRenderer renderer = new(device, new DesktopOptions(), VectorArtLibrary.LoadOrDefault());
+        using WorldSceneRenderer renderer = new(device, new ViewOptions(), VectorArtLibrary.LoadOrDefault());
         renderer.EnsureWorldBound(new StillWorld());
         renderer.DuelRing.Show(Sight(1f, new Vector2(-40f, 0f), new Vector2(40f, 0f)));
         renderer.WarFlags.Show(0, GuildWarFlagOwner.Own, GuildWarFlagOwner.Neutral, GuildWarFlagOwner.Neutral);

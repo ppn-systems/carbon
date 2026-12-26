@@ -19,7 +19,7 @@ namespace Carbon.BalanceSim;
 /// <summary>
 /// Monte Carlo cost of taking each tier's kit weapon from +0 to +10 and from no enchant to a full set of lines, with
 /// the real <see cref="ForgeEnhancer"/> and <see cref="Enchanter"/>. Materials, scrolls and a destroyed item are valued
-/// at base price and hours divide by <see cref="Economy.GameEconomy.EstimateBandKillGoldPerHour"/> over the tier's reference
+/// at base price and hours divide by <see cref="Economy.Loot.HunterIncome.GoldPerHour"/> over the tier's reference
 /// band (ADR-081 D2), both as the forge and enchant balance tests do.
 /// Scroll policy: a blessed scroll where the step can destroy, a ward where it can only drop a level.
 /// </summary>
@@ -43,7 +43,7 @@ internal sealed class UpgradeCostModel(BalanceContent content, BalanceProfile pr
 
             // The last tier's reference band ends at the economy's top stage, not at the run's target.
             int bandEnd = tier < ladder.TierCount ? ladder.BandEnd(tier) : content.Economy.Config.MaxLevel;
-            double incomePerHour = content.Economy.EstimateBandKillGoldPerHour(ladder.RequiredLevel[tier], bandEnd);
+            double incomePerHour = content.Economy.HunterIncome.GoldPerHour(ladder.RequiredLevel[tier], bandEnd);
             (double forgeGold, double attempts, double catalysts, double destroys) = this.Forge(weapon, tier);
             (double enchantGold, int lines) = this.EnchantFull(weapon, tier);
             rows.Add(new UpgradeCostRow(

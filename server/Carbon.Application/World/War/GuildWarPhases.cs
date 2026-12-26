@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Social;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -13,7 +14,7 @@ namespace Carbon.Application.World.War;
 /// <param name="ticks">The current tick.</param>
 internal sealed class GuildWarPhases(
     GuildWarDiplomacy diplomacy, GuildWarMuster muster, GuildWarKickoff kickoff, GuildWarBattle battle, GuildWarWayHome wayHome,
-    WarTicks ticks)
+    WorldTicks ticks)
 {
     /// <summary>Advances one war.</summary>
     public void Advance(GuildWarMatch match)

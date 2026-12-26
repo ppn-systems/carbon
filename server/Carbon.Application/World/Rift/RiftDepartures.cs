@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Parties;
 using Carbon.Contracts.Items;
 using Carbon.Economy.Rift;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.Rift;
 
@@ -11,7 +11,7 @@ namespace Carbon.Application.World.Rift;
 /// Who drops out of a run on a tick, and whether the run goes on at all: leaving, a lost link, a disbanded party and the
 /// clock (ADR-106 D7). Call under the rift world's lock.
 /// </summary>
-internal sealed class RiftDepartures(RiftExits exits, PartyShare partyShare, ArenaTicks ticks)
+internal sealed class RiftDepartures(RiftExits exits, PartyShare partyShare, WorldTicks ticks)
 {
     /// <summary>Takes out whoever goes.</summary>
     /// <returns>Whether the run goes on.</returns>
@@ -40,7 +40,7 @@ internal sealed class RiftDepartures(RiftExits exits, PartyShare partyShare, Are
             {
                 exits.Remove(run, member, won ? RiftEndReason.Completed : RiftEndReason.Left, member.Reward);
             }
-            else if (!won && member.ConnectionId == 0UL && ticks.Now - member.AbsentSinceTick > ticks.In(table.ReconnectSeconds))
+            else if (!won && member.ConnectionId == 0UL && ticks.Now - member.AbsentSinceTick > ticks.Of(table.ReconnectSeconds))
             {
                 exits.Remove(run, member, RiftEndReason.Disconnected);
             }

@@ -16,13 +16,13 @@ namespace Carbon.ScreenshotTool.Drivers;
 /// second one against it first.
 /// </summary>
 /// <param name="setup">What the drivers are built from.</param>
-internal sealed class ChestCaptureDriver(CaptureSetup setup) : StagedWindowDriver(setup.Options.CaptureModal is "chest" or "chest_double")
+internal sealed class ChestCaptureDriver(CaptureSetup setup) : StagedWindowDriver(setup.Automation.CaptureModal is "chest" or "chest_double")
 {
     private static readonly (int X, int Y)[] s_around = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (2, 0), (0, 2)];
 
     private readonly IWorldSession _session = setup.Session;
     private readonly HudOverlayRenderer _hud = setup.Hud;
-    private readonly bool _double = setup.Options.CaptureModal == "chest_double";
+    private readonly bool _double = setup.Automation.CaptureModal == "chest_double";
     private readonly List<(int X, int Y)> _chests = [];
     private int _done;
     private int _tries;

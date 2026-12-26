@@ -7,6 +7,7 @@ using Carbon.Application.World.Persistence;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Defence;
 
@@ -39,7 +40,7 @@ internal sealed class RaidMarks(
         this.Set(
             battle.PostX,
             battle.PostY,
-            DefenceMark.Cooling(battle.OwnerId, battle.CharacterId, clock.CurrentTick + ((ulong)rules.CooldownSeconds * tickRate)));
+            DefenceMark.Cooling(battle.OwnerId, battle.CharacterId, clock.CurrentTick + SimulationTicks.Whole((ulong)rules.CooldownSeconds, tickRate)));
 
     /// <summary>
     /// Finds a plot overlapping this post that still rests from a raid on a linked owner, and the whole seconds it still

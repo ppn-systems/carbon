@@ -24,10 +24,10 @@ internal sealed class EnchantCaptureDriver(CaptureSetup setup) : CaptureDriver
     private const int FramesBetweenRequests = 50;
     private const int GiveUpFrame = 900;
 
-    private readonly int _count = ParseCount(setup.Options.EnchantPreview);
+    private readonly int _count = ParseCount(setup.Automation.EnchantPreview);
     private readonly IWorldSession _session = setup.Session;
     private readonly HudOverlayRenderer _hud = setup.Hud;
-    private readonly bool _tooltip = setup.Options.EnchantPreview?.EndsWith(":tooltip", StringComparison.OrdinalIgnoreCase) == true;
+    private readonly bool _tooltip = setup.Automation.EnchantPreview?.EndsWith(":tooltip", StringComparison.OrdinalIgnoreCase) == true;
     private int _sent;
     private int _nextFrame = StartFrame;
     private int _doneFrame = -1;

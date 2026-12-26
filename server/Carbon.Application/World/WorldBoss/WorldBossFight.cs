@@ -9,6 +9,7 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.WorldBoss;
 
@@ -165,5 +166,5 @@ internal sealed class WorldBossFight(WorldSimulation simulation, IWorldClock clo
         return true;
     }
 
-    private void HoldPhaseFor(int seconds) => _phaseEndTick = clock.CurrentTick + ((ulong)seconds * tickRate);
+    private void HoldPhaseFor(int seconds) => _phaseEndTick = clock.CurrentTick + SimulationTicks.Whole((ulong)seconds, tickRate);
 }

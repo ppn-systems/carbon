@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Trading;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.PlayerTrade;
 
@@ -53,8 +53,8 @@ internal sealed class PlayerTradeTable(ushort tickRate)
     {
         TradeAgreement agreement = new(
             now,
-            (ulong)RequestTimeoutSeconds * tickRate,
-            (ulong)MathF.Ceiling(TradeAgreement.ConfirmCountdownSeconds * tickRate));
+            SimulationTicks.Whole(RequestTimeoutSeconds, tickRate),
+            (ulong)SimulationTicks.RoundedUp(TradeAgreement.ConfirmCountdownSeconds, tickRate));
         ActivePlayerTrade trade = new(++_nextId == 0 ? ++_nextId : _nextId, requester, target, agreement);
         _trades.Add(trade);
         _byConnection[requester] = trade;

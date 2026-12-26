@@ -4,6 +4,7 @@ using System;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -33,7 +34,7 @@ internal sealed class GuildWarService
     {
         ArgumentNullException.ThrowIfNull(ground);
         ArgumentNullException.ThrowIfNull(won);
-        WarTicks ticks = ground.Ticks;
+        WorldTicks ticks = ground.Ticks;
         this.Results = results ?? throw new ArgumentNullException(nameof(results));
         this.Matches = new GuildWarMatches(ticks);
         this.Departures = new GuildWarDepartures();

@@ -5,6 +5,7 @@ using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.PlayerTrade;
 
@@ -16,8 +17,8 @@ namespace Carbon.Application.World.PlayerTrade;
 /// <param name="tickRate">World ticks per second.</param>
 internal sealed class PlayerTradeRequestRule(PlayerTradeTable trades, DuelTable duels, PlayerBlocks blocks, TradePairCheck pair, ushort tickRate)
 {
-    private readonly RequestLimit _limit = new(RequestLimit.PerWindow, (ulong)RequestLimit.WindowSeconds * tickRate);
-    private readonly DeclineCooldowns _cooldowns = new((ulong)DeclineCooldowns.Seconds * tickRate);
+    private readonly RequestLimit _limit = new(RequestLimit.PerWindow, SimulationTicks.Whole(RequestLimit.WindowSeconds, tickRate));
+    private readonly DeclineCooldowns _cooldowns = new(SimulationTicks.Whole(DeclineCooldowns.Seconds, tickRate));
 
     /// <summary>Gets the number of characters whose requests are still counted against the limit.</summary>
     public int RequesterCount => _limit.Count;
@@ -50,7 +51,7 @@ internal sealed class PlayerTradeRequestRule(PlayerTradeTable trades, DuelTable 
     /// <summary>Forgets, on every whole minute, the limits and waits that ran out. Allocation-free.</summary>
     public void Forget(ulong now)
     {
-        if (now % (tickRate * 60UL) != 0UL)
+        if (now % SimulationTicks.Whole(60UL, tickRate) != 0UL)
         {
             return;
         }

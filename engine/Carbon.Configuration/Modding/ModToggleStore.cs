@@ -23,7 +23,7 @@ public static class ModToggleStore
             return new ModToggleDocument();
         }
 
-        string togglePath = Path.Combine(modsDirectory, ModDiscovery.ToggleFileName);
+        string togglePath = Path.Combine(modsDirectory, ModPackFormat.ToggleFileName);
         if (!File.Exists(togglePath))
         {
             return new ModToggleDocument();
@@ -41,7 +41,7 @@ public static class ModToggleStore
         }
         catch (JsonException ex)
         {
-            throw new InvalidDataException($"Invalid {ModDiscovery.ToggleFileName}: {ex.Message}", ex);
+            throw new InvalidDataException($"Invalid {ModPackFormat.ToggleFileName}: {ex.Message}", ex);
         }
     }
 
@@ -75,7 +75,7 @@ public static class ModToggleStore
         ArgumentNullException.ThrowIfNull(document);
 
         byte[] utf8 = JsonSerializer.SerializeToUtf8Bytes(Normalize(document), ModdingJsonContext.Default.ModToggleDocument);
-        using FileReplacement replacement = FileReplacement.Open(Path.Combine(modsDirectory, ModDiscovery.ToggleFileName));
+        using FileReplacement replacement = FileReplacement.Open(Path.Combine(modsDirectory, ModPackFormat.ToggleFileName));
         replacement.Stream.Write(utf8);
         replacement.Commit();
     }

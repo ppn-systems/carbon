@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Automation;
@@ -23,19 +23,20 @@ namespace Carbon.ScreenshotTool;
 internal static class SceneCheck
 {
     /// <summary>Returns what is not on screen, or <see langword="null"/> when the scene is reached.</summary>
-    /// <param name="options">The scenario's options.</param>
+    /// <param name="words">The tool's own words.</param>
+    /// <param name="options">What the client does by itself.</param>
     /// <param name="state">The HUD state.</param>
     /// <param name="session">The session.</param>
     /// <param name="chatOffer">Whether chat holds an open invitation.</param>
     /// <param name="windowReported">Whether a driver answers for the asked window.</param>
-    public static string? Missing(DesktopOptions options, HudUiState state, IWorldSession session, bool chatOffer, bool windowReported)
+    public static string? Missing(ToolWords words, AutomationOptions options, HudUiState state, IWorldSession session, bool chatOffer, bool windowReported)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(session);
-        if (options.CaptureScene.Length > 0)
+        if (words.CaptureScene.Length > 0)
         {
-            return $"the '{options.CaptureScene}' screen: the client entered the world";
+            return $"the '{words.CaptureScene}' screen: the client entered the world";
         }
 
         if (options.UiPreview is { } preview && !PreviewList.Knows(preview))
@@ -57,7 +58,7 @@ internal static class SceneCheck
     }
 
     // The scenes that need the server or another player to answer.
-    private static string? MissingFromOthers(DesktopOptions options, HudUiState state, IWorldSession session, bool chatOffer)
+    private static string? MissingFromOthers(AutomationOptions options, HudUiState state, IWorldSession session, bool chatOffer)
     {
         if (options.OpenRepair != RepairVenue.None && state.Windows.Current is not RepairWindow)
         {

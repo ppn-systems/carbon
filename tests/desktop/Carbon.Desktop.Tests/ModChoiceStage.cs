@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.Linq;
 using System.Text;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Menu.ModPacks;
@@ -23,7 +23,7 @@ internal sealed class ModChoiceStage
     private readonly ModChoiceStore _store;
     private ModPackList? _packs;
 
-    public ModChoiceStage(string mods) => _store = new ModChoiceStore(new DesktopOptions { ModsDirectory = mods }, _session, static () => { });
+    public ModChoiceStage(string mods) => _store = new ModChoiceStore(new PathOptions { ModsDirectory = mods }, _session, static () => { });
 
     public void Serve(string? id)
     {

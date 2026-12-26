@@ -86,14 +86,10 @@ public sealed class MealEffectWorldTests
     private static GameEconomy EconomyWhereTheMealCleansesADebuff(string food)
     {
         string dir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-        string items = File.ReadAllText(Path.Combine(dir, GameEconomy.ItemsFile));
+        string items = File.ReadAllText(Path.Combine(dir, ItemRulesCompiler.ItemsFile));
         string code = $"\"code\": \"{food}\",";
         items.Should().Contain(code);
-        return GameEconomy.Load(
-            items.Replace(code, code + " \"cleansesStatusEffects\": [\"unsaddled\"],", StringComparison.Ordinal),
-            File.ReadAllText(Path.Combine(dir, GameEconomy.RecipesFile)),
-            File.ReadAllText(Path.Combine(dir, GameEconomy.EconomyFile)),
-            File.ReadAllText(Path.Combine(dir, GameEconomy.CraftingFeesFile)),
-            File.ReadAllText(Path.Combine(dir, GameEconomy.LootFile)));
+        return GameEconomy.Load(ShippedDocuments.With(
+            (ItemRulesCompiler.ItemsFile, items.Replace(code, code + " \"cleansesStatusEffects\": [\"unsaddled\"],", StringComparison.Ordinal))));
     }
 }

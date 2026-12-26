@@ -7,6 +7,7 @@ using Carbon.Application.World.Players;
 using Carbon.Economy.Treasure;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Treasure;
 
@@ -50,7 +51,7 @@ internal sealed class GuardWatch(
 
         // Death or too long away sends the guards off.
         if (lost || state.IsDead ||
-            (away && clock.CurrentTick - hunt.AwaySinceTick >= (ulong)(table.Settings.GuardAwaySeconds * tickRate)))
+            (away && clock.CurrentTick - hunt.AwaySinceTick >= SimulationTicks.CutOff(table.Settings.GuardAwaySeconds, tickRate)))
         {
             guards.DespawnLocked(hunt);
             statuses.QueueLocked(state.Session.ConnectionId, TreasureEvent.GuardsGone, hunt);

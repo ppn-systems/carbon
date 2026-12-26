@@ -91,7 +91,7 @@ internal sealed partial class MenuRecordStage : IDisposable
         this.Flow = new MenuFlowBuilder
         {
             Session = this.Session,
-            Options = new DesktopOptions { ModsDirectory = Path.Combine(_dir, "mods"), MenuMotion = motion, AutoLogin = autoLogin, GraphicsQualityOverride = forcedQuality },
+            Options = new DesktopOptions { Paths = new() { ModsDirectory = Path.Combine(_dir, "mods") }, View = new() { MenuMotion = motion, GraphicsQualityOverride = forcedQuality }, Server = new() { AutoLogin = autoLogin } },
             Camera = _context.Camera,
             Audio = _sounds.Audio,
             Accounts = Substitute.For<IRememberedAccountStore>(),

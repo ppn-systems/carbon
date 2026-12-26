@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Automation;
 using Carbon.Desktop.Gameplay.Storage;
@@ -29,7 +29,7 @@ internal sealed class WindowSync
         PlayerFeatures players,
         TreasureInteraction treasure,
         TraderSearch traders,
-        DesktopOptions options)
+        AutomationOptions options)
     {
         _session = session;
         _hud = hud;

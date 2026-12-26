@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.IO.Compression;
@@ -40,7 +41,7 @@ public sealed class ModPackFailureTests : IDisposable
 
     public void Dispose() => Directory.Delete(_mods, recursive: true);
 
-    private ModChoiceStore Store() => new(new DesktopOptions { ModsDirectory = _mods }, Substitute.For<IWorldSession>(), static () => { });
+    private ModChoiceStore Store() => new(new PathOptions { ModsDirectory = _mods }, Substitute.For<IWorldSession>(), static () => { });
 
     [Theory]
     [InlineData("missing_dependency", ModLeftOutReason.MissingDependency)]
@@ -67,7 +68,7 @@ public sealed class ModPackFailureTests : IDisposable
     [Fact]
     public void Discover_WithUnreadableModsJson_UsesTheDefaults()
     {
-        File.WriteAllText(Path.Combine(_mods, ModDiscovery.ToggleFileName), "{ nonsense");
+        File.WriteAllText(Path.Combine(_mods, ModPackFormat.ToggleFileName), "{ nonsense");
 
         ModAssetRoots roots = ModAssetRoots.Discover(_mods);
 
@@ -112,7 +113,7 @@ public sealed class ModPackFailureTests : IDisposable
         await this.WithModsPageAsync((scene, click, leftBack) =>
         {
             click(scene.Page.Board.AvailableEmblemRect(0));
-            _ = Directory.CreateDirectory(Path.Combine(_mods, ModDiscovery.ToggleFileName));
+            _ = Directory.CreateDirectory(Path.Combine(_mods, ModPackFormat.ToggleFileName));
 
             click(scene.Page.DoneButtonBounds);
 
@@ -139,7 +140,7 @@ public sealed class ModPackFailureTests : IDisposable
         using MenuFlow flow = new MenuFlowBuilder
         {
             Session = session,
-            Options = new DesktopOptions { ModsDirectory = _mods },
+            Options = new DesktopOptions { Paths = new() { ModsDirectory = _mods } },
             Camera = new Camera2D(1280f, 720f),
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Tests;
 /// <summary>The interpolation clock runs one way while the same world runs, whichever packet carries the time.</summary>
 public sealed class ServerClockTests : IAsyncDisposable
 {
-    private readonly MultiplayerSession _client = new(new DesktopOptions());
+    private readonly MultiplayerSession _client = new(new ServerOptions(), new PathOptions());
 
     public async ValueTask DisposeAsync() => await _client.DisposeAsync().ConfigureAwait(false);
 

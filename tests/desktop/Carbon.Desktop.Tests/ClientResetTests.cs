@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.Numerics;
@@ -11,7 +12,6 @@ using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
@@ -26,7 +26,7 @@ public sealed class ClientResetTests : IAsyncDisposable
     private readonly string _cache = Path.Combine(Path.GetTempPath(), $"carbon-reset-{Guid.NewGuid():N}");
     private readonly MultiplayerSession _client;
 
-    public ClientResetTests() => _client = new MultiplayerSession(new DesktopOptions { ConfigCacheDirectory = _cache });
+    public ClientResetTests() => _client = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache });
 
     public async ValueTask DisposeAsync()
     {

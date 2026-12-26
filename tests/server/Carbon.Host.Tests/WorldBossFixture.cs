@@ -103,9 +103,7 @@ internal sealed class WorldBossFixture
         string Read(string file) => File.ReadAllText(Path.Combine(directory, file));
         JsonObject boss = JsonNode.Parse(Read("world_boss.json"))!.AsObject();
         tune?.Invoke(boss);
-        return GameEconomy.Load(
-            Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"),
-            worldBossJson: boss.ToJsonString());
+        return GameEconomy.Load(ShippedDocuments.With(("world_boss.json", boss.ToJsonString())));
     }
 
     public GameEconomy Economy { get; }
