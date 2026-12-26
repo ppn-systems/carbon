@@ -173,6 +173,11 @@ internal sealed class ActionHarness
         !this.Simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(this.Player.Entity, out CooldownTracker? tracker) ||
         tracker.IsReady(abilityId, this.Tick);
 
+    public uint RemainingTicks(uint abilityId) =>
+        this.Simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(this.Player.Entity, out CooldownTracker? tracker)
+            ? tracker.GetRemainingTicks(abilityId, this.Tick)
+            : 0U;
+
     public void StartCooldown(uint abilityId, uint durationTicks) =>
         this.Simulation.Entities.GetAttachmentStore<CooldownTracker>()
             .GetOrAdd(this.Player.Entity, static () => new CooldownTracker())
