@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 using Carbon.Physics.Shapes;
 
 namespace Carbon.Maps.Streaming;
@@ -41,7 +40,7 @@ internal readonly struct SightBarrier : IRayBarrier
 
         bool deck = _world.IsBridgeAtWorld(x, y);
         MapTile tile = _world.PeekTileAtWorld(x, y);
-        if (!deck && tile.IsSolid && !WaterWading.IsWater(tile.Biome))
+        if (!deck && tile.IsRock)
         {
             return true;
         }

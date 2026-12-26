@@ -213,7 +213,7 @@ internal sealed class DefenceWorldFixture : IDisposable
 
     public StructureRecord Record(int x, int y)
     {
-        this.World.Chunks.Construction.TryGetRecord(x, y, out StructureRecord record).Should().BeTrue($"({x},{y}) has an owner");
+        this.World.Chunks.Records.TryGetRecord(x, y, out StructureRecord record).Should().BeTrue($"({x},{y}) has an owner");
         return record;
     }
 

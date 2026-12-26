@@ -349,8 +349,8 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Space);
         this.Press(Key.G);
 
-        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
-        _session.DidNotReceive().TryHarvestNearbyProp(out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>());
+        _session.DidNotReceive().TryHarvestNearbyProp();
     }
 
     [Fact]
@@ -392,7 +392,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.H);
         this.Press(Key.Z);
 
-        _session.Received(1).TryHarvestNearbyProp(out Arg.Any<(int, int)>());
+        _session.Received(1).TryHarvestNearbyProp();
         _session.Building.DidNotReceive().TryPlaceStructure(
             Arg.Any<int>(),
             Arg.Any<int>(),
@@ -411,8 +411,8 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.H);
         this.Press(Key.Z);
 
-        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
-        _session.DidNotReceive().TryHarvestNearbyProp(out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>());
+        _session.DidNotReceive().TryHarvestNearbyProp();
         _session.Building.DidNotReceive().TryPlaceStructure(
             Arg.Any<int>(),
             Arg.Any<int>(),
@@ -461,7 +461,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, cursor);
 
         Vector2 aim = _camera.ScreenToWorld(in cursor);
-        _session.Received(1).TryTriggerPrimaryAction(aim, out Arg.Any<(int, int)>());
+        _session.Received(1).TryTriggerPrimaryAction(aim);
     }
 
     [Fact]
@@ -476,7 +476,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Click(MouseButton.Left, new Vector2(640f, 300f));
 
-        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default);
     }
 
     [Fact]
@@ -505,7 +505,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, cursor);
 
         _session.Received(1).SetLockedTarget(77UL);
-        _session.Received(1).TryTriggerPrimaryAction(aim, out Arg.Any<(int, int)>());
+        _session.Received(1).TryTriggerPrimaryAction(aim);
     }
 
     [Fact]
@@ -522,7 +522,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, cursor);
 
         _scene.HudRenderer!.ForgeWindow.IsOpen.Should().BeTrue("clicking a forge artisan in reach opens the forge");
-        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>());
     }
 
     [Fact]
@@ -538,7 +538,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, cursor);
 
         _scene.HudRenderer!.SkillMasterWindow.IsOpen.Should().BeTrue();
-        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>());
     }
 
     [Theory]
@@ -576,10 +576,10 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         Vector2 cursor = new(640f, 300f);
 
         this.Click(MouseButton.Left, cursor);
-        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>());
 
         this.Press(Key.H);
-        _session.Received(1).TryTriggerPrimaryAction(_camera.ScreenToWorld(in cursor), out Arg.Any<(int, int)>());
+        _session.Received(1).TryTriggerPrimaryAction(_camera.ScreenToWorld(in cursor));
     }
 
     [Fact]
@@ -590,7 +590,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Right, new Vector2(640f, 300f));
 
         _session.Building.DidNotReceive().TryDemolishStructure(Arg.Any<Vector2>());
-        _session.Received(1).TryHarvestNearbyProp(out Arg.Any<(int, int)>());
+        _session.Received(1).TryHarvestNearbyProp();
     }
 
     [Fact]
@@ -653,7 +653,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         _scene.HudRenderer!.State.Windows.HasOpen.Should().BeFalse("dying closes every window");
         _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeFalse();
-        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>());
     }
 
     [Fact]
@@ -787,7 +787,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Press(Key.Space);
 
         _session.Received().Update(Arg.Any<double>(), Arg.Any<Vector2>(), Arg.Any<bool>(), true);
-        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default);
     }
 
     [Fact]
@@ -802,7 +802,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Frame();
 
         _session.Received().Update(Arg.Any<double>(), Arg.Is<Vector2>(v => v.X < 0f), Arg.Any<bool>(), true);
-        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default);
     }
 
     [Fact]

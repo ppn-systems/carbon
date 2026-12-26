@@ -30,7 +30,7 @@ public sealed class ConsumableWaitTests
         LiveHero hero = await LiveHero.EnterAsync(bag => bag.SetSlot(0, new ItemSlot(item, 1))).ConfigureAwait(true);
         await using (hero.ConfigureAwait(true))
         {
-            _ = hero.Client.TryTriggerPrimaryAction(hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f), out _);
+            _ = hero.Client.TryTriggerPrimaryAction(hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f));
 
             hero.Client.Waits.Cooldown(ItemUseRules.PotionWaitId).Should().Be(seconds);
         }

@@ -60,7 +60,7 @@ internal sealed class TravelPlaces(
     {
         lock (gate)
         {
-            return chunkWorld.Construction.TryFindLowestOwnedAnchor(
+            return chunkWorld.Records.TryFindLowestOwnedAnchor(
                 ownerId,
                 chunkWorld.Buildings,
                 StructureKind.WoodBed,
@@ -76,7 +76,7 @@ internal sealed class TravelPlaces(
 
         lock (gate)
         {
-            chunkWorld.Construction.CollectOwnedAnchors(
+            chunkWorld.Records.CollectOwnedAnchors(
                 ownerId,
                 chunkWorld.Buildings,
                 StructureKind.Waystone,

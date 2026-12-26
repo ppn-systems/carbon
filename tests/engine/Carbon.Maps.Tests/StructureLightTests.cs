@@ -20,7 +20,7 @@ public sealed class StructureLightTests
     [InlineData(StructureKind.Chandelier, 8)]
     public void IsInLight_LightGivingStructure_ReachesItsRadiusUntilDemolished(StructureKind kind, int radius)
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
         grid.ForcePlaceStructure(15, -1, kind);
 
         grid.Lights.IsInLight(15 + radius, -1).Should().BeTrue();
@@ -37,7 +37,7 @@ public sealed class StructureLightTests
         using System.IO.Stream stream = typeof(StructureCatalog).Assembly.GetManifestResourceStream(StructureCatalog.EmbeddedResourceName)!;
         using System.IO.StreamReader reader = new(stream);
         string edited = reader.ReadToEnd().Replace("\"lightRadius\": 8", "\"lightRadius\": 20", System.StringComparison.Ordinal);
-        BuildingGrid grid = new(StructureCatalog.Parse(edited));
+        BuildingGrid grid = new(StructureCatalog.Parse(edited), PieceListeners.None);
 
         grid.ForcePlaceStructure(0, 0, StructureKind.StandingTorch);
 
@@ -47,7 +47,7 @@ public sealed class StructureLightTests
     [Fact]
     public void IsInLight_Furnace_ShinesOnlyWhileItBurns()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
         grid.ForcePlaceStructure(3, 3, StructureKind.Furnace);
         grid.Lights.IsInLight(5, 3).Should().BeFalse("a cold furnace gives no light");
 
@@ -62,7 +62,7 @@ public sealed class StructureLightTests
     [Fact]
     public void IsInLight_DestroyedTorch_GoesDarkAndItsNeighbourStillShines()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
         grid.ForcePlaceStructure(0, 0, StructureKind.StandingTorch);
         grid.ForcePlaceStructure(1, 0, StructureKind.StandingTorch);
 
@@ -76,7 +76,7 @@ public sealed class StructureLightTests
     [Fact]
     public void IsInLight_UnlitStructure_GivesNone()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
         grid.ForcePlaceStructure(0, 0, StructureKind.Workbench);
 
         grid.Lights.IsInLight(0, 0).Should().BeFalse();

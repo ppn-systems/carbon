@@ -19,14 +19,15 @@ public sealed class ConstructionLifecycleTests
     private const ulong OwnerId = 1;
     private const ulong StrangerId = 2;
 
-    private readonly BuildingGrid _grid = new(TestStructures.Shipped);
-    private readonly ConstructionLedger _ledger = new();
+    private readonly BuildingGrid _grid = new(TestStructures.Shipped, PieceListeners.None);
+    private readonly SiteBook _sites = new();
+    private readonly RecordBook _records = new();
     private readonly FakeConstructionEnvironment _environment = new();
     private readonly BuildPermissionTable _permissions = new();
     private readonly ConstructionEngine _service;
 
     public ConstructionLifecycleTests() =>
-        _service = new ConstructionEngine(_grid, _ledger, ConstructionFixtures.Catalog, _environment, _permissions);
+        _service = new ConstructionEngine(_grid, _sites, _records, ConstructionFixtures.Catalog, _environment, _permissions);
 
     private static BuildActor Owner(int x = 0, int y = 0, byte toolTier = 3) => new(OwnerId, x, y, toolTier);
 
@@ -45,7 +46,7 @@ public sealed class ConstructionLifecycleTests
 
         result.Code.Should().Be(BuildOutcomeCode.BlockedByWater);
         result.ToOpStatus().Should().Be(OpStatus.Invalid);
-        _ledger.SiteCount.Should().Be(0, "a rejected placement must not leave a blueprint");
+        _sites.Count.Should().Be(0, "a rejected placement must not leave a blueprint");
     }
 
     [Fact]
@@ -119,12 +120,12 @@ public sealed class ConstructionLifecycleTests
         BuildMutationOutcome completed = _service.Sites.ApplyConstructionWork(Owner(), 1, 0, 10f);
         completed.Stage.Should().Be(ConstructionStage.Complete);
         completed.Progress.Should().Be(1f);
-        _ledger.SiteCount.Should().Be(0);
+        _sites.Count.Should().Be(0);
         _grid.TryGetStructure(1, 0, out StructureTile wall).Should().BeTrue();
         wall.Type.Should().Be(StructureKind.WoodWall);
         wall.MaxDurability.Should().Be(150f);
         _grid.IsSolidAt(1, 0).Should().BeTrue();
-        _ledger.TryGetRecord(1, 0, out StructureRecord record).Should().BeTrue();
+        _records.TryGetRecord(1, 0, out StructureRecord record).Should().BeTrue();
         record.OwnerId.Should().Be(OwnerId);
     }
 
@@ -163,7 +164,7 @@ public sealed class ConstructionLifecycleTests
         cancelled.Stage.Should().Be(ConstructionStage.Removed);
         refund.CountOf("stone_chunk").Should().Be(3);
         refund.CountOf("wood_log").Should().Be(1);
-        _ledger.SiteCount.Should().Be(0);
+        _sites.Count.Should().Be(0);
     }
 
     [Fact]
@@ -188,7 +189,7 @@ public sealed class ConstructionLifecycleTests
 
         BuildMutationOutcome nsDoor = _service.Sites.PlaceBlueprint(Owner(4, 1), 4, 1, StructureKind.WoodDoor, StructureRotation.North);
         nsDoor.Code.Should().Be(BuildOutcomeCode.Ok);
-        _ledger.TryGetSiteAt(4, 1, out _, out _, out ConstructionSite nsSite).Should().BeTrue();
+        _sites.TryGetSiteAt(4, 1, out _, out _, out ConstructionSite nsSite).Should().BeTrue();
         nsSite.Rotation.Should().Be(StructureRotation.East, "N-S doorway auto-aligns vertically");
 
         // Four-way junction at (10,10): explicit West rotation is preserved because WoodDoor is rotatable.
@@ -199,7 +200,7 @@ public sealed class ConstructionLifecycleTests
 
         BuildMutationOutcome junctionDoor = _service.Sites.PlaceBlueprint(Owner(10, 10), 10, 10, StructureKind.WoodDoor, StructureRotation.West);
         junctionDoor.Code.Should().Be(BuildOutcomeCode.Ok);
-        _ledger.TryGetSiteAt(10, 10, out _, out _, out ConstructionSite junctionSite).Should().BeTrue();
+        _sites.TryGetSiteAt(10, 10, out _, out _, out ConstructionSite junctionSite).Should().BeTrue();
         junctionSite.Rotation.Should().Be(StructureRotation.West);
     }
 
@@ -232,7 +233,7 @@ public sealed class ConstructionLifecycleTests
         removed.Stage.Should().Be(ConstructionStage.Removed);
         refund.CountOf("wood_log").Should().Be(2, "75% of 3 wood logs, rounded down");
         _grid.TryGetStructure(1, 0, out _).Should().BeFalse();
-        _ledger.TryGetRecord(1, 0, out _).Should().BeFalse();
+        _records.TryGetRecord(1, 0, out _).Should().BeFalse();
         _grid.TryGetStructure(0, 0, out corner).Should().BeTrue();
         corner.Connectivity.Should().Be(WallConnectivityMask.South, "the east neighbor wall was removed");
         _grid.Roofs.IsRoofedAt(1, 1).Should().BeFalse("the room is no longer enclosed");
@@ -280,7 +281,7 @@ public sealed class ConstructionLifecycleTests
 
         _service.Sites.CancelBlueprint(Stranger(), 1, 0, new FakeInventory()).Code.Should().Be(BuildOutcomeCode.PermissionDenied);
         _service.Sites.DeliverMaterials(Stranger(), RichInventory(), 1, 0).Code.Should().Be(BuildOutcomeCode.PermissionDenied);
-        _ledger.SiteCount.Should().Be(1);
+        _sites.Count.Should().Be(1);
     }
 
     [Fact]
@@ -339,7 +340,7 @@ public sealed class ConstructionLifecycleTests
         this.BuildComplete(1, 0, StructureKind.Stove);
         _grid.TryGetStructure(1, 0, out StructureTile stove).Should().BeTrue();
         stove.Type.Should().Be(StructureKind.Stove);
-        _ledger.TryGetRecord(1, 0, out StructureRecord record).Should().BeTrue();
+        _records.TryGetRecord(1, 0, out StructureRecord record).Should().BeTrue();
         record.FloorBeneath.Should().Be(StructureKind.WoodFloor);
 
         _service.Upkeep.ApplyDeconstructionWork(Owner(), 1, 0, 1000f, new FakeInventory()).Stage.Should().Be(ConstructionStage.Removed);
@@ -374,10 +375,10 @@ public sealed class ConstructionLifecycleTests
     [Fact]
     public void ImportSite_PushedSite_ReservesFootprintForPreviewUntilForgotten()
     {
-        _ledger.ImportSite(StructureKind.Workbench, StructureRotation.North, new Footprint(1, 0, 2, 1), ConstructionStage.Frame, 30f);
+        _sites.ImportSite(StructureKind.Workbench, StructureRotation.North, new Footprint(1, 0, 2, 1), ConstructionStage.Frame, 30f);
 
         _service.Placement.Validate(2, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByConstructionSite);
-        _ledger.ForgetSite(1, 0).Should().BeTrue();
+        _sites.ForgetSite(1, 0).Should().BeTrue();
         _service.Placement.Validate(2, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
     }
 

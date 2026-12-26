@@ -18,7 +18,7 @@ internal sealed class TreeTending
     private readonly ChunkDeltaStore _deltas;
     private readonly ChunkStreamer _streamer;
     private readonly BuildingGrid _buildings;
-    private readonly ConstructionLedger _construction;
+    private readonly SiteBook _sites;
     private readonly float _tileSize;
 
     public TreeTending(
@@ -26,14 +26,14 @@ internal sealed class TreeTending
         ChunkDeltaStore deltas,
         ChunkStreamer streamer,
         BuildingGrid buildings,
-        ConstructionLedger construction,
+        SiteBook sites,
         float tileSize)
     {
         _gate = gate;
         _deltas = deltas;
         _streamer = streamer;
         _buildings = buildings;
-        _construction = construction;
+        _sites = sites;
         _tileSize = tileSize;
     }
 
@@ -76,7 +76,7 @@ internal sealed class TreeTending
             }
 
             if ((_buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) && structure.IsOccupied) ||
-                _construction.IsReserved(worldTileX, worldTileY))
+                _sites.IsReserved(worldTileX, worldTileY))
             {
                 return PlantOutcome.Occupied;
             }

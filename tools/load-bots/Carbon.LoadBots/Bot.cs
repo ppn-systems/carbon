@@ -125,7 +125,7 @@ internal sealed class Bot : IAsyncDisposable
         if ((_attackIn -= dt) <= 0d)
         {
             _attackIn = 1d;
-            _ = session.TryTriggerPrimaryAction(position + (_heading * 48f), out _);
+            _ = session.TryTriggerPrimaryAction(position + (_heading * 48f));
             if (session.AttackSwingTimer > 0f)
             {
                 _tally.Attack();
