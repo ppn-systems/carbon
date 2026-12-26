@@ -7,7 +7,7 @@
 
 ## Context
 
-Monster attacks previously resolved instantly via `SkillCastBroadcast` with overloaded `AbilitySlot` offsets (`220`/`230`). Data-driven creature attacks (`engine/Carbon.Combat/Attacks`, `docs/monsters.md`) run a `Windup -> Travel -> Active -> Recovery` timeline across four kinds (melee, projectile, spell, leap), requiring a dedicated packet for animations and ground telegraphs.
+Monster attacks previously resolved instantly via `SkillCastBroadcast` with overloaded `AbilitySlot` offsets (`220`/`230`). Data-driven creature attacks (`engine/Carbon.Combat/Attacks`, `docs/gameplay/monsters.md`) run a `Windup -> Travel -> Active -> Recovery` timeline across four kinds (melee, projectile, spell, leap), requiring a dedicated packet for animations and ground telegraphs.
 
 ## Decision
 

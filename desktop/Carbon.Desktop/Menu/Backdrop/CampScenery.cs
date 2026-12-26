@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
@@ -60,7 +59,7 @@ internal static class CampScenery
     {
         if (art.TryGetUiIcon(id, out CompiledItemVectorArt? icon))
         {
-            RigShapePainter.DrawItemShapes(batch, icon, new Vector2(x, foot), Scale * size, 0f, ItemArtTint.None);
+            ItemShapePainter.Draw(batch, icon, new Vector2(x, foot), Scale * size, 0f, ItemArtTint.None);
         }
     }
 
@@ -69,7 +68,7 @@ internal static class CampScenery
     {
         if (art.TryGetItem(itemId, out CompiledItemVectorArt? item))
         {
-            RigShapePainter.DrawItemShapes(batch, item, centre, size, turn, ItemArtTint.None);
+            ItemShapePainter.Draw(batch, item, centre, size, turn, ItemArtTint.None);
         }
     }
 
@@ -81,12 +80,8 @@ internal static class CampScenery
         }
 
         // Structure art fills a 32-unit tile and stands near its foot.
-        BonePose pose = BonePose.Identity;
         Vector2 origin = new(x - (16f * Scale), foot - (29f * Scale));
-        foreach (CompiledVectorShape shape in structure.Shapes)
-        {
-            RigShapePainter.DrawShapeAt(batch, in shape, in pose, origin, Scale, Scale);
-        }
+        ShapeListPainter.Draw(batch, structure.Shapes, origin, Scale, Scale);
     }
 
     private static void DrawProp(GeometryBatch batch, IVectorArtLibrary art, MapPropKind kind, int x, int foot, float size)
@@ -96,10 +91,6 @@ internal static class CampScenery
             return;
         }
 
-        BonePose pose = BonePose.Identity;
-        foreach (CompiledVectorShape shape in prop.GroundBodies[0][0])
-        {
-            RigShapePainter.DrawShapeAt(batch, in shape, in pose, new Vector2(x, foot - (8f * size * Scale)), size * Scale, size * Scale);
-        }
+        ShapeListPainter.Draw(batch, prop.GroundBodies[0][0], new Vector2(x, foot - (8f * size * Scale)), size * Scale, size * Scale);
     }
 }

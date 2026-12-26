@@ -19,7 +19,7 @@ internal static class ChatStep
             stores.Stores.ChatModeration,
             () => worlds.Directory.CurrentTick,
             logger: logger,
-            fees: worlds.Directory,
+            fees: worlds.Directory.SendersChat,
             evidence: evidence);
         return new HostChat(chat, evidence);
     }

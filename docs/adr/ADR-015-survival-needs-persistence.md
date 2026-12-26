@@ -7,7 +7,7 @@
 
 ## Context
 
-PR #14 added server-authoritative hunger (`engine/Carbon.Survival`, `docs/survival-needs.md`). The player's `NeedsComponent` lived only in the world simulation, and `TryEnterWorld` always created it full (`NeedsComponent.CreateFull`). Logging out and back in therefore refilled the hunger meter and cleared malnutrition and food poisoning. This made starvation pointless and let players skip food poisoning by reconnecting.
+PR #14 added server-authoritative hunger (`engine/Carbon.Survival`, `docs/world/survival-needs.md`). The player's `NeedsComponent` lived only in the world simulation, and `TryEnterWorld` always created it full (`NeedsComponent.CreateFull`). Logging out and back in therefore refilled the hunger meter and cleared malnutrition and food poisoning. This made starvation pointless and let players skip food poisoning by reconnecting.
 
 ADR-012 added a reusable, additive column-migration helper and migration `0005_character_wallet`.
 

@@ -170,7 +170,7 @@ public sealed class CompiledItemVectorArt
                     break;
                 case VectorShapeKind.Polygon when shape.PolygonPoints is { Length: > 0 } points:
                     // A ferrule keeps its shape and moves with its middle.
-                    Vector2 middle = RigShapePainter.ShapeAnchor(in shape);
+                    Vector2 middle = ItemShapePainter.AnchorOf(in shape);
                     Vector2 by = this.Curved(middle, steps) - middle;
                     Vector2[] moved = new Vector2[points.Length];
                     for (int i = 0; i < points.Length; i++)

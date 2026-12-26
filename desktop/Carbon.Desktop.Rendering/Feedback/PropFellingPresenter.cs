@@ -143,7 +143,7 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
         {
             float t = (PropFallPose.CrackSeconds + (step * PropFallPose.PictureSeconds)) * stretch;
             float radians = PropFallPose.Sample(kind, t, reduceMotion: false).Radians;
-            float reach = -prop.CanopyOffsetY * (kind == PropFallKind.YoungTree ? VectorPropRenderer.YoungTreeScale : 1f);
+            float reach = -prop.CanopyOffsetY * (kind == PropFallKind.YoungTree ? PropStance.YoungTreeScale : 1f);
             Vector2 under = GroundOf(in prop) + new Vector2(side * MathF.Sin(radians) * reach, 0f);
             debris.SpawnCells(under, 1, colors.Of(prop.Type, step), colors.Of(prop.Type, 0), t, hash + (uint)step, height: MathF.Cos(radians) * reach);
         }
@@ -152,7 +152,7 @@ internal sealed class PropFellingPresenter(DebrisParticleEmitter debris, PropChi
     private void Thud(in FallingProp fallen, IWorldTerrainView terrain, ImpactFeelOptions feel)
     {
         Vector2 foot = GroundOf(fallen.Prop);
-        Vector2 crown = foot + new Vector2(fallen.Side * FallenCrownUnits * (fallen.Kind == PropFallKind.YoungTree ? VectorPropRenderer.YoungTreeScale : 1f), 0f);
+        Vector2 crown = foot + new Vector2(fallen.Side * FallenCrownUnits * (fallen.Kind == PropFallKind.YoungTree ? PropStance.YoungTreeScale : 1f), 0f);
         this.SoundSink?.OnTreeLanded(crown);
         if (feel.ReduceMotion)
         {

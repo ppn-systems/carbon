@@ -22,26 +22,14 @@ internal readonly ref struct PartPainter
     private const float StrokeWidth = 2.2f;
 
     private readonly GeometryBatch _batch;
-    private readonly Vector2 _pivot;
-    private readonly ref readonly BonePose _pose;
-    private readonly float _cos;
-    private readonly float _sin;
-    private readonly Vector2 _origin;
-    private readonly float _sx;
-    private readonly float _sy;
+    private readonly ShapePlacement _at;
     private readonly float _hitFlash;
     private readonly bool _shaded;
 
     public PartPainter(GeometryBatch batch, Vector2 pivot, in BonePose pose, Vector2 origin, float sx, float sy, float hitFlash)
     {
         _batch = batch;
-        _pivot = pivot;
-        _pose = ref pose;
-        _cos = MathF.Cos(pose.RotRad);
-        _sin = MathF.Sin(pose.RotRad);
-        _origin = origin;
-        _sx = sx;
-        _sy = sy;
+        _at = new ShapePlacement(pivot, in pose, origin, sx, sy);
         _hitFlash = hitFlash;
         _shaded = EffectDetail.For(batch, 1f).Quality != GraphicsQuality.Low;
     }
@@ -61,8 +49,8 @@ internal readonly ref struct PartPainter
     public void Draw(ReadOnlySpan<RigPart> parts, in PartColours colours)
     {
         Span<Vector2> screen = stackalloc Vector2[RigPart.MaxPoints + 2];
-        ColorRgba ink = HitFlash.Apply(RigSpace.Outline, _hitFlash * 0.45f);
-        float stroke = StrokeWidth * MathF.Abs(_sx);
+        ColorRgba ink = HitFlash.Apply(RigInk.Outline, _hitFlash * 0.45f);
+        float stroke = StrokeWidth * MathF.Abs(_at.ScaleX);
         for (int p = 0; p < parts.Length; p++)
         {
             if (!parts[p].Outlined)
@@ -78,7 +66,7 @@ internal readonly ref struct PartPainter
         }
 
         // The light comes from the upper left on screen, so a mirrored part swaps its two strips.
-        bool mirrored = _sx * this.ScaleX < 0f;
+        bool mirrored = _at.ScaleX * this.ScaleX < 0f;
         for (int p = 0; p < parts.Length; p++)
         {
             RigPart part = parts[p];
@@ -125,7 +113,7 @@ internal readonly ref struct PartPainter
 
         for (int i = 0; i < points.Length; i++)
         {
-            screen[i] = RigSpace.Transform(points[i], _pivot, in _pose, _origin, _sx, _sy, _cos, _sin);
+            screen[i] = _at.Place(points[i]);
         }
 
         return points.Length;

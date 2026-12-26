@@ -26,7 +26,7 @@ public sealed class ArmorFxPacketFillTests
     {
         using EntityEquipmentChanged pkt = new();
 
-        EntityReplicationSink.FillArmorFx(pkt, in s_distinct);
+        EntityPackets.FillArmorFx(pkt, in s_distinct);
 
         (pkt.HeadUpgradeLevel, pkt.ChestUpgradeLevel, pkt.LegsUpgradeLevel, pkt.FeetUpgradeLevel).Should().Be((1, 2, 3, 4));
         (pkt.HeadEnchantGlow, pkt.ChestEnchantGlow, pkt.LegsEnchantGlow, pkt.FeetEnchantGlow).Should().Be((0x11, 0x22, 0x33, 0x44));
@@ -37,7 +37,7 @@ public sealed class ArmorFxPacketFillTests
     {
         using EntitySpawn pkt = new();
 
-        EntityReplicationSink.FillArmorFx(pkt, in s_distinct);
+        EntityPackets.FillArmorFx(pkt, in s_distinct);
 
         (pkt.HeadUpgradeLevel, pkt.ChestUpgradeLevel, pkt.LegsUpgradeLevel, pkt.FeetUpgradeLevel).Should().Be((1, 2, 3, 4));
         (pkt.HeadEnchantGlow, pkt.ChestEnchantGlow, pkt.LegsEnchantGlow, pkt.FeetEnchantGlow).Should().Be((0x11, 0x22, 0x33, 0x44));

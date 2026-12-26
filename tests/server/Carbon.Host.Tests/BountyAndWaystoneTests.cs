@@ -434,7 +434,7 @@ public sealed class BountyAndWaystoneTests
 
             const ulong connId = 77UL;
             directory.TryEnterWorld(connId, starter).Status.Should().Be(OpStatus.Ok);
-            directory.TryGetPlayerContext(connId, out string initialWorld, out _).Should().BeTrue();
+            directory.Operator.TryGetPlayerContext(connId, out string initialWorld, out _).Should().BeTrue();
             initialWorld.Should().Be("overworld");
 
             directory.EnqueueAttackInput(connId, 0UL, Vector2.Zero, 0);
@@ -449,7 +449,7 @@ public sealed class BountyAndWaystoneTests
             await Eventually.UntilAsync(
                 () =>
                 {
-                    _ = directory.TryGetPlayerContext(connId, out currentWorld, out _);
+                    _ = directory.Operator.TryGetPlayerContext(connId, out currentWorld, out _);
                     return string.Equals(currentWorld, "skyhaven", StringComparison.Ordinal);
                 },
                 "the player is moved to skyhaven").ConfigureAwait(true);

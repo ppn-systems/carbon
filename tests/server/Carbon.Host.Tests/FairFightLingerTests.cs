@@ -66,7 +66,7 @@ public sealed class FairFightLingerTests
                 state.SourceCharacter = state.SourceCharacter with { Flags = Carbon.Contracts.Common.CharacterTraits.CreativeMode };
                 break;
             default:
-                f.Directory.ExpelAccount(state.SourceCharacter.AccountId);
+                f.Directory.Operator.ExpelAccount(state.SourceCharacter.AccountId);
                 break;
         }
 
@@ -101,7 +101,7 @@ public sealed class FairFightLingerTests
         Fight(f, conn);
         f.Directory.LeaveWorld(conn).Should().BeTrue();
 
-        f.Directory.ExpelAccount(account);
+        f.Directory.Operator.ExpelAccount(account);
 
         Find(f, conn).Should().BeNull();
     }

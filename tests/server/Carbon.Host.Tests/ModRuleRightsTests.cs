@@ -56,9 +56,9 @@ public sealed class ModRuleRightsTests
         CommandCaller player = new(connection, account, "Alice", tracker.RegisterSession(connection, account, "alice", roles.DefaultRoleId));
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = world,
-            Loop = world,
-            Sessions = world,
+            World = harness.Directory.Operator,
+            Loop = harness.Directory,
+            Sessions = harness.Directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,

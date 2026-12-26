@@ -4,7 +4,7 @@
 - **Status**: Accepted
 - **Amends**: [ADR-103](ADR-103-farming.md) D1 và D9 — chỉ với luống bị phá trong trận phòng thủ
 - **Builds on**: [ADR-096](ADR-096-base-defence-waves.md)
-- **Scope**: `server/`, `docs/farming.md`
+- **Scope**: `server/`, `docs/world/farming.md`
 
 ## Context
 

@@ -28,25 +28,9 @@ internal static class RidePainter
             return;
         }
 
-        Span<BonePose> pose = stackalloc BonePose[(int)VectorBoneId.Count];
-        bones.CopyTo(pose);
         float scale = rig.WorldHeight / rig.DesignHeight;
-        RigShapePainter.DrawPassShapes(
-            batch,
-            rig,
-            rig.Shapes,
-            in pose,
-            origin,
-            mirrored ? -scale : scale,
-            scale * heightScale,
-            isSouth: view == RigView.Front,
-            isSide: view == RigView.Side,
-            isNorth: view == RigView.Back,
-            capePass: false,
-            hitFlash: 0f,
-            default,
-            supportsModularHuman: false,
-            alpha,
-            RigOverlay.None);
+        ShapeColouring colouring = new(0f, alpha);
+        RigFigure figure = new(rig, bones, origin, new Vector2(mirrored ? -scale : scale, scale * heightScale), view, in colouring);
+        RigPass.Draw(batch, in figure, rig.Shapes);
     }
 }

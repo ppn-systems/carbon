@@ -120,7 +120,7 @@ internal static class RigPoser
 
     // A design point carried by its bone, in design space.
     private static Vector2 Posed(Vector2 local, Vector2 pivot, in BonePose pose) =>
-        RigSpace.Transform(local, pivot, in pose, Vector2.Zero, 1f, 1f);
+        new ShapePlacement(pivot, in pose, Vector2.Zero, 1f, 1f).Place(local);
 
     // Standing and on the move, where a weapon is carried; every other clip uses the hands itself.
     private static bool IsUpright(string clip, bool acting) =>

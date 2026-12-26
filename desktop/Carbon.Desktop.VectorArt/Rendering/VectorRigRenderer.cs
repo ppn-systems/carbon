@@ -21,8 +21,6 @@ namespace Carbon.Desktop.VectorArt.Rendering;
 /// </summary>
 public static class VectorRigRenderer
 {
-    private const float MaxRunLeanRadians = 0.14f;
-
     /// <summary>Returns whether a rig facing <paramref name="direction"/> is drawn mirrored: the westward octants.</summary>
     public static bool IsMirrored(Direction8 direction) => direction is Direction8.West or Direction8.NorthWest or Direction8.SouthWest;
 
@@ -78,7 +76,6 @@ public static class VectorRigRenderer
         RigView view = RigPoser.ViewOf(direction);
         bool isNorth = view == RigView.Back;
         bool isSide = view == RigView.Side;
-        bool isSouth = view == RigView.Front;
         bool isModularHuman = RigPoser.IsModularHuman(rig);
         bool hasEquippedArmor = equipment.HeadId != 0 || equipment.ChestId != 0 || equipment.LegsId != 0 || equipment.FeetId != 0;
         // A villager's rig brings its own look: it wears the face and hair of a player, but poses no arms and holds nothing.
@@ -86,66 +83,8 @@ public static class VectorRigRenderer
         CharacterPalette look = person?.Palette ?? palette ?? CharacterPalette.Default;
 
         Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
-        rig.EvaluatePose(clipName, "idle", timeOrNormalizedProgress, isNormalized, bones);
-        if (layers.HasCrossFade)
-        {
-            Span<BonePose> from = stackalloc BonePose[(int)VectorBoneId.Count];
-            CompiledVectorRig.SampleClip(layers.FromClip!, layers.FromTime, layers.FromIsNormalized, from);
-            CompiledVectorRig.BlendFrom(bones, from, layers.FromWeight);
-        }
-
-        if (layers.LegsClip is { } legs)
-        {
-            Span<BonePose> walking = stackalloc BonePose[(int)VectorBoneId.Count];
-            CompiledVectorRig.SampleClip(legs, layers.LegsTime, isNormalized: false, walking);
-            bones[(int)VectorBoneId.LegLeft] = walking[(int)VectorBoneId.LegLeft];
-            bones[(int)VectorBoneId.LegRight] = walking[(int)VectorBoneId.LegRight];
-        }
-
-        if (layers.Upright)
-        {
-            for (int b = (int)VectorBoneId.Body; b <= (int)VectorBoneId.Headgear; b++)
-            {
-                if (b != (int)VectorBoneId.ArmBack)
-                {
-                    bones[b].RotRad = 0f;
-                    bones[b].Dx = 0f;
-                }
-            }
-        }
-
-        if (layers.HurtWeight > 0f)
-        {
-            Span<BonePose> hurt = stackalloc BonePose[(int)VectorBoneId.Count];
-            if (rig.TryGetAnimation(MonsterHurtPose.ClipName, out CompiledVectorAnimation? hurtClip))
-            {
-                CompiledVectorRig.SampleClip(hurtClip, 0f, isNormalized: true, hurt);
-            }
-            else
-            {
-                MonsterHurtPose.WriteProceduralPose(hurt);
-            }
-
-            CompiledVectorRig.ApplyAdditive(bones, hurt, layers.HurtWeight);
-        }
-
-        bones[(int)VectorBoneId.Cape].RotRad += layers.CapeRadians;
-        bones[(int)VectorBoneId.Tail].RotRad += layers.TailRadians;
-
-        // A fast rig without a run clip leans into the motion about its feet (side views; mirrored rigs lean west).
-        float lean = isSide && layers.RunLean > 0f ? layers.RunLean * MaxRunLeanRadians * (mirrorX ? 1f : -1f) : 0f;
-        if (tilt + lean != 0f)
-        {
-            for (int b = 0; b < bones.Length; b++)
-            {
-                bones[b].TiltRadians = tilt + lean;
-            }
-        }
-
-        if (jumpPose.IsActive)
-        {
-            JumpPoseCompositor.ApplyPoseOverlay(bones, in jumpPose, isSide, isNorth);
-        }
+        PoseMoment moment = new(clipName, timeOrNormalizedProgress, isNormalized, view, mirrorX) { Layers = layers, Jump = jumpPose, Tilt = tilt };
+        PoseComposer.Compose(rig, in moment, bones);
 
         if (!RigPoser.ShowsHeldItem(clipName))
         {
@@ -163,10 +102,29 @@ public static class VectorRigRenderer
         bool behindBody = isNorth && !underHead;
         bool onBack = underHead && rest == HeldRestStyle.Sword;
         ColorRgba fist = isModularHuman && !onBack ? HitFlash.Apply(look.Skin, hitFlash) : default;
+        HeldInHand held = equippedItem is null ? default : new HeldInHand
+        {
+            Rig = rig,
+            Item = equippedItem,
+            FootPosition = footPosition,
+            Direction = direction,
+            UniformScale = uniformScale,
+            MirrorX = mirrorX,
+            Action = action,
+            SwingTimer = swingTimer,
+            RestWeight = restWeight,
+            Equipment = equipment,
+            Stretch = stretch,
+            Time = overlayTime,
+            Fist = fist,
+            ReduceFlashes = reduceFlashes,
+            TipAngle = heldTipAngle,
+            Bend = heldBend,
+        };
         Vector2? tip = null;
         if (behindBody && equippedItem is not null)
         {
-            tip = DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes, heldTipAngle, heldBend);
+            tip = HeldItemRenderer.Draw(batch, in held, in bones[(int)VectorBoneId.ArmFront]);
         }
 
         bool hasCape = (isModularHuman || hasEquippedArmor) && equipment.ChestId != 0;
@@ -183,22 +141,7 @@ public static class VectorRigRenderer
             HairRenderer.DrawBehind(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, view, in look, hitFlash);
         }
 
-        // A phased boss swaps its whole shape list; the Low preset keeps the palette and leaves the tagged shapes out.
-        RigPhaseArt? phase = rig.ArtFor(RigOverlayPainter.PhaseOf(overlays));
-        bool full = batch.MinLineThickness > 0f;
-        CompiledVectorShape[] shapes;
-        if (phase is not null)
-        {
-            shapes = full ? phase.Shapes : phase.LowShapes;
-        }
-        else if ((overlays & RigOverlay.AfterDark) != 0 && rig.Night is { } night)
-        {
-            shapes = full ? night.Shapes : night.LowShapes;
-        }
-        else
-        {
-            shapes = full ? rig.Shapes : rig.LowShapes;
-        }
+        CompiledVectorShape[] shapes = RigShapeChoice.Of(rig, overlays, full: batch.MinLineThickness > 0f);
 
         // The leading root shapes are the ground shadow: flames stand on it and behind everything else.
         int ground = 0;
@@ -207,20 +150,22 @@ public static class VectorRigRenderer
             ground++;
         }
 
-        RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(0, ground), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays, under);
+        ShapeColouring colouring = new(hitFlash, alpha) { Palette = look, SupportsModularHuman = isModularHuman, Rank = overlays };
+        RigFigure figure = new(rig, bones, footPosition, new Vector2(sx, sy), view, in colouring);
+        RigPass.Draw(batch, in figure, shapes.AsSpan(0, ground), under);
         RigOverlayPainter.DrawFlames(batch, rig, footPosition, sx, isSide, overlayTime, alpha, overlays);
         // A villager's headgear is kept back, to lie over the face and hair drawn below.
         bool? headgear = person is null ? null : false;
-        RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(ground), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays, under, headgear);
+        RigPass.Draw(batch, in figure, shapes.AsSpan(ground), under, headgear);
         if (isNorth)
         {
-            RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: true, hitFlash, look, isModularHuman, alpha, overlays, under, headgear);
+            RigPass.Draw(batch, in figure, shapes, under, headgear, cape: true);
         }
 
         if (person is { } villager)
         {
-            DrawFaceAndHair(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, view, isSouth, isSide, villager.HairLine, in look, hitFlash, FaceExpression.Of(clipName, layers.HitRemaining, overlayTime, ActorSeed(in look)));
-            RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays, under, headgear: true);
+            DrawFaceAndHair(batch, in figure, villager.HairLine, hitFlash, FaceExpression.Of(clipName, layers.HitRemaining, overlayTime, ActorSeed(in look)));
+            RigPass.Draw(batch, in figure, shapes, under, headgear: true);
         }
 
         if (isModularHuman || hasEquippedArmor)
@@ -234,24 +179,18 @@ public static class VectorRigRenderer
 
             if (underHead && equippedItem is not null)
             {
-                tip = DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes, heldTipAngle, heldBend);
+                tip = HeldItemRenderer.Draw(batch, in held, in bones[(int)VectorBoneId.ArmFront]);
                 if (rest == HeldRestStyle.Rod)
                 {
                     // The long rod reaches past the shoulder: the head goes back over it.
-                    for (int i = ground; i < shapes.Length; i++)
-                    {
-                        if (shapes[i].Bone is VectorBoneId.Head or VectorBoneId.Headgear)
-                        {
-                            RigShapePainter.DrawPassShapes(batch, rig, shapes.AsSpan(i, 1), in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: !isNorth, hitFlash, look, isModularHuman, alpha, overlays);
-                        }
-                    }
+                    RigPass.DrawHead(batch, in figure, shapes.AsSpan(ground));
                 }
             }
 
             if (showsHead && person is null)
             {
                 float hairLine = equipment.HeadId == 0 ? float.NegativeInfinity : HeadArmorModels.HairLine(headStyle);
-                DrawFaceAndHair(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, view, isSouth, isSide, hairLine, in look, hitFlash, FaceExpression.Of(clipName, layers.HitRemaining, overlayTime, ActorSeed(in look)));
+                DrawFaceAndHair(batch, in figure, hairLine, hitFlash, FaceExpression.Of(clipName, layers.HitRemaining, overlayTime, ActorSeed(in look)));
             }
 
             HeadArmorPainter.Draw(batch, rig, in bones[(int)VectorBoneId.Headgear], footPosition, sx, sy, view, equipment.HeadId, art, hitFlash, equipment.ArmorFx.HeadLevel, equipment.ArmorFx.HeadGlow, overlayTime);
@@ -259,7 +198,7 @@ public static class VectorRigRenderer
             if (raisedFront || raisedBack)
             {
                 ArmLayer over = ArmLayer.Over(raisedFront, raisedBack);
-                RigShapePainter.DrawPassShapes(batch, rig, shapes, in bones, footPosition, sx, sy, isSouth, isSide, isNorth, capePass: false, hitFlash, look, isModularHuman, alpha, overlays, over);
+                RigPass.Draw(batch, in figure, shapes, over);
                 TorsoArmorPainter.Draw(batch, rig, in bones, footPosition, sx, sy, view, equipment.ChestId, art, hitFlash, equipment.ArmorFx.ChestLevel, equipment.ArmorFx.ChestGlow, overlayTime, over);
             }
 
@@ -275,7 +214,7 @@ public static class VectorRigRenderer
 
         if (!behindBody && !underHead && equippedItem is not null)
         {
-            tip = DrawHeld(batch, rig, equippedItem, footPosition, direction, uniformScale, mirrorX, in bones[(int)VectorBoneId.ArmFront], in action, swingTimer, restWeight, in equipment, stretch, overlayTime, fist, reduceFlashes, heldTipAngle, heldBend);
+            tip = HeldItemRenderer.Draw(batch, in held, in bones[(int)VectorBoneId.ArmFront]);
         }
 
         RigOverlayPainter.DrawInFront(batch, rig, bones, footPosition, sx, sy, isSide, isNorth, overlayTime, alpha, overlays);
@@ -302,24 +241,7 @@ public static class VectorRigRenderer
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(rig);
 
-        bool isNorth = direction == Direction8.North;
-        bool isSide = direction is Direction8.East or Direction8.West or Direction8.SouthEast or Direction8.SouthWest or Direction8.NorthEast or Direction8.NorthWest;
-
-        Vector4 bounds = isNorth ? rig.NorthPortraitBounds : isSide ? rig.SidePortraitBounds : rig.SouthPortraitBounds;
-        float minX = bounds.X;
-        float minY = bounds.Y;
-        float maxX = bounds.Z;
-        float maxY = bounds.W;
-
-        float spanW = MathF.Max(10f, maxX - minX);
-        float spanH = MathF.Max(10f, maxY - minY);
-        float fitScale = boxSize * 0.78f / MathF.Max(spanW, spanH);
-        float targetHeight = fitScale * rig.DesignHeight;
-        float centerDesignX = (minX + maxX) * 0.5f;
-        float centerDesignY = (minY + maxY) * 0.5f;
-        Vector2 footPos = new(
-            boxCenter.X - (centerDesignX * fitScale),
-            boxCenter.Y - (centerDesignY * fitScale));
+        (Vector2 footPos, float targetHeight) = PortraitFit.Of(rig, boxCenter, boxSize, direction);
 
         DrawEntityRig(
             batch,
@@ -346,53 +268,26 @@ public static class VectorRigRenderer
         Vector2 center,
         float targetSize,
         float rotationRad = 0f,
-        byte alpha = 255) =>
-        RigShapePainter.DrawItemIcon(batch, item, center, targetSize, rotationRad, alpha);
-
-    // The face (none on a head turned north) and, over it, the hair cut at the hair line.
-    private static void DrawFaceAndHair(
-        GeometryBatch batch,
-        CompiledVectorRig rig,
-        in BonePose head,
-        Vector2 footPosition,
-        float sx,
-        float sy,
-        RigView view,
-        bool isSouth,
-        bool isSide,
-        float hairLine,
-        in CharacterPalette look,
-        float hitFlash,
-        FaceExpression face)
+        byte alpha = 255)
     {
-        if (view != RigView.Back)
-        {
-            FaceRenderer.Draw(batch, rig, in head, footPosition, sx, sy, isSouth, isSide, in look, hitFlash, face);
-        }
+        ArgumentNullException.ThrowIfNull(item);
 
-        HairRenderer.DrawOver(batch, rig, in head, footPosition, sx, sy, view, hairLine, in look, hitFlash);
+        // Item shapes span roughly [-10..10], so 20 design units across.
+        ItemShapePainter.Draw(batch, item, center, targetSize / 20f, rotationRad, ItemArtTint.None, alpha: alpha);
     }
 
-    private static Vector2? DrawHeld(
-        GeometryBatch batch,
-        CompiledVectorRig rig,
-        CompiledItemVectorArt item,
-        Vector2 footPosition,
-        Direction8 direction,
-        float uniformScale,
-        bool mirrorX,
-        in BonePose frontArm,
-        in ActionState action,
-        float swingTimer,
-        float restWeight,
-        in VisualEquipmentLoadout equipment,
-        Vector2 stretch,
-        float time,
-        ColorRgba fist,
-        bool reduceFlashes,
-        float? tipAngle,
-        int bend) =>
-        HeldItemRenderer.Draw(batch, rig, item, footPosition, direction, uniformScale, mirrorX, in frontArm, in action, swingTimer, restWeight, equipment.WeaponUpgradeLevel, stretch.X, stretch.Y, equipment.WeaponEnchantLines, time, fist, reduceFlashes, tipAngle, bend);
+    // The face (none on a head turned north) and, over it, the hair cut at the hair line.
+    private static void DrawFaceAndHair(GeometryBatch batch, in RigFigure figure, float hairLine, float hitFlash, FaceExpression face)
+    {
+        CharacterPalette look = figure.Colouring.Palette;
+        BonePose head = figure.Bones[(int)VectorBoneId.Head];
+        if (figure.View != RigView.Back)
+        {
+            FaceRenderer.Draw(batch, figure.Rig, in head, figure.Origin, figure.Scale.X, figure.Scale.Y, figure.View == RigView.Front, figure.View == RigView.Side, in look, hitFlash, face);
+        }
+
+        HairRenderer.DrawOver(batch, figure.Rig, in head, figure.Origin, figure.Scale.X, figure.Scale.Y, figure.View, hairLine, in look, hitFlash);
+    }
 
     // The same look blinks the same way; the caller's clock already tells remote players apart.
     private static int ActorSeed(in CharacterPalette look) =>

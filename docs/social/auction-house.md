@@ -1,0 +1,48 @@
+# Auction House
+
+How players sell to each other without standing together ([ADR-086](../adr/ADR-086-auction-house.md)). For face-to-face
+trading see [trade.md](trade.md).
+
+## Where
+
+The auctioneer (`npcs.json` archetype `211`, capability `Auction`) stands on Skyhaven's plaza (`AuctionSite`). Press **F** next to them, or
+click them. Searching, listing, buying, cancelling and claiming all need the character to stand next to them; walking
+away closes the window.
+
+## Rules
+
+- **Buy now only.** The seller names one price for the whole stack; there is no bidding.
+- **Listings.** At most `maxListings` (10) per character, for `listingHours` (48). Price `1..100,000,000` gold.
+- **Fee and tax.** Listing costs `feePercent` (2 %, at least `minFee`), never refunded. A sale takes `taxPercent` (5 %)
+  from the seller. All tunables are in `economy.json → auction`.
+- **What can be sold.** The listed stack leaves the bag and keeps its forge level, durability and enchantments. Food that
+  can spoil is refused. Only bag items can be listed, so equipped items cannot.
+- **Claim box.** Sale money, expired items and cancelled items wait there for the character, with no time limit, until
+  claimed at the auctioneer. An item claim into a full bag is refused and stays in the box.
+- **One outcome.** A listing ends once: sold, expired or cancelled. Two buyers at once: one gets it.
+- **No self-dealing.** A listing of any character on your own account cannot be bought.
+- **No surprise price.** The buy request names the listing and the price on screen; the server refuses a different one.
+
+Refusals reach the player as `AuctionResultCode` and are worded by the client.
+
+## Window
+
+- **Browse:** name, category and item tier filters; order by ending soon or price; 20 rows a page. Buying takes two
+  clicks. The price of a listing the player cannot pay is dimmed and its **Buy** button is disabled. The window
+  shows the player's gold. The client turns the typed name into at most 64 item ids, since names are in the client's language.
+- **My listings:** the character's listings with **Cancel**, which takes two clicks, and the sell panel. It shows fee, tax and what the seller
+  receives before the second click lists. **List for sale** is disabled, with the reason beside it, until an item and a
+  price are set. A double click only asks.
+- **Claim box:** one **Claim** button per entry.
+
+## Server
+
+Opcodes `0x4060–0x4062` (client) and `0x4068–0x406A` (server). Each change holds the character, waits for older saves,
+keeps wallet room for the gold it may give back or bring in ([economy.md](../gameplay/economy.md)),
+and commits listing, claim box, bag and wallet in one database transaction (tables
+`auction_listings` and `auction_claims`) on the same path as the guild vault. When the answer to a commit is lost, the
+operation id is looked up before anything is given back. Searches and commits run outside the world lock. Every
+successful change writes one log line. Expiry is settled from the stored time when the house is next used, so a listing
+that runs out while the server is off expires all the same.
+
+Money is ledgered as `CurrencyReason.AuctionFee` (21) and `AuctionSale` (22).

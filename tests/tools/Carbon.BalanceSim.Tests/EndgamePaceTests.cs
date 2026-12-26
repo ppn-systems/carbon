@@ -34,7 +34,7 @@ public sealed class EndgamePaceTests
         encounters.Should().OnlyContain(e => e.Day.Rank == MonsterRank.Normal && !e.Day.IsNight && e.Night.Rank == MonsterRank.Elite && e.Night.IsNight);
         foreach (EndgameKill kill in encounters.SelectMany(e => new[] { e.Day, e.Night }))
         {
-            // As MonsterSpawnService prices the monster's pool and a killing blow takes all of it.
+            // As MonsterWorth prices the monster's pool and a killing blow takes all of it.
             ScaledMonsterStats monster = kill.Monster;
             float rankExperience = MonsterRankPolicy.GetExperienceMultiplier(content.Creatures.Spawning.Ranks, kill.Rank);
             ulong pool = content.Progression.KillReward.ComputeRankedKillReward(monster.MaxHealth, monster.Level, rankExperience, kill.IsNight);

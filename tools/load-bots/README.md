@@ -28,7 +28,7 @@ The directory, with `host.log`, is deleted after a run that passed and kept afte
 
 Every bot plays with the request budget the server ships, which is per connection. All bots come from one address, so
 the throw-away server gets the one limit per address that would stop them lifted:
-`CARBON_MAX_REGISTRATIONS_PER_ADDRESS=0` ([server settings](../../docs/server-settings.md)). The connection quota per
+`CARBON_MAX_REGISTRATIONS_PER_ADDRESS=0` ([server settings](../../docs/technical/server-settings.md)). The connection quota per
 address needs no change: it exempts loopback.
 
 With `--tcp-port` set the registration limit on that server yourself, or only 5 bots get an account. From another

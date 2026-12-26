@@ -63,7 +63,7 @@ public sealed class OutboundTickBufferTests
         // ADR-038: these sink calls lost the values the wire no longer carries; what is left must still line up.
         OutboundTickBuffer buffer = new();
         RecordingOutboundSink sink = new();
-        buffer.Pending.Recipients.Add(9UL);
+        _ = buffer.Pending.AddRecipient(9UL);
         buffer.Pending.PropChanges.Add(new OutboundPropChange(0, 1, -3, 8, 12.5f, IsDestroyed: false));
         buffer.Pending.StructureChanges.Add(new OutboundStructureChange(0, 1, 4, -6, 7, 1, false, false));
         buffer.Pending.DurabilityAlerts.Add(new OutboundDurabilityAlert(9UL, DurabilityAlertKind.AboutToBreak, 18U, 5));
@@ -87,7 +87,7 @@ public sealed class OutboundTickBufferTests
     {
         OutboundTickBuffer buffer = new();
         RecordingOutboundSink sink = new();
-        buffer.Pending.Recipients.Add(7UL);
+        _ = buffer.Pending.AddRecipient(7UL);
         buffer.Pending.Despawns.Add(new OutboundDespawn(7UL, 444UL));
         buffer.Pending.CombatHits.Add(new OutboundCombatHit(0, 1, 10UL, 444UL, 50f, 0f, IsCritical: false, IsKilled: true, StatusEffectId: 0, StatusEffectLevel: 0));
 
@@ -103,7 +103,7 @@ public sealed class OutboundTickBufferTests
     {
         OutboundTickBuffer buffer = new();
         RecordingOutboundSink sink = new();
-        buffer.Pending.Recipients.Add(7UL);
+        _ = buffer.Pending.AddRecipient(7UL);
         buffer.Pending.CombatHits.Add(new OutboundCombatHit(0, 1, 10UL, 444UL, 50f, 20f, IsCritical: false, IsKilled: false, StatusEffectId: 0, StatusEffectLevel: 0));
         buffer.Pending.SkillCasts.Add(new OutboundSkillCast(0, 1, 10UL, 2, 40f, 60f));
 

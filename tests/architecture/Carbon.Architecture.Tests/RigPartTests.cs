@@ -26,11 +26,20 @@ public sealed class RigPartTests
         "Characters/LegArmorPainter.cs",
         "Characters/TorsoArmorPainter.cs",
         "Items/EffectDetail.cs",
+        "Rendering/HeldInHand.cs",
         "Rendering/HeldItemRenderer.cs",
         "Rendering/HitFlash.cs",
+        "Rendering/ItemShapePainter.cs",
+        "Rendering/PortraitFit.cs",
+        "Rendering/RigFigure.cs",
+        "Rendering/RigInk.cs",
         "Rendering/RigOverlayPainter.cs",
-        "Rendering/RigShapePainter.cs",
-        "Rendering/RigSpace.cs",
+        "Rendering/RigPass.cs",
+        "Rendering/RigShapeChoice.cs",
+        "Rendering/ShapeColouring.cs",
+        "Rendering/ShapeListPainter.cs",
+        "Rendering/ShapePainter.cs",
+        "Rendering/ShapePlacement.cs",
     ];
 
     [Fact]

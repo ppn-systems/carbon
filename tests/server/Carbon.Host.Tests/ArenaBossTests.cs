@@ -10,7 +10,6 @@ using Carbon.AI.Threat;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Arenas;
-using Carbon.Application.World.Monsters;
 using Carbon.Combat.Attacks;
 using Carbon.Creatures;
 using Carbon.Contracts.Entities;
@@ -213,13 +212,12 @@ public sealed class ArenaBossTests
         {
             if (catalog.TryGetAttackProfileDefinition(profile, out AttackProfileDefinition? definition) && definition!.SummonCount > 0)
             {
-                MonsterSpawnService spawns = WorldProbe.MonsterSpawns(world);
                 lock (WorldProbe.Gate(world))
                 {
                     simulation.Events.Clear<AttackUtilityEvent>();
                     simulation.Events.Publish(new AttackUtilityEvent(boss, profile, 0f, definition.SummonCount));
-                    spawns.ProcessAttackUtilities();
-                    spawns.BindSpawned();
+                    WorldProbe.ProcessAttackUtilities(world);
+                    WorldProbe.BindSpawned(world);
                     simulation.Events.Clear<AttackUtilityEvent>();
                 }
 

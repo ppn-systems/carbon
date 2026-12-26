@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Players;
@@ -82,13 +83,6 @@ internal sealed class AreaOfInterest
     public (int Offset, int Count) AppendTileRecipients(int tileX, int tileY)
     {
         this.CollectTileViewers(tileX, tileY, _scratch);
-        int offset = _outbound.Pending.Recipients.Count;
-        int count = _scratch.Count;
-        for (int i = 0; i < count; i++)
-        {
-            _outbound.Pending.Recipients.Add(_scratch[i]);
-        }
-
-        return (offset, count);
+        return _outbound.Pending.AddRecipients(CollectionsMarshal.AsSpan(_scratch));
     }
 }

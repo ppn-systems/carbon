@@ -166,7 +166,7 @@ public sealed class WorldDirectoryLeftoverTests
         List<bool> endings = [];
         IFlushObserver observer = Substitute.For<IFlushObserver>();
         observer.When(o => o.FlushCompleted(Arg.Any<TimeSpan>(), Arg.Any<bool>())).Do(call => endings.Add(call.ArgAt<bool>(1)));
-        f.Directory.FlushObserver = observer;
+        f.Directory.Saves.Observer = observer;
         _ = f.PlantWheat(Killer);
         f.Plots.Fails = true;
 
@@ -188,7 +188,7 @@ public sealed class WorldDirectoryLeftoverTests
         PlayerState state = f.Player("skyhaven", Killer);
         state.Wallet.TryCredit(CurrencyKind.Gold, 500L, CurrencyReason.WorldBoss, 1UL).IsOk.Should().BeTrue();
 
-        ValueTask<WorldAdminOutcome> kill = f.World("skyhaven").SubmitAdminActionAsync(
+        ValueTask<WorldAdminOutcome> kill = f.World("skyhaven").Features.Admin.SubmitAdminActionAsync(
             new WorldAdminRequest(WorldAdminActionKind.KillTarget, ActorConnectionId: Killer, TargetConnectionId: Killer));
         f.Step(1);
         _ = await kill.ConfigureAwait(true);
