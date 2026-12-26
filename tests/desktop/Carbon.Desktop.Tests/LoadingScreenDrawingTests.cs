@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Scenes;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -26,7 +26,7 @@ public sealed class LoadingScreenDrawingTests
         _ = stage.Host.StartAsync(Arg.Any<LocalWorldEntry>(), Arg.Any<CancellationToken>()).Returns(host.Task);
         WorldLoadingScene scene = (WorldLoadingScene)stage.Load();
         host.SetException(new FileNotFoundException("no host"));
-        await MenuRecordStage.Ended(scene).WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(MenuRecordStage.Ended(scene), "the loading screen ends its work").ConfigureAwait(true);
 
         _ = stage.Picture(scene);
 

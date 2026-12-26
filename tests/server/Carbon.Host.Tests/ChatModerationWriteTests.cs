@@ -91,9 +91,9 @@ public sealed class ChatModerationWriteTests
     {
         _store.FailWrites = true;
 
-        await _desk.Chat.BlockLists.SetBlockedAsync(Ann, "Bob", block: true).AsTask().WaitAsync(Eventually.Limit).ConfigureAwait(true);
-        await _desk.Chat.BlockLists.SetBlockedAsync(Ann, "Bob", block: false).AsTask().WaitAsync(Eventually.Limit).ConfigureAwait(true);
-        await _desk.Chat.Moderator.MutePlayerAsync("Ann", TimeSpan.FromHours(1)).WaitAsync(Eventually.Limit).ConfigureAwait(true);
+        await Eventually.CompletesAsync(_desk.Chat.BlockLists.SetBlockedAsync(Ann, "Bob", block: true).AsTask(), "the moderation write ends").ConfigureAwait(true);
+        await Eventually.CompletesAsync(_desk.Chat.BlockLists.SetBlockedAsync(Ann, "Bob", block: false).AsTask(), "the moderation write ends").ConfigureAwait(true);
+        await Eventually.CompletesAsync(_desk.Chat.Moderator.MutePlayerAsync("Ann", TimeSpan.FromHours(1)), "the moderation write ends").ConfigureAwait(true);
     }
 
     private Task StoredAsync(ulong connection, Func<ChatModerationRecord?, bool> holds) => Eventually.UntilAsync(

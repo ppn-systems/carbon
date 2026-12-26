@@ -11,6 +11,7 @@ using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Host.Tests.Fakes;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -143,7 +144,7 @@ public sealed class SignInAnswerTableTests
         login.IsCompleted.Should().BeFalse("it waits for a slot; it is not refused");
         hasher.Verifications.Should().Be(0, "nothing is hashed outside the gate");
         release.Set();
-        (await login.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(true)).Status.Should().Be(AuthStatus.InvalidCredentials);
+        (await Eventually.CompletesAsync(login, "the sign-in is answered").ConfigureAwait(true)).Status.Should().Be(AuthStatus.InvalidCredentials);
         _ = await Task.WhenAll(holders).ConfigureAwait(true);
         hasher.Verifications.Should().Be(1);
     }

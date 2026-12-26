@@ -26,8 +26,6 @@ public sealed class WorldJourneyTests
     private const ulong Conn = 61UL;
     private const ulong Other = 62UL;
 
-    private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(30);
-
     [Fact]
     public async Task Journey_WhenTheTargetRefuses_LeavesThePlayerWhereTheyWere()
     {
@@ -78,8 +76,8 @@ public sealed class WorldJourneyTests
         first.IsCompleted.Should().BeFalse("its save is still running");
         save.SetResult();
 
-        (await first.WaitAsync(s_timeout)).Status.Should().Be(OpStatus.Ok);
-        (await second.WaitAsync(s_timeout)).Status.Should().Be(OpStatus.Ok);
+        (await Eventually.CompletesAsync(first, "the journey is answered")).Status.Should().Be(OpStatus.Ok);
+        (await Eventually.CompletesAsync(second, "the journey is answered")).Status.Should().Be(OpStatus.Ok);
         WorldOf(directory, Conn).Should().Be("caverns");
         PlayersHeld(directory).Should().Be(1);
         directory.GetCharacterSaveStamp(traveller.Id).Should().Be(writes + 2);
@@ -99,7 +97,7 @@ public sealed class WorldJourneyTests
         directory.LeaveWorld(Conn).Should().BeTrue();
         save.SetResult();
 
-        (await journey.WaitAsync(s_timeout)).Status.Should().Be(OpStatus.Ok);
+        (await Eventually.CompletesAsync(journey, "the journey is answered")).Status.Should().Be(OpStatus.Ok);
         directory.IsAccountOnline(account).Should().BeFalse();
         PlayersHeld(directory).Should().Be(0);
     }

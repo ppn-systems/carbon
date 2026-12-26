@@ -27,6 +27,7 @@ using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
@@ -341,7 +342,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         _changes.Clear();
         this.ClearInput();
         loading.Enter(_context);
-        await loading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(loading.LaunchTask, "the loading screen ends its work").ConfigureAwait(true);
         loading.Update(_context, 0.016);
 
         loading.HasFailed.Should().BeTrue();
@@ -372,7 +373,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         _changes.Should().BeEmpty();
 
         hostGate.SetResult(new LocalWorldEndpoint("127.0.0.1", 59001, 59002, "local", "SECRET"));
-        await loading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(loading.LaunchTask, "the loading screen ends its work").ConfigureAwait(true);
         for (int i = 0; i < 40 && _changes.Count == 0; i++)
         {
             loading.Update(_context, 0.5);
@@ -391,7 +392,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         using WorldLoadingScene timeoutLoading = new(_flow, timeoutWorld);
         timeoutLoading.Enter(_context);
-        await timeoutLoading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(timeoutLoading.LaunchTask, "the loading screen ends its work").ConfigureAwait(true);
         timeoutLoading.Update(_context, 0.016);
 
         timeoutLoading.HasFailed.Should().BeTrue();
@@ -406,7 +407,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         using WorldLoadingScene cancelLoading = new(_flow, cancelWorld);
         cancelLoading.Enter(_context);
-        await cancelLoading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(cancelLoading.LaunchTask, "the loading screen ends its work").ConfigureAwait(true);
         cancelLoading.Update(_context, 0.016);
 
         cancelLoading.HasFailed.Should().BeTrue("uncancelled internal OperationCanceledException must surface failure instead of hanging");
@@ -525,10 +526,10 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         using WorldLoadingScene loading = new(_flow, world);
         loading.Enter(_context);
-        await loginStarted.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(loginStarted.Task, "the sign-in starts").ConfigureAwait(true);
 
         loading.Leave(_context);
-        await loading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(loading.LaunchTask, "the loading screen ends its work").ConfigureAwait(true);
 
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
     }

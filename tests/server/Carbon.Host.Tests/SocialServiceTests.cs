@@ -438,7 +438,7 @@ public sealed class SocialServiceTests
         Task command = social.Requests.GuildAsync(Ann, GuildAction.Create, null, "Knights", "KN").AsTask();
         DateTimeOffset start = time.GetUtcNow();
 
-        await social.Flushing.FlushAllAsync().WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(social.Flushing.FlushAllAsync(), "the flush ends").ConfigureAwait(true);
 
         (time.GetUtcNow() - start).Should().BeCloseTo(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(1));
         log.Errors.Should().Be(1);

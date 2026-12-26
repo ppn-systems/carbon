@@ -238,7 +238,7 @@ public sealed partial class OperatorStatusTests
             start.ArgumentList.Add("-c");
             start.ArgumentList.Add(script);
             using Process process = Process.Start(start)!;
-            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+            await Eventually.CompletesAsync(process.WaitForExitAsync(), "the server process exits").ConfigureAwait(false);
             return process.ExitCode;
         }
     }

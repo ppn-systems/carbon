@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Networking.Session;
+using Carbon.Testing;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -116,7 +117,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
         forge.ForgeResultSerial.Should().Be(0U);
 
         release.Set();
-        await Task.WhenAll(frame, reply).WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(Task.WhenAll(frame, reply), "the frame and the reply end once the frame is released").ConfigureAwait(true);
         forge.ForgeResultSerial.Should().Be(1U);
     }
 
