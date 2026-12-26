@@ -14,13 +14,16 @@ namespace Carbon.BalanceSim;
 /// </summary>
 internal static class WayUpModel
 {
-    /// <summary>One row per stage: the medians over the runs.</summary>
+    /// <summary>
+    /// One row per stage: the medians over the runs. The last row of a run is the stage it stopped on, which has no hours
+    /// of its own, so it is neither judged nor a neighbour.
+    /// </summary>
     /// <param name="runs">Runs of the same config under the judged keys.</param>
     /// <returns>The stages every run finished.</returns>
     public static IReadOnlyList<StageMedian> Stages(IReadOnlyList<SimulationResult> runs)
     {
         ArgumentNullException.ThrowIfNull(runs);
-        int count = runs.Min(r => r.Levels.Count);
+        int count = Math.Max(0, runs.Min(r => r.Levels.Count) - 1);
         List<StageMedian> stages = new(count);
         for (int i = 0; i < count; i++)
         {

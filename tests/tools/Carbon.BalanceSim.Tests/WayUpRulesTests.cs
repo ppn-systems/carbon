@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Economy.Config.Modeling;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -59,6 +60,18 @@ public sealed class WayUpRulesTests
         WayUpModel.CheckStages(targets, [new StageMedian(1, 0.5d, 0d), new StageMedian(2, hours, 0.5d), new StageMedian(3, 1.5d, 0d)], violations);
 
         violations.Should().HaveCount(found);
+    }
+
+    [Fact]
+    public void Stages_TheStageTheRunStoppedOn_IsNotAmongThem()
+    {
+        BalanceContent content = BalanceContent.LoadFromDirectory(RepositoryPaths.ConfigDirectory);
+        SimulationResult run = new ProgressionSimulator(content, BalanceProfile.Fast).Run();
+
+        IReadOnlyList<StageMedian> stages = WayUpModel.Stages([run]);
+
+        stages[^1].Level.Should().Be(BalanceProfile.Fast.TargetLevel - 1);
+        stages[^1].Hours.Should().BePositive();
     }
 
     private static Violation[] Judge(double hours, double judged, double neighbours, double veins, double kit) =>
