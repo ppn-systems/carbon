@@ -45,7 +45,7 @@ internal sealed class SessionFeeds(
         }
 
         _notices.Clear();
-        session.DrainHudNotifications(_notices);
+        session.Events.DrainHudNotifications(_notices);
         for (int i = 0; i < _notices.Count; i++)
         {
             toasts.Push(_notices[i].Text, _notices[i].Tone);
@@ -56,7 +56,7 @@ internal sealed class SessionFeeds(
     private void FlushChunks()
     {
         _dirtyChunks.Clear();
-        session.DrainDirtyChunks(_dirtyChunks);
+        session.ChunkChanges.DrainDirtyChunks(_dirtyChunks);
         for (int i = 0; i < _dirtyChunks.Count; i++)
         {
             (int cx, int cy) = _dirtyChunks[i];
@@ -67,7 +67,7 @@ internal sealed class SessionFeeds(
         _dirtyChunks.Clear();
         _meshChunks.Clear();
         _tileChunks.Clear();
-        session.DrainChangedChunks(_dirtyChunks, _meshChunks, _tileChunks);
+        session.ChunkChanges.DrainChangedChunks(_dirtyChunks, _meshChunks, _tileChunks);
         for (int i = 0; i < _dirtyChunks.Count; i++)
         {
             (int cx, int cy) = _dirtyChunks[i];

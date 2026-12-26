@@ -1,16 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
+using System.Threading;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Networking.Session;
 
 /// <summary>
 /// The chunks that have to be drawn again since the renderer last asked, each listed once: whole chunks, map pictures,
-/// terrain meshes and drawn tiles. Every member runs under the world lock.
+/// terrain meshes and drawn tiles. The drains take the world lock; every other member runs under it.
 /// </summary>
-internal sealed class ChangedChunks
+/// <param name="gate">The world lock.</param>
+internal sealed class ChangedChunks(Lock gate) : IChunkChanges
 {
+    private readonly Lock _gate = gate ?? throw new ArgumentNullException(nameof(gate));
     private readonly List<(int ChunkX, int ChunkY)> _whole = new(16);
     private readonly List<(int ChunkX, int ChunkY)> _maps = new(16);
     private readonly List<(int ChunkX, int ChunkY)> _meshes = new(16);
@@ -41,16 +46,29 @@ internal sealed class ChangedChunks
     /// <summary>Queues the chunk of a drawn tile that changed.</summary>
     public void QueueTile(int tileX, int tileY) => AddAround(_tiles, tileX, tileY, 0);
 
-    /// <summary>Hands the whole chunks to <paramref name="destination"/> and forgets them.</summary>
-    public void DrainWholeInto(List<(int ChunkX, int ChunkY)> destination) => Drain(_whole, destination);
+    /// <inheritdoc/>
+    public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination)
+    {
+        ArgumentNullException.ThrowIfNull(destination);
+        lock (_gate)
+        {
+            Drain(_whole, destination);
+        }
+    }
 
-    /// <summary>Hands what live changes altered to the three lists and forgets it.</summary>
-    public void DrainLiveInto(
+    /// <inheritdoc/>
+    public void DrainChangedChunks(
         List<(int ChunkX, int ChunkY)> maps, List<(int ChunkX, int ChunkY)> meshes, List<(int ChunkX, int ChunkY)> tiles)
     {
-        Drain(_maps, maps);
-        Drain(_meshes, meshes);
-        Drain(_tiles, tiles);
+        ArgumentNullException.ThrowIfNull(maps);
+        ArgumentNullException.ThrowIfNull(meshes);
+        ArgumentNullException.ThrowIfNull(tiles);
+        lock (_gate)
+        {
+            Drain(_maps, maps);
+            Drain(_meshes, meshes);
+            Drain(_tiles, tiles);
+        }
     }
 
     /// <summary>Forgets everything queued: the world it was for is being left.</summary>

@@ -81,7 +81,7 @@ internal sealed class WorldArrival(
 
     /// <summary>Asks for the changed chunks around where the hero was put.</summary>
     public void AskForSurroundings(CharacterEnterWorld enter) =>
-        _zone.RequestMissingChunkDeltasAround(new Vector2(enter.PositionX, enter.PositionY));
+        _zone.Surroundings.AskMissingAround(new Vector2(enter.PositionX, enter.PositionY));
 
     /// <summary>Rebuilds or re-centres the world after a return; runs under the inbox drain.</summary>
     public void RebuildWorldForRejoin(in WorldInboxEvent evt)
@@ -102,7 +102,7 @@ internal sealed class WorldArrival(
                 _world.Simulation.BindNetworkIdentity(_avatar.Entity, _avatar.NetworkId);
                 _world.Simulation.Entities.GetTransform(_avatar.Entity).Position = rejoinPos;
                 _world.Simulation.EnqueueCommand(SimulationCommand.Teleport(_avatar.Entity, rejoinPos));
-                _zone.RecentreLocked(rejoinPos);
+                _zone.Surroundings.RecentreLocked(rejoinPos);
             }
             else
             {

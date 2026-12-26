@@ -31,7 +31,7 @@ public sealed class PredictionReconciler
     /// <summary>
     /// Gets the number of unacknowledged predicted ticks currently buffered.
     /// </summary>
-    internal int BufferedTickCount => _history.Count;
+    public int BufferedTickCount => _history.Count;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="PredictionReconciler"/> class.

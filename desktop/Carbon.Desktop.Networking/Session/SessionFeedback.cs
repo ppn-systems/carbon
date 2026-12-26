@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -14,7 +15,7 @@ namespace Carbon.Desktop.Networking.Session;
 /// Only drawing drains most of them, and a minimised window does not draw, so each has a limit and drops the oldest.
 /// </summary>
 /// <param name="gate">The world lock.</param>
-internal sealed class SessionFeedback(Lock gate)
+internal sealed class SessionFeedback(Lock gate) : ICombatEventFeed
 {
     /// <summary>The most combat numbers or world effects kept.</summary>
     public const int MaxCombat = 64;
@@ -84,23 +85,23 @@ internal sealed class SessionFeedback(Lock gate)
     /// <summary>Drops the notices not yet read.</summary>
     public void ForgetNoticesLocked() => this.Notices.Clear();
 
-    /// <summary>Moves the queued combat feedback into <paramref name="destination"/>.</summary>
-    public void DrainCombat(List<CombatFeedbackEvent> destination) => this.Drain(this.Combat, destination);
+    /// <inheritdoc/>
+    public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => this.Drain(this.Combat, destination);
 
-    /// <summary>Moves the queued world effects into <paramref name="destination"/>.</summary>
-    public void DrainVfx(List<WorldVfxEvent> destination) => this.Drain(this.Vfx, destination);
+    /// <inheritdoc/>
+    public void DrainVfxEvents(List<WorldVfxEvent> destination) => this.Drain(this.Vfx, destination);
 
-    /// <summary>Moves the queued item breaks into <paramref name="destination"/>.</summary>
-    public void DrainItemBreaks(List<ItemBreakEvent> destination) => this.Drain(this.ItemBreaks, destination);
+    /// <inheritdoc/>
+    public void DrainItemBreakEvents(List<ItemBreakEvent> destination) => this.Drain(this.ItemBreaks, destination);
 
-    /// <summary>Moves the queued strike impacts into <paramref name="destination"/>.</summary>
-    public void DrainStrikeImpacts(List<StrikeImpactEvent> destination) => this.Drain(this.StrikeImpacts, destination);
+    /// <inheritdoc/>
+    public void DrainStrikeImpactEvents(List<StrikeImpactEvent> destination) => this.Drain(this.StrikeImpacts, destination);
 
-    /// <summary>Moves the queued prop impacts into <paramref name="destination"/>.</summary>
-    public void DrainPropImpacts(List<PropImpactEvent> destination) => this.Drain(this.PropImpacts, destination);
+    /// <inheritdoc/>
+    public void DrainPropImpactEvents(List<PropImpactEvent> destination) => this.Drain(this.PropImpacts, destination);
 
-    /// <summary>Moves the queued HUD notices into <paramref name="destination"/>.</summary>
-    public void DrainNotices(List<HudNotice> destination) => this.Drain(this.Notices, destination);
+    /// <inheritdoc/>
+    public void DrainHudNotifications(List<HudNotice> destination) => this.Drain(this.Notices, destination);
 
     private static void Trim<T>(List<T> list, int limit)
     {

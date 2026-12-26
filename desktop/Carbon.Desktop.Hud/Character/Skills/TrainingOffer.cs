@@ -17,7 +17,7 @@ internal readonly record struct TrainingOffer(SkillDrill Drill, bool Drilling, b
     public static TrainingOffer Of(IWorldReadModel world, SkillDefinition skill)
     {
         SkillDrill drill = SkillDrill.Of(world);
-        SkillNeed need = SkillNeed.Of(world, skill, world.GetSkillRank(skill.Id));
+        SkillNeed need = SkillNeed.Of(world, skill, world.Growth.GetSkillRank(skill.Id));
         TrainingBlock block = drill.Running ? TrainingBlock.Busy
             : need.LacksPower ? TrainingBlock.Power
             : need.LacksPotential ? TrainingBlock.Potential

@@ -364,7 +364,7 @@ public sealed class ShotTests
     }
 
     // A world that holds nothing but shots, so that reading it allocates nothing.
-    private sealed class FlyingWorld(RemoteEntityView[] shots) : IWorldTerrainView
+    private sealed class FlyingWorld(RemoteEntityView[] shots) : IWorldTerrainView, IChunkChanges
     {
         public int Count { get; set; }
 
@@ -373,8 +373,6 @@ public sealed class ShotTests
         public WorldSimulation Simulation => null!;
 
         public Vector2 LocalPlayerInterpolatedPosition => default;
-
-        public Vector2 LocalFacingDirection => Vector2.UnitY;
 
         public bool IsReady => true;
 
@@ -395,6 +393,8 @@ public sealed class ShotTests
         public Abstractions.World.Bosses.IWorldBossSession WorldBoss => null!;
 
         public IReadOnlyList<RemoteEntityView> RemoteEntities => this.Count == 0 ? [] : shots;
+
+        public IChunkChanges ChunkChanges => this;
 
         public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination)
         {
