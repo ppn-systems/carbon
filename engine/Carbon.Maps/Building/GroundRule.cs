@@ -13,13 +13,13 @@ namespace Carbon.Maps.Building;
 internal sealed class GroundRule
 {
     private readonly BuildingGrid _grid;
-    private readonly ConstructionLedger _ledger;
+    private readonly RecordBook _records;
     private readonly IConstructionEnvironment _environment;
 
-    public GroundRule(BuildingGrid grid, ConstructionLedger ledger, IConstructionEnvironment environment)
+    public GroundRule(BuildingGrid grid, RecordBook records, IConstructionEnvironment environment)
     {
         _grid = grid;
-        _ledger = ledger;
+        _records = records;
         _environment = environment;
     }
 
@@ -28,7 +28,7 @@ internal sealed class GroundRule
     {
         MapTile terrain = _environment.GetTerrain(x, y);
         bool hasBridgeFloor = _grid.Bridges.IsBridge(_grid.TryGetStructure(x, y, out StructureTile top) && !top.IsDestroyed ? top.Type : StructureKind.None) ||
-            (_ledger.TryGetRecord(x, y, out StructureRecord below) && _grid.Bridges.IsBridge(below.FloorBeneath));
+            (_records.TryGetRecord(x, y, out StructureRecord below) && _grid.Bridges.IsBridge(below.FloorBeneath));
         TerrainAffordance affordance = BuildingFoundation.GetAffordance(terrain.Biome);
         if (affordance == TerrainAffordance.None &&
             !hasBridgeFloor &&

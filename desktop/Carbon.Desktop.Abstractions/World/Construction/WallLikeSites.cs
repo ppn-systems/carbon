@@ -19,7 +19,7 @@ public static class WallLikeSites
     public static bool IsAnchoredAt(ChunkWorld2D world, int tileX, int tileY)
     {
         ArgumentNullException.ThrowIfNull(world);
-        return world.Construction.TryGetSiteAt(tileX, tileY, out int anchorX, out int anchorY, out ConstructionSite site) &&
+        return world.SiteBook.TryGetSiteAt(tileX, tileY, out int anchorX, out int anchorY, out ConstructionSite site) &&
             anchorX == tileX && anchorY == tileY && Includes(site.Type);
     }
 }

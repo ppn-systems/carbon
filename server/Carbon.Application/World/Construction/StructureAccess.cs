@@ -13,8 +13,8 @@ internal static class StructureAccess
     /// Whether <paramref name="actorId"/> may open the structure on the tile: its owner and whoever may build for the
     /// owner; anybody when it has no owner or belongs to a faction (a village).
     /// </summary>
-    public static bool MayUse(ConstructionLedger ledger, IBuildPermissions permissions, ulong actorId, int tileX, int tileY) =>
-        !ledger.TryGetRecord(tileX, tileY, out StructureRecord record) ||
+    public static bool MayUse(RecordBook records, IBuildPermissions permissions, ulong actorId, int tileX, int tileY) =>
+        !records.TryGetRecord(tileX, tileY, out StructureRecord record) ||
         record.OwnerId == 0UL ||
         StructureOwners.IsFaction(record.OwnerId) ||
         permissions.CanModify(actorId, record.OwnerId);

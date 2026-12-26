@@ -13,20 +13,23 @@ namespace Carbon.Maps.Building;
 /// </summary>
 public sealed class ConstructionSites
 {
-    private readonly ConstructionLedger _ledger;
+    private readonly SiteBook _sites;
+    private readonly RecordBook _records;
     private readonly StructureCatalog _catalog;
     private readonly StructureRights _rights;
     private readonly PlacementRule _rule;
     private readonly PlacedPieces _pieces;
 
     internal ConstructionSites(
-        ConstructionLedger ledger,
+        SiteBook sites,
+        RecordBook records,
         StructureCatalog catalog,
         StructureRights rights,
         PlacementRule rule,
         PlacedPieces pieces)
     {
-        _ledger = ledger;
+        _sites = sites;
+        _records = records;
         _catalog = catalog;
         _rights = rights;
         _rule = rule;
@@ -60,7 +63,7 @@ public sealed class ConstructionSites
         }
 
         // ADR-136 D5: a site that replaces a piece is that piece's owner's from the start; an upgrade changes no owner.
-        ulong owner = isReplacement && _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord replaced) && replaced.OwnerId != 0UL
+        ulong owner = isReplacement && _records.TryGetRecord(worldTileX, worldTileY, out StructureRecord replaced) && replaced.OwnerId != 0UL
             ? replaced.OwnerId
             : actor.ActorId;
         ConstructionSite site = new(type, rotation, owner, footprint)
@@ -72,7 +75,7 @@ public sealed class ConstructionSites
             site.Stage = ConstructionStage.Frame;
         }
 
-        _ledger.AddSite(site);
+        _sites.AddSite(site);
         return SiteOutcome(site, definition);
     }
 
@@ -123,7 +126,7 @@ public sealed class ConstructionSites
             site.Stage = ConstructionStage.Frame;
         }
 
-        _ledger.NotifySiteChanged(ax, ay, site);
+        _sites.NotifySiteChanged(ax, ay, site);
         return SiteOutcome(site, definition);
     }
 
@@ -145,7 +148,7 @@ public sealed class ConstructionSites
     /// <summary>Takes a site away without a refund: the placement that made it is refused after all.</summary>
     /// <param name="anchorX">Anchor world tile X.</param>
     /// <param name="anchorY">Anchor world tile Y.</param>
-    public void Withdraw(int anchorX, int anchorY) => _ = _ledger.RemoveSite(anchorX, anchorY);
+    public void Withdraw(int anchorX, int anchorY) => _ = _sites.RemoveSite(anchorX, anchorY);
 
     /// <summary>
     /// Brings a site the actor works on in line with what its piece costs now: deliveries of items the cost no longer
@@ -182,7 +185,7 @@ public sealed class ConstructionSites
         if (changed)
         {
             site.Stage = stage;
-            _ledger.NotifySiteChanged(ax, ay, site);
+            _sites.NotifySiteChanged(ax, ay, site);
         }
 
         return changed;
@@ -235,17 +238,17 @@ public sealed class ConstructionSites
         site.WorkDone = MathF.Min(definition.WorkAmount, site.WorkDone + workPoints);
         if (site.WorkDone < definition.WorkAmount)
         {
-            _ledger.NotifySiteChanged(ax, ay, site);
+            _sites.NotifySiteChanged(ax, ay, site);
             return SiteOutcome(site, definition);
         }
 
         if (definition.IsSolid && _rule.IsAnyEntityInside(site.Footprint))
         {
-            _ledger.NotifySiteChanged(ax, ay, site);
+            _sites.NotifySiteChanged(ax, ay, site);
             return new BuildMutationOutcome(BuildOutcomeCode.BlockedByEntity, site.Stage, site.Footprint, 1f);
         }
 
-        _ = _ledger.RemoveSite(site.Footprint.AnchorX, site.Footprint.AnchorY);
+        _ = _sites.RemoveSite(site.Footprint.AnchorX, site.Footprint.AnchorY);
         _pieces.Raise(site, definition, replaceRefundSink);
         return new BuildMutationOutcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, site.Footprint, 1f);
     }
@@ -271,7 +274,7 @@ public sealed class ConstructionSites
             refundSink.Add(site.DeliveryAt(i).ItemId, site.DeliveryAt(i).Quantity);
         }
 
-        _ = _ledger.RemoveSite(ax, ay);
+        _ = _sites.RemoveSite(ax, ay);
         return new BuildMutationOutcome(BuildOutcomeCode.Ok, ConstructionStage.Removed, site.Footprint, 0f);
     }
 

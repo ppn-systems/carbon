@@ -18,18 +18,18 @@ public sealed class RoofCover
 {
     private const int CachedAnswers = 16_384;
 
-    private readonly BuildingGrid _grid;
+    private readonly PieceStore _pieces;
     private readonly ConcurrentDictionary<(int X, int Y), byte> _supportCells = new();
     private readonly ConcurrentDictionary<(int X, int Y), bool> _answers = new();
     private readonly ConcurrentDictionary<(int X, int Y), byte> _openToSky = new();
     private readonly Func<int, int, bool> _supportsRoof;
     private readonly Func<int, int, bool> _isRoomBoundary;
 
-    internal RoofCover(BuildingGrid grid)
+    internal RoofCover(PieceStore pieces)
     {
-        _grid = grid;
+        _pieces = pieces;
         _supportsRoof = this.SupportsRoofAt;
-        _isRoomBoundary = grid.IsRoomBoundaryAt;
+        _isRoomBoundary = pieces.IsRoomBoundaryAt;
     }
 
     /// <summary>Gets whether the tile is under a roof.</summary>
@@ -38,7 +38,7 @@ public sealed class RoofCover
     /// <returns><see langword="true"/> under a roof.</returns>
     public bool IsRoofedAt(int worldTileX, int worldTileY)
     {
-        if (_grid.StructureCount == 0 ||
+        if (_pieces.Count == 0 ||
             this.IsNoRoofAt(worldTileX, worldTileY) ||
             !this.HasSupportNear(worldTileX, worldTileY))
         {
@@ -71,7 +71,7 @@ public sealed class RoofCover
     /// <param name="worldTileY">World tile Y.</param>
     /// <returns><see langword="true"/> for an intact support.</returns>
     public bool SupportsRoofAt(int worldTileX, int worldTileY) =>
-        _grid.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) && structure.SupportsRoof;
+        _pieces.TryGet(worldTileX, worldTileY, out StructureTile structure) && structure.SupportsRoof;
 
     /// <summary>
     /// Appends the tiles of every enclosed room on or beside the tile: those whose roof a wall or door there can open or
@@ -168,7 +168,7 @@ public sealed class RoofCover
 
     private bool Search(int worldTileX, int worldTileY)
     {
-        if (_grid.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) && !structure.IsDestroyed)
+        if (_pieces.TryGet(worldTileX, worldTileY, out StructureTile structure) && !structure.IsDestroyed)
         {
             if (structure.HasRoof)
             {
@@ -197,7 +197,7 @@ public sealed class RoofCover
 
                 int nx = boundaryX + dx;
                 int ny = boundaryY + dy;
-                if (!_grid.IsRoomBoundaryAt(nx, ny) && this.IsInteriorRoofed(nx, ny))
+                if (!_pieces.IsRoomBoundaryAt(nx, ny) && this.IsInteriorRoofed(nx, ny))
                 {
                     return true;
                 }

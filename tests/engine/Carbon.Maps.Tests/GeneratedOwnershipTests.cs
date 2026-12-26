@@ -40,6 +40,6 @@ public sealed class GeneratedOwnershipTests
 
     private static List<(int X, int Y)> NotTheVillages(ChunkWorld2D world) =>
         [.. world.Buildings.PlacedStructures
-            .Where(p => !world.Construction.TryGetRecord(p.Key.X, p.Key.Y, out StructureRecord record) || record.OwnerId != StructureOwners.Village)
+            .Where(p => !world.Records.TryGetRecord(p.Key.X, p.Key.Y, out StructureRecord record) || record.OwnerId != StructureOwners.Village)
             .Select(p => p.Key)];
 }

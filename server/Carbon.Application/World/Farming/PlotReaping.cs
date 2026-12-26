@@ -23,7 +23,7 @@ internal sealed class PlotReaping
     private readonly RewardDelivery _delivery;
     private readonly CodexDiscoveries _codex;
     private readonly PlayerDeeds _deeds;
-    private readonly ConstructionLedger _ledger;
+    private readonly RecordBook _records;
 
     public PlotReaping(
         FieldClimate climate,
@@ -32,7 +32,7 @@ internal sealed class PlotReaping
         RewardDelivery delivery,
         CodexDiscoveries codex,
         PlayerDeeds deeds,
-        ConstructionLedger ledger)
+        RecordBook records)
     {
         _climate = climate;
         _roll = roll;
@@ -40,7 +40,7 @@ internal sealed class PlotReaping
         _delivery = delivery;
         _codex = codex;
         _deeds = deeds;
-        _ledger = ledger;
+        _records = records;
     }
 
     public OpStatus Harvest(PlayerState state, FarmPlot plot)
@@ -68,7 +68,7 @@ internal sealed class PlotReaping
 
         _codex.RecordItemDiscoveredLocked(state, crops.ItemId);
         // ADR-121 D2: a guest harvesting somebody else's plot is not the goal.
-        if (_ledger.IsOwnedBy(plot.TileX, plot.TileY, StructureOwners.OwnerIdOf(state.SourceCharacter.Id)))
+        if (_records.IsOwnedBy(plot.TileX, plot.TileY, StructureOwners.OwnerIdOf(state.SourceCharacter.Id)))
         {
             _deeds.RecordQuestDeed(state, PlayerDeed.Harvest, 0U);
         }

@@ -16,14 +16,15 @@ public sealed class ConstructionPhase2BuildTests
     private const ulong OwnerId = 10UL;
     private const ulong StrangerId = 20UL;
 
-    private readonly BuildingGrid _grid = new(TestStructures.Shipped);
-    private readonly ConstructionLedger _ledger = new();
+    private readonly BuildingGrid _grid = new(TestStructures.Shipped, PieceListeners.None);
+    private readonly SiteBook _sites = new();
+    private readonly RecordBook _records = new();
     private readonly FakeConstructionEnvironment _environment = new();
     private readonly BuildPermissionTable _permissions = new();
     private readonly ConstructionEngine _service;
 
     public ConstructionPhase2BuildTests() =>
-        _service = new ConstructionEngine(_grid, _ledger, ConstructionFixtures.Catalog, _environment, _permissions);
+        _service = new ConstructionEngine(_grid, _sites, _records, ConstructionFixtures.Catalog, _environment, _permissions);
 
     private static BuildActor Owner(int x = 0, int y = 0, byte toolTier = 3) => new(OwnerId, x, y, toolTier);
 
@@ -60,7 +61,7 @@ public sealed class ConstructionPhase2BuildTests
         // Place StoneWall directly on top of the WoodWall at (2, 1).
         BuildMutationOutcome placed = _service.Sites.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.StoneWall, StructureRotation.North);
         placed.Code.Should().Be(BuildOutcomeCode.Ok);
-        _ledger.TryGetSiteAt(2, 1, out _, out _, out ConstructionSite site).Should().BeTrue();
+        _sites.TryGetSiteAt(2, 1, out _, out _, out ConstructionSite site).Should().BeTrue();
         site.IsReplacement.Should().BeTrue();
 
         // While the blueprint/frame is in progress, the old wall remains intact and the room stays roofed.

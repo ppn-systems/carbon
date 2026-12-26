@@ -165,7 +165,7 @@ public sealed class NeedsServiceTests
 
         public WorldSimulation Simulation { get; } = new();
 
-        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped);
+        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped, PieceListeners.None);
 
         public NeedsService Needs { get; }
 

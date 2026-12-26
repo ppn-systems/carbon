@@ -14,17 +14,17 @@ namespace Carbon.Maps.Building;
 public sealed class BuildAuthority
 {
     private readonly BuildingGrid _grid;
-    private readonly ConstructionLedger _ledger;
+    private readonly RecordBook _records;
     private readonly IBuildPermissions _permissions;
 
     /// <summary>Initializes a new instance of the <see cref="BuildAuthority"/> class.</summary>
     /// <param name="grid">Grid of completed structures.</param>
-    /// <param name="ledger">Store of ownership records.</param>
+    /// <param name="records">Store of ownership records.</param>
     /// <param name="permissions">Who trusts whom.</param>
-    public BuildAuthority(BuildingGrid grid, ConstructionLedger ledger, IBuildPermissions permissions)
+    public BuildAuthority(BuildingGrid grid, RecordBook records, IBuildPermissions permissions)
     {
         _grid = grid ?? throw new ArgumentNullException(nameof(grid));
-        _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
+        _records = records ?? throw new ArgumentNullException(nameof(records));
         _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
     }
 
@@ -77,7 +77,7 @@ public sealed class BuildAuthority
 
     /// <summary>Gets whether the tile carries a structure owned by a world faction (a generated village).</summary>
     public bool IsFactionProtected(int tileX, int tileY) =>
-        _ledger.TryGetRecord(tileX, tileY, out StructureRecord record) && StructureOwners.IsFaction(record.OwnerId);
+        _records.TryGetRecord(tileX, tileY, out StructureRecord record) && StructureOwners.IsFaction(record.OwnerId);
 
     /// <summary>Gets the owner of the floor on a tile, seen or covered by a piece (0 = no floor, or nobody's).</summary>
     /// <param name="worldTileX">World tile X.</param>
@@ -85,7 +85,7 @@ public sealed class BuildAuthority
     /// <returns>The floor's owner id.</returns>
     public ulong FloorOwnerAt(int worldTileX, int worldTileY)
     {
-        if (!_ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord record))
+        if (!_records.TryGetRecord(worldTileX, worldTileY, out StructureRecord record))
         {
             return 0UL;
         }

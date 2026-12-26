@@ -21,7 +21,7 @@ public sealed class RoomCosinessIndex
     private const int RegionCapacity = 1 << 12;
 
     private readonly BuildingGrid _grid;
-    private readonly ConstructionLedger _ledger;
+    private readonly RecordBook _records;
     private readonly Dictionary<(int X, int Y), int> _regionByTile = new();
     private readonly List<Region> _regions = new();
     private readonly HashSet<(int X, int Y)> _visited = new(MaxRoomTiles * 6);
@@ -31,11 +31,11 @@ public sealed class RoomCosinessIndex
 
     /// <summary>Initializes a new instance of the <see cref="RoomCosinessIndex"/> class.</summary>
     /// <param name="grid">Completed structures.</param>
-    /// <param name="ledger">Ownership records of those structures.</param>
-    public RoomCosinessIndex(BuildingGrid grid, ConstructionLedger ledger)
+    /// <param name="records">Ownership records of those structures.</param>
+    public RoomCosinessIndex(BuildingGrid grid, RecordBook records)
     {
         _grid = grid ?? throw new ArgumentNullException(nameof(grid));
-        _ledger = ledger ?? throw new ArgumentNullException(nameof(ledger));
+        _records = records ?? throw new ArgumentNullException(nameof(records));
     }
 
     /// <summary>Gets how many times a region has been flood-filled.</summary>
@@ -165,7 +165,7 @@ public sealed class RoomCosinessIndex
 
         if (_grid.IsRoomBoundaryAt(x, y))
         {
-            if (owner == 0 && _ledger.TryGetRecord(x, y, out StructureRecord record))
+            if (owner == 0 && _records.TryGetRecord(x, y, out StructureRecord record))
             {
                 owner = record.OwnerId;
             }

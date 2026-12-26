@@ -194,7 +194,7 @@ public sealed class VillageStreetTests
                 Assert.True(world.Buildings.TryGetStructure(x, y, out StructureTile tile), $"{x},{y} of {poi.TileX},{poi.TileY} is not paved");
                 Assert.Equal(StructureCategory.Floor, tile.Category);
                 Assert.True(catalog.TryGet(tile.Type, out StructureDefinition def) && def.Cost.Count > 0, $"{tile.Type} is not a buildable catalog floor");
-                Assert.True(world.Construction.TryGetRecord(x, y, out StructureRecord record));
+                Assert.True(world.Records.TryGetRecord(x, y, out StructureRecord record));
                 Assert.Equal(StructureOwners.Village, record.OwnerId);
                 if (!InPlot(layout, x, y))
                 {

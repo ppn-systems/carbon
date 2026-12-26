@@ -5,7 +5,6 @@ using System;
 using System.Numerics;
 using Carbon.Abstractions.World;
 using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building;
@@ -114,7 +113,7 @@ internal sealed class TileReach
     private bool IsSolid(int tileX, int tileY)
     {
         MapTile tile = _chunkWorld.PeekTileAtWorld(tileX, tileY);
-        return (tile.IsSolid && !WaterWading.IsWater(tile.Biome)) ||
+        return tile.IsRock ||
             _chunkWorld.Buildings.IsSolidAt(tileX, tileY) ||
             (_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) && prop.HasCollision);
     }
