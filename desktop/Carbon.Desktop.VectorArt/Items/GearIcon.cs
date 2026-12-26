@@ -39,7 +39,8 @@ internal static class GearIcon
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(item);
         float scale = size / 20f;
-        float px = MathF.Max(1f, MathF.Round(size / 40f));
+        // On the art-pixel grid one stroke is one art pixel; the effects move on the same squares as the item.
+        float px = batch.MinLineThickness > 0f ? batch.MinLineThickness : MathF.Max(1f, MathF.Round(size / 40f));
         Vector2 orbit = new(MathF.Round(size * 0.5f), MathF.Round(size * 0.4f));
         bool aura = alpha == 255 && glow.Lines > 0;
         if (aura)

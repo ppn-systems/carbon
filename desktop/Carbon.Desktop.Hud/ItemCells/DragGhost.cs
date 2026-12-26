@@ -6,10 +6,10 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.ItemCells;
 
@@ -24,7 +24,7 @@ internal static class DragGhost
         ArgumentNullException.ThrowIfNull(batch);
         if (!item.Empty && art is not null && art.TryGetItem(item.ItemId, out CompiledItemVectorArt? icon))
         {
-            GearIcon.Draw(batch, icon, pointer, IconSide, item.Level, item.Glow, time, quality, Alpha);
+            InterfaceArt.Gear(batch, icon, pointer, IconSide, item.Level, item.Glow, time, quality, Alpha);
         }
     }
 

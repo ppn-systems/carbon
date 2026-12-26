@@ -4,7 +4,7 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 
 ## Rules
 
-1. **Two layers, never mixed.** The world is square art pixels on one grid (one art pixel is `GeometryBatch.MinLineThickness`, about 1.5 world units at 900p): figures, items, plants, tiles, shadows on the ground, hit effects. The smooth layer is panels, text, light map, fog and vignette. No smooth circle or thin vector line on a figure or on the ground; build it from cells, or from an ellipse with a hard edge.
+1. **Two layers, never mixed.** The world is square art pixels on one grid (one art pixel is `GeometryBatch.MinLineThickness`, about 1.5 world units at 900p): figures, items, plants, tiles, shadows on the ground, hit effects. The smooth layer is panels, text, light map, fog and vignette. No smooth circle or thin vector line on a figure or on the ground; build it from cells, or from an ellipse with a hard edge. The same holds in the interface: every figure and item icon is drawn through `InterfaceArt` on an art pixel of its own, of a size that follows the window and the UI scale ([ADR-188](../adr/ADR-188-figures-on-the-art-pixel-grid.md)); panels, frames, gauges and text stay sharp.
 2. **Light comes from the upper left.** Highlight on top and left, shade on bottom and right, also when a figure is mirrored. The ground shadow is blue-violet `#121628`, never pure black.
 3. **Shade by hue.** Light bands turn to warm yellow, dark bands to blue-violet. A material has at most 3 values plus outline.
 4. **Outline.** Figures, items and props have a one-pixel near-black outline (`#0F172A` or `#141824`). Rarity, forge and element colour never replace it; they sit outside it or in the highlights.

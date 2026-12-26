@@ -89,9 +89,9 @@ public sealed class WrittenSurfaceTests : IDisposable
     }
 
     [Theory]
-    [InlineData("en", "1.9M")]
-    [InlineData("vi", "1,9M")]
-    public void PlayerFrame_CutsThePower(string language, string expected)
+    [InlineData("en", "SM 1,999,999")]
+    [InlineData("vi", "SM 1.999.999")]
+    public void PlayerFrame_WritesThePowerWholeWhileItFits(string language, string expected)
     {
         _ = Speak(language);
         _world.LocalPlayerPower.Returns(Large);
@@ -99,7 +99,7 @@ public sealed class WrittenSurfaceTests : IDisposable
 
         frame.Step(_world, 0.016f);
 
-        frame.PowerText.Should().Contain(expected);
+        frame.PowerLine(_font, "Aria").Should().Be(expected);
     }
 
     [Theory]

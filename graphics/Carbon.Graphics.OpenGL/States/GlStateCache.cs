@@ -35,10 +35,11 @@ public sealed class GlStateCache
     private Vector4 _clearColor;
     private bool _hasClearColor;
 
-    /// <summary>
-    /// Gets the currently cached viewport rectangle (X, Y, Width, Height) without querying the GPU.
-    /// </summary>
-    internal (int X, int Y, uint Width, uint Height) Viewport => (_viewportX, _viewportY, _viewportWidth, _viewportHeight);
+    /// <summary>Gets the viewport last set, so a pass that draws elsewhere can put it back.</summary>
+    public (int X, int Y, uint Width, uint Height) Viewport => (_viewportX, _viewportY, _viewportWidth, _viewportHeight);
+
+    /// <summary>Gets the framebuffer last bound, so a pass that draws elsewhere can put it back.</summary>
+    public uint Framebuffer => _currentFbo;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GlStateCache"/> class.

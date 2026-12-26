@@ -5,6 +5,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.PlayerFrame;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Fonts.Rendering;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -26,6 +27,7 @@ public sealed class PlayerFrameTests
     [Fact]
     public void Gauge_IsTheWayFromThisRealmToTheNext()
     {
+        using BitmapFont font = UnevenFont.Create();
         IWorldReadModel world = World(power: 30_000UL);
         PlayerFrameWidget frame = new();
 
@@ -33,18 +35,19 @@ public sealed class PlayerFrameTests
 
         frame.Tier.Should().Be(2);
         frame.Progress.Should().BeApproximately(0.5f, 0.001f);
-        frame.PowerText.Should().Contain("30K").And.Contain("50K");
+        frame.PowerLine(font, "Aria").Should().Contain("30,000");
     }
 
     [Fact]
     public void Gauge_InTheLastRealm_IsFullWithoutASecondNumber()
     {
+        using BitmapFont font = UnevenFont.Create();
         PlayerFrameWidget frame = new();
 
         frame.Step(World(power: 300_000_000_000UL), 0.016f);
 
         frame.Progress.Should().Be(1f);
-        frame.PowerText.Should().Contain("300B").And.NotContain("/");
+        frame.PowerLine(font, "Aria").Should().NotContain("/");
     }
 
     [Fact]

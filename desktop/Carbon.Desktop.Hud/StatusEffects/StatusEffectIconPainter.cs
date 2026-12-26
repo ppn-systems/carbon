@@ -9,12 +9,13 @@ using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.Batching.ArtPixels;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.StatusEffects;
 
@@ -123,10 +124,12 @@ internal sealed class StatusEffectIconPainter
         Span<Vector2> outline = stackalloc Vector2[MaxOutline];
         int corners = Outline(in rect, buff, outline);
         batch.FillConvexPolygon(outline[..corners], s_body);
+        // What lies over the icon (the sweep, the edge, the chevron) is on its layer, or the icon would cover it.
+        using ArtPixelScope scope = InterfaceArt.Scope(batch);
         Vector2 center = rect.Center;
         if (art is not null && known && art.TryGetUiIcon(def.Icon, out CompiledItemVectorArt? icon))
         {
-            VectorRigRenderer.DrawItemIcon(batch, icon, center, rect.Width - ArtInset);
+            InterfaceArt.Icon(batch, icon, center, rect.Width - ArtInset);
         }
 
         if (effect.IsTimed)
