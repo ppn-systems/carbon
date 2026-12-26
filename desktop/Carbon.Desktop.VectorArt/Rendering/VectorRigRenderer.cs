@@ -21,8 +21,6 @@ namespace Carbon.Desktop.VectorArt.Rendering;
 /// </summary>
 public static class VectorRigRenderer
 {
-    private const float MaxRunLeanRadians = 0.14f;
-
     /// <summary>Returns whether a rig facing <paramref name="direction"/> is drawn mirrored: the westward octants.</summary>
     public static bool IsMirrored(Direction8 direction) => direction is Direction8.West or Direction8.NorthWest or Direction8.SouthWest;
 
@@ -86,66 +84,8 @@ public static class VectorRigRenderer
         CharacterPalette look = person?.Palette ?? palette ?? CharacterPalette.Default;
 
         Span<BonePose> bones = stackalloc BonePose[(int)VectorBoneId.Count];
-        rig.EvaluatePose(clipName, "idle", timeOrNormalizedProgress, isNormalized, bones);
-        if (layers.HasCrossFade)
-        {
-            Span<BonePose> from = stackalloc BonePose[(int)VectorBoneId.Count];
-            CompiledVectorRig.SampleClip(layers.FromClip!, layers.FromTime, layers.FromIsNormalized, from);
-            CompiledVectorRig.BlendFrom(bones, from, layers.FromWeight);
-        }
-
-        if (layers.LegsClip is { } legs)
-        {
-            Span<BonePose> walking = stackalloc BonePose[(int)VectorBoneId.Count];
-            CompiledVectorRig.SampleClip(legs, layers.LegsTime, isNormalized: false, walking);
-            bones[(int)VectorBoneId.LegLeft] = walking[(int)VectorBoneId.LegLeft];
-            bones[(int)VectorBoneId.LegRight] = walking[(int)VectorBoneId.LegRight];
-        }
-
-        if (layers.Upright)
-        {
-            for (int b = (int)VectorBoneId.Body; b <= (int)VectorBoneId.Headgear; b++)
-            {
-                if (b != (int)VectorBoneId.ArmBack)
-                {
-                    bones[b].RotRad = 0f;
-                    bones[b].Dx = 0f;
-                }
-            }
-        }
-
-        if (layers.HurtWeight > 0f)
-        {
-            Span<BonePose> hurt = stackalloc BonePose[(int)VectorBoneId.Count];
-            if (rig.TryGetAnimation(MonsterHurtPose.ClipName, out CompiledVectorAnimation? hurtClip))
-            {
-                CompiledVectorRig.SampleClip(hurtClip, 0f, isNormalized: true, hurt);
-            }
-            else
-            {
-                MonsterHurtPose.WriteProceduralPose(hurt);
-            }
-
-            CompiledVectorRig.ApplyAdditive(bones, hurt, layers.HurtWeight);
-        }
-
-        bones[(int)VectorBoneId.Cape].RotRad += layers.CapeRadians;
-        bones[(int)VectorBoneId.Tail].RotRad += layers.TailRadians;
-
-        // A fast rig without a run clip leans into the motion about its feet (side views; mirrored rigs lean west).
-        float lean = isSide && layers.RunLean > 0f ? layers.RunLean * MaxRunLeanRadians * (mirrorX ? 1f : -1f) : 0f;
-        if (tilt + lean != 0f)
-        {
-            for (int b = 0; b < bones.Length; b++)
-            {
-                bones[b].TiltRadians = tilt + lean;
-            }
-        }
-
-        if (jumpPose.IsActive)
-        {
-            JumpPoseCompositor.ApplyPoseOverlay(bones, in jumpPose, isSide, isNorth);
-        }
+        PoseMoment moment = new(clipName, timeOrNormalizedProgress, isNormalized, view, mirrorX) { Layers = layers, Jump = jumpPose, Tilt = tilt };
+        PoseComposer.Compose(rig, in moment, bones);
 
         if (!RigPoser.ShowsHeldItem(clipName))
         {
