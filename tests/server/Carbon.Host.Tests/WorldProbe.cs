@@ -190,6 +190,10 @@ internal static class WorldProbe
         HasWaiting(Parts(world).Auction) || HasWaiting(Parts(world).Mail) || HasWaiting(Parts(world).GuildVault) ||
         Field<ICollection>(Parts(world).Chat, "_feeCharges").Count > 0 || Parts(world).Commands.Count > 0;
 
+    /// <summary>How many of the three handovers have a step waiting for the tick.</summary>
+    public static int HandoversWaiting(AuthoritativeWorld world) =>
+        (HasWaiting(Parts(world).Auction) ? 1 : 0) + (HasWaiting(Parts(world).Mail) ? 1 : 0) + (HasWaiting(Parts(world).GuildVault) ? 1 : 0);
+
     /// <summary>The simulation systems in the order a tick runs them.</summary>
     public static IEnumerable<ISimulationSystem> Systems(AuthoritativeWorld world) =>
         Field<List<ISimulationSystem>>(world.Simulation, "_systems").OrderBy(s => s.Phase);
