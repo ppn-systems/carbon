@@ -10,6 +10,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
@@ -253,7 +254,7 @@ public sealed class ForgeEnhancementWorldTests
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-forge-test-{Guid.NewGuid():N}.db");
             SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             WorldFixture fixture = new(dbPath, factory, economy, secret);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);

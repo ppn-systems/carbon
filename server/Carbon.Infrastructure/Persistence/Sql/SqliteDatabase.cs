@@ -10,7 +10,7 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 
-/// <summary>SQLite: ids are text and times are Unix milliseconds.</summary>
+/// <summary>SQLite: ids are text.</summary>
 public sealed class SqliteDatabase : SqlDatabase
 {
     private readonly SqliteConnectionFactory _factory;
@@ -26,9 +26,6 @@ public sealed class SqliteDatabase : SqlDatabase
 
     /// <inheritdoc/>
     public override object IdValue(Guid id) => id.ToString("D");
-
-    /// <inheritdoc/>
-    public override object TimeValue(DateTimeOffset value) => value.ToUnixTimeMilliseconds();
 
     /// <inheritdoc/>
     public override async Task<int> ExecuteRowsAsync(
@@ -57,13 +54,6 @@ public sealed class SqliteDatabase : SqlDatabase
         }
 
         return changed;
-    }
-
-    /// <inheritdoc/>
-    public override DateTimeOffset ReadTime(DbDataReader reader, int ordinal)
-    {
-        ArgumentNullException.ThrowIfNull(reader);
-        return DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(ordinal));
     }
 
     /// <inheritdoc/>

@@ -87,7 +87,7 @@ public sealed class SqlitePersistenceRoundTripTests
         unauthorizedLookup.Should().BeNull();
 
         byte[] payload = [1, 2, 3, 4, 42];
-        ChunkDeltaRecord delta = new(3, -2, 7U, 12, payload, ManualClock.DefaultStart);
+        ChunkDeltaRecord delta = new(3, -2, 7U, 12, payload);
         await chunks.SaveBatchAsync([delta]).ConfigureAwait(true);
 
         IReadOnlyList<ChunkDeltaRecord> loaded = await chunks.LoadAllAsync().ConfigureAwait(true);

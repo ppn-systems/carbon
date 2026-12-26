@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Testing;
@@ -27,7 +28,7 @@ public sealed class NearbyChatWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
@@ -79,7 +80,7 @@ public sealed class NearbyChatWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
@@ -112,7 +113,7 @@ public sealed class NearbyChatWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {

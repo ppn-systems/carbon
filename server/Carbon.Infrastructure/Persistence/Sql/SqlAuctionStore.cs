@@ -10,9 +10,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Contracts.Items;
-using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Carbon.Infrastructure.Persistence.Caching;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
@@ -23,10 +20,8 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 /// </summary>
 public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
 {
-    private const string ItemColumns = "item_id, quantity, instance_id, durability, upgrade_level, freshness_seconds, enchant_lines, enchant_count, sockets";
-
     private const string ListingColumns =
-        "listing_id, seller_id, seller_account, seller_name, category, tier, price, expires_at_ms, " + ItemColumns;
+        "listing_id, seller_id, seller_account, seller_name, category, tier, price, expires_at_ms, " + ItemColumns.List;
 
     // An active listing that has run out stays in the table until the next sweep; reads skip it.
     private const string FindSql = "SELECT " + ListingColumns + " FROM auction_listings WHERE listing_id = @id AND state = 0;";
@@ -35,10 +30,10 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
         "SELECT " + ListingColumns + " FROM auction_listings WHERE seller_id = @seller AND state = 0 ORDER BY expires_at_ms, listing_id;";
 
     private const string ClaimSql =
-        "SELECT listing_id, gold, " + ItemColumns + " FROM auction_claims WHERE listing_id = @id AND character_id = @character AND claimed_op IS NULL;";
+        "SELECT listing_id, gold, " + ItemColumns.List + " FROM auction_claims WHERE listing_id = @id AND character_id = @character AND claimed_op IS NULL;";
 
     private const string ClaimsSql =
-        "SELECT listing_id, gold, " + ItemColumns +
+        "SELECT listing_id, gold, " + ItemColumns.List +
         " FROM auction_claims WHERE character_id = @character AND claimed_op IS NULL ORDER BY created_at_ms, listing_id LIMIT @limit;";
 
     private const string ExpiringSql = "SELECT COUNT(*) FROM auction_listings WHERE state = 0 AND expires_at_ms <= @now;";
@@ -47,12 +42,12 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
         "UPDATE auction_listings SET state = 2, closed_op = @op WHERE state = 0 AND expires_at_ms <= @now;";
 
     private const string ReturnItemsSql =
-        "INSERT INTO auction_claims (listing_id, character_id, gold, created_at_ms, " + ItemColumns + ") " +
-        "SELECT listing_id, seller_id, 0, @now, " + ItemColumns + " FROM auction_listings WHERE closed_op = @op;";
+        "INSERT INTO auction_claims (listing_id, character_id, gold, created_at_ms, " + ItemColumns.List + ") " +
+        "SELECT listing_id, seller_id, 0, @now, " + ItemColumns.List + " FROM auction_listings WHERE closed_op = @op;";
 
     private const string InsertSql =
         "INSERT INTO auction_listings (created_op, state, " + ListingColumns + ") VALUES (@op, 0, @id, @seller, @account, @name, " +
-        "@category, @tier, @price, @expires, @item, @quantity, @instance, @durability, @upgrade, @freshness, @lines, @count, @sockets);";
+        "@category, @tier, @price, @expires, " + ItemColumns.Values + ");";
 
     private const string ActiveCountSql = "SELECT COUNT(*) FROM auction_listings WHERE seller_id = @seller AND state = 0;";
 
@@ -61,7 +56,7 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
         "WHERE listing_id = @id AND state = 0 AND price = @price AND expires_at_ms > @now AND seller_account <> @account;";
 
     private const string SaleGoldSql =
-        "INSERT INTO auction_claims (listing_id, character_id, gold, created_at_ms, " + ItemColumns + ") " +
+        "INSERT INTO auction_claims (listing_id, character_id, gold, created_at_ms, " + ItemColumns.List + ") " +
         "SELECT listing_id, seller_id, @gold, @now, 0, 0, 0, 0, 0, 0, 0, 0, 0 FROM auction_listings WHERE listing_id = @id;";
 
     private const string CancelSql =
@@ -87,7 +82,7 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
     public async Task ExpireAsync(long nowUnixMs, CancellationToken ct = default)
     {
         // The usual sweep finds nothing: read first, so it takes no write lock.
-        if (await this.ScalarAsync(ExpiringSql, ct, ("@now", nowUnixMs)).ConfigureAwait(false) == 0L)
+        if (await this.Database.NumberAsync(ExpiringSql, ct, ("@now", nowUnixMs)).ConfigureAwait(false) == 0L)
         {
             return;
         }
@@ -97,8 +92,8 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        _ = await ExecuteAsync(conn, tx, ExpireSql, ct, ("@op", op), ("@now", nowUnixMs)).ConfigureAwait(false);
-        _ = await ExecuteAsync(conn, tx, ReturnItemsSql, ct, ("@op", op), ("@now", nowUnixMs)).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, ExpireSql, ct, ("@op", op), ("@now", nowUnixMs)).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, ReturnItemsSql, ct, ("@op", op), ("@now", nowUnixMs)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
@@ -132,7 +127,7 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
             _ = where.Append(')');
         }
 
-        int total = (int)await this.ScalarAsync("SELECT COUNT(*)" + where + ";", ct, [.. parameters]).ConfigureAwait(false);
+        int total = (int)await this.Database.NumberAsync("SELECT COUNT(*)" + where + ";", ct, [.. parameters]).ConfigureAwait(false);
         string order = filter.Sort switch
         {
             AuctionSort.PriceAscending => "price ASC",
@@ -190,19 +185,16 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
         {
             case AuctionRequestKind.Create:
                 await this.InsertAsync(conn, tx, op, listing, ct).ConfigureAwait(false);
-                DbCommand count = SqlStatements.Command(conn, tx, ActiveCountSql, ("@seller", this.Database.IdValue(listing.SellerId)));
-                await using (ConfiguredAsyncDisposable countScope = count.ConfigureAwait(false))
+                if (await SqlStatements.NumberAsync(conn, tx, ActiveCountSql, ct, ("@seller", this.Database.IdValue(listing.SellerId))).ConfigureAwait(false)
+                    > commit.MaxListings)
                 {
-                    if (Convert.ToInt64(await count.ExecuteScalarAsync(ct).ConfigureAwait(false), CultureInfo.InvariantCulture) > commit.MaxListings)
-                    {
-                        return AuctionResultCode.TooManyListings;
-                    }
+                    return AuctionResultCode.TooManyListings;
                 }
 
                 break;
 
             case AuctionRequestKind.Buy:
-                if (await ExecuteAsync(
+                if (await SqlStatements.ExecuteAsync(
                     conn,
                     tx,
                     SellSql,
@@ -218,7 +210,7 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
 
                 if (commit.SellerProceeds > 0L)
                 {
-                    _ = await ExecuteAsync(
+                    _ = await SqlStatements.ExecuteAsync(
                         conn, tx, SaleGoldSql, ct, ("@gold", commit.SellerProceeds), ("@now", commit.NowUnixMs), ("@id", listing.ListingId))
                         .ConfigureAwait(false);
                 }
@@ -226,18 +218,18 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
                 break;
 
             case AuctionRequestKind.Cancel:
-                if (await ExecuteAsync(
+                if (await SqlStatements.ExecuteAsync(
                     conn, tx, CancelSql, ct, ("@op", op), ("@id", listing.ListingId), ("@now", commit.NowUnixMs), ("@seller", this.Database.IdValue(commit.ActorId)))
                     .ConfigureAwait(false) != 1)
                 {
                     return AuctionResultCode.ListingGone;
                 }
 
-                _ = await ExecuteAsync(conn, tx, ReturnItemsSql, ct, ("@op", op), ("@now", commit.NowUnixMs)).ConfigureAwait(false);
+                _ = await SqlStatements.ExecuteAsync(conn, tx, ReturnItemsSql, ct, ("@op", op), ("@now", commit.NowUnixMs)).ConfigureAwait(false);
                 break;
 
             case AuctionRequestKind.Claim:
-                if (await ExecuteAsync(
+                if (await SqlStatements.ExecuteAsync(
                     conn, tx, CollectSql, ct, ("@op", op), ("@id", listing.ListingId), ("@character", this.Database.IdValue(commit.ActorId)))
                     .ConfigureAwait(false) != 1)
                 {
@@ -256,86 +248,43 @@ public sealed class SqlAuctionStore : SqlCommitStore, IAuctionStore
         return AuctionResultCode.Ok;
     }
 
-    private static ItemSlot ReadItem(DbDataReader reader, int first) => new(
-        (uint)Number(reader, first),
-        (int)Number(reader, first + 1),
-        unchecked((ulong)Number(reader, first + 2)),
-        Convert.ToSingle(reader.GetValue(first + 3), CultureInfo.InvariantCulture),
-        (byte)Number(reader, first + 4),
-        Convert.ToSingle(reader.GetValue(first + 5), CultureInfo.InvariantCulture),
-        new ItemEnchantments(unchecked((ulong)Number(reader, first + 6)), (byte)Number(reader, first + 7)),
-        new ItemSockets((ushort)Number(reader, first + 8)));
+    private static AuctionListingRecord ReadListing(DbDataReader reader) => new(
+        reader.Number(0),
+        reader.ReadId(1),
+        reader.ReadId(2),
+        reader.GetString(3),
+        ItemColumns.Read(reader, 8),
+        (byte)reader.Number(4),
+        (byte)reader.Number(5),
+        reader.Number(6),
+        reader.Number(7));
 
-    private async Task InsertAsync(DbConnection conn, DbTransaction tx, object op, AuctionListingRecord listing, CancellationToken ct)
-    {
-        ItemSlot item = listing.Item;
-        _ = await ExecuteAsync(
+    private static AuctionClaimRecord ReadClaim(DbDataReader reader) => new(reader.Number(0), reader.Number(1), ItemColumns.Read(reader, 2));
+
+    private Task InsertAsync(DbConnection conn, DbTransaction tx, object op, AuctionListingRecord listing, CancellationToken ct) =>
+        SqlStatements.ExecuteAsync(
             conn,
             tx,
             InsertSql,
             ct,
-            ("@op", op),
-            ("@id", listing.ListingId),
-            ("@seller", this.Database.IdValue(listing.SellerId)),
-            ("@account", this.Database.IdValue(listing.SellerAccount)),
-            ("@name", listing.SellerName),
-            ("@category", (int)listing.Category),
-            ("@tier", (int)listing.Tier),
-            ("@price", listing.Price),
-            ("@expires", listing.ExpiresAtUnixMs),
-            ("@item", (int)item.ItemId),
-            ("@quantity", item.Quantity),
-            ("@instance", unchecked((long)item.InstanceId)),
-            ("@durability", item.Durability),
-            ("@upgrade", (int)item.UpgradeLevel),
-            ("@freshness", item.FreshnessSeconds),
-            ("@lines", unchecked((long)item.Enchantments.PackedLines)),
-            ("@count", (int)item.Enchantments.AppliedCount),
-            ("@sockets", (int)item.Sockets.Packed)).ConfigureAwait(false);
-    }
+            [
+                ("@op", op),
+                ("@id", listing.ListingId),
+                ("@seller", this.Database.IdValue(listing.SellerId)),
+                ("@account", this.Database.IdValue(listing.SellerAccount)),
+                ("@name", listing.SellerName),
+                ("@category", (int)listing.Category),
+                ("@tier", (int)listing.Tier),
+                ("@price", listing.Price),
+                ("@expires", listing.ExpiresAtUnixMs),
+                .. ItemColumns.Parameters(listing.Item),
+            ]);
 
     private async Task<IReadOnlyList<AuctionListingRecord>> ListingsAsync(
-        string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
-    {
-        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        List<AuctionListingRecord> rows = [];
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            rows.Add(new AuctionListingRecord(
-                Number(reader, 0),
-                SqlStatements.ReadId(reader, 1),
-                SqlStatements.ReadId(reader, 2),
-                reader.GetString(3),
-                ReadItem(reader, 8),
-                (byte)Number(reader, 4),
-                (byte)Number(reader, 5),
-                Number(reader, 6),
-                Number(reader, 7)));
-        }
-
-        return rows;
-    }
+        string sql, CancellationToken ct, params (string Name, object Value)[] parameters) =>
+        await this.Database.RowsAsync(sql, ReadListing, ct, parameters).ConfigureAwait(false);
 
     private async Task<IReadOnlyList<AuctionClaimRecord>> ClaimRowsAsync(
-        string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
-    {
-        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        List<AuctionClaimRecord> rows = [];
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            rows.Add(new AuctionClaimRecord(Number(reader, 0), Number(reader, 1), ReadItem(reader, 2)));
-        }
-
-        return rows;
-    }
+        string sql, CancellationToken ct, params (string Name, object Value)[] parameters) =>
+        await this.Database.RowsAsync(sql, ReadClaim, ct, parameters).ConfigureAwait(false);
 }

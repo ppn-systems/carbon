@@ -17,6 +17,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Creatures;
 using Carbon.Contracts.Identity;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
@@ -58,7 +59,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
@@ -96,7 +97,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(factory);
+            DatabaseSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqlCharacterStore characters = new(new SqliteDatabase(factory));
@@ -239,7 +240,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(factory);
+            DatabaseSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqlCharacterStore characters = new(new SqliteDatabase(factory));
@@ -455,7 +456,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(factory);
+            DatabaseSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqlCharacterStore characters = new(new SqliteDatabase(factory));
@@ -550,7 +551,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(factory);
+            DatabaseSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqlCharacterStore characters = new(new SqliteDatabase(factory));
@@ -615,7 +616,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(factory);
+            DatabaseSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqlCharacterStore characters = new(new SqliteDatabase(factory));
@@ -686,7 +687,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(factory);
+            DatabaseSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqlCharacterStore characters = new(new SqliteDatabase(factory));
@@ -824,7 +825,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(factory);
+            DatabaseSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqlAccountStore accounts = new(new SqliteDatabase(factory));
@@ -921,7 +922,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(factory);
+            DatabaseSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqlAccountStore accounts = new(new SqliteDatabase(factory));
@@ -996,7 +997,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(factory);
+            DatabaseSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqlAccountStore accounts = new(new SqliteDatabase(factory));
@@ -1123,7 +1124,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
             configDir.Should().NotBeNull("the host ships resources/config next to its binaries");
@@ -1211,7 +1212,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             CreatureContent creatures = CreatureContent.LoadDefault();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
@@ -1294,7 +1295,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
@@ -1360,7 +1361,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
 
             // 600 food/min (×0.5 idle) empties the meter fast enough to test in a few hundred ticks.
@@ -1419,7 +1420,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
 
             // Empty in 12 s idle, then lethal malnutrition after 60 s.
@@ -1475,7 +1476,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(factory);
+            DatabaseSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
             await schema.EnsureAsync().ConfigureAwait(true); // the next start leaves the database as it is
 
@@ -1540,7 +1541,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
 
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
@@ -1608,7 +1609,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
 
             // 600 food/min (x0.5 idle) makes the player hungry enough to eat within a few seconds.
@@ -1689,7 +1690,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             SqlCharacterStore characters = new(new SqliteDatabase(factory));
             RecordingOutboundSink sink = new();
             NeedsConfig needs = new();
@@ -1819,7 +1820,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(factory);
+            DatabaseSchema schema = new(factory);
             await schema.EnsureAsync().ConfigureAwait(true);
             await schema.EnsureAsync().ConfigureAwait(true); // the next start leaves the database as it is
 
@@ -1899,7 +1900,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
@@ -1991,7 +1992,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with

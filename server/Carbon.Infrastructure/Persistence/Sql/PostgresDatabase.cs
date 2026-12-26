@@ -10,7 +10,7 @@ using Npgsql;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 
-/// <summary>PostgreSQL: ids are <c>UUID</c>, times are <c>TIMESTAMPTZ</c>, and many rows go in one batch.</summary>
+/// <summary>PostgreSQL: ids are <c>UUID</c>, and many rows go in one batch.</summary>
 public sealed class PostgresDatabase : SqlDatabase
 {
     private readonly NpgsqlDataSource _dataSource;
@@ -30,9 +30,6 @@ public sealed class PostgresDatabase : SqlDatabase
 
     /// <inheritdoc/>
     public override object IdValue(Guid id) => id;
-
-    /// <inheritdoc/>
-    public override object TimeValue(DateTimeOffset value) => value;
 
     /// <inheritdoc/>
     public override async Task<int> ExecuteRowsAsync(
@@ -59,13 +56,6 @@ public sealed class PostgresDatabase : SqlDatabase
         }
 
         return await batch.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-    }
-
-    /// <inheritdoc/>
-    public override DateTimeOffset ReadTime(DbDataReader reader, int ordinal)
-    {
-        ArgumentNullException.ThrowIfNull(reader);
-        return reader.GetFieldValue<DateTimeOffset>(ordinal);
     }
 
     /// <inheritdoc/>
