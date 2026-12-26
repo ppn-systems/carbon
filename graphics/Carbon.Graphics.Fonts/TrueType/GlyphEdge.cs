@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 
 namespace Carbon.Graphics.Fonts.TrueType;
 
@@ -10,6 +11,9 @@ namespace Carbon.Graphics.Fonts.TrueType;
 /// </summary>
 internal static class GlyphEdge
 {
+    // What a texel of each coverage leaves open.
+    private static readonly float[] s_openBy = OpenByCoverage();
+
     /// <summary>The width in texels of the edge of a font baked at <paramref name="texelsPerUnit"/>: one layout unit, never
     /// less than one texel.</summary>
     public static float WidthFor(float texelsPerUnit) => MathF.Max(1f, texelsPerUnit);
@@ -52,7 +56,7 @@ internal static class GlyphEdge
     }
 
     // Adds, at the given weight, one minus the product of what the texels of a square around each texel leave open. The
-    // square is separable: products along the rows first, then down the columns.
+    // square is separable: products along the rows first, then down the columns, a whole row of them at a time.
     private static void AddSquare(
         ReadOnlySpan<byte> coverage,
         int width,
@@ -66,42 +70,73 @@ internal static class GlyphEdge
         int cellWidth = width + (margin * 2);
         Span<float> whole = rows.AsSpan(0, cellWidth * height);
         Span<float> others = rows.AsSpan(cellWidth * height);
+        // One row of the face as what each texel leaves open, with nothing around it as far as a square reaches.
+        float[] face = new float[cellWidth + (radius * 2)];
+        face.AsSpan().Fill(1f);
         for (int y = 0; y < height; y++)
         {
             ReadOnlySpan<byte> row = coverage.Slice(y * width, width);
-            for (int x = 0; x < cellWidth; x++)
+            for (int x = 0; x < width; x++)
             {
-                int centre = x - margin;
-                float open = 1f;
-                for (int at = Math.Max(0, centre - radius); at <= Math.Min(width - 1, centre + radius); at++)
-                {
-                    if (at != centre)
-                    {
-                        open *= 1f - (row[at] / 255f);
-                    }
-                }
-
-                others[(y * cellWidth) + x] = open;
-                whole[(y * cellWidth) + x] = centre >= 0 && centre < width ? open * (1f - (row[centre] / 255f)) : open;
+                face[x + margin + radius] = s_openBy[row[x]];
             }
+
+            Span<float> without = others.Slice(y * cellWidth, cellWidth);
+            without.Fill(1f);
+            for (int offset = -radius; offset <= radius; offset++)
+            {
+                if (offset != 0)
+                {
+                    Multiply(without, face.AsSpan(radius + offset, cellWidth));
+                }
+            }
+
+            Span<float> with = whole.Slice(y * cellWidth, cellWidth);
+            without.CopyTo(with);
+            Multiply(with, face.AsSpan(radius, cellWidth));
         }
 
         int cellHeight = height + (margin * 2);
+        float[] column = new float[cellWidth];
         for (int cellY = 0; cellY < cellHeight; cellY++)
         {
             int centre = cellY - margin;
-            int first = Math.Max(0, centre - radius);
-            int last = Math.Min(height - 1, centre + radius);
+            column.AsSpan().Fill(1f);
+            for (int at = Math.Max(0, centre - radius); at <= Math.Min(height - 1, centre + radius); at++)
+            {
+                Multiply(column, (at == centre ? others : whole).Slice(at * cellWidth, cellWidth));
+            }
+
+            Span<float> into = edge.AsSpan(cellY * cellWidth, cellWidth);
             for (int x = 0; x < cellWidth; x++)
             {
-                float open = 1f;
-                for (int at = first; at <= last; at++)
-                {
-                    open *= (at == centre ? others : whole)[(at * cellWidth) + x];
-                }
-
-                edge[(cellY * cellWidth) + x] += (1f - open) * weight;
+                into[x] += (1f - column[x]) * weight;
             }
         }
+    }
+
+    private static void Multiply(Span<float> values, ReadOnlySpan<float> by)
+    {
+        int x = 0;
+        for (; x <= values.Length - Vector<float>.Count; x += Vector<float>.Count)
+        {
+            (new Vector<float>(values[x..]) * new Vector<float>(by[x..])).CopyTo(values[x..]);
+        }
+
+        for (; x < values.Length; x++)
+        {
+            values[x] *= by[x];
+        }
+    }
+
+    private static float[] OpenByCoverage()
+    {
+        float[] open = new float[256];
+        for (int coverage = 0; coverage < open.Length; coverage++)
+        {
+            open[coverage] = 1f - (coverage / 255f);
+        }
+
+        return open;
     }
 }
