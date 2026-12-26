@@ -18,7 +18,7 @@ internal sealed class ArenaParts
         this.Arenas = new Arenas.ArenaGrounds(
             built.Ground.ActorsByNetworkId, built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, built.Defence.MonsterSpawns);
         this.Tower = new Tower.TowerService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Npcs, built.Character.StatusEffects, built.Ground.Tables, built.Ground.Entropy, built.Ground.Outbound, built.Ground.BagReplicator,
+            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Npcs, built.Character.StatusEffects, built.Ground.Tables, built.Ground.Entropy, built.Ground.Outbound, built.Ground.RewardDelivery,
             built.Ground.Time, built.Ground.Logger, built.Dependencies.TowerStore, built.Character.TowerBests, built.Ground.Traits.IsTower, built.Dependencies.TileSize, built.Dependencies.TickRate, this.Arenas, built.Ground.Clock, built.Character.Changes, built.Character.BagLocks, built.Character.PlayerDeeds);
         this.RiftPayouts = built.Ground.Shared.RiftPayouts;
         this.Rift = new Rift.RiftService(

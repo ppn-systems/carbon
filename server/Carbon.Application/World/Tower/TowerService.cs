@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.Persistence;
 using Carbon.Application.World.Entropy;
-using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.World;
@@ -25,7 +25,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Tower;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Tower;
 using Carbon.Maps.Tower;
@@ -58,7 +57,7 @@ internal sealed class TowerService
     private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
-    private readonly BagReplicator _replicator;
+    private readonly RewardDelivery _delivery;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly ITowerStore? _towerStore;
@@ -81,7 +80,7 @@ internal sealed class TowerService
         WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
-        BagReplicator replicator,
+        RewardDelivery delivery,
         TimeProvider time,
         ILogger logger,
         ITowerStore? towerStore,
@@ -104,7 +103,7 @@ internal sealed class TowerService
         _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
-        _replicator = replicator;
+        _delivery = delivery;
         _time = time;
         _logger = logger;
         _towerStore = towerStore;
@@ -716,34 +715,28 @@ internal sealed class TowerService
             return TowerError.WalletCapReached;
         }
 
-        int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
-        Span<ItemSlot> buffer = stackalloc ItemSlot[bagLimit];
-        InventoryDraft draft = InventoryDraft.Begin(state.Inventory, buffer, bagLimit);
+        Span<ItemSlot> prizes = stackalloc ItemSlot[band.Items.Count];
         for (int i = 0; i < band.Items.Count; i++)
         {
-            TowerReward reward = band.Items[i];
-            ItemSlot prize = _tables.ItemRules.FreshStack(reward.ItemId, reward.Count);
-            if (draft.Add(in prize, _tables.ItemRules.GetMaxStackSize(reward.ItemId)) > 0)
-            {
-                return TowerError.InventoryFull;
-            }
+            prizes[i] = _tables.ItemRules.FreshStack(band.Items[i].ItemId, band.Items[i].Count);
         }
 
         if (!commit)
         {
-            return TowerError.None;
+            return _delivery.CanTakeAll(state, prizes) ? TowerError.None : TowerError.InventoryFull;
         }
 
-        Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
-        state.Inventory.Slots.CopyTo(before);
-        draft.CommitTo(state.Inventory);
-        _characters.MarkDirty(state, inventoryChanged: _replicator.Stage(state, before) > 0);
-
-        if (band.Gold > 0L)
+        if (!_delivery.TryGiveAll(state, prizes))
         {
-            _ = state.Wallet.TryCredit(CurrencyKind.Gold, band.Gold, CurrencyReason.Tower, _clock.CurrentTick);
+            return TowerError.InventoryFull;
+        }
+
+        _characters.MarkDirty(state, inventoryChanged: band.Items.Count > 0);
+
+        // The purse was asked above, so this pays.
+        if (band.Gold > 0L && _delivery.TryPay(state, band.Gold, 0L, CurrencyReason.Tower))
+        {
             state.IsPersistenceDirty = true;
-            _replicator.StageWallet(state);
         }
 
         return TowerError.None;
