@@ -138,12 +138,10 @@ public sealed class WorldTemplateCatalog
             string rawKind = w.GetProperty("worldKind").GetString() ?? "Overworld";
             WorldKind worldKind = Enum.Parse<WorldKind>(rawKind, ignoreCase: true);
             string generatorKind = w.GetProperty("generatorKind").GetString() ?? "procedural";
-            ulong worldSeed = w.GetProperty("worldSeed").GetUInt64();
+            ulong? ownSeed = w.TryGetProperty("worldSeed", out JsonElement seedEl) ? seedEl.GetUInt64() : null;
             float tileSize = w.GetProperty("tileSize").GetSingle();
             float frequency = w.GetProperty("frequency").GetSingle();
             bool isStarterDefault = w.TryGetProperty("isStarterDefault", out JsonElement starterEl) && starterEl.GetBoolean();
-            int spawnX = w.TryGetProperty("spawnX", out JsonElement sxEl) ? sxEl.GetInt32() : 0;
-            int spawnY = w.TryGetProperty("spawnY", out JsonElement syEl) ? syEl.GetInt32() : 0;
 
             List<WorldPortalLink> portals = [];
             if (w.TryGetProperty("portals", out JsonElement portalsEl))
@@ -164,12 +162,10 @@ public sealed class WorldTemplateCatalog
                 worldId,
                 worldKind,
                 generatorKind,
-                worldSeed,
+                ownSeed,
                 tileSize,
                 frequency,
                 isStarterDefault,
-                spawnX,
-                spawnY,
                 portals));
         }
 

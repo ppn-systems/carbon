@@ -25,7 +25,7 @@ internal sealed class HostReadyNotice(ServerLaunch launch, ushort tcpPort, ushor
             logger.LogInformation(
                 "Carbon.Host ready (Provider={Provider}, Seed={Seed}, TickRate={TickRate}Hz, TCP={TcpPort}, UDP={UdpPort}, WS={WsPort}{WsPath}, PublicKey={PublicKey}).",
                 provider,
-                launch.World.Seed,
+                launch.WorldSeed,
                 FixedTickClock.WorldTickRate,
                 tcpPort,
                 launch.Listeners.UdpPort,

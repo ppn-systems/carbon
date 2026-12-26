@@ -129,7 +129,7 @@ public sealed class WorldDirectoryTransferTests
             // Mirrors WorldStep: CARBON_WORLD_SEED replaces the overworld template seed.
             WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()) with
             {
-                WorldSeed = template.WorldId == "overworld" ? 42UL : template.WorldSeed,
+                WorldSeed = template.WorldId == "overworld" ? 42UL : template.SeedOn(1337UL),
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
             });

@@ -5,11 +5,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Entropy;
 using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Simulation.Clock;
 
 namespace Carbon.Host.Composition;
 
@@ -26,18 +24,10 @@ internal static class StoreStep
         try
         {
             (worldLock, stores) = await LockAndOpenAsync(launch).ConfigureAwait(false);
-            await CheckAsync(stores, launch).ConfigureAwait(false);
+            await EnsureSchemaAsync(stores).ConfigureAwait(false);
 
-            // ADR-026: gameplay rolls use a server-only secret (persisted per world, or injected for tests and replays),
-            // never the public world seed. The secret is never logged.
-            GameplayEntropy entropy = await GameplayEntropy.LoadAsync(
-                stores.GameplaySecrets,
-                launch.Entropy.Secret,
-                launch.Entropy.BootSalt,
-                FixedTickClock.WorldTickRate,
-                launch.Entropy.EpochSeconds).ConfigureAwait(false);
             opened = true;
-            return new HostStores(worldLock, stores, entropy);
+            return new HostStores(worldLock, stores);
         }
         finally
         {
@@ -81,25 +71,16 @@ internal static class StoreStep
         }
     }
 
-    private static async Task CheckAsync(PersistenceStores stores, ServerLaunch launch)
+    private static async Task EnsureSchemaAsync(PersistenceStores stores)
     {
         try
         {
             await stores.Schema.EnsureAsync().ConfigureAwait(false);
-
-            // ADR-128: the stored chunks fit only the terrain they were made on. Checked before anything reads or writes the world.
-            WorldSettingsRecord terrain = new(launch.World.Seed, launch.World.Frequency, launch.World.TileSize);
-            WorldSettingsMismatchException.ThrowIfDifferent(
-                await stores.WorldSettings.GetOrCreateAsync(terrain).ConfigureAwait(false), terrain);
         }
         catch (SchemaVersionException refused)
         {
             // ADR-119 D2: the operator's data is never changed or deleted to make room.
             throw new RefusedStartException(HostExitCode.SchemaMismatch, refused.Message, refused);
-        }
-        catch (WorldSettingsMismatchException refused)
-        {
-            throw new RefusedStartException(HostExitCode.TerrainMismatch, refused.Message, refused);
         }
     }
 

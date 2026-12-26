@@ -15,7 +15,7 @@ A chunk delta also carries the generator version of its world. When that number 
 
 ## The terrain of a world
 
-The database keeps the world seed, the frequency and the tile size it was first started with ([ADR-128](../adr/ADR-128-server-keeps-its-terrain-and-its-last-save.md)). A server started with others stops with exit code 5 and a message that names both values; nothing is changed. A `CARBON_*` variable that is set and cannot be read stops the start too, instead of leaving the default in its place ([server settings](server-settings.md#what-stops-the-start)).
+The database keeps, for each world whose changes it stores (Skyhaven, the overworld and the caverns), the seed, frequency, tile size and generator the world was first built with ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md)). The frequency and tile size come from `worlds.json`; the seed is the one `worlds.json` gives the world, or else the server's (`CARBON_WORLD_SEED`). A server that would build one of them from other values stops with exit code 5 and one line that names the world, both values and where to set them; nothing is changed. A world the database does not know yet is added to it. A `CARBON_*` variable that is set and cannot be read stops the start too, instead of leaving the default in its place ([server settings](server-settings.md#what-stops-the-start)).
 
 ## The last save
 
@@ -30,7 +30,7 @@ At shutdown the server tries to save up to four times within 15 seconds. A perio
 | 2 | A setting, an argument or a config file the server does not accept; the message names it |
 | 3 | The local world is open in another game |
 | 4 | The database has another schema version |
-| 5 | The database holds a world with another seed, frequency or tile size |
+| 5 | The database holds a world with another seed, frequency, tile size or generator |
 | 6 | The final save failed |
 | 7 | A TCP, UDP or WebSocket port is taken; the log names it and its setting |
 
@@ -44,7 +44,7 @@ docker compose -f deploy/docker-compose.yml up --build
 
 ## Backup
 
-A backup holds everything the server keeps, the gameplay secret included ([ADR-026](../adr/ADR-026-gameplay-entropy-and-server-only-data.md)): treat it like the database itself. It also holds the terrain it was built on, so restore it on a server with the same seed, frequency and tile size (a local world keeps its seed in `world.ini` beside the database): others are refused, see [The terrain of a world](#the-terrain-of-a-world).
+A backup holds everything the server keeps, the gameplay secret included ([ADR-026](../adr/ADR-026-gameplay-entropy-and-server-only-data.md)): treat it like the database itself. It also holds the terrain it was built on, so restore it on a server with the same seed and `worlds.json` values (a local world keeps its seed in `world.ini` beside the database): others are refused, see [The terrain of a world](#the-terrain-of-a-world).
 
 ### SQLite
 

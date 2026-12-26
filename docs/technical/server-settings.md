@@ -17,6 +17,9 @@ variable, the argument or the config file when:
 
 A switch takes `1`, `0`, `true` or `false`, and words are read in any case. A secret's value is never shown.
 
+The tile size and frequency of the terrain stand in `worlds.json` for each world, not here: `TileSize` and `Frequency`
+lines that an older `server.ini` still has mean nothing.
+
 Arguments: `--singleplayer`, `--allow-cheats`, `--verify-boot` (start, check, end), `--parent-pid <pid>` (the server
 ends when that process does) and `--mods-dir <folder>`; `--name=value` is read too.
 

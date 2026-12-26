@@ -4,6 +4,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
+using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Infrastructure.Config;
 
@@ -25,6 +26,9 @@ internal sealed record HostWorlds
     public required ConnectionRoleTracker Roles { get; init; }
 
     public required HostWire Wire { get; init; }
+
+    /// <summary>Gets what gameplay rolls are keyed with (ADR-026).</summary>
+    public required GameplayEntropy Entropy { get; init; }
 
     /// <summary>Gets the config whose reloads reach the worlds.</summary>
     public required GameConfigStore Config { get; init; }
