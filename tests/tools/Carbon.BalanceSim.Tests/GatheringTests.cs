@@ -23,8 +23,8 @@ public sealed class GatheringTests
 
         rig.Gathering.Gather(Level, lowestWornTier: 6, hours: 10d, missing);
 
-        // 15 % of 10 h is 1.5 h; 2 veins an hour of 2 ore each is 4 ore an hour.
-        rig.Held("starfall_ore").Should().Be(6L);
+        // 15 % of 10 h is 1.5 h.
+        rig.Held("starfall_ore").Should().Be(rig.Hourly("starfall_ore", 1.5d));
         rig.Field.Veins.Where(v => v.Ore != "starfall_ore").Should().OnlyContain(v => rig.Held(v.Ore) == 0L);
     }
 
@@ -32,14 +32,14 @@ public sealed class GatheringTests
     public void Gather_TheScarcestOreFirst_ThenTheNext()
     {
         Rig rig = new(s_content.Value);
-        double[] missing = rig.Missing("starfall_ore", 2d);
+        double[] missing = rig.Missing("starfall_ore", rig.Hourly("starfall_ore", 0.5d));
         missing[rig.IndexOf("copper_ore")] = 1_000d;
 
         rig.Gathering.Gather(Level, lowestWornTier: 6, hours: 10d, missing);
 
-        // 2 starfall take half an hour; the other hour goes to copper at 60 an hour.
-        rig.Held("starfall_ore").Should().Be(2L);
-        rig.Held("copper_ore").Should().Be(60L);
+        // Starfall takes half an hour; the other hour goes to copper.
+        rig.Held("starfall_ore").Should().Be(rig.Hourly("starfall_ore", 0.5d));
+        rig.Held("copper_ore").Should().Be(rig.Hourly("copper_ore", 1d));
         rig.Held("iron_ore").Should().Be(0L);
     }
 
@@ -51,9 +51,9 @@ public sealed class GatheringTests
         rig.Gathering.Gather(Level, lowestWornTier: 1, hours: 80d, new double[rig.Field.Veins.Count]);
 
         // 12 h over 8 veins is 1.5 h each.
-        rig.Held("starfall_ore").Should().Be(6L);
-        rig.Held("copper_ore").Should().Be(90L);
-        rig.Held("plant_fiber").Should().Be(135L);
+        rig.Held("starfall_ore").Should().Be(rig.Hourly("starfall_ore", 1.5d));
+        rig.Held("copper_ore").Should().Be(rig.Hourly("copper_ore", 1.5d));
+        rig.Held("plant_fiber").Should().Be(rig.Hourly("plant_fiber", 1.5d));
     }
 
     [Fact]
@@ -61,13 +61,13 @@ public sealed class GatheringTests
     {
         BalanceContent edited = EditedConfig.Load("props.json", json =>
         {
-            json["harvest"]!["starfallVein"]!["quantity"] = 6;
+            json["harvest"]!["starfallVein"]!["quantity"] = 7;
             json["trees"]!["mature"]!["yield"] = 5;
         });
 
         VeinField field = new(edited, BalanceProfile.Fast);
 
-        field.Veins.Single(v => v.Ore == "starfall_ore").PerHour.Should().Be(12d);
+        field.Veins.Single(v => v.Ore == "starfall_ore").PerHour.Should().Be(14d);
         field.Veins.Single(v => v.Ore == "wood_log").PerHour.Should().Be(100d);
         field.Veins.Single(v => v.Ore == "copper_ore").PerHour.Should().Be(60d);
     }
@@ -98,6 +98,8 @@ public sealed class GatheringTests
             missing[this.IndexOf(ore)] = units;
             return missing;
         }
+
+        public long Hourly(string ore, double hours) => (long)(this.Field.Veins[this.IndexOf(ore)].PerHour * hours);
 
         public long Held(string ore) => _state.Stock.Count(_content.Economy.Items.ResolveId(ore));
     }
