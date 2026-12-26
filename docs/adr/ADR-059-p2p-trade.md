@@ -3,7 +3,7 @@
 - **Date**: 2026-12-01
 - **Status**: Accepted
 - **Amends**: [ADR-017](ADR-017-tick-queued-world-commands.md) (a third command queue, drained on the same tick), [ADR-025](ADR-025-villages-from-real-structures-and-trader-npcs.md) (traders refuse a bag frozen by a trade)
-- **Scope**: `contracts/Carbon.Contracts.Items/` (trade packets and enums), `server/Carbon.Application/World/PlayerTrade/`, `server/Carbon.Handlers/Items/ItemHandlers.PlayerTrade.cs`, `server/Carbon.Host/Networking/WorldOutboundSink.PlayerTrade.cs`, `desktop/` (player target frame, request notice, trade window), `resources/localization/`
+- **Scope**: `contracts/Carbon.Contracts.Items/` (trade packets and enums), `server/Carbon.Application/World/PlayerTrade/`, `server/Carbon.Handlers/Items/ItemHandlers.PlayerTrade.cs`, `server/Carbon.Host/Networking/Sinks/PlayerTradeOutboundSink.cs`, `desktop/` (player target frame, request notice, trade window), `resources/localization/`
 
 ## Context
 

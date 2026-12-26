@@ -25,9 +25,6 @@
         <PackageReference Include="Nalix.Hosting" />
     </ItemGroup>
     <ItemGroup>
-    </ItemGroup>
-
-    <ItemGroup>
         <!-- The world a test builds, shared by the Host and Desktop tests. -->
         <Compile Include="..\..\shared\TestWorld.cs" Link="shared/TestWorld.cs" />
         <Compile Include="..\..\shared\TestSinks.cs" Link="shared\TestSinks.cs" />
