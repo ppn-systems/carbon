@@ -14,7 +14,7 @@ namespace Carbon.ScreenshotTool.Previews;
 internal sealed class SkillsSamplePreview(PreviewSeed seed) : SamplePreview(seed, shotFrame: 70)
 {
     /// <summary>The frame the moment of a film strip happens on.</summary>
-    private const int MomentFrame = 72;
+    private const int MomentFrame = 78;
 
     private readonly string _name = seed.Name;
     private long _finishUtcMs;
@@ -39,13 +39,8 @@ internal sealed class SkillsSamplePreview(PreviewSeed seed) : SamplePreview(seed
                 sample = sample with { FirstRank = frame < MomentFrame ? (byte)5 : (byte)6 };
                 break;
             case "skills-ready":
-                // One push: the client counts the wait down itself, until the skill is ready again.
-                if (this.Pushed)
-                {
-                    return;
-                }
-
-                sample = sample with { Cooldown = 1.1f };
+                // The wait runs out on the moment's frame; pushed every frame, as the server's own stats would take the skills away.
+                sample = sample with { Cooldown = Math.Max(0f, (MomentFrame - frame) / 60f) };
                 break;
             default:
                 break;

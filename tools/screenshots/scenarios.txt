@@ -372,6 +372,8 @@ skill_master       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CA
 skills_page        | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=skills CARBON_UI_PREVIEW=skills-ranks
 skills_drill       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=skill_master CARBON_UI_PREVIEW=skills-drill
 skills_lacking     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=skills-lacking
+skills_rankup      | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=skills CARBON_UI_PREVIEW=skills-rankup CARBON_CAPTURE_FRAMES=24 CARBON_GRAPHICS_QUALITY=High
+skills_ready       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=skills-ready CARBON_CAPTURE_FRAMES=24 CARBON_GRAPHICS_QUALITY=High
 
 # --- world map (CARBON_CAPTURE_MODAL=map): the World Map modal over explored terrain, at a village and in open land ---
 worldmap_village   | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=map
