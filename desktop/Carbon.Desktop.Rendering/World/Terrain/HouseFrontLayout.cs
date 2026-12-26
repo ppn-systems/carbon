@@ -85,7 +85,7 @@ internal sealed class HouseFrontLayout
                 {
                     int x = fx + dx;
                     int y = fy + dy;
-                    if (grid.IsRoomBoundaryAt(x, y) && !grid.IsNoRoofAt(x, y) && !grid.IsRoomBoundaryAt(x, y + 1) &&
+                    if (grid.IsRoomBoundaryAt(x, y) && !grid.Roofs.IsNoRoofAt(x, y) && !grid.IsRoomBoundaryAt(x, y + 1) &&
                         !roofed.ContainsKey((x, y + 1)) && _claimed.Add((x, y)))
                     {
                         _scratch.Add((y, x));

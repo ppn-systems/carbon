@@ -328,7 +328,7 @@ public sealed class WeatherWorldTests
         Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
         PointOfInterest village = f.FindVillage();
         f.MoveHero(new Vector2((village.TileX + 0.5f) * 32f, (village.TileY + 0.5f) * 32f));
-        f.World.Chunks.Buildings.IsRoofedAt(village.TileX, village.TileY).Should().BeFalse("the test stands in the open");
+        f.World.Chunks.Buildings.Roofs.IsRoofedAt(village.TileX, village.TileY).Should().BeFalse("the test stands in the open");
         f.Ignite();
         f.Step(2);
         f.IsBurning.Should().BeFalse("a village is under the open sky");
@@ -553,7 +553,7 @@ public sealed class WeatherWorldTests
                 for (int x = -12; x <= 12; x++)
                 {
                     PointOfInterest site = landmarks.GetSite(x, y);
-                    if (site.Type != PointOfInterestKind.None && !this.World.Chunks.Buildings.IsRoofedAt(site.TileX, site.TileY))
+                    if (site.Type != PointOfInterestKind.None && !this.World.Chunks.Buildings.Roofs.IsRoofedAt(site.TileX, site.TileY))
                     {
                         return site;
                     }

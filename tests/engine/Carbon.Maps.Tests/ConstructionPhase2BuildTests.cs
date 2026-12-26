@@ -55,10 +55,10 @@ public sealed class ConstructionPhase2BuildTests
             }
         }
 
-        _grid.IsRoofedAt(2, 2).Should().BeTrue("a 3x3 enclosed room is roofed");
+        _grid.Roofs.IsRoofedAt(2, 2).Should().BeTrue("a 3x3 enclosed room is roofed");
 
         // Place StoneWall directly on top of the WoodWall at (2, 1).
-        BuildMutationOutcome placed = _service.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.StoneWall, StructureRotation.North);
+        BuildMutationOutcome placed = _service.Sites.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.StoneWall, StructureRotation.North);
         placed.Code.Should().Be(BuildOutcomeCode.Ok);
         _ledger.TryGetSiteAt(2, 1, out _, out _, out ConstructionSite site).Should().BeTrue();
         site.IsReplacement.Should().BeTrue();
@@ -66,16 +66,16 @@ public sealed class ConstructionPhase2BuildTests
         // While the blueprint/frame is in progress, the old wall remains intact and the room stays roofed.
         _grid.TryGetStructure(2, 1, out StructureTile during).Should().BeTrue();
         during.Type.Should().Be(StructureKind.WoodWall);
-        _grid.IsRoofedAt(2, 2).Should().BeTrue();
+        _grid.Roofs.IsRoofedAt(2, 2).Should().BeTrue();
 
-        _service.DeliverMaterials(Owner(2, 2), materials, 2, 1).IsSuccess.Should().BeTrue();
+        _service.Sites.DeliverMaterials(Owner(2, 2), materials, 2, 1).IsSuccess.Should().BeTrue();
         int logsBefore = materials.CountOf("wood_log");
-        BuildMutationOutcome done = _service.ApplyConstructionWork(Owner(2, 2), 2, 1, 1_000f, materials);
+        BuildMutationOutcome done = _service.Sites.ApplyConstructionWork(Owner(2, 2), 2, 1, 1_000f, materials);
 
         done.Stage.Should().Be(ConstructionStage.Complete);
         _grid.TryGetStructure(2, 1, out StructureTile replaced).Should().BeTrue();
         replaced.Type.Should().Be(StructureKind.StoneWall);
-        _grid.IsRoofedAt(2, 2).Should().BeTrue("replacing a wall keeps the room sealed and roofed");
+        _grid.Roofs.IsRoofedAt(2, 2).Should().BeTrue("replacing a wall keeps the room sealed and roofed");
         materials.CountOf("wood_log").Should().Be(logsBefore + 2, "75% of 3 wood_log (floored to 2) from the replaced wood wall is refunded");
     }
 
@@ -97,22 +97,22 @@ public sealed class ConstructionPhase2BuildTests
         }
 
         // Stranger without permission cannot replace owner's wall.
-        _service.PlaceBlueprint(Stranger(2, 2), 2, 1, StructureKind.WoodDoor, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Stranger(2, 2), 2, 1, StructureKind.WoodDoor, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.PermissionDenied);
 
         // Same structure type cannot replace itself.
-        _service.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.WoodWall, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.WoodWall, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.BlockedByExistingStructure);
 
         // Owner replaces wall at (2, 1) with a WoodDoor while keeping roof.
-        BuildMutationOutcome placed = _service.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.WoodDoor, StructureRotation.North);
+        BuildMutationOutcome placed = _service.Sites.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.WoodDoor, StructureRotation.North);
         placed.Code.Should().Be(BuildOutcomeCode.Ok);
-        _service.DeliverMaterials(Owner(2, 2), materials, 2, 1).IsSuccess.Should().BeTrue();
-        _service.ApplyConstructionWork(Owner(2, 2), 2, 1, 1_000f, materials).Stage.Should().Be(ConstructionStage.Complete);
+        _service.Sites.DeliverMaterials(Owner(2, 2), materials, 2, 1).IsSuccess.Should().BeTrue();
+        _service.Sites.ApplyConstructionWork(Owner(2, 2), 2, 1, 1_000f, materials).Stage.Should().Be(ConstructionStage.Complete);
 
         _grid.TryGetStructure(2, 1, out StructureTile door).Should().BeTrue();
         door.Type.Should().Be(StructureKind.WoodDoor);
-        _grid.IsRoofedAt(2, 2).Should().BeTrue("a door placed over a wall maintains room enclosure");
+        _grid.Roofs.IsRoofedAt(2, 2).Should().BeTrue("a door placed over a wall maintains room enclosure");
     }
 
     [Fact]
@@ -120,16 +120,16 @@ public sealed class ConstructionPhase2BuildTests
     {
         FakeInventory materials = RichInventory();
         this.BuildComplete(1, 0, StructureKind.StoneWall, materials);
-        _service.ApplyDamage(1, 0, 120f, null).IsSuccess.Should().BeTrue();
+        _service.Raids.ApplyDamage(1, 0, 120f, null).IsSuccess.Should().BeTrue();
 
         _grid.TryGetStructure(1, 0, out StructureTile damaged).Should().BeTrue();
         damaged.CurrentDurability.Should().BeApproximately(damaged.MaxDurability - 120f, 0.01f);
 
-        BuildMutationOutcome step = _service.ApplyRepairWork(Owner(), 1, 0, 5f);
+        BuildMutationOutcome step = _service.Upkeep.ApplyRepairWork(Owner(), 1, 0, 5f);
         step.Code.Should().Be(BuildOutcomeCode.Ok);
         step.Progress.Should().BeGreaterThan(0f).And.BeLessThan(1f);
 
-        BuildMutationOutcome full = _service.ApplyRepairWork(Owner(), 1, 0, 1_000f);
+        BuildMutationOutcome full = _service.Upkeep.ApplyRepairWork(Owner(), 1, 0, 1_000f);
         full.Code.Should().Be(BuildOutcomeCode.Ok);
         full.Progress.Should().Be(1f);
 
@@ -146,7 +146,7 @@ public sealed class ConstructionPhase2BuildTests
         this.BuildComplete(1, 0, StructureKind.Workbench, materials);
 
         int logsBefore = materials.CountOf("wood_log");
-        BuildMutationOutcome res = _service.TryUninstallStructure(Owner(), 1, 0, materials, out StructureKind uninstalled);
+        BuildMutationOutcome res = _service.Upkeep.TryUninstallStructure(Owner(), 1, 0, materials, out StructureKind uninstalled);
         res.Code.Should().Be(BuildOutcomeCode.Ok);
         res.Stage.Should().Be(ConstructionStage.Removed);
         uninstalled.Should().Be(StructureKind.Workbench);
@@ -157,7 +157,7 @@ public sealed class ConstructionPhase2BuildTests
 
         // Non-minifiable structures (e.g., WoodWall) reject uninstall.
         this.BuildComplete(0, 1, StructureKind.WoodWall, materials);
-        _service.TryUninstallStructure(Owner(), 0, 1, materials, out _).Code
+        _service.Upkeep.TryUninstallStructure(Owner(), 0, 1, materials, out _).Code
             .Should().Be(BuildOutcomeCode.InvalidArgument);
     }
 
@@ -169,7 +169,7 @@ public sealed class ConstructionPhase2BuildTests
         StructureTile holdOpenDoor = doorDef.CreateTile().WithDoorState(DoorState.HoldOpen);
         original.Buildings.SetStructure(2, 3, in holdOpenDoor);
 
-        ConstructionSite site = new(StructureKind.StoneWall, StructureRotation.East, 99UL, 1, 1)
+        ConstructionSite site = new(StructureKind.StoneWall, StructureRotation.East, 99UL, Footprint.Tile(37, -58))
         {
             Stage = ConstructionStage.Frame,
             IsReplacement = true,
@@ -193,8 +193,8 @@ public sealed class ConstructionPhase2BuildTests
 
     private void BuildComplete(int x, int y, StructureKind type, FakeInventory materials)
     {
-        _service.PlaceBlueprint(Owner(x, y), x, y, type, StructureRotation.North).IsSuccess.Should().BeTrue();
-        _service.DeliverMaterials(Owner(x, y), materials, x, y).IsSuccess.Should().BeTrue();
-        _service.ApplyConstructionWork(Owner(x, y), x, y, 1_000f, materials).Stage.Should().Be(ConstructionStage.Complete);
+        _service.Sites.PlaceBlueprint(Owner(x, y), x, y, type, StructureRotation.North).IsSuccess.Should().BeTrue();
+        _service.Sites.DeliverMaterials(Owner(x, y), materials, x, y).IsSuccess.Should().BeTrue();
+        _service.Sites.ApplyConstructionWork(Owner(x, y), x, y, 1_000f, materials).Stage.Should().Be(ConstructionStage.Complete);
     }
 }
