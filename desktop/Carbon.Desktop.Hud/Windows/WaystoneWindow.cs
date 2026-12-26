@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Building;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps;
@@ -79,6 +81,10 @@ public sealed class WaystoneWindow : HudWindow
         this.Page = Math.Clamp(this.Page + Math.Sign(notches), 0, WaystoneWindowModel.PageCount(view.Entries!.Length) - 1);
         return true;
     }
+
+    // ADR-126: the window belongs to the stone it was opened at.
+    internal override bool StaysOpen(IWorldSession session) =>
+        StationWindowReach.CanStillReach(session, this.Tile.TileX, this.Tile.TileY, InteractionReach.Of(StructureKind.Waystone));
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {

@@ -69,6 +69,9 @@ public sealed class QuestWindow : HudWindow
     internal bool IsAskingToSkip(IWorldReadModel world) =>
         QuestOffer.CanSkip(world) && _skip.IsAsking(this.Now) && _skip.WasAskedAbout(world.Quests.Catalog[world.Quests.View.Completed].Id);
 
+    // A quest window opened from the quest key stands at no NPC.
+    internal override bool StaysOpen(IWorldSession session) => this.NpcNetworkId == 0UL || StationNpcReach.IsWithin(session, this.NpcNetworkId);
+
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {
         RectangleF panel = QuestWindowLayout.Panel(width, height);

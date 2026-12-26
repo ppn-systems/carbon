@@ -28,6 +28,8 @@ public sealed class TowerWindow : HudWindow
         _widget.Render(in f, _surface.State.PointerDown);
     }
 
+    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(session, this.NpcNetworkId);
+
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {
         RectangleF panel = TowerWindowLayout.Panel(width, height);

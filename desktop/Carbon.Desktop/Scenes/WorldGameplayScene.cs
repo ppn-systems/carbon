@@ -100,7 +100,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private WorldModalInputRouter? _modalRouter;
     private OpenWindowInput? _windowInput;
     private HotbarKeys? _hotbarKeys;
-    private WindowReach? _windowReach;
     private ChatInput? _chatInput;
     private HudButtonPresses? _hudButtons;
     private TextEntry? _textEntry;
@@ -228,7 +227,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             task => _pendingLogoutTask = task);
         _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
-        _windowReach = new WindowReach(_session, _hudRenderer, _options);
+        _hudRenderer.ForgeWindow.IsPreview = _options.ForgePreview is not null || _options.EnchantPreview is not null;
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow);
         _textEntry = new TextEntry(_session, _hudState, _hudRenderer.SettingsWindow, _hudRenderer.Input, _hudRenderer.Settings);
@@ -465,7 +464,13 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         _forge!.StartPreviewOnce();
 
-        _windowReach!.Update();
+        // A capture opens a window away from its station or character (CARBON_CAPTURE_MODAL), so nothing puts it away.
+        if (_options.CaptureModal.Length == 0)
+        {
+            _hudState.Windows.CloseOutOfReach(_session);
+        }
+
+        _hudRenderer.RiftWindow.Sync(_session, (float)dt);
 
         _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 

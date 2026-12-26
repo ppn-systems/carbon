@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Contracts.Entities;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
@@ -144,6 +146,53 @@ public sealed class StationWindowTests : IDisposable
 
         _ = _session.Inner.Bounties.Received(1).TryAccept(0, _tileX, _tileY);
         _hud.BountyBoardWindow.IsOpen.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(184f, true)]
+    [InlineData(186f, false)]
+    public void AWindowOpenedAtAnNpc_StaysOpen_UpToTheSlackPastItsReach(float distance, bool stays)
+    {
+        const ulong Npc = 7UL;
+        Vector2 me = new((_tileX + 0.5f) * 32f, (_tileY + 0.5f) * 32f);
+        this.StandAt(me);
+        _session.Inner.RemoteEntities.Returns([new RemoteEntityView(Npc, EntityKind.Npc, "npc", me + new Vector2(distance, 0f), Vector2.Zero, 20f, 100f, 100f)]);
+        Action[] open =
+        [
+            () => _hud.SkillMasterWindow.Open(Npc),
+            () => _hud.LuckyWheelWindow.Show(Npc),
+            () => _hud.TowerWindow.Show(Npc),
+            () => _hud.FestivalWindow.Open(Npc),
+            () => _hud.QuestWindow.Open(Npc),
+        ];
+
+        foreach (Action show in open)
+        {
+            show();
+            HudWindow window = _hud.State.Windows.Current!;
+
+            _hud.State.Windows.CloseOutOfReach(_session);
+
+            window.IsOpen.Should().Be(stays, "{0} stands {1} px away", window.GetType().Name, distance);
+        }
+    }
+
+    [Fact]
+    public void TheQuestBook_OpenedAtNoNpc_AndTheForgePreview_StayWhereverThePlayerIs()
+    {
+        this.StandAt(s_far);
+        _hud.QuestWindow.Open(0UL);
+        _hud.State.Windows.CloseOutOfReach(_session);
+        _hud.QuestWindow.IsOpen.Should().BeTrue();
+
+        _hud.ForgeWindow.IsPreview = true;
+        _hud.State.Windows.Open(_hud.ForgeWindow);
+        _hud.State.Windows.CloseOutOfReach(_session);
+        _hud.ForgeWindow.IsOpen.Should().BeTrue();
+
+        _hud.ForgeWindow.IsPreview = false;
+        _hud.State.Windows.CloseOutOfReach(_session);
+        _hud.ForgeWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]

@@ -67,6 +67,8 @@ public sealed class SkillMasterWindow : HudWindow
 
     internal override int FocusPage => _confirm.IsOpen ? 1 : 0;
 
+    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(session, this.NpcNetworkId);
+
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => SkillMasterModalWidget.TryHitTestCloseButton(mouse, width, height);
 
     internal override bool Contains(Vector2 mouse, int width, int height) => SkillMasterModalWidget.ContainsPoint(mouse, width, height);

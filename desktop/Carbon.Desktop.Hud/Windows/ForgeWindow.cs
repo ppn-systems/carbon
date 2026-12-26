@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Hud;
 using System;
@@ -30,6 +31,12 @@ public sealed class ForgeWindow : HudWindow
         _toasts = toasts;
         _widget = new ForgeAnvilModalWidget();
     }
+
+    /// <summary>Gets or sets whether a screenshot preview holds the window open away from any forge.</summary>
+    public bool IsPreview { get; set; }
+
+    internal override bool StaysOpen(IWorldSession session) =>
+        this.IsPreview || session.IsNearForgeStation(StationReach.NpcPx + StationNpcReach.SlackPx);
 
     /// <summary>
     /// Opens the window in the place of any other (ADR-024), or says why not: it needs a forge station in reach, as the

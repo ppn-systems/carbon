@@ -50,6 +50,8 @@ public sealed class FestivalWindow : HudWindow
         _widget.Render(in f, _surface.State.PointerDown, this.Visit);
     }
 
+    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(session, this.KeeperNetworkId);
+
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {
         RectangleF panel = FestivalWindowLayout.Panel(width, height, _rows);
