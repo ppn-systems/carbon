@@ -33,7 +33,7 @@ internal sealed class LocomotionSession : SessionFeature
     private readonly LocalAvatar _avatar;
     private readonly LocalPlayerState _local;
     private readonly SyncedItemCatalog _items;
-    private readonly InventorySession _inventory;
+    private readonly InventoryBag _bag;
     private readonly StatusEffectState _statusEffects;
     private readonly SessionFeedback _feedback;
     private readonly Func<bool> _isDead;
@@ -45,7 +45,7 @@ internal sealed class LocomotionSession : SessionFeature
     /// <param name="avatar">The local avatar.</param>
     /// <param name="local">The local player's stats.</param>
     /// <param name="items">The synced items.</param>
-    /// <param name="inventory">The bag, for the held item.</param>
+    /// <param name="bag">The bag, for the held item.</param>
     /// <param name="statusEffects">The effects on the player.</param>
     /// <param name="feedback">Where a refusal is told.</param>
     /// <param name="isDead">Whether the player is dead.</param>
@@ -55,7 +55,7 @@ internal sealed class LocomotionSession : SessionFeature
         LocalAvatar avatar,
         LocalPlayerState local,
         SyncedItemCatalog items,
-        InventorySession inventory,
+        InventoryBag bag,
         StatusEffectState statusEffects,
         SessionFeedback feedback,
         Func<bool> isDead,
@@ -65,7 +65,7 @@ internal sealed class LocomotionSession : SessionFeature
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _items = items ?? throw new ArgumentNullException(nameof(items));
-        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _isDead = isDead ?? throw new ArgumentNullException(nameof(isDead));
@@ -106,7 +106,7 @@ internal sealed class LocomotionSession : SessionFeature
             (RestState)_local.RestState,
             (HungerState)_local.HungerState,
             _statusEffects.StaminaRegenMultiplier()
-                * EnchantProfile.Sum(_items.Rules, _inventory.Container, _inventory.SelectedSlot).StaminaRegenScale);
+                * EnchantProfile.Sum(_items.Rules, _bag.Container, _bag.SelectedSlot).StaminaRegenScale);
         bool isSwimming = this.Water.SwimState >= SwimState.Swimming;
         return this.Stamina.Tick(deltaSeconds, wantsSprint, in context, _local.MaxStamina, isSwimming);
     }
@@ -233,7 +233,7 @@ internal sealed class LocomotionSession : SessionFeature
             return 0f;
         }
 
-        float speed = MountRules.SpeedOf(_items.Rules, _inventory.Container, _inventory.SelectedSlot);
+        float speed = MountRules.SpeedOf(_items.Rules, _bag.Container, _bag.SelectedSlot);
         return speed > 0f &&
             MountRules.AllowsRiding(_world.ChunkWorld, _world.Kind, _world.GeneratorKind, _world.Simulation.Entities.GetTransform(_avatar.Entity).Position)
                 ? speed
@@ -254,7 +254,7 @@ internal sealed class LocomotionSession : SessionFeature
         const CharacterTraits Flying = CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying;
         return _isDead() || (_local.Traits & Flying) == Flying
             ? 0f
-            : BoatRules.HullSpeedOf(_items.Rules, _inventory.Container, _inventory.SelectedSlot);
+            : BoatRules.HullSpeedOf(_items.Rules, _bag.Container, _bag.SelectedSlot);
     }
 
     public bool IsAboardNow()

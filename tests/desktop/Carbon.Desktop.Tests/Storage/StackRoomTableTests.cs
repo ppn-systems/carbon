@@ -107,7 +107,7 @@ public sealed class StackRoomTableTests
         // A hotbar slot goes to the backpack: its first slot is the one asked about, the rest hold something else.
         InventoryContainer full = FullBagBut(PlayerInventoryLayout.BackpackStart, slot);
         full.SetSlot(0, offered);
-        int target = InventorySession.ResolveQuickMoveTargetSlot(full, Synced(), 0, in offered);
+        int target = InventoryActionPolicy.FindQuickMoveTargetSlot(Synced().Rules, full.Slots, 0);
         if (item != Sword)
         {
             (target == PlayerInventoryLayout.BackpackStart).Should().Be(quickMove, name);
