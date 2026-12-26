@@ -13,7 +13,8 @@ namespace Carbon.Combat.Hitboxes;
 /// </summary>
 public static class HitboxQuery
 {
-    private const int MaxScratchEntities = 256;
+    /// <summary>The most entities one query looks at; a result buffer of this size holds all it can answer.</summary>
+    public const int MaxResults = 256;
 
     /// <summary>
     /// Queries entities within a circular sector (arc/cone) oriented along <paramref name="forwardDir"/>.
@@ -51,7 +52,7 @@ public static class HitboxQuery
         Vector2 forward = dirLenSq > 1e-6f ? Vector2.Normalize(forwardDir) : Vector2.UnitX;
         float minCos = DeterministicMath.Cos(Math.Clamp(halfAngleRadians, 0f, 3.14159265f));
 
-        Span<Entity> candidates = stackalloc Entity[MaxScratchEntities];
+        Span<Entity> candidates = stackalloc Entity[MaxResults];
         world.Overlaps.Circle(origin, radius, candidates, out int candidateCount, layerMask);
 
         for (int i = 0; i < candidateCount && count < results.Length; i++)

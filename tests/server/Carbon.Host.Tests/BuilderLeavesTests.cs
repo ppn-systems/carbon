@@ -44,6 +44,29 @@ public sealed class BuilderLeavesTests
             home.World.TrySnapshotAndLeaveForTransfer(builder, out CharacterRecord? _, out _, out _).Should().BeTrue()).ConfigureAwait(true);
 
     [Fact]
+    public async Task A_piece_uninstalled_on_bare_ground_takes_its_bar_with_it_while_a_frame_waits()
+    {
+        HouseWorld home = await HouseWorld.CreateAsync().ConfigureAwait(true);
+        (ulong builder, Guid owner) = home.EnterWith(4, 4, creative: false, ("wood_hammer", 1));
+        home.Place(owner, 3, 3, StructureKind.ForgeAnvil);
+        (int x, int y) = home.Tile(3, 3);
+        (int frameX, int frameY) = home.Tile(5, 3);
+        home.World.TryPlaceStructure(builder, frameX, frameY, StructureKind.WoodWall).Status.Should().Be(OpStatus.Ok);
+        home.World.TryDemolishStructure(builder, x, y).Status.Should().Be(OpStatus.Ok);
+        home.World.StepFixedTick();
+        home.At(3, 3).Should().NotBeNull("the work is not done yet");
+        int before = home.Sink.ConstructionChanges.Count;
+
+        home.World.TryUninstallStructure(builder, x, y).Status.Should().Be(OpStatus.Ok);
+        home.World.StepFixedTick();
+
+        home.At(3, 3).Should().BeNull();
+        home.IsFrame(5, 3).Should().BeTrue("the builder went on to it");
+        home.Sink.ConstructionChanges.Skip(before).Should().Contain(
+            c => c.TileX == x && c.TileY == y && c.IsDeconstruction && c.Stage == (byte)ConstructionStage.Removed);
+    }
+
+    [Fact]
     public async Task With_two_builders_the_bar_stays()
     {
         (HouseWorld home, ulong builder, Guid owner, int x, int y) = await StartedAsync().ConfigureAwait(true);

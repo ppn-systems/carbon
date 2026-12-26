@@ -100,6 +100,19 @@ public sealed class LootLiesWhereOneCouldStepTests
     }
 
     [Fact]
+    public void The_reward_at_a_guard_post_keeps_its_places()
+    {
+        Scene scene = new();
+        scene.Stand(StructureKind.GuardPost);
+        Vector2 post = At(16f, 16f);
+
+        scene.Commerce.DropDefenceReward(scene.Killer, 20, 1UL, post);
+
+        scene.Lying().Should().Contain(post + new Vector2(0f, -14f), "the gold is thrown inside the post's own tile")
+            .And.OnlyHaveUniqueItems();
+    }
+
+    [Fact]
     public void On_open_ground_every_place_is_as_before()
     {
         Scene scene = new();
@@ -166,6 +179,8 @@ public sealed class LootLiesWhereOneCouldStepTests
         {
             set => _clock.WindTo(value);
         }
+
+        public void Stand(StructureKind piece) => _world.Buildings.ForcePlaceStructure(Home, Home, piece);
 
         // Closes all eight tiles around the body's.
         public void Close(string beside)

@@ -140,15 +140,22 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         this.CanTraverse(fromX, fromY, toX, toY, uint.MaxValue);
 
     /// <summary>
-    /// <see cref="CanTraverse(int, int, int, int, uint)"/> between the tiles of two world positions no further apart than
-    /// the next tile.
+    /// Gets whether one could step between two world positions: always inside one tile, never past the next tile, and to
+    /// the next tile as <see cref="CanTraverse(int, int, int, int, uint)"/> allows.
     /// </summary>
     /// <param name="from">Where the collider stands.</param>
     /// <param name="to">Where it would step.</param>
     /// <param name="terrainMask">The mover's collision mask.</param>
     /// <returns><c>true</c> when the move is allowed.</returns>
-    public bool CanStep(Vector2 from, Vector2 to, uint terrainMask) =>
-        this.CanTraverse(this.TileAt(from.X), this.TileAt(from.Y), this.TileAt(to.X), this.TileAt(to.Y), terrainMask);
+    public bool CanStep(Vector2 from, Vector2 to, uint terrainMask)
+    {
+        int fromX = this.TileAt(from.X);
+        int fromY = this.TileAt(from.Y);
+        int toX = this.TileAt(to.X);
+        int toY = this.TileAt(to.Y);
+        int apart = Math.Max(Math.Abs(toX - fromX), Math.Abs(toY - fromY));
+        return apart == 0 || (apart == 1 && this.CanTraverse(fromX, fromY, toX, toY, terrainMask));
+    }
 
     private int TileAt(float coordinate) => (int)MathF.Floor(coordinate / _world.TileSize);
 

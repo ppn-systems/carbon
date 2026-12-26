@@ -155,16 +155,12 @@ internal sealed class GroundLootService
         }
     }
 
-    // Never where one could not step: in rock, behind a wall or a closed corner, below a cliff. The grid judges one step
-    // only, so what would fly past the next tile does not leave the place it was thrown from.
+    // Never where one could not step: in rock, behind a wall or a closed corner, below a cliff.
     private Vector2 Lands(Vector2 from, Vector2 toss)
     {
         Vector2 thrown = from + toss;
-        bool isNextTile = Math.Abs(this.TileAt(thrown.X) - this.TileAt(from.X)) <= 1 && Math.Abs(this.TileAt(thrown.Y) - this.TileAt(from.Y)) <= 1;
-        return isNextTile && _ground.NavGrid.CanStep(from, thrown, SwimmerOnTheGround) ? thrown : from;
+        return _ground.NavGrid.CanStep(from, thrown, SwimmerOnTheGround) ? thrown : from;
     }
-
-    private int TileAt(float coordinate) => (int)MathF.Floor(coordinate / _ground.TileSize);
 
     private bool TryMergeIntoStack(in LocatedDrop existing, in ItemSlot item, bool fromProp, Vector2 worldPos, int maxStack)
     {

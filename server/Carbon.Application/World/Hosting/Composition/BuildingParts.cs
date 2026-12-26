@@ -24,7 +24,7 @@ internal sealed class BuildingParts
         BuildActors actors = new(built.Ground.Simulation, built.Ground.Tables, tileSize, built.Ground.Traits.IsBuildingForbidden);
         BuildTools tools = new(this.Engine, built.Ground.Tables);
         MaterialDrops drops = new(built.Creature.GroundLoot, built.Ground.Tables, tileSize);
-        BuildOrders orders = this.Orders = new BuildOrders(this.Engine, buildings, feed, built.Ground.Players);
+        BuildOrders orders = this.Orders = new BuildOrders(this.Engine, feed, built.Ground.Players);
         BuildPauses pauses = new(built.Ground.Outbound);
         PlacementGates gates = new(built.Settlement.Defence, this.Engine.Catalog, built.Field.PlotGate);
 

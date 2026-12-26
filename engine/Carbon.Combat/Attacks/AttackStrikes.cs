@@ -14,9 +14,6 @@ namespace Carbon.Combat.Attacks;
 /// </summary>
 internal sealed class AttackStrikes(IAttackEffects effects)
 {
-    // Everybody a query of the area can find, so that the nearest are among them.
-    private const int MaxAreaTargets = 256;
-
     /// <summary>Strikes the arc ahead of the attack.</summary>
     public AttackStateComponent Arc(
         WorldSimulation world,
@@ -26,7 +23,7 @@ internal sealed class AttackStrikes(IAttackEffects effects)
         float radius,
         float halfAngle)
     {
-        Span<Entity> candidates = stackalloc Entity[MaxAreaTargets];
+        Span<Entity> candidates = stackalloc Entity[HitboxQuery.MaxResults];
         HitboxQuery.QueryArc(world, origin, state.Direction, radius, halfAngle, candidates, out int count, state.TargetLayerMask, attacker);
         return this.Hit(world, attacker, in state, origin, candidates[..count]);
     }
@@ -39,7 +36,7 @@ internal sealed class AttackStrikes(IAttackEffects effects)
         Vector2 center,
         float radius)
     {
-        Span<Entity> candidates = stackalloc Entity[MaxAreaTargets];
+        Span<Entity> candidates = stackalloc Entity[HitboxQuery.MaxResults];
         world.Overlaps.Circle(center, radius, candidates, out int count, state.TargetLayerMask);
         return this.Hit(world, attacker, in state, center, candidates[..count]);
     }
