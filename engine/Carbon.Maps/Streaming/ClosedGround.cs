@@ -18,7 +18,13 @@ internal static class ClosedGround
     /// <param name="terrainMask">The collider's collision mask.</param>
     public static bool Closes(in MapTile tile, bool hasDeck, uint terrainMask)
     {
-        bool swimsHere = WaterWading.IsWater(tile.Biome) && TerrainMask.AllowsWaterTier(terrainMask, (int)WaterDepth.TierOf(tile));
-        return TerrainMask.IsWaterBound(terrainMask) ? !swimsHere : !hasDeck && tile.IsSolid && !swimsHere;
+        // Asked of every tile a ray crosses: dry open ground answers before the water is looked at.
+        bool waterBound = TerrainMask.IsWaterBound(terrainMask);
+        if (!waterBound && (!tile.IsSolid || hasDeck))
+        {
+            return false;
+        }
+
+        return !(WaterWading.IsWater(tile.Biome) && TerrainMask.AllowsWaterTier(terrainMask, (int)WaterDepth.TierOf(tile)));
     }
 }
