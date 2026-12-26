@@ -34,7 +34,8 @@ internal sealed class WorldAdminService
     private readonly IWorldClock _clock;
     private readonly AdminTargets _targets;
     private readonly WorldAdminNavigationService _navigation;
-    private readonly WorldAdminInventoryService _inventory;
+    private readonly AdminGear _gear;
+    private readonly AdminGrants _grants;
     private readonly AdminBag _bag;
     private readonly AdminSummons _summons;
     private readonly AdminKills _kills;
@@ -56,7 +57,8 @@ internal sealed class WorldAdminService
         IWorldClock clock,
         AdminTargets targets,
         WorldAdminNavigationService navigation,
-        WorldAdminInventoryService inventory,
+        AdminGear gear,
+        AdminGrants grants,
         AdminBag bag,
         AdminSummons summons,
         AdminKills kills,
@@ -77,7 +79,8 @@ internal sealed class WorldAdminService
         _clock = clock;
         _targets = targets;
         _navigation = navigation;
-        _inventory = inventory;
+        _gear = gear;
+        _grants = grants;
         _bag = bag;
         _summons = summons;
         _kills = kills;
@@ -181,12 +184,12 @@ internal sealed class WorldAdminService
             WorldAdminActionKind.ResolvePlayerSelector => _navigation.ResolvePlayerSelectorLocked(req),
             WorldAdminActionKind.GiveItem => _bag.GiveItemLocked(req),
             WorldAdminActionKind.ClearInventory => _bag.ClearInventoryLocked(req),
-            WorldAdminActionKind.ModifyGold => _inventory.ModifyCurrencyLocked(req, CurrencyKind.Gold),
-            WorldAdminActionKind.ModifyDiamond => _inventory.ModifyCurrencyLocked(req, CurrencyKind.Diamond),
-            WorldAdminActionKind.RepairAll => _inventory.RepairAllLocked(req),
-            WorldAdminActionKind.EnchantHeldItem => _inventory.EnchantHeldLocked(req),
-            WorldAdminActionKind.AddExperience => _inventory.AddXpLocked(req),
-            WorldAdminActionKind.SetLevel => _inventory.SetLevelLocked(req),
+            WorldAdminActionKind.ModifyGold => _grants.ModifyCurrencyLocked(req, CurrencyKind.Gold),
+            WorldAdminActionKind.ModifyDiamond => _grants.ModifyCurrencyLocked(req, CurrencyKind.Diamond),
+            WorldAdminActionKind.RepairAll => _gear.RepairAllLocked(req),
+            WorldAdminActionKind.EnchantHeldItem => _gear.EnchantHeldLocked(req),
+            WorldAdminActionKind.AddExperience => _grants.AddXpLocked(req),
+            WorldAdminActionKind.SetLevel => _grants.SetLevelLocked(req),
             WorldAdminActionKind.SummonCreature => _summons.SummonCreatureLocked(req),
             WorldAdminActionKind.KillTarget => _kills.KillTargetLocked(req),
             WorldAdminActionKind.HealPlayer => _vitals.HealPlayerLocked(req),
