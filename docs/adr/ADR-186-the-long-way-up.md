@@ -25,6 +25,7 @@ Change the hours in `designTargets.wayUp` and run the tool. The report prints th
 - Realms 9 to 12 are reached at about 840, 1,580, 2,490 and 3,550 hours on key 22.
 - Stages above 155 pay up to about 36 times as much at stage 275 as before, and more beyond.
 - The tool's `tier-skip`, `rift-clock` and `tower-floor-time` rules are critical on some of the five keys ([issue 789](https://github.com/ppn-systems/carbon/issues/789)). This decision does not change them.
+- The stronger early quests give stages 1 to 7 fewer kills, so the best rod earns 0.7 gold an hour over half of the hunting income there ([issue 792](https://github.com/ppn-systems/carbon/issues/792)).
 
 ## Alternatives considered
 
