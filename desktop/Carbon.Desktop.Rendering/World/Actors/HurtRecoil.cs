@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
@@ -25,7 +26,7 @@ internal static class HurtRecoil
 
         // HitFlashRemaining counts down from the 0.16 s hit window set on the defender (HitFlash.Seconds);
         // the 0.16–0.18 s recoil tail is under 0.02 world units, so it is cut rather than tracked on a second timer.
-        float hitAge = MonsterHurtPose.HitWindowSeconds - hitFlashRemaining;
+        float hitAge = HurtWindow.Seconds - hitFlashRemaining;
         (float distance, Vector2 scale) = MonsterHurtPose.Sample(hitAge, amplitude);
         Vector2 away = facing.LengthSquared() > 1e-4f ? -Vector2.Normalize(facing) : new Vector2(0f, -1f);
         return (away * distance, scale);

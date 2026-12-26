@@ -179,7 +179,7 @@ public sealed class ContactAndPropImpactTests
         RemoteEntityView slime = new(Slime, EntityKind.Monster, "slime", new Vector2(30f, 0f), Vector2.Zero, 8f, 40f, 50f);
 
         RemoteEntityView struck = WorldSceneRenderer.Struck(in slime, presenter.RecoilFor(Slime), reduceMotion: false);
-        struck.HitFlashRemaining.Should().BeApproximately(MonsterHurtPose.HitWindowSeconds, 1e-5f);
+        struck.HitFlashRemaining.Should().BeApproximately(HurtWindow.Seconds, 1e-5f);
         Push(struck).Should().Be(0f, "the push starts where the figure stands");
 
         for (int i = 0; i < 4; i++)
@@ -208,7 +208,7 @@ public sealed class ContactAndPropImpactTests
     }
 
     private static float Push(in RemoteEntityView remote) =>
-        remote.HitFlashRemaining <= 0f ? 0f : MonsterHurtPose.Sample(MonsterHurtPose.HitWindowSeconds - remote.HitFlashRemaining, 1f).Offset;
+        remote.HitFlashRemaining <= 0f ? 0f : MonsterHurtPose.Sample(HurtWindow.Seconds - remote.HitFlashRemaining, 1f).Offset;
 
     private static object LastOwn(IWorldSoundSink sink)
     {

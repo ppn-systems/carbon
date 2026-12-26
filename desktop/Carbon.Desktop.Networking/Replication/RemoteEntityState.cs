@@ -206,7 +206,7 @@ internal sealed class RemoteEntityState
     /// <summary>Takes the health a hit left.</summary>
     public void Wound(float remainingHealth) => this.CurrentHealth = remainingHealth;
 
-    public void Flash() => this.HitFlashTimer = HitFlash.Seconds;
+    public void Flash() => this.HitFlashTimer = HurtWindow.Seconds;
 
     /// <summary>Takes a lethal hit that arrived at <paramref name="serverTime"/>.</summary>
     public void Die(double serverTime)
