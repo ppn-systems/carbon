@@ -2,6 +2,7 @@
 
 Server-authoritative currencies, loot, crafting, and gold sinks. Tuning lives in `resources/config/{items,loot,recipes,economy,crafting_fees,repair}.json` and is verified by `tests/engine/Carbon.Economy.Tests` and [`tools/balance-sim`](../balance/README.md).
 Code: `engine/Carbon.Economy` (wallet, loot, vendor, fees), `engine/Carbon.Items` (catalog, recipes, atomic crafting).
+Loading (`GameEconomy.Load`): `items`, `recipes`, `economy`, `crafting_fees`, `loot`, `enhancement` and `repair` must be there, and a missing one is refused by its file name. The shipped copy stands in for `enchantments`, `lucky_wheel`, `item_sets` and `gems`; any other table is left out of the economy. The server asks for more of them at start.
 
 ## 1. Core Invariants
 
