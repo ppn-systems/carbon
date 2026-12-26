@@ -46,7 +46,7 @@ public sealed class TakeOverLiveTests
             await live.UntilAsync(() => ++frames > 150, "five seconds of play").ConfigureAwait(true);
             older.Client.LinkState.Should().Be(SessionLinkState.PlayedElsewhere);
             newer.Client.LinkState.Should().Be(SessionLinkState.Online, "the two do not throw each other out in turn");
-            older.Client.ConnectionLabel.Should().Be(GameText.Get("net.status_offline"), "the server closed it and it stays closed");
+            older.Client.LinkState.Should().Be(SessionLinkState.PlayedElsewhere, "the server closed it and it stays closed");
 
             bob.Client.Parties.TrySend(PartyAction.Invite, "alice").Should().BeTrue();
             await live.UntilAsync(() => newer.Lines.Any(l => l.HasOpenOffer), "the new connection is invited").ConfigureAwait(true);

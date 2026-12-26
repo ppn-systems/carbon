@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -11,7 +10,6 @@ using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -47,7 +45,6 @@ namespace Carbon.Desktop.Tests;
 /// <summary>What is drawn on and around an actor sits where the actor is drawn (prompt 120).</summary>
 public sealed class ActorPlacementTests : IAsyncDisposable
 {
-    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private const ushort Slime = 101;
     private const float Tile = 32f;
 
@@ -69,7 +66,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     public void FestivalHat_SitsOnTheHead(MonsterRank rank)
     {
         using SeasonStatus christmas = new() { Season = SeasonKind.Christmas };
-        ((SeasonSession)this.SessionField("_season")).OnStatus(christmas);
+        this._session.Parts.Services.Season.OnStatus(christmas);
         ushort costume = this._session.Season.Festivals.Get(SeasonKind.Christmas)!.CostumeMonster;
         s_art.TryGetMonster(costume, out CompiledVectorRig? rig).Should().BeTrue();
         RemoteEntityView monster = new(1UL, EntityKind.Monster, "Slime", new Vector2(100f, 200f), Vector2.Zero, 8f, 10f, 10f, costume, Rank: rank);
@@ -90,7 +87,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     public void FestivalHat_IsCountedInTheHeightOfWhoWearsIt(SeasonKind season)
     {
         using SeasonStatus status = new() { Season = season };
-        ((SeasonSession)this.SessionField("_season")).OnStatus(status);
+        this._session.Parts.Services.Season.OnStatus(status);
         ushort costume = this._session.Season.Festivals.Get(season)!.CostumeMonster;
         RemoteEntityView monster = new(
             1UL, EntityKind.Monster, "Slime", new Vector2(100f, 200f), Vector2.Zero, 8f, 10f, 10f, costume, SpawnAgeSeconds: 10f);
@@ -288,8 +285,6 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         };
         this._session.Feature<RemoteEntitySession>().OnEntitySpawn(spawn);
     }
-
-    private object SessionField(string name) => typeof(MultiplayerSession).GetField(name, Private)!.GetValue(this._session)!;
 
     private sealed class Stage
     {

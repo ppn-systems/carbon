@@ -85,8 +85,7 @@ public sealed class QuestBookScrollBarTests : IDisposable
     public void Thumb_FollowsTheHeldPointerAndIsLetGoWithTheButton()
     {
         using QuestStatus status = new() { Completed = (ushort)_world.Quests.Catalog.Count };
-        QuestSession quests = (QuestSession)typeof(MultiplayerSession)
-            .GetField("_quests", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(_world)!;
+        QuestSession quests = _world.Parts.Services.Quests;
         quests.OnStatus(status);
         QuestWindow window = _hud.QuestWindow;
         this.Render(window, default);

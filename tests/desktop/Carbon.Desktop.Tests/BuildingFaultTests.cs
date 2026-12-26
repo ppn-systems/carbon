@@ -46,7 +46,7 @@ public sealed class BuildingFaultTests : IAsyncDisposable
             position: At(16, 16)));
     }
 
-    private IWorldInboxSink Sink => _session;
+    private IWorldInboxSink Sink => _session.Parts.Scene.Inbox;
 
     public async ValueTask DisposeAsync()
     {

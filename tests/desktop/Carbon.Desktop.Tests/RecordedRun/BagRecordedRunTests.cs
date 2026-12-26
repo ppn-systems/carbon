@@ -193,7 +193,7 @@ public sealed class BagRecordedRunTests : IAsyncDisposable
     private void EnterTheWorld(string world)
     {
         _session.Feature<GameConfigSession>().Apply(Catalog());
-        ((IWorldInboxSink)_session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+        _session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
             playerNetworkId: 9UL,
             worldId: world,
             worldKind: WorldKind.TownHub,

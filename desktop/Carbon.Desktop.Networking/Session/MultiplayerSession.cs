@@ -14,13 +14,15 @@ using Carbon.Desktop.Abstractions.World.Treasure;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Abstractions.World.Fishing;
 using System;
+using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Chat;
@@ -43,29 +45,9 @@ using Carbon.Desktop.Abstractions.World.Repair;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Networking.Achievements;
-using Carbon.Desktop.Networking.Auction;
-using Carbon.Desktop.Networking.Bounties;
-using Carbon.Desktop.Networking.Chat;
-using Carbon.Desktop.Networking.Codex;
-using Carbon.Desktop.Networking.Commerce;
-using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Connection;
-using Carbon.Desktop.Networking.Crafting;
-using Carbon.Desktop.Networking.Duels;
-using Carbon.Desktop.Networking.GuildWars;
-using Carbon.Desktop.Networking.Identity;
-using Carbon.Desktop.Networking.Mail;
-using Carbon.Desktop.Networking.Parties;
-using Carbon.Desktop.Networking.Pets;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.PlayerTrade;
-using Carbon.Desktop.Networking.Replication;
-using Carbon.Desktop.Networking.Smelting;
-using Carbon.Desktop.Networking.Social;
-using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
@@ -82,174 +64,92 @@ namespace Carbon.Desktop.Networking.Session;
 /// low-latency movement/combat state over Authenticated UDP (<see cref="DatagramSession"/>),
 /// with automatic TCP fallback, background UDP auto-reconnect, prediction reconciliation, and snapshot interpolation.
 /// </summary>
-public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
+public sealed partial class MultiplayerSession : IWorldSession
 {
-    private readonly DesktopOptions _options;
-    private readonly GameConfigSession _gameData;
-    private readonly SessionFeedback _feedback;
-    private readonly RefusalNotices _refusals;
-    private readonly LocalAvatar _avatar;
-    private readonly SignInAttempt _signInAttempt;
-    private readonly ProfileNameCheck _nameCheck;
-    private readonly RememberTokens _tokens;
-    private readonly CharacterRoster _roster;
-    private readonly ServerClock _clock = new();
-    private readonly TraderSession _trading;
-    private readonly DeathSession _death;
-    private readonly FishingSession _fishing;
-    private readonly TreasureSession _treasure;
-    private readonly DefenceSession _defence;
-    private readonly FarmingSession _farming;
-    private readonly QuestSession _quests;
-    private readonly SeasonSession _season;
-    private readonly LightningSession _lightning;
-    private readonly RepairSession _repair;
-    private readonly FurnaceSession _furnace;
-    private readonly AuctionSession _auction;
-    private readonly MailSession _mail;
-    private readonly ChestSession _chest;
-    private readonly BountySession _bounties;
-    private readonly CodexSession _codex = new();
-    private readonly PlayerTradeSession _playerTrade;
-    private readonly DuelSession _duels;
-    private readonly GuildWarSession _guildWars;
-    private readonly Bosses.WorldBossSession _worldBoss;
-    private readonly PartySession _party;
-    private readonly PetSession _pets;
-
-    private readonly ChatSession _chat;
-    private readonly SocialSession _social;
-    private readonly AchievementSession _achievements;
-    private readonly GameplayCommandSender _commands;
-    private readonly TowerSession _tower;
-    private readonly RiftSession _rift;
-    private readonly TravelSession _travel;
-    private readonly LocalPlayerState _local;
-    private readonly HandAction _hand;
-    private readonly SkillCast _skillCast;
-    private readonly Gathering _gathering;
-    private readonly GrowthSession _growth;
-    private readonly EnvironmentSession _sky;
-    private readonly LocalStatsSession _stats;
-    private readonly LocalActionState _action = new();
-    private readonly OwnActs _ownActs;
-    private readonly PendingCorrection _correction = new();
-    private readonly RemoteFrameSession _remoteFrames;
-    private readonly FramePictures _pictures;
-    private readonly ZoneWorldSession _zone;
-    private readonly MapNews _mapNews;
-    private readonly ChunkDeltaFetch _chunkFetch;
-    private readonly ChunkSurroundings _surroundings;
-    private readonly ConstructionSession _construction;
-    private readonly RoomComfort _comfort;
-    private readonly BuildingRequests _buildingRequests;
-    private readonly LocomotionSession _locomotion;
-    private readonly StationSession _stations;
-    private readonly ForgeSession _forge;
-    private readonly ForgeResults _forgeResults;
-    private readonly LuckyWheelSession _luckyWheel;
-    private readonly StatusEffectState _statusEffects = new();
-    private readonly InventorySession _inventory;
-    private readonly InventoryBag _bag;
-    private readonly InventoryGainTracker _gains;
-    private readonly InventoryFilling _filling;
-    private readonly InventoryRequests _bagRequests;
-    private readonly MovementSession _movement;
-    private readonly WorldEntry _entry;
-    private readonly WorldArrival _arrival;
-    private readonly WorldJourney _journey;
-    private readonly CancellationTokenSource _disposeCts = new();
-
-    internal ReplicatedWorld ReplicatedWorld => _world;
-
+    private readonly SessionComposition _parts;
     private readonly ServerConnection _connection;
-
-    /// <summary>Gets the connection (tests and tools).</summary>
-    internal ServerConnection Connection => _connection;
+    private readonly AutomaticSignIn _automaticSignIn;
     private readonly Action _onConnectionLost;
     private readonly Func<Task> _reconnect;
-    private readonly ReplicatedWorld _world = new();
-    private readonly SessionFeatures _features;
-    private readonly SessionPartings _partings;
     private int _disposedFlag;
 
     /// <inheritdoc/>
-    public IFishingSession Fishing => _fishing;
+    public IFishingSession Fishing => _parts.Services.Fishing;
 
     /// <inheritdoc/>
-    public IFarmingSession Farming => _farming;
+    public IFarmingSession Farming => _parts.Services.Farming;
 
     /// <inheritdoc/>
-    public ITreasureSession Treasure => _treasure;
+    public ITreasureSession Treasure => _parts.Services.Treasure;
 
     /// <inheritdoc/>
-    public IDefenceSession Defence => _defence;
+    public IDefenceSession Defence => _parts.Services.Defence;
 
     /// <inheritdoc/>
-    public ILightningSession Lightning => _lightning;
+    public ILightningSession Lightning => _parts.Services.Lightning;
 
     /// <inheritdoc/>
-    public IWorldBossSession WorldBoss => _worldBoss;
+    public IWorldBossSession WorldBoss => _parts.Services.WorldBoss;
 
     /// <inheritdoc/>
-    public IDeathSession Death => _death;
+    public IDeathSession Death => _parts.Services.Death;
 
     /// <inheritdoc/>
-    public IQuestSession Quests => _quests;
+    public IQuestSession Quests => _parts.Services.Quests;
 
     /// <inheritdoc/>
-    public ISeasonSession Season => _season;
+    public ISeasonSession Season => _parts.Services.Season;
 
     /// <inheritdoc/>
-    public IPetSession Pets => _pets;
+    public IPetSession Pets => _parts.Services.Pets;
 
     /// <inheritdoc/>
-    public ICodexSession Codex => _codex;
+    public ICodexSession Codex => _parts.Services.Codex;
 
     /// <inheritdoc/>
-    public IBountySession Bounties => _bounties;
+    public IBountySession Bounties => _parts.Services.Bounties;
 
     /// <inheritdoc/>
-    public IAchievementSession Achievements => _achievements;
+    public IAchievementSession Achievements => _parts.Services.Achievements;
 
     /// <inheritdoc/>
-    public ITraderSession Trading => _trading;
+    public ITraderSession Trading => _parts.Services.Trading;
 
     /// <inheritdoc/>
-    public IRepairSession Repair => _repair;
+    public IRepairSession Repair => _parts.Services.Repair;
 
     /// <inheritdoc/>
-    public IFurnaceSession Smelting => _furnace;
+    public IFurnaceSession Smelting => _parts.Services.Smelting;
 
     /// <inheritdoc/>
-    public IAuctionSession Auction => _auction;
+    public IAuctionSession Auction => _parts.Services.Auction;
 
     /// <inheritdoc/>
-    public IMailSession Mail => _mail;
+    public IMailSession Mail => _parts.Services.Mail;
 
     /// <inheritdoc/>
-    public IChestSession Storage => _chest;
+    public IChestSession Storage => _parts.Services.Chest;
 
     /// <inheritdoc/>
-    public IPlayerTradeSession PlayerTrade => _playerTrade;
+    public IPlayerTradeSession PlayerTrade => _parts.Services.PlayerTrade;
 
     /// <inheritdoc/>
-    public IDuelSession Duels => _duels;
+    public IDuelSession Duels => _parts.Services.Duels;
 
     /// <inheritdoc/>
-    public IGuildWarSession GuildWars => _guildWars;
+    public IGuildWarSession GuildWars => _parts.Services.GuildWars;
 
     /// <inheritdoc/>
-    public IPartySession Parties => _party;
+    public IPartySession Parties => _parts.Services.Party;
 
     /// <inheritdoc/>
-    public IChatSession Chat => _chat;
+    public IChatSession Chat => _parts.Services.Chat;
 
     /// <inheritdoc/>
-    public ISocialSession Social => _social;
+    public ISocialSession Social => _parts.Services.Social;
 
     /// <inheritdoc/>
-    public string GetGuildTag(string playerName) => _social.GetGuildTag(playerName);
+    public string GetGuildTag(string playerName) => _parts.Services.Social.GetGuildTag(playerName);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="MultiplayerSession"/> class.
@@ -258,388 +158,181 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     /// <param name="time">The clock of the connection's waits and deadlines; the machine's when omitted.</param>
     public MultiplayerSession(DesktopOptions options, TimeProvider? time = null)
     {
-        _options = options ?? throw new ArgumentNullException(nameof(options));
-        _connection = new ServerConnection(
-            options.ServerPublicKeyHex,
-            (tcp, subscriptions) => _features!.Subscribe(tcp, subscriptions),
-            (udp, subscriptions) => _features!.SubscribeDatagrams(udp, subscriptions),
-            notice => _feedback!.Notify(notice),
-            time ?? TimeProvider.System,
-            _disposeCts.Token);
+        ArgumentNullException.ThrowIfNull(options);
+        _parts = new SessionComposition(options, time ?? TimeProvider.System);
+        _connection = _parts.Core.Connection;
+        SessionPartingList.List(_parts);
         _onConnectionLost = this.OnConnectionLost;
-        _gameData = new GameConfigSession(options, _connection, catalog => _features!.OnConfigApplied(catalog));
-        _local = new LocalPlayerState(_world.Gate);
-        _feedback = new SessionFeedback(_world.Gate);
-        _refusals = new RefusalNotices(_feedback.Notify, static () => Environment.TickCount64);
-        _avatar = new LocalAvatar(_world);
-        _signInAttempt = new SignInAttempt(_connection, this.ClearWorldState);
-        _nameCheck = new ProfileNameCheck(_connection, this.ClearWorldState);
-        _tokens = new RememberTokens(_connection, this.ClearWorldState);
-        _roster = new CharacterRoster(_connection, look => _local.Growth.Look = look, options.CharacterName);
-        PacketOutbox outbox = new(() => _connection.Tcp, () => this.IsReady);
-        _trading = new TraderSession(outbox, text => { _feedback.Notify(HudNotice.Info(text)); });
-        TcpSession? Tcp() => _connection.Tcp;
-        FishingRequests fishing = new(Tcp);
-        _fishing = new FishingSession(
-            fishing.CastAsync,
-            fishing.ReelAsync,
-            _refusals.OnFishing,
-            () =>
-            {
-                ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
-                this.CopyInventorySlots(bag);
-                return bag;
-            },
-            id => _gameData.Items.Rules.GetMaxStackSize(id));
-        void Answer(string key) => _feedback.Notify(HudNotice.Info(GameText.Get(key)));
-        _treasure = new TreasureSession(Tcp, Answer, ActHere);
-        _defence = new DefenceSession((phase, seconds) => _feedback.Notify(DefenceSession.NoticeFor(phase, seconds)));
-        _death = new DeathSession(new RespawnRequests(Tcp, _feedback).SendAsync, this.ResolveMonsterNameKey, () => this.IsReady && _connection.IsConnected);
-        void ActAtTile(PlayerAct act, int tileX, int tileY) => _ownActs!.BeginAtTile(act, tileX, tileY);
-        void ActHere(PlayerAct act) => _ownActs!.Begin(act);
-        void MendHere(PlayerAct act) => _ownActs!.Begin(act, mends: true);
-        _farming = new FarmingSession(outbox, _feedback, ActAtTile);
-        _quests = new QuestSession(outbox, _gameData.Quests, _gameData.Npcs, _feedback, _world, _avatar);
-        _season = new SeasonSession(Tcp, _gameData.Items);
-        _repair = new RepairSession(outbox, text => { _feedback.Notify(HudNotice.Info(text)); }, MendHere);
-        _playerTrade = new PlayerTradeSession(outbox);
-        _duels = new DuelSession(outbox);
-        _guildWars = new GuildWarSession(outbox);
-        _worldBoss = new Bosses.WorldBossSession(this.ResolveMonsterNameKey);
-        _party = new PartySession(outbox);
-        _pets = new PetSession(outbox);
-        _furnace = new FurnaceSession(outbox, ActAtTile);
-        _auction = new AuctionSession(outbox);
-        _mail = new MailSession(outbox);
-        _chest = new ChestSession(outbox, ActAtTile);
-        _bounties = new BountySession(outbox, new BountyClock(_clock, () => this.IsReady && _connection.IsConnected));
-        _chat = new ChatSession(outbox);
-        _achievements = new AchievementSession(outbox, _gameData.Achievements);
-        _social = new SocialSession(outbox, () => ActHere(PlayerAct.Reach), _achievements.GetTitle);
-        _commands = new GameplayCommandSender(_connection.Sender);
-        _bag = new InventoryBag(_world);
-        _gains = new InventoryGainTracker(_bag, _gameData.Items, _gameData.Foods, () => _avatar.PositionLocked, _feedback);
-        _filling = new InventoryFilling(_bag, _gains, outbox);
-        _inventory = new InventorySession(_bag, _filling, _gains, _gameData.Items, _avatar, _feedback);
-        ItemRequestNumbers itemNumbers = new();
-        _bagRequests = new InventoryRequests(_bag, _gameData.Items, _local.Growth, outbox, _commands, itemNumbers, _feedback);
-        _ownActs = new OwnActs(_world, _avatar, _action, _bag, _gameData.Items, _gameData.Foods);
-        _locomotion = new LocomotionSession(
-            _world, _avatar, _local, _gameData.Items, _bag, _statusEffects, _feedback,
-            () => _death.View is not null,
-            () => _duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting });
-        CorrectionReplay replay = new(_world, _avatar, _local, _correction, _statusEffects, _locomotion);
-        _movement = new MovementSession(
-            _world, _avatar, _action, replay,
-            new PaceForecast(_local, _statusEffects, _locomotion, _bag, _gameData),
-            new MovementInput(_commands, () => _connection.IsConnected));
-        _pictures = new FramePictures(_world, _clock, _avatar);
-        RemoteEntitySession remotes = new(_world, _avatar, _local, _clock, _correction, _pictures, new SpawnedFigures(_gameData.EntityNames, _gameData.Npcs));
-        _remoteFrames = new RemoteFrameSession(_world, _avatar, _action);
-        OtherActsSession otherActs = new(
-            _world, _avatar, _gameData.Items, _gameData.Skills, _clock, _feedback,
-            (position, firework) => _season.AddFirework(position, firework));
-        OwnBlows ownBlows = new(_local.Vitals, _action, _feedback, () =>
-        {
-            if (_bounties.Board.HasActiveContract)
-            {
-                _ = _bounties.TryQuery();
-            }
-        });
-        CombatHitSession blows = new(_world, _avatar, _clock, _pictures, _statusEffects, _feedback, ownBlows);
-        _construction = new ConstructionSession(_world, _avatar, _gameData.Structures, () => _pictures.Views);
-        ChunkRingStreamer ring = new();
-        _chunkFetch = new ChunkDeltaFetch(_world, ring, _connection, _gameData.Structures, _farming.Plots, _disposeCts.Token);
-        _surroundings = new ChunkSurroundings(_world, ring, _avatar, _construction, _chunkFetch);
-        _zone = new ZoneWorldSession(
-            _world, _avatar, _clock, new ZoneGenerators(_gameData.Structures), _locomotion, _construction, _surroundings);
-        _mapNews = new MapNews(_world, _avatar, _chunkFetch, _bag, _gameData.Items, _feedback);
-        _comfort = new RoomComfort(_world, _avatar, _gameData.Structures);
-        PlacementChecks placementChecks = new(
-            _world, _gameData.Structures, _gameData.Items, _bag, _local.Growth, _construction, () => _worldBoss.View);
-        _buildingRequests = new BuildingRequests(
-            _world, placementChecks, outbox, _commands, _ownActs, _feedback, new BuildPermissionRequest(_feedback));
-        _sky = new EnvironmentSession(_clock, _world.Gate, _farming, () => this.IsReady && _connection.IsConnected);
-        _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _bag, _locomotion, _feedback);
-        HeldItemRules held = new(_world, _local, _bag, _gameData.Items, _gameData.Foods, _gameData.Skills, _feedback);
-        AimedAttack attack = new(_world, _avatar, _world.Entities.Target, _commands);
-        _hand = new HandAction(outbox, _locomotion, held, _fishing, _world, _ownActs, attack);
-        _skillCast = new SkillCast(
-            outbox, _locomotion, new SkillCastRules(_world, _local, _statusEffects, _gameData.Skills, _feedback), _ownActs, attack, _feedback);
-        _gathering = new Gathering(outbox, _locomotion, held, _world, _avatar, _ownActs, _commands);
-        _growth = new GrowthSession(_world, _local, _gameData.Progression, _bag, _gameData.Items, outbox, _commands, _feedback);
-        _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
-        ForgeNotices forgeNotices = new(_avatar, _gameData.Items, _gains, _feedback);
-        _forgeResults = new ForgeResults(_bag, forgeNotices);
-        _forge = new ForgeSession(
-            outbox,
-            new AnvilChecks(_gameData.Items, _bag, _local.Purse, _feedback),
-            new AnvilRequests(outbox, _forgeResults, forgeNotices, itemNumbers, ActHere),
-            _forgeResults);
-        _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world, _avatar, _gameData.Items, itemNumbers);
-        _tower = new TowerSession(() => outbox.Ready, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
-        _rift = new RiftSession(() => outbox.Ready);
-        _travel = new TravelSession(() => outbox.Ready, () => _world.Id, _feedback.Notify, ActAtTile);
-        StatusEffectSession statusEffects = new(_statusEffects, replay, _world.Gate);
-        _partings = new SessionPartings(_world.Gate);
-        _arrival = new WorldArrival(_world, _avatar, _local, _clock, _zone, _movement, _bag);
-        _journey = new WorldJourney(_world, _avatar, _clock, _zone, _partings);
-        _entry = new WorldEntry(_connection, _gameData, _partings, _arrival, _filling, _bounties, _roster);
-        HeroRejoin hero = new(() => _avatar.IsReady && _avatar.CharacterId != Guid.Empty, _entry.RejoinAsync);
+        WorldEntry entry = _parts.Scene.Entry;
+        LocalAvatar avatar = _parts.Core.Avatar;
+        HeroRejoin hero = new(() => avatar.IsReady && avatar.CharacterId != Guid.Empty, entry.RejoinAsync);
         _reconnect = () => _connection.Reconnect.RunAsync(hero);
-        _lightning = new LightningSession(TimeProvider.System, _clock);
-
-        // Every feature once. Where two take the same packet the earlier one is called first: chat, achievements,
-        // bounties and then the entry elsewhere all take SystemNotice. The config and mod assets come before everything.
-        _features = new SessionFeatures(
-            _gameData, _refusals, remotes, _remoteFrames, otherActs, blows, _inventory, _stats, statusEffects, _locomotion, _forge,
-            _luckyWheel, _mapNews, _construction, _journey, _sky,
-            _chat, _achievements, _bounties, new EnteredElsewhereSession(_connection), _social, _mail, _auction, _trading, _furnace, _chest, _codex, _playerTrade, _duels,
-            _guildWars, _party, _pets, _death, _fishing, _farming, _quests, _treasure, _worldBoss, _season, _tower, _rift, _travel,
-            _defence, _lightning);
-        this.ListPartings(statusEffects);
+        _automaticSignIn = new AutomaticSignIn(options, _parts.Core.SignIn, _parts.Core.Roster, _parts.Core.GameData, entry);
     }
 
-    private void ForgetActs()
-    {
-        lock (_world.Gate)
-        {
-            _action.Forget();
-        }
-    }
+    /// <summary>Gets the parts of the session (tests).</summary>
+    internal SessionComposition Parts => _parts;
 
-    // Who forgets when: one line each, the features in their order and then what no feature keeps. SessionPartings says
-    // how a parting runs them. What a way in or out leaves standing has no line for it.
-    private void ListPartings(StatusEffectSession statusEffects)
-    {
-        const Partings Gone = Partings.LinkLost | Partings.SignOut;
-        const Partings Zone = Gone | Partings.Journey;
+    internal ReplicatedWorld ReplicatedWorld => _parts.Core.World;
 
-        _ = _partings
-            .Free(nameof(GameConfigSession), Partings.SignOut, _gameData.ModAssets.ClearSessionAssets)
-            .Free(nameof(StatusEffectSession), Gone | Partings.Entry, statusEffects.Clear)
-            .Free(nameof(LocomotionSession), Gone, _locomotion.ForgetOxygen)
-            .Free(nameof(LocalActionState), Gone | Partings.Entry, this.ForgetActs)
-            .Free(nameof(ForgeSession), Gone | Partings.Entry, _forgeResults.Forget)
-            .Free(nameof(LuckyWheelSession), Gone | Partings.Entry, _luckyWheel.Forget)
-            .Free(nameof(EnvironmentSession), Gone, _sky.Forget)
-            .Free(nameof(ChatSession), Partings.SignOut, _chat.Reset)
-            .Free(nameof(AchievementSession), Gone | Partings.Entry | Partings.Return, _achievements.Reset)
-            .Free(nameof(BountySession), Gone, _bounties.Reset)
-            .Free(nameof(SocialSession), Gone, _social.Reset)
-            .Free("openMail", Partings.LinkLost, _mail.Close) // the unread count is polled again
-            .Free(nameof(MailSession), Partings.SignOut, _mail.Reset)
-            .Free(nameof(AuctionSession), Gone, _auction.Close)
-            .Free(nameof(TraderSession), Gone, _trading.Reset)
-            .Free(nameof(FurnaceSession), Gone, _furnace.Close)
-            .Free(nameof(ChestSession), Gone, _chest.Reset)
-            .Free(nameof(ChestSession), Partings.Arrival, _chest.Close)
-            .Free(nameof(ChestSession), Partings.Arrival, _chest.ForgetWatch)
-            .Free(nameof(CodexSession), Gone, _codex.Reset)
-            .Free(nameof(PlayerTradeSession), Gone, _playerTrade.Reset)
-            .Free(nameof(DuelSession), Gone, _duels.Reset)
-            .Free(nameof(GuildWarSession), Gone, _guildWars.Reset)
-            .Free(nameof(PartySession), Gone, _party.Reset)
-            .Free("partyPings", Partings.Journey, _party.ClearPings)
-            .Free(nameof(PetSession), Gone, _pets.Reset)
-            .Free(nameof(DeathSession), Zone, _death.Reset)
-            .Free(nameof(FishingSession), Zone, _fishing.Reset)
-            .Free(nameof(FarmingSession), Zone, _farming.Reset)
-            .Free(nameof(QuestSession), Gone, _quests.Reset)
-            .Free(nameof(TreasureSession), Zone, _treasure.Reset)
-            .Free(nameof(Bosses.WorldBossSession), Zone, _worldBoss.Reset)
-            .Free(nameof(SeasonSession), Zone, _season.Reset)
-            .Free(nameof(TowerSession), Gone, _tower.Reset)
-            .Free(nameof(TowerSession), Partings.Journey, (in to) => _tower.LeaveArenaUnlessTo(to.WorldId))
-            .Free(nameof(RiftSession), Gone, _rift.Reset)
-            .Free(nameof(TravelSession), Gone, _travel.Reset)
-            .Free(nameof(DefenceSession), Zone, _defence.Reset)
-            .Free(nameof(LightningSession), Zone, _lightning.Reset)
-            .Locked("queuedEvents", Partings.SignOut, _world.DiscardPending)
-            .Locked("generation", Partings.SignOut, () => _ = _world.AdvanceGeneration())
-            .Locked("figures", Gone | Partings.Entry | Partings.Return | Partings.Journey, _world.Entities.ForgetEverybody)
-            .Locked("purse", Partings.Entry, _local.Purse.Empty)
-            .Locked("walletNumber", Partings.Return, _local.Purse.ForgetNumber)
-            .Locked("needs", Partings.Entry | Partings.Return, _local.Needs.Reset)
-            .Locked("zone", Partings.SignOut, _surroundings.ResetLocked)
-            .Locked("drawn", Partings.SignOut | Partings.Entry | Partings.Journey, _feedback.ForgetDrawnLocked)
-            .Locked("notices", Partings.SignOut | Partings.Entry, _feedback.ForgetNoticesLocked)
-            .Locked("changedChunks", Partings.SignOut | Partings.Arrival | Partings.Answer, _world.Changed.Clear)
-            .Locked("chunkRequests", Partings.Arrival | Partings.Answer, _chunkFetch.Requests.Reset)
-            .Locked("bag", Partings.SignOut | Partings.Entry, _filling.ForgetLocked)
-            .Locked("prediction", Partings.SignOut, _movement.ResetLocked)
-            .Locked("world", Partings.SignOut, _world.LeaveLocked)
-            .Locked("construction", Partings.SignOut, _construction.ClearLocked)
-            .Locked("comfort", Partings.SignOut, _comfort.ForgetLocked)
-            .Locked("ownFigure", Partings.SignOut, () =>
-            {
-                _avatar.LeaveWorldLocked();
-                _avatar.VisualOffset = Vector2.Zero;
-            })
-            .Locked("correction", Partings.SignOut | Partings.Arrival | Partings.Entry | Partings.Return, _correction.Discard)
-            .Locked("harvest", Partings.SignOut | Partings.Journey, _avatar.ForgetHarvest)
-            .Locked("facing", Partings.Entry, () => _action.Facing = new Vector2(0f, 1f))
-            .Locked("waits", Partings.Entry | Partings.Return, _local.Waits.Forget)
-            .Locked("stamina", Partings.SignOut, () => _locomotion.Stamina.Reset(100f))
-            .Locked("hero", Partings.SignOut, _local.Reset)
-            .Locked("earlierSky", Partings.Arrival, (in to) => _sky.DropOlderThan(to.ServerTick));
-    }
+    /// <summary>Gets the connection (tests and tools).</summary>
+    internal ServerConnection Connection => _connection;
 
     /// <summary>Gets the way into a world (tests).</summary>
-    internal WorldEntry Entry => _entry;
+    internal WorldEntry Entry => _parts.Scene.Entry;
 
     /// <summary>Gets the zone the player is in (tests).</summary>
-    internal ZoneWorldSession Zone => _zone;
+    internal ZoneWorldSession Zone => _parts.Scene.Zone;
 
     /// <summary>Gets what asks for the chunks (tests).</summary>
-    internal ChunkDeltaFetch ChunkFetch => _chunkFetch;
+    internal ChunkDeltaFetch ChunkFetch => _parts.Scene.ChunkFetch;
 
     /// <summary>Gets who forgets when (tests).</summary>
-    internal SessionPartings PartingList => _partings;
+    internal SessionPartings PartingList => _parts.Core.Partings;
 
     /// <inheritdoc/>
     public ChunkWorld2D ChunkWorld =>
-        _world.ChunkWorld ?? throw new InvalidOperationException("Multiplayer session has not completed EnterWorld.");
+        _parts.Core.World.ChunkWorld ?? throw new InvalidOperationException("Multiplayer session has not completed EnterWorld.");
 
     /// <inheritdoc/>
     public WorldSimulation Simulation =>
-        _world.Simulation ?? throw new InvalidOperationException("Multiplayer session has not completed EnterWorld.");
+        _parts.Core.World.Simulation ?? throw new InvalidOperationException("Multiplayer session has not completed EnterWorld.");
 
     /// <inheritdoc/>
-    public Entity LocalPlayer => _avatar.Entity;
+    public Entity LocalPlayer => _parts.Core.Avatar.Entity;
 
     /// <inheritdoc/>
-    public Vector2 LocalPlayerInterpolatedPosition => _avatar.Position;
+    public Vector2 LocalPlayerInterpolatedPosition => _parts.Core.Avatar.Position;
 
     /// <inheritdoc/>
-    public float LocalPlayerJumpHeight => _avatar.JumpHeight;
+    public float LocalPlayerJumpHeight => _parts.Core.Avatar.JumpHeight;
 
     /// <inheritdoc/>
-    public bool IsReady => _avatar.IsReady;
+    public bool IsReady => _parts.Core.Avatar.IsReady;
 
     /// <inheritdoc/>
-    public string ActiveCharacterName => _avatar.CharacterName;
+    public string ActiveCharacterName => _parts.Core.Avatar.CharacterName;
 
     /// <inheritdoc/>
-    public Guid ActiveCharacterId => _avatar.CharacterId;
+    public Guid ActiveCharacterId => _parts.Core.Avatar.CharacterId;
 
     /// <inheritdoc/>
-    public IReadOnlyList<RemoteEntityView> RemoteEntities => _pictures.Views;
+    public IReadOnlyList<RemoteEntityView> RemoteEntities => _parts.Scene.Pictures.Views;
 
     /// <inheritdoc/>
-    public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _pictures.CopyDyingMonstersTo(destination);
+    public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _parts.Scene.Pictures.CopyDyingMonstersTo(destination);
 
     /// <inheritdoc/>
-    public void SetLockedTarget(ulong networkId) => _world.Entities.Target.Choose(networkId);
+    public void SetLockedTarget(ulong networkId) => _parts.Core.World.Entities.Target.Choose(networkId);
 
     /// <inheritdoc/>
     public bool CycleNearestHostileTarget(float maxRange = 340f) =>
-        _avatar.IsReady && _world.Entities.Target.ChooseNextHostile(_avatar.Position, maxRange);
+        _parts.Core.Avatar.IsReady && _parts.Core.World.Entities.Target.ChooseNextHostile(_parts.Core.Avatar.Position, maxRange);
 
     /// <inheritdoc/>
-    public float LocalPlayerHealth => _local.Vitals.Health;
+    public float LocalPlayerHealth => _parts.Core.Local.Vitals.Health;
 
     /// <inheritdoc/>
-    public float LocalPlayerMaxHealth => _local.Vitals.MaxHealth;
+    public float LocalPlayerMaxHealth => _parts.Core.Local.Vitals.MaxHealth;
 
     /// <inheritdoc/>
-    public ulong LocalPlayerPower => _local.Vitals.Power;
+    public ulong LocalPlayerPower => _parts.Core.Local.Vitals.Power;
 
     /// <inheritdoc/>
-    public ulong LocalPlayerPotential => _local.Vitals.Potential;
+    public ulong LocalPlayerPotential => _parts.Core.Local.Vitals.Potential;
 
     /// <inheritdoc/>
-    public float LocalPlayerMana => _local.Vitals.Mana;
+    public float LocalPlayerMana => _parts.Core.Local.Vitals.Mana;
 
     /// <inheritdoc/>
-    public float LocalPlayerMaxMana => _local.Vitals.MaxMana;
+    public float LocalPlayerMaxMana => _parts.Core.Local.Vitals.MaxMana;
 
     /// <inheritdoc/>
-    public float LocalPlayerStamina => _locomotion.Stamina.Current;
+    public float LocalPlayerStamina => _parts.Hero.Locomotion.Stamina.Current;
 
     /// <inheritdoc/>
-    public float LocalPlayerMaxStamina => _local.Vitals.MaxStamina;
+    public float LocalPlayerMaxStamina => _parts.Core.Local.Vitals.MaxStamina;
 
     /// <inheritdoc/>
-    public long LocalPlayerGold => _local.Purse.Gold;
+    public long LocalPlayerGold => _parts.Core.Local.Purse.Gold;
 
     /// <inheritdoc/>
-    public long LocalPlayerDiamonds => _local.Purse.Diamonds;
+    public long LocalPlayerDiamonds => _parts.Core.Local.Purse.Diamonds;
 
     /// <inheritdoc/>
-    public INeedsView Needs => _local.Needs;
+    public INeedsView Needs => _parts.Core.Local.Needs;
 
     /// <inheritdoc/>
-    public CharacterTraits LocalCharacterTraits => _local.Growth.Traits;
+    public CharacterTraits LocalCharacterTraits => _parts.Core.Local.Growth.Traits;
 
     /// <inheritdoc/>
-    public ISkillWaitsView Waits => _local.Waits;
+    public ISkillWaitsView Waits => _parts.Core.Local.Waits;
 
     /// <inheritdoc/>
-    public byte SelectedHotbarSlot => _bag.SelectedSlot;
+    public byte SelectedHotbarSlot => _parts.Carried.Bag.SelectedSlot;
 
     /// <inheritdoc/>
-    public InventoryContainer Inventory => _bag.Container;
+    public InventoryContainer Inventory => _parts.Carried.Bag.Container;
 
     /// <inheritdoc/>
-    public ItemSlot GetInventorySlot(int slotIndex) => _bag.GetSlot(slotIndex);
+    public ItemSlot GetInventorySlot(int slotIndex) => _parts.Carried.Bag.GetSlot(slotIndex);
 
     /// <inheritdoc/>
-    public bool IsInventoryLoaded => _bag.HasArrived;
+    public bool IsInventoryLoaded => _parts.Carried.Bag.HasArrived;
 
     /// <inheritdoc/>
-    public void CopyInventorySlots(Span<ItemSlot> destination) => _bag.CopySlots(destination);
+    public void CopyInventorySlots(Span<ItemSlot> destination) => _parts.Carried.Bag.CopySlots(destination);
 
     /// <inheritdoc/>
-    public int CountInStorage(uint itemId) => _chest.CountInStorage(itemId);
+    public int CountInStorage(uint itemId) => _parts.Services.Chest.CountInStorage(itemId);
 
     /// <inheritdoc/>
-    public int StorageRevision => _chest.StorageRevision;
+    public int StorageRevision => _parts.Services.Chest.StorageRevision;
 
     /// <inheritdoc/>
-    public IReadOnlyList<LocalStatusEffect> LocalStatusEffects => _statusEffects.Effects;
+    public IReadOnlyList<LocalStatusEffect> LocalStatusEffects => _parts.Core.StatusEffects.Effects;
 
     /// <inheritdoc/>
-    public StatusEffectCatalog StatusEffectDefinitions => _statusEffects.Definitions;
+    public StatusEffectCatalog StatusEffectDefinitions => _parts.Core.StatusEffects.Definitions;
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> MonsterIds => _gameData.EntityNames.MonsterIds;
+    public IReadOnlyList<string> MonsterIds => _parts.Core.GameData.EntityNames.MonsterIds;
 
     /// <inheritdoc/>
-    public string? ResolveMonsterNameKey(ushort archetypeId) => _gameData.EntityNames.Resolve(EntityKind.Monster, archetypeId, LootCurrency.None, null);
+    public string? ResolveMonsterNameKey(ushort archetypeId) => _parts.Core.MonsterNameKey(archetypeId);
 
     /// <inheritdoc/>
-    public ulong LockedTargetNetworkId => _world.Entities.Target.NetworkId;
+    public ulong LockedTargetNetworkId => _parts.Core.World.Entities.Target.NetworkId;
 
     /// <inheritdoc/>
-    public IForgeSession Forge => _forge;
+    public IForgeSession Forge => _parts.Hero.Forge;
 
     /// <inheritdoc/>
-    public ILuckyWheelSession LuckyWheel => _luckyWheel;
+    public ILuckyWheelSession LuckyWheel => _parts.Hero.LuckyWheel;
 
     /// <inheritdoc/>
-    public IRiftSession Rift => _rift;
+    public IRiftSession Rift => _parts.Services.Rift;
 
     /// <inheritdoc/>
-    public ITowerSession Tower => _tower;
+    public ITowerSession Tower => _parts.Services.Tower;
 
     /// <inheritdoc/>
-    public ITravelSession Travel => _travel;
+    public ITravelSession Travel => _parts.Services.Travel;
 
     /// <inheritdoc/>
-    public bool LocalPlayerStaminaExhausted => _locomotion.Stamina.IsExhausted;
+    public bool LocalPlayerStaminaExhausted => _parts.Hero.Locomotion.Stamina.IsExhausted;
 
     /// <inheritdoc/>
-    public float LocalPlayerStaminaFlash => _locomotion.Stamina.Flash;
+    public float LocalPlayerStaminaFlash => _parts.Hero.Locomotion.Stamina.Flash;
 
     /// <inheritdoc/>
-    public WaterView LocalWater => _locomotion.Water;
+    public WaterView LocalWater => _parts.Hero.Locomotion.Water;
 
     /// <inheritdoc/>
-    public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => _stations.IsNearForgeStation(maxDistance);
+    public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => _parts.Hero.Stations.IsNearForgeStation(maxDistance);
 
     /// <inheritdoc/>
-    public int GetRepairStationTier(RepairVenue venue) => _stations.GetRepairStationTier(venue);
+    public int GetRepairStationTier(RepairVenue venue) => _parts.Hero.Stations.GetRepairStationTier(venue);
 
     /// <inheritdoc/>
     public bool IsConnected => _connection.IsConnected;
@@ -653,99 +346,107 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     /// <inheritdoc/>
     public ChunkWorld2D? TryGetChunkWorld()
     {
-        lock (_world.Gate)
+        lock (_parts.Core.World.Gate)
         {
-            return _world.ChunkWorld is not null && _world.Simulation is not null && _world.Simulation.Entities.IsAlive(_avatar.Entity)
-                ? _world.ChunkWorld
+            return _parts.Core.World.ChunkWorld is not null && _parts.Core.World.Simulation is not null && _parts.Core.World.Simulation.Entities.IsAlive(_parts.Core.Avatar.Entity)
+                ? _parts.Core.World.ChunkWorld
                 : null;
         }
     }
 
     /// <inheritdoc/>
-    public CharacterLook LocalPlayerLook => _local.Growth.Look;
-
-    /// <summary>Gets the localized, player-facing connection state; never a transport name.</summary>
-    internal string ConnectionLabel =>
-        GameText.Get(
-            this.LinkState == SessionLinkState.Reconnecting ? "net.status_reconnecting"
-            : this.IsConnected ? "net.status_online"
-            : "net.status_offline");
+    public CharacterLook LocalPlayerLook => _parts.Core.Local.Growth.Look;
 
     /// <inheritdoc/>
     public SessionLinkState LinkState => _connection.LinkState;
 
     /// <inheritdoc/>
-    public ulong WorldSeed => _world.Seed;
+    public ulong WorldSeed => _parts.Core.World.Seed;
 
     /// <inheritdoc/>
-    public string WorldId => _world.Id;
+    public string WorldId => _parts.Core.World.Id;
 
     /// <inheritdoc/>
-    public IReadOnlyList<string> KnownWorldIds => _gameData.KnownWorldIds;
+    public IReadOnlyList<string> KnownWorldIds => _parts.Core.GameData.KnownWorldIds;
 
     /// <inheritdoc/>
-    public WorldKind WorldKind => _world.Kind;
+    public WorldKind WorldKind => _parts.Core.World.Kind;
 
     /// <summary>Gets the active terrain generator key (ADR-050).</summary>
-    public string GeneratorKind => _world.GeneratorKind;
+    public string GeneratorKind => _parts.Core.World.GeneratorKind;
 
     /// <inheritdoc/>
-    public ISkyView Sky => _sky;
+    public ISkyView Sky => _parts.Scene.Sky;
 
     /// <inheritdoc/>
-    public IHeroGrowth Growth => _growth;
+    public IHeroGrowth Growth => _parts.Hero.Growth;
 
     /// <inheritdoc/>
-    public IHeroPose Pose => _action;
+    public IHeroPose Pose => _parts.Carried.Action;
 
     /// <inheritdoc/>
-    public ICombatEventFeed Events => _feedback;
+    public ICombatEventFeed Events => _parts.Core.Feedback;
 
     /// <inheritdoc/>
-    public IChunkChanges ChunkChanges => _world.Changed;
+    public IChunkChanges ChunkChanges => _parts.Core.World.Changed;
 
     /// <inheritdoc/>
-    public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => _gameData.Npcs.Current.GetSpec(archetypeId).Capabilities;
+    public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => _parts.Core.GameData.Npcs.Current.GetSpec(archetypeId).Capabilities;
 
     /// <inheritdoc/>
     public byte GetZoneTier(int tileX, int tileY) => Carbon.Maps.Generators.WorldProgression.GetZoneTier(this.WorldSeed, tileX, tileY);
 
+    /// <inheritdoc/>
+    public float BuildReachTiles => _parts.Core.GameData.Structures.Current?.Rules.PlacementReachTiles ?? 0f;
+
+    /// <inheritdoc/>
+    public StructureCatalog? StructureDefinitions => _parts.Core.GameData.Structures.Current;
+
+    /// <inheritdoc/>
+    public void CopyConstructionMarkers(List<ConstructionMarker> destination) => _parts.Scene.Construction.CopyConstructionMarkers(destination);
+
+    /// <inheritdoc/>
+    public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureKind type, StructureRotation rotation, out int width, out int height) =>
+        _parts.Scene.Construction.PreviewPlacement(tileX, tileY, type, rotation, out width, out height);
+
+    /// <inheritdoc/>
+    public byte LocalPlayerCosinessLevel => _parts.Scene.Comfort.Level;
+
+    /// <inheritdoc/>
+    public IBuildingRequests Building => _parts.Scene.Building;
+
     /// <summary>Applies queued network world mutations on the calling (main) thread, under the world lock.</summary>
     private void DrainWorldInbox()
     {
-        _world.Drain(this);
-        _chunkFetch.RequestChangedStructureChunks();
+        _parts.Core.World.Drain(_parts.Scene.Inbox);
+        _parts.Scene.ChunkFetch.RequestChangedStructureChunks();
     }
 
     private void StepConnection()
     {
         if (this.IsReady)
         {
-            _connection.Step(_avatar.CharacterId != Guid.Empty, _onConnectionLost, _reconnect);
+            _connection.Step(_parts.Core.Avatar.CharacterId != Guid.Empty, _onConnectionLost, _reconnect);
         }
     }
 
     private void OnConnectionLost()
     {
         Departure lost = new(Partings.LinkLost);
-        _partings.RunFree(in lost);
-        lock (_world.Gate)
+        _parts.Core.Partings.RunFree(in lost);
+        lock (_parts.Core.World.Gate)
         {
-            _partings.RunLocked(in lost);
-            _feedback.Notices.Add(HudNotice.Error(GameText.Get("net.connection_lost")));
+            _parts.Core.Partings.RunLocked(in lost);
+            _parts.Core.Feedback.Notices.Add(HudNotice.Error(GameText.Get("net.connection_lost")));
         }
     }
 
-    void IWorldInboxSink.RebuildWorldForRejoin(in WorldInboxEvent evt) => _arrival.RebuildWorldForRejoin(in evt);
-
-    void IWorldInboxSink.ApplyZoneTransfer(in WorldInboxEvent evt) => _journey.ApplyZoneTransfer(in evt);
-
     /// <summary>Gets the class of one feature, for tests and the capture tool.</summary>
     internal T Feature<T>()
-        where T : SessionFeature => _features.Get<T>();
+        where T : SessionFeature => _parts.Features.Get<T>();
 
     /// <summary>Gets what waits for the frame to show it (tests).</summary>
-    internal SessionFeedback Feedback => _feedback;
+    internal SessionFeedback Feedback => _parts.Core.Feedback;
 
     /// <inheritdoc/>
     public void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false)
@@ -755,32 +456,32 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             return;
         }
 
-        _movement.QueueJump(jump);
+        _parts.Hero.Movement.QueueJump(jump);
         this.DrainWorldInbox();
 
         float fdt = (float)dt;
         this.StepConnection();
 
-        _statusEffects.Tick(fdt);
+        _parts.Core.StatusEffects.Tick(fdt);
 
-        lock (_world.Gate)
+        lock (_parts.Core.World.Gate)
         {
-            _action.TickTimers(fdt);
-            _forgeResults.TickLocked(fdt);
-            _action.TickAction(fdt, _world.Simulation is { } running && running.Entities.HasVelocity(_avatar.Entity) &&
-                ActorGait.IsDrawnWalking(running.Entities.GetVelocity(_avatar.Entity).Linear));
-            _bag.AgeLocked(fdt);
-            _gains.StepLocked(fdt);
-            _local.Waits.Tick(fdt);
-            _remoteFrames.AdvanceLocked(fdt);
-            _world.Entities.Target.DropIfLostLocked();
+            _parts.Carried.Action.TickTimers(fdt);
+            _parts.Hero.ForgeResults.TickLocked(fdt);
+            _parts.Carried.Action.TickAction(fdt, _parts.Core.World.Simulation is { } running && running.Entities.HasVelocity(_parts.Core.Avatar.Entity) &&
+                ActorGait.IsDrawnWalking(running.Entities.GetVelocity(_parts.Core.Avatar.Entity).Linear));
+            _parts.Carried.Bag.AgeLocked(fdt);
+            _parts.Carried.Gains.StepLocked(fdt);
+            _parts.Core.Local.Waits.Tick(fdt);
+            _parts.Scene.RemoteFrames.AdvanceLocked(fdt);
+            _parts.Core.World.Entities.Target.DropIfLostLocked();
 
-            _movement.StepLocked(dt, moveDir, sprint);
+            _parts.Hero.Movement.StepLocked(dt, moveDir, sprint);
 
-            Vector2 pos = _world.Simulation!.Entities.GetTransform(_avatar.Entity).Position;
-            _surroundings.FollowLocked(pos);
-            _refusals.CheckAutoPickup(_pictures.Views, pos, _bag.Container, _gameData.Items);
-            _feedback.TrimLocked();
+            Vector2 pos = _parts.Core.World.Simulation!.Entities.GetTransform(_parts.Core.Avatar.Entity).Position;
+            _parts.Scene.Surroundings.FollowLocked(pos);
+            _parts.Core.Refusals.CheckAutoPickup(_parts.Scene.Pictures.Views, pos, _parts.Carried.Bag.Container, _parts.Core.GameData.Items);
+            _parts.Core.Feedback.TrimLocked();
         }
     }
 
@@ -792,22 +493,21 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             return;
         }
 
-        _avatar.CharacterId = Guid.Empty;
-        await _disposeCts.CancelAsync().ConfigureAwait(false);
+        _parts.Core.Avatar.CharacterId = Guid.Empty;
+        await _parts.Core.Lifetime.CancelAsync().ConfigureAwait(false);
 
         await _connection.ShutDownAsync(this.ForgetWorld).ConfigureAwait(false);
         await _connection.DisposeAsync().ConfigureAwait(false);
-        _chunkFetch.Dispose();
-        _disposeCts.Dispose();
+        _parts.Scene.ChunkFetch.Dispose();
+        _parts.Core.Lifetime.Dispose();
     }
 
     // Runs while nothing can use the closed links.
     private void ForgetWorld()
     {
-        this.ClearWorldState();
-        _gameData.Config.DiscardPendingManifest();
-        _gameData.ModAssets.DiscardPendingManifest();
+        _parts.Core.ClearWorldState();
+        _parts.Core.GameData.Config.DiscardPendingManifest();
+        _parts.Core.GameData.ModAssets.DiscardPendingManifest();
     }
 
-    private void ClearWorldState() => _partings.Part(new Departure(Partings.SignOut));
 }

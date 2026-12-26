@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using Carbon.Application.World.Codex;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Creatures.Definitions;
@@ -180,8 +179,7 @@ public sealed class CodexCompletenessTests : IDisposable
     // Every monster known in full with its drops, every biome entered and every item found.
     private void Discover()
     {
-        CodexSession codex = (CodexSession)typeof(MultiplayerSession)
-            .GetField("_codex", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_world)!;
+        CodexSession codex = _world.Parts.Services.Codex;
         ushort[] species = [.. _world.Monsters.Current.Definitions.ToArray().Select(m => m.ArchetypeId)];
         List<ushort> owners = [];
         List<ushort> drops = [];

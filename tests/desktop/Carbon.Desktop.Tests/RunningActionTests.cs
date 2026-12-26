@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -84,7 +83,7 @@ public sealed class RunningActionTests
     // Four in a row, one a third of a second after the other so that a combo goes on, then to the end.
     private static void Compare(MultiplayerSession session, ActionAnimationKind kind, Action figure)
     {
-        OwnActs own = (OwnActs)typeof(MultiplayerSession).GetField("_ownActs", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(session)!;
+        OwnActs own = session.Parts.Carried.Acts;
         for (int swing = 0; swing < 4; swing++)
         {
             figure();
@@ -119,7 +118,7 @@ public sealed class RunningActionTests
     {
         MultiplayerSession session = new(new DesktopOptions());
         session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
-        ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+        session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
             playerNetworkId: 9UL,
             worldId: "skyhaven",
             worldKind: WorldKind.TownHub,

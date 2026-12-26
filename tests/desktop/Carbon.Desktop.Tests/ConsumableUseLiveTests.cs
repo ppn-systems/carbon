@@ -119,8 +119,7 @@ public sealed class ConsumableUseLiveTests
         await using (hero.ConfigureAwait(true))
         {
             await hero.StepAsync(10).ConfigureAwait(true);
-            ReplicatedWorld world = (ReplicatedWorld)typeof(MultiplayerSession)
-                .GetField("_world", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(hero.Client)!;
+            ReplicatedWorld world = hero.Client.Parts.Core.World;
             Vector2 at = hero.Client.LocalPlayerInterpolatedPosition;
             MapTile deep = new(BiomeKind.ShallowWater, WaterDepth.ToElevation(WaterDepth.ShallowFrom + 0.01f), 0.5f, 0.5f, false, 0);
             for (int y = -3; y <= 3; y++)
@@ -154,7 +153,7 @@ public sealed class ConsumableUseLiveTests
             object document = Private(hero.Client.Skills, "_document").GetValue(hero.Client.Skills)!;
             Private(document, "_current").SetValue(
                 document, new DefinitionRegistry<ushort, SkillDefinition>([known! with { Id = Unsendable }]));
-            LocalPlayerState local = (LocalPlayerState)Private(hero.Client, "_local").GetValue(hero.Client)!;
+            LocalPlayerState local = hero.Client.Parts.Core.Local;
             local.Growth.Progression.SetSkillRank(Unsendable, 1);
             float mana = local.Vitals.Mana;
             List<HudNotice> notices = [];

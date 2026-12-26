@@ -102,7 +102,7 @@ public sealed class RecordedRunTests
     private void EnterTheWorld(MultiplayerSession session)
     {
         session.Feature<GameConfigSession>().Apply(Catalog());
-        ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+        session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
             playerNetworkId: Hero,
             worldId: "skyhaven",
             worldKind: WorldKind.TownHub,

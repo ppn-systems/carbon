@@ -32,7 +32,7 @@ internal sealed class JoinRunFeatures(MultiplayerSession session) : IDisposable
         _ = session.Connection.State.Connecting();
         _ = session.Connection.State.Linked();
         _ = session.Connection.State.SignedIn();
-        ((SessionFeatures)Field(session, "_features")).Subscribe(tcp, _subscriptions);
+        session.Parts.Features.Subscribe(tcp, _subscriptions);
 
         GameConfigSession data = session.Feature<GameConfigSession>();
         data.Apply(config);

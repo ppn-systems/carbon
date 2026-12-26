@@ -27,7 +27,7 @@ public sealed class RemoteEntityFrameTests
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
-                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
                     playerNetworkId: 9UL,
                     worldId: "skyhaven",
                     worldKind: WorldKind.TownHub,

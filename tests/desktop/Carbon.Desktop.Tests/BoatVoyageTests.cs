@@ -3,14 +3,12 @@
 using Carbon.Host.Tests;
 using System;
 using System.Numerics;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -35,7 +33,6 @@ namespace Carbon.Desktop.Tests;
 /// </summary>
 public sealed class BoatVoyageTests
 {
-    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private const ulong Conn = 1UL;
     private const ulong Seed = 42UL;
     private const float Tile = 32f;
@@ -72,10 +69,10 @@ public sealed class BoatVoyageTests
         WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map };
         Entity player = sim.SpawnEntity(start, radius: 7f);
         sim.Entities.SetVelocity(player, new Velocity2D(0f, 0f, 5f));
-        ReplicatedWorld world = (ReplicatedWorld)typeof(MultiplayerSession).GetField("_world", Private)!.GetValue(client)!;
+        ReplicatedWorld world = client.Parts.Core.World;
         world.Simulation = sim;
         world.ChunkWorld = map;
-        ((LocalAvatar)typeof(MultiplayerSession).GetField("_avatar", Private)!.GetValue(client)!).Entity = player;
+        client.Parts.Core.Avatar.Entity = player;
         sim.Entities.SetCollider(player, SwimmingColliders.AsSwimmer(sim.Entities.GetCollider(player)));
         client.Inventory.SetSlot(0, bag.GetSlot(0));
         client.Inventory.SetSlot(1, bag.GetSlot(1));

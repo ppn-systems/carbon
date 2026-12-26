@@ -1,0 +1,91 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Configuration.Catalog;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Connection;
+using Carbon.Desktop.Networking.Identity;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Replication;
+using Nalix.SDK.Transport.Extensions;
+using Nalix.SDK.Transport;
+using System.Threading;
+using System;
+
+namespace Carbon.Desktop.Networking.Session;
+
+/// <summary>What every other part of a session stands on: the link, the synced config, the world and what tells the frame.</summary>
+internal sealed class SessionCore
+{
+    public CancellationTokenSource Lifetime { get; } = new();
+
+    public ReplicatedWorld World { get; } = new();
+
+    public ServerConnection Connection { get; }
+
+    public GameConfigSession GameData { get; }
+
+    public LocalPlayerState Local { get; }
+
+    public SessionFeedback Feedback { get; }
+
+    public RefusalNotices Refusals { get; }
+
+    public LocalAvatar Avatar { get; }
+
+    public ServerClock Clock { get; } = new();
+
+    public PacketOutbox Outbox { get; }
+
+    public GameplayCommandSender Commands { get; }
+
+    public StatusEffectState StatusEffects { get; } = new();
+
+    public PendingCorrection Correction { get; } = new();
+
+    public SessionPartings Partings { get; }
+
+    public CharacterRoster Roster { get; }
+
+    public SignInAttempt SignIn { get; }
+
+    public ProfileNameCheck NameCheck { get; }
+
+    public RememberTokens Tokens { get; }
+
+    public SessionCore(DesktopOptions options, TimeProvider time, Action<TcpSession, CompositeSubscription> linked,
+        Action<DatagramSession, CompositeSubscription> datagrams, Action<ConfigCatalog> configApplied)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        this.Connection = new ServerConnection(
+            options.ServerPublicKeyHex,
+            linked,
+            datagrams,
+            notice => this.Feedback!.Notify(notice),
+            time,
+            this.Lifetime.Token);
+        this.GameData = new GameConfigSession(options, this.Connection, configApplied);
+        this.Local = new LocalPlayerState(this.World.Gate);
+        this.Feedback = new SessionFeedback(this.World.Gate);
+        this.Refusals = new RefusalNotices(this.Feedback.Notify, static () => Environment.TickCount64);
+        this.Avatar = new LocalAvatar(this.World);
+        this.Partings = new SessionPartings(this.World.Gate);
+        this.SignIn = new SignInAttempt(this.Connection, this.ClearWorldState);
+        this.NameCheck = new ProfileNameCheck(this.Connection, this.ClearWorldState);
+        this.Tokens = new RememberTokens(this.Connection, this.ClearWorldState);
+        this.Roster = new CharacterRoster(this.Connection, look => this.Local.Growth.Look = look, options.CharacterName);
+        this.Outbox = new PacketOutbox(() => this.Connection.Tcp, () => this.Avatar.IsReady);
+        this.Commands = new GameplayCommandSender(this.Connection.Sender);
+    }
+
+    /// <summary>Gets whether a world is entered and the link to it is up.</summary>
+    public bool IsInWorld() => this.Avatar.IsReady && this.Connection.IsConnected;
+
+    /// <summary>The character is left: everything a sign-out forgets.</summary>
+    public void ClearWorldState() => this.Partings.Part(new Departure(Session.Partings.SignOut));
+
+    /// <summary>The name key of a monster kind, when the config knows it.</summary>
+    public string? MonsterNameKey(ushort archetypeId) =>
+        this.GameData.EntityNames.Resolve(EntityKind.Monster, archetypeId, LootCurrency.None, null);
+}

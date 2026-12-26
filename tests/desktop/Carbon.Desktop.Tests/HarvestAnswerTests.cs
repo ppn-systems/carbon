@@ -47,7 +47,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
         _features = new JoinRunFeatures(_session);
     }
 
-    private IWorldInboxSink Sink => _session;
+    private IWorldInboxSink Sink => _session.Parts.Scene.Inbox;
 
     public async ValueTask DisposeAsync()
     {
@@ -96,7 +96,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
             _features.Take(transfer);
         }
 
-        _session.ReplicatedWorld.Drain(_session);
+        _session.ReplicatedWorld.Drain(_session.Parts.Scene.Inbox);
         this.StandFarOff();
         this.News();
 
@@ -177,7 +177,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
     // Far past a swing's reach: only the harvest key's strike makes the news the hero's.
     private void StandFarOff()
     {
-        object avatar = JoinRunFeatures.Field(_session, "_avatar");
+        object avatar = _session.Parts.Core.Avatar;
         PropertyInfo offset = avatar.GetType().GetProperty("VisualOffset")!;
         offset.SetValue(avatar, new Vector2(40f * _session.ChunkWorld.TileSize, 0f));
     }

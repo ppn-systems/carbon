@@ -29,7 +29,6 @@ public sealed partial class MultiplayerSessionPartsTests
         Folder + "MultiplayerSession.Actions.cs",
         Folder + "MultiplayerSession.Auth.cs",
         Folder + "MultiplayerSession.Config.cs",
-        Folder + "MultiplayerSession.Construction.cs",
     };
 
     [Fact]
@@ -69,8 +68,22 @@ public sealed partial class MultiplayerSessionPartsTests
             "pass the feature what it calls (the outbox, the feedback, another feature), not the whole MultiplayerSession (ADR-111)");
     }
 
+    [Fact]
+    public void SessionComposition_ShouldOnlyBeTakenByTheSessionAndItsPartingList()
+    {
+        Violations.ShouldBeEmpty(
+            DesktopSources()
+                .Where(s => !s.Path.Contains("MultiplayerSession", StringComparison.Ordinal))
+                .Where(s => s.Path is not (Folder + "SessionComposition.cs") and not (Folder + "SessionPartingList.cs"))
+                .Where(s => CompositionUseRegex().IsMatch(CommentRegex().Replace(s.Text, string.Empty)))
+                .Select(s => s.Path),
+            "give the class what it calls, not the whole composition of the session (ADR-111)");
+    }
+
     [Theory]
     [InlineData("internal sealed class X(MultiplayerSession session) : SessionFeature { }", true)]
+    [InlineData("internal sealed class X(SessionComposition parts) : SessionFeature { }", true)]
+    [InlineData("internal sealed class X(SessionServices services) : SessionFeature { }", true)]
     [InlineData("internal sealed class X : SessionFeature\n{\n    private readonly MultiplayerSession _session;\n}", true)]
     [InlineData("internal sealed class X(PacketOutbox outbox) : SessionFeature, IThing { }", false)]
     [InlineData("/// <summary>Named by MultiplayerSession.</summary>\ninternal sealed class X : SessionFeature { }", false)]
@@ -172,7 +185,10 @@ public sealed partial class MultiplayerSessionPartsTests
     [GeneratedRegex(@"\bclass\s+\w+(?:\([^)]*\))?\s*:\s*SessionFeature\b")]
     private static partial Regex FeatureRegex();
 
-    [GeneratedRegex(@"\bMultiplayerSession\b")]
+    [GeneratedRegex(@"\bSessionComposition\b")]
+    private static partial Regex CompositionUseRegex();
+
+    [GeneratedRegex(@"\b(?:MultiplayerSession|SessionComposition|SessionCore|SessionCarried|SessionServices|SessionHero|SessionScene)\b")]
     private static partial Regex SessionUseRegex();
 
     [GeneratedRegex(@"//.*$", RegexOptions.Multiline)]

@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Networking.Player;
-using System.Reflection;
 using System.Collections.Generic;
 using Carbon.Simulation.Clock;
 using System;
@@ -214,11 +212,10 @@ public sealed class RequestRejectionTests
     // The forge of a client that is not signed in, sending over the test's own connection.
     private static AnvilRequests Forge(Func<TcpSession?> tcp, MultiplayerSession client)
     {
-        T Part<T>(string field) => (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client)!;
-        ForgeNotices notices = new(Part<LocalAvatar>("_avatar"), Part<GameConfigSession>("_gameData").Items, Part<InventoryGainTracker>("_gains"), Part<SessionFeedback>("_feedback"));
+        ForgeNotices notices = new(client.Parts.Core.Avatar, client.Parts.Core.GameData.Items, client.Parts.Carried.Gains, client.Parts.Core.Feedback);
         return new AnvilRequests(
             new PacketOutbox(tcp, static () => false),
-            new ForgeResults(Part<InventoryBag>("_bag"), notices),
+            new ForgeResults(client.Parts.Carried.Bag, notices),
             notices,
             new ItemRequestNumbers(),
             static _ => { });

@@ -93,7 +93,7 @@ internal sealed partial class MenuRecordStage
 
     /// <summary>A download of server packs that is under way.</summary>
     public void Downloading() =>
-        this.Session.ServerModAssetSyncProgress.Returns(new ModAssetSyncProgress(true, 3, 10, 1_048_576, 4_194_304));
+        this.Session.ModAssetSyncProgress.Returns(new ModAssetSyncProgress(true, 3, 10, 1_048_576, 4_194_304));
 
     /// <summary>Where the profile screen, the mods screen or another one stands, and what the last steps did.</summary>
     public string Standing(MenuScene scene)

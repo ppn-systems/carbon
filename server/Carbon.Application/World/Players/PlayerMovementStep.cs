@@ -87,7 +87,8 @@ internal sealed class PlayerMovementStep(
                     isSprinting,
                     mountSpeed,
                     state.Stats.MoveSpeedMultiplier,
-                    state.IsCreative ? 1f : needs.GetMoveScale(state.Entity),
+                    state.IsCreative,
+                    needs.GetMoveScale(state.Entity),
                     statusMoveScale);
             simulation.EnqueueCommand(SimulationCommand.MoveInput(
                 state.Entity,

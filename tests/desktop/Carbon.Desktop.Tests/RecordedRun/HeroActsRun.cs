@@ -92,7 +92,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
     }
 
     public void Enter(Vector2 position) =>
-        ((IWorldInboxSink)this.Session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+        this.Session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
             playerNetworkId: 9UL,
             worldId: "overworld",
             worldKind: WorldKind.Overworld,
@@ -241,7 +241,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
         this.Line("pose", this.Session.Pose.Action);
         this.Note($"facing {Vector(this.Session.Pose.Facing)} aim {Vector(this.Session.Pose.AimDirection)} " +
             $"swing {Number(this.Session.Pose.SwingTimer)}");
-        SkillWaits waits = ((LocalPlayerState)JoinRunFeatures.Field(this.Session, "_local")).Waits;
+        SkillWaits waits = this.Session.Parts.Core.Local.Waits;
         this.Note($"lock {Number(waits.LockRemaining)}/{Number(waits.LockDuration)} cooldowns " +
             string.Join(' ', waits.Cooldowns.Where(static c => c.Value > 0f).OrderBy(static c => c.Key).Select(static c => $"{c.Key}={Number(c.Value)}")));
         this.Note($"mana {Number(this.Session.LocalPlayerMana)} stamina {Number(this.Session.LocalPlayerStamina)}" +

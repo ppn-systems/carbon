@@ -163,8 +163,7 @@ public sealed class WindowWheelTests : IDisposable
 
     private void FillBagWithSwords()
     {
-        InventorySession inventory = (InventorySession)typeof(MultiplayerSession)
-            .GetField("_inventory", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_config)!;
+        InventorySession inventory = _config.Parts.Carried.Inventory;
         for (int slot = 0; slot < PlayerInventoryLayout.BagLimit; slot++)
         {
             using InventorySlotChanged change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)StarterGameCatalog.IronSword, Count = 1, Durability = 10f };

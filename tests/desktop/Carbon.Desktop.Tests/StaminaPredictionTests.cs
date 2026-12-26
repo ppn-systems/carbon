@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Text;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
@@ -258,7 +257,6 @@ public sealed class StaminaPredictionTests : IDisposable
     /// <summary>Drives the session's private stamina members (the wrappers that call the prediction).</summary>
     private sealed class SessionStaminaDriver : IDisposable
     {
-        private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
         private readonly MultiplayerSession _session = new(new DesktopOptions());
 
         public float Current => _session.LocalPlayerStamina;
@@ -269,7 +267,7 @@ public sealed class StaminaPredictionTests : IDisposable
 
         public float Flash => _session.LocalPlayerStaminaFlash;
 
-        public List<string> Notifications => [.. ((SessionFeedback)Field("_feedback").GetValue(_session)!).Notices.Select(static n => n.Text)];
+        public List<string> Notifications => [.. _session.Parts.Core.Feedback.Notices.Select(static n => n.Text)];
 
         public void ApplyConfig()
         {
@@ -291,11 +289,11 @@ public sealed class StaminaPredictionTests : IDisposable
             this.Locomotion.OnStaminaStatusSync(sync);
         }
 
-        private LocomotionSession Locomotion => (LocomotionSession)Field("_locomotion").GetValue(_session)!;
+        private LocomotionSession Locomotion => _session.Parts.Hero.Locomotion;
 
         public void SetRegenState(RestMode mode, RestState fatigue, HungerState hunger)
         {
-            LocalPlayerState local = (LocalPlayerState)Field("_local").GetValue(_session)!;
+            LocalPlayerState local = _session.Parts.Core.Local;
             using PlayerStatsSync stats = new()
             {
                 CurrentHealth = local.Vitals.Health,
@@ -315,8 +313,6 @@ public sealed class StaminaPredictionTests : IDisposable
             };
             _ = local.ApplyStatsSync(stats);
         }
-
-        private static FieldInfo Field(string name) => typeof(MultiplayerSession).GetField(name, Private)!;
 
     }
 }

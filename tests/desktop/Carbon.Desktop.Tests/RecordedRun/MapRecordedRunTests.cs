@@ -61,7 +61,7 @@ public sealed class MapRecordedRunTests : IAsyncDisposable
         }
     }
 
-    private IWorldInboxSink Sink => _session;
+    private IWorldInboxSink Sink => _session.Parts.Scene.Inbox;
 
     [Fact]
     public async Task TheRecordedMap_ShowsWhatItShowed()

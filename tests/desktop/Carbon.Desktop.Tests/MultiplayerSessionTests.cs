@@ -104,7 +104,7 @@ public sealed class MultiplayerSessionTests
                 ContainsKey(keys, beforeTransferCount, chunk11).Should().BeFalse("Skyhaven chunks completed with Delta are cached as loaded");
 
                 int generationBefore = session.ReplicatedWorld.Generation;
-                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
                     playerNetworkId: 42UL,
                     worldId: "overworld",
                     worldKind: WorldKind.Overworld,
@@ -267,7 +267,7 @@ public sealed class MultiplayerSessionTests
                 enteredA.Should().BeTrue();
                 clientA.IsReady.Should().BeTrue();
                 clientA.IsUdpActive.Should().BeTrue("DatagramSession should establish Authenticated UDP over NDP");
-                clientA.ConnectionLabel.Should().Be("ONLINE");
+                clientA.LinkState.Should().Be(SessionLinkState.Online);
                 clientA.ActiveCharacterName.Should().Be("heroa");
                 clientA.LocalPlayerLook.Should().Be(lookA, "CharacterEnterWorld carries the look");
                 clientA.LocalPlayerPower.Should().BeGreaterThanOrEqualTo(100UL);
@@ -452,13 +452,13 @@ public sealed class MultiplayerSessionTests
                     pauseMilliseconds: 35).ConfigureAwait(true);
 
                 clientA.IsUdpActive.Should().BeTrue("UDP offline state must automatically reconnect without manual login");
-                clientA.ConnectionLabel.Should().Be("ONLINE");
+                clientA.LinkState.Should().Be(SessionLinkState.Online);
 
                 // 5.6 Drop ALL transports (OFFLINE) and verify Update() automatically reconnects TCP, re-authenticates, re-enters world, and restores UDP.
                 await clientA.Connection.CutLinksForTestingAsync().ConfigureAwait(true);
                 clientA.IsConnected.Should().BeFalse();
                 clientA.IsUdpActive.Should().BeFalse();
-                clientA.ConnectionLabel.Should().Be("RECONNECTING", "the hero is not back, so the player is told it is being brought back");
+                clientA.LinkState.Should().Be(SessionLinkState.Reconnecting, "the hero is not back, so the player is told it is being brought back");
                 clientA.IsReady.Should().BeTrue("local world simulation stays alive while reconnecting");
 
                 await Eventually.UntilAsync(
@@ -477,7 +477,7 @@ public sealed class MultiplayerSessionTests
                 clientA.IsConnected.Should().BeTrue("OFFLINE state must automatically reconnect TCP");
                 clientA.IsAuthenticated.Should().BeTrue("reconnect must re-authenticate session");
                 clientA.IsUdpActive.Should().BeTrue("reconnect must restore authenticated UDP");
-                clientA.ConnectionLabel.Should().Be("ONLINE");
+                clientA.LinkState.Should().Be(SessionLinkState.Online);
 
                 // 6. Logout disconnects UDP cleanly and allows subsequent re-login.
                 await clientA.LogoutAsync().ConfigureAwait(true);
@@ -521,7 +521,7 @@ public sealed class MultiplayerSessionTests
                 probeGen.Caves.TryFindNearest(0, 0, maxCellRadius: 8, out CaveEntranceSite site).Should().BeTrue();
                 Vector2 portalWorldPos = new((site.TileX + 0.5f) * 32f, (site.TileY + 1 + 0.5f) * 32f);
 
-                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
                     playerNetworkId: 7UL,
                     worldId: "overworld",
                     worldKind: WorldKind.Overworld,
@@ -561,7 +561,7 @@ public sealed class MultiplayerSessionTests
                 builder.VertexCount.Should().BeGreaterThan(0);
 
                 // Verify subterranean CaveExit materializes and bakes cleanly in "caverns".
-                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
                     playerNetworkId: 8UL,
                     worldId: "caverns",
                     worldKind: WorldKind.Dungeon,
@@ -629,7 +629,7 @@ public sealed class MultiplayerSessionTests
 
                 // Enter an initial world so IsReady is true, then trigger OnWorldZoneTransferForTesting followed
                 // immediately by an EntitySpawn on the network thread before the main thread drains ApplyZoneTransfer.
-                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
                     playerNetworkId: 9UL,
                     worldId: "skyhaven",
                     worldKind: WorldKind.TownHub,

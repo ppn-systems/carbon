@@ -9,53 +9,33 @@ namespace Carbon.Desktop.Networking.Session;
 public sealed partial class MultiplayerSession
 {
     /// <inheritdoc/>
-    public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition) => _hand.TryAct(aimWorldPosition);
+    public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition) => _parts.Hero.Hand.TryAct(aimWorldPosition);
 
     /// <inheritdoc/>
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition) =>
-        _skillCast.TryCast(skillId, aimWorldPosition);
+        _parts.Hero.SkillCast.TryCast(skillId, aimWorldPosition);
 
     /// <inheritdoc/>
-    public bool TryHarvestNearbyProp() => _gathering.TryHarvest();
+    public bool TryHarvestNearbyProp() => _parts.Hero.Gathering.TryHarvest();
 
     /// <inheritdoc/>
     public bool TryPickupLoot(ulong lootNetworkId)
     {
-        lock (_world.Gate)
+        lock (_parts.Core.World.Gate)
         {
-            _refusals.CheckPickup(_pictures.Views, lootNetworkId, _bag.Container, _gameData.Items);
+            _parts.Core.Refusals.CheckPickup(_parts.Scene.Pictures.Views, lootNetworkId, _parts.Carried.Bag.Container, _parts.Core.GameData.Items);
         }
 
-        return _gathering.TryPickup(lootNetworkId);
+        return _parts.Hero.Gathering.TryPickup(lootNetworkId);
     }
 
     /// <inheritdoc/>
-    public IBagRequests Bag => _bagRequests;
+    public IBagRequests Bag => _parts.Hero.BagRequests;
 
     /// <inheritdoc/>
-    public bool TrySetCreativeFlight(bool isFlying)
-    {
-        if (!this.IsReady || _connection.Tcp is not { IsConnected: true })
-        {
-            return false;
-        }
-
-        lock (_world.Gate)
-        {
-            if (!_local.Growth.IsCreative)
-            {
-                return false;
-            }
-
-            _local.Growth.SetCreativeFlightOptimistic(isFlying);
-            _locomotion.SyncCreativePhysicsLocked();
-        }
-
-        _ = _commands.SendCreativeFlightRequestAsync(isFlying);
-        return true;
-    }
+    public bool TrySetCreativeFlight(bool isFlying) => _parts.Hero.CreativeFlight.TrySet(isFlying);
 
     /// <summary>Requests boarding a world portal or Skyhaven airship/balloon dock (ADR-050).</summary>
     public Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
-        _commands.SendPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
+        _parts.Core.Commands.SendPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
 }
