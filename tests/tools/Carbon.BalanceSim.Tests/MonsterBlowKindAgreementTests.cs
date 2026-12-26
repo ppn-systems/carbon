@@ -38,38 +38,29 @@ public sealed class MonsterBlowKindAgreementTests
         foreach (MonsterDefinition def in content.Creatures.Catalog.Definitions)
         {
             ScaledMonsterStats monster = simulation.Monster(def, Math.Max(1, def.MinLevel), isNight: false, MonsterRank.Normal);
-            (float Multiplier, byte Rank)[] shipped = [.. def.Attacks.Select(a => (a.DamageMultiplier, a.RequiredRank))];
-            for (int i = 0; i < shipped.Length; i++)
+            // The simulation tells the average over the monster's attacks, each by the kind the server strikes with.
+            List<double> expected = [];
+            List<string> kinds = [];
+            foreach (AttackProfileDefinition attack in def.Attacks.Where(a => a.DamageMultiplier > 0f))
             {
-                if (shipped[i].Multiplier <= 0f)
-                {
-                    continue;
-                }
-
-                // This attack alone deals damage; the others stay, so the monster is the caster it was.
-                for (int other = 0; other < shipped.Length; other++)
-                {
-                    def.Attacks[other].DamageMultiplier = other == i ? shipped[other].Multiplier : 0f;
-                }
-
-                AttackProfileDefinition attack = def.Attacks[i];
                 DamageKind kind = server.ResolveMonsterDamageKind(def.ArchetypeId, attack.Kind);
                 uint swingTicks = attack.WindupTicks + attack.TravelTicks + attack.ActiveTicks + attack.RecoveryTicks;
                 double cycle = Math.Max(0.1d, Math.Max(attack.CooldownTicks, swingTicks) / (double)FixedTickClock.WorldTickRate);
                 double hit = content.Progression.Mitigation.Mitigate(monster.Damage * attack.DamageMultiplier, kind, in stats, monster.Level);
-                double expected = hit / cycle * (1d - content.Progression.Mitigation.GetEvasionChance(in stats, monster.Level));
+                expected.Add(hit / cycle * (1d - content.Progression.Mitigation.GetEvasionChance(in stats, monster.Level)));
+                kinds.Add($"{attack.Kind} {kind}");
+            }
 
-                double told = simulation.IncomingDamagePerSecond(def, in monster, (MonsterRank)byte.MaxValue, in stats);
-                compared++;
-                if (Math.Abs(told - expected) > expected * 1e-4)
-                {
-                    differences.Add($"{def.Id} {attack.Kind}: the game deals {kind}");
-                }
+            if (expected.Count == 0)
+            {
+                continue;
+            }
 
-                for (int other = 0; other < shipped.Length; other++)
-                {
-                    def.Attacks[other].DamageMultiplier = shipped[other].Multiplier;
-                }
+            double told = simulation.IncomingDamagePerSecond(def, in monster, (MonsterRank)byte.MaxValue, in stats);
+            compared += expected.Count;
+            if (Math.Abs(told - expected.Average()) > expected.Average() * 1e-4)
+            {
+                differences.Add($"{def.Id}: the game deals {string.Join(", ", kinds)}");
             }
         }
 
