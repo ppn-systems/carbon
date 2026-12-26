@@ -3,7 +3,6 @@
 using System;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Desktop.Gameplay.Smelting;
 using Carbon.Desktop.Hud.Smelting;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -43,7 +42,7 @@ public sealed class FurnaceRefusalTests
     {
         FurnaceView view = View(Id(held), count, 0, 0, 0, 0);
 
-        FurnaceInteraction.PutRefusal(view, FurnaceSlot.Input, Id(offered), 20).Should().Be(expected);
+        FurnaceGestures.PutRefusal(view, FurnaceSlot.Input, Id(offered), 20).Should().Be(expected);
     }
 
     [Fact]
@@ -53,10 +52,10 @@ public sealed class FurnaceRefusalTests
         Span<ItemSlot> bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         bag[..PlayerInventoryLayout.BagLimit].Fill(new ItemSlot(Id("iron_ore"), 1));
 
-        FurnaceInteraction.TakeRefusal(bag, ore, 20).Should().Be("refusal.bag_full");
+        FurnaceGestures.TakeRefusal(bag, ore, 20).Should().Be("refusal.bag_full");
 
         bag[3] = new ItemSlot(ore, 19);
-        FurnaceInteraction.TakeRefusal(bag, ore, 20).Should().BeNull("a part stack of the same item has room");
+        FurnaceGestures.TakeRefusal(bag, ore, 20).Should().BeNull("a part stack of the same item has room");
     }
 
     private static ushort Id(string? code) => string.IsNullOrEmpty(code) ? (ushort)0 : (ushort)s_rules.ItemCatalog.ResolveId(code);

@@ -2,7 +2,10 @@
 
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.Session;
+using System;
 using System.Numerics;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Storage;
@@ -12,13 +15,21 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The guild vault window (ADR-085).</summary>
-public sealed class GuildVaultWindow : HudViewWindow<GuildVaultContents>
+public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
 {
     private readonly HudSurface _surface;
     private readonly ItemCardPopup _card = new();
     private readonly GuildVaultModalWidget _widget = new();
 
-    internal GuildVaultWindow(HudSurface surface) => _surface = surface;
+    private readonly ToastFeedWidget _toasts;
+    private readonly GuildVaultGestures _gestures;
+
+    internal GuildVaultWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time)
+    {
+        _surface = surface;
+        _toasts = toasts;
+        _gestures = new GuildVaultGestures(this, time);
+    }
 
     /// <summary>Gets the window's own state.</summary>
     public GuildVaultViewState View { get; } = new();
@@ -26,6 +37,41 @@ public sealed class GuildVaultWindow : HudViewWindow<GuildVaultContents>
     internal override bool IsCarryingStack => this.View.DragBagSlot >= 0 || this.View.DragVaultSlot >= 0;
 
     internal override int FocusPage => (this.View.ShowLog ? 1 : 0) | (this.View.ConfirmDonate >= 0 ? 2 : 0);
+
+    internal override bool KeepsUnsentContent => true;
+
+    internal override void Follow(IWorldSession session, float dt)
+    {
+        GuildVaultResult refusal = session.Social.Vault.TryTakeRefusal();
+        if (refusal != GuildVaultResult.Ok)
+        {
+            _toasts.Push(GuildVaultText.Refusal(refusal), NoticeTone.Warning);
+        }
+    }
+
+    internal override GuildVaultContents? Active(IWorldSession session) => session.Social.Vault.Active;
+
+    internal override void Dismiss(IWorldSession session) => session.Social.Vault.Close();
+
+    internal override bool IsInReach(IWorldSession session, GuildVaultContents view) =>
+        GuildVaultChest.TryGet(session.WorldId, out int tileX, out int tileY) && StationWindowReach.IsWithin(session, tileX, tileY);
+
+    internal override void Followed(IWorldSession session, GuildVaultContents? active)
+    {
+        if (active is null)
+        {
+            _gestures.Reset();
+            this.View.Reset();
+        }
+    }
+
+    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    {
+        if (this.Content is GuildVaultContents vault)
+        {
+            _gestures.Handle(session, vault, in input);
+        }
+    }
 
     internal override void Render(in HudWindowFrame f)
     {

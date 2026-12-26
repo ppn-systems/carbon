@@ -118,10 +118,10 @@ The server is a **5-layer Clean Architecture** targeting **Native AOT** (no refl
 ```mermaid
 flowchart TD
     host["Carbon.Host\nComposition root, PeriodicTimer\nworld tick, Nalix.Hosting"]
-    handlers["Carbon.Handlers\nStateless packet handlers\n(Identity, Map, Entity, Item)"]
+    handlers["Carbon.Handlers\nStateless packet handlers\n(one class per feature)"]
     app["Carbon.Application\nAuthoritativeWorld, AuthService,\nSpatialAoiTracker, all gameplay\nservices"]
     infra["Carbon.Infrastructure\nSQLite + PostgreSQL, pure ADO.NET,\nPBKDF2 auth, database schema"]
-    abstractions["Carbon.Abstractions\nIAccountStore, ICharacterStore,\nIChunkDeltaRepository, IAuthoritativeWorld"]
+    abstractions["Carbon.Abstractions\nIAccountStore, ICharacterStore,\nIChunkDeltaRepository, IWorldSessionGateway"]
 
     host --> handlers
     host --> infra
@@ -293,7 +293,7 @@ All gameplay tuning lives in `resources/config/*.json` — no hardcoded constant
 
 The world is divided into chunks. The server tracks each player's current chunk and the surrounding ring of chunks in `SpatialAoiTracker`. Only entities and chunk updates within a player's AoI are replicated.
 
-- **Chunk streaming:** `MapHandlers` sends `MapChunkDelta` on chunk entry. Delta diffs (structures, props, build sites) are replicated on change.
+- **Chunk streaming:** `ChunkHandlers` sends `MapChunkDelta` on chunk entry. Delta diffs (structures, props, build sites) are replicated on change.
 - **Entity AoI:** `EntityDeltaBatch` contains only the entities in the receiver's visible grid cells.
 - **Loot protection (ADR-019):** Loot drops are tagged with the killer's player ID and are visible only to that player for a grace window, then become public.
 

@@ -19,10 +19,8 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Windows;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -338,8 +336,7 @@ public sealed class HudModalPriorityTests : IDisposable
     private void Escape()
     {
         InventoryInputController inventory = new(_session);
-        RepairInteraction repair = new(_session, this.Windows, _hud.RepairWindow, new DesktopOptions(), _hud.UiScale);
-        GameplayHotkeyRouter router = new(_session, _hud, _hud.State, inventory, repair, static () => { });
+        GameplayHotkeyRouter router = new(_session, _hud, _hud.State, inventory, static () => { });
         DesktopInputFrame frame = default(DesktopInputFrame) with { EscapePressed = true };
         router.RouteEscape(in frame);
     }

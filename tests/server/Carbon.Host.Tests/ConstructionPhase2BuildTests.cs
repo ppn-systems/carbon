@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Handlers.Maps;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -10,7 +11,6 @@ using Carbon.Application.World;
 using Carbon.Application.World.Construction;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.C2S;
-using Carbon.Handlers.Maps;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -188,13 +188,13 @@ public sealed class ConstructionPhase2BuildTests
     }
 
     [Fact]
-    public async Task MapHandlers_StructureRepairAndUninstall_SubmitToWorldService()
+    public async Task BuildingHandlers_StructureRepairAndUninstall_SubmitToWorldService()
     {
         using ObjectPoolManager pool = new();
         PacketRegistry.Configure(pool);
         try
         {
-            IWorldMapService world = Substitute.For<IWorldMapService>();
+            IWorldBuildingService world = Substitute.For<IWorldBuildingService>();
 #pragma warning disable CA2012
             _ = world.SubmitRepairStructureAsync(42UL, 3, 4).Returns(_ => ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Ok, 11U)));
             _ = world.SubmitUninstallStructureAsync(42UL, 5, 6).Returns(_ => ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Ok, 12U)));
@@ -205,7 +205,9 @@ public sealed class ConstructionPhase2BuildTests
             _ = transports.ResolveLogicalConnectionId(conn).Returns(42UL);
             IPacketSender sender = Substitute.For<IPacketSender>();
 
-            MapHandlers handlers = new(world, transports, Substitute.For<IConnectionPort<IWorldFarmingService>>());
+            IConnectionPort<IWorldBuildingService> building = Substitute.For<IConnectionPort<IWorldBuildingService>>();
+            _ = building.Resolve(Arg.Any<ulong>()).Returns(world);
+            BuildingHandlers handlers = new(building, Substitute.For<IWorldBuildRightsService>(), transports);
 
             IPacketContext<MapStructureRepair> repairCtx = Substitute.For<IPacketContext<MapStructureRepair>>();
             using MapStructureRepair repairPkt = new() { TileX = 3, TileY = 4 };
@@ -278,7 +280,7 @@ public sealed class ConstructionPhase2BuildTests
 
                 int tx = originX + dx;
                 int ty = originY + dy;
-                if (checker.ValidatePlacement(tx, ty, type, StructureRotation.North) == BuildOutcomeCode.Ok)
+                if (checker.Placement.Validate(tx, ty, type, StructureRotation.North) == BuildOutcomeCode.Ok)
                 {
                     return (tx, ty);
                 }

@@ -31,8 +31,8 @@ public sealed class WorldPortTests
     /// </summary>
     private static IEnumerable<string> FindSyncMutators()
     {
-        string? worldNs = typeof(IWorldMapService).Namespace;
-        return typeof(IWorldMapService).Assembly.GetExportedTypes()
+        string? worldNs = typeof(IWorldChunkService).Namespace;
+        return typeof(IWorldChunkService).Assembly.GetExportedTypes()
             .Where(t => t.IsInterface &&
                         t.Namespace is not null &&
                         (t.Namespace == worldNs || t.Namespace.StartsWith(worldNs + ".", StringComparison.Ordinal)))

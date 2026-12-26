@@ -35,6 +35,6 @@ internal static class CodexText
     public static void Wrapped(SpriteBatch spriteBatch, BitmapFont font, string text, float x, float y, float width, ColorRgba color, float scale = UiMetrics.BodyScale)
     {
         TextLayoutOptions wrap = new(width, wordWrap: true);
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(MathF.Floor(x), MathF.Floor(y)), in wrap, color, UiPalette.TextOutline, 1, scale);
+        spriteBatch.DrawOutlinedString(font, text, new Vector2(MathF.Floor(x), MathF.Floor(y)), in wrap, color, UiPalette.TextOutline, scale);
     }
 }

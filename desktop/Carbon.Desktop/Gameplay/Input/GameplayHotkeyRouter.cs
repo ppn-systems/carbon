@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
@@ -22,7 +21,6 @@ internal sealed class GameplayHotkeyRouter
     private readonly HudOverlayRenderer _hud;
     private readonly HudUiState _state;
     private readonly InventoryInputController _inventoryInput;
-    private readonly RepairInteraction _repair;
     private readonly Action _toggleForge;
 
     /// <summary>Initializes a new instance of the <see cref="GameplayHotkeyRouter"/> class.</summary>
@@ -30,15 +28,13 @@ internal sealed class GameplayHotkeyRouter
     /// <param name="hud">HUD renderer (inventory dialog, status details, toasts, settings).</param>
     /// <param name="state">HUD window state.</param>
     /// <param name="inventoryInput">Inventory input, whose drag a window change resets.</param>
-    /// <param name="repair">Repair window interaction.</param>
     /// <param name="toggleForge">Opens or closes the forge window.</param>
-    public GameplayHotkeyRouter(IWorldSession session, HudOverlayRenderer hud, HudUiState state, InventoryInputController inventoryInput, RepairInteraction repair, Action toggleForge)
+    public GameplayHotkeyRouter(IWorldSession session, HudOverlayRenderer hud, HudUiState state, InventoryInputController inventoryInput, Action toggleForge)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));
         _state = state ?? throw new ArgumentNullException(nameof(state));
         _inventoryInput = inventoryInput ?? throw new ArgumentNullException(nameof(inventoryInput));
-        _repair = repair ?? throw new ArgumentNullException(nameof(repair));
         _toggleForge = toggleForge ?? throw new ArgumentNullException(nameof(toggleForge));
     }
 
@@ -204,7 +200,7 @@ internal sealed class GameplayHotkeyRouter
         if (input.ToggleRepairPressed)
         {
             _inventoryInput.ResetDragState();
-            _repair.Toggle();
+            _hud.RepairWindow.Toggle();
         }
 
         if (input.ToggleBuildPalettePressed)

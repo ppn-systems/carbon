@@ -77,7 +77,7 @@ internal sealed class MenuCheckbox
         ArgumentNullException.ThrowIfNull(font);
         RectangleF box = this.Box;
         float ty = MathF.Floor(this.Bounds.Y + ((this.Bounds.Height - font.LineHeight) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, this.Label, new Vector2(box.Right + 10f, ty), this.IsFocused ? UiPalette.TextWarm : UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, this.Label, new Vector2(box.Right + 10f, ty), this.IsFocused ? UiPalette.TextWarm : UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
         if (this.Note.Length > 0)
         {
             float x = box.Right + 10f;

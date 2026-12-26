@@ -331,6 +331,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         return false;
     }
 
+    /// <summary>Gets the terrain meshes, none before the first draw (tests).</summary>
+    internal ChunkTerrainRenderer? Terrain => _gpuReady ? _terrainRenderer : null;
+
     /// <summary>Marks the terrain meshes around a modified chunk to be baked again (nothing is cached before the first draw).</summary>
     public void InvalidateChunk(int chunkX, int chunkY)
     {

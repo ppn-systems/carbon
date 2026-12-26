@@ -27,8 +27,13 @@ using Carbon.Handlers.Treasure;
 using Carbon.Handlers.Commands;
 using Carbon.Handlers.Configuration;
 using Carbon.Handlers.Entities;
+using Carbon.Handlers.Progression;
+using Carbon.Handlers.Survival;
 using Carbon.Handlers.Identity;
 using Carbon.Handlers.Items;
+using Carbon.Handlers.Creative;
+using Carbon.Handlers.Rift;
+using Carbon.Handlers.Tower;
 using Carbon.Handlers.Maps;
 using Carbon.Handlers.Social;
 using Carbon.Host.Networking;
@@ -76,9 +81,17 @@ internal static class HostStartupBindings
         builder = builder
             .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: loopbackOnly, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, passwords: passwords, sessionSuperseded: new SupersededSessionCloser(transportRegistry, logger).Dismiss))
             .MapHandlers(() => new ConfigHandlers(configStore))
-            .MapHandlers(() => new MapHandlers(world, transportRegistry, ports.Farming, world, visibility: world))
-            .MapHandlers(() => new EntityHandlers(world, transportRegistry))
-            .MapHandlers(() => new ItemHandlers(world, transportRegistry))
+            .MapHandlers(() => new ChunkHandlers(ports.Chunks, ports.Farming, transportRegistry))
+            .MapHandlers(() => new BuildingHandlers(ports.Building, ports.BuildRights, transportRegistry))
+            .MapHandlers(() => new TravelHandlers(ports.Travel, transportRegistry, world, visibility: world))
+            .MapHandlers(() => new MovementHandlers(ports.Input, transportRegistry))
+            .MapHandlers(() => new ProgressionHandlers(ports.Progression, transportRegistry))
+            .MapHandlers(() => new SurvivalHandlers(ports.Survival, transportRegistry))
+            .MapHandlers(() => new InventoryHandlers(ports.Inventory, transportRegistry))
+            .MapHandlers(() => new ForgeHandlers(ports.Forge, transportRegistry))
+            .MapHandlers(() => new CreativeHandlers(ports.Creative, transportRegistry))
+            .MapHandlers(() => new RiftHandlers(ports.Rift, transportRegistry))
+            .MapHandlers(() => new TowerHandlers(ports.Tower, transportRegistry))
             .MapHandlers(() => new FishingHandlers(ports.Fishing, transportRegistry))
             .MapHandlers(() => new DuelHandlers(ports.Duels, transportRegistry))
             .MapHandlers(() => new BountyHandlers(ports.Bounties, transportRegistry))
@@ -114,7 +127,7 @@ internal static class HostStartupBindings
 
         if (social is not null)
         {
-            builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry, world));
+            builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry, ports.GuildWars));
             builder = builder.MapHandlers(() => new AchievementHandlers(world, transportRegistry));
         }
 

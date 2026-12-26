@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading;
-using Carbon.Application.World.Commands;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -16,7 +15,6 @@ internal sealed class WorldBlueprint
     public required Lock Gate { get; init; }
 
     /// <summary>Gets what runs the commands of the players.</summary>
-    public required IWorldCommandTarget Target { get; init; }
 
     public GroundParts Ground { get; set; } = null!;
 

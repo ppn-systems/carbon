@@ -90,7 +90,7 @@ internal sealed class SettingsKeyList
         for (int column = 0; column < s_sectionKeys.Length; column++)
         {
             RectangleF first = GetControlRowRect(ox, oy, FirstInColumn(column));
-            spriteBatch.DrawOutlinedString(font, GameText.Get(s_sectionKeys[column]), new Vector2(first.X, oy + 62f), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
+            spriteBatch.DrawOutlinedString(font, GameText.Get(s_sectionKeys[column]), new Vector2(first.X, oy + 62f), UiPalette.TextWarm, outline, UiMetrics.BodyScale);
         }
 
         Span<char> scratch = stackalloc char[256];
@@ -105,7 +105,7 @@ internal sealed class SettingsKeyList
 
             float actionX = cap.Right + 8f;
             ReadOnlySpan<char> label = UiText.TruncateToWidth(font, this.Label(action).AsSpan(), row.Right - actionX - 4f, scratch, out TextMeasureOutcome measure, UiMetrics.BodyScale);
-            spriteBatch.DrawOutlinedString(font, label, new Vector2(actionX, row.Y + MathF.Floor((row.Height - measure.Height) * 0.5f)), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
+            spriteBatch.DrawOutlinedString(font, label, new Vector2(actionX, row.Y + MathF.Floor((row.Height - measure.Height) * 0.5f)), UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         }
 
         string status = capture.Action is { } waiting

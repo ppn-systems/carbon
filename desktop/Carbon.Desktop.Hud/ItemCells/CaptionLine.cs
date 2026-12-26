@@ -20,12 +20,12 @@ internal static class CaptionLine
     {
         ArgumentNullException.ThrowIfNull(font);
         float y = MathF.Floor(line.Y + ((line.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, label, new Vector2(line.X, y), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(font, label, new Vector2(line.X, y), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         if (!right.IsEmpty)
         {
             float width = font.MeasureString(right, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
             spriteBatch.DrawOutlinedString(
-                font, right, new Vector2(MathF.Floor(line.Right - width), y), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+                font, right, new Vector2(MathF.Floor(line.Right - width), y), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }
 

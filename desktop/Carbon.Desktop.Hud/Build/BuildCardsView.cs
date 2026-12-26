@@ -90,7 +90,7 @@ internal static class BuildCardsView
                 string tier = s_tiers[Math.Clamp(ItemRules.RequiredBuildToolTier(piece.ToolTier), 0, s_tiers.Length - 1)];
                 float width = font.MeasureString(tier, scale: UiMetrics.CaptionScale).Width;
                 spriteBatch.DrawOutlinedString(
-                    font, tier, new Vector2(card.Right - width - 5f, card.Y + 2f), UiPalette.DangerText, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+                    font, tier, new Vector2(card.Right - width - 5f, card.Y + 2f), UiPalette.DangerText, UiPalette.TextOutline, UiMetrics.CaptionScale);
             }
         }
     }

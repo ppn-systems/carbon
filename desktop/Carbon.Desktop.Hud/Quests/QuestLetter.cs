@@ -98,7 +98,7 @@ internal sealed class QuestLetter
         string text = _text.Get((quest.Id, version), static k => BodyText(k.Id));
         float top = words.Y + MathF.Round(font.LineHeight * UiMetrics.TitleScale) + UiMetrics.Space2;
         f.SpriteBatch.DrawOutlinedString(
-            font, text, new Vector2(words.X, top), new TextLayoutOptions(maxWidth: words.Width, wordWrap: true), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
+            font, text, new Vector2(words.X, top), new TextLayoutOptions(maxWidth: words.Width, wordWrap: true), UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
 
         this.DrawGoal(in f, quest, current, in panel);
         RectangleF caption = QuestWindowLayout.RewardCaption(in panel);
@@ -112,7 +112,7 @@ internal sealed class QuestLetter
             RectangleF done = QuestWindowLayout.Primary(in panel);
             f.SpriteBatch.DrawOutlinedString(
                 font, GameText.Get("quest.done"), new Vector2(done.X + 20f, MathF.Floor(done.Y + ((done.Height - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f))),
-                UiPalette.SuccessText, outline, 1, UiMetrics.BodyScale);
+                UiPalette.SuccessText, outline, UiMetrics.BodyScale);
         }
         else
         {
@@ -145,7 +145,7 @@ internal sealed class QuestLetter
         RectangleF goal = QuestWindowLayout.Goal(in panel);
         float width = f.Font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
         ColorRgba color = QuestGoalRules.IsReached(quest, progress) ? UiPalette.SuccessText : UiPalette.TextPrimary;
-        f.SpriteBatch.DrawOutlinedString(f.Font, count, new Vector2(goal.Right - width, goal.Y), color, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
+        f.SpriteBatch.DrawOutlinedString(f.Font, count, new Vector2(goal.Right - width, goal.Y), color, UiPalette.TextOutline, UiMetrics.BodyScale);
         UiText.DrawTruncatedOutlinedString(
             f.SpriteBatch, f.Font, GameText.Get(_goalKey.Get(quest.Id, static id => "quest." + id + ".goal")), new Vector2(goal.X, goal.Y), goal.Width - width - UiMetrics.Space2,
             color, UiPalette.TextOutline, UiMetrics.BodyScale);

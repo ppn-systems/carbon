@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
@@ -154,14 +155,13 @@ internal sealed class BootSplashScene : GameScene
         ColorRgba black = UiPalette.TextOutline;
         BitmapFont displayFont = _flow.Ui.FontSet?.Wordmark ?? font;
         string title = GameText.Get("login.title");
-        TextMeasureOutcome titleMeasure = displayFont.MeasureString(title, TextLayoutOptions.Default, 3.2f);
-        Vector2 titlePos = new(MathF.Floor((cw - titleMeasure.Width) * 0.5f), MathF.Floor((ch * 0.36f) - (titleMeasure.Height * 0.5f)));
-        spriteBatch.DrawOutlinedString(displayFont, title, titlePos + new Vector2(0f, 3f), new ColorRgba(50, 34, 14, 210), black, 2, 3.2f);
-        spriteBatch.DrawOutlinedString(displayFont, title, titlePos, UiPalette.TextWarm, black, 2, 3.2f);
+        TextMeasureOutcome titleMeasure = displayFont.MeasureString(title, TextLayoutOptions.Default, TitleWordmark.NameScale);
+        float titleTop = MathF.Floor((ch * 0.36f) - (titleMeasure.Height * 0.5f));
+        TitleWordmark.DrawName(spriteBatch, displayFont, title, cw * 0.5f, titleTop);
 
         string studio = GameText.Get("menu.splash.studio");
         TextMeasureOutcome studioMeasure = font.MeasureString(studio, TextLayoutOptions.Default, 1.1f);
-        spriteBatch.DrawOutlinedString(font, studio, new Vector2(MathF.Floor((cw - studioMeasure.Width) * 0.5f), titlePos.Y + titleMeasure.Height + 14f), UiPalette.TextPrimary, black, 1, 1.1f);
+        spriteBatch.DrawOutlinedString(font, studio, new Vector2(MathF.Floor((cw - studioMeasure.Width) * 0.5f), titleTop + titleMeasure.Height + 14f), UiPalette.TextPrimary, black, 1.1f);
         spriteBatch.End();
 
         base.Render(context, spriteBatch, dt);

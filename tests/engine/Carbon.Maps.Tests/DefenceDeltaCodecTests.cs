@@ -19,7 +19,7 @@ public sealed class DefenceDeltaCodecTests
     {
         ChunkDelta delta = new(3, -4);
         FurnaceState furnace = new() { InputItemId = 7, InputCount = 12 };
-        DefenceRuin ruin = new(StructureKind.Furnace, StructureRotation.East, 42UL, 2, 1, [new(StructureKind.WoodFloor, 9UL), new(StructureKind.StoneFloor, 0UL)], furnace);
+        DefenceRuin ruin = new(StructureKind.Furnace, StructureRotation.East, 42UL, new Footprint(101, -122, 2, 1), [new(StructureKind.WoodFloor, 9UL), new(StructureKind.StoneFloor, 0UL)], furnace);
         DefenceMark mark = new(42UL, Guid.NewGuid(), IsActive: false, IsHornOwed: true, CooldownUntilTick: 900UL);
         delta.Battle.SetRuin(5, 6, ruin);
         delta.Battle.SetDefenceMark(8, 9, in mark);
@@ -39,7 +39,7 @@ public sealed class DefenceDeltaCodecTests
     public void IsEmpty_WithOnlyARuinOrAMark_IsFalse()
     {
         ChunkDelta ruined = new(0, 0);
-        ruined.Battle.SetRuin(1, 1, new DefenceRuin(StructureKind.WoodWall, StructureRotation.North, 1UL, 1, 1, [default], default));
+        ruined.Battle.SetRuin(1, 1, new DefenceRuin(StructureKind.WoodWall, StructureRotation.North, 1UL, Footprint.Tile(1, 1), [default], default));
         ChunkDelta marked = new(0, 0);
         marked.Battle.SetDefenceMark(1, 1, new DefenceMark(1UL, Guid.NewGuid(), IsActive: true, IsHornOwed: false, 0UL));
 

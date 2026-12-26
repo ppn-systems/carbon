@@ -20,6 +20,12 @@ public readonly record struct FontGlyph
     public RectangleF Bounds { get; }
 
     /// <summary>
+    /// Gets the atlas rectangle of the edge around this glyph, centred on <see cref="Bounds"/>; empty for a glyph without
+    /// one.
+    /// </summary>
+    public RectangleF Edge { get; }
+
+    /// <summary>
     /// Gets the horizontal offset from the current pen position to the left edge of the glyph bitmap.
     /// </summary>
     public float XOffset { get; }
@@ -68,13 +74,15 @@ public readonly record struct FontGlyph
     /// <param name="yOffset">The vertical bearing offset.</param>
     /// <param name="xAdvance">The horizontal advance distance.</param>
     /// <param name="page">The texture page index.</param>
+    /// <param name="edge">The atlas rectangle of the edge.</param>
     public FontGlyph(
         int character,
         in RectangleF bounds,
         float xOffset,
         float yOffset,
         float xAdvance,
-        int page = 0)
+        int page = 0,
+        RectangleF edge = default)
     {
         this.Character = character;
         this.Bounds = bounds;
@@ -82,5 +90,6 @@ public readonly record struct FontGlyph
         this.YOffset = yOffset;
         this.XAdvance = xAdvance;
         this.Page = page;
+        this.Edge = edge;
     }
 }

@@ -219,7 +219,7 @@ public sealed class WeatherPictureTests
             world.Buildings.ForcePlaceStructure(8, i, StructureKind.WoodWall);
         }
 
-        world.Buildings.IsRoofedAt(5, 5).Should().BeTrue();
+        world.Buildings.Roofs.IsRoofedAt(5, 5).Should().BeTrue();
         RectangleF room = new(3f * TileSize, 3f * TileSize, 4f * TileSize, 4f * TileSize);
         using GeometryCapture capture = new();
 

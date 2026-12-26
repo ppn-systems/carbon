@@ -14,7 +14,6 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
@@ -200,13 +199,12 @@ public sealed class HudUiScaleTests : IDisposable
         _hud.RepairWindow.Open(RepairVenue.Blacksmith);
         RecordingWorldSession session = new();
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
-        RepairInteraction repair = new(session, _state.Windows, _hud.RepairWindow, new DesktopOptions(), _ui);
         (float ox, float oy) = RepairLayout.Origin(1280, 720);
 
-        repair.HandleWindowInput(Click(new Vector2(ox + RepairLayout.PanelW - 6f, oy + RepairLayout.PanelH - 6f) * 1.5f), 1920, 1080);
+        _hud.Input.DeliverInput(session, StationFrames.Of(Click(new Vector2(ox + RepairLayout.PanelW - 6f, oy + RepairLayout.PanelH - 6f) * 1.5f), 1920, 1080));
         _hud.RepairWindow.IsOpen.Should().BeTrue("the click lands inside the window's bottom-right corner as drawn at 1.5x");
 
-        repair.HandleWindowInput(Click(new Vector2(6f, 6f)), 1920, 1080);
+        _hud.Input.DeliverInput(session, StationFrames.Of(Click(new Vector2(6f, 6f)), 1920, 1080));
         _hud.RepairWindow.IsOpen.Should().BeFalse("a click outside closes it");
     }
 
