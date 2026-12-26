@@ -19,8 +19,10 @@ internal static class RigTilt
             return offset;
         }
 
-        float cos = MathF.Cos(radians);
-        float sin = MathF.Sin(radians);
-        return new Vector2((offset.X * cos) - (offset.Y * sin), (offset.X * sin) + (offset.Y * cos));
+        return Rotate(offset, MathF.Cos(radians), MathF.Sin(radians));
     }
+
+    /// <summary>Rotates an offset by an angle whose cosine and sine are already computed.</summary>
+    public static Vector2 Rotate(Vector2 offset, float cos, float sin) =>
+        new((offset.X * cos) - (offset.Y * sin), (offset.X * sin) + (offset.Y * cos));
 }

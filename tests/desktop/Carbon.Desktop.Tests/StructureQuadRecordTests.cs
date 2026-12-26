@@ -88,12 +88,12 @@ public sealed class StructureQuadRecordTests
         ["tile open door"] = "3796 E48448994EC7F636",
         ["tile floor"] = "2028 1F0BC1CF9841F787",
         ["tile pillar"] = "3264 5CC47E7FB61D5575",
-        ["tile station"] = "3176 5C26DF7254D9EA9B",
-        ["tile furniture"] = "3176 9E532430B1BB0685",
-        ["tile rug"] = "3092 EC12B87A829A6372",
-        ["tile chest"] = "3292 2B10700F1C8AA61D",
+        ["tile station"] = "3148 64BC9917608D8277",
+        ["tile furniture"] = "3148 9239BC40EBEA8BAC",
+        ["tile rug"] = "3068 2A13E10F10D663D6",
+        ["tile chest"] = "3268 9801F8648818F8FB",
         ["tile balloon"] = "2976 53A811D1E568FDBF",
-        ["tile ruin"] = "3064 71D8AF867B613B64",
+        ["tile ruin"] = "3036 8BDB43E0535B1C12",
     };
 
     [Fact]

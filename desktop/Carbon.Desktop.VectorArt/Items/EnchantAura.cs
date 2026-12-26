@@ -63,7 +63,7 @@ internal static class EnchantAura
             for (int d = 0; d < 8; d++)
             {
                 (float ox, float oy) = Direction(d, 8);
-                RigShapePainter.DrawItemShapes(batch, item, center + new Vector2(ox * 2f * px, oy * 2f * px), scale, rotationRad, in halo);
+                ItemShapePainter.Draw(batch, item, center + new Vector2(ox * 2f * px, oy * 2f * px), scale, rotationRad, in halo);
             }
         }
 
@@ -76,7 +76,7 @@ internal static class EnchantAura
             float light = quality == GraphicsQuality.Low ? 0.35f : MathF.Pow(MathF.Max(0f, MathF.Cos(angle - (time * LightTurnRadians))), 2f);
             ColorRgba c = Lerp(aura, core, light * 0.7f).WithAlphaFactor(intensity * (0.55f + (0.45f * light)));
             ItemArtTint rim = ItemArtTint.Silhouette(c);
-            RigShapePainter.DrawItemShapes(batch, item, center + new Vector2(ox * px, oy * px), scale, rotationRad, in rim);
+            ItemShapePainter.Draw(batch, item, center + new Vector2(ox * px, oy * px), scale, rotationRad, in rim);
         }
 
         DrawMotes(batch, center, orbit, glow, aura, px, time, quality, front: false);

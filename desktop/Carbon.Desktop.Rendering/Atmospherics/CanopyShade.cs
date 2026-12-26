@@ -32,7 +32,7 @@ internal static class CanopyShade
     private static readonly (sbyte Column, sbyte Row, sbyte Columns, sbyte Rows)[] s_darkFronds = [(1, -4, 4, 2), (5, -3, 1, 2)];
 
     /// <summary>Gets how wide the shade is, half across: 1.1 times the drawn crown.</summary>
-    public static float Radius(in MapProp tree) => tree.CanopyRadius * VectorPropRenderer.CanopyScale(in tree) * 1.1f;
+    public static float Radius(in MapProp tree) => tree.CanopyRadius * PropStance.CanopyScaleOf(in tree) * 1.1f;
 
     /// <summary>Gets whether any of the shade can be seen in the view.</summary>
     public static bool Touches(in MapProp tree, Vector2 min, Vector2 max)

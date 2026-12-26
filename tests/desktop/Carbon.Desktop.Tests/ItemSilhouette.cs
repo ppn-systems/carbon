@@ -27,7 +27,7 @@ internal static class ItemSilhouette
     {
         ItemArtTint black = ItemArtTint.Silhouette(new ColorRgba(0, 0, 0, 255));
         (IReadOnlyList<VertexColor> vertices, IReadOnlyList<ushort> indices) = capture.Triangles(
-            batch => RigShapePainter.DrawItemShapes(batch, art, new Vector2(Side * 0.5f, Side * 0.5f), Scale, 0f, in black));
+            batch => ItemShapePainter.Draw(batch, art, new Vector2(Side * 0.5f, Side * 0.5f), Scale, 0f, in black));
 
         bool[] cells = new bool[Side * Side];
         for (int i = 0; i + 2 < indices.Count; i += 3)

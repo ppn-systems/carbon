@@ -75,7 +75,7 @@ public sealed class ArmourShapeTests
 
     [Fact]
     public void PieceOutline_IsTheDarkInk_WhateverTheForgeLevel() =>
-        ArmorFinish.PieceOutline(0f).Should().Be(RigSpace.Outline);
+        ArmorFinish.PieceOutline(0f).Should().Be(RigInk.Outline);
 
     [Theory]
     [InlineData((ushort)18, 0xA6, 0x1E, 0x2B)]

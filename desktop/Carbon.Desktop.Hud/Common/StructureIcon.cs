@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -18,10 +17,6 @@ internal static class StructureIcon
         // Structure art lives in a 32 x 32 tile box with its origin at the top-left corner.
         float scale = size / 32f;
         Vector2 origin = center - new Vector2(16f * scale, 16f * scale);
-        BonePose pose = BonePose.Identity;
-        for (int i = 0; i < shapes.Length; i++)
-        {
-            RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, scale, scale, hitFlash: 0f, alpha: 255);
-        }
+        ShapeListPainter.Draw(batch, shapes, origin, scale, scale);
     }
 }
