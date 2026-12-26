@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World;
@@ -165,6 +166,57 @@ public sealed class AoiReplicatorTests
         h.Picture.TryBuildSpawnSnapshot(999UL, out _).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(new[] { 0 }, new[] { 0, 3, 15 })]
+    [InlineData(new[] { 0, 2 }, new[] { 0, 2, 5, 17 })]
+    public void A_body_at_rest_is_told_twice_more_and_then_no_more(int[] changes, int[] told)
+    {
+        Harness h = new();
+        Entity mob = h.Simulation.SpawnNetworkEntity(MobNetId, new Vector2(50f, 0f), 9f);
+        h.Settle();
+        List<int> rows = [];
+
+        for (int tick = 0; tick < 40; tick++)
+        {
+            if (changes.Contains(tick))
+            {
+                h.Simulation.MarkDirty(mob, EntityDirtyMask.Health);
+            }
+
+            _ = h.Replicate();
+            if (h.Outbound.Pending.DeltaEntries.Count > 0)
+            {
+                rows.Add(tick);
+            }
+
+            h.EndTick();
+        }
+
+        rows.Should().Equal(told);
+    }
+
+    [Fact]
+    public void A_repetition_owes_no_save()
+    {
+        Harness h = new();
+        h.Settle();
+        h.Simulation.MarkDirty(h.Observer, EntityDirtyMask.Transform);
+        List<(int Tick, EntityDirtyMask Owed)> told = [];
+
+        for (int tick = 0; tick < 20; tick++)
+        {
+            EntityDirtyMask owed = h.Replicate();
+            if (h.Outbound.Pending.Deltas.Count > 0)
+            {
+                told.Add((tick, owed));
+            }
+
+            h.EndTick();
+        }
+
+        told.Should().Equal((0, EntityDirtyMask.Transform), (3, EntityDirtyMask.None), (15, EntityDirtyMask.None));
+    }
+
     private static ShotSides NoShots(WorldSimulation simulation) => new(
         new ProjectileService(simulation, new ProjectileServiceTests.FakePhysics(), WorldLayers.Monster, new NetworkIds(1UL)),
         new PlayerRegistry());
@@ -196,6 +248,23 @@ public sealed class AoiReplicatorTests
         public TickChanges Changes { get; }
 
         public Entity Observer { get; }
+
+        /// <summary>Ends a tick as the world does.</summary>
+        public void EndTick()
+        {
+            this.Changes.ClearDirtyFlags();
+            this.Outbound.Pending.Clear();
+        }
+
+        /// <summary>Runs ticks until what the spawns left dirty has been said for the last time.</summary>
+        public void Settle()
+        {
+            for (int i = 0; i < 40; i++)
+            {
+                _ = this.Replicate();
+                this.EndTick();
+            }
+        }
 
         public EntityDirtyMask Replicate() =>
             this.Replication.ReplicateTo(Connection, ObserverNetId, this.Observer, Vector2.Zero, lastClientTick: 3U, serverTick: 7UL);

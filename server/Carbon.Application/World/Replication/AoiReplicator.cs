@@ -67,7 +67,7 @@ internal sealed class AoiReplicator
 
     /// <summary>
     /// Stages this tick's spawns, despawns and delta batch for one observer. The delta batch is sent when any visible
-    /// entity or the observer itself changed. Returns the observer's own dirty flags.
+    /// entity or the observer itself is to be told of. Returns the observer's own dirty flags.
     /// </summary>
     public EntityDirtyMask ReplicateTo(
         ulong connectionId,
@@ -111,7 +111,8 @@ internal sealed class AoiReplicator
 
         int deltaCount = pending.DeltaEntries.Count - deltaOffset;
         EntityDirtyMask selfDirty = _simulation.GetDirtyFlags(self);
-        if (selfDirty != EntityDirtyMask.None || deltaCount > 0)
+        // Asked first: the observer's own place is said again like any row.
+        if (_changes.Tells(self) || deltaCount > 0)
         {
             pending.Deltas.Add(new OutboundDelta(
                 connectionId,
