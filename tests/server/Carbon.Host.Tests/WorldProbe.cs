@@ -194,6 +194,21 @@ internal static class WorldProbe
     public static int HandoversWaiting(AuthoritativeWorld world) =>
         (HasWaiting(Parts(world).Auction) ? 1 : 0) + (HasWaiting(Parts(world).Mail) ? 1 : 0) + (HasWaiting(Parts(world).GuildVault) ? 1 : 0);
 
+    /// <summary>Makes the harvest save, asked while a character's goods are held, throw.</summary>
+    public static void BreakHarvestSave(AuthoritativeWorld world)
+    {
+        object settlement = Parts(world).Settlement;
+        Func<Guid, Task> broken = static _ => throw new InvalidOperationException("The harvest save cannot start.");
+        settlement.GetType().GetField("_saveHarvest", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(settlement, broken);
+    }
+
+    /// <summary>Makes the character one that exchanged items with something the world saves.</summary>
+    public static void MarkExchanged(AuthoritativeWorld world, Guid characterId)
+    {
+        object exchanges = Field<object>(Parts(world).Settlement, "_exchanges");
+        exchanges.GetType().GetMethod("MarkExchanged")!.Invoke(exchanges, [characterId]);
+    }
+
     /// <summary>The simulation systems in the order a tick runs them.</summary>
     public static IEnumerable<ISimulationSystem> Systems(AuthoritativeWorld world) =>
         Field<List<ISimulationSystem>>(world.Simulation, "_systems").OrderBy(s => s.Phase);
