@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Progression.Config;
 
 namespace Carbon.Progression.Rewards;
 
@@ -37,11 +36,11 @@ public static class PartyRewardSplit
     /// The whole points a member is paid for a share, after their own level difference. The fraction left over stays
     /// in <paramref name="carry"/> for the next share, so small hits are not lost and nothing is rounded up.
     /// </summary>
-    public static ulong Pay(ProgressionConfig config, ulong units, int monsterLevel, int memberStage, ref double carry)
+    public static ulong Pay(KillReward reward, ulong units, int monsterLevel, int memberStage, ref double carry)
     {
-        ArgumentNullException.ThrowIfNull(config);
+        ArgumentNullException.ThrowIfNull(reward);
         int level = Math.Min(monsterLevel, memberStage + MaxLevelsAbove);
-        double points = (units * (double)config.GetLevelDifferenceMultiplier(level, memberStage) / UnitsPerPoint) + carry;
+        double points = (units * (double)reward.GetLevelDifferenceMultiplier(level, memberStage) / UnitsPerPoint) + carry;
         ulong paid = (ulong)Math.Floor(points + 1e-6);
         carry = Math.Max(0d, points - paid);
         return paid;

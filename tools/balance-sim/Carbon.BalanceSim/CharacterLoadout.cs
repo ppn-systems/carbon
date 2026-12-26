@@ -41,7 +41,7 @@ internal sealed class CharacterLoadout
         this.Power = power;
     }
 
-    /// <summary>Gets or sets the equivalent monster stage (<see cref="ProgressionConfig.GetEquivalentStage"/>).</summary>
+    /// <summary>Gets or sets the equivalent monster stage (<see cref="Carbon.Progression.Characters.PowerStageCurve.GetEquivalentStage"/>).</summary>
     public int Level { get; set; }
 
     /// <summary>Gets or sets the character's cumulative combat Power (SM, ADR-080).</summary>
@@ -133,12 +133,12 @@ internal sealed class CharacterLoadout
 
                 PrimaryAttributeId attr = (PrimaryAttributeId)i;
                 uint currentSteps = this.Progression.GetAttribute(attr);
-                if (config.GetRemainingSteps(attr, currentSteps, this.Power) == 0U)
+                if (config.AttributeSteps.GetRemainingSteps(attr, currentSteps, this.Power) == 0U)
                 {
                     continue;
                 }
 
-                ulong stepCost = config.GetAttributeCost(attr).ComputeStepCost(currentSteps);
+                ulong stepCost = config.AttributeSteps.GetAttributeCost(attr).ComputeStepCost(currentSteps);
                 if (stepCost == 0UL || stepCost > this.Potential)
                 {
                     continue;
@@ -167,7 +167,7 @@ internal sealed class CharacterLoadout
 
     /// <summary>
     /// Resets and allocates attributes for a character whose Power (SM) and earned Potential (TN) match
-    /// <see cref="ProgressionConfig.GetStagePowerThreshold"/> at <see cref="Level"/> (or an explicit <paramref name="power"/>).
+    /// <see cref="Carbon.Progression.Characters.PowerStageCurve.GetStagePowerThreshold"/> at <see cref="Level"/> (or an explicit <paramref name="power"/>).
     /// </summary>
     /// <param name="config">Progression rules.</param>
     /// <param name="split">Target TN share per attribute id (0..8).</param>
@@ -183,7 +183,7 @@ internal sealed class CharacterLoadout
         }
 
         this.SpentPotential = 0UL;
-        ulong resolvedPower = power ?? config.GetStagePowerThreshold(this.Level);
+        ulong resolvedPower = power ?? config.StagePower.GetStagePowerThreshold(this.Level);
         this.Power = Math.Max(100UL, resolvedPower);
         this.Potential = this.Power > 100UL ? this.Power - 100UL : 0UL;
         this.SpendPotential(config, split);

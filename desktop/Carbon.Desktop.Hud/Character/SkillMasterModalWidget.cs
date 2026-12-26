@@ -108,18 +108,7 @@ internal sealed class SkillMasterModalWidget
             }
 
             SkillDefinition skill = _tabs.Shown[i];
-            byte rank = world.GetSkillRank(skill.Id);
-            if (rank >= skill.MaxRank || cfg is null)
-            {
-                return ActionKind.None;
-            }
-
-            if (!cfg.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out ulong reqPower, out ulong tnCost, out _, out _, out _))
-            {
-                return ActionKind.None;
-            }
-
-            if (world.IsLocalPlayerCreative || (world.LocalPlayerPower >= reqPower && world.LocalPlayerPotential >= tnCost))
+            if (MayTrain(world, cfg, skill, world.GetSkillRank(skill.Id)))
             {
                 skillId = skill.Id;
                 return ActionKind.StartTraining;
@@ -204,8 +193,7 @@ internal sealed class SkillMasterModalWidget
             RectangleF iconSocket = ClassSkillsLayout.GetIconSocketRect(in layout, i);
             UiRow.Draw(spriteBatch, skin, in iconSocket, hover: false);
 
-            bool canTrain = !isTrainingAny && rank < skill.MaxRank && cfg is not null && !LacksRequirement(world, cfg, skill, rank) &&
-                cfg.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out _, out _, out _, out _, out _);
+            bool canTrain = !isTrainingAny && MayTrain(world, cfg, skill, rank);
             RectangleF btnRect = ClassSkillsLayout.GetTrainButtonRect(in layout, i);
             UiButton.Draw(spriteBatch, skin, in btnRect, UiButtonKind.Primary, UiButton.Resolve(in btnRect, mouseScreenPos, pointerDown, canTrain));
         }
@@ -223,9 +211,21 @@ internal sealed class SkillMasterModalWidget
 
     /// <summary>Whether the next rank asks for more power or Potential than the character has; the card marks it.</summary>
     internal static bool LacksRequirement(IWorldReadModel world, ProgressionConfig cfg, SkillDefinition skill, byte rank) =>
-        !world.IsLocalPlayerCreative && rank < skill.MaxRank &&
-        cfg.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out ulong power, out ulong potential, out _, out _, out _) &&
-        (world.LocalPlayerPower < power || world.LocalPlayerPotential < potential);
+        Lacks(world, NextRank(world, cfg, skill, rank));
+
+    private static bool MayTrain(IWorldReadModel world, ProgressionConfig? cfg, SkillDefinition skill, byte rank)
+    {
+        SkillRankCheck next = NextRank(world, cfg, skill, rank);
+        return next.Verdict == SkillRankVerdict.Met && !Lacks(world, next);
+    }
+
+    private static SkillRankCheck NextRank(IWorldReadModel world, ProgressionConfig? cfg, SkillDefinition skill, byte rank) =>
+        SkillRankRequirement.Check(cfg?.SkillTraining, skill, rank, world.LocalPlayerPower, world.IsLocalPlayerCreative);
+
+    // Power is the shared rule; Potential is what training alone costs.
+    private static bool Lacks(IWorldReadModel world, in SkillRankCheck next) =>
+        next.Verdict == SkillRankVerdict.NeedsPower ||
+        (next.Verdict == SkillRankVerdict.Met && !world.IsLocalPlayerCreative && world.LocalPlayerPotential < next.PotentialCost);
 
     /// <summary>Gets the diamonds that finishing the running training now would take, as the server counts them.</summary>
     internal static int SkipCost(IWorldReadModel world)
@@ -344,16 +344,16 @@ internal sealed class SkillMasterModalWidget
             {
                 btnLabel = GameText.Get("hud.skills.max");
             }
-            else if (cfg is not null && cfg.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out ulong reqPower, out ulong tnCost, out int durSec, out _, out _))
+            else if (NextRank(world, cfg, skill, rank) is { Verdict: SkillRankVerdict.Met or SkillRankVerdict.NeedsPower } next)
             {
                 string reqLine = _costLines[i].Get(
-                    (reqPower, tnCost, durSec, GameText.Current.Version),
+                    (next.RequiredPower, next.PotentialCost, next.DurationSeconds, GameText.Current.Version),
                     static k => GameText.Format(
                         "skill_master.req_line",
                         TextArg.Compact("power", k.Power),
                         TextArg.Compact("tn", k.Potential),
                         new TextArg("time", DurationTextFormatter.Format(k.Seconds))));
-                bool lacks = LacksRequirement(world, cfg, skill, rank);
+                bool lacks = Lacks(world, next);
                 UiText.DrawTruncatedOutlinedString(
                     spriteBatch,
                     uiFont,

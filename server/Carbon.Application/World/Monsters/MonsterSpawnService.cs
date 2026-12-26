@@ -231,7 +231,7 @@ internal sealed class MonsterSpawnService
             }
 
             float rankExpMult = MonsterRankPolicy.GetExperienceMultiplier(_creatures.Spawner.Ranks, evt.Rank);
-            ulong scaledReward = _progression.Config.ComputeRankedKillReward(hp.Max, evt.Level, rankExpMult, evt.IsNight);
+            ulong scaledReward = _progression.Config.KillReward.ComputeRankedKillReward(hp.Max, evt.Level, rankExpMult, evt.IsNight);
             if (evt.IsNight && _creatures.Spawner.IsBloodMoon)
             {
                 float nightMult = MathF.Max(1f, _progression.Config.Experience.Kill.NightMultiplier);

@@ -121,7 +121,7 @@ internal sealed class NameplateLayout
             ? aimed.NetworkId
             : 0UL;
         ProgressionConfig? progression = world.Progression?.Current;
-        int heroLevel = progression?.GetEquivalentStage(world.LocalPlayerPower) ?? 1;
+        int heroLevel = progression?.StagePower.GetEquivalentStage(world.LocalPlayerPower) ?? 1;
 
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
