@@ -50,7 +50,6 @@ jobs:
       graphics: ${{ steps.scope.outputs.graphics }}
       server: ${{ steps.scope.outputs.server }}
       desktop: ${{ steps.scope.outputs.desktop }}
-      benchmarks: ${{ steps.scope.outputs.benchmarks }}
       architecture: ${{ steps.scope.outputs.architecture }}
       any_code: ${{ steps.scope.outputs.any_code }}
       lint_workflows: ${{ steps.scope.outputs.lint_workflows }}
