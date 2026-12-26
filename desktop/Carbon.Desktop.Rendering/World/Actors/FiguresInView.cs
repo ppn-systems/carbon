@@ -70,6 +70,9 @@ internal sealed class FiguresInView(LoadedArt art, LootDropTracker loot, ImpactP
                 this.Glow(in remote, 1f, frame.Time);
             }
         }
+
+        // The arrivals and phases of the monsters in view move on here; the passes only draw them.
+        art.Actors.Spectacle.Collect(world, _remotes, impact, frame.Feel, frame.Plain, frame.Dt);
     }
 
     /// <summary>Hands over the lights of the figures, at the point of the frame where they belong.</summary>
