@@ -7,6 +7,7 @@ using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
 using Carbon.Items.Repair;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Actors;
 
@@ -53,6 +54,14 @@ internal sealed class CraftingVenueQuery
             RepairVenue.None or RepairVenue.Station or RepairVenue.Blacksmith => 0,
             _ => 0,
         };
+    }
+
+    /// <summary>Gets how much more a craft at <paramref name="worldPos"/> teaches: more inside a workshop.</summary>
+    public float GetCraftExperienceScale(Vector2 worldPos)
+    {
+        int tileX = (int)MathF.Floor(worldPos.X / _tileSize);
+        int tileY = (int)MathF.Floor(worldPos.Y / _tileSize);
+        return RoomRoleClassifier.Classify(_buildings, tileX, tileY).Role == RoomRole.Workshop ? 1.25f : 1f;
     }
 
     private bool IsNearStructure(Vector2 worldPos, StructureKind type, int reachTiles) =>
