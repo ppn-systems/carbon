@@ -3,12 +3,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
+using Carbon.Application.World.Players;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Economy;
@@ -573,6 +576,26 @@ public sealed class ChestServiceTests
         f.Chest(f.ChestX, f.ChestY)!.GetSlot(0).Quantity.Should().Be(10);
     }
 
+    [Fact]
+    public async Task Chest_Transfer_SendsTheBagSlotsFirst_ThenOneCopyToEachViewer_OneOfThemOutOfReach()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterPlayerAsync(OwnerConn, f.OwnerCharId, "ViewerOne", bag => bag.SetSlot(WoodLogBagSlot, new ItemSlot(f.WoodLog, 12)))
+            .ConfigureAwait(true);
+        await f.EnterPlayerAsync(GuestConn, f.GuestCharId, "ViewerTwo", _ => { }).ConfigureAwait(true);
+        (await f.OpenAsync(OwnerConn, f.ChestX, f.ChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        (await f.OpenAsync(GuestConn, f.ChestX, f.ChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+        f.WalkAway(GuestConn, tiles: 40);
+        f.Sink.DispatchOrder.Clear();
+        f.Sink.ChestStatuses.Clear();
+
+        (await f.PutAsync(OwnerConn, f.ChestX, f.ChestY, 0, WoodLogBagSlot, 0, (ushort)f.WoodLog).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        f.Sink.DispatchOrder.Where(static line => line.StartsWith("slot:", StringComparison.Ordinal) || line.StartsWith("chest:", StringComparison.Ordinal))
+            .Should().Equal($"slot:{OwnerConn}:{WoodLogBagSlot}", $"chest:{OwnerConn}", $"chest:{GuestConn}");
+        f.Sink.ChestStatuses.Should().OnlyContain(static x => x.Status.Status == OpStatus.Ok && x.Status.Primary!.GetSlot(0).Quantity == 12);
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;
@@ -672,6 +695,13 @@ public sealed class ChestServiceTests
             (await this.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
             this.World.TryEnterWorld(connId, record).Status.Should().Be(OpStatus.Ok);
             this.Step(4);
+        }
+
+        public void WalkAway(ulong connId, int tiles)
+        {
+            this.World.Players.TryGetByConnection(connId, out PlayerState? player).Should().BeTrue();
+            Vector2 away = this.World.DefaultSpawnWorldPosition + new Vector2(tiles * 32f, 0f);
+            this.World.Simulation.Entities.SetTransform(player!.Entity, new Transform2D(away));
         }
 
         public void SetChestOwner(int tileX, int tileY, ulong ownerId)
