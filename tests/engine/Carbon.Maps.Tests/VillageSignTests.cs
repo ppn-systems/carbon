@@ -104,9 +104,9 @@ public sealed class VillageSignTests
         (int x, int y) = layout.Signs[0];
         BuildActor player = new(12345UL, x, y + 1, ToolTier: 9);
 
-        service.ValidatePlacement(x + 40, y + 40, StructureKind.VillageSign, StructureRotation.North).Should().Be(BuildOutcomeCode.PermissionDenied);
-        service.ApplyDeconstructionWork(player, x, y, 1_000_000f, new FakeInventory()).Code.Should().Be(BuildOutcomeCode.ProtectedSettlement);
-        service.JudgeBlow(player, x, y).Should().Be(BuildOutcomeCode.ProtectedSettlement);
+        service.Placement.Validate(x + 40, y + 40, StructureKind.VillageSign, StructureRotation.North).Should().Be(BuildOutcomeCode.PermissionDenied);
+        service.Upkeep.ApplyDeconstructionWork(player, x, y, 1_000_000f, new FakeInventory()).Code.Should().Be(BuildOutcomeCode.ProtectedSettlement);
+        service.Rights.JudgeBlow(player, x, y).Should().Be(BuildOutcomeCode.ProtectedSettlement);
         world.Buildings.TryGetStructure(x, y, out StructureTile sign).Should().BeTrue();
         sign.Type.Should().Be(StructureKind.VillageSign);
     }
