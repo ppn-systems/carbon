@@ -2,10 +2,8 @@
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Networking.Player;
-using System.Reflection;
 using System.Collections.Generic;
 using Carbon.Simulation.Clock;
 using System;
@@ -165,7 +163,7 @@ public sealed class RequestRejectionTests
             await Eventually.UntilAsync(
                 () =>
                 {
-                    client.DrainHudNotifications(notices);
+                    client.Events.DrainHudNotifications(notices);
                     return notices.Count > 0;
                 },
                 "the server answers the request").ConfigureAwait(true);
@@ -207,18 +205,17 @@ public sealed class RequestRejectionTests
         // Past the 4 s request timeout: the absence of a callback is the behaviour under test.
         await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
         List<HudNotice> notices = [];
-        client.DrainHudNotifications(notices);
+        client.Events.DrainHudNotifications(notices);
         notices.Should().BeEmpty();
     }
 
     // The forge of a client that is not signed in, sending over the test's own connection.
     private static AnvilRequests Forge(Func<TcpSession?> tcp, MultiplayerSession client)
     {
-        T Part<T>(string field) => (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client)!;
-        ForgeNotices notices = new(Part<LocalAvatar>("_avatar"), Part<GameConfigSession>("_gameData").Items, Part<InventoryGainTracker>("_gains"), Part<SessionFeedback>("_feedback"));
+        ForgeNotices notices = new(client.Parts.Core.Avatar, client.Parts.Core.GameData.Items, client.Parts.Carried.Gains, client.Parts.Core.Feedback);
         return new AnvilRequests(
             new PacketOutbox(tcp, static () => false),
-            new ForgeResults(Part<InventoryBag>("_bag"), notices),
+            new ForgeResults(client.Parts.Carried.Bag, notices),
             notices,
             new ItemRequestNumbers(),
             static _ => { });

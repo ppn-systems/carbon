@@ -94,18 +94,18 @@ public sealed class MultiplayerSessionTests
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
 
                 Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
-                _ = session.Feature<ZoneWorldSession>().ChunkRequests.Collect(0, 0, keys);
+                _ = session.ChunkFetch.Requests.Collect(0, 0, keys);
                 long chunk00 = Chunk2D.PackKey(0, 0);
                 long chunk11 = Chunk2D.PackKey(1, 1);
-                session.Feature<ZoneWorldSession>().ChunkRequests.Completed(chunk00, ChunkRequestOutcome.Delta);
-                session.Feature<ZoneWorldSession>().ChunkRequests.Completed(chunk11, ChunkRequestOutcome.Delta);
+                session.ChunkFetch.Requests.Completed(chunk00, ChunkRequestOutcome.Delta);
+                session.ChunkFetch.Requests.Completed(chunk11, ChunkRequestOutcome.Delta);
 
-                int beforeTransferCount = session.Feature<ZoneWorldSession>().ChunkRequests.Collect(1, 0, keys);
+                int beforeTransferCount = session.ChunkFetch.Requests.Collect(1, 0, keys);
                 ContainsKey(keys, beforeTransferCount, chunk00).Should().BeFalse("Skyhaven chunks completed with Delta are cached as loaded");
                 ContainsKey(keys, beforeTransferCount, chunk11).Should().BeFalse("Skyhaven chunks completed with Delta are cached as loaded");
 
                 int generationBefore = session.ReplicatedWorld.Generation;
-                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
                     playerNetworkId: 42UL,
                     worldId: "overworld",
                     worldKind: WorldKind.Overworld,
@@ -116,7 +116,7 @@ public sealed class MultiplayerSessionTests
 
                 session.ReplicatedWorld.Generation.Should().BeGreaterThan(generationBefore);
 
-                int afterTransferCount = session.Feature<ZoneWorldSession>().ChunkRequests.Collect(0, 0, keys);
+                int afterTransferCount = session.ChunkFetch.Requests.Collect(0, 0, keys);
                 afterTransferCount.Should().Be(ChunkDeltaRequests.MaxPerCollect);
                 ContainsKey(keys, afterTransferCount, chunk00).Should().BeTrue("Overworld must re-request chunk (0,0) even though Skyhaven already loaded it");
                 ContainsKey(keys, afterTransferCount, chunk11).Should().BeTrue("Overworld must re-request chunk (1,1) even though Skyhaven already loaded it");
@@ -262,7 +262,7 @@ public sealed class MultiplayerSessionTests
                 enteredA.Should().BeTrue();
                 clientA.IsReady.Should().BeTrue();
                 clientA.IsUdpActive.Should().BeTrue("DatagramSession should establish Authenticated UDP over NDP");
-                clientA.ConnectionLabel.Should().Be("ONLINE");
+                clientA.LinkState.Should().Be(SessionLinkState.Online);
                 clientA.ActiveCharacterName.Should().Be("heroa");
                 clientA.LocalPlayerLook.Should().Be(lookA, "CharacterEnterWorld carries the look");
                 clientA.LocalPlayerPower.Should().BeGreaterThanOrEqualTo(100UL);
@@ -291,14 +291,14 @@ public sealed class MultiplayerSessionTests
 
                 (bool enteredB, _) = await clientB.EnterWorldAsync(rosterB[0].CharacterId).ConfigureAwait(true);
                 enteredB.Should().BeTrue();
-                clientB.LocalPlayerClass.Should().Be(Contracts.Identity.HeroArchetypeClass.Arcanist);
+                clientB.Growth.HeroClass.Should().Be(Contracts.Identity.HeroArchetypeClass.Arcanist);
                 clientB.LocalCharacterTraits.HasFlag(Contracts.Common.CharacterTraits.StarterLoadoutGranted).Should().BeTrue();
                 clientB.IsUdpActive.Should().BeTrue();
                 clientB.CopyInventorySlots(copiedSlots);
                 copiedSlots[2].ItemId.Should().Be(StarterGameCatalog.ArcaneStaff);
                 clientB.Bag.SelectHotbarSlot(2);
                 _ = clientB.TryTriggerPrimaryAction(clientB.LocalPlayerInterpolatedPosition + new Vector2(64f, 0f));
-                clientB.CurrentAction.Kind.Should().Be(ActionAnimationKind.StaffCast);
+                clientB.Pose.Action.Kind.Should().Be(ActionAnimationKind.StaffCast);
 
                 // 4. Drive UDP movement + fixed server ticks until peer spawns and moves over AoI.
                 await Eventually.UntilAsync(
@@ -328,18 +328,18 @@ public sealed class MultiplayerSessionTests
                 Vector2 swingAim = clientA.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f);
                 clientA.Bag.SelectHotbarSlot(0);
                 _ = clientA.TryTriggerPrimaryAction(swingAim);
-                clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.AxeChop);
-                clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
+                clientA.Pose.Action.Kind.Should().Be(ActionAnimationKind.AxeChop);
+                clientA.Pose.SwingTimer.Should().BeGreaterThan(0f);
 
                 clientA.Bag.SelectHotbarSlot(1);
                 _ = clientA.TryTriggerPrimaryAction(swingAim);
-                clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.PickaxeMine);
-                clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
+                clientA.Pose.Action.Kind.Should().Be(ActionAnimationKind.PickaxeMine);
+                clientA.Pose.SwingTimer.Should().BeGreaterThan(0f);
 
                 clientA.Bag.SelectHotbarSlot(2);
                 _ = clientA.TryTriggerPrimaryAction(swingAim);
-                clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.SwordSlash);
-                clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
+                clientA.Pose.Action.Kind.Should().Be(ActionAnimationKind.SwordSlash);
+                clientA.Pose.SwingTimer.Should().BeGreaterThan(0f);
 
                 for (int i = 0; i < 18; i++)
                 {
@@ -447,13 +447,13 @@ public sealed class MultiplayerSessionTests
                     pauseMilliseconds: 35).ConfigureAwait(true);
 
                 clientA.IsUdpActive.Should().BeTrue("UDP offline state must automatically reconnect without manual login");
-                clientA.ConnectionLabel.Should().Be("ONLINE");
+                clientA.LinkState.Should().Be(SessionLinkState.Online);
 
                 // 5.6 Drop ALL transports (OFFLINE) and verify Update() automatically reconnects TCP, re-authenticates, re-enters world, and restores UDP.
                 await clientA.Connection.CutLinksForTestingAsync().ConfigureAwait(true);
                 clientA.IsConnected.Should().BeFalse();
                 clientA.IsUdpActive.Should().BeFalse();
-                clientA.ConnectionLabel.Should().Be("RECONNECTING", "the hero is not back, so the player is told it is being brought back");
+                clientA.LinkState.Should().Be(SessionLinkState.Reconnecting, "the hero is not back, so the player is told it is being brought back");
                 clientA.IsReady.Should().BeTrue("local world simulation stays alive while reconnecting");
 
                 await Eventually.UntilAsync(
@@ -472,7 +472,7 @@ public sealed class MultiplayerSessionTests
                 clientA.IsConnected.Should().BeTrue("OFFLINE state must automatically reconnect TCP");
                 clientA.IsAuthenticated.Should().BeTrue("reconnect must re-authenticate session");
                 clientA.IsUdpActive.Should().BeTrue("reconnect must restore authenticated UDP");
-                clientA.ConnectionLabel.Should().Be("ONLINE");
+                clientA.LinkState.Should().Be(SessionLinkState.Online);
 
                 // 6. Logout disconnects UDP cleanly and allows subsequent re-login.
                 await clientA.LogoutAsync().ConfigureAwait(true);
@@ -516,7 +516,7 @@ public sealed class MultiplayerSessionTests
                 probeGen.Caves.TryFindNearest(0, 0, maxCellRadius: 8, out CaveEntranceSite site).Should().BeTrue();
                 Vector2 portalWorldPos = new((site.TileX + 0.5f) * 32f, (site.TileY + 1 + 0.5f) * 32f);
 
-                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
                     playerNetworkId: 7UL,
                     worldId: "overworld",
                     worldKind: WorldKind.Overworld,
@@ -556,7 +556,7 @@ public sealed class MultiplayerSessionTests
                 builder.VertexCount.Should().BeGreaterThan(0);
 
                 // Verify subterranean CaveExit materializes and bakes cleanly in "caverns".
-                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
                     playerNetworkId: 8UL,
                     worldId: "caverns",
                     worldKind: WorldKind.Dungeon,
@@ -624,7 +624,7 @@ public sealed class MultiplayerSessionTests
 
                 // Enter an initial world so IsReady is true, then trigger OnWorldZoneTransferForTesting followed
                 // immediately by an EntitySpawn on the network thread before the main thread drains ApplyZoneTransfer.
-                ((IWorldInboxSink)session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+                session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
                     playerNetworkId: 9UL,
                     worldId: "skyhaven",
                     worldKind: WorldKind.TownHub,

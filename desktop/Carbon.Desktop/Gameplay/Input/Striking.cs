@@ -50,7 +50,7 @@ internal sealed class Striking(IWorldSession session, HudOverlayRenderer hud, Po
     public void Repeat(in WorldPress press)
     {
         if (_pressIsTheWorlds && press.Input.AttackDown && !press.Input.AttackPressed && !press.Input.PingHeld &&
-            !session.CurrentAction.IsActive && !hud.State.BuildPalette.HasActiveTool &&
+            !session.Pose.Action.IsActive && !hud.State.BuildPalette.HasActiveTool &&
             !pointer.IsOver(in press) && !this.RepeatIsBlocked())
         {
             this.Strike(press.Cursor);

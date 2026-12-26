@@ -5,7 +5,6 @@ using Carbon.Host.Tests;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -39,7 +38,6 @@ namespace Carbon.Desktop.Tests;
 /// <summary>ADR-105: the client session and the server world ride the same way, and others see the mount.</summary>
 public sealed class MountRideTests
 {
-    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private const ulong Conn = 1UL;
     private const ulong Seed = 42UL;
     private const float Tile = 32f;
@@ -76,13 +74,13 @@ public sealed class MountRideTests
         WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map.Physics };
         Entity player = sim.SpawnEntity(start, radius: 7f);
         sim.Entities.SetVelocity(player, new Velocity2D(0f, 0f, 5f));
-        ReplicatedWorld world = (ReplicatedWorld)Field("_world").GetValue(client)!;
+        ReplicatedWorld world = client.Parts.Core.World;
         world.Simulation = sim;
         world.ChunkWorld = map;
         world.Kind = WorldKind.Overworld;
         world.GeneratorKind = "procedural";
-        ((LocalAvatar)Field("_avatar").GetValue(client)!).Entity = player;
-        ((StatusEffectState)Field("_statusEffects").GetValue(client)!).Definitions = StatusEffectLoader.ShippedDefaults();
+        client.Parts.Core.Avatar.Entity = player;
+        client.Parts.Core.StatusEffects.Definitions = StatusEffectLoader.ShippedDefaults();
         client.Inventory.SetSlot(0, bag.GetSlot(0));
         client.Inventory.SetSlot(1, bag.GetSlot(1));
         client.Bag.SelectHotbarSlot(0);
@@ -149,8 +147,8 @@ public sealed class MountRideTests
         int corrections = 0;
         for (uint ack = hitAt + 1U; ack < hitAt + 30U; ack++)
         {
-            ((PendingCorrection)Field("_correction").GetValue(client)!).Set(ack, ack, sent[(int)ack - 1].Position, sent[(int)ack - 1].Velocity);
-            LocalAvatar avatar = (LocalAvatar)Field("_avatar").GetValue(client)!;
+            client.Parts.Core.Correction.Set(ack, ack, sent[(int)ack - 1].Position, sent[(int)ack - 1].Velocity);
+            LocalAvatar avatar = client.Parts.Core.Avatar;
             Vector2 before = avatar.VisualOffset;
             Step();
             if (avatar.VisualOffset.Length() > before.Length() + 0.5f)
@@ -210,15 +208,15 @@ public sealed class MountRideTests
         WorldSimulation sim = new(tickRate: 30) { WorldPhysics = map.Physics };
         Entity player = sim.SpawnEntity(start, radius: 7f);
         sim.Entities.SetVelocity(player, new Velocity2D(0f, 0f, 5f));
-        ReplicatedWorld world = (ReplicatedWorld)Field("_world").GetValue(client)!;
+        ReplicatedWorld world = client.Parts.Core.World;
         world.Simulation = sim;
         world.ChunkWorld = map;
         world.Kind = WorldKind.Overworld;
         world.GeneratorKind = "procedural";
-        ((LocalAvatar)Field("_avatar").GetValue(client)!).Entity = player;
+        client.Parts.Core.Avatar.Entity = player;
         client.Inventory.SetSlot(0, bag.GetSlot(0));
         client.Bag.SelectHotbarSlot(slot);
-        LocalPlayerState local = (LocalPlayerState)Field("_local").GetValue(client)!;
+        LocalPlayerState local = client.Parts.Core.Local;
         Set(local.Needs, nameof(HeroNeeds.HungerState), (byte)needs.Hunger);
         Set(local.Needs, nameof(HeroNeeds.RestState), (byte)needs.Fatigue);
         Set(local.Needs, nameof(HeroNeeds.FoodPoisoned), needs.IsPoisoned);
@@ -273,8 +271,6 @@ public sealed class MountRideTests
 
     private static void Set(HeroNeeds target, string property, object value) =>
         typeof(HeroNeeds).GetProperty(property)!.SetValue(target, value);
-
-    private static FieldInfo Field(string name) => typeof(MultiplayerSession).GetField(name, Private)!;
 
     private static void Hit(AuthoritativeWorld world, PlayerState state)
     {

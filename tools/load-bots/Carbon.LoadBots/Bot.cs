@@ -126,7 +126,7 @@ internal sealed class Bot : IAsyncDisposable
         {
             _attackIn = 1d;
             _ = session.TryTriggerPrimaryAction(position + (_heading * 48f));
-            if (session.AttackSwingTimer > 0f)
+            if (session.Pose.SwingTimer > 0f)
             {
                 _tally.Attack();
             }
@@ -161,7 +161,7 @@ internal sealed class Bot : IAsyncDisposable
     private void Observe(MultiplayerSession session)
     {
         _notices.Clear();
-        session.DrainHudNotifications(_notices);
+        session.Events.DrainHudNotifications(_notices);
         foreach (HudNotice notice in _notices)
         {
             if (notice.Tone is NoticeTone.Warning or NoticeTone.Error)

@@ -12,7 +12,6 @@ using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Networking.World;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
@@ -61,11 +60,11 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         MultiplayerSession session = this.NewSession();
         await using (session.ConfigureAwait(true))
         {
-            Action early = () => session.Feature<ZoneWorldSession>().CreateWorldGenerator(1337UL);
+            Action early = () => session.Zone.Generators.CreateWorldGenerator(1337UL);
             early.Should().Throw<InvalidOperationException>("villages are not planned from a catalog the server did not send");
 
             session.Feature<GameConfigSession>().Apply(Catalog(1, ServerTuned(reachTiles: 7, workbenchWidth: 3)));
-            ProceduralWorldGenerator generator = session.Feature<ZoneWorldSession>().CreateWorldGenerator(1337UL);
+            ProceduralWorldGenerator generator = session.Zone.Generators.CreateWorldGenerator(1337UL);
 
             generator.Seed.Should().Be(1337UL);
             generator.Structures.Rules.PlacementReachTiles.Should().Be(7, "the generator plans with the synced structures.json");
@@ -80,7 +79,7 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         {
             session.Feature<GameConfigSession>().Apply(Catalog(1, ShippedJson()));
 
-            IWorldGenerator generator = session.Feature<ZoneWorldSession>().CreateZoneGenerator(
+            IWorldGenerator generator = session.Zone.Generators.CreateZoneGenerator(
                 WorldGeneratorFactory.WarfieldKind,
                 1337UL,
                 ProceduralWorldGenerator.DefaultFrequency,
@@ -100,7 +99,7 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         {
             session.Feature<GameConfigSession>().Apply(Catalog(1, ShippedJson()));
 
-            IWorldGenerator generator = session.Feature<ZoneWorldSession>().CreateZoneGenerator(
+            IWorldGenerator generator = session.Zone.Generators.CreateZoneGenerator(
                 kind,
                 1337UL,
                 ProceduralWorldGenerator.DefaultFrequency,
@@ -119,12 +118,12 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         {
             session.Feature<GameConfigSession>().Apply(Catalog(1, ServerTuned(reachTiles: 7, workbenchWidth: 3)));
 
-            ProceduralWorldGenerator world = session.Feature<ZoneWorldSession>().CreateWorldGenerator(1337UL);
-            session.Feature<ZoneWorldSession>().CreateWorldGenerator(1337UL).Should().BeSameAs(world);
-            session.Feature<ZoneWorldSession>().CreateWorldGenerator(42UL).Should().NotBeSameAs(world, "another world gets its own generator");
+            ProceduralWorldGenerator world = session.Zone.Generators.CreateWorldGenerator(1337UL);
+            session.Zone.Generators.CreateWorldGenerator(1337UL).Should().BeSameAs(world);
+            session.Zone.Generators.CreateWorldGenerator(42UL).Should().NotBeSameAs(world, "another world gets its own generator");
 
             session.Feature<GameConfigSession>().Apply(Catalog(2, ServerTuned(reachTiles: 5, workbenchWidth: 3)));
-            ProceduralWorldGenerator resynced = session.Feature<ZoneWorldSession>().CreateWorldGenerator(1337UL);
+            ProceduralWorldGenerator resynced = session.Zone.Generators.CreateWorldGenerator(1337UL);
             resynced.Should().NotBeSameAs(world, "a new structures.json plans villages differently");
             resynced.Structures.Rules.PlacementReachTiles.Should().Be(5);
         }
@@ -177,11 +176,11 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         MultiplayerSession session = this.NewSession();
         await using (session.ConfigureAwait(true))
         {
-            FluentActions.Invoking(() => session.Feature<ZoneWorldSession>().CreateWorldGenerator(42UL)).Should().Throw<InvalidOperationException>("villages need the server's structures.json");
+            FluentActions.Invoking(() => session.Zone.Generators.CreateWorldGenerator(42UL)).Should().Throw<InvalidOperationException>("villages need the server's structures.json");
 
             string served = ServerTuned(reachTiles: 4, workbenchWidth: 3);
             session.Feature<GameConfigSession>().Apply(Catalog(1, served));
-            ProceduralWorldGenerator client = session.Feature<ZoneWorldSession>().CreateWorldGenerator(42UL);
+            ProceduralWorldGenerator client = session.Zone.Generators.CreateWorldGenerator(42UL);
 
             // What the server builds with the same served file (AuthoritativeWorld passes its catalog to the generator).
             ProceduralWorldGenerator server = new(42UL, structures: StructureCatalog.Parse(served));

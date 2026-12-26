@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
@@ -10,7 +9,6 @@ using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Configuration;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
@@ -129,8 +127,7 @@ public sealed class OlderRowTests
         public MultiplayerSession Session { get; }
 
         /// <summary>Gets where the server last said the hero stands: each batch says its tick.</summary>
-        public float CorrectionX => ((PendingCorrection)typeof(MultiplayerSession)
-            .GetField("_correction", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(this.Session)!).Position.X;
+        public float CorrectionX => this.Session.Parts.Core.Correction.Position.X;
 
         public void Spawn(ulong id)
         {
@@ -171,7 +168,7 @@ public sealed class OlderRowTests
                 Frequency = 0.02f,
             };
             this.Session.Feature<WorldJourney>().OnWorldZoneTransfer(transfer);
-            this.Session.ReplicatedWorld.Drain(this.Session);
+            this.Session.ReplicatedWorld.Drain(this.Session.Parts.Scene.Inbox);
         }
 
         public ValueTask DisposeAsync() => this.Session.DisposeAsync();

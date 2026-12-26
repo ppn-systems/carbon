@@ -42,8 +42,8 @@ public sealed class ClientResetTests : IAsyncDisposable
     {
         using PlayerDeath death = new();
         using DuelStatus duel = new() { Phase = DuelPhase.Fighting, TimeLeftMs = 60_000U };
-        this.Feed("_death", "OnPlayerDeath", death);
-        this.Feed("_duels", "OnStatus", duel);
+        Feed(_client.Parts.Services.Death, "OnPlayerDeath", death);
+        Feed(_client.Parts.Services.Duels, "OnStatus", duel);
         _client.Death.View.Should().NotBeNull();
         _client.Duels.Current.Should().NotBeNull();
 
@@ -57,7 +57,7 @@ public sealed class ClientResetTests : IAsyncDisposable
     public void ZoneTransfer_DuringDeath_EndsTheDeath()
     {
         using PlayerDeath death = new();
-        this.Feed("_death", "OnPlayerDeath", death);
+        Feed(_client.Parts.Services.Death, "OnPlayerDeath", death);
 
         using WorldZoneTransfer home = new()
         {
@@ -77,7 +77,7 @@ public sealed class ClientResetTests : IAsyncDisposable
     public async Task Logout_AfterAWarNotice_TheNextSignInStartsWithout()
     {
         using GuildWarStatus won = new() { Phase = GuildWarPhase.Ended, Result = GuildWarResult.Victory, OpponentName = "Wolves", Renown = 20 };
-        this.Feed("_guildWars", "OnStatus", won);
+        Feed(_client.Parts.Services.GuildWars, "OnStatus", won);
         _client.GuildWars.LastNotice.Result.Should().Be(GuildWarResult.Victory);
 
         await _client.LogoutAsync();
@@ -90,9 +90,9 @@ public sealed class ClientResetTests : IAsyncDisposable
     public void Rejoin_IntoAnotherWorldWithTheSameSeed_BuildsThatWorld()
     {
         _client.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
-        object avatar = typeof(MultiplayerSession).GetField("_avatar", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_client)!;
+        object avatar = _client.Parts.Core.Avatar;
         avatar.GetType().GetProperty("NetworkId")!.SetValue(avatar, 7UL);
-        IWorldInboxSink sink = _client;
+        IWorldInboxSink sink = _client.Parts.Scene.Inbox;
         WorldInboxEvent first = WorldInboxEvent.ForRejoin(Vector2.Zero, 1337UL, 0.01f, "skyhaven", default, "skyhaven");
         WorldInboxEvent moved = WorldInboxEvent.ForRejoin(Vector2.Zero, 1337UL, 0.01f, "cave_1", WorldKind.Dungeon, "cavern");
         sink.RebuildWorldForRejoin(in first);
@@ -103,9 +103,6 @@ public sealed class ClientResetTests : IAsyncDisposable
         _client.ChunkWorld.Should().NotBeSameAs(before);
     }
 
-    private void Feed(string field, string method, object packet)
-    {
-        object session = typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_client)!;
+    private static void Feed(object session, string method, object packet) =>
         _ = session.GetType().GetMethod(method)!.Invoke(session, [packet]);
-    }
 }

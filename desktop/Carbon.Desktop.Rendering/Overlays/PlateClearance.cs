@@ -48,7 +48,7 @@ internal static class PlateClearance
         reserve.Add(in targetHead);
         if (alive && BoatAboard.IsLocal(world))
         {
-            reserve.Add(Sail(in frame, HeroOutline.HeldItemId(world), world.LocalFacingDirection, world.LocalPlayerInterpolatedPosition));
+            reserve.Add(Sail(in frame, HeroOutline.HeldItemId(world), world.Pose.Facing, world.LocalPlayerInterpolatedPosition));
         }
 
         return reserve;

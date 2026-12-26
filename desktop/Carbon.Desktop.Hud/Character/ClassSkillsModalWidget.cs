@@ -61,7 +61,7 @@ internal sealed class ClassSkillsModalWidget
         slot = 0;
         skillId = 0;
         _book.Populate(world);
-        world.CopyEquippedSkillSlots(_equipped);
+        world.Growth.CopyEquippedSkillSlots(_equipped);
         SkillWindowLayout layout = SkillWindowLayout.For(viewportWidth, viewportHeight, strip: true);
         if (!isRightClick && SkillWallView.TryFind(in layout, _book, mouse, out SkillDefinition? clicked))
         {
@@ -116,7 +116,7 @@ internal sealed class ClassSkillsModalWidget
         SkillWindowLayout layout = SkillWindowLayout.For(f.ViewportWidth, f.ViewportHeight, strip: true);
         PlayerModalLayout window = layout.Window;
         _book.Populate(f.World);
-        f.World.CopyEquippedSkillSlots(_equipped);
+        f.World.Growth.CopyEquippedSkillSlots(_equipped);
         _moments.Observe(f.World, _book.All, f.AnimTime);
         SkillDrill drill = SkillDrill.Of(f.World);
         bool open = this.CanAssign(f.World);
@@ -162,5 +162,5 @@ internal sealed class ClassSkillsModalWidget
     }
 
     private bool CanAssign(IWorldReadModel world) =>
-        _book.Chosen is { IsPassive: false } chosen && world.GetSkillRank(chosen.Id) > 0;
+        _book.Chosen is { IsPassive: false } chosen && world.Growth.GetSkillRank(chosen.Id) > 0;
 }

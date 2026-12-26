@@ -164,7 +164,7 @@ public sealed class WorldPartingTests : IAsyncDisposable
         }
 
         int waiting = _session.Feedback.StrikeImpacts.Count;
-        _session.ReplicatedWorld.Drain(_session);
+        _session.ReplicatedWorld.Drain(_session.Parts.Scene.Inbox);
 
         waiting.Should().BeGreaterThan(0);
         _session.Feedback.StrikeImpacts.Should().HaveCount(waiting);

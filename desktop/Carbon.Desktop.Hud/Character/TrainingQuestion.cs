@@ -43,7 +43,7 @@ internal sealed class TrainingQuestion
     /// <returns>Whether the player confirmed <see cref="Operation"/>.</returns>
     public bool Click(IWorldReadModel world, Vector2 mouse, int viewportWidth, int viewportHeight, double now)
     {
-        if (world.LocalTrainingSkillId != this.SkillId)
+        if (world.Growth.TrainingSkillId != this.SkillId)
         {
             _dialog.Close();
             return false;
@@ -71,7 +71,7 @@ internal sealed class TrainingQuestion
         UiDialogContent content = default;
         if (_dialog.IsOpen)
         {
-            if (f.World.LocalTrainingSkillId == this.SkillId && f.World.Skills.Current.TryGet(this.SkillId, out SkillDefinition? skill))
+            if (f.World.Growth.TrainingSkillId == this.SkillId && f.World.Skills.Current.TryGet(this.SkillId, out SkillDefinition? skill))
             {
                 content = this.Ask(f.World, skill);
             }
@@ -88,7 +88,7 @@ internal sealed class TrainingQuestion
     internal static ulong SpentPotential(IWorldReadModel world, SkillDefinition skill)
     {
         ProgressionConfig? cfg = world.Progression?.Current;
-        return cfg is not null && cfg.SkillTraining.TryGetScaled(world.LocalTrainingTargetRank, skill.TrainingTier, out _, out ulong potential, out _, out _, out _)
+        return cfg is not null && cfg.SkillTraining.TryGetScaled(world.Growth.TrainingTargetRank, skill.TrainingTier, out _, out ulong potential, out _, out _, out _)
             ? potential
             : 0UL;
     }
@@ -97,7 +97,7 @@ internal sealed class TrainingQuestion
     {
         bool skipping = this.Operation == SkillTrainingOp.SkipWithDiamonds;
         TextArg name = new("name", _skillNames.Text(skill.Code, skill.DisplayName));
-        TextArg rank = new("rank", world.LocalTrainingTargetRank);
+        TextArg rank = new("rank", world.Growth.TrainingTargetRank);
         string body = skipping
             ? _body.Format("skill_master.skip_confirm_body", name, rank, new TextArg("diamonds", SkillDrill.Of(world).Diamonds))
             : _body.Format("skill_master.cancel_confirm_body", name, rank, TextArg.Compact("tn", SpentPotential(world, skill)));

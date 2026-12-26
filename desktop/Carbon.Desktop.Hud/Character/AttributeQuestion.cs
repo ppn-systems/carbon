@@ -52,7 +52,7 @@ internal sealed class AttributeQuestion
         }
 
         AttributeCostConfig curve = cfg.AttributeSteps.GetAttributeCost(_attribute);
-        uint taken = world.GetAttributePoints(_attribute);
+        uint taken = world.Growth.GetAttributePoints(_attribute);
         int by = shift ? UiStepper.ShiftStep : 1;
         switch (_dialog.Click(mouse, viewportWidth, viewportHeight, now))
         {
@@ -137,7 +137,7 @@ internal sealed class AttributeQuestion
     internal (UiDialogContent Content, SpendAmount Amount) Ask(IWorldReadModel world, ProgressionConfig cfg, int limit)
     {
         _steps = Math.Clamp(_steps, 1, limit);
-        ulong cost = cfg.AttributeSteps.GetAttributeCost(_attribute).ComputeBatchCost(world.GetAttributePoints(_attribute), (uint)_steps);
+        ulong cost = cfg.AttributeSteps.GetAttributeCost(_attribute).ComputeBatchCost(world.Growth.GetAttributePoints(_attribute), (uint)_steps);
         bool affordable = world.LocalPlayerPotential >= cost;
         // A price that cannot be paid says so in words: a dialog has no cross, and muting alone is colour.
         string price = _price.Get(
@@ -168,7 +168,7 @@ internal sealed class AttributeQuestion
         cfg = world.Progression?.Current;
         limit = cfg is null
             ? 0
-            : (int)Math.Min(MaxPerQuestion, cfg.AttributeSteps.GetRemainingSteps(_attribute, world.GetAttributePoints(_attribute), world.LocalPlayerPower));
+            : (int)Math.Min(MaxPerQuestion, cfg.AttributeSteps.GetRemainingSteps(_attribute, world.Growth.GetAttributePoints(_attribute), world.LocalPlayerPower));
         return limit > 0;
     }
 }

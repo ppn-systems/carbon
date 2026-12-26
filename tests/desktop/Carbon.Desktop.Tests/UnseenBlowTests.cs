@@ -29,8 +29,8 @@ public sealed class UnseenBlowTests
 
         List<CombatFeedbackEvent> numbers = [];
         List<StrikeImpactEvent> impacts = [];
-        session.DrainCombatEvents(numbers);
-        session.DrainStrikeImpactEvents(impacts);
+        session.Events.DrainCombatEvents(numbers);
+        session.Events.DrainStrikeImpactEvents(impacts);
         numbers.Should().BeEmpty();
         impacts.Should().BeEmpty();
         await session.DisposeAsync().ConfigureAwait(true);

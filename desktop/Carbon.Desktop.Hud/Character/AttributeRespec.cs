@@ -19,7 +19,7 @@ internal static class AttributeRespec
         ArgumentNullException.ThrowIfNull(world);
         for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
         {
-            if (world.GetAttributePoints(CharacterStatsPreview.Attributes[i]) > 0U)
+            if (world.Growth.GetAttributePoints(CharacterStatsPreview.Attributes[i]) > 0U)
             {
                 return true;
             }
@@ -40,7 +40,7 @@ internal static class AttributeRespec
         for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
         {
             PrimaryAttributeId attribute = CharacterStatsPreview.Attributes[i];
-            steps[(int)attribute] = world.GetAttributePoints(attribute);
+            steps[(int)attribute] = world.Growth.GetAttributePoints(attribute);
         }
 
         return cfg.AttributeSteps.ComputeTotalSpentPotential(steps);

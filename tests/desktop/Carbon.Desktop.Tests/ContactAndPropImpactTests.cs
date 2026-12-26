@@ -286,9 +286,9 @@ public sealed class ContactAndPropImpactTests
             float size = world.TileSize;
             session.Inner.ChunkWorld.Returns(world);
             session.Inner.LocalPlayerInterpolatedPosition.Returns(new Vector2((this.X + 0.5f) * size, (this.Y + 0.5f) * size));
-            session.Inner.LastAttackDirection.Returns(Vector2.UnitX);
-            session.Inner.CurrentAction.Returns(_ => _action);
-            session.Inner.When(x => x.DrainPropImpactEvents(Arg.Any<List<PropImpactEvent>>())).Do(call =>
+            session.Inner.Pose.AimDirection.Returns(Vector2.UnitX);
+            session.Inner.Pose.Action.Returns(_ => _action);
+            session.Inner.Events.When(x => x.DrainPropImpactEvents(Arg.Any<List<PropImpactEvent>>())).Do(call =>
             {
                 call.Arg<List<PropImpactEvent>>().AddRange(_pending);
                 _pending.Clear();
