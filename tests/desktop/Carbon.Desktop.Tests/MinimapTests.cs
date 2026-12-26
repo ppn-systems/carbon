@@ -98,7 +98,7 @@ public sealed class MinimapTests
             icons[0].Kind.Should().Be(MinimapIconKind.Blacksmith);
             icons[1].Kind.Should().Be(MinimapIconKind.Trader);
             icons[2].Kind.Should().Be(MinimapIconKind.Npc);
-            session.AuthoritativeIsNight.Should().BeNull("offline there is no server clock, so the HUD clock hides");
+            session.Sky.IsNight.Should().BeNull("offline there is no server clock, so the HUD clock hides");
         }
         finally
         {

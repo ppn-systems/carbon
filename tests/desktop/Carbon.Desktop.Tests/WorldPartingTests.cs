@@ -111,7 +111,7 @@ public sealed class WorldPartingTests : IAsyncDisposable
             (await entering.WaitAsync(Eventually.Limit).ConfigureAwait(true)).Succeeded.Should().BeTrue();
 
             _session.Feedback.Notices.Select(static n => n.Text).Should().Contain("told before the answer");
-            _session.GetSkillCooldown(7).Should().Be(9f);
+            _session.Waits.Cooldown(7).Should().Be(9f);
         }
     }
 

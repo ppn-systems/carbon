@@ -23,41 +23,39 @@ public sealed class DoubleViewsTests
         IWorldTerrainView terrain = session;
         IWorldCombatView combat = session;
 
-        (terrain.AuthoritativeTimeHour, terrain.AuthoritativeIsNight, terrain.AuthoritativeWeather, terrain.AuthoritativeRainIntensity)
+        (terrain.Sky.TimeHour, terrain.Sky.IsNight, terrain.Sky.Weather, terrain.Sky.RainIntensity)
             .Should().Be((null, null, null, null));
-        (terrain.AuthoritativeDayNumber, terrain.AuthoritativeMoonPhase, terrain.AuthoritativeNightEvent, terrain.AuthoritativeNightEventPhase)
+        (terrain.Sky.DayNumber, terrain.Sky.MoonPhase, terrain.Sky.NightEvent, terrain.Sky.NightEventPhase)
             .Should().Be((null, null, NightEventKind.None, NightEventPhase.None));
-        (combat.LocalPlayerFood, combat.LocalPlayerMaxFood, combat.LocalPlayerHungerState, combat.LocalPlayerFoodPoisoned, combat.LocalPlayerEatProgress)
+        (combat.Needs.Food, combat.Needs.MaxFood, combat.Needs.HungerState, combat.Needs.FoodPoisoned, combat.Needs.EatProgress)
             .Should().Be((0f, 0f, 0, false, 0f));
-        (combat.LocalPlayerRest, combat.LocalPlayerMaxRest, combat.LocalPlayerRestState, combat.LocalPlayerRestMode)
+        (combat.Needs.Rest, combat.Needs.MaxRest, combat.Needs.RestState, combat.Needs.RestMode)
             .Should().Be((0f, 0f, 0, RestMode.None));
-        (combat.GetSkillCooldown(1), combat.SkillActionLockRemaining, combat.SkillActionLockDuration).Should().Be((0f, 0f, 0f));
+        (combat.Waits.Cooldown(1), combat.Waits.LockRemaining, combat.Waits.LockDuration).Should().Be((0f, 0f, 0f));
     }
 
     [Fact]
     public async Task RecordingWorld_AnswersTheDayAndRefusesTheNeedsAndWaits()
     {
-        RecordingWorldSession session = new() { AuthoritativeDayNumber = 4 };
+        RecordingWorldSession session = new() { DayNumber = 4 };
         await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(false);
-        IWorldTerrainView terrain = session;
-        IWorldCombatView combat = session;
 
-        (terrain.AuthoritativeTimeHour, terrain.AuthoritativeIsNight, terrain.AuthoritativeWeather, terrain.AuthoritativeRainIntensity)
+        (session.Sky.TimeHour, session.Sky.IsNight, session.Sky.Weather, session.Sky.RainIntensity)
             .Should().Be((null, null, null, null));
-        (terrain.AuthoritativeDayNumber, terrain.AuthoritativeMoonPhase, terrain.AuthoritativeNightEvent, terrain.AuthoritativeNightEventPhase)
+        (session.Sky.DayNumber, session.Sky.MoonPhase, session.Sky.NightEvent, session.Sky.NightEventPhase)
             .Should().Be((4, null, NightEventKind.None, NightEventPhase.None));
         Action[] needs =
         [
-            () => _ = combat.LocalPlayerFood, () => _ = combat.LocalPlayerMaxFood, () => _ = combat.LocalPlayerHungerState,
-            () => _ = combat.LocalPlayerFoodPoisoned, () => _ = combat.LocalPlayerEatProgress, () => _ = combat.LocalPlayerRest,
-            () => _ = combat.LocalPlayerMaxRest, () => _ = combat.LocalPlayerRestState, () => _ = combat.LocalPlayerRestMode,
-            () => _ = combat.GetSkillCooldown(1),
+            () => _ = session.Needs.Food, () => _ = session.Needs.MaxFood, () => _ = session.Needs.HungerState,
+            () => _ = session.Needs.FoodPoisoned, () => _ = session.Needs.EatProgress, () => _ = session.Needs.Rest,
+            () => _ = session.Needs.MaxRest, () => _ = session.Needs.RestState, () => _ = session.Needs.RestMode,
+            () => _ = session.Waits.Cooldown(1),
         ];
         foreach (Action read in needs)
         {
             read.Should().Throw<NotSupportedException>();
         }
 
-        (combat.SkillActionLockRemaining, combat.SkillActionLockDuration).Should().Be((0f, 0f));
+        (session.Waits.LockRemaining, session.Waits.LockDuration).Should().Be((0f, 0f));
     }
 }

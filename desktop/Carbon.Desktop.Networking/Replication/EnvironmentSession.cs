@@ -4,6 +4,7 @@ using System;
 using System.Threading;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
 using Carbon.Maps.Generators;
@@ -17,7 +18,7 @@ namespace Carbon.Desktop.Networking.Replication;
 /// <param name="worldGate">The session's world lock, under which the clock moves.</param>
 /// <param name="farming">Told the weather, which waters the plots.</param>
 /// <param name="online">Whether a world is loaded and the connection is up; without it nothing is known.</param>
-internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, FarmingSession farming, Func<bool> online) : SessionFeature
+internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, FarmingSession farming, Func<bool> online) : SessionFeature, ISkyView
 {
     private readonly ServerClock _clock = clock ?? throw new ArgumentNullException(nameof(clock));
     private readonly Lock _worldGate = worldGate ?? throw new ArgumentNullException(nameof(worldGate));
@@ -37,8 +38,8 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
         }
     }
 
-    /// <inheritdoc cref="Abstractions.World.IWorldReadModel"/>
-    public float? AuthoritativeTimeHour
+    /// <inheritdoc/>
+    public float? TimeHour
     {
         get
         {
@@ -61,12 +62,12 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
         }
     }
 
-    /// <inheritdoc cref="Abstractions.World.IWorldReadModel"/>
-    public bool? AuthoritativeIsNight =>
-        this.AuthoritativeTimeHour is float hour ? WorldProgression.IsNightHour(hour) : null;
+    /// <inheritdoc/>
+    public bool? IsNight =>
+        this.TimeHour is float hour ? WorldProgression.IsNightHour(hour) : null;
 
-    /// <inheritdoc cref="Abstractions.World.IWorldReadModel"/>
-    public WeatherKind? AuthoritativeWeather
+    /// <inheritdoc/>
+    public WeatherKind? Weather
     {
         get
         {
@@ -79,8 +80,8 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
         }
     }
 
-    /// <inheritdoc cref="Abstractions.World.IWorldReadModel"/>
-    public float? AuthoritativeRainIntensity
+    /// <inheritdoc/>
+    public float? RainIntensity
     {
         get
         {
@@ -93,8 +94,8 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
         }
     }
 
-    /// <inheritdoc cref="Abstractions.World.IWorldReadModel"/>
-    public int? AuthoritativeDayNumber
+    /// <inheritdoc/>
+    public int? DayNumber
     {
         get
         {
@@ -110,8 +111,8 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
         }
     }
 
-    /// <inheritdoc cref="Abstractions.World.IWorldReadModel"/>
-    public MoonPhase? AuthoritativeMoonPhase
+    /// <inheritdoc/>
+    public MoonPhase? MoonPhase
     {
         get
         {
@@ -121,7 +122,7 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
             }
 
             State? env = _state;
-            if (env is not null && WorldEnvironmentSync.TryDecodeMoonPhaseOverride(env.MoonPhaseOverride, out MoonPhase manual))
+            if (env is not null && WorldEnvironmentSync.TryDecodeMoonPhaseOverride(env.MoonPhaseOverride, out Carbon.Contracts.Maps.MoonPhase manual))
             {
                 return manual;
             }
@@ -133,14 +134,14 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
         }
     }
 
-    /// <inheritdoc cref="Abstractions.World.IWorldReadModel"/>
-    public NightEventKind AuthoritativeNightEvent =>
+    /// <inheritdoc/>
+    public NightEventKind NightEvent =>
         _online() && _state is State env
             ? env.ActiveNightEvent
             : NightEventKind.None;
 
-    /// <inheritdoc cref="Abstractions.World.IWorldReadModel"/>
-    public NightEventPhase AuthoritativeNightEventPhase =>
+    /// <inheritdoc/>
+    public NightEventPhase NightEventPhase =>
         _online() && _state is State env
             ? env.NightEventPhase
             : NightEventPhase.None;

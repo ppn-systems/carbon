@@ -47,15 +47,15 @@ internal sealed class NeedTilePainter
             return;
         }
 
-        DrawTile(batch, in food, display?.Food ?? raw.Food, world.LocalPlayerFoodPoisoned ? UiPalette.PoisonFill : s_food, NeedGlyphs.Drumstick, s_glyph);
-        float eating = world.LocalPlayerEatProgress;
+        DrawTile(batch, in food, display?.Food ?? raw.Food, world.Needs.FoodPoisoned ? UiPalette.PoisonFill : s_food, NeedGlyphs.Drumstick, s_glyph);
+        float eating = world.Needs.EatProgress;
         if (eating >= 0f)
         {
             batch.FillRectangle(new RectangleF(food.X, food.Bottom - 3f, MathF.Round(food.Width * Math.Clamp(eating, 0f, 1f)), 3f), UiPalette.ProgressOverlay);
         }
 
         DrawTile(batch, in rest, display?.Rest ?? raw.Rest, s_rest, NeedGlyphs.Moon, s_glyph);
-        if (world.LocalPlayerRestMode != RestMode.None)
+        if (world.Needs.RestMode != RestMode.None)
         {
             batch.FillRectangle(new RectangleF(rest.X, rest.Y, rest.Width, 2f), UiPalette.RestModeGlow);
         }
@@ -89,9 +89,9 @@ internal sealed class NeedTilePainter
             return GameText.Get(world.IsLocalPlayerCreativeFlying ? "hud.creative_flying_badge" : "hud.creative_badge");
         }
 
-        HungerState hunger = (HungerState)world.LocalPlayerHungerState;
-        RestState tiredness = (RestState)world.LocalPlayerRestState;
-        if (world.LocalPlayerFoodPoisoned)
+        HungerState hunger = (HungerState)world.Needs.HungerState;
+        RestState tiredness = (RestState)world.Needs.RestState;
+        if (world.Needs.FoodPoisoned)
         {
             return this.Hunger("hud.food.sick", world);
         }
@@ -106,17 +106,17 @@ internal sealed class NeedTilePainter
             return this.Rest("hud.rest.exhausted", world);
         }
 
-        if (world.LocalPlayerEatProgress >= 0f)
+        if (world.Needs.EatProgress >= 0f)
         {
             return GameText.Get("hud.food.eating");
         }
 
-        if (world.LocalPlayerRestMode != RestMode.None)
+        if (world.Needs.RestMode != RestMode.None)
         {
             return world.LocalPlayerCosinessLevel switch
             {
                 0 => this.Rest(
-                    world.LocalPlayerRestMode switch
+                    world.Needs.RestMode switch
                     {
                         RestMode.Sitting => "hud.rest.sitting",
                         RestMode.Sleeping => "hud.rest.sleeping",
@@ -167,10 +167,10 @@ internal sealed class NeedTilePainter
     }
 
     private string Hunger(string key, IWorldCombatView world) =>
-        _hungerLabel.Format(key, new TextArg("pct", Percent(world.LocalPlayerFood, world.LocalPlayerMaxFood)));
+        _hungerLabel.Format(key, new TextArg("pct", Percent(world.Needs.Food, world.Needs.MaxFood)));
 
     private string Rest(string key, IWorldCombatView world) =>
-        _restLabel.Format(key, new TextArg("pct", Percent(world.LocalPlayerRest, world.LocalPlayerMaxRest)));
+        _restLabel.Format(key, new TextArg("pct", Percent(world.Needs.Rest, world.Needs.MaxRest)));
 
     private static int Percent(float value, float max) => (int)MathF.Round(100f * Math.Clamp(value / MathF.Max(1f, max), 0f, 1f));
 }

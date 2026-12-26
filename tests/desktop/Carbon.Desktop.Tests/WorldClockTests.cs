@@ -53,7 +53,7 @@ public sealed class WorldClockTests
     [Fact]
     public void SessionNightRule_MatchesTheShippedServerMonsterEmpowermentWindow()
     {
-        // MultiplayerSession.AuthoritativeIsNight uses WorldProgression.IsNightHour; the server empowers monsters by
+        // MultiplayerSession.Sky.IsNight uses WorldProgression.IsNightHour; the server empowers monsters by
         // spawning.json "night". The HUD hint is only honest while the two agree.
         SpawningConfig shipped = SpawningConfig.FromJson(File.ReadAllText(RepositoryPaths.ConfigFile("spawning.json")));
         for (float hour = 0f; hour < 24f; hour += 0.25f)
