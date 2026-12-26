@@ -9,6 +9,7 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Entities;
 
 namespace Carbon.Application.World.Replication;
 
@@ -26,6 +27,7 @@ internal sealed class AoiReplicator
     private readonly SpatialAoiTracker _tracker;
     private readonly EntityPicture _picture;
     private readonly TickChanges _changes;
+    private readonly ShotSides _sides;
     private readonly List<ulong> _refreshScratch = new(64);
     private readonly List<ulong> _entered = new(64);
     private readonly List<ulong> _visible = new(128);
@@ -37,13 +39,15 @@ internal sealed class AoiReplicator
         OutboundTickBuffer outbound,
         SpatialAoiTracker tracker,
         EntityPicture picture,
-        TickChanges changes)
+        TickChanges changes,
+        ShotSides sides)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _tracker = tracker ?? throw new ArgumentNullException(nameof(tracker));
         _picture = picture ?? throw new ArgumentNullException(nameof(picture));
         _changes = changes ?? throw new ArgumentNullException(nameof(changes));
+        _sides = sides ?? throw new ArgumentNullException(nameof(sides));
     }
 
     /// <summary>
@@ -84,7 +88,7 @@ internal sealed class AoiReplicator
         {
             if (_picture.TryBuildSpawnSnapshot(_entered[i], out EntitySpawnSnapshot snap))
             {
-                pending.Spawns.Add(new OutboundSpawn(connectionId, snap));
+                this.StageSpawn(connectionId, in snap);
                 this.Entered?.Invoke(connectionId, _entered[i]);
             }
         }
@@ -136,7 +140,15 @@ internal sealed class AoiReplicator
         _tracker.CollectKnowers(networkId, _refreshScratch);
         for (int i = 0; i < _refreshScratch.Count; i++)
         {
-            _outbound.Pending.Spawns.Add(new OutboundSpawn(_refreshScratch[i], updatedSnap));
+            this.StageSpawn(_refreshScratch[i], in updatedSnap);
         }
     }
+
+    // One picture serves every observer; only the side of a shot is each observer's own.
+    private void StageSpawn(ulong connectionId, in EntitySpawnSnapshot snapshot) =>
+        _outbound.Pending.Spawns.Add(new OutboundSpawn(
+            connectionId,
+            snapshot.Kind == EntityKind.Projectile
+                ? snapshot with { IsHostile = _sides.IsHostile(connectionId, snapshot.NetworkId) }
+                : snapshot));
 }
