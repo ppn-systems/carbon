@@ -11,6 +11,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Security;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using Xunit;
@@ -39,7 +40,7 @@ public sealed class PasswordRenewalTests
         cost.Set(Raised);
 
         (await server.SignInAsync().ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
-        (await server.Store.Renewed(0).WaitAsync(s_patience).ConfigureAwait(true)).Should().BeTrue();
+        (await Eventually.CompletesAsync(server.Store.Renewed(0), "the renewal of the verifier ends").ConfigureAwait(true)).Should().BeTrue();
 
         (await server.StoredRoundsAsync().ConfigureAwait(true)).Should().Be(Raised);
         (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
@@ -70,12 +71,12 @@ public sealed class PasswordRenewalTests
         using ManualResetEventSlim release = new();
         server.Hasher.HoldHash = release;
 
-        AuthStatus status = await server.SignInAsync().WaitAsync(s_patience).ConfigureAwait(true);
+        AuthStatus status = await Eventually.CompletesAsync(server.SignInAsync(), "the sign-in is answered").ConfigureAwait(true);
 
         status.Should().Be(AuthStatus.Ok);
         server.Store.Renewed(0).IsCompleted.Should().BeFalse("the hash is still held");
         release.Set();
-        (await server.Store.Renewed(0).WaitAsync(s_patience).ConfigureAwait(true)).Should().BeTrue();
+        (await Eventually.CompletesAsync(server.Store.Renewed(0), "the renewal of the verifier ends").ConfigureAwait(true)).Should().BeTrue();
     }
 
     [Fact]
@@ -86,14 +87,14 @@ public sealed class PasswordRenewalTests
         cost.Set(Raised);
         server.Store.Hold();
 
-        AuthStatus[] both = await Task.WhenAll(server.SignInAsync(), server.SignInAsync()).WaitAsync(s_patience).ConfigureAwait(true);
-        _ = await server.Store.Asked(0).WaitAsync(s_patience).ConfigureAwait(true);
+        AuthStatus[] both = await Eventually.CompletesAsync(Task.WhenAll(server.SignInAsync(), server.SignInAsync()), "the sign-in is answered").ConfigureAwait(true);
+        _ = await Eventually.CompletesAsync(server.Store.Asked(0), "the store is asked to renew").ConfigureAwait(true);
         (await server.SignInAsync().ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
 
         both.Should().AllBeEquivalentTo(AuthStatus.Ok);
         (await Task.WhenAny(server.Store.Asked(1), Task.Delay(s_quiet)).ConfigureAwait(true)).Should().NotBeSameAs(server.Store.Asked(1));
         server.Store.Release();
-        (await server.Store.Renewed(0).WaitAsync(s_patience).ConfigureAwait(true)).Should().BeTrue();
+        (await Eventually.CompletesAsync(server.Store.Renewed(0), "the renewal of the verifier ends").ConfigureAwait(true)).Should().BeTrue();
         server.Hasher.Hashes.Should().Be(2, "the registration and one renewal");
     }
 
@@ -106,13 +107,13 @@ public sealed class PasswordRenewalTests
         cost.Set(Raised);
         server.Store.Hold();
         (await server.SignInAsync().ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
-        PasswordVerifier checkedAgainst = await server.Store.Asked(0).WaitAsync(s_patience).ConfigureAwait(true);
+        PasswordVerifier checkedAgainst = await Eventually.CompletesAsync(server.Store.Asked(0), "the store is asked to renew").ConfigureAwait(true);
 
         PasswordVerifier changed = server.Hasher.Hash("another password");
         (await server.Database.Accounts.TryChangePasswordAsync(server.Account, checkedAgainst, changed).ConfigureAwait(true)).Should().BeTrue();
         server.Store.Release();
 
-        (await server.Store.Renewed(0).WaitAsync(s_patience).ConfigureAwait(true)).Should().BeFalse();
+        (await Eventually.CompletesAsync(server.Store.Renewed(0), "the renewal of the verifier ends").ConfigureAwait(true)).Should().BeFalse();
         (await server.SignInAsync().ConfigureAwait(true)).Should().Be(AuthStatus.InvalidCredentials);
         (await server.SignInAsync("another password").ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
     }
@@ -243,7 +244,7 @@ public sealed class PasswordRenewalTests
             _ = _asked[call].TrySetResult(expected);
             if (_held is not null)
             {
-                await _held.Task.WaitAsync(s_patience, ct).ConfigureAwait(false);
+                await Eventually.CompletesAsync(_held.Task, "the test releases the held store", ct).ConfigureAwait(false);
             }
 
             if (_fail)

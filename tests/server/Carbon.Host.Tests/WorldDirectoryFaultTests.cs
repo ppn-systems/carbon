@@ -144,7 +144,7 @@ public sealed class WorldDirectoryFaultTests
 
         early.Should().NotBeSameAs(update, "the right changes on the tick of the directory, not on the thread that asked");
         directory.StepFixedTick();
-        (await update.WaitAsync(TimeSpan.FromSeconds(30))).Status.Should().Be(OpStatus.Ok);
+        (await Eventually.CompletesAsync(update, "the update ends once the fault is lifted")).Status.Should().Be(OpStatus.Ok);
     }
 
     [Fact]
@@ -171,7 +171,7 @@ public sealed class WorldDirectoryFaultTests
 
         Task<WorldMutationOutcome> update = directory.SubmitBuildPermissionUpdateAsync(Conn, "Friend", true).AsTask();
         directory.ResolveForConnection(Conn).StepFixedTick();
-        (await update.WaitAsync(TimeSpan.FromSeconds(30))).Status.Should().Be(OpStatus.Ok);
+        (await Eventually.CompletesAsync(update, "the update ends once the fault is lifted")).Status.Should().Be(OpStatus.Ok);
 
         Sprinkled(fields, x + 1, y).Should().BeFalse("another world changes on the tick of the directory only");
         directory.StepFixedTick();

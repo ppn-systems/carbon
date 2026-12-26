@@ -4,6 +4,7 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Testing;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -20,7 +21,7 @@ public sealed partial class WorldEntryAnswerTests
         await using ConfiguredAsyncDisposable playing = client.ConfigureAwait(true);
         Guid characterId = await SignUpAsync(client, host.TcpPort, "protected").ConfigureAwait(true);
 
-        (bool entered, string why) = await client.EnterWorldAsync(characterId).WaitAsync(s_noEnd).ConfigureAwait(true);
+        (bool entered, string why) = await Eventually.CompletesAsync(client.EnterWorldAsync(characterId), "the world entry is answered").ConfigureAwait(true);
 
         Assert.True(entered, why);
         // A character that enters for the first time has an effect on it already.

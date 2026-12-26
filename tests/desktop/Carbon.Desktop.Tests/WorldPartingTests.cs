@@ -108,7 +108,7 @@ public sealed class WorldPartingTests : IAsyncDisposable
                 line.IsEndOfStream = true;
                 line.IsTerminator = true;
             }).ConfigureAwait(true);
-            (await entering.WaitAsync(Eventually.Limit).ConfigureAwait(true)).Succeeded.Should().BeTrue();
+            (await Eventually.CompletesAsync(entering, "the world entry is answered").ConfigureAwait(true)).Succeeded.Should().BeTrue();
 
             _session.Feedback.Notices.Select(static n => n.Text).Should().Contain("told before the answer");
             _session.Waits.Cooldown(7).Should().Be(9f);

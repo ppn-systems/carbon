@@ -42,8 +42,6 @@ namespace Carbon.Host.Tests;
 /// <summary>Operator commands against duels, wars, sign-in and reload (prompt 104).</summary>
 public sealed class OperatorCommandTests
 {
-    private static readonly TimeSpan s_limit = TimeSpan.FromSeconds(30);
-
     [Theory]
     [InlineData("/tp Ann0 1000001 0", "1000001")]
     [InlineData("/tp Ann0 0 -2147483648", "-2.1474836E+09")]
@@ -83,7 +81,7 @@ public sealed class OperatorCommandTests
         ulong player = (await op.Fixture.GuildAsync("Ann", 1).ConfigureAwait(true))[0];
 
         CommandOutcome outcome = await op.RunAsync("/tp Ann0 1000000 -1000000").ConfigureAwait(true);
-        await Task.Run(() => op.Step(3)).WaitAsync(s_limit).ConfigureAwait(true);
+        await Eventually.CompletesAsync(Task.Run(() => op.Step(3)), "the tick ends").ConfigureAwait(true);
 
         outcome.IsError.Should().BeFalse();
         op.Fixture.Position(player).X.Should().BeGreaterThan(31_000_000f);
@@ -100,7 +98,7 @@ public sealed class OperatorCommandTests
         ulong player = (await op.Fixture.GuildAsync("Ann", 1).ConfigureAwait(true))[0];
         op.Fixture.Place(player, new Vector2(coordinate, coordinate));
 
-        Func<Task> tick = () => Task.Run(() => op.Step(3)).WaitAsync(s_limit);
+        Func<Task> tick = () => Eventually.CompletesAsync(Task.Run(() => op.Step(3)), "the tick ends");
 
         await tick.Should().NotThrowAsync().ConfigureAwait(true);
     }
@@ -396,10 +394,10 @@ public sealed class OperatorCommandTests
             await Eventually.UntilAsync(
                 () => pending.IsCompleted,
                 "the command is answered",
-                () => Task.Run(() => this.Step(1)).WaitAsync(s_limit).GetAwaiter().GetResult(),
+                () => Eventually.CompletesAsync(Task.Run(() => this.Step(1)), "the tick ends").GetAwaiter().GetResult(),
                 pauseMilliseconds: 5).ConfigureAwait(true);
 
-            return await pending.WaitAsync(s_limit).ConfigureAwait(true);
+            return await Eventually.CompletesAsync(pending, "the operator command is answered").ConfigureAwait(true);
         }
 
         public void Step(int ticks)

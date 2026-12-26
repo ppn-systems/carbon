@@ -12,6 +12,7 @@ using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Testing;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Localization;
@@ -33,7 +34,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         using WorldLoadingScene loading = new(_flow, world);
 
         loading.Enter(_context);
-        await loading.LaunchTask.WaitAsync(System.TimeSpan.FromSeconds(5)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(loading.LaunchTask, "the loading screen ends its work").ConfigureAwait(true);
         loading.Update(_context, 0.5);
 
         _flow.Target.IsSingleplayer.Should().BeTrue();
