@@ -87,7 +87,7 @@ public sealed class WorldCompositionTests
     /// the quest one away. Prompt 168 raised it from 6 for two more that closures over unfilled areas had hidden: a finished
     /// structure is reported to what is built after construction, and the eyes of monsters ask a weather built after them.
     /// </summary>
-    private const int WorldLateCycles = 8;
+    private const int WorldLateCycles = 7;
 
     /// <summary>
     /// The types under <c>server/</c> that are split into more than one file, and into how many. Source generators'

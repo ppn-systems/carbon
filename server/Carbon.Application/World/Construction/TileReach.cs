@@ -84,6 +84,9 @@ internal sealed class TileReach
         return true;
     }
 
+    /// <summary>Gets the tile a world position lies on.</summary>
+    public (int X, int Y) TileAt(Vector2 point) => ((int)MathF.Floor(point.X / _tileSize), (int)MathF.Floor(point.Y / _tileSize));
+
     /// <summary>Gets whether the tile is in reach and in sight.</summary>
     public bool IsInSight(Entity entity, int tileX, int tileY) =>
         this.IsWithinRange(entity, tileX, tileY) &&

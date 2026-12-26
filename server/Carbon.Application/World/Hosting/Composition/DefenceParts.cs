@@ -31,8 +31,8 @@ internal sealed class DefenceParts
         Defence.OwedHorns owedHorns = new(raidMarks, built.Ground.Players, built.Character.BagLocks, built.Character.Changes, built.Ground.BagReplicator, built.Ground.Tables, raidStatus);
         Defence.RaidWaves raidWaves = new(built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Ground.Entropy, built.Ground.Clock, built.Dependencies.TileSize);
         RaidMonsters raidMonsters = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Settlement.Defence);
-        Defence.RaidSiege raidSiege = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.ChunkWorld, built.Creature.Construction, built.Settlement.Defence, built.Dependencies.TileSize);
-        Defence.RaidRuins raidRuins = new(built.Settlement.Defence, built.Creature.Construction, built.Station.FurnaceRebuild, built.Field.Fields?.Built);
+        Defence.RaidSiege raidSiege = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.ChunkWorld, built.Building.Strikes, built.Settlement.Defence, built.Dependencies.TileSize);
+        Defence.RaidRuins raidRuins = new(built.Settlement.Defence, built.Building.Restoration, built.Station.FurnaceRebuild, built.Field.Fields?.Built);
         Defence.RaidReward raidReward = new(built.Ground.Players, this.RaidDefenders, built.Character.PlayerDeeds, built.Character.Commerce, built.Dependencies.TileSize);
         Defence.RaidEnd raidEnd = new(raidMonsters, built.Settlement.Defence, raidRuins, raidMarks, raidStatus, raidReward);
         this.RaidRecovery = new Defence.RaidRecovery(built.Ground.ChunkWorld, built.Settlement.Defence, raidRuins, raidMarks, owedHorns);

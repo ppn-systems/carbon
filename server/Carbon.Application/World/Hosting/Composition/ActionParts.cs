@@ -20,7 +20,7 @@ internal sealed class ActionParts
             built.Ground.Players, built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Ground.Entropy, this.Damage, built.Ground.Clock, built.Conflict.Bouts, this.Blows, AuthoritativeWorld.DefaultEntityRadius);
         Combat.SkillStatusService skillStatuses = new(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
         PlayerActionContext actionContext = new(
-            built.Character.Changes, built.Character.Persistence, built.Environment.Survival, built.Hand.Protection, built.Hand.Boats, built.Hand.Mounts, built.Ground.Tables, built.Command.Building, built.Field.FastTravel, built.Defence.WarHorn,
+            built.Character.Changes, built.Character.Persistence, built.Environment.Survival, built.Hand.Protection, built.Hand.Boats, built.Hand.Mounts, built.Ground.Tables, built.Building.Placements, built.Field.FastTravel, built.Defence.WarHorn,
             built.Character.ProgressionService, built.Ground.Simulation, built.Character.Updates, built.Character.Combat, built.Pet.PetTaming, built.Treasure.MapUse, built.Character.Codex, built.Conflict.Bouts, skillStatuses);
         this.Actions = new PlayerActionService(
             built.Ground.Simulation,
@@ -33,7 +33,7 @@ internal sealed class ActionParts
             built.Character.Combat,
             built.Hand.Projectiles,
             built.Hand.SwingTarget,
-            built.Hand.PropSwing,
+            built.Building.PropSwing,
             built.Character.Inventory,
             built.Character.Needs,
             built.Hand.Stamina,
@@ -45,8 +45,13 @@ internal sealed class ActionParts
             built.Hand.Acts,
             () => built.Character.ProgressionService.Config);
 
-        this.Siege = new Construction.MonsterSiegeService(
-            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.ChunkWorld, built.Creature.Construction, built.Settlement.Defence, built.Character.Combat, built.Conflict.Deaths, built.Ground.Clock, built.Environment.WorldBoss, built.Dependencies.TickRate, built.Dependencies.TileSize);
+        this.Siege = new Construction.MonsterSiege(
+            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Clock,
+            new Construction.TrapBites(
+                built.Ground.Simulation, new Construction.TrapField(built.Ground.ChunkWorld.Buildings, built.Dependencies.StructureCatalog, built.Dependencies.TileSize),
+                built.Character.Combat, built.Building.Strikes, built.Settlement.Defence, built.Environment.WorldBoss),
+            new Construction.SiegeBreaking(built.Ground.Simulation, built.Ground.ChunkWorld.Buildings, built.Building.Strikes, built.Dependencies.TileSize),
+            built.Conflict.Deaths, built.Dependencies.TickRate);
     }
 
     internal PlayerActionService Actions { get; }
@@ -57,5 +62,5 @@ internal sealed class ActionParts
 
     internal Combat.ProjectileImpactService ProjectileImpacts { get; }
 
-    internal Construction.MonsterSiegeService Siege { get; }
+    internal Construction.MonsterSiege Siege { get; }
 }

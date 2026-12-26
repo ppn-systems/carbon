@@ -27,6 +27,8 @@ ADR-111 D2 keeps its list of what stays in the world: the lock, the tick order, 
 
 2026-12-26 (prompt 168): two cycles that closures over unfilled areas had closed now close through `Late<T>`: the report of a finished structure and the weather the eyes of monsters ask. The count of D4 is 8.
 
+2026-12-26 (prompt 302, part 2): the report of a finished structure is a constructor argument now, so it closes no cycle. The count of D4 is 7.
+
 ## Alternatives considered
 
 - **Keep one interface per need.** Rejected: the world stays the implementation of all of them.

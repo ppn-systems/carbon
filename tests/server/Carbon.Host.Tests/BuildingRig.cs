@@ -1,0 +1,109 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
+using Carbon.Application.World.Construction;
+using Carbon.Application.World.Defence;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Loot;
+using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
+using Carbon.Application.World.Smelting;
+using Carbon.Application.World.Storage;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Maps.Building;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.World;
+using NSubstitute;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>What is built on a bare chunk world, wired as the world wires it, with no players, plots or quests.</summary>
+internal sealed class BuildingRig
+{
+    public BuildingRig(
+        ChunkWorld2D chunks,
+        WorldSimulation simulation,
+        WorldTables tables,
+        float tileSize,
+        OutboundTickBuffer? outbound = null,
+        HashSet<long>? dirtyChunks = null,
+        GroundLootRig? loot = null)
+    {
+        StructureCatalog catalog = StructureCatalog.LoadEmbedded();
+        BuildPermissionTable permissions = new();
+        this.Outbound = outbound ?? new OutboundTickBuffer();
+        this.DirtyChunks = dirtyChunks ?? [];
+        this.Engine = ConstructionEngine.ForWorld(chunks, catalog, permissions, static (_, _) => false);
+
+        IWorldClock clock = TestClock.At(100UL);
+        loot ??= new GroundLootRig(simulation, tables, new NetworkIds(50_000UL), clock);
+        this.Loot = loot.Book;
+        this.GroundLoot = loot.Drops;
+
+        ConstructionFeed feed = new(this.Engine, chunks, this.Outbound, this.DirtyChunks, static (_, _) => (0, 1));
+        PlayerRegistry players = new();
+        ChestService chests = new(
+            players, simulation, chunks, permissions, tileSize, 30, tables, this.Outbound, new BagReplicator(this.Outbound), loot.Drops,
+            static (_, _) => { }, static _ => { }, entropy: TestGameplayEntropy.Create(1UL), clock: clock);
+        WorldPersistenceFlusher flusher = new(chunks, Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), null, "test");
+        FurnaceSpill furnaces = new(new FurnaceTiles(chunks), chunks, loot.Drops, tileSize, flusher);
+
+        // Nobody is in the registry, so no deed and no quest goal is ever told.
+        StructureCompletion completion = new(chests, this.Engine.Ledger, players, null!, null!);
+        PieceChanges changes = new(feed, chests, furnaces, completion, plots: null);
+
+        this.Actors = new BuildActors(simulation, tables, tileSize, isForbidden: false);
+        BuildOrders orders = new(this.Engine, feed);
+        DefenceGrounds grounds = new(chunks, permissions, static (_, _) => { }, catalog.Rules.Defence);
+        PlacementGates gates = new(grounds, catalog, static (_, _, _, _) => BuildOutcomeCode.Ok);
+        MaterialDrops drops = new(loot.Drops, tables, tileSize);
+        this.Creative = new CreativeBuilding(this.Engine, gates, grounds, orders, changes);
+        this.Orders = new OrderPlacement(this.Engine, gates, orders, feed, changes);
+        this.Strikes = new StructureStrikes(this.Engine, new RaidGroundStrikes(grounds, chunks.Buildings, this.Engine.Raids), drops, changes);
+        FrameJob frames = new(
+            this.Engine, grounds, new SiteSupply(this.Engine, new BuildTools(this.Engine, tables), drops, changes), orders, new BuildPauses(this.Outbound), feed, changes);
+        this.Blows = new StructureBlowService(this.Actors, this.Strikes, chunks.Buildings, tables, this.Outbound);
+        this.Jobs = new JobWork(frames, new TakeDownJob(this.Engine, chunks.Buildings, orders, feed, changes), new RepairJob(this.Engine, orders, changes));
+    }
+
+    public BuildActors Actors { get; }
+
+    public StructureBlowService Blows { get; }
+
+    public CreativeBuilding Creative { get; }
+
+    public HashSet<long> DirtyChunks { get; }
+
+    public ConstructionEngine Engine { get; }
+
+    public GroundLootService GroundLoot { get; }
+
+    public JobWork Jobs { get; }
+
+    public GroundLootBook Loot { get; }
+
+    public OrderPlacement Orders { get; }
+
+    public OutboundTickBuffer Outbound { get; }
+
+    public StructureStrikes Strikes { get; }
+
+    /// <summary>A player with an empty bag, standing on the tile, in no registry.</summary>
+    public static PlayerState Builder(WorldSimulation simulation, ulong connectionId, int tileX, int tileY, float tileSize)
+    {
+        ConnectedPlayerSession session = new(connectionId, Guid.NewGuid(), Guid.NewGuid(), "Builder", 900UL, 0, 0);
+        CharacterRecord character = new(
+            session.CharacterId, session.AccountId, "Builder", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
+        return new PlayerState(
+            session, simulation.SpawnNetworkEntity(900UL, new Vector2((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize), 7f), character,
+            new InventoryContainer(PlayerInventoryLayout.TotalCapacity));
+    }
+}

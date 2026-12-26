@@ -14,7 +14,12 @@ namespace Carbon.Application.World.Construction;
 /// approaches within reach, keeps tracked open doors open while occupied, and closes them after their hold delay
 /// elapses while respecting <see cref="DoorState.HoldOpen"/> (ADR-046 D4).
 /// </summary>
-internal sealed class DoorAutomationService
+internal sealed class AutoDoors(
+    BuildingGrid grid,
+    ConstructionLedger ledger,
+    IBuildPermissions permissions,
+    StructureCatalog catalog,
+    float tileSize)
 {
     private const float ApproachRadiusTiles = 1.25f;
     private const int MinAutoCloseTicks = 60;
@@ -32,20 +37,11 @@ internal sealed class DoorAutomationService
 
     /// <summary>Advances automatic door open/close state by one fixed simulation tick.</summary>
     public void StepTick(
-        BuildingGrid grid,
-        ConstructionLedger ledger,
-        IBuildPermissions permissions,
-        StructureCatalog catalog,
-        float tileSize,
         ReadOnlySpan<DoorActor> actors,
         Func<int, int, bool> isTileBlocked,
         Action<int, int> onDoorChanged,
         Func<int, int, bool>? isHostileNearDoor = null)
     {
-        ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(ledger);
-        ArgumentNullException.ThrowIfNull(permissions);
-        ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(isTileBlocked);
         ArgumentNullException.ThrowIfNull(onDoorChanged);
 

@@ -6,6 +6,9 @@ using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Storage;
 using Carbon.Contracts.Common;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
+using System;
 using System.Threading.Tasks;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -47,13 +50,12 @@ internal sealed class FieldParts
                 new(built.Dependencies.FarmPlots, built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, footings, builtPlots, climate),
                 pace,
                 new(built.Ground.ChunkWorld, footings, built.Ground.FarmBook, climate));
-            built.Creature.Construction.PlotGate = new Farming.PlotPermission(
+            this.PlotGate = new Farming.PlotPermission(
                 farmRules, built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, ownerNotices, noFarmland).Check;
-            built.Creature.Construction.FootprintChanged = builtPlots.Follow;
         }
         else
         {
-            built.Creature.Construction.PlotGate = (ownerId, _, _, _) => noFarmland.Refuse(ownerId);
+            this.PlotGate = (ownerId, _, _, _) => noFarmland.Refuse(ownerId);
         }
 
         HeldCharacterSettlement settlement = this.Settlement = new(
@@ -98,6 +100,9 @@ internal sealed class FieldParts
     internal GuildVaultWorldService GuildVault { get; }
 
     internal Mail.MailWorldService Mail { get; }
+
+    /// <summary>Gets who says whether a new plot or sprinkler may be built (ADR-103 D1).</summary>
+    internal Func<ulong, StructureKind, int, int, BuildOutcomeCode> PlotGate { get; }
 
     internal HeldCharacterSettlement Settlement { get; }
 

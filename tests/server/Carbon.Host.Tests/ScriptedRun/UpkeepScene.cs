@@ -153,8 +153,8 @@ internal sealed class UpkeepScene(TranscriptSink text, ManualClock clock, GameEc
         text.Note("repair", _yard.World.TryRepairStructure(Owner, x + 1, y));
         _yard.Pass(3);
         _yard.Swing(Owner, 1, x - 1, y);
-        text.Note("upkeep monster", _yard.World.Building.DamageStructureFromMonster(x - 1, y, 120f));
-        text.Note("upkeep monster", _yard.World.Building.DamageStructureFromMonster(x + 1, y + 1, 20f));
+        text.Note("upkeep monster", _yard.World.DamageStructureFromMonster(x - 1, y, 120f));
+        text.Note("upkeep monster", _yard.World.DamageStructureFromMonster(x + 1, y + 1, 20f));
         _yard.Pass(1);
         for (int i = 0; i < 12 && _yard.World.Chunks.Construction.TryGetRecord(x + 1, y, out StructureRecord record) && record.FloorBeneath != StructureKind.None; i++)
         {
@@ -163,10 +163,10 @@ internal sealed class UpkeepScene(TranscriptSink text, ManualClock clock, GameEc
 
         for (int i = 0; i < 6; i++)
         {
-            text.Note("upkeep monster", _yard.World.Building.DamageStructureFromMonster(x - 1, y, 90f));
+            text.Note("upkeep monster", _yard.World.DamageStructureFromMonster(x - 1, y, 90f));
         }
 
-        text.Note("upkeep monster", _yard.World.Building.DamageStructureFromMonster(x + 1, y + 1, 500f));
+        text.Note("upkeep monster", _yard.World.DamageStructureFromMonster(x + 1, y + 1, 500f));
         _yard.Pass(2);
         this.State("blows");
     }
@@ -266,7 +266,7 @@ internal sealed class UpkeepScene(TranscriptSink text, ManualClock clock, GameEc
         _yard.Stage.Step(2);
         foreach ((int bx, int by) in (System.ValueTuple<int, int>[])[(x - 2, y - 1), (x - 1, y + 1), (x + 1, y)])
         {
-            text.Note("upkeep break", bx - x, by - y, _yard.World.Building.DamageStructureFromMonster(bx, by, 1_000_000f));
+            text.Note("upkeep break", bx - x, by - y, _yard.World.DamageStructureFromMonster(bx, by, 1_000_000f));
         }
 
         _yard.Stage.Step(2);
@@ -279,7 +279,7 @@ internal sealed class UpkeepScene(TranscriptSink text, ManualClock clock, GameEc
         text.Note("upkeep locked repair", _yard.World.TryRepairStructure(Owner, x - 2, y - 1));
         text.Note("upkeep locked uninstall", _yard.World.TryUninstallStructure(Owner, x - 2, y - 1));
         _yard.Swing(Owner, 1, x - 2, y - 1);
-        text.Note("upkeep locked monster", _yard.World.Building.DamageStructureFromMonster(x - 2, y - 1, 10f));
+        text.Note("upkeep locked monster", _yard.World.DamageStructureFromMonster(x - 2, y - 1, 10f));
         for (int second = 0; second < 60 && _yard.World.Defence.Battles.Count > 0; second++)
         {
             _yard.World.SlayBattleMonsters(Owner);
