@@ -198,6 +198,24 @@ coast, plains and village runs predate the water of prompt 279 and the air of pr
 - No frame after the first second baked a chunk that was not baked ahead. It costs bakes of chunks that are never seen:
   72 instead of 32 a minute on the coast, 248 instead of 236 with the wall, never more than 2 in a frame there (4 before).
 
+### What the weather leaves
+
+Wet ground, puddles, fresh snow and the marks on them (prompt 304). `master` at `9f7e8db` against the branch, three
+alternating runs each of `graphics_perf.txt` on High at 1280×720, one cloud container with software OpenGL.
+
+| Scene | cpu p50 base / branch (ms) | draws | vertices base / branch | bytes | chunk bake base / branch (ms) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| day | 7.3–9.1 / 8.1–8.3 | 14 / 14 | 71,384–71,675 / 71,371–71,983 | 0 / 0 | 5.37–5.51 / 5.60–6.07 |
+| rain | 12.8–13.0 / 13.6–15.1 | 17 / 17 | about 453,460 / 456,320 | 0 / 0 | 6.14–6.40 / 6.83–7.88 |
+| village | 9.5–10.7 / 10.2–10.6 | 14 / 14 | about 139,835 / 139,835 | 0 / 0 | 7.93–8.32 / 8.29–8.43 |
+
+A chunk holds the same vertices as before (38,879, 29,842 and 52,628 in the three scenes). The bake figure is taken
+while the client starts, so it holds the compiling of the new methods: 16 chunks baked 40 times over in a warm test cost
+1.36–1.38 ms each on the base and 1.40–1.42 ms on the branch.
+
+At 1920×1080 the whole-frame test (`The_marks_of_the_weather_stay_in_their_budget_and_allocate_nothing`) holds the
+marks to 1,200 quads over the same ground gone dry, one more draw call at most and no byte.
+
 ### Client start
 
 Before (`master` at `6a1dc9d`) and after the client stopped decoding sounds, compiling vector art and building its
