@@ -165,7 +165,7 @@ internal sealed class GuildRegistry(SocialState state, GuildApplicationBook appl
 
         _applications.ClearGuild(guild.Id);
         Guid id = guild.Id;
-        _state.Saves.Enqueue(store => store.DeleteGuildAsync(id), id);
+        _state.Saves.Enqueue(stores => stores.Guilds.DeleteGuildAsync(id), id);
     }
 
     private void MemberJoinedLocked(Guild guild, Guid characterId, HashSet<Guid> touchedGuildIds)

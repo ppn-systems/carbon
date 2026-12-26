@@ -42,7 +42,7 @@ internal sealed class ItemBreakPreview(PreviewSeed seed) : UiPreview
         {
             // Repeated every 2 s so a capture frame always holds the toast (it collapses into one with a count).
             _nextToastMs = nowMs + 2000L;
-            seed.Hud.PushNotification(GameText.Format("durability.broke", new TextArg("item", seed.Session.Items.GetDisplayName(item.ItemId))), NoticeTone.Error);
+            seed.Hud.Toasts.Push(GameText.Format("durability.broke", new TextArg("item", seed.Session.Items.GetDisplayName(item.ItemId))), NoticeTone.Error);
         }
 
         long now = Environment.TickCount64;

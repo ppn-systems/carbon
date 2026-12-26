@@ -32,7 +32,7 @@ public sealed class HudRegistrationTests : IDisposable
     [Fact]
     public void EveryElementClassIsInOneDrawListOnce()
     {
-        HudComposition composition = _hud.Composition;
+        HudComposition composition = _hud.Elements.Composition;
         Type[] drawn =
         [
             .. composition.MainHud.Select(element => element.GetType()),
@@ -89,7 +89,7 @@ public sealed class HudRegistrationTests : IDisposable
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         HudFrame frame = default(HudFrame) with { World = world, ViewportWidth = 1280, ViewportHeight = 720 };
 
-        _hud.Composition.MainHud.OfType<LevelUpBannerElement>().Single().DrawGeometry(in frame);
+        _hud.Elements.Composition.MainHud.OfType<LevelUpBannerElement>().Single().DrawGeometry(in frame);
 
         world.ReceivedCalls().Should().BeEmpty("a hidden banner draws nothing, and the tracker's geometry is drawn by the tracker");
     }

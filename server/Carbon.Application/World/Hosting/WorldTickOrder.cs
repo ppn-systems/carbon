@@ -38,7 +38,7 @@ internal sealed class WorldTickOrder
             new("furnace-commands", world.Furnaces.DrainLocked),
             new("furnaces", () => world.FurnaceRound.TickLocked(Tick())),
             new("chest-commands", world.Chests.DrainLocked),
-            new("chests", () => world.Chests.TickLocked(Tick())),
+            new("chests", () => world.ChestRound.TickLocked(Tick())),
             new("guild-vault-commits", world.GuildVault.Commits.DrainLocked),
             new("auction-commits", world.Auction.Commits.DrainLocked),
             new("mail-commits", world.Mail.Commits.DrainLocked),
@@ -69,7 +69,17 @@ internal sealed class WorldTickOrder
             new("treasure-hunts", world.Hunts.StepLocked),
             new("treasure-prizes", world.Prizes.StepLocked),
             new("base-defence", world.BaseDefence.TickLocked),
-            new("world-boss", world.WorldBoss.StepLocked),
+            // Once a second the boss, then the claims it may have made, then the status that shows what was paid.
+            new("world-boss", () =>
+            {
+                world.WorldBoss?.StepLocked();
+                if (IsNewSecond())
+                {
+                    world.WorldBoss?.StepSecondLocked();
+                }
+            }),
+            new("world-boss-claims", () => { if (IsNewSecond()) { world.WorldBossClaims.PayLocked(); } }),
+            new("world-boss-status", () => { if (IsNewSecond()) { world.WorldBossStatus.SendLocked(); } }),
             new("spawned-monsters", world.MonsterSpawns.BindSpawned),
             new("monster-attack-phases", world.MonsterSpawns.QueueAttackPhases),
             new("projectiles", () => world.Projectiles.Step(world.ProjectileImpacts)),
@@ -107,7 +117,7 @@ internal sealed class WorldTickOrder
             new("outbound", () => world.Outbound.Dispatch(world.Sinks)),
             new("chat-invitations", () => world.Invitations.Send(world.Notices.Service)),
             new("guild-war", world.Warfield.DispatchGuildWar),
-            new("world-boss", world.WorldBoss.Dispatch),
+            new("world-boss", world.WorldBossAnnouncements.Dispatch),
             new("level-changes", () => world.Power.DispatchLevelChanges(world.Presence())),
             new("fast-travel", world.FastTravel.Dispatch),
             new("arenas", world.ArenaDispatch.Dispatch),

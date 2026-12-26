@@ -139,7 +139,7 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the farm plot store.</summary>
     public required IFarmPlotStore? FarmPlots { get; init; }
 
-    /// <summary>Rift progress (ADR-106); <see langword="null"/> disables party rifts.</summary>
+    /// <summary>Where rift progress is kept (ADR-106): the best tier of a character and the rewards of the day.</summary>
     public required IRiftStore RiftStore { get; init; }
 
     /// <summary>Gets the skill registry of <c>skills.json</c>.</summary>

@@ -4,11 +4,11 @@ A server keeps its data in SQLite or PostgreSQL, chosen by `CARBON_DB_PROVIDER` 
 
 ## Schema
 
-Each engine has one statement that builds the whole schema, and one version number: `SqliteSchema` and `PostgresSchema` in `server/Carbon.Infrastructure/Persistence` ([ADR-119](adr/ADR-119-no-readers-for-old-data.md)).
+One text builds the whole schema on both databases, with one version number: `SchemaText` and `DatabaseSchema` in `server/Carbon.Infrastructure/Persistence/Schema` ([ADR-119](adr/ADR-119-no-readers-for-old-data.md), [ADR-167](adr/ADR-167-one-schema-text-for-both-databases.md)). The two differ only in the word for an id, a large number, bytes and yes-or-no. A column whose name ends in `_ms` holds Unix milliseconds.
 
 - A database with nothing of Carbon's in it gets the schema and the version when the server starts. On PostgreSQL an advisory lock makes servers that start at once build it one after the other.
 - A database with another version, or with tables and no version (an older build's, or another program's), stops the server with exit code 4 and a message that says so. The server changes and deletes nothing in it. To start anew, name a new SQLite file, or an empty PostgreSQL database.
-- A change to the schema is a change to both statements, both version numbers and the recorded schemas in `tests/server/Carbon.Host.Tests/Schema`.
+- A change to the schema is a change to that text, the version number and the recorded schemas in `tests/server/Carbon.Host.Tests/Schema`.
 - A character's row holds, among the rest, the bed it calls home: world and tile ([ADR-139](adr/ADR-139-home-is-where-you-slept.md)).
 
 A chunk delta also carries the generator version of its world. When that number rises, the server skips the stored chunks of the earlier generator and logs one warning, and those chunks grow from the seed again. What players built or stored in them, buildings and chests included, does not come back (ADR-119).
@@ -26,8 +26,8 @@ At shutdown the server tries to save up to four times within 15 seconds. A perio
 | Code | Meaning |
 | :--- | :--- |
 | 0 | Orderly stop, the world saved. A friend, guild, codex, achievement, tower or rift row that could not be written is only logged |
-| 1 | A world tick failed |
-| 2 | Singleplayer mode without a secret |
+| 1 | A world tick failed, or anything else went wrong at the start or while listening |
+| 2 | A setting, an argument or a config file the server does not accept; the message names it |
 | 3 | The local world is open in another game |
 | 4 | The database has another schema version |
 | 5 | The database holds a world with another seed, frequency or tile size |
@@ -109,4 +109,4 @@ On a throwaway server, `fsync`, `full_page_writes` and `synchronous_commit` off 
 
 `TestDatabase` in `tests/server/Carbon.Host.Tests` owns the choice of provider. Mark a test with `[Theory]` and `[OnEachProvider]`, take a `DatabaseProvider` as its first parameter, and get the database from `TestDatabase.Create(provider)`. Values that would have been `[InlineData]` go into the attribute: `[OnEachProvider(value)]`.
 
-PostgreSQL enforces what SQLite does not, such as the length of a `VARCHAR` column, so seed data has to fit the schema.
+PostgreSQL enforces what SQLite does not, such as the type of a column, so seed data has to fit the schema.

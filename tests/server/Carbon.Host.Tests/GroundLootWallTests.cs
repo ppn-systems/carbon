@@ -169,7 +169,7 @@ public sealed class GroundLootWallTests
         {
             for (int y = centreY - 5; y <= centreY + 5; y++)
             {
-                f.World.Chunks.GetOrCreateChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)).ClearProps();
+                _ = f.World.Chunks.GetOrCreateChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)).Props.RemoveAll(static _ => true);
                 Lay(f, x, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0));
             }
         }

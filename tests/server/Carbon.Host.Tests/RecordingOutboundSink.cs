@@ -72,7 +72,11 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong ConnectionId, ChestStatusSnapshot Status)> ChestStatuses { get; } = [];
 
-    public override void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status) => this.ChestStatuses.Add((connectionId, status));
+    public override void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status)
+    {
+        this.ChestStatuses.Add((connectionId, status));
+        this.DispatchOrder.Add($"chest:{connectionId}");
+    }
 
     public List<(ulong ConnectionId, PlayerTradeInviteSnapshot Invite)> PlayerTradeInvites { get; } = [];
 
@@ -224,7 +228,14 @@ internal sealed class RecordingOutboundSink : TestSinks
     public List<(ulong ConnectionId, TowerStatusSnapshot Status)> TowerStatuses { get; } = [];
 
     public List<(ulong ConnectionId, RiftStatusSnapshot Status)> RiftStatuses { get; } = [];
-    public override void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status) => this.RiftStatuses.Add((connectionId, status));
+    /// <summary>Gets or sets who else hears of each rift state as it goes out, for a transcript.</summary>
+    public Action<ulong, RiftStatusSnapshot>? RiftStatusSent { get; set; }
+
+    public override void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status)
+    {
+        this.RiftStatuses.Add((connectionId, status));
+        this.RiftStatusSent?.Invoke(connectionId, status);
+    }
     public override void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) =>
         this.TowerStatuses.Add((connectionId, status));
     public List<(ulong ConnectionId, DefenceSnapshot Status)> DefenceStatuses { get; } = [];
@@ -266,6 +277,7 @@ internal sealed class RecordingOutboundSink : TestSinks
     public override void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0)
     {
         this.SlotChanges.Add((connectionId, slotIndex, itemId, quantity));
+        this.DispatchOrder.Add($"slot:{connectionId}:{slotIndex}");
         this.SlotFreshness.Add((connectionId, slotIndex, itemId, freshnessSeconds));
     }
 
@@ -318,6 +330,12 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong ConnectionId, WorldTransferOutcome Transfer)> ZoneTransfers { get; } = [];
 
-    public override void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer) =>
+    /// <summary>Gets or sets what happens once a move between worlds is done and is about to be told, such as a fault.</summary>
+    public Action<ulong>? ZoneTransferSending { get; set; }
+
+    public override void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer)
+    {
         this.ZoneTransfers.Add((connectionId, transfer));
+        this.ZoneTransferSending?.Invoke(connectionId);
+    }
 }

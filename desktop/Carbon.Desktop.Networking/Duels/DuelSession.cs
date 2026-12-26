@@ -117,10 +117,4 @@ internal sealed class DuelSession(PacketOutbox outbox, TimeProvider? clock = nul
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<DuelStatus>(this.OnStatus));
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
 }

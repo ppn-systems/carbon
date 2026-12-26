@@ -238,11 +238,11 @@ internal sealed class SocialModalWidget(SocialModalState state)
         }
         else if (ReferenceEquals(focused, _state.InviteMemberInput))
         {
-            this.Guild.SubmitInvite(social, _state);
+            this.Guild.Invite.Submit(social, _state);
         }
         else if (ReferenceEquals(focused, _state.NoticeInput))
         {
-            this.Guild.SaveNotice(social, _state);
+            this.Guild.Notice.Save(social, _state);
         }
         else if (ReferenceEquals(focused, _state.DirectorySearchInput))
         {

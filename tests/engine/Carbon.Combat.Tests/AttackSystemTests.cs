@@ -50,8 +50,7 @@ public sealed class AttackSystemTests
         CooldownTicks = 20,
         DamageMultiplier = 1f,
         ProjectileSpeed = 400f,
-        ProjectileRadius = 2f,
-        ArcHeight = 12f
+        ProjectileRadius = 2f
     };
 
     private static readonly AttackProfile s_spell = new()
@@ -93,11 +92,11 @@ public sealed class AttackSystemTests
         h.Run(20);
 
         h.PhaseTicks.Should().Equal(
-            [(0, AttackPhase.Windup), (4, AttackPhase.Travel), (6, AttackPhase.Active), (9, AttackPhase.Recovery), (14, AttackPhase.None)],
-            "the melee timeline is windup(4) -> lunge(2) -> active(3) -> recovery(5)");
+            [(0, AttackPhase.Windup), (2, AttackPhase.Windup), (4, AttackPhase.Travel), (6, AttackPhase.Active), (9, AttackPhase.Recovery), (14, AttackPhase.None)],
+            "the melee timeline is windup(4) -> lunge(2) -> active(3) -> recovery(5), and the aim is told again when it locks");
         h.PhaseEvents[0].Kind.Should().Be(AttackKind.Melee);
         h.PhaseEvents[0].Progress.Should().Be(0f);
-        h.PhaseEvents[2].Progress.Should().BeApproximately(6f / 14f, 1e-5f, "progress is the normalized position in the whole timeline");
+        h.PhaseEvents[3].Progress.Should().BeApproximately(6f / 14f, 1e-5f, "progress is the normalized position in the whole timeline");
         h.PhaseEvents[^1].Progress.Should().Be(1f);
         h.PhaseEvents[^1].Interrupted.Should().BeFalse();
     }
@@ -143,11 +142,9 @@ public sealed class AttackSystemTests
         h.Run(15);
 
         h.PhaseTicks.Should().Equal(
-            [(0, AttackPhase.Windup), (3, AttackPhase.Active), (4, AttackPhase.Recovery), (6, AttackPhase.None)],
-            "projectiles have no travel phase: aim(3) -> release(1) -> recovery(2)");
-        h.Launches.Should().ContainSingle();
-        h.Launches[0].ArcHeight.Should().Be(12f);
-        Vector2 dir = Vector2.Normalize(h.Launches[0].Velocity);
+            [(0, AttackPhase.Windup), (2, AttackPhase.Windup), (3, AttackPhase.Active), (4, AttackPhase.Recovery), (6, AttackPhase.None)],
+            "projectiles have no travel phase: aim(3) -> release(1) -> recovery(2), and the aim is told again when it locks");
+        Vector2 dir = Vector2.Normalize(effects.Launches.Should().ContainSingle().Which.Velocity);
         dir.Y.Should().BeGreaterThan(0.2f, "the aim followed the target before release");
         effects.Launches.Should().ContainSingle().Which.Owner.Should().Be(h.Attacker);
     }
@@ -236,8 +233,7 @@ public sealed class AttackSystemTests
 
         effects.Hits.Should().Equal([(victim, 10f)], "the host applies the single melee hit");
         melee.World.Entities.GetHealth(victim).Current.Should().Be(100f, "the default damage path is bypassed");
-        effects.Launches.Should().ContainSingle().Which.VisualArchetype.Should().Be(5);
-        ranged.Launches.Should().ContainSingle().Which.Projectile.Should().Be(Entity.Null, "the host chose not to spawn an entity");
+        effects.Launches.Should().ContainSingle().Which.VisualArchetype.Should().Be(5, "the host is asked to launch it");
     }
 
     private sealed class DirectCombatEffects : IAttackEffects
@@ -245,7 +241,9 @@ public sealed class AttackSystemTests
         public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage) =>
             CombatDamage.Apply(world, attacker, victim, damage);
 
-        public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) => Entity.Null;
+        public void LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
+        {
+        }
     }
 
     private sealed class RecordingEffects : IAttackEffects
@@ -260,11 +258,8 @@ public sealed class AttackSystemTests
             return true;
         }
 
-        public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
-        {
+        public void LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
             this.Launches.Add(request);
-            return Entity.Null;
-        }
     }
 
     private sealed class Harness
@@ -292,8 +287,6 @@ public sealed class AttackSystemTests
         public List<(int Tick, AttackPhase Phase)> PhaseTicks { get; } = [];
 
         public List<int> DamageTicks { get; } = [];
-
-        public List<ProjectileLaunchedEvent> Launches { get; } = [];
 
         public Entity SpawnVictim(Vector2 position)
         {
@@ -327,7 +320,6 @@ public sealed class AttackSystemTests
                     this.DamageTicks.Add(tick);
                 }
 
-                this.Launches.AddRange(this.World.Events.Read<ProjectileLaunchedEvent>());
                 this.World.Events.ClearAll();
                 _tick++;
             }

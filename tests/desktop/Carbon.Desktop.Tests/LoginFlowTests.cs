@@ -10,6 +10,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Nalix.Codec.Security.Primitives;
 using Nalix.Environment.Random;
@@ -22,7 +23,6 @@ using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Economy;
 using Carbon.Graphics.Batching.Camera;
-using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence.Sqlite;
@@ -248,7 +248,7 @@ public sealed class LoginFlowTests : IDisposable
         try
         {
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
             SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             using TestAccounts authService = new(
                 new SqlAccountStore(new SqliteDatabase(dbFactory)),
@@ -256,7 +256,7 @@ public sealed class LoginFlowTests : IDisposable
                 new Pbkdf2PasswordHasher(),
                 rememberTokens: new SqlRememberTokenStore(new SqliteDatabase(dbFactory)));
             SessionTransportRegistry transportRegistry = new();
-            WorldSinks outboundSink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+            WorldSinks outboundSink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with
@@ -271,7 +271,7 @@ public sealed class LoginFlowTests : IDisposable
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
-            NetworkApplication app = Startup.Build(listeners, authService.Services, worlds, transportRegistry, NullLogger.Instance);
+            NetworkApplication app = new TestHostNetwork(listeners, authService.Services, worlds, transportRegistry).Build();
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
             DesktopOptions options = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, AccountFile = this.AccountFile };

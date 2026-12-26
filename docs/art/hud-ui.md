@@ -136,6 +136,24 @@ The window about the hero shows the hero. Left card: the name across it, the bus
 
 [Before and after](../screenshots/319-the-pages-of-a-guild-and-a-codex/sheet_stats.jpg).
 
+## The codex
+
+![The bestiary, before and after](../screenshots/319-the-pages-of-a-guild-and-a-codex/codex_bestiary.jpg)
+
+- **A wall of creatures.** The bestiary is cells of 78 x 80, four across, scrolled by whole rows: the figure standing still, the kills at the lower right, the star of a boss at the upper right, the ember bar on the chosen one. The atlas shows who lives in a land with the same cells.
+- **Never met is a shape.** One tone that stands off its cell, no name anywhere, `???` as the cell's tip.
+- **One page for the chosen creature.** A stage with the floor of the first land known, the name, health, attack and defense, and the way of knowledge: a gauge with marks where `BestiaryTiers` opens something, and one line that says what comes next. Drops not yet known are three empty cells, so their number is not told.
+
+![A new hero's bestiary and a land of the atlas](../screenshots/319-the-pages-of-a-guild-and-a-codex/codex_new_and_atlas.jpg)
+
+## The guild page
+
+The page of the player's guild (Social window, `SocialGuildTab`) has one red button at most on each card and one thing to look at first. Banner: the crest, `[TAG] Name`, three facts as a light number with a muted word (rank when the guild has one, power, members with those online) and, at its end, guild chat over leave or disband, both secondary; the question that follows stays red. The day of founding and the full numbers are its tip. Under it the roster of six whole rows, one's own marked with a word, then the notice on four lines (the rest in dots and whole in its tip), the chosen member, and the invite for a rank that may. The page opens on the first other member; on oneself the card says what one's rank may do. An empty place says what is missing.
+
+**The crest** (`GuildCrest`, `GuildCrestPainter`) is a shield of 22 x 24 squares lit from the upper left: one of six dark fields and one of four signs (crown, flame, tower, leaf), both from a stable hash of the tag alone, so every client draws the same and nothing is sent or stored. The guild list draws it at half the size and the page for a new guild from the tag typed so far.
+
+[The leader's page, before and after](../screenshots/319-the-pages-of-a-guild-and-a-codex/guild_page.jpg), [a member with the longest notice](../screenshots/319-the-pages-of-a-guild-and-a-codex/guild_member.jpg).
+
 ## Captures
 
 The first windows on these rules, before and after, at 1280x720: [Vietnamese](hud-ui/before-after-vi.jpg), [English](hud-ui/before-after-en.jpg).

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Host.Lifecycle;
 using System;
 using System.Collections.Concurrent;
 using System.Diagnostics;
@@ -9,9 +10,8 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Infrastructure.Persistence.Postgres;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -31,6 +31,14 @@ public sealed class SchemaTests
     private const string NewerBuildSql =
         "CREATE TABLE schema_version (version INTEGER NOT NULL); INSERT INTO schema_version VALUES (99);";
 
+    // Another program's table of the same name, holding something that is not a whole number.
+    private const string TextVersionSql =
+        "CREATE TABLE schema_version (version TEXT NOT NULL); INSERT INTO schema_version VALUES ('1.1');";
+
+    // Rounded, this would be the version of this build.
+    private const string FractionVersionSql =
+        "CREATE TABLE schema_version (version REAL NOT NULL); INSERT INTO schema_version VALUES (9.6);";
+
     /// <summary>
     /// The files under <c>Schema/</c> were first read from a database that the 45 migrations had built, less the
     /// two columns of <c>characters</c> that nothing needs. A change to the schema changes them, and raises the version.
@@ -45,11 +53,24 @@ public sealed class SchemaTests
         await stores.Schema.EnsureAsync().ConfigureAwait(true);
         await stores.Schema.EnsureAsync().ConfigureAwait(true);
 
-        string expected = Path.Combine(AppContext.BaseDirectory, "Schema", provider == DatabaseProvider.Sqlite ? "sqlite.txt" : "postgres.txt");
+        string expected = Recorded(provider == DatabaseProvider.Sqlite ? "sqlite.txt" : "postgres.txt");
         (await SchemaDescription.ReadAsync(database).ConfigureAwait(true))
             .Should().Equal(await File.ReadAllLinesAsync(expected).ConfigureAwait(true));
-        (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version WHERE version = " + (provider == DatabaseProvider.Sqlite ? SqliteSchema.Version : PostgresSchema.Version) + ";").ConfigureAwait(true)).Should().Be(1);
+        (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version WHERE version = " + DatabaseSchema.Version + ";").ConfigureAwait(true)).Should().Be(1);
         (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version;").ConfigureAwait(true)).Should().Be(1);
+    }
+
+    /// <summary>
+    /// Both databases grow from one schema (ADR-167), so their records differ only in the words for an id, a large number,
+    /// bytes and a yes or no.
+    /// </summary>
+    [Fact]
+    public async Task RecordedSchemas_DifferOnlyInTheFourWordsOfADialect()
+    {
+        SchemaDifferences.Between(
+                await File.ReadAllLinesAsync(Recorded("sqlite.txt")).ConfigureAwait(true),
+                await File.ReadAllLinesAsync(Recorded("postgres.txt")).ConfigureAwait(true))
+            .Should().BeEmpty();
     }
 
     [Theory]
@@ -76,6 +97,8 @@ public sealed class SchemaTests
     [OnEachProvider(OlderBuildSql, "no Carbon schema version")]
     [OnEachProvider(OtherProgramSql, "no Carbon schema version")]
     [OnEachProvider(NewerBuildSql, "schema version 99")]
+    [OnEachProvider(TextVersionSql, "no Carbon schema version")]
+    [OnEachProvider(FractionVersionSql, "no Carbon schema version")]
     public async Task Ensure_DatabaseOfAnotherVersion_IsRefusedAndKept(DatabaseProvider provider, string made, string found)
     {
         using TestDatabase database = TestDatabase.Create(provider);
@@ -128,7 +151,7 @@ public sealed class SchemaTests
             }
 
             string output = string.Join('\n', log);
-            host.ExitCode.Should().Be(SchemaVersionException.ExitCode, "its log:\n{0}", output);
+            host.ExitCode.Should().Be((int)HostExitCode.SchemaMismatch, "its log:\n{0}", output);
             output.Should().Contain(database).And.Contain("no Carbon schema version");
             (await File.ReadAllBytesAsync(database).ConfigureAwait(true)).Should().Equal(before);
 
@@ -145,6 +168,8 @@ public sealed class SchemaTests
             directory.Delete(recursive: true);
         }
     }
+
+    private static string Recorded(string file) => Path.Combine(AppContext.BaseDirectory, "Schema", file);
 
     private static void Configure(ProcessStartInfo start, string directory, string database)
     {

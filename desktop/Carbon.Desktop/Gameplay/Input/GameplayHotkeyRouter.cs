@@ -52,7 +52,7 @@ internal sealed class GameplayHotkeyRouter
             {
                 // A field or a question of the window on top.
             }
-            else if (_hud.StatusStrip.CloseStatusEffectDetails())
+            else if (_hud.Elements.StatusStrip.CloseStatusEffectDetails())
             {
                 // ADR-029: Esc closes the status effect details first.
             }

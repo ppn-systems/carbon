@@ -11,7 +11,7 @@ internal sealed class LifecycleParts
     {
 
         this.Saves = new Persistence.WorldSaveService(
-            built.Gate, built.Ground.Players, built.Station.TraderSales, built.Station.TreasureLedger, built.Character.Persistence, built.Ground.Flusher, built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver, built.Ground.Shared.TowerLedger, built.Arena.Rift.Saves, built.Character.Owed, built.Ground.Clock, built.Ground.Time,
+            built.Gate, built.Ground.Players, built.Station.TraderSales, built.Station.TreasureLedger, built.Character.Persistence, built.Ground.Flusher, built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver, built.Ground.Shared.TowerLedger, built.Arena.Rift.Saves, built.Character.Owed, built.Ground.Clock,
             built.Arena.Warfield,
             built.Ground.Logger);
         built.Character.LateSaves.Set(this.Saves);
@@ -19,12 +19,12 @@ internal sealed class LifecycleParts
         this.Reload = new WorldReload(
             built.Ground.Tables, built.Character.EnchantHooks, built.Character.ArchetypeByMonsterId, built.Character.Needs, built.Ground.Players, built.Character.ProgressionService, built.Character.StatusEffects, built.Character.MonsterHits,
             built.Hand.Stamina, built.Ground.ChunkWorld, built.Hand.PropRegrowth, built.Ground.CodexMetadata, built.Creature.CreatureCatalog);
-        built.Environment.WorldBoss.PrepareSites();
+        built.Environment.WorldBossSearch?.PrepareSites();
         this.MoveInputs = new PlayerMoveInputs(built.Ground.Players);
         this.Night = new Weather.NightState(
             built.Ground.Environment, built.Ground.Clock, built.Dependencies.TickRate, built.Creature.Creatures, built.Ground.LifecycleEvents, built.Dependencies.WorldId, () => built.Ground.Shared.LifecycleObserver.OrNull is not null);
         this.Record = new DepartureRecord(built.Environment.Survival, built.Ground.Cooldowns, built.Ground.CooldownLedger, built.Character.Persistence, built.Character.Owed, built.Dependencies.TickRate, built.Ground.Time);
-        ConnectionRelease release = new(built.Station.FurnaceWatchers, built.Station.Chests, built.Settlement.Replication, built.Ground.ChunkWorld);
+        ConnectionRelease release = new(built.Station.FurnaceWatchers, built.Station.ChestWindows, built.Station.StorageWatchers, built.Settlement.Replication, built.Ground.ChunkWorld);
         this.Departure = new PlayerDepartureService(
             built.Ground.Players, built.Character.PlayerTrade, built.Defence.Duels, this.Record,
             new DepartureCleanup(built.Arena.Warfield, built.Treasure.MapStudy, built.Treasure.Hunts, built.Treasure.Prize, built.Settlement.BountyArrivals, built.Character.CodexSaver, built.Pet.PetSpawner), release, built.Ground.Simulation);

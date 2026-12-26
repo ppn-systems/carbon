@@ -14,6 +14,6 @@ internal enum DayPhase : byte
     /// <summary>From 17:00 to the start of the night.</summary>
     Dusk,
 
-    /// <summary>The night window the session reports (<c>IWorldReadModel.AuthoritativeIsNight</c>): monsters are empowered.</summary>
+    /// <summary>The night window the session reports (<c>IWorldReadModel.Sky.IsNight</c>): monsters are empowered.</summary>
     Night,
 }

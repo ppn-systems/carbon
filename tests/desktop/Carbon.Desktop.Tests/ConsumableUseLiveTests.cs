@@ -59,13 +59,13 @@ public sealed class ConsumableUseLiveTests
         {
             Vector2 aim = hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f);
             _ = hero.Client.TryTriggerPrimaryAction(aim, out _);
-            hero.Client.GetSkillCooldown(ItemUseRules.PotionWaitId).Should().Be(ConsumableCooldown.PotionSeconds);
+            hero.Client.Waits.Cooldown(ItemUseRules.PotionWaitId).Should().Be(ConsumableCooldown.PotionSeconds);
             (await hero.StepUntilAsync(() => !hero.Client.CurrentAction.IsActive).ConfigureAwait(true)).Should().BeTrue();
 
             _ = hero.Client.TryTriggerPrimaryAction(aim, out _);
 
             hero.Client.CurrentAction.IsActive.Should().BeFalse("the click is within the cooldown");
-            hero.Client.GetSkillCooldown(ItemUseRules.PotionWaitId).Should().BeInRange(0.01f, 1.4f, "a stats push keeps the count and the click does not restart it");
+            hero.Client.Waits.Cooldown(ItemUseRules.PotionWaitId).Should().BeInRange(0.01f, 1.4f, "a stats push keeps the count and the click does not restart it");
         }
     }
 
@@ -155,8 +155,8 @@ public sealed class ConsumableUseLiveTests
             Private(document, "_current").SetValue(
                 document, new DefinitionRegistry<ushort, SkillDefinition>([known! with { Id = Unsendable }]));
             LocalPlayerState local = (LocalPlayerState)Private(hero.Client, "_local").GetValue(hero.Client)!;
-            local.Progression.SetSkillRank(Unsendable, 1);
-            float mana = local.Mana;
+            local.Growth.Progression.SetSkillRank(Unsendable, 1);
+            float mana = local.Vitals.Mana;
             List<HudNotice> notices = [];
             hero.Client.DrainHudNotifications(notices);
             notices.Clear();
@@ -165,8 +165,8 @@ public sealed class ConsumableUseLiveTests
 
             hero.Client.DrainHudNotifications(notices);
             notices.Should().BeEmpty();
-            local.Mana.Should().Be(mana);
-            hero.Client.GetSkillCooldown(Unsendable).Should().Be(0f);
+            local.Vitals.Mana.Should().Be(mana);
+            hero.Client.Waits.Cooldown(Unsendable).Should().Be(0f);
             hero.Client.CurrentAction.IsActive.Should().BeFalse();
         }
     }

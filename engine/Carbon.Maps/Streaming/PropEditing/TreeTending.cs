@@ -39,15 +39,12 @@ internal sealed class TreeTending
 
     public bool TrySetTreeStageAt(int worldTileX, int worldTileY, TreeGrowthStage stage, PropDestructibility state, ulong nextStageTick, out MapProp updated)
     {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
         lock (_gate)
         {
             // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
             Chunk2D chunk = _streamer.GetOrCreate(cx, cy);
-            int index = chunk.FindPropIndexAt(lx, ly);
+            int index = chunk.Props.FindIndexAt(lx, ly);
             if (index < 0 || !MapProp.IsTree(chunk.Props[index].Type))
             {
                 updated = default;
@@ -55,7 +52,7 @@ internal sealed class TreeTending
             }
 
             updated = chunk.Props[index] with { Destructibility = state, GrowthStage = stage };
-            chunk.SetProp(index, updated);
+            chunk.Props.Set(index, updated);
             _deltas.GetOrAdd(cx, cy).Props.SetPropState(lx, ly, state, nextStageTick, new TreeGrowth(stage, updated.Type));
             return true;
         }
@@ -64,10 +61,7 @@ internal sealed class TreeTending
     public PlantOutcome TryPlantTree(int worldTileX, int worldTileY, PropRegrowthRules rules, ulong currentTick, int tickRate, out MapProp planted)
     {
         ArgumentNullException.ThrowIfNull(rules);
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
         lock (_gate)
         {
             // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
@@ -90,7 +84,7 @@ internal sealed class TreeTending
             PropDestructibility sapling = rules.Trees.StateOf(tree.Type, TreeGrowthStage.Sapling);
             ulong growsAt = currentTick + rules.Trees.StageTicks(TreeGrowthStage.Sapling, tickRate);
             ChunkDelta delta = _deltas.GetOrAdd(cx, cy);
-            int index = chunk.FindPropIndexAt(lx, ly);
+            int index = chunk.Props.FindIndexAt(lx, ly);
             if (index >= 0)
             {
                 MapProp existing = chunk.Props[index];
@@ -103,7 +97,7 @@ internal sealed class TreeTending
 
                 sapling = rules.Trees.StateOf(existing.Type, TreeGrowthStage.Sapling);
                 planted = existing with { Destructibility = sapling, GrowthStage = TreeGrowthStage.Sapling };
-                chunk.SetProp(index, planted);
+                chunk.Props.Set(index, planted);
             }
             else
             {
@@ -112,7 +106,7 @@ internal sealed class TreeTending
                     Destructibility = sapling,
                     GrowthStage = TreeGrowthStage.Sapling,
                 };
-                chunk.AddProp(planted);
+                chunk.Props.Add(planted);
                 delta.Props.SetPlanted(lx, ly, tree.Type);
             }
 

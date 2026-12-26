@@ -1,0 +1,107 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Gameplay.Duels;
+using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Passes;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Scenes.Director;
+
+namespace Carbon.Desktop.Scenes.InWorld;
+
+/// <summary>The picture of a frame: the settings into the world renderer, the world, the E prompt and the HUD over it.</summary>
+internal sealed class WorldPicture
+{
+    private readonly IWorldSession _session;
+    private readonly DesktopOptions _options;
+    private readonly WorldSceneRenderer _world;
+    private readonly HudOverlayRenderer _hud;
+    private readonly CameraRig2D _rig;
+    private readonly InteractionController _interaction;
+    private readonly ArenaGroundFeed _arenaGround;
+    private readonly Func<Vector2, Vector2> _worldToScreen;
+    private Func<ulong, float>? _textTopOf;
+    private readonly LostSessionMenu _lostSession;
+
+    public WorldPicture(
+        IWorldSession session,
+        DesktopOptions options,
+        WorldSceneRenderer world,
+        HudOverlayRenderer hud,
+        CameraRig2D rig,
+        InteractionController interaction,
+        ArenaGroundFeed arenaGround)
+    {
+        _session = session;
+        _options = options;
+        _world = world;
+        _hud = hud;
+        _rig = rig;
+        _interaction = interaction;
+        _arenaGround = arenaGround;
+        _lostSession = new LostSessionMenu(hud);
+        _worldToScreen = point => _rig.Camera.WorldToScreen(in point);
+    }
+
+    /// <summary>Gets what the world renderer honours of the player's settings.</summary>
+    internal static ImpactFeelOptions FeelOf(UiSettings settings) =>
+        new(settings.Display.ScreenShake, settings.Display.ReduceFlashes, settings.Display.ReduceMotion);
+
+    /// <summary>Draws the frame.</summary>
+    /// <param name="context">The window drawn into.</param>
+    /// <param name="spriteBatch">The batch of the scene.</param>
+    /// <param name="dt">Seconds of the frame.</param>
+    /// <param name="mouseScreen">The mouse, in window pixels.</param>
+    /// <param name="mouseWorld">The mouse, in the world.</param>
+    public void Draw(SceneContext context, SpriteBatch spriteBatch, float dt, Vector2 mouseScreen, Vector2 mouseWorld)
+    {
+        HudUiState state = _hud.State;
+        float frameDt = _options.CaptureFrames > 0 ? 1f / 15f : dt;
+        this.DrawWorld(context, spriteBatch, frameDt, mouseWorld);
+        _hud.Surface.QualityInUse = _world.Quality;
+
+        // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
+        state.InteractPrompt = _session.Death.View is null
+            ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(_session, _world.VectorArt), _textTopOf ??= _world.TextTopOf, _world.HeroPlateBox)
+            : null;
+        Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
+        _hud.Stepper.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, mouseScreen, _world.FeedbackTracker, mouseWorld);
+        _lostSession.Check();
+
+        HudBackdrop backdrop = new(
+            _world.FeedbackTracker,
+            playerScreen,
+            _world.TimeOfDayHour,
+            _world.NightFactor,
+            _world.RainIntensity,
+            _world.NightDepth,
+            _rig.Camera.Zoom);
+        _hud.Painter.Render(_session, spriteBatch, context.WindowWidth, context.WindowHeight, frameDt, mouseScreen, backdrop);
+    }
+
+    private void DrawWorld(SceneContext context, SpriteBatch spriteBatch, float frameDt, Vector2 mouseWorld)
+    {
+        DisplaySettings display = _hud.Settings.Display;
+        _world.EnsureWorldBound(_session);
+        _world.Feel = FeelOf(_hud.Settings);
+        _world.QualityChoice = display.GraphicsQuality; // cosmetic only (ADR-041)
+        _world.PixelArtMode = display.PixelArtMode; // cosmetic only (ADR-051)
+        _world.PixelScaleChoice = display.PixelScaleChoice;
+        _arenaGround.Show(_world.DuelRing, _world.WarFlags);
+        _world.Render(
+            _session,
+            _rig,
+            new FrameStep(context.WindowWidth, context.WindowHeight, frameDt, _options.TimeScale),
+            spriteBatch,
+            new AimInput(mouseWorld, _hud.State.BuildPalette),
+            new OverlayText(_hud.WorldFontSet, display.ShowCombatNumbers, display.ShowRealmTitles));
+    }
+}

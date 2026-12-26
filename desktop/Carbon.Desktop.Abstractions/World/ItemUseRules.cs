@@ -23,7 +23,7 @@ namespace Carbon.Desktop.Abstractions.World;
 public static class ItemUseRules
 {
     /// <summary>
-    /// The id the potion cooldown is kept under beside the skill cooldowns (<c>GetSkillCooldown</c>); no skill has it.
+    /// The id the potion cooldown is kept under beside the skill cooldowns (<c>ISkillWaitsView.Cooldown</c>); no skill has it.
     /// </summary>
     public const ushort PotionWaitId = AbilityInputEncoding.PotionCooldownId;
 
@@ -83,12 +83,12 @@ public static class ItemUseRules
 
     private static HudNotice? Meal(IWorldReadModel world)
     {
-        if (world.LocalPlayerEatProgress >= 0f)
+        if (world.Needs.EatProgress >= 0f)
         {
             return Warning("hud.food.still_eating");
         }
 
-        return world.LocalPlayerMaxFood > 0f && world.LocalPlayerFood / world.LocalPlayerMaxFood >= world.Foods.FullThreshold
+        return world.Needs.MaxFood > 0f && world.Needs.Food / world.Needs.MaxFood >= world.Foods.FullThreshold
             ? Warning("hud.food.too_full")
             : null;
     }

@@ -284,13 +284,13 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
         this.Step("three targets");
         for (int i = 0; i < PlayerTargetWidget.Icons.Length; i++)
         {
-            this.Click($"icon {PlayerTargetWidget.Icons[i]}", PlayerTargetWidget.IconRect(i, _hud.LeftColumn.TargetTop));
+            this.Click($"icon {PlayerTargetWidget.Icons[i]}", PlayerTargetWidget.IconRect(i, _hud.Surface.LeftColumn.TargetTop));
         }
 
         _state.PlayerTargetActions = PlayerTargetWidget.TradeOnly;
-        this.Click("a disabled icon", PlayerTargetWidget.IconRect(PlayerTargetWidget.PartyIcon, _hud.LeftColumn.TargetTop));
-        this.Click("the second row", PlayerTargetWidget.RowRect(1, _hud.LeftColumn.TargetTop));
-        this.Click("the card", new RectangleF(PlayerTargetWidget.CardRect(_hud.LeftColumn.TargetTop).X + 2f, _hud.LeftColumn.TargetTop + 2f, 2f, 2f));
+        this.Click("a disabled icon", PlayerTargetWidget.IconRect(PlayerTargetWidget.PartyIcon, _hud.Surface.LeftColumn.TargetTop));
+        this.Click("the second row", PlayerTargetWidget.RowRect(1, _hud.Surface.LeftColumn.TargetTop));
+        this.Click("the card", new RectangleF(PlayerTargetWidget.CardRect(_hud.Surface.LeftColumn.TargetTop).X + 2f, _hud.Surface.LeftColumn.TargetTop + 2f, 2f, 2f));
         this.Click("the world", new RectangleF(900f, 500f, 2f, 2f));
         _remotes.RemoveAt(0);
         this.Step("Ann leaves view");

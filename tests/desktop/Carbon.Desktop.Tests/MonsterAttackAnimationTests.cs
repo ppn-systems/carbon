@@ -2,7 +2,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Numerics;
+using System.Text.Json;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Contracts.Entities;
@@ -57,67 +60,130 @@ public sealed class MonsterAttackAnimationTests
     ];
 
     [Theory]
-    [InlineData(WorldActorCatalog.WildSlime, AttackKind.Leap, "attack_leap")]
-    [InlineData(WorldActorCatalog.WildSlime, AttackKind.Melee, "attack")]
-    [InlineData(WorldActorCatalog.FrostWolf, AttackKind.Leap, "attack_leap")]
-    [InlineData(WorldActorCatalog.SkeletonArcher, AttackKind.Projectile, "attack_bow")]
-    [InlineData(WorldActorCatalog.RockGolem, AttackKind.Melee, "attack_slam")]
-    [InlineData(WorldActorCatalog.AshWraith, AttackKind.Spell, "attack_spell")]
-    [InlineData(WorldActorCatalog.AshWraith, AttackKind.Projectile, "attack_cast")]
-    [InlineData(WorldActorCatalog.OrcShaman, AttackKind.Spell, "attack_spell")]
-    [InlineData(WorldActorCatalog.OrcShaman, AttackKind.Projectile, "attack_cast")]
-    [InlineData(WorldActorCatalog.CrimsonDemon, AttackKind.Leap, "attack_leap")]
-    [InlineData(WorldActorCatalog.CrimsonDemon, AttackKind.Melee, "attack_slam")]
-    [InlineData(WorldActorCatalog.OrcWarlord, AttackKind.Melee, "attack_slam")]
-    [InlineData(WorldActorCatalog.CrimsonOverlord, AttackKind.Melee, "attack_slam")]
-    [InlineData(WorldActorCatalog.GlacialTitan, AttackKind.Melee, "attack_slam")]
-    [InlineData(WorldActorCatalog.OrcWarlord, AttackKind.Leap, "attack_leap")]
-    [InlineData(WorldActorCatalog.SlimeKing, AttackKind.Leap, "attack_leap")]
-    [InlineData(ThornbackBoar, AttackKind.Leap, "attack_leap")]
-    [InlineData(ThornbackBoar, AttackKind.Melee, "attack")]
-    [InlineData(MossWarden, AttackKind.Spell, "attack_spell")]
-    [InlineData(BogLurker, AttackKind.Leap, "attack_leap")]
-    [InlineData(DuneScorpion, AttackKind.Projectile, "attack_cast")]
-    [InlineData(ShadePanther, AttackKind.Leap, "attack_leap")]
-    [InlineData(BloomMoth, AttackKind.Spell, "attack_spell")]
-    [InlineData(BloomMoth, AttackKind.Projectile, "attack_cast")]
-    [InlineData(CinderSalamander, AttackKind.Spell, "attack_spell")]
-    [InlineData(StormHarpy, AttackKind.Projectile, "attack_cast")]
-    [InlineData(StormHarpy, AttackKind.Leap, "attack_leap")]
-    [InlineData(ElderRootwarden, AttackKind.Spell, "attack_spell")]
-    [InlineData(ElderRootwarden, AttackKind.Projectile, "attack_cast")]
-    [InlineData(ElderRootwarden, AttackKind.Leap, "attack_leap")]
-    [InlineData(ElderRootwarden, AttackKind.Melee, "attack")]
-    [InlineData(MireMatriarch, AttackKind.Spell, "attack_spell")]
-    [InlineData(MireMatriarch, AttackKind.Leap, "attack_leap")]
-    [InlineData(MireMatriarch, AttackKind.Melee, "attack")]
-    [InlineData(TempestRoc, AttackKind.Spell, "attack_spell")]
-    [InlineData(TempestRoc, AttackKind.Projectile, "attack_cast")]
-    [InlineData(TempestRoc, AttackKind.Leap, "attack_leap")]
-    public void ResolveClip_ShippedRigs_UseDistinctClipPerAttackKind(ushort archetype, AttackKind kind, string expected)
+    [InlineData(WorldActorCatalog.WildSlime, BlowWay.Leap, "attack_leap")]
+    [InlineData(WorldActorCatalog.WildSlime, BlowWay.Swing, "attack")]
+    [InlineData(WorldActorCatalog.FrostWolf, BlowWay.Leap, "attack_leap")]
+    [InlineData(WorldActorCatalog.SkeletonArcher, BlowWay.Shot, "attack_bow")]
+    [InlineData(WorldActorCatalog.RockGolem, BlowWay.Slam, "attack_slam")]
+    [InlineData(WorldActorCatalog.RockGolem, BlowWay.Swing, "attack")]
+    [InlineData(WorldActorCatalog.AshWraith, BlowWay.Spell, "attack_spell")]
+    [InlineData(WorldActorCatalog.AshWraith, BlowWay.Shot, "attack_cast")]
+    [InlineData(WorldActorCatalog.OrcShaman, BlowWay.Spell, "attack_spell")]
+    [InlineData(WorldActorCatalog.OrcShaman, BlowWay.Shot, "attack_cast")]
+    [InlineData(WorldActorCatalog.CrimsonDemon, BlowWay.Leap, "attack_leap")]
+    [InlineData(WorldActorCatalog.CrimsonDemon, BlowWay.Swing, "attack_slam")]
+    [InlineData(WorldActorCatalog.OrcWarlord, BlowWay.Swing, "attack")]
+    [InlineData(WorldActorCatalog.OrcWarlord, BlowWay.Slam, "attack_slam")]
+    [InlineData(WorldActorCatalog.CrimsonOverlord, BlowWay.Swing, "attack_slam")]
+    [InlineData(WorldActorCatalog.GlacialTitan, BlowWay.Swing, "attack_slam")]
+    [InlineData(WorldActorCatalog.OrcWarlord, BlowWay.Leap, "attack_leap")]
+    [InlineData(WorldActorCatalog.SlimeKing, BlowWay.Leap, "attack_leap")]
+    [InlineData(ThornbackBoar, BlowWay.Leap, "attack_leap")]
+    [InlineData(ThornbackBoar, BlowWay.Swing, "attack")]
+    [InlineData(MossWarden, BlowWay.Slam, "attack_slam")]
+    [InlineData(BogLurker, BlowWay.Leap, "attack_leap")]
+    [InlineData(DuneScorpion, BlowWay.Shot, "attack_cast")]
+    [InlineData(ShadePanther, BlowWay.Leap, "attack_leap")]
+    [InlineData(BloomMoth, BlowWay.Spell, "attack_spell")]
+    [InlineData(BloomMoth, BlowWay.Shot, "attack_cast")]
+    [InlineData(CinderSalamander, BlowWay.Spell, "attack_spell")]
+    [InlineData(StormHarpy, BlowWay.Shot, "attack_cast")]
+    [InlineData(StormHarpy, BlowWay.Leap, "attack_leap")]
+    [InlineData(ElderRootwarden, BlowWay.Spell, "attack_spell")]
+    [InlineData(ElderRootwarden, BlowWay.Shot, "attack_cast")]
+    [InlineData(ElderRootwarden, BlowWay.Leap, "attack_leap")]
+    [InlineData(ElderRootwarden, BlowWay.Swing, "attack")]
+    [InlineData(MireMatriarch, BlowWay.Spell, "attack_spell")]
+    [InlineData(MireMatriarch, BlowWay.Leap, "attack_leap")]
+    [InlineData(MireMatriarch, BlowWay.Swing, "attack")]
+    [InlineData(TempestRoc, BlowWay.Spell, "attack_spell")]
+    [InlineData(TempestRoc, BlowWay.Shot, "attack_cast")]
+    [InlineData(TempestRoc, BlowWay.Leap, "attack_leap")]
+    public void ResolveClip_ShippedRigs_UseTheClipOfTheWay(ushort archetype, BlowWay way, string expected)
     {
         CompiledVectorRig rig = LoadRig(archetype);
 
-        MonsterAttackAnimator.ResolveClip(rig, kind).Should().Be(expected);
+        MonsterAttackAnimator.ResolveClip(rig, way).Should().Be(expected);
     }
 
     [Fact]
-    public void ShippedRigs_AttackClips_DeclarePhaseMarksAndDifferBetweenKinds()
+    public void Every_shipped_monster_has_a_pose_for_each_way_it_strikes()
     {
-        foreach (ushort archetype in s_monsters)
+        foreach ((string id, CompiledVectorRig rig, BlowWay[] ways) in ShippedBlows())
         {
-            CompiledVectorRig rig = LoadRig(archetype);
-            HashSet<string> clips = [];
-            for (AttackKind kind = AttackKind.Melee; kind <= AttackKind.Leap; kind++)
+            foreach (BlowWay way in ways)
             {
-                string clip = MonsterAttackAnimator.ResolveClip(rig, kind);
-                rig.TryGetAnimation(clip, out CompiledVectorAnimation? anim).Should().BeTrue();
-                anim!.PhaseMarks.Should().NotBe(AttackPhaseMarks.Default, $"{archetype}/{clip} must declare phaseMarks aligned to its key poses");
-                anim.Keyframes.Length.Should().BeGreaterThanOrEqualTo(4, $"{archetype}/{clip} needs windup, release/impact and recovery poses");
-                clips.Add(clip);
+                string clip = MonsterAttackAnimator.ResolveClip(rig, way);
+                if (way != BlowWay.Swing)
+                {
+                    clip.Should().NotBe(MonsterAttackAnimator.FallbackClip, $"{id} has no pose of its own for its {way}");
+                }
+
+                rig.TryGetAnimation(clip, out CompiledVectorAnimation? anim).Should().BeTrue($"{id} plays {clip} for its {way}");
+                anim!.PhaseMarks.Should().NotBe(AttackPhaseMarks.Default, $"{id}/{clip} must declare phaseMarks aligned to its key poses");
+                anim.Keyframes.Length.Should().BeGreaterThanOrEqualTo(4, $"{id}/{clip} needs windup, release/impact and recovery poses");
+            }
+        }
+    }
+
+    [Fact]
+    public void The_poses_of_two_ways_differ_in_every_monster()
+    {
+        foreach ((string id, CompiledVectorRig rig, BlowWay[] ways) in ShippedBlows())
+        {
+            List<(BlowWay Way, CompiledVectorAnimation Pose)> poses = [];
+            foreach (BlowWay way in ways)
+            {
+                rig.TryGetAnimation(MonsterAttackAnimator.ResolveClip(rig, way), out CompiledVectorAnimation? pose).Should().BeTrue();
+                foreach ((BlowWay other, CompiledVectorAnimation earlier) in poses)
+                {
+                    Apart(pose!, earlier).Should().BeTrue($"the {way} and the {other} of {id} must not look the same while they are wound up");
+                }
+
+                poses.Add((way, pose!));
+            }
+        }
+    }
+
+    // Two clips look apart when, at the end of their wind-ups, some bone stands clearly elsewhere.
+    private static bool Apart(CompiledVectorAnimation left, CompiledVectorAnimation right)
+    {
+        Span<BonePose> one = stackalloc BonePose[(int)VectorBoneId.Count];
+        Span<BonePose> other = stackalloc BonePose[(int)VectorBoneId.Count];
+        CompiledVectorRig.SampleClip(left, left.PhaseMarks.WindupEnd, isNormalized: true, one);
+        CompiledVectorRig.SampleClip(right, right.PhaseMarks.WindupEnd, isNormalized: true, other);
+        for (int bone = 0; bone < one.Length; bone++)
+        {
+            BonePose a = one[bone];
+            BonePose b = other[bone];
+            if (MathF.Abs(a.Dx - b.Dx) >= 2f || MathF.Abs(a.Dy - b.Dy) >= 2f || MathF.Abs(a.RotRad - b.RotRad) >= 0.35f
+                || MathF.Abs(a.ScaleX - b.ScaleX) >= 0.15f || MathF.Abs(a.ScaleY - b.ScaleY) >= 0.15f)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Every monster of monsters.json with the ways its attacks are announced as.
+    private static IEnumerable<(string Id, CompiledVectorRig Rig, BlowWay[] Ways)> ShippedBlows()
+    {
+        using JsonDocument monsters = JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "monsters.json")));
+        foreach (JsonElement monster in monsters.RootElement.GetProperty("monsters").EnumerateArray())
+        {
+            string id = monster.GetProperty("id").GetString()!;
+            HashSet<BlowWay> ways = [];
+            foreach (JsonElement attack in monster.GetProperty("attacks").EnumerateArray())
+            {
+                AttackKind kind = Enum.Parse<AttackKind>(attack.GetProperty("kind").GetString()!);
+                bool allRound = attack.TryGetProperty("halfAngleDegrees", out JsonElement half) && half.GetSingle() >= 180f;
+                ways.Add(new AttackPhaseView(kind, AttackPhase.Windup, 0f, default, default, 1f, allRound ? MathF.PI : 0.5f,
+                    AttackAreaShape.Circle).Way);
             }
 
-            clips.Count.Should().BeGreaterThanOrEqualTo(2, $"archetype {archetype} must not reuse one clip for every attack kind");
+            yield return (id, LoadRig(monster.GetProperty("archetypeId").GetUInt16()), [.. ways]);
         }
     }
 

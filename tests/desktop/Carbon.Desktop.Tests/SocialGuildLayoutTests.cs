@@ -1,8 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Contracts.Social;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Hud.Social.Guild;
 using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
@@ -10,7 +11,7 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>The guild page's member card: its buttons leave the member's lines readable and stay inside it.</summary>
+/// <summary>Where the guild page's cards, rows and buttons stand.</summary>
 public sealed class SocialGuildLayoutTests
 {
     // Height of one line of the card's small font.
@@ -23,27 +24,50 @@ public sealed class SocialGuildLayoutTests
     {
         RectangleF content = SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(1280, 720));
         GuildLayout layout = GuildLayout.For(in content, invites);
-        GuildMemberRights all = new(CanPromote: true, CanDemote: false, CanTransfer: true, CanKick: true);
 
-        (RectangleF whisper, RectangleF rank, RectangleF party, RectangleF transfer, RectangleF kick) = layout.Actions(online: true, all);
+        ChosenMemberActions actions = ChosenMemberActions.For(
+            layout.MemberCard, new GuildMemberEntry("Other", GuildRank.Member, Online: true), GuildRank.Leader, self: false);
 
-        float lowest = MathF.Max(GuildLayout.MemberNameTop, MathF.Max(GuildLayout.MemberMetaTop, GuildLayout.MemberPresenceTop));
-        whisper.Y.Should().BeGreaterThanOrEqualTo(layout.MemberCard.Y + lowest + LineHeight);
-        rank.Y.Should().Be(whisper.Y);
-        party.Y.Should().BeGreaterThanOrEqualTo(whisper.Bottom);
-        transfer.Y.Should().BeGreaterThanOrEqualTo(party.Bottom);
-        kick.Bottom.Should().BeLessThanOrEqualTo(layout.MemberCard.Bottom);
+        actions.Whisper.Y.Should().BeGreaterThanOrEqualTo(layout.MemberCard.Y + GuildChosenMemberCard.PresenceTop + LineHeight);
+        actions.Rank.Y.Should().Be(actions.Whisper.Y);
+        actions.Party.Y.Should().BeGreaterThanOrEqualTo(actions.Whisper.Bottom);
+        actions.Transfer.Y.Should().BeGreaterThanOrEqualTo(actions.Party.Bottom);
+        actions.Kick.Bottom.Should().BeLessThanOrEqualTo(layout.MemberCard.Bottom);
     }
 
     [Fact]
-    public void LeaveButton_EndsTheGuildCard()
+    public void A_button_alone_in_its_row_takes_the_row()
+    {
+        RectangleF content = SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(1280, 720));
+        GuildLayout layout = GuildLayout.For(in content, invites: false);
+
+        ChosenMemberActions actions = ChosenMemberActions.For(
+            layout.MemberCard, new GuildMemberEntry("Other", GuildRank.Member, Online: true), GuildRank.Member, self: false);
+
+        actions.Whisper.Width.Should().Be(actions.Party.Width);
+    }
+
+    [Fact]
+    public void Actions_StandAtTheBannersEnd_AndTheInviteCardEndsThePage()
     {
         RectangleF content = SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(1280, 720));
         GuildLayout layout = GuildLayout.For(in content, invites: true);
 
-        layout.Leave.Right.Should().Be(layout.GuildCard.Right - 12f);
-        layout.Leave.Bottom.Should().Be(layout.GuildCard.Bottom - 12f);
-        layout.GuildCard.Bottom.Should().Be(content.Bottom);
+        layout.Leave.Right.Should().Be(layout.Banner.Right - 12f);
+        layout.Leave.Y.Should().BeGreaterThanOrEqualTo(layout.Chat.Bottom);
+        layout.Leave.Bottom.Should().BeLessThanOrEqualTo(layout.Banner.Bottom);
+        layout.InviteCard.Bottom.Should().Be(content.Bottom);
+        layout.MemberCard.Bottom.Should().BeLessThan(layout.InviteCard.Y);
+    }
+
+    [Fact]
+    public void Roster_HasSixWholeRows()
+    {
+        RectangleF content = SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(1280, 720));
+        GuildLayout layout = GuildLayout.For(in content, invites: true);
+
+        (layout.ListCard.Width, layout.List.Height).Should().Be((362f, 274f));
+        new SocialList().Rows(layout.List, 50).Range.Visible.Should().Be(6);
     }
 
     [Fact]

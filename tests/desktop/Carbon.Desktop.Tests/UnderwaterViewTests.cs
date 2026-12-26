@@ -178,7 +178,7 @@ public sealed class UnderwaterViewTests
         using GeometryCapture capture = new();
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.LocalWater.Returns(Diving(0.15f));
-        world.AuthoritativeTimeHour.Returns(12f);
+        world.Sky.TimeHour.Returns(12f);
         UnderwaterVeilElement veil = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!));
         HudFrame frame = new(world, null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
 
@@ -398,7 +398,7 @@ public sealed class UnderwaterViewTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(99UL), tileSize: Tile);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
         Chunk2D chunk = world.GetOrCreateChunk(0, 0);
-        chunk.ClearProps();
+        _ = chunk.Props.RemoveAll(static _ => true);
         for (int y = 2; y <= 14; y++)
         {
             for (int x = 2; x <= 15; x++)

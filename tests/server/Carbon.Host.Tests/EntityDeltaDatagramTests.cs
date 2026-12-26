@@ -20,6 +20,7 @@ using Carbon.Contracts.Identity.S2C;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Security;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using FluentAssertions;
@@ -66,12 +67,12 @@ public sealed class EntityDeltaDatagramTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={database}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             using TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(factory)), new SqlCharacterStore(new SqliteDatabase(factory)), new Pbkdf2PasswordHasher());
 
             SessionTransportRegistry registry = new();
             ListenerSettings listeners = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };
-            NetworkApplication app = Startup.Build(listeners, auth.Services, TestWorld.CreateDirectory(new TestSinks(), static dependencies => dependencies), registry, NullLogger.Instance);
+            NetworkApplication app = new TestHostNetwork(listeners, auth.Services, TestWorld.CreateDirectory(new TestSinks(), static dependencies => dependencies), registry).Build();
             await using (app.ConfigureAwait(true))
             {
                 await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
@@ -135,7 +136,7 @@ public sealed class EntityDeltaDatagramTests
             entries[i] = new EntityDeltaEntry(id, id, 2f, 3f, 4f, 5f, 6f, (ushort)id);
         }
 
-        WorldSinks sink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+        WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
         sink.Entities.SendEntityDeltaBatch(sessionId, Tick, Ack, SelfX, SelfY, entries);
 
         _ = await Task.WhenAny(complete.Task, Task.Delay(s_timeout)).ConfigureAwait(true);

@@ -12,6 +12,7 @@ using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Maps.Biomes;
 
@@ -44,13 +45,24 @@ internal sealed class CodexAtlasPage : ICodexPage
             skin.DrawFill(spriteBatch, new RectangleF(tile.X + 8f, tile.Y + 8f, tile.Width - 16f, 28f), color);
         }
 
-        UiRowList rows = layout.Rows(frame.State.AtlasScroll);
-        for (int i = frame.State.AtlasScroll.First; rows.TryGetRect(i, out RectangleF row); i++)
+        CodexCellGrid natives = layout.Natives(frame.State.AtlasScroll);
+        for (int c = 0; natives.TryGet(c, _natives.Count, out int index, out RectangleF cell); c++)
         {
-            UiRow.Draw(spriteBatch, skin, in row, CodexMonsterKnowledge.Of(frame.World, _natives[i]).Seen && Over(row, frame.Mouse));
+            bool met = CodexMonsterKnowledge.Of(frame.World, _natives[index]).Seen;
+            CreatureCell.DrawSkin(spriteBatch, skin, in cell, _natives[index], met && Over(cell, frame.Mouse), chosen: false);
         }
 
         _bar.Draw(spriteBatch, skin, layout.Track, frame.State.AtlasScroll, frame.Mouse);
+    }
+
+    public void DrawGeometry(GeometryBatch batch, in CodexFrame frame)
+    {
+        CodexCellGrid natives = new CodexAtlasLayout(frame.Layout).Natives(frame.State.AtlasScroll);
+        for (int c = 0; frame.Art is { } art && natives.TryGet(c, _natives.Count, out int index, out RectangleF cell); c++)
+        {
+            CreatureStudy study = CreatureStudy.Of(frame.World, _natives[index]);
+            CreatureCell.DrawFigure(batch, art, in study, in cell);
+        }
     }
 
     public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
@@ -85,7 +97,19 @@ internal sealed class CodexAtlasPage : ICodexPage
             }
         }
 
-        this.DrawChosen(spriteBatch, in frame, layout);
+        DrawChosen(spriteBatch, in frame);
+        CodexCellGrid natives = layout.Natives(frame.State.AtlasScroll);
+        for (int c = 0; natives.TryGet(c, _natives.Count, out int index, out RectangleF cell); c++)
+        {
+            CreatureStudy study = CreatureStudy.Of(frame.World, _natives[index]);
+            CreatureCell.DrawText(spriteBatch, font, in study, in cell);
+            if (Over(cell, frame.Mouse))
+            {
+                tip = CreatureCell.Name(in study);
+                anchor = cell;
+            }
+        }
+
         if (tip is not null)
         {
             TextTip.Draw(spriteBatch, skin, font, tip, in anchor, frame.ViewportWidth, frame.ViewportHeight);
@@ -111,7 +135,7 @@ internal sealed class CodexAtlasPage : ICodexPage
             return;
         }
 
-        if (layout.Rows(state.AtlasScroll).TryHit(point, out int index) && CodexMonsterKnowledge.Of(world, _natives[index]).Seen)
+        if (layout.Natives(state.AtlasScroll).TryHit(point, _natives.Count, out int index) && CodexMonsterKnowledge.Of(world, _natives[index]).Seen)
         {
             state.ShowMonster(_natives[index].ArchetypeId);
         }
@@ -135,12 +159,12 @@ internal sealed class CodexAtlasPage : ICodexPage
             targets.Add(layout.TileRect(i));
         }
 
-        UiRowList rows = layout.Rows(state.AtlasScroll);
-        for (int i = state.AtlasScroll.First; rows.TryGetRect(i, out RectangleF row); i++)
+        CodexCellGrid natives = layout.Natives(state.AtlasScroll);
+        for (int c = 0; natives.TryGet(c, _natives.Count, out int index, out RectangleF cell); c++)
         {
-            if (CodexMonsterKnowledge.Of(world, _natives[i]).Seen)
+            if (CodexMonsterKnowledge.Of(world, _natives[index]).Seen)
             {
-                targets.Add(row);
+                targets.Add(cell);
             }
         }
     }
@@ -149,7 +173,7 @@ internal sealed class CodexAtlasPage : ICodexPage
 
     private static bool Over(in RectangleF rect, Vector2? mouse) => mouse is { } point && rect.Contains(point);
 
-    private void DrawChosen(SpriteBatch spriteBatch, in CodexFrame frame, CodexAtlasLayout layout)
+    private static void DrawChosen(SpriteBatch spriteBatch, in CodexFrame frame)
     {
         BitmapFont font = frame.Font;
         BiomeKind biome = Selected(frame.State);
@@ -160,23 +184,6 @@ internal sealed class CodexAtlasPage : ICodexPage
         CodexText.At(spriteBatch, font, GameText.Get(CodexDiscovery.BiomeNameKey(frame.World, biome)), x, pane.Y + 12f, width, UiPalette.TextWarm, UiMetrics.TitleScale);
         CodexText.At(spriteBatch, font, GameText.Get(known ? "codex.biome_explored" : "codex.biome_unexplored"), x, pane.Y + 40f, width, known ? UiPalette.SuccessText : UiPalette.TextMuted);
         CodexText.At(spriteBatch, font, GameText.Get("codex.biome_inhabitants"), x, pane.Y + 70f, width, UiPalette.TextWarm);
-
-        UiRowList rows = layout.Rows(frame.State.AtlasScroll);
-        for (int i = frame.State.AtlasScroll.First; rows.TryGetRect(i, out RectangleF row); i++)
-        {
-            MonsterDefinition native = _natives[i];
-            CodexMonsterKnowledge knows = CodexMonsterKnowledge.Of(frame.World, native);
-            CodexText.Middle(
-                spriteBatch,
-                font,
-                knows.Seen ? GameText.MonsterName(native.Id, native.DisplayName) : GameText.Get("codex.unknown_entry"),
-                new RectangleF(row.X + 10f, row.Y, row.Width - 66f, row.Height),
-                knows.Seen ? UiPalette.TextPrimary : UiPalette.TextMuted);
-            if (knows.Kills > 0U)
-            {
-                CodexText.Count(spriteBatch, font, knows.Kills, new RectangleF(row.X, row.Y, row.Width - 8f, row.Height), UiPalette.TextMuted);
-            }
-        }
     }
 
     private void Rebuild(in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
@@ -203,6 +210,6 @@ internal sealed class CodexAtlasPage : ICodexPage
             }
         }
 
-        new CodexAtlasLayout(modal).Fit(state.AtlasScroll, _natives.Count);
+        new CodexAtlasLayout(modal).Natives(state.AtlasScroll).Fit(_natives.Count);
     }
 }

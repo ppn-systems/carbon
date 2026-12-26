@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,30 +34,20 @@ public sealed class SqlGuildWarStore : IGuildWarStore
     public SqlGuildWarStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<GuildWarResultRecord>> LoadResultsSinceAsync(long sinceUnixMs, CancellationToken ct = default)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, LoadSql, ("@since", sinceUnixMs));
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        List<GuildWarResultRecord> results = [];
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            results.Add(new GuildWarResultRecord(
-                SqlStatements.ReadId(reader, 0),
-                SqlStatements.ReadId(reader, 1),
-                SqlStatements.ReadId(reader, 2),
-                Convert.ToInt64(reader.GetValue(3), CultureInfo.InvariantCulture),
-                Number(reader, 4),
-                Number(reader, 5),
-                Number(reader, 6),
-                Number(reader, 7)));
-        }
-
-        return results;
-    }
+    public async Task<IReadOnlyList<GuildWarResultRecord>> LoadResultsSinceAsync(long sinceUnixMs, CancellationToken ct = default) =>
+        await _database.RowsAsync(
+            LoadSql,
+            static reader => new GuildWarResultRecord(
+                reader.ReadId(0),
+                reader.ReadId(1),
+                reader.ReadId(2),
+                reader.Number(3),
+                (int)reader.Number(4),
+                (int)reader.Number(5),
+                (int)reader.Number(6),
+                (int)reader.Number(7)),
+            ct,
+            ("@since", sinceUnixMs)).ConfigureAwait(false);
 
     /// <inheritdoc/>
     public async Task SaveResultAsync(GuildWarResultRecord result, CancellationToken ct = default)
@@ -67,7 +56,7 @@ public sealed class SqlGuildWarStore : IGuildWarStore
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(
+        _ = await SqlStatements.ExecuteAsync(
             conn,
             tx,
             InsertSql,
@@ -80,10 +69,8 @@ public sealed class SqlGuildWarStore : IGuildWarStore
             ("@secondScore", result.SecondScore),
             ("@firstRenown", result.FirstRenown),
             ("@secondRenown", result.SecondRenown)).ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, RenownSql, ct, ("@renown", result.FirstRenown), ("@guild", _database.IdValue(result.FirstGuildId))).ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, RenownSql, ct, ("@renown", result.SecondRenown), ("@guild", _database.IdValue(result.SecondGuildId))).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, RenownSql, ct, ("@renown", result.FirstRenown), ("@guild", _database.IdValue(result.FirstGuildId))).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, RenownSql, ct, ("@renown", result.SecondRenown), ("@guild", _database.IdValue(result.SecondGuildId))).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
-
-    private static int Number(DbDataReader reader, int ordinal) => Convert.ToInt32(reader.GetValue(ordinal), CultureInfo.InvariantCulture);
 }

@@ -34,10 +34,10 @@ internal sealed partial class SocialSaveQueue(TimeProvider time)
     public bool IsEmpty => this.Count == 0;
 
     /// <summary>Queues a save about one guild or character.</summary>
-    public void Enqueue(Func<ISocialStore, Task> save, Guid key) => this.Add(new Entry(save, [key]));
+    public void Enqueue(Func<SocialStores, Task> save, Guid key) => this.Add(new Entry(save, [key]));
 
     /// <summary>Queues a save about two of them; <paramref name="settled"/> runs once it is written or given up.</summary>
-    public void Enqueue(Func<ISocialStore, Task> save, Guid first, Guid second, Action? settled = null) =>
+    public void Enqueue(Func<SocialStores, Task> save, Guid first, Guid second, Action? settled = null) =>
         this.Add(new Entry(save, [first, second], settled));
 
     /// <summary>Queues a guild and its member list, which is also about every member in it.</summary>
@@ -50,7 +50,7 @@ internal sealed partial class SocialSaveQueue(TimeProvider time)
             keys[i + 1] = guild.Members[i].CharacterId;
         }
 
-        this.Add(new Entry(store => store.SaveGuildAsync(guild), keys));
+        this.Add(new Entry(stores => stores.Guilds.SaveGuildAsync(guild), keys));
     }
 
     public void Clear()
@@ -61,13 +61,13 @@ internal sealed partial class SocialSaveQueue(TimeProvider time)
     }
 
     /// <summary>Writes every queued save that nothing holds back.</summary>
-    /// <param name="store">The store that takes them.</param>
+    /// <param name="stores">The stores that take them; each save picks its own.</param>
     /// <param name="retry">
     /// Whether a save that failed before is tried again. A flush retries; the drain after a command does not, so a store
     /// that is away is not tried again by every command.
     /// </param>
     /// <param name="logger">Where a failed and a dropped save are reported.</param>
-    public async Task DrainAsync(ISocialStore store, bool retry, ILogger logger)
+    public async Task DrainAsync(SocialStores stores, bool retry, ILogger logger)
     {
         _held.Clear();
         int kept = 0;
@@ -85,7 +85,7 @@ internal sealed partial class SocialSaveQueue(TimeProvider time)
 
             Entry entry = _pending[next];
             bool waits = _held.Overlaps(entry.Keys) || (!retry && entry.FailedSince is not null);
-            if (!waits && await this.TryWriteAsync(entry, store, logger).ConfigureAwait(false))
+            if (!waits && await this.TryWriteAsync(entry, stores, logger).ConfigureAwait(false))
             {
                 entry.Settled?.Invoke();
                 _ = Interlocked.Decrement(ref _count);
@@ -106,11 +106,11 @@ internal sealed partial class SocialSaveQueue(TimeProvider time)
     }
 
     /// <returns>Whether the save is done with: written, or given up.</returns>
-    private async Task<bool> TryWriteAsync(Entry entry, ISocialStore store, ILogger logger)
+    private async Task<bool> TryWriteAsync(Entry entry, SocialStores stores, ILogger logger)
     {
         try
         {
-            await entry.Save(store).ConfigureAwait(false);
+            await entry.Save(stores).ConfigureAwait(false);
             return true;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -134,9 +134,9 @@ internal sealed partial class SocialSaveQueue(TimeProvider time)
     [LoggerMessage(Level = LogLevel.Error, Message = "A friend or guild save has failed for an hour and is dropped; the store is behind the server.")]
     private static partial void LogDropped(ILogger logger, Exception ex);
 
-    private sealed class Entry(Func<ISocialStore, Task> save, Guid[] keys, Action? settled = null)
+    private sealed class Entry(Func<SocialStores, Task> save, Guid[] keys, Action? settled = null)
     {
-        public Func<ISocialStore, Task> Save { get; } = save;
+        public Func<SocialStores, Task> Save { get; } = save;
 
         public Guid[] Keys { get; } = keys;
 

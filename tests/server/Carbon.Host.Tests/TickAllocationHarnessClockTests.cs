@@ -29,7 +29,7 @@ public sealed class TickAllocationHarnessClockTests
 
         DateTimeOffset expected = TickAllocationHarness.DefaultClockStart.AddSeconds(301d / 30d);
         harness.Time.GetUtcNow().Should().BeCloseTo(expected, TimeSpan.FromMilliseconds(1));
-        harness.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.None);
-        harness.World.WorldBoss.WorldBossSearching.Should().BeFalse();
+        harness.World.BossFight.Phase.Should().Be(WorldBossPhase.None);
+        harness.World.BossSearching.Should().BeFalse();
     }
 }

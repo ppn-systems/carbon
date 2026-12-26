@@ -19,11 +19,11 @@ internal sealed class LongToastsPreview(PreviewSeed seed) : UiPreview
         if (nowMs >= _nextMs)
         {
             _nextMs = nowMs + 4000L;
-            seed.Hud.PushNotification(GameText.Format("net.server_busy_wait", new TextArg("seconds", 120)), NoticeTone.Warning);
-            seed.Hud.PushNotification(GameText.Get("forge.need_station"), NoticeTone.Info);
-            seed.Hud.PushNotification(GameText.Get("pets.result.not_yours"), NoticeTone.Error);
-            seed.Hud.PushNotification(GameText.Get("defence.notice.bag_locked"), NoticeTone.Warning);
-            seed.Hud.PushNotification(GameText.Get("duel.invite_sent"), NoticeTone.Success);
+            seed.Hud.Toasts.Push(GameText.Format("net.server_busy_wait", new TextArg("seconds", 120)), NoticeTone.Warning);
+            seed.Hud.Toasts.Push(GameText.Get("forge.need_station"), NoticeTone.Info);
+            seed.Hud.Toasts.Push(GameText.Get("pets.result.not_yours"), NoticeTone.Error);
+            seed.Hud.Toasts.Push(GameText.Get("defence.notice.bag_locked"), NoticeTone.Warning);
+            seed.Hud.Toasts.Push(GameText.Get("duel.invite_sent"), NoticeTone.Success);
         }
 
         return null;

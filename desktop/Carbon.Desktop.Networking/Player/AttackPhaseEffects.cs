@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Replication;
 
 namespace Carbon.Desktop.Networking.Player;
@@ -16,18 +17,24 @@ internal static class AttackPhaseEffects
     /// <summary>Queues the effects of a phase the attacker has just been told of.</summary>
     public static void Emit(List<WorldVfxEvent> effects, EntityAttackPhase pkt, RemoteEntityState attacker, ushort tickRate)
     {
+        BlowWay way = attacker.Attack.View().Way;
         if (pkt.Phase == AttackPhase.Active && pkt.VisualVfxId != 0 && Enum.IsDefined((VfxClipId)pkt.VisualVfxId))
         {
-            Vector2 vfxPos = pkt.AttackKind is AttackKind.Spell or AttackKind.Leap
-                ? attacker.Attack.Target
-                : attacker.Position + (attacker.Attack.Direction * 22f);
+            // A slam falls where its maker stands; a blow or a shot shows a little ahead of it.
+            Vector2 vfxPos = way switch
+            {
+                BlowWay.Spell or BlowWay.Leap => attacker.Attack.Target,
+                BlowWay.Slam => attacker.Position,
+                BlowWay.Swing or BlowWay.Shot => attacker.Position + (attacker.Attack.Direction * 22f),
+                _ => attacker.Position,
+            };
             float rotation = MathF.Atan2(attacker.Attack.Direction.Y, attacker.Attack.Direction.X);
             float vfxScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 46f, 0.85f, 2.5f) : 1.0f;
             effects.Add(new WorldVfxEvent((VfxClipId)pkt.VisualVfxId, vfxPos, rotation, vfxScale));
         }
         else if (pkt.Phase == AttackPhase.Windup &&
                  attacker.Rank >= MonsterRank.Elite &&
-                 pkt.AttackKind is AttackKind.Spell or AttackKind.Leap)
+                 IsForetold(pkt, way))
         {
             // Both sheets are the caster's: they last as long as the windup and go with it when it dies.
             float windupSecs = pkt.PhaseDurationTicks / (float)Math.Max(1, (int)tickRate);
@@ -42,11 +49,16 @@ internal static class AttackPhaseEffects
             float ringScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 48f, 0.75f, 2.0f) : 1.0f;
             effects.Add(new WorldVfxEvent(
                 VfxClipId.ChargeUpSmall,
-                attacker.Attack.Target,
+                way == BlowWay.Slam ? attacker.Position : attacker.Attack.Target,
                 0f,
                 ringScale,
                 DurationOverrideSeconds: sheetSecs,
                 CasterEntityId: pkt.NetworkId));
         }
     }
+
+    // A spell and a leap are warned of, and a heavy slam. The wire has no damage: a slam that has a strike sheet of its
+    // own is a heavy one, which monsters.json keeps true (ADR-158).
+    private static bool IsForetold(EntityAttackPhase pkt, BlowWay way) =>
+        way is BlowWay.Spell or BlowWay.Leap || (way == BlowWay.Slam && pkt.VisualVfxId != 0);
 }

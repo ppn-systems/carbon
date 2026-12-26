@@ -183,7 +183,7 @@ public sealed class PersonLookupTests
     {
         Fixture f = new();
 
-        f.Locked(() => f.World.Features.Chests.Nearby.QuickStackLocked(f.Arrange(who), 0UL, out _)).ToString().Should().Be(expected);
+        f.Locked(() => f.World.Features.ChestQuickStack.RunLocked(f.Arrange(who), 0UL, out _)).ToString().Should().Be(expected);
     }
 
     [Theory]
@@ -195,7 +195,7 @@ public sealed class PersonLookupTests
     {
         Fixture f = new();
 
-        f.Locked(() => f.World.Features.Chests.OpenLocked(f.Arrange(who), f.X, f.Y + 1, open: true)).ToString().Should().Be(expected);
+        f.Locked(() => f.World.Features.ChestWindows.Open(f.Arrange(who), f.X, f.Y + 1, open: true)).ToString().Should().Be(expected);
     }
 
     [Theory]

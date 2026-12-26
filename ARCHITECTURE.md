@@ -151,10 +151,10 @@ All outbound packets are pooled via `PacketFactory<T>.Acquire()` → `PacketScop
 
 | Provider | Use case | Key detail |
 | :--- | :--- | :--- |
-| SQLite (default) | Development, local servers, CI | WAL mode, parameterized SQL, `SqliteSchema` |
+| SQLite (default) | Development, local servers, CI | WAL mode, parameterized SQL |
 | PostgreSQL | Production multi-player | `NpgsqlSlimDataSourceBuilder`, `NpgsqlBatch` for bulk upserts, ordinal reads |
 
-Each provider builds its whole schema on an empty database at startup and refuses a database of another schema version ([ADR-119](docs/adr/ADR-119-no-readers-for-old-data.md)). No EF Core, no reflection.
+One schema text serves both providers (`DatabaseSchema`, [ADR-167](docs/adr/ADR-167-one-schema-text-for-both-databases.md)). It is built on an empty database at startup, and a database of another schema version is refused ([ADR-119](docs/adr/ADR-119-no-readers-for-old-data.md)). No EF Core, no reflection.
 
 ---
 
@@ -253,6 +253,8 @@ Each frame:
 ### The world frame
 
 `WorldSceneRenderer` keeps the GPU resources, opens and ends the batches and calls the passes in `Rendering/World/Passes`. `FrameClocks` moves everything that has a clock, then `FrameComposer` makes one `WorldFrame` that every pass reads and none writes. `PropsInView` and `FiguresInView` collect what is in view before the scene's batch begins.
+
+`HudOverlayRenderer` owns the HUD in parts and lends them by name: `HudElements` names every element with the order each pass takes it, `HudWindows` registers the windows in the order they are drawn, `HudFrameStepper` advances a frame and `HudFramePainter` draws it. `WorldGameplayScene` orders a frame's input; the classes of `Scenes/InWorld` leave the world (`WorldExit`), carry the session's changes to the renderers (`SessionFeeds`), build the features between players (`PlayerFeatures`), keep the windows in step with the server (`WindowSync`), offer the way out of a lost session (`LostSessionMenu`), follow the hero (`HeroFollow`), sound the scene (`SceneSound`) and draw the frame (`WorldPicture`). Where the camera starts and what a zoom preset means are `CameraStart` and `ZoomPreset` in `Rendering/Camera`.
 
 The order of drawing: terrain meshes; in one geometry batch the land, shadows and remnants, the building aids, arenas and moments on the ground, wakes, houses, festival decorations and the ground under figures, then everything that stands by `DepthOrder`, building sites, tree crowns, effects in the air and the weather; sprite effects, lighting and additive effects; the house mask, lightning and fireworks in batches of their own when there is something; the screen overlays.
 

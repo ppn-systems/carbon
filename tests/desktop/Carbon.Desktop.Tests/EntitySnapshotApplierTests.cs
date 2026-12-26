@@ -17,7 +17,7 @@ public sealed class EntitySnapshotApplierTests
 {
     private const ulong LocalId = 1UL;
     private readonly EntityRoster _roster = new(new Lock());
-    private readonly LocalPlayerState _local = new();
+    private readonly HeroVitals _local = new();
 
     [Fact]
     public void Came_NewEntity_AddsItWithAFirstSnapshotAtServerTime()

@@ -39,7 +39,7 @@ internal sealed class LocalStatsSession(
         lock (_world.Gate)
         {
             // Pushes can be reordered; only apply a newer server sequence (ADR-012).
-            _ = _local.ApplyWalletSync(pkt);
+            _ = _local.Purse.Take(pkt);
         }
     }
 

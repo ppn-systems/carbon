@@ -101,7 +101,7 @@ public sealed class DesktopArchitectureTests
         worldRender.Should().NotBeNull();
         worldRender!.GetParameters()[0].ParameterType.Should().Be<IWorldReadModel>();
 
-        MethodInfo? hudRender = typeof(HudOverlayRenderer).GetMethod(nameof(HudOverlayRenderer.Render));
+        MethodInfo? hudRender = typeof(HudFramePainter).GetMethod(nameof(HudFramePainter.Render));
         hudRender.Should().NotBeNull();
         hudRender!.GetParameters()[0].ParameterType.Should().Be<IWorldReadModel>();
 

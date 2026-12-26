@@ -21,11 +21,8 @@ public static class AbilityInputEncoding
     /// <summary>Base VFX code reserved for player projectile casts (<c>210..219</c>).</summary>
     public const byte PlayerProjectileCastOffset = 210;
 
-    /// <summary>Base VFX code reserved for monster projectile casts (<c>220..229</c>).</summary>
-    public const byte MonsterProjectileCastOffset = 220;
-
-    /// <summary>Base VFX code reserved for monster melee strike animations (<c>230..249</c>).</summary>
-    public const byte MonsterMeleeCastOffset = 230;
+    /// <summary>How many codes player projectile casts have, one per projectile archetype.</summary>
+    public const byte PlayerProjectileCastCount = 10;
 
     /// <summary>
     /// First cast code of a firework (ADR-109 D5): <c>FireworkCastOffset + season - 1</c>, one per seasonal event.
@@ -53,12 +50,12 @@ public static class AbilityInputEncoding
 
     /// <summary>Encodes a player ranged projectile cast VFX code for <paramref name="projectileArchetype"/> (<c>0..9</c>).</summary>
     public static byte EncodePlayerProjectileCast(byte projectileArchetype) =>
-        (byte)(PlayerProjectileCastOffset + (projectileArchetype % 10));
+        (byte)(PlayerProjectileCastOffset + (projectileArchetype % PlayerProjectileCastCount));
 
     /// <summary>Attempts to decode a player projectile archetype from <see cref="S2C.SkillCastBroadcast.AbilitySlot"/>.</summary>
     public static bool TryDecodePlayerProjectileCast(byte castCode, out byte projectileArchetype)
     {
-        if (castCode >= PlayerProjectileCastOffset && castCode < MonsterProjectileCastOffset)
+        if (castCode >= PlayerProjectileCastOffset && castCode < PlayerProjectileCastOffset + PlayerProjectileCastCount)
         {
             projectileArchetype = (byte)(castCode - PlayerProjectileCastOffset);
             return true;

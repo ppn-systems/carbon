@@ -175,7 +175,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["WaystoneList"] = "TravelSession",
         ["WorldBossStatus"] = "WorldBossSession",
         ["WorldEnvironmentSync"] = "EnvironmentSession",
-        ["WorldZoneTransfer"] = "WorldEntrySession",
+        ["WorldZoneTransfer"] = "WorldJourney",
     };
 
     private static readonly SortedDictionary<string, string> s_udp = new(StringComparer.Ordinal)

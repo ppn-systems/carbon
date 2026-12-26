@@ -219,9 +219,9 @@ public sealed class MountRideTests
         client.Inventory.SetSlot(0, bag.GetSlot(0));
         client.Bag.SelectHotbarSlot(slot);
         LocalPlayerState local = (LocalPlayerState)Field("_local").GetValue(client)!;
-        Set(local, nameof(LocalPlayerState.HungerState), (byte)needs.Hunger);
-        Set(local, nameof(LocalPlayerState.RestState), (byte)needs.Fatigue);
-        Set(local, nameof(LocalPlayerState.FoodPoisoned), needs.IsPoisoned);
+        Set(local.Needs, nameof(HeroNeeds.HungerState), (byte)needs.Hunger);
+        Set(local.Needs, nameof(HeroNeeds.RestState), (byte)needs.Fatigue);
+        Set(local.Needs, nameof(HeroNeeds.FoodPoisoned), needs.IsPoisoned);
 
         double dt = sim.Clock.DeltaTime;
         for (uint tick = 1U; tick <= 150U; tick++)
@@ -271,8 +271,8 @@ public sealed class MountRideTests
         Levels = new byte[] { 1 },
     };
 
-    private static void Set(LocalPlayerState local, string property, object value) =>
-        typeof(LocalPlayerState).GetProperty(property)!.SetValue(local, value);
+    private static void Set(HeroNeeds target, string property, object value) =>
+        typeof(HeroNeeds).GetProperty(property)!.SetValue(target, value);
 
     private static FieldInfo Field(string name) => typeof(MultiplayerSession).GetField(name, Private)!;
 

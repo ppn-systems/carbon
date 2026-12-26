@@ -815,15 +815,23 @@
           "t": 0.42,
           "bones": {
             "tail": {
-              "dx": -2.0,
-              "rotDeg": -12.0
+              "dx": 3,
+              "dy": 1,
+              "rotDeg": 20
             },
             "body": {
-              "dx": -2.0
+              "dx": -2,
+              "dy": -2
             },
             "head": {
-              "dx": -3.0,
-              "rotDeg": -14.0
+              "dx": -8,
+              "dy": -8,
+              "rotDeg": -32
+            },
+            "headgear": {
+              "dx": -8,
+              "dy": -8,
+              "rotDeg": -32
             }
           }
         },
@@ -859,6 +867,139 @@
         }
       ]
     },
+    "attack_spell": {
+      "duration": 0.75,
+      "loop": false,
+      "phaseMarks": {
+        "windupEnd": 0.6,
+        "travelEnd": 0.7,
+        "activeEnd": 0.84
+      },
+      "tracks": [
+        {
+          "t": 0.0,
+          "bones": {}
+        },
+        {
+          "t": 0.2,
+          "bones": {
+            "tail": {
+              "dx": 7,
+              "dy": -1,
+              "rotDeg": 38
+            },
+            "body": {
+              "dx": 0,
+              "scaleX": 0.78,
+              "scaleY": 1.15
+            },
+            "head": {
+              "dx": -7,
+              "dy": 2.5,
+              "rotDeg": -26
+            },
+            "headgear": {
+              "dx": -7,
+              "dy": 2.5,
+              "rotDeg": -26
+            },
+            "aura": {
+              "scaleX": 0.5,
+              "scaleY": 0.5
+            }
+          }
+        },
+        {
+          "t": 0.6,
+          "bones": {
+            "tail": {
+              "dx": 7,
+              "dy": -1,
+              "rotDeg": 38
+            },
+            "body": {
+              "dx": 0,
+              "scaleX": 0.78,
+              "scaleY": 1.15
+            },
+            "head": {
+              "dx": -7,
+              "dy": 2.5,
+              "rotDeg": -26
+            },
+            "headgear": {
+              "dx": -7,
+              "dy": 2.5,
+              "rotDeg": -26
+            },
+            "aura": {
+              "scaleX": 0.5,
+              "scaleY": 0.5
+            }
+          }
+        },
+        {
+          "t": 0.7,
+          "bones": {
+            "tail": {
+              "dx": -3,
+              "rotDeg": -20
+            },
+            "body": {
+              "dy": -3,
+              "scaleX": 1.15
+            },
+            "head": {
+              "dx": 3,
+              "dy": -7,
+              "rotDeg": -20,
+              "scaleY": 1.15
+            },
+            "headgear": {
+              "dx": 3,
+              "dy": -7,
+              "rotDeg": -20
+            },
+            "aura": {
+              "scaleX": 2.2,
+              "scaleY": 2.2
+            }
+          }
+        },
+        {
+          "t": 0.84,
+          "bones": {
+            "tail": {
+              "dx": -3,
+              "rotDeg": -20
+            },
+            "body": {
+              "dy": -3,
+              "scaleX": 1.15
+            },
+            "head": {
+              "dx": 3,
+              "dy": -7,
+              "rotDeg": -20,
+              "scaleY": 1.15
+            },
+            "headgear": {
+              "dx": 3,
+              "dy": -7,
+              "rotDeg": -20
+            },
+            "aura": {
+              "scaleX": 1.4,
+              "scaleY": 1.4
+            }
+          }
+        },
+        {
+          "t": 1.0,
+          "bones": {}
+        }
+      ]
+    },
     "attack_leap": {
       "duration": 0.7,
       "loop": false,
@@ -876,17 +1017,25 @@
           "t": 0.3,
           "bones": {
             "tail": {
-              "rotDeg": -22.0,
-              "dx": -2.0
+              "dx": 2,
+              "dy": 3,
+              "rotDeg": -30
             },
             "body": {
-              "dx": -2.0,
-              "dy": 1.0
+              "dx": -1,
+              "dy": 4,
+              "scaleX": 1.3,
+              "scaleY": 0.65
             },
             "head": {
-              "dx": -3.0,
-              "dy": 1.0,
-              "rotDeg": -18.0
+              "dx": -4,
+              "dy": 6,
+              "rotDeg": 16
+            },
+            "headgear": {
+              "dx": -4,
+              "dy": 6,
+              "rotDeg": 16
             }
           }
         },
@@ -894,19 +1043,24 @@
           "t": 0.5,
           "bones": {
             "tail": {
-              "rotDeg": 14.0,
-              "dx": 4.0,
-              "dy": -6.0
+              "rotDeg": 14,
+              "dx": 4,
+              "dy": -6
             },
             "body": {
-              "dx": 6.0,
-              "dy": -7.0
+              "dx": 6,
+              "dy": -7
             },
             "head": {
-              "dx": 9.0,
-              "dy": -8.0,
-              "rotDeg": 12.0,
+              "dx": 9,
+              "dy": -8,
+              "rotDeg": 12,
               "scaleY": 1.25
+            },
+            "headgear": {
+              "dx": 9,
+              "dy": -8,
+              "rotDeg": 12
             }
           }
         },
@@ -914,15 +1068,18 @@
           "t": 0.72,
           "bones": {
             "tail": {
-              "rotDeg": 4.0,
-              "dx": 6.0
+              "rotDeg": 4,
+              "dx": 6
             },
             "body": {
-              "dx": 7.0
+              "dx": 7
             },
             "head": {
-              "dx": 10.0,
-              "rotDeg": 4.0
+              "dx": 10,
+              "rotDeg": 4
+            },
+            "headgear": {
+              "dx": 10
             }
           }
         },
@@ -930,10 +1087,13 @@
           "t": 0.86,
           "bones": {
             "body": {
-              "dx": 2.0
+              "dx": 2
             },
             "head": {
-              "dx": 3.0
+              "dx": 3
+            },
+            "headgear": {
+              "dx": 3
             }
           }
         },
