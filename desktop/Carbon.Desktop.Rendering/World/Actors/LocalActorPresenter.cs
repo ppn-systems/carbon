@@ -344,7 +344,9 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         BoatPresenter.DrawFront(batch, in boat, world.ChunkWorld);
         MountPresenter.DrawFront(batch, in mounted);
         ItemRarity rarity = world.Items.Rules.ItemCatalog.TryGet(fishing.ItemId, out ItemCatalogEntry? caught) ? caught.Rarity : ItemRarity.Common;
-        FishingPresenter.Draw(batch, art, in fishing, rodTip, entityPos, rarity);
-        this.Catch = CatchCard.Of(in fishing, entityPos);
+        // A wader stands sunk, and what they hold up sinks with them.
+        Vector2 standing = entityPos + new Vector2(0f, suppressWade ? 0f : wade.Sink);
+        FishingPresenter.Draw(batch, art, in fishing, rodTip, standing, rarity);
+        this.Catch = CatchCard.Of(in fishing, standing);
     }
 }

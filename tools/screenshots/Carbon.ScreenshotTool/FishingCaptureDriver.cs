@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
@@ -35,6 +34,9 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
     private const int WalkFrames = 600;
     private const float EmptyAfter = 1.2f;
 
+    // Every fish shot sets CARBON_CAPTURE_FRAMES, under which the world's animation clock steps 1/15 s a frame.
+    private const float CaptureRate = 15f;
+
     private readonly string _plan = plan ?? string.Empty;
     private readonly string _stage = (plan ?? string.Empty).Split(',')[0];
     private int _frame;
@@ -47,7 +49,6 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
     private int _still;
     private int _cast = -1;
     private readonly CastLog _log = new();
-    private readonly Stopwatch _clock = Stopwatch.StartNew();
     private int _reeled = -1;
     private bool _ready;
 
@@ -164,7 +165,7 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
     private CastBeat Beat()
     {
         FishingView view = session.Fishing.View;
-        CastReport report = _log.Note(in view, session.LocalPlayerInterpolatedPosition, (float)_clock.Elapsed.TotalSeconds);
+        CastReport report = _log.Note(in view, session.LocalPlayerInterpolatedPosition, _frame / CaptureRate);
         return CastStory.Of(report.Before, report.Now, report.Age, NibbleSchedule.SeedOf(report.TileX, report.TileY), still: false);
     }
 
