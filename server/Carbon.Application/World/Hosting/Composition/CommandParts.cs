@@ -10,7 +10,6 @@ internal sealed class CommandParts
 {
     public CommandParts(WorldBlueprint built)
     {
-
         Admin.BoutExits boutExits = new(built.Defence.Duels, built.Arena.Warfield);
         Creative.CreativeSwitch creativeSwitch = new(
             built.Ground.Simulation, built.Character.ProgressionService, built.Character.CodexSender, built.Character.Changes, built.Character.AchievementRecorder, AuthoritativeWorld.DefaultEntityRadius, WorldLayers.Player);
@@ -27,8 +26,9 @@ internal sealed class CommandParts
         Admin.WorldSelectorEvaluator selectors = new(
             built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.Players, built.Ground.ActorsByNetworkId, built.Creature.CreatureCatalog, adminTargets);
         Admin.AdminBagChanges bagChanges = new(built.Ground.BagReplicator, built.Character.Changes);
-        this.Admin = new Admin.WorldAdminService(
-            built.Gate, built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Generator, built.Ground.Environment, built.Character.ProgressionService, built.Ground.Clock, adminTargets,
+        Admin.AdminLandmarkSearch landmarks = new(
+            built.Gate, built.Ground.Generator, adminTargets, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize);
+        Admin.AdminActionTable acts = new(
             new Admin.WorldAdminNavigationService(built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.ChunkWorld, adminTargets, selectors, built.Settlement.Population, built.Character.Changes, built.Defence.Duels),
             new Admin.AdminGear(adminTargets, built.Ground.Tables, bagChanges, built.Hand.Gear, built.Character.Updates),
             new Admin.AdminGrants(
@@ -41,7 +41,11 @@ internal sealed class CommandParts
             new Admin.AdminVitals(adminTargets, built.Ground.Simulation, boutExits, built.Environment.Revival, built.Character.Changes),
             new Admin.AdminStatusEffects(adminTargets, built.Character.StatusEffects, boutExits),
             new Admin.AdminPrivileges(adminTargets, boutExits, this.CreativeModes),
-            new Admin.WorldAdminEnvironmentService(built.Dependencies.TickRate, built.Ground.Environment, built.Ground.Players, built.Ground.Outbound, built.Ground.Clock));
+            new Admin.WorldAdminEnvironmentService(built.Dependencies.TickRate, built.Ground.Environment, built.Ground.Players, built.Ground.Outbound, built.Ground.Clock),
+            landmarks);
+        this.Admin = new Admin.WorldAdminService(built.Dependencies.WorldId, acts, landmarks);
+        this.AdminReads = new Admin.AdminReads(
+            built.Gate, built.Dependencies.WorldId, built.Ground.Players, built.Character.ProgressionService, built.Ground.Environment, built.Ground.Clock);
 
         this.Enchanting = new Enchanting.EnchantingService(
             built.Gate, built.Ground.LivingPlayers, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes, built.Character.BagLocks);
@@ -66,6 +70,8 @@ internal sealed class CommandParts
     }
 
     internal WorldAdminService Admin { get; }
+
+    internal AdminReads AdminReads { get; }
 
     internal Inventory.InventoryCommandService Bag { get; }
 

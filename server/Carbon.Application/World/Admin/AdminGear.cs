@@ -20,9 +20,15 @@ internal sealed class AdminGear(
     WorldTables tables,
     AdminBagChanges changes,
     IWornGear gear,
-    PlayerUpdateReplicator updates)
+    PlayerUpdateReplicator updates) : IAdminAct
 {
-    public WorldAdminOutcome RepairAllLocked(WorldAdminRequest req)
+    public ReadOnlySpan<WorldAdminActionKind> Kinds => [WorldAdminActionKind.RepairAll, WorldAdminActionKind.EnchantHeldItem];
+
+    public WorldAdminOutcome RunLocked(WorldAdminRequest request) =>
+        request.Kind == WorldAdminActionKind.RepairAll ? this.RepairAllLocked(request)
+        : this.EnchantHeldLocked(request);
+
+    private WorldAdminOutcome RepairAllLocked(WorldAdminRequest req)
     {
         PlayerState? target = targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
@@ -61,7 +67,7 @@ internal sealed class AdminGear(
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, repairedCount.ToString(CultureInfo.InvariantCulture));
     }
 
-    public WorldAdminOutcome EnchantHeldLocked(WorldAdminRequest req)
+    private WorldAdminOutcome EnchantHeldLocked(WorldAdminRequest req)
     {
         PlayerState? target = targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)

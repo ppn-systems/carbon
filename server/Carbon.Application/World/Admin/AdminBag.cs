@@ -21,9 +21,15 @@ internal sealed class AdminBag(
     WorldTables tables,
     WorldSimulation simulation,
     GroundLootService groundLoot,
-    AdminBagChanges changes)
+    AdminBagChanges changes) : IAdminAct
 {
-    public WorldAdminOutcome GiveItemLocked(WorldAdminRequest req)
+    public ReadOnlySpan<WorldAdminActionKind> Kinds => [WorldAdminActionKind.GiveItem, WorldAdminActionKind.ClearInventory];
+
+    public WorldAdminOutcome RunLocked(WorldAdminRequest request) =>
+        request.Kind == WorldAdminActionKind.GiveItem ? this.GiveItemLocked(request)
+        : this.ClearInventoryLocked(request);
+
+    private WorldAdminOutcome GiveItemLocked(WorldAdminRequest req)
     {
         PlayerState? target = targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
@@ -49,7 +55,7 @@ internal sealed class AdminBag(
             totalCount.ToString(CultureInfo.InvariantCulture));
     }
 
-    public WorldAdminOutcome ClearInventoryLocked(WorldAdminRequest req)
+    private WorldAdminOutcome ClearInventoryLocked(WorldAdminRequest req)
     {
         PlayerState? target = targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)

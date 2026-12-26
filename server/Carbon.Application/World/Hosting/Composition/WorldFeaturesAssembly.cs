@@ -44,6 +44,7 @@ internal static class WorldFeaturesAssembly
         Warfield = built.Arena.Warfield,
         Chat = built.Character.Chat,
         Admin = built.Command.Admin,
+        AdminReads = built.Command.AdminReads,
         Preparation = built.Tick.Preparation,
         LunarEvents = built.Tick.LunarEvents,
         Weather = built.Environment.Weather,

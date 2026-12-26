@@ -98,6 +98,8 @@ internal sealed class WorldFeatures
     public required WarfieldService Warfield { get; init; }
     public required WorldChatService Chat { get; init; }
     public required WorldAdminService Admin { get; init; }
+
+    public required AdminReads AdminReads { get; init; }
     public required PlayerPreparationStep Preparation { get; init; }
     public required LunarEventStep LunarEvents { get; init; }
     public required WeatherService Weather { get; init; }

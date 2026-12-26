@@ -23,9 +23,13 @@ internal sealed class AdminSummons(
     ChunkWorld2D chunkWorld,
     MonsterCatalog creatureCatalog,
     CreatureSystems creatures,
-    float tileSize)
+    float tileSize) : IAdminAct
 {
-    public WorldAdminOutcome SummonCreatureLocked(WorldAdminRequest req)
+    public ReadOnlySpan<WorldAdminActionKind> Kinds => [WorldAdminActionKind.SummonCreature];
+
+    public WorldAdminOutcome RunLocked(WorldAdminRequest request) => this.SummonCreatureLocked(request);
+
+    private WorldAdminOutcome SummonCreatureLocked(WorldAdminRequest req)
     {
         string monsterId = req.StringArg0.Trim();
         if (string.IsNullOrEmpty(monsterId))

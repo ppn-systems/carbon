@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Hosting;
@@ -19,9 +20,15 @@ internal sealed class AdminVitals(
     WorldSimulation simulation,
     BoutExits bouts,
     PlayerRevival revival,
-    ICharacterChanges characters)
+    ICharacterChanges characters) : IAdminAct
 {
-    public WorldAdminOutcome HealPlayerLocked(WorldAdminRequest req)
+    public ReadOnlySpan<WorldAdminActionKind> Kinds => [WorldAdminActionKind.HealPlayer, WorldAdminActionKind.FeedPlayer];
+
+    public WorldAdminOutcome RunLocked(WorldAdminRequest request) =>
+        request.Kind == WorldAdminActionKind.HealPlayer ? this.HealPlayerLocked(request)
+        : this.FeedPlayerLocked(request);
+
+    private WorldAdminOutcome HealPlayerLocked(WorldAdminRequest req)
     {
         if (!targets.TryFindOutOfWarLocked(req, out PlayerState? target, out WorldAdminOutcome refusal))
         {
@@ -47,7 +54,7 @@ internal sealed class AdminVitals(
     }
 
     // Feeding ends no bout: it gives nothing a duel is fought with.
-    public WorldAdminOutcome FeedPlayerLocked(WorldAdminRequest req)
+    private WorldAdminOutcome FeedPlayerLocked(WorldAdminRequest req)
     {
         if (!targets.TryFindOutOfWarLocked(req, out PlayerState? target, out WorldAdminOutcome refusal))
         {

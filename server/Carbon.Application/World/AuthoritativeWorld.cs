@@ -1078,11 +1078,11 @@ public sealed class AuthoritativeWorld :
     public ulong GetWorldSeed(ulong connectionId = 0UL) => this.WorldSeed;
 
     /// <inheritdoc/>
-    public WorldEnvironmentSnapshot GetEnvironmentSnapshot(string? worldId = null) => _parts.Admin.GetEnvironmentSnapshot();
+    public WorldEnvironmentSnapshot GetEnvironmentSnapshot(string? worldId = null) => _parts.AdminReads.GetEnvironmentSnapshot();
 
     /// <inheritdoc/>
     public bool TryGetPlayerContext(ulong connectionId, out string worldId, out int playerLevel) =>
-        _parts.Admin.TryGetPlayerContext(connectionId, out worldId, out playerLevel);
+        _parts.AdminReads.TryGetPlayerContext(connectionId, out worldId, out playerLevel);
 
     /// <inheritdoc/>
     public ValueTask<WorldAdminOutcome> SubmitAdminActionAsync(

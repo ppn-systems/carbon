@@ -19,13 +19,17 @@ internal sealed class AdminKills(
     AdminSlayer slayer,
     Dictionary<ulong, NpcActorProfile> actors,
     WorldSelectorEvaluator selectors,
-    PlayerRegistry players)
+    PlayerRegistry players) : IAdminAct
 {
     private readonly List<ulong> _killScratch = new(64);
     private readonly List<PlayerState> _playerKillScratch = new(16);
     private readonly List<(ulong ConnectionId, string Name, float DistSq)> _selectorScratch = new(32);
 
-    public WorldAdminOutcome KillTargetLocked(WorldAdminRequest req)
+    public ReadOnlySpan<WorldAdminActionKind> Kinds => [WorldAdminActionKind.KillTarget];
+
+    public WorldAdminOutcome RunLocked(WorldAdminRequest request) => this.KillTargetLocked(request);
+
+    private WorldAdminOutcome KillTargetLocked(WorldAdminRequest req)
     {
         if (TargetSelector.LooksLikeSelector(req.StringArg0))
         {

@@ -13,10 +13,16 @@ using Carbon.Simulation.ECS;
 namespace Carbon.Application.World.Admin;
 
 /// <summary>An operator gives and clears status effects. Call under the world lock.</summary>
-internal sealed class AdminStatusEffects(AdminTargets targets, StatusEffectService statusEffects, BoutExits bouts)
+internal sealed class AdminStatusEffects(AdminTargets targets, StatusEffectService statusEffects, BoutExits bouts) : IAdminAct
 {
+    public ReadOnlySpan<WorldAdminActionKind> Kinds => [WorldAdminActionKind.ApplyStatusEffect, WorldAdminActionKind.ClearStatusEffects];
+
+    public WorldAdminOutcome RunLocked(WorldAdminRequest request) =>
+        request.Kind == WorldAdminActionKind.ApplyStatusEffect ? this.ApplyStatusEffectLocked(request)
+        : this.ClearStatusEffectsLocked(request);
+
     // The dead and an unknown effect are refused before a bout is ended.
-    public WorldAdminOutcome ApplyStatusEffectLocked(WorldAdminRequest req)
+    private WorldAdminOutcome ApplyStatusEffectLocked(WorldAdminRequest req)
     {
         PlayerState? target = targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null || target.IsDead)
@@ -49,7 +55,7 @@ internal sealed class AdminStatusEffects(AdminTargets targets, StatusEffectServi
             level.ToString(CultureInfo.InvariantCulture));
     }
 
-    public WorldAdminOutcome ClearStatusEffectsLocked(WorldAdminRequest req)
+    private WorldAdminOutcome ClearStatusEffectsLocked(WorldAdminRequest req)
     {
         if (!targets.TryFindOutOfWarLocked(req, out PlayerState? target, out WorldAdminOutcome refusal))
         {

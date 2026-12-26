@@ -21,9 +21,23 @@ internal sealed class AdminGrants(
     PowerAwardService power,
     ICharacterChanges characters,
     IWornGear gear,
-    WorldSimulation simulation)
+    WorldSimulation simulation) : IAdminAct
 {
-    public WorldAdminOutcome ModifyCurrencyLocked(WorldAdminRequest req, CurrencyKind kind)
+    public ReadOnlySpan<WorldAdminActionKind> Kinds =>
+    [
+        WorldAdminActionKind.ModifyGold,
+        WorldAdminActionKind.ModifyDiamond,
+        WorldAdminActionKind.AddExperience,
+        WorldAdminActionKind.SetLevel,
+    ];
+
+    public WorldAdminOutcome RunLocked(WorldAdminRequest request) =>
+        request.Kind == WorldAdminActionKind.ModifyGold ? this.ModifyCurrencyLocked(request, CurrencyKind.Gold)
+        : request.Kind == WorldAdminActionKind.ModifyDiamond ? this.ModifyCurrencyLocked(request, CurrencyKind.Diamond)
+        : request.Kind == WorldAdminActionKind.AddExperience ? this.AddXpLocked(request)
+        : this.SetLevelLocked(request);
+
+    private WorldAdminOutcome ModifyCurrencyLocked(WorldAdminRequest req, CurrencyKind kind)
     {
         PlayerState? target = targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
@@ -51,7 +65,7 @@ internal sealed class AdminGrants(
             newBalance.ToString(CultureInfo.InvariantCulture));
     }
 
-    public WorldAdminOutcome AddXpLocked(WorldAdminRequest req)
+    private WorldAdminOutcome AddXpLocked(WorldAdminRequest req)
     {
         PlayerState? target = targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
@@ -68,7 +82,7 @@ internal sealed class AdminGrants(
             target.Power.ToString(CultureInfo.InvariantCulture));
     }
 
-    public WorldAdminOutcome SetLevelLocked(WorldAdminRequest req)
+    private WorldAdminOutcome SetLevelLocked(WorldAdminRequest req)
     {
         PlayerState? target = targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
         if (target is null)
