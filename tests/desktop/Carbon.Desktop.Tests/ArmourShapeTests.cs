@@ -25,7 +25,7 @@ public sealed class ArmourShapeTests
     private static readonly ArmourStyle[] s_chests =
         [ArmourStyle.Tunic, ArmourStyle.Jerkin, ArmourStyle.Cuirass, ArmourStyle.Scale, ArmourStyle.Robe];
 
-    private static readonly ArmourStyle[] s_legs = [ArmourStyle.Wrap, ArmourStyle.Greaves, ArmourStyle.Plate];
+    private static readonly ArmourStyle[] s_legs = [ArmourStyle.Wrap, ArmourStyle.Greaves, ArmourStyle.Plate, ArmourStyle.Skirt, ArmourStyle.Apron];
 
     private static readonly ArmourStyle[] s_feet = [ArmourStyle.Shoe, ArmourStyle.TallBoot, ArmourStyle.Sabaton];
 
@@ -37,6 +37,17 @@ public sealed class ArmourShapeTests
 
     [Fact]
     public void Legs_EveryStyle_HasItsOwnOutline() => ShouldAllDiffer(s_legs, s => Outline(LegArmorModels.Leg(s), []));
+
+    [Theory]
+    [InlineData("chitin_greaves", "Greaves")]
+    [InlineData("crystal_leggings", "Skirt")]
+    [InlineData("stormscale_legguards", "Apron")]
+    public void Legs_OfOneCutEach(string item, string style)
+    {
+        string file = Path.Combine(VectorArtValidator.TryFindArtRootDirectory()!, "items", item + ".cvg.json");
+
+        ItemArtCompiler.Compile(file).ArmorStyle.ToString().Should().Be(style);
+    }
 
     [Fact]
     public void Feet_EveryStyle_HasItsOwnOutline() => ShouldAllDiffer(s_feet, s => Outline(LegArmorModels.Foot(s, RigView.Front), LegArmorModels.Foot(s, RigView.Side)));
