@@ -12,7 +12,6 @@ using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
-using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
@@ -67,7 +66,7 @@ public sealed class RepairWorldTests
         after.Where(s => s.SlotIndex is not Chest and not IngotSlot).Should().Equal(
             before.Where(s => s.SlotIndex is not Chest and not IngotSlot),
             "only the selected item and the spent materials change (the worn sword and the spare chestplate are untouched)");
-        f.World.Wallets.TryGetWalletBalances(Conn, out long gold, out _).Should().BeTrue();
+        f.World.TryGetPurse(Conn, out long gold, out _).Should().BeTrue();
         gold.Should().Be(1_000 - 120);
 
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
@@ -173,20 +172,20 @@ public sealed class RepairWorldTests
     public void GetRepairStationTier_StationsInReach_ReportTheirConfiguredTier()
     {
         StationHarness h = new();
-        h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(0, "nothing is built yet");
+        h.Bag.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(0, "nothing is built yet");
 
         h.Grid.ForcePlaceStructure(6, 0, StructureKind.Workbench);
-        h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(0, "6 tiles is beyond stations.stationReachTiles (5)");
+        h.Bag.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(0, "6 tiles is beyond stations.stationReachTiles (5)");
 
         h.Grid.ForcePlaceStructure(2, 0, StructureKind.Workbench);
-        h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(1, "repair.json stations.workbench");
-        h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Blacksmith, h.Table).Should().Be(0, "no blacksmith in reach");
+        h.Bag.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(1, "repair.json stations.workbench");
+        h.Bag.Venues.GetRepairStationTier(h.Position, RepairVenue.Blacksmith, h.Table).Should().Be(0, "no blacksmith in reach");
 
         h.Grid.ForcePlaceStructure(-2, 0, StructureKind.ForgeAnvil);
-        h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(2, "an anvil beats a workbench");
+        h.Bag.Venues.GetRepairStationTier(h.Position, RepairVenue.Station, h.Table).Should().Be(2, "an anvil beats a workbench");
 
         h.BlacksmithNearby = true;
-        h.Inventory.Venues.GetRepairStationTier(h.Position, RepairVenue.Blacksmith, h.Table).Should().Be(3);
+        h.Bag.Venues.GetRepairStationTier(h.Position, RepairVenue.Blacksmith, h.Table).Should().Be(3);
     }
 
     [Fact]
@@ -199,7 +198,7 @@ public sealed class RepairWorldTests
         h.Player.Inventory.SetSlot(Chest, new ItemSlot(chest, 1, InstanceId: 3, Durability: 130f));
         h.Player.Inventory.SetSlot(IngotSlot, new ItemSlot(ingot, 5));
 
-        RepairAttempt attempt = h.Inventory.Repair(h.Player, Chest, (ushort)chest, 5, RepairVenue.Station, h.Position);
+        RepairAttempt attempt = h.Bag.Repair.RepairLocked(h.Player, Chest, (ushort)chest, 5, RepairVenue.Station, h.Position);
 
         attempt.Error.Should().Be(RepairError.StationTierTooLow, "iron needs a forge anvil (tier 2)");
         h.Player.Inventory.GetSlot(Chest).Durability.Should().Be(130f);
@@ -215,9 +214,7 @@ public sealed class RepairWorldTests
             WorldSimulation simulation = new();
             WorldTables tables = TestTables.Of(this.Rules);
             GroundLootService loot = new GroundLootRig(simulation, tables, new NetworkIds(8_999UL), TestClock.At(50UL)).Drops;
-            this.Inventory = new InventoryService(
-                simulation, this.Grid, 32f, TestGameplayEntropy.Create(1UL), tables, TestClock.At(50UL),
-                (_, _, _) => this.BlacksmithNearby, loot, _ => { }, 30);
+            this.Bag = new BagRig(this.Grid, tables, TestClock.At(50UL), loot, (_, _, _) => this.BlacksmithNearby);
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Smith", 900UL, 0, 0);
             CharacterRecord character = new(session.CharacterId, session.AccountId, "Smith", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
             this.Player = new PlayerState(session, simulation.SpawnNetworkEntity(900UL, this.Position, 7f), character, new InventoryContainer(PlayerInventoryLayout.TotalCapacity));
@@ -229,7 +226,7 @@ public sealed class RepairWorldTests
 
         public BuildingGrid Grid { get; } = new(TestStructures.Shipped, PieceListeners.None);
 
-        public InventoryService Inventory { get; }
+        public BagRig Bag { get; }
 
         public PlayerState Player { get; }
 
@@ -327,7 +324,7 @@ public sealed class RepairWorldTests
         public void AssertNothingChanged(List<(ushort SlotIndex, ItemSlot Slot)> before, long gold)
         {
             this.Snapshot().Should().Equal(before, "a refused repair changes and consumes nothing");
-            this.World.Wallets.TryGetWalletBalances(Conn, out long now, out _).Should().BeTrue();
+            this.World.TryGetPurse(Conn, out long now, out _).Should().BeTrue();
             now.Should().Be(gold, "a refused repair charges nothing");
         }
 

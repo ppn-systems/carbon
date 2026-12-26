@@ -121,7 +121,7 @@ public sealed class KillLootWorldTests
                 .Should().Be(1, "a kill pays once, also while the monster arrives");
             goldPile.LootOwnerNetworkId.Should().Be(entered.PlayerNetworkId, "the killer owns the pile");
             goldPile.LootProtectionMs.Should().BeInRange(59_000U, 60_000U);
-            world.Wallets.TryGetWalletBalances(slayerConn, out long goldAfterKill, out _).Should().BeTrue();
+            world.TryGetPurse(slayerConn, out long goldAfterKill, out _).Should().BeTrue();
             goldAfterKill.Should().Be(0L, "kill gold is no longer credited directly");
             sink.WalletSyncs.Should().NotContain(w => w.ConnectionId == slayerConn && w.Gold > 0);
 
@@ -149,7 +149,7 @@ public sealed class KillLootWorldTests
             for (int tick = 0; tick < 30 && gold == 0L; tick++)
             {
                 world.StepFixedTick();
-                world.Wallets.TryGetWalletBalances(pickupConn, out gold, out _).Should().BeTrue();
+                world.TryGetPurse(pickupConn, out gold, out _).Should().BeTrue();
             }
 
             gold.Should().Be(goldPile.LootCount, "picking the pile up credits exactly its amount, also after a reconnect within the window");
