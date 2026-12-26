@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Tests.RecordedRun;
 /// <summary>
 /// One scripted run of the hero's own acts and steps: the hand, the skills, the harvest key, picking up and walking,
 /// held against a recording (prompt 345). A change of the recording is a change of what the player sees or the server
-/// receives.
+/// receives. It was recorded on the code before the acts and the step were split (commit a8aef01).
 /// </summary>
 [Collection("GameText")]
 public sealed class HeroActsRecordedRunTests : IAsyncDisposable
