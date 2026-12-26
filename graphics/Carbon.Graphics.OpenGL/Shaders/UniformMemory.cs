@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 namespace Carbon.Graphics.OpenGL.Shaders;
 
@@ -32,12 +33,14 @@ internal sealed class UniformMemory
     private static bool Learn<T>(Dictionary<int, T> told, int location, in T value)
         where T : struct, IEquatable<T>
     {
-        if (told.TryGetValue(location, out T last) && last.Equals(value))
+        // One look-up for the comparison and the store: this stands on the path of every uniform of every frame.
+        ref T last = ref CollectionsMarshal.GetValueRefOrAddDefault(told, location, out bool known);
+        if (known && last.Equals(value))
         {
             return false;
         }
 
-        told[location] = value;
+        last = value;
         return true;
     }
 }
