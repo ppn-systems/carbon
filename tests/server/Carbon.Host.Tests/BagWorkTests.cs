@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -15,7 +14,6 @@ using Carbon.Economy.Enhancement;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.World;
@@ -26,7 +24,7 @@ using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 
-public sealed class InventoryServiceTests
+public sealed class BagWorkTests
 {
     private const float TileSize = 32f;
     private const uint StackableItemId = 4U;
@@ -60,7 +58,7 @@ public sealed class InventoryServiceTests
         h.Player.Inventory.SetSlot(2, new ItemSlot(StackableItemId, 5));
         List<(ushort SlotIndex, ItemSlot Slot)> modified = [];
 
-        h.Inventory.Drop(h.Player, 2, 2, new Vector2(100f, 100f), modified).Should().Be(OpStatus.Ok);
+        h.Bag.Drop.DropLocked(h.Player, 2, 2, new Vector2(100f, 100f), modified).Should().Be(OpStatus.Ok);
 
         h.Player.Inventory.GetSlot(2).Quantity.Should().Be(3);
         modified.Should().Equal((2, new ItemSlot(StackableItemId, 3)));
@@ -76,7 +74,7 @@ public sealed class InventoryServiceTests
         Harness h = new() { Economy = Carbon.Economy.GameEconomy.LoadFromDirectory(Carbon.Economy.GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!) };
         h.Player.Inventory.SetSlot(2, new ItemSlot(StackableItemId, 5));
 
-        h.Inventory.Drop(h.Player, 2, 0, new Vector2(100f, 100f), []).Should().Be(OpStatus.Ok);
+        h.Bag.Drop.DropLocked(h.Player, 2, 0, new Vector2(100f, 100f), []).Should().Be(OpStatus.Ok);
 
         h.Book.TryGet(h.LastLootNetworkId, out GroundDrop dropped).Should().BeTrue();
         dropped.CanBePickedUpBy(Guid.NewGuid(), 100UL + (59UL * 30UL)).Should().BeFalse("another player waits out the drop protection");
@@ -90,7 +88,7 @@ public sealed class InventoryServiceTests
         Harness h = new();
         h.Player.Inventory.SetSlot(2, new ItemSlot(StackableItemId, 5));
 
-        h.Inventory.Drop(h.Player, 2, 0, new Vector2(100f, 100f), []).Should().Be(OpStatus.Ok);
+        h.Bag.Drop.DropLocked(h.Player, 2, 0, new Vector2(100f, 100f), []).Should().Be(OpStatus.Ok);
 
         h.Book.TryGet(h.LastLootNetworkId, out GroundDrop dropped).Should().BeTrue();
         dropped.LifetimeTicks.Should().Be(180UL * 30UL, "the GroundLootConfig default (180 s) at 30 Hz, not a hard-coded 120 s (audit MAGIC-1)");
@@ -101,7 +99,7 @@ public sealed class InventoryServiceTests
     {
         Harness h = new();
 
-        h.Inventory.Drop(h.Player, 1, 0, Vector2.Zero, []).Should().Be(OpStatus.NotFound);
+        h.Bag.Drop.DropLocked(h.Player, 1, 0, Vector2.Zero, []).Should().Be(OpStatus.NotFound);
         h.Book.Count.Should().Be(0);
     }
 
@@ -138,7 +136,7 @@ public sealed class InventoryServiceTests
         Harness h = new();
         h.Buildings.ForcePlaceStructure(tilesAway, 0, StructureKind.ForgeAnvil);
 
-        h.Inventory.Venues.IsNearForgeStation(new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().Be(expected);
+        h.Bag.Venues.IsNearForgeStation(new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().Be(expected);
     }
 
     [Theory]
@@ -151,7 +149,7 @@ public sealed class InventoryServiceTests
         Harness h = new();
         h.Buildings.ForcePlaceStructure(0, -tilesAway, built);
 
-        h.Inventory.Venues.IsCraftingStationAvailable(station, new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().Be(expected);
+        h.Bag.Venues.IsCraftingStationAvailable(station, new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().Be(expected);
     }
 
     [Theory]
@@ -174,7 +172,7 @@ public sealed class InventoryServiceTests
     {
         Harness h = new();
 
-        h.Inventory.Upgrade(h.Player, 0, 0, Vector2.Zero, 1U, out ForgeAttempt attempt, out uint experience)
+        h.Bag.Enhance.UpgradeLocked(h.Player, 0, 0, Vector2.Zero, out ForgeAttempt attempt, out uint experience)
             .Should().Be(OpStatus.OutOfRange);
         attempt.Outcome.Should().Be(EnhancementOutcome.None);
         experience.Should().Be(0U);
@@ -186,8 +184,8 @@ public sealed class InventoryServiceTests
         Harness h = new();
         h.Buildings.ForcePlaceStructure(4, 0, StructureKind.ForgeAnvil);
 
-        h.Inventory.Venues.IsNearForgeStation(new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().BeTrue();
-        h.Inventory.Venues.IsNearForgeStation(new Vector2(20f * TileSize, 0f)).Should().BeFalse();
+        h.Bag.Venues.IsNearForgeStation(new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().BeTrue();
+        h.Bag.Venues.IsNearForgeStation(new Vector2(20f * TileSize, 0f)).Should().BeFalse();
     }
 
     [Fact]
@@ -205,27 +203,8 @@ public sealed class InventoryServiceTests
         }
 
         stationRecipe.Should().NotBeNull("the shipped recipes include workbench recipes");
-        h.Inventory.Craft(h.Player, stationRecipe!, 1, Vector2.Zero, out int crafted).Should().Be(OpStatus.OutOfRange);
+        h.Bag.Craft.CraftLocked(h.Player, stationRecipe!, 1, Vector2.Zero, out int crafted).Should().Be(OpStatus.OutOfRange);
         crafted.Should().Be(0);
-    }
-
-    [Fact]
-    public void ResolveHarvestTier_ToolInTheSlot_ReturnsItsTier()
-    {
-        Harness h = new();
-        ItemArchetype? bestTool = null;
-        foreach (ItemArchetype item in h.Rules.Items.All)
-        {
-            if (item.Category == ItemCategory.Tool && (bestTool is null || item.HarvestTier > bestTool.HarvestTier))
-            {
-                bestTool = item;
-            }
-        }
-
-        h.Player.Inventory.SetSlot(1, new ItemSlot(bestTool!.Id, 1));
-
-        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 1).Should().Be(bestTool.HarvestTier);
-        h.Inventory.ResolveHarvestTier(h.Player.Inventory, 0).Should().Be(0);
     }
 
     internal sealed class Harness
@@ -238,17 +217,7 @@ public sealed class InventoryServiceTests
             GroundLootRig loot = new(this.Simulation, _tables, _ids, this.Clock);
             this.GroundLoot = loot.Drops;
             this.Book = loot.Book;
-            this.Inventory = new InventoryService(
-                this.Simulation,
-                this.Buildings,
-                TileSize,
-                TestGameplayEntropy.Create(42UL),
-                _tables,
-                this.Clock,
-                (_, _, _) => false,
-                this.GroundLoot,
-                _ => this.DirtyMarks++,
-                30);
+            this.Bag = new BagRig(this.Buildings, _tables, this.Clock, this.GroundLoot);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,
@@ -286,7 +255,7 @@ public sealed class InventoryServiceTests
 
         public WorldSimulation Simulation { get; } = new();
 
-        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped);
+        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped, PieceListeners.None);
 
         public OutboundTickBuffer Outbound { get; } = new();
 
@@ -294,7 +263,7 @@ public sealed class InventoryServiceTests
 
         public GroundLootBook Book { get; }
 
-        public InventoryService Inventory { get; }
+        public BagRig Bag { get; }
 
         public GroundLootPickupService Pickup { get; }
 

@@ -130,7 +130,7 @@ public sealed partial class WorldMessageStreamTests
             this.Sink.Note("enter", world.TryEnterWorld(Smith, this.Crafter("Smith", "overworld", stand, kit)));
             this.Sink.Note("enter", world.TryEnterWorld(Onlooker, this.Crafter("Onlooker", "overworld", stand + new Vector2(0f, 64f))));
             Step(TickRate);
-            this.Sink.Note("wallet", world.Wallets.TryGetWalletBalances(Smith, out long gold, out long diamonds), gold, diamonds);
+            this.Sink.Note("wallet", world.TryGetPurse(Smith, out long gold, out long diamonds), gold, diamonds);
 
             // Refusals before any station stands.
             Now("enchant", world.TryEnchantItem(Smith, 1, (ushort)Id("emberite_saber"), EnchantAction.Enchant, minor, 0));

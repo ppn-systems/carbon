@@ -96,7 +96,7 @@ internal sealed class BuilderCrowd
         float work = 0f;
         foreach ((int x, int y) in _frames)
         {
-            this.World.Chunks.Construction.TryGetSiteAt(x, y, out _, out _, out ConstructionSite site).Should().BeTrue();
+            this.World.Chunks.SiteBook.TryGetSiteAt(x, y, out _, out _, out ConstructionSite site).Should().BeTrue();
             work += site.WorkDone;
         }
 

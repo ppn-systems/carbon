@@ -58,7 +58,7 @@ internal sealed class HornGround(
             return DefencePhase.NoPost;
         }
 
-        ownerId = chunkWorld.Construction.TryGetRecord(postX, postY, out StructureRecord record) ? record.OwnerId : 0UL;
+        ownerId = chunkWorld.Records.TryGetRecord(postX, postY, out StructureRecord record) ? record.OwnerId : 0UL;
         if (StructureOwners.IsFaction(ownerId))
         {
             ownerId = 0UL;

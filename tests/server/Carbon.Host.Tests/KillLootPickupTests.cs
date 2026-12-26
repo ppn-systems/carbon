@@ -9,7 +9,6 @@ using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commerce;
-using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -267,17 +266,7 @@ public sealed class KillLootPickupTests
             this.Book = loot.Book;
             this.Identity = new LootSpawnIdentity(
                 loot.Book, tables, this.Clock, characterId => this.OnlineNetworkIds.GetValueOrDefault(characterId), TickRate);
-            this.Inventory = new InventoryService(
-                this.Simulation,
-                new BuildingGrid(TestStructures.Shipped),
-                32f,
-                TestGameplayEntropy.Create(1UL),
-                tables,
-                this.Clock,
-                (_, _, _) => false,
-                this.GroundLoot,
-                state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1,
-                30);
+            this.Bag = new BagRig(new BuildingGrid(TestStructures.Shipped, PieceListeners.None), tables, this.Clock, this.GroundLoot);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,
@@ -309,7 +298,7 @@ public sealed class KillLootPickupTests
 
         public LootSpawnIdentity Identity { get; }
 
-        public InventoryService Inventory { get; }
+        public BagRig Bag { get; }
 
         public GroundLootPickupService Pickup { get; }
 

@@ -126,7 +126,7 @@ public sealed class QuestPlaythroughTests(ITestOutputHelper output)
                 f.Give("wood_plank", 30);
                 for (uint attempt = 0; attempt < 10U && f.Quest.Progress < quest.Count; attempt++)
                 {
-                    f.World.TryEnhanceInventoryItem(Conn, 0, 0, attempt);
+                    f.World.TryEnhanceInventoryItem(Conn, 0, 0);
                     f.Step(1);
                 }
 

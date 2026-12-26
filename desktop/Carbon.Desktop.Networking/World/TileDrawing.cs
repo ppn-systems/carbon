@@ -41,7 +41,7 @@ internal readonly struct TileDrawing
     public static TileDrawing Read(ChunkWorld2D world, int tileX, int tileY)
     {
         bool occupied = world.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) && tile.IsOccupied;
-        _ = world.Construction.TryGetRecord(tileX, tileY, out StructureRecord record);
+        _ = world.Records.TryGetRecord(tileX, tileY, out StructureRecord record);
         return new TileDrawing(
             occupied, in tile, in record,
             world.Buildings.IsRoomBoundaryAt(tileX, tileY), world.Buildings.Roofs.SupportsRoofAt(tileX, tileY));

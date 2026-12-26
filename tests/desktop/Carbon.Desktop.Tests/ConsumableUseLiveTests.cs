@@ -44,7 +44,7 @@ public sealed class ConsumableUseLiveTests
         {
             hero.Client.GetSkillRank(Whirlwind).Should().Be(1);
 
-            _ = hero.Client.TryTriggerPrimaryAction(hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f), out _);
+            _ = hero.Client.TryTriggerPrimaryAction(hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f));
 
             (await hero.StepUntilAsync(() => hero.Client.GetSkillRank(Whirlwind) == 2).ConfigureAwait(true))
                 .Should().BeTrue("the server raises a learned skill (ADR-080)");
@@ -58,11 +58,11 @@ public sealed class ConsumableUseLiveTests
         await using (hero.ConfigureAwait(true))
         {
             Vector2 aim = hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f);
-            _ = hero.Client.TryTriggerPrimaryAction(aim, out _);
+            _ = hero.Client.TryTriggerPrimaryAction(aim);
             hero.Client.Waits.Cooldown(ItemUseRules.PotionWaitId).Should().Be(ConsumableCooldown.PotionSeconds);
             (await hero.StepUntilAsync(() => !hero.Client.CurrentAction.IsActive).ConfigureAwait(true)).Should().BeTrue();
 
-            _ = hero.Client.TryTriggerPrimaryAction(aim, out _);
+            _ = hero.Client.TryTriggerPrimaryAction(aim);
 
             hero.Client.CurrentAction.IsActive.Should().BeFalse("the click is within the cooldown");
             hero.Client.Waits.Cooldown(ItemUseRules.PotionWaitId).Should().BeInRange(0.01f, 1.4f, "a stats push keeps the count and the click does not restart it");

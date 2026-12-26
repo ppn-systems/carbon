@@ -375,7 +375,7 @@ public sealed class DefenceWorldTests
         using DefenceWorldFixture f = await CreateAsync().ConfigureAwait(true);
         _ = await f.EnterWithPostAsync().ConfigureAwait(true);
         f.Blow();
-        f.World.Wallets.TryGetWalletBalances(Conn, out long goldBefore, out _).Should().BeTrue();
+        f.World.TryGetPurse(Conn, out long goldBefore, out _).Should().BeTrue();
         ulong power = PowerOf(f.World, Conn);
         f.Step(8 * TickRate); // The wave reaches the base, so a drop would be in sight.
         int drops = f.Drops();
@@ -385,7 +385,7 @@ public sealed class DefenceWorldTests
 
         f.Drops().Should().Be(drops, "a battle monster drops nothing");
         PowerOf(f.World, Conn).Should().Be(power);
-        f.World.Wallets.TryGetWalletBalances(Conn, out long gold, out _).Should().BeTrue();
+        f.World.TryGetPurse(Conn, out long gold, out _).Should().BeTrue();
         gold.Should().Be(goldBefore);
 
         Entity[] alive = [.. f.Battle.Monsters];

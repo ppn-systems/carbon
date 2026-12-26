@@ -10,7 +10,8 @@ namespace Carbon.Maps.Building;
 public sealed class StructureRights
 {
     private readonly BuildingGrid _grid;
-    private readonly ConstructionLedger _ledger;
+    private readonly SiteBook _sites;
+    private readonly RecordBook _records;
     private readonly StructureCatalog _catalog;
     private readonly BuildAuthority _authority;
     private readonly Confinement _confinement;
@@ -18,17 +19,19 @@ public sealed class StructureRights
 
     internal StructureRights(
         BuildingGrid grid,
-        ConstructionLedger ledger,
+        SiteBook sites,
+        RecordBook records,
         StructureCatalog catalog,
         IConstructionEnvironment environment,
         BuildAuthority authority)
     {
         _grid = grid;
-        _ledger = ledger;
+        _sites = sites;
+        _records = records;
         _catalog = catalog;
         _authority = authority;
         _confinement = new Confinement(grid, environment, this, authority);
-        _roofRight = new RoofMarkRight(grid, ledger, authority);
+        _roofRight = new RoofMarkRight(grid, records, authority);
     }
 
     /// <summary>
@@ -64,7 +67,7 @@ public sealed class StructureRights
     /// <param name="worldTileY">World tile Y.</param>
     /// <returns><see cref="BuildOutcomeCode.Ok"/> or the refusal.</returns>
     public BuildOutcomeCode JudgeRoofMark(in BuildActor actor, int worldTileX, int worldTileY) =>
-        _ledger.TryGetRecord(worldTileX, worldTileY, out _)
+        _records.TryGetRecord(worldTileX, worldTileY, out _)
             ? this.JudgeStructure(actor, worldTileX, worldTileY)
             : _roofRight.Judge(actor, worldTileX, worldTileY);
 
@@ -78,7 +81,7 @@ public sealed class StructureRights
         }
 
         // Structures without a record (world-generated) are unowned single tiles.
-        bool hasRecord = _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord record);
+        bool hasRecord = _records.TryGetRecord(worldTileX, worldTileY, out StructureRecord record);
         StructureDefinition? definition = _catalog.TryGet(tile.Type, out StructureDefinition def) ? def : null;
         (int width, int height) = definition is not null && hasRecord ? definition.GetFootprint(record.Rotation) : (1, 1);
         resolved = new ResolvedStructure(new Footprint(worldTileX - record.AnchorOffsetX, worldTileY - record.AnchorOffsetY, width, height), record, definition);
@@ -98,7 +101,7 @@ public sealed class StructureRights
         out BuildMutationOutcome failure)
     {
         definition = null!;
-        if (!_ledger.TryGetSiteAt(worldTileX, worldTileY, out anchorX, out anchorY, out site))
+        if (!_sites.TryGetSiteAt(worldTileX, worldTileY, out anchorX, out anchorY, out site))
         {
             failure = BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
             return false;

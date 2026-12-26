@@ -43,22 +43,34 @@ internal sealed class OwnActs
         _foods = foods ?? throw new ArgumentNullException(nameof(foods));
     }
 
-    /// <summary>
-    /// Poses the hero for the primary action with <paramref name="held"/> in the hand, towards where they aim. A shot is
-    /// posed as its cast is for everybody else, and a use that is no act (a scroll, a map, a horn) by the own hero alone.
-    /// </summary>
-    public void BeginPrimaryAction(ItemArchetype? held, uint heldItemId)
+    /// <summary>Gets the direction the hero faces.</summary>
+    public Vector2 Facing => _action.Facing;
+
+    /// <summary>Turns the hero towards <paramref name="aim"/>, a unit vector, whether or not an act follows.</summary>
+    public void Turn(Vector2 aim)
     {
+        _action.AimDirection = aim;
+        _action.Facing = aim;
+    }
+
+    /// <summary>
+    /// Poses the hero for the primary action with what the hand holds, towards where they turned. A shot is posed as its
+    /// cast is for everybody else, and a use that is no act (a scroll, a map, a horn) by the own hero alone.
+    /// </summary>
+    public void BeginPrimaryAction()
+    {
+        ItemSlot slot = this.HeldSlot();
+        _ = _items.Rules.Items.TryGet(slot.ItemId, out ItemArchetype? held);
         if (held is { Category: ItemCategory.Weapon, ProjectileSpeed: > 0f })
         {
-            this.Pose(ActionAnimationRules.ResolveActionKind(held), heldItemId, _action.AimDirection);
+            this.Pose(ActionAnimationRules.ResolveActionKind(held), slot.ItemId, _action.AimDirection);
             return;
         }
 
         PlayerAct act = this.OfPrimaryAction(held);
         if (act == PlayerAct.None)
         {
-            this.Pose(ActionAnimationKind.ConsumeItem, heldItemId, _action.AimDirection);
+            this.Pose(ActionAnimationKind.ConsumeItem, slot.ItemId, _action.AimDirection);
             return;
         }
 
@@ -105,14 +117,21 @@ internal sealed class OwnActs
             return;
         }
 
-        ItemSlot held;
-        lock (_world.Gate)
-        {
-            held = _bag.Container.GetSlot(_bag.SelectedSlot);
-        }
-
+        ItemSlot held = this.HeldSlot();
         _ = _items.Rules.Items.TryGet(held.ItemId, out ItemArchetype? item);
         this.Pose(ActionAnimationRules.KindOf(act, item), held.ItemId, toward, onTile: onTile, mends: mends);
+    }
+
+    /// <summary>Poses the hero for a skill of <paramref name="kind"/>, with what the hand holds.</summary>
+    public void PoseHeld(ActionAnimationKind kind, Vector2 toward, float impactDistance) =>
+        this.Pose(kind, this.HeldSlot().ItemId, toward, impactDistance);
+
+    private ItemSlot HeldSlot()
+    {
+        lock (_world.Gate)
+        {
+            return _bag.Container.GetSlot(_bag.SelectedSlot);
+        }
     }
 
     /// <summary>Poses the hero for an action of <paramref name="kind"/> towards <paramref name="toward"/>.</summary>

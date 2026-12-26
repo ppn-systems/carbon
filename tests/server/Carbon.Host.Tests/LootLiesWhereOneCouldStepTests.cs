@@ -7,7 +7,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -94,7 +93,7 @@ public sealed class LootLiesWhereOneCouldStepTests
         scene.Close("wall");
         scene.Killer.Inventory.SetSlot(0, new ItemSlot(scene.ItemId, 1));
 
-        _ = scene.Inventory.Drop(scene.Killer, 0, 1, At(16f, 16f), []).Should().Be(Carbon.Contracts.Common.OpStatus.Ok);
+        _ = scene.Bag.Drop.DropLocked(scene.Killer, 0, 1, At(16f, 16f), []).Should().Be(Carbon.Contracts.Common.OpStatus.Ok);
 
         scene.Lying().Should().Equal(At(16f, 16f));
     }
@@ -119,7 +118,7 @@ public sealed class LootLiesWhereOneCouldStepTests
         Vector2 body = At(16f, 16f);
         scene.Killer.Inventory.SetSlot(0, new ItemSlot(scene.ItemId, 1));
 
-        _ = scene.Inventory.Drop(scene.Killer, 0, 1, body, []);
+        _ = scene.Bag.Drop.DropLocked(scene.Killer, 0, 1, body, []);
         scene.Treasure.DropKillMapLocked(scene.ItemId, body, scene.Killer.Session.CharacterId, 900UL);
         scene.Treasure.DropPrizeLocked(body, [new TreasureDrop(scene.ItemId, 1)], 5L, scene.Killer.Session.CharacterId, 900UL);
 
@@ -156,9 +155,7 @@ public sealed class LootLiesWhereOneCouldStepTests
             this.Commerce = new EconomyService(
                 TestGameplayEntropy.Create(42UL), 30, tables, _clock, loot.Drops, new BagReplicator(new OutboundTickBuffer()));
             this.Treasure = new TreasureLoot(loot.Drops, tables, _clock, 30);
-            this.Inventory = new InventoryService(
-                _simulation, new BuildingGrid(TestStructures.Shipped), TileSize, TestGameplayEntropy.Create(1UL), tables, _clock,
-                (_, _, _) => false, loot.Drops, _ => { }, 30);
+            this.Bag = new BagRig(new BuildingGrid(TestStructures.Shipped, PieceListeners.None), tables, _clock, loot.Drops);
             ConnectedPlayerSession session = new(1UL, Guid.NewGuid(), Guid.NewGuid(), "Killer", 900UL, 0, 0);
             CharacterRecord character = new(session.CharacterId, session.AccountId, "Killer", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
             this.Killer = new PlayerState(
@@ -173,7 +170,7 @@ public sealed class LootLiesWhereOneCouldStepTests
 
         public TreasureLoot Treasure { get; }
 
-        public InventoryService Inventory { get; }
+        public BagRig Bag { get; }
 
         public ulong Tick
         {

@@ -8,7 +8,6 @@ using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commerce;
-using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -173,17 +172,7 @@ public sealed class DeathGoldDropTests
             GroundLootRig loot = new(this.Simulation, tables, _ids, this.Clock, this.World);
             this.GroundLoot = loot.Drops;
             this.Book = loot.Book;
-            this.Inventory = new InventoryService(
-                this.Simulation,
-                new BuildingGrid(TestStructures.Shipped),
-                32f,
-                TestGameplayEntropy.Create(1UL),
-                tables,
-                this.Clock,
-                (_, _, _) => false,
-                this.GroundLoot,
-                _ => { },
-                30);
+            this.Bag = new BagRig(new BuildingGrid(TestStructures.Shipped, PieceListeners.None), tables, this.Clock, this.GroundLoot);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,
@@ -213,7 +202,7 @@ public sealed class DeathGoldDropTests
 
         public GroundLootBook Book { get; }
 
-        public InventoryService Inventory { get; }
+        public BagRig Bag { get; }
 
         public GroundLootPickupService Pickup { get; }
 

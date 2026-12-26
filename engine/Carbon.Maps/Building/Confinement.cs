@@ -6,7 +6,6 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 
 namespace Carbon.Maps.Building;
 
@@ -77,7 +76,7 @@ internal sealed class Confinement
         }
 
         MapTile to = _environment.GetTerrain(toX, toY);
-        if (to.IsSolid && !WaterWading.IsWater(to.Biome))
+        if (to.IsRock)
         {
             return AreaStep.Closed;
         }

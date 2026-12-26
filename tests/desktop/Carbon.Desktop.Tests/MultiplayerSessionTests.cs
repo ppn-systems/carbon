@@ -303,7 +303,7 @@ public sealed class MultiplayerSessionTests
                 clientB.CopyInventorySlots(copiedSlots);
                 copiedSlots[2].ItemId.Should().Be(StarterGameCatalog.ArcaneStaff);
                 clientB.Bag.SelectHotbarSlot(2);
-                _ = clientB.TryTriggerPrimaryAction(clientB.LocalPlayerInterpolatedPosition + new Vector2(64f, 0f), out _);
+                _ = clientB.TryTriggerPrimaryAction(clientB.LocalPlayerInterpolatedPosition + new Vector2(64f, 0f));
                 clientB.CurrentAction.Kind.Should().Be(ActionAnimationKind.StaffCast);
 
                 // 4. Drive UDP movement + fixed server ticks until peer spawns and moves over AoI.
@@ -333,17 +333,17 @@ public sealed class MultiplayerSessionTests
                 // 4b. Verify hotbar slots classify distinct client animations for Axe, Pickaxe, and Sword.
                 Vector2 swingAim = clientA.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f);
                 clientA.Bag.SelectHotbarSlot(0);
-                _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
+                _ = clientA.TryTriggerPrimaryAction(swingAim);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.AxeChop);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 
                 clientA.Bag.SelectHotbarSlot(1);
-                _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
+                _ = clientA.TryTriggerPrimaryAction(swingAim);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.PickaxeMine);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 
                 clientA.Bag.SelectHotbarSlot(2);
-                _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
+                _ = clientA.TryTriggerPrimaryAction(swingAim);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.SwordSlash);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 
@@ -534,7 +534,7 @@ public sealed class MultiplayerSessionTests
                 ChunkWorld2D overworld = session.ReplicatedWorld.ChunkWorld!;
                 overworld.Buildings.TryGetStructure(site.TileX, site.TileY, out StructureTile entranceTile).Should().BeTrue();
                 entranceTile.Type.Should().Be(StructureKind.CaveEntrance);
-                overworld.Construction.TryGetRecord(site.TileX, site.TileY, out StructureRecord entranceRecord).Should().BeTrue();
+                overworld.Records.TryGetRecord(site.TileX, site.TileY, out StructureRecord entranceRecord).Should().BeTrue();
                 entranceRecord.FloorBeneath.Should().Be(StructureKind.None);
                 for (int dy = -1; dy <= 1; dy++)
                 {
@@ -574,7 +574,7 @@ public sealed class MultiplayerSessionTests
                 ChunkWorld2D caverns = session.ReplicatedWorld.ChunkWorld!;
                 caverns.Buildings.TryGetStructure(site.TileX, site.TileY, out StructureTile exitTile).Should().BeTrue();
                 exitTile.Type.Should().Be(StructureKind.CaveExit);
-                caverns.Construction.TryGetRecord(site.TileX, site.TileY, out StructureRecord exitRecord).Should().BeTrue();
+                caverns.Records.TryGetRecord(site.TileX, site.TileY, out StructureRecord exitRecord).Should().BeTrue();
                 exitRecord.FloorBeneath.Should().Be(StructureKind.None);
 
                 ChunkMeshBuilder cavernBuilder = new();

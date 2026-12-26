@@ -18,7 +18,7 @@ internal sealed class BuildingParts
             built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Ground.BuildRights.Table, built.Ground.Occupancy.IsLivingEntityOnTile);
 
         ConstructionFeed feed = new(this.Engine, built.Ground.ChunkWorld, built.Ground.Outbound, built.Ground.Flusher.DirtyChunks, built.Ground.Area.AppendTileRecipients);
-        StructureCompletion completion = new(built.Station.ChestWindows, this.Engine.Ledger, built.Ground.Players, built.Character.AchievementRecorder, built.Character.QuestGoals);
+        StructureCompletion completion = new(built.Station.ChestWindows, this.Engine.Records, built.Ground.Players, built.Character.AchievementRecorder, built.Character.QuestGoals);
         PieceChanges changes = new(feed, built.Station.ChestSpill, built.Station.FurnaceSpill, completion, built.Field.Fields?.Built);
 
         BuildActors actors = new(built.Ground.Simulation, built.Ground.Tables, tileSize, built.Ground.Traits.IsBuildingForbidden);
@@ -29,7 +29,7 @@ internal sealed class BuildingParts
         PlacementGates gates = new(built.Settlement.Defence, this.Engine.Catalog, built.Field.PlotGate);
 
         this.Creative = new CreativeBuilding(this.Engine, gates, built.Settlement.Defence, orders, changes);
-        OrderPlacement orderPlacement = new(this.Engine.Sites, this.Engine.Ledger, gates, orders, feed, changes);
+        OrderPlacement orderPlacement = new(this.Engine.Sites, this.Engine.SiteBook, gates, orders, feed, changes);
         PlayerMaterialSource materials = new(
             built.Ground.Tables, built.Ground.Simulation, built.Creature.GroundLoot, built.Ground.BagReplicator, built.Character.Changes, built.Station.NearbyGoods, built.Character.BagLocks);
         FrameJob frames = new(this.Engine, built.Settlement.Defence, new SiteSupply(this.Engine.Sites, tools, drops, changes), orders, pauses, feed, changes);
@@ -42,7 +42,7 @@ internal sealed class BuildingParts
             built.Ground.Simulation, built.Hand.SwingTarget, built.Hand.PropStrikes, built.Hand.PropNotice, built.Ground.BagReplicator,
             new StructureBlowService(actors, this.Strikes, buildings, built.Ground.Tables, built.Ground.Outbound));
 
-        AutoDoors automatic = new(buildings, this.Engine.Ledger, built.Ground.BuildRights.Table, this.Engine.Catalog, tileSize);
+        AutoDoors automatic = new(buildings, this.Engine.Records, built.Ground.BuildRights.Table, this.Engine.Catalog, tileSize);
         this.Doorways = new Doorways(built.Ground.ChunkWorld, automatic, changes);
         this.DoorRound = new DoorRound(
             built.Ground.Players, built.Ground.Simulation, automatic, built.Ground.Occupancy, built.Creature.LyingLoot, changes, tileSize);

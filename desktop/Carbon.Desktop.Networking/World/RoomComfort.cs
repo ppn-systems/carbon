@@ -38,7 +38,7 @@ internal sealed class RoomComfort(ReplicatedWorld world, LocalAvatar avatar, Syn
 
                 if (!ReferenceEquals(world, _roomsOf))
                 {
-                    _rooms = new RoomCosinessIndex(world.Buildings, world.Construction);
+                    _rooms = new RoomCosinessIndex(world.Buildings, world.Records);
                     _roomsOf = world;
                 }
 
