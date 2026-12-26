@@ -17,7 +17,7 @@ internal sealed class DepartureRecord(
     PlayerRest rest,
     AbilityCooldowns cooldowns,
     CooldownLedger cooldownLedger,
-    CharacterPersistenceService persistence,
+    CharacterSaveQueue saves,
     OwedCharacters owed,
     ushort tickRate,
     TimeProvider time)
@@ -28,14 +28,14 @@ internal sealed class DepartureRecord(
         // Leaving stands the player up first, so a sleeper's Rested buff is in the record.
         rest.WakeLocked(state);
         cooldowns.Keep(cooldownLedger, state.SourceCharacter.Id, state.Entity, tickRate, time.GetUtcNow());
-        persistence.SnapshotOnLeave(state);
+        saves.SnapshotOnLeave(state);
         owed.Replace(state.SourceCharacter);
     }
 
     /// <summary>Gets the record of a character that still waits to be saved here, as it is now.</summary>
     public bool TryGetPendingLocked(
         Dictionary<ulong, PlayerState>.ValueCollection players, Guid characterId, out CharacterRecord? record) =>
-        persistence.TryGetPending(players, characterId, out record);
+        saves.TryGetPending(players, characterId, out record);
 
     /// <summary>
     /// The character's newest state now lives in another world. What it gave or got here and is not saved yet is saved
@@ -43,8 +43,7 @@ internal sealed class DepartureRecord(
     /// </summary>
     public void HandOnLocked(Guid characterId, CharacterRecord? snapshot)
     {
-        bool exchanged = persistence.OwesExchange(characterId);
-        persistence.DiscardPending(characterId);
+        bool exchanged = saves.Discard(characterId);
         if (snapshot is not null)
         {
             owed.OweUnsaved(snapshot, exchanged);

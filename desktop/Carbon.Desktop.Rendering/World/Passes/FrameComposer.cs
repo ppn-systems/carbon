@@ -73,7 +73,7 @@ internal sealed class FrameComposer(IGraphicsDevice device, WorldSky sky, Impact
             Wind = WindField.Strength(clocks.Time, light.Rain),
             Mood = clocks.Air.Mood,
             HeroLight = clocks.HeroLight,
-            IsNight = world.AuthoritativeIsNight ?? (light.Night > 0.4f),
+            IsNight = world.Sky.IsNight ?? (light.Night > 0.4f),
             Downed = settings.Downed,
             ShowSolids = settings.ShowSolids,
         };

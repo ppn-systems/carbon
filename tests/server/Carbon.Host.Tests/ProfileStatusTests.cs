@@ -8,6 +8,7 @@ using Carbon.Abstractions.Identity;
 using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -31,7 +32,7 @@ public sealed class ProfileStatusTests : IDisposable
     public ProfileStatusTests()
     {
         _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
-        new SqliteSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
+        new DatabaseSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
         _accounts = new SqlAccountStore(new SqliteDatabase(_factory));
         _characters = new SqlCharacterStore(new SqliteDatabase(_factory));
     }

@@ -137,13 +137,4 @@ internal sealed class TreasureSession(Func<TcpSession?> tcp, Action<string> answ
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TreasureStatus>(this.OnStatus));
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnZoneLeft() => this.Reset();
 }

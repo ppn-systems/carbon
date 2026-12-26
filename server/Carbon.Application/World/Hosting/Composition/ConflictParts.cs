@@ -14,7 +14,7 @@ internal sealed class ConflictParts
 
         Death.ArenaFallen arenaFallen = new(built.Arena.Tower.Fates, built.Arena.Rift.Fates);
         this.Death = new Death.PlayerDeathService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.ActorsByNetworkId, built.Character.StatusEffects, built.Character.Persistence,
+            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.ActorsByNetworkId, built.Character.StatusEffects, built.Character.SaveHolds,
             built.Character.Commerce, built.Character.ProgressionService, built.Defence.Duels, built.Ground.Traits.IsRift, built.Ground.Clock, built.Character.Changes, built.Environment.Rest, built.Creature.Aggro, built.Environment.Revival, built.Arena.Warfield, arenaFallen, built.Hand.Protection);
 
         this.Bouts = new Bouts.BoutService(

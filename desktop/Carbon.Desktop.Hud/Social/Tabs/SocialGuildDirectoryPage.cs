@@ -6,11 +6,11 @@ using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Hud.Social.Guild;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Social.Tabs;
@@ -161,20 +161,15 @@ internal sealed class SocialGuildDirectoryPage : ISocialPage
         UiPager.Draw(spriteBatch, skin, layout.Pager, directory.Page, Pages(directory), pointer.Mouse, pointer.Down);
         if (chosen.Tag is not null)
         {
+            // The guild's crest at half its size, left of its name.
+            RectangleF detail = SocialModalLayout.Inner(layout.DetailCard);
+            GuildCrestPainter.Draw(
+                spriteBatch, skin, GuildCrest.For(chosen.Tag), new Vector2(detail.X + 1f, detail.Y + 6f), GuildCrestPainter.Cell * 0.5f);
             bool applied = frame.Snapshot.HasAppliedTo(chosen.Tag);
             RectangleF apply = layout.Apply;
             SocialControls.Button(
                 spriteBatch, skin, in apply, applied ? UiButtonKind.Secondary : UiButtonKind.Primary,
                 pointer.State(in apply, applied || chosen.MemberCount < chosen.MaxMembers));
-        }
-    }
-
-    public void DrawGeometry(GeometryBatch batch, in SocialFrame frame, in RectangleF content)
-    {
-        if (this.TryGetChosen(frame.Snapshot, frame.State, out _))
-        {
-            RectangleF detail = SocialModalLayout.Inner(GuildDirectoryLayout.For(in content).DetailCard);
-            SocialGlyphs.DrawGuildCrest(batch, new Vector2(MathF.Floor(detail.X + 12f), MathF.Floor(detail.Y + 18f)));
         }
     }
 

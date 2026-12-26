@@ -18,15 +18,15 @@ namespace Carbon.Application.Social;
 /// </summary>
 internal sealed class SocialState : IDisposable
 {
-    private readonly ISocialStore? _store;
+    private readonly SocialStores? _stores;
     private readonly ILogger _logger;
     private readonly SemaphoreSlim _saveGate = new(1, 1);
 
-    public SocialState(ISystemNoticeService notices, ISocialStore? store, ILogger logger, TimeProvider time)
+    public SocialState(ISystemNoticeService notices, SocialStores? stores, ILogger logger, TimeProvider time)
     {
         this.Saves = new SocialSaveQueue(time);
         this.Notices = notices;
-        _store = store;
+        _stores = stores;
         _logger = logger;
     }
 
@@ -52,7 +52,7 @@ internal sealed class SocialState : IDisposable
     /// <summary>Writes the queued saves; see <see cref="SocialSaveQueue.DrainAsync"/>.</summary>
     public async Task DrainSavesAsync(bool retry = false)
     {
-        if (_store is null)
+        if (_stores is null)
         {
             this.Saves.Clear();
             return;
@@ -62,7 +62,7 @@ internal sealed class SocialState : IDisposable
         try
         {
             // Saves were queued under the gate, so draining in queue order writes them in the order they happened.
-            await this.Saves.DrainAsync(_store, retry, _logger).ConfigureAwait(false);
+            await this.Saves.DrainAsync(_stores, retry, _logger).ConfigureAwait(false);
         }
         finally
         {

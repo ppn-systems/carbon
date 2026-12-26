@@ -30,7 +30,7 @@ public sealed class ForgeGainWiringTests
         MultiplayerSession client = new(new DesktopOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         InventorySession inventory = (InventorySession)typeof(MultiplayerSession).GetField("_inventory", Private)!.GetValue(client)!;
-        ForgeSession forge = (ForgeSession)typeof(MultiplayerSession).GetField("_forge", Private)!.GetValue(client)!;
+        ForgeResults forge = (ForgeResults)typeof(MultiplayerSession).GetField("_forgeResults", Private)!.GetValue(client)!;
         using InventorySlotChanged plain = Slot(level: 0);
         using InventorySlotChanged raised = Slot(level: 1);
         InventoryBag bag = (InventoryBag)typeof(MultiplayerSession).GetField("_bag", Private)!.GetValue(client)!;

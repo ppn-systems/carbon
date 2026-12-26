@@ -22,7 +22,7 @@ internal static class EntitySnapshotApplier
         EntityDeltaBatch pkt,
         double snapshotTime,
         ulong localNetworkId,
-        LocalPlayerState local,
+        HeroVitals local,
         EntityRoster roster)
     {
         ReadOnlySpan<ulong> networkIds = pkt.NetworkIds.Span;

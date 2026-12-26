@@ -112,6 +112,7 @@ public sealed partial class WorldMessageStreamTests
         await new RaidScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
         await new BuildScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
         await new UpkeepScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
+        await new KeepingScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
         await new BodyScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
         return run;
     }
@@ -496,12 +497,12 @@ public sealed partial class WorldMessageStreamTests
             Step(2 * TickRate);
 
             // Fast travel: the endpoint queries, then a recall scroll used away from town.
-            this.Sink.Note("owner", town.TryGetOwnerId(Hero, out ulong owner), owner);
-            this.Sink.Note("bed", town.TryFindOwnedBed(owner, out int bedX, out int bedY), bedX, bedY);
+            this.Sink.Note("owner", town.StationAccess.TryGetOwnerId(Hero, out ulong owner), owner);
+            this.Sink.Note("bed", town.TravelPlaces.TryFindOwnedBed(owner, out int bedX, out int bedY), bedX, bedY);
             List<(int TileX, int TileY)> stones = [];
-            town.CollectWaystones(owner, stones);
+            town.TravelPlaces.CollectWaystones(owner, stones);
             this.Sink.Note("waystones", stones.Count, town.SpawnTile.TileX, town.SpawnTile.TileY);
-            this.Sink.Note("access", town.TryValidateStructureAccess(Hero, 0, 0, StructureKind.Waystone, out ulong again), again);
+            this.Sink.Note("access", town.StationAccess.TryValidateStructureAccess(Hero, 0, 0, StructureKind.Waystone, out ulong again), again);
 
             // A town takes no recall scroll: it is used from the overworld.
             const ulong Walker = 12UL;

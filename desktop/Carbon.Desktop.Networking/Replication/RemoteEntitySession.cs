@@ -86,10 +86,10 @@ internal sealed class RemoteEntitySession : SessionFeature
         {
             if (pkt.NetworkId == _avatar.NetworkId)
             {
-                _local.Power = Math.Max(100UL, pkt.Power);
+                _local.Vitals.Power = HeroVitals.AtLeast(pkt.Power);
                 if (pkt.MaxHealth > 0f)
                 {
-                    _local.MaxHealth = MathF.Max(1f, pkt.MaxHealth);
+                    _local.Vitals.MaxHealth = MathF.Max(1f, pkt.MaxHealth);
                 }
 
                 return;
@@ -124,7 +124,7 @@ internal sealed class RemoteEntitySession : SessionFeature
             _clock.Advance(snapshotTime);
             _correction.Set(pkt.LastProcessedClientTick, new Vector2(pkt.SelfPositionX, pkt.SelfPositionY));
 
-            EntitySnapshotApplier.ApplyDeltaBatch(pkt, snapshotTime, _avatar.NetworkId, _local, _world.Entities);
+            EntitySnapshotApplier.ApplyDeltaBatch(pkt, snapshotTime, _avatar.NetworkId, _local.Vitals, _world.Entities);
             _world.Entities.Changed();
         }
     }

@@ -8,7 +8,6 @@ using Carbon.Abstractions.World.Admin;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Death;
-using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.Globalization;
@@ -60,7 +59,7 @@ namespace Carbon.Application.World;
 /// </summary>
 public sealed class AuthoritativeWorld :
     IWorldSessionGateway, IWorldVisibilityService, IWorldAdminService, IWorldSimulationLoop,
-    IWaystoneWorldEndpoint, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector,
+    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector,
     IAuctionWorld, IMailWorld, IGuildVaultWorld
 {
     /// <summary>Chunks streamed around each player, on each axis (the client requests the same ring).</summary>
@@ -424,7 +423,7 @@ public sealed class AuthoritativeWorld :
         {
             lock (_gate)
             {
-                return _parts.Persistence.PendingCount;
+                return _parts.SaveQueue.PendingCount;
             }
         }
     }
@@ -539,7 +538,7 @@ public sealed class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            return _parts.Persistence.IsHeld(characterId);
+            return _parts.SaveHolds.IsHeld(characterId);
         }
     }
 
@@ -627,7 +626,7 @@ public sealed class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            return _parts.Persistence.TryGetPending(_parts.Players.Values, characterId, out character);
+            return _parts.SaveQueue.TryGetPending(_parts.Players.Values, characterId, out character);
         }
     }
 
@@ -903,44 +902,10 @@ public sealed class AuthoritativeWorld :
     public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, SeasonKind? season) =>
         _parts.SeasonRequests.SubmitSeasonSwitchAsync(connectionId, season);
 
-    /// <inheritdoc/>
-    string IWaystoneWorldEndpoint.Id => this.WorldId;
-
     /// <summary>Gets the world spawn tile coordinate.</summary>
     public (int TileX, int TileY) SpawnTile => (
         (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.X / this.TileSize),
         (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.Y / this.TileSize));
-
-    /// <inheritdoc/>
-    public bool TryFindOwnedBed(ulong ownerId, out int tileX, out int tileY) => _parts.FastTravel.TryFindOwnedBed(ownerId, out tileX, out tileY);
-
-    /// <inheritdoc/>
-    public bool IsHomeBed(ulong ownerId, int tileX, int tileY) => _parts.FastTravel.IsHomeBed(ownerId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public void CollectWaystones(ulong ownerId, List<(int TileX, int TileY)> results) => _parts.FastTravel.CollectWaystones(ownerId, results);
-
-    /// <summary>Gets the structure owner id for the player bound to <paramref name="connectionId"/>.</summary>
-    public bool TryGetOwnerId(ulong connectionId, out ulong ownerId) =>
-        _parts.FastTravel.TryGetOwnerId(connectionId, out ownerId);
-
-    /// <inheritdoc cref="FastTravelService.HomeOf"/>
-    public CharacterHome HomeOf(ulong connectionId) => _parts.FastTravel.HomeOf(connectionId);
-
-    /// <inheritdoc cref="FastTravelService.TryValidateStructureAccess"/>
-    public bool TryValidateStructureAccess(
-        ulong connectionId,
-        int tileX,
-        int tileY,
-        StructureKind expectedKind,
-        out ulong ownerId) =>
-        _parts.FastTravel.TryValidateStructureAccess(connectionId, tileX, tileY, expectedKind, out ownerId);
-
-    /// <inheritdoc/>
-    public string WaystoneNameAt(int tileX, int tileY) => _parts.FastTravel.WaystoneNameAt(tileX, tileY);
-
-    /// <inheritdoc/>
-    public byte BiomeAt(int tileX, int tileY) => _parts.FastTravel.BiomeAt(tileX, tileY);
 
     /// <summary>Asks <see cref="FastTravel.TravelRules"/> for the connection's player.</summary>
     internal OpStatus CheckTravel(ulong connectionId, WorldTransferPurpose purpose)
@@ -1005,7 +970,7 @@ public sealed class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            _parts.Persistence.AddUnsaved(_parts.Players.Values, characters);
+            _parts.SaveQueue.AddUnsaved(_parts.Players.Values, characters);
             characters.UnionWith(_parts.Owed.Ids);
             return _parts.Flusher.CountUnsavedChunksLocked();
         }

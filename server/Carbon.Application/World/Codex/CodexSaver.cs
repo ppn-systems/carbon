@@ -20,8 +20,7 @@ internal sealed class CodexSaver(
     ICodexStore? store,
     CodexTransferCache cache,
     CodexLoader loader,
-    ILogger? logger,
-    TimeProvider time)
+    ILogger? logger)
 {
     // Characters whose snapshot in the cache this world still has to write, under gate.
     private readonly HashSet<Guid> _toWrite = [];
@@ -33,7 +32,7 @@ internal sealed class CodexSaver(
     public void OnPlayerRemovedLocked(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        CharacterCodexRecord snap = CodexBinaryCodec.Serialize(state.SourceCharacter.Id, state.Codex, time.GetUtcNow());
+        CharacterCodexRecord snap = CodexBinaryCodec.Serialize(state.SourceCharacter.Id, state.Codex);
 
         // A codex never read holds this visit alone: it is added to the stored one, never written or handed over as it.
         if (!state.Codex.IsHydrated)
@@ -67,13 +66,12 @@ internal sealed class CodexSaver(
         await this.WriteUnsavedAsync(ct).ConfigureAwait(false);
 
         List<Guid> ids;
-        DateTimeOffset now = time.GetUtcNow();
 
         lock (gate)
         {
             foreach (KeyValuePair<ulong, PlayerState> kvp in players)
             {
-                this.SnapshotLocked(kvp.Value, now);
+                this.SnapshotLocked(kvp.Value);
             }
 
             if (store is null)
@@ -103,14 +101,14 @@ internal sealed class CodexSaver(
         }
     }
 
-    private void SnapshotLocked(PlayerState player, DateTimeOffset now)
+    private void SnapshotLocked(PlayerState player)
     {
         if (!player.Codex.IsDirty || !player.Codex.IsHydrated)
         {
             return;
         }
 
-        cache.Store(CodexBinaryCodec.Serialize(player.SourceCharacter.Id, player.Codex, now));
+        cache.Store(CodexBinaryCodec.Serialize(player.SourceCharacter.Id, player.Codex));
         if (store is not null)
         {
             _ = _toWrite.Add(player.SourceCharacter.Id);
@@ -191,12 +189,11 @@ internal sealed class CodexSaver(
     {
         lock (gate)
         {
-            DateTimeOffset now = time.GetUtcNow();
             foreach (KeyValuePair<ulong, PlayerState> kvp in players)
             {
                 if (kvp.Value.SourceCharacter.Id == characterId)
                 {
-                    this.SnapshotLocked(kvp.Value, now);
+                    this.SnapshotLocked(kvp.Value);
                 }
             }
 

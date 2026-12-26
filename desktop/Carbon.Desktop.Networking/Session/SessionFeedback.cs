@@ -68,15 +68,18 @@ internal sealed class SessionFeedback(Lock gate)
         Trim(this.Notices, MaxNotices);
     }
 
-    /// <summary>Drops what belongs to the world being left; queued effects stay.</summary>
-    public void ClearLocked()
+    /// <summary>Drops what still waits to be drawn over the world being left.</summary>
+    public void ForgetDrawnLocked()
     {
         this.Combat.Clear();
         this.PropImpacts.Clear();
         this.StrikeImpacts.Clear();
         this.ItemBreaks.Clear();
-        this.Notices.Clear();
+        this.Vfx.Clear();
     }
+
+    /// <summary>Drops the notices not yet read.</summary>
+    public void ForgetNoticesLocked() => this.Notices.Clear();
 
     /// <summary>Moves the queued combat feedback into <paramref name="destination"/>.</summary>
     public void DrainCombat(List<CombatFeedbackEvent> destination) => this.Drain(this.Combat, destination);

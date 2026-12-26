@@ -10,12 +10,12 @@ server accepts it.
 Press **O** (Esc closes):
 
 - **Friends** — online status, current world/zone presence metadata, and quick actions (Whisper, Invite to guild, Remove).
-- **Guild** — `[TAG] Name`, guild notice/announcement, member roster & ranks (crown = leader, chevron = officer), and rank-gated actions (Whisper, Promote, Demote, Make leader, Kick; **Leave** / **Disband** require a second confirmation click within 3 s).
+- **Guild** — the guild's crest, `[TAG] Name`, rank, power and members; the roster with ranks (crown = leader, chevron = officer); the notice; the chosen member with the actions one's rank allows (Whisper, Invite to party, Promote, Demote, Transfer lead, Kick). **Leave** / **Disband** ask first ([the page](art/hud-ui.md#the-guild-page)).
 - **Guild Directory & Creation** — outside a guild, browse recruiting guilds on the server (`GuildDirectoryRequest` / `GuildDirectorySync`, `0x5000–0x50FF` Social band) or **Create** a new guild (`10,000` gold).
 
 | Friends | Guild (leader, member menu open) | No guild |
 | :---: | :---: | :---: |
-| ![Friends tab](screenshots/social_friends.png) | ![Guild tab](screenshots/social_guild.png) | ![No guild](screenshots/social_no_guild.png) |
+| ![Friends tab](screenshots/social_friends.png) | ![Guild tab, before and after](screenshots/319-the-pages-of-a-guild-and-a-codex/guild_page.jpg) | ![No guild](screenshots/social_no_guild.png) |
 
 Captured with `tools/screenshots/capture.sh` scenarios `social_friends`, `social_guild` and `social_no_guild`
 (`CARBON_UI_PREVIEW=social|social-guild|social-none` shows sample state; nothing is sent).

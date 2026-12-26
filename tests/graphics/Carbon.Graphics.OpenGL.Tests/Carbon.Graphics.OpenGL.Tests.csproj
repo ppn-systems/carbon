@@ -7,4 +7,8 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\graphics\Carbon.Graphics.OpenGL\Carbon.Graphics.OpenGL.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+        <Compile Include="..\..\shared\HeadlessGl.cs" Link="shared\HeadlessGl.cs" />
+    </ItemGroup>
 </Project>

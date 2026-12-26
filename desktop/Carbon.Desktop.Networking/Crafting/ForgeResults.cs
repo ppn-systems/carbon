@@ -1,0 +1,99 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading;
+using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Player;
+
+namespace Carbon.Desktop.Networking.Crafting;
+
+/// <summary>
+/// The last answer of the anvil to each kind of work, and the pulse an upgrade leaves on the panel. Recorded and turned
+/// into notices under the world lock.
+/// </summary>
+/// <param name="bag">The bag, whose lock is the world's.</param>
+/// <param name="notices">What is told about the replies.</param>
+internal sealed class ForgeResults(InventoryBag bag, ForgeNotices notices)
+{
+    private const float FeedbackSeconds = 1.25f;
+
+    private readonly InventoryBag _bag = bag ?? throw new ArgumentNullException(nameof(bag));
+    private readonly ForgeNotices _notices = notices ?? throw new ArgumentNullException(nameof(notices));
+    private uint _forgeResultSerial;
+    private uint _enchantResultSerial;
+    private EnchantOutcomeView _lastEnchantResult;
+
+    /// <summary>Gets the seconds the last upgrade result still shows; read without the lock, like a HUD poll.</summary>
+    public float FeedbackTimer { get; private set; }
+
+    /// <summary>Gets what the last upgrade did.</summary>
+    public EnhancementOutcome LastOutcome { get; private set; }
+
+    /// <summary>Gets the level the last upgrade left.</summary>
+    public byte LastNewLevel { get; private set; }
+
+    /// <summary>Gets a number that changes with every upgrade reply.</summary>
+    public uint ForgeResultSerial => Volatile.Read(ref _forgeResultSerial);
+
+    /// <summary>Gets a number that changes with every enchanting reply.</summary>
+    public uint EnchantResultSerial => Volatile.Read(ref _enchantResultSerial);
+
+    /// <summary>Gets the last enchanting reply.</summary>
+    public EnchantOutcomeView LastEnchantResult
+    {
+        get
+        {
+            lock (_bag.Gate)
+            {
+                return _lastEnchantResult;
+            }
+        }
+    }
+
+    /// <summary>Runs the pulse down; the caller holds the world lock.</summary>
+    public void TickLocked(float dt)
+    {
+        if (this.FeedbackTimer > 0f)
+        {
+            this.FeedbackTimer = MathF.Max(0f, this.FeedbackTimer - dt);
+        }
+    }
+
+    /// <summary>Clears the pulse when the hero parts from the world; outcome, level and serials stay.</summary>
+    public void Forget()
+    {
+        lock (_bag.Gate)
+        {
+            this.FeedbackTimer = 0f;
+        }
+    }
+
+    /// <summary>Records an upgrade reply and tells it; a refusal is told only.</summary>
+    public void ApplyForgeReply(OpStatus status, EnhancementOutcome outcome, ushort itemId, byte newLevel, bool protectionConsumed)
+    {
+        lock (_bag.Gate)
+        {
+            if (status == OpStatus.Ok)
+            {
+                this.FeedbackTimer = FeedbackSeconds;
+                this.LastOutcome = outcome;
+                this.LastNewLevel = newLevel;
+                _ = Interlocked.Increment(ref _forgeResultSerial);
+            }
+
+            _notices.OnForgeResultLocked(status, outcome, itemId, newLevel, protectionConsumed);
+        }
+    }
+
+    /// <summary>Records an enchanting reply and tells it; every reply counts, so the panel can show a refusal.</summary>
+    public void ApplyEnchantReply(EnchantOutcomeView result, OpStatus status)
+    {
+        lock (_bag.Gate)
+        {
+            _lastEnchantResult = result;
+            _ = Interlocked.Increment(ref _enchantResultSerial);
+            _notices.OnEnchantResultLocked(result, status);
+        }
+    }
+}

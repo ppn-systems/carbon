@@ -344,7 +344,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task StoreAwayForMoreThanFiveFlushes_LosesNothing()
     {
-        ISocialStore store = EmptyStore();
+        ISocialStoreDouble store = EmptyStore();
         bool down = false;
         List<string> writes = [];
         Task Write(string what)
@@ -383,7 +383,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task FailingSave_HoldsBackOnlyItsOwnGuild_AndIsDroppedAfterAnHour()
     {
-        ISocialStore store = EmptyStore();
+        ISocialStoreDouble store = EmptyStore();
         int tries = 0;
         List<string> writes = [];
         _ = store.SaveGuildAsync(Arg.Any<GuildRecord>(), Arg.Any<CancellationToken>()).Returns(call =>
@@ -426,14 +426,14 @@ public sealed class SocialServiceTests
     [InlineData(true)]
     public async Task FlushAll_WithADeadStore_EndsAfterAboutTenSeconds_AndLogsWhatIsLeft(bool hangs)
     {
-        ISocialStore store = EmptyStore();
+        ISocialStoreDouble store = EmptyStore();
         TaskCompletionSource never = new();
         _ = store.SaveGuildAsync(Arg.Any<GuildRecord>(), Arg.Any<CancellationToken>())
             .Returns(_ => hangs ? never.Task : Task.FromException(new InvalidOperationException("dead")));
         ErrorLog log = new();
         SkippingClock time = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
         using SocialParts social = new(new SocialRules(), new RecordingSocialSink(), Substitute.For<ISystemNoticeService>(),
-            new ChatProfanityMask([]), store, () => 0L, time: time, logger: log);
+            new ChatProfanityMask([]), store.AsStores(), () => 0L, time: time, logger: log);
         social.Presence.OnPlayerEntered(Ann, Guid.NewGuid(), "Ann", 101UL);
         Task command = social.Requests.GuildAsync(Ann, GuildAction.Create, null, "Knights", "KN").AsTask();
         DateTimeOffset start = time.GetUtcNow();
@@ -445,9 +445,9 @@ public sealed class SocialServiceTests
         command.IsCompleted.Should().Be(!hangs);
     }
 
-    private static ISocialStore EmptyStore()
+    private static ISocialStoreDouble EmptyStore()
     {
-        ISocialStore store = Substitute.For<ISocialStore>();
+        ISocialStoreDouble store = Substitute.For<ISocialStoreDouble>();
         _ = store.LoadGuildsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<GuildRecord>>([]));
         _ = store.LoadGuildApplicationsAsync(Arg.Any<CancellationToken>())
             .Returns(Task.FromResult<IReadOnlyList<GuildApplicationRecord>>([]));
@@ -835,11 +835,11 @@ public sealed class SocialServiceTests
     {
         private readonly Dictionary<ulong, (Guid Id, string Name)> _players = [];
 
-        private Harness(SocialRules rules, ISocialStore store, long cost, Guid annId, Guid bobId, Guid cidId, ILogger? logger, ICharacterStore? characters)
+        private Harness(SocialRules rules, ISocialStoreDouble store, long cost, Guid annId, Guid bobId, Guid cidId, ILogger? logger, ICharacterStore? characters)
         {
             this.Store = store;
             this.Chat = new ChatParts(new ChatRules(), this.ChatSink, null, () => 7UL, this.Time);
-            this.Social = new SocialParts(rules, this.SocialSink, this.Chat.Notices, new ChatProfanityMask(["fuck", "dm"]), store, () => cost, this.Chat.BlockLists, this.Wallet, this.Time, logger: logger, characters: characters);
+            this.Social = new SocialParts(rules, this.SocialSink, this.Chat.Notices, new ChatProfanityMask(["fuck", "dm"]), store.AsStores(), () => cost, this.Chat.BlockLists, this.Wallet, this.Time, logger: logger, characters: characters);
             this.Router = this.Chat.Router(new NoNearby(), this.Social.GuildChannel);
             this.Social.Load(store.LoadGuildsAsync().GetAwaiter().GetResult());
             _players[Ann] = (annId, "Ann");
@@ -850,7 +850,7 @@ public sealed class SocialServiceTests
             this.Enter(Cid);
         }
 
-        public ISocialStore Store { get; }
+        public ISocialStoreDouble Store { get; }
 
         public RecordingChatSink ChatSink { get; } = new();
 
@@ -866,7 +866,7 @@ public sealed class SocialServiceTests
 
         public SocialParts Social { get; }
 
-        public static Harness Create(SocialRules? rules = null, ISocialStore? store = null, long cost = 0, Guid? annId = null, Guid? bobId = null, Guid? cidId = null, ILogger? logger = null, ICharacterStore? characters = null) =>
+        public static Harness Create(SocialRules? rules = null, ISocialStoreDouble? store = null, long cost = 0, Guid? annId = null, Guid? bobId = null, Guid? cidId = null, ILogger? logger = null, ICharacterStore? characters = null) =>
             new(rules ?? new SocialRules(), store ?? new InMemorySocialStore(), cost, annId ?? Guid.NewGuid(), bobId ?? Guid.NewGuid(), cidId ?? Guid.NewGuid(), logger, characters);
 
         public Guid Id(ulong connection) => _players[connection].Id;

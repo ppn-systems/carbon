@@ -129,13 +129,4 @@ internal sealed class LightningSession(TimeProvider time, ServerClock clock) : S
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
         subscriptions.Add(tcp.On<LightningWarning>(packet => this.OnWarning(packet, _clock.Time, _clock.TickRate)));
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnZoneLeft() => this.Reset();
 }
