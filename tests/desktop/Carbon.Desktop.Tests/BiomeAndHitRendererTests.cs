@@ -47,7 +47,7 @@ public sealed class BiomeAndHitRendererTests
         world.When(w => w.DrainStrikeImpactEvents(Arg.Any<List<StrikeImpactEvent>>()))
             .Do(call => call.Arg<List<StrikeImpactEvent>>().Add(new StrikeImpactEvent(2UL, 42UL, Vector2.Zero, 5f, 50f, false, true, false, false)));
 
-        renderer.Clocks.UpdateImpact(world, new RectangleF(-100f, -100f, 200f, 200f), renderer.Quality == GraphicsQuality.Low, renderer.Feel, Dt);
+        renderer.Clocks.UpdateImpact(world, new RectangleF(-100f, -100f, 200f, 200f), renderer.Feel, Dt);
 
         renderer.Impact.Stains.Count.Should().Be(shown ? 1 : 0);
         (renderer.FeedbackTracker.LiveParticleCount > 0).Should().Be(shown);
