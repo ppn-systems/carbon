@@ -35,11 +35,11 @@ internal sealed class WorldAdminService
     private readonly AdminTargets _targets;
     private readonly WorldAdminNavigationService _navigation;
     private readonly WorldAdminInventoryService _inventory;
-    private readonly WorldAdminCombatService _combat;
     private readonly AdminSummons _summons;
     private readonly AdminKills _kills;
     private readonly AdminVitals _vitals;
     private readonly AdminStatusEffects _effects;
+    private readonly AdminPrivileges _privileges;
     private readonly WorldAdminEnvironmentService _environmentAdmin;
 
     public WorldAdminService(
@@ -56,11 +56,11 @@ internal sealed class WorldAdminService
         AdminTargets targets,
         WorldAdminNavigationService navigation,
         WorldAdminInventoryService inventory,
-        WorldAdminCombatService combat,
         AdminSummons summons,
         AdminKills kills,
         AdminVitals vitals,
         AdminStatusEffects effects,
+        AdminPrivileges privileges,
         WorldAdminEnvironmentService environmentAdmin)
     {
         _gate = gate;
@@ -76,11 +76,11 @@ internal sealed class WorldAdminService
         _targets = targets;
         _navigation = navigation;
         _inventory = inventory;
-        _combat = combat;
         _summons = summons;
         _kills = kills;
         _vitals = vitals;
         _effects = effects;
+        _privileges = privileges;
         _environmentAdmin = environmentAdmin;
     }
 
@@ -190,9 +190,9 @@ internal sealed class WorldAdminService
             WorldAdminActionKind.FeedPlayer => _vitals.FeedPlayerLocked(req),
             WorldAdminActionKind.ApplyStatusEffect => _effects.ApplyStatusEffectLocked(req),
             WorldAdminActionKind.ClearStatusEffects => _effects.ClearStatusEffectsLocked(req),
-            WorldAdminActionKind.ToggleGodMode => _combat.ToggleGodModeLocked(req),
-            WorldAdminActionKind.SetGameMode => _combat.SetGameModeLocked(req),
-            WorldAdminActionKind.RevokePrivileges => _combat.RevokePrivilegesLocked(req),
+            WorldAdminActionKind.ToggleGodMode => _privileges.ToggleGodModeLocked(req),
+            WorldAdminActionKind.SetGameMode => _privileges.SetGameModeLocked(req),
+            WorldAdminActionKind.RevokePrivileges => _privileges.RevokePrivilegesLocked(req),
             WorldAdminActionKind.SetTime => _environmentAdmin.SetTimeLocked(req),
             WorldAdminActionKind.AddTime => _environmentAdmin.AddTimeLocked(req),
             WorldAdminActionKind.FreezeTime => _environmentAdmin.FreezeTimeLocked(req),
