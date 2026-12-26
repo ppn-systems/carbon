@@ -298,6 +298,34 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Reward_ThatPutsItemsInTheBag_MarksTheBagForSaving()
+    {
+        WorldBossFixture f = new();
+        f.Raise();
+        f.World.LandBlowOnWorldBoss(1UL, f.BossMaxHealth);
+        f.Player(1UL).IsInventoryDirty = false;
+
+        f.Step();
+
+        Paid(f, 1UL).Should().BeTrue();
+        f.Player(1UL).IsInventoryDirty.Should().BeTrue("a reward that is not saved is lost on the next login");
+    }
+
+    [Fact]
+    public void Reward_ThatAllDropsAtTheFeet_LeavesTheBagUnmarked()
+    {
+        WorldBossFixture f = new(bagItems: PlayerInventoryLayout.BagLimit);
+        f.Raise();
+        f.World.LandBlowOnWorldBoss(1UL, f.BossMaxHealth);
+        f.Player(1UL).IsInventoryDirty = false;
+
+        f.Step();
+
+        Paid(f, 1UL).Should().BeTrue();
+        f.Player(1UL).IsInventoryDirty.Should().BeFalse("nothing went into the bag");
+    }
+
+    [Fact]
     public void Reward_OfAnAbsentPlayer_ExpiresAfterFiveMinutes()
     {
         WorldBossFixture f = new(players: 2);

@@ -79,7 +79,6 @@ public sealed partial class ServerAuthorityTests
         // feature. Same calls.
         "desktop/Carbon.Desktop.Networking/Crafting/ForgeSession.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Networking/Player/ActionSession.cs|SkillCatalog",
-        "desktop/Carbon.Desktop.Networking/Player/SkillVfx.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Networking/Replication/EnvironmentSession.cs|WorldProgression",
     };
 

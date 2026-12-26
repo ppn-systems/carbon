@@ -2,7 +2,6 @@
 
 using System.Runtime.InteropServices;
 using System;
-using System.Collections.Generic;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
@@ -25,16 +24,6 @@ internal sealed class OutboundTickBuffer
 
     /// <summary>Gets the batch the current tick writes into (only under the world lock).</summary>
     public OutboundBatch Pending => _pending;
-
-    /// <summary>Stages one slot change for each modified slot of a player. Call under the world lock.</summary>
-    public void StageSlotChanges(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> slots)
-    {
-        for (int i = 0; i < slots.Count; i++)
-        {
-            (ushort index, ItemSlot slot) = slots[i];
-            _pending.SlotChanges.Add(new OutboundSlotChange(connectionId, index, slot));
-        }
-    }
 
     /// <summary>Hands the staged batch to the dispatch side and starts an empty one. Call under the world lock.</summary>
     public void Swap()

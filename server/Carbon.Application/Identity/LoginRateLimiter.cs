@@ -15,6 +15,10 @@ namespace Carbon.Application.Identity;
 /// </summary>
 public sealed class LoginRateLimiter(int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress)
 {
+    private readonly int _maxRegistrationsPerAddress = maxRegistrationsPerAddress >= 0
+        ? maxRegistrationsPerAddress
+        : throw new ArgumentOutOfRangeException(nameof(maxRegistrationsPerAddress), maxRegistrationsPerAddress, "0 sets no limit; less is not a limit.");
+
     /// <summary>
     /// Failed logins allowed per account from one address within <see cref="LoginFailureWindow"/> before that address
     /// is refused for that account. The account stays open to every other address, so knowing a name locks nobody out.
@@ -111,8 +115,8 @@ public sealed class LoginRateLimiter(int maxRegistrationsPerAddress = Registrati
     /// </summary>
     /// <returns><see langword="false"/> when the address has used up its window.</returns>
     public bool TrySpendRegistration(string? address, DateTimeOffset now) =>
-        address is null || maxRegistrationsPerAddress == 0 ||
-        this.Count(_registrations, address, MaxTrackedAddresses, RegistrationWindow, now) <= maxRegistrationsPerAddress;
+        address is null || _maxRegistrationsPerAddress == 0 ||
+        this.Count(_registrations, address, MaxTrackedAddresses, RegistrationWindow, now) <= _maxRegistrationsPerAddress;
 
     private static bool IsLockedOut<TKey>(ConcurrentDictionary<TKey, Tally> tallies, TKey key, int limit, DateTimeOffset now, int running)
         where TKey : notnull

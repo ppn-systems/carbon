@@ -39,6 +39,7 @@ internal sealed class PlayerDeathService
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly WorldTables _tables;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly StatusEffectService _statusEffects;
@@ -61,6 +62,7 @@ internal sealed class PlayerDeathService
         PlayerRegistry players,
         WorldSimulation simulation,
         OutboundTickBuffer outbound,
+        BagReplicator replicator,
         WorldTables tables,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         StatusEffectService statusEffects,
@@ -83,6 +85,7 @@ internal sealed class PlayerDeathService
         _players = players;
         _simulation = simulation;
         _outbound = outbound;
+        _replicator = replicator;
         _tables = tables;
         _actorsByNetworkId = actorsByNetworkId;
         _statusEffects = statusEffects;
@@ -144,11 +147,7 @@ internal sealed class PlayerDeathService
                         return OpStatus.Forbidden;
                     }
 
-                    _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(
-                        state.Session.ConnectionId,
-                        state.Wallet.Gold,
-                        state.Wallet.Diamonds,
-                        state.Wallet.Sequence));
+                    _replicator.StageWallet(state);
                 }
             }
 

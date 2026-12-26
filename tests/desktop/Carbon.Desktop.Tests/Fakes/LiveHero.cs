@@ -32,6 +32,7 @@ using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
+using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
@@ -46,16 +47,14 @@ internal sealed class LiveHero : IAsyncDisposable
 
     private readonly string _dbPath;
     private readonly SqliteConnectionFactory _database;
-    private readonly AuthService _auth;
-    private readonly PasswordHashGate _hashGate;
+    private readonly TestAccounts _auth;
     private readonly NetworkApplication _app;
 
-    private LiveHero(string dbPath, SqliteConnectionFactory database, AuthService auth, PasswordHashGate hashGate, AuthoritativeWorld world, NetworkApplication app, MultiplayerSession client)
+    private LiveHero(string dbPath, SqliteConnectionFactory database, TestAccounts auth, AuthoritativeWorld world, NetworkApplication app, MultiplayerSession client)
     {
         _dbPath = dbPath;
         _database = database;
         _auth = auth;
-        _hashGate = hashGate;
         this.World = world;
         _app = app;
         this.Client = client;
@@ -74,9 +73,7 @@ internal sealed class LiveHero : IAsyncDisposable
         SqlAccountStore accounts = new(new SqliteDatabase(database));
         SqlRememberTokenStore tokens = new(new SqliteDatabase(database));
         Pbkdf2PasswordHasher hasher = new();
-        LoginAttemptGate attempts = new(new LoginRateLimiter(), new ManualClock());
-        PasswordHashGate hashGate = new();
-        AuthService auth = new(accounts, characters, hasher, rememberTokens: tokens, attempts: attempts, hashGate: hashGate);
+        TestAccounts auth = new(accounts, characters, hasher, rememberTokens: tokens);
         SessionTransportRegistry transports = new();
         ushort tcpPort = LiveServer.FreeTcpPort();
         HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
@@ -107,13 +104,12 @@ internal sealed class LiveHero : IAsyncDisposable
         });
         AuthoritativeWorld world = worlds.DefaultWorld;
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
-        PasswordChangeService passwords = new(
-            accounts, hasher, tokens, attempts, hashGate, auth.Kicked, transports);
-        NetworkApplication app = Startup.Build(listeners, auth, worlds, transports, NullLogger.Instance, gameConfig, passwords: passwords);
+        PasswordChangeService passwords = auth.PasswordChange(transports);
+        NetworkApplication app = Startup.Build(listeners, auth.Services, worlds, transports, NullLogger.Instance, gameConfig, passwords: passwords);
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" });
-        LiveHero hero = new(dbPath, database, auth, hashGate, world, app, client);
+        LiveHero hero = new(dbPath, database, auth, world, app, client);
         Guid id = await LiveHeroClient.CreateCharacterAsync(client, tcpPort, "player", "hero").ConfigureAwait(true);
 
         CharacterRecord record = (await characters.FindByIdAsync(id).ConfigureAwait(true))!;
@@ -164,7 +160,6 @@ internal sealed class LiveHero : IAsyncDisposable
         await _app.DeactivateAsync(CancellationToken.None).ConfigureAwait(true);
         await _app.DisposeAsync().ConfigureAwait(true);
         _auth.Dispose();
-        _hashGate.Dispose();
         _database.Dispose();
         SqliteConnection.ClearAllPools();
         if (File.Exists(_dbPath))

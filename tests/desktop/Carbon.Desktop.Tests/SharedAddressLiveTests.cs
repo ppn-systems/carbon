@@ -13,7 +13,6 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Security;
-using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
@@ -39,6 +38,7 @@ using Nalix.Environment.IO;
 using Nalix.Hosting;
 using Nalix.Runtime.Options;
 using Xunit;
+using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -130,7 +130,7 @@ public sealed class SharedAddressLiveTests
         private readonly List<MultiplayerSession> _clients = [];
         private readonly Action _restoreLimits;
         private SqliteConnectionFactory _database = null!;
-        private AuthService _auth = null!;
+        private TestAccounts _auth = null!;
         private AuthoritativeWorld _world = null!;
         private NetworkApplication _app = null!;
 
@@ -146,11 +146,11 @@ public sealed class SharedAddressLiveTests
             host._database = new SqliteConnectionFactory($"Data Source={Path.Combine(host._directory, "world.db")}");
             await new SqliteSchema(host._database).EnsureAsync().ConfigureAwait(true);
             SqlCharacterStore characters = new(new SqliteDatabase(host._database));
-            host._auth = new AuthService(new SqlAccountStore(new SqliteDatabase(host._database)), characters, host.Hasher);
+            host._auth = new TestAccounts(new SqlAccountStore(new SqliteDatabase(host._database)), characters, host.Hasher);
             for (int i = 0; i < Players; i++)
             {
                 // No address, so these do not use up the registrations of the one the clients come from.
-                _ = await host._auth.RegisterAsync($"player{i}", Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+                _ = await host._auth.Registration.RegisterAsync($"player{i}", Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
             }
 
             host.Port = FreeTcpPort();
@@ -180,7 +180,7 @@ public sealed class SharedAddressLiveTests
             });
             host._world = worlds.DefaultWorld;
             await host._world.InitializeFromStoreAsync().ConfigureAwait(true);
-            host._app = Startup.Build(listeners, host._auth, worlds, transports, NullLogger.Instance, GameConfigStore.Load(config));
+            host._app = Startup.Build(listeners, host._auth.Services, worlds, transports, NullLogger.Instance, GameConfigStore.Load(config));
             await host._app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
             return host;
         }

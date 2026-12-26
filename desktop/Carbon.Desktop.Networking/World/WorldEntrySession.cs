@@ -280,11 +280,11 @@ internal sealed class WorldEntrySession : SessionFeature
         using PacketScope<CharacterSelect> selectLease = PacketFactory<CharacterSelect>.Acquire();
         selectLease.Value.CharacterId = _avatar.CharacterId;
 
-        // Both are pushed again on entry, possibly before the reply.
+        // Wallet and needs are pushed again on entry, possibly before the reply.
         lock (_world.Gate)
         {
             _world.Entities.ForgetEverybody();
-            _local.ResetWalletAndNeeds();
+            _local.ForgetWalletNumberAndNeeds();
         }
 
         _achievements.Reset();

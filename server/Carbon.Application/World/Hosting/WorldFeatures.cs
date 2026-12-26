@@ -61,7 +61,6 @@ using Carbon.Application.World.WorldChat;
 using Carbon.Creatures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
@@ -69,8 +68,8 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Application.World.Hosting;
 
 /// <summary>
-/// The finished parts of one world, one property each and no method. The composition fills it; only the tick order and the
-/// ports of the world read it, so it never becomes a place to look services up.
+/// The finished parts of one world, one property each and no method. The composition fills it; the tick order, the ports of
+/// the world and the directory that crosses worlds read it, so it never becomes a place to look services up.
 /// </summary>
 internal sealed class WorldFeatures
 {
@@ -229,7 +228,6 @@ internal sealed class WorldFeatures
     public required ILogger Logger { get; init; }
     public required MapSources MapSources { get; init; }
     public required NeedsService Needs { get; init; }
-    public required NpcCatalog Npcs { get; init; }
     public required Persistence.OwedCharacters Owed { get; init; }
     public required PartyRewards PartyRewards { get; init; }
     public required CharacterPersistenceService Persistence { get; init; }
@@ -253,7 +251,6 @@ internal sealed class WorldFeatures
     public required StatusEffectService StatusEffects { get; init; }
     public required Quests.StoredBests StoredBests { get; init; }
     public required WorldTables Tables { get; init; }
-    public required TimeProvider Time { get; init; }
     public required Tower.TowerBests TowerBests { get; init; }
     public required PlayerTradeTable TradeTable { get; init; }
     public required TraderSalesLedger TraderSales { get; init; }
@@ -261,7 +258,6 @@ internal sealed class WorldFeatures
     public required PlayerTransferExit TransferExit { get; init; }
     public required TravelRules Travel { get; init; }
     public required TreasureRequests TreasureRequests { get; init; }
-    public required PlayerUpdateReplicator Updates { get; init; }
     public required Commerce.PlayerWalletService Wallets { get; init; }
     public required WarReadiness WarReadiness { get; init; }
     public required WorldBountyCoordinator WorldBounties { get; init; }

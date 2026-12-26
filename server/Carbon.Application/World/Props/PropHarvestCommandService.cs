@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Collections.Generic;
 using System.Threading;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting;
@@ -26,7 +25,6 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
 {
     private readonly WorldCommandQueue _commands;
     private const uint AttackAbilityId = PlayerActionService.AttackAbilityId;
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
 
     private readonly Lock _gate;
     private readonly ChunkWorld2D _chunkWorld;
@@ -36,7 +34,7 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
     private readonly AbilityCooldowns _cooldowns;
     private readonly StaminaService _stamina;
     private readonly NeedsService _needs;
-    private readonly PlayerUpdateReplicator _updates;
+    private readonly BagReplicator _replicator;
     private readonly WorldTables _tables;
     private readonly PlayerVehicles _riders;
     private readonly ushort _tickRate;
@@ -52,7 +50,7 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
         AbilityCooldowns cooldowns,
         StaminaService stamina,
         NeedsService needs,
-        PlayerUpdateReplicator updates,
+        BagReplicator replicator,
         WorldTables tables,
         PlayerVehicles riders,
         ushort tickRate,
@@ -68,7 +66,7 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
         _cooldowns = cooldowns;
         _stamina = stamina;
         _needs = needs;
-        _updates = updates;
+        _replicator = replicator;
         _tables = tables;
         _riders = riders;
         _tickRate = tickRate;
@@ -134,13 +132,7 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
 
             _cooldowns.Start(state.Entity, AttackAbilityId, PlayerActionService.TakeAttackCooldownTicks(_tickRate, state, _needs));
 
-            _slotScratch.Clear();
             PropStrikeOutcome strike = _strikes.Strike(state, tileX, tileY, in existing, in activeSlot, out ItemSlot? toolWear);
-            if (toolWear.HasValue)
-            {
-                _slotScratch.Add((state.Session.SelectedHotbarSlot, toolWear.Value));
-            }
-
             _notice.Tell(
                 tileX,
                 tileY,
@@ -148,7 +140,11 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
                 strike.Damaged && strike.Prop.Destructibility.IsDestroyed,
                 strike.Prop.GrowthStage);
 
-            _updates.StageSlots(connectionId, _slotScratch);
+            if (toolWear.HasValue)
+            {
+                _replicator.StageSlot(state, state.Session.SelectedHotbarSlot);
+            }
+
             if (strike.Damaged)
             {
                 return new WorldMutationOutcome(OpStatus.Ok, strike.Revision);
@@ -157,7 +153,6 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
             return new WorldMutationOutcome(OpStatus.Forbidden, 0);
         }
     }
-
 
     /// <inheritdoc/>
     public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.HarvestProp];

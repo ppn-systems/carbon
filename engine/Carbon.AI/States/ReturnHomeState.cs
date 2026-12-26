@@ -25,13 +25,11 @@ internal sealed class ReturnHomeState : IAiState
 
     private const uint RepathIntervalTicks = 15;
 
-    private readonly AiSight _sight;
     private readonly PathFollower _paths;
     private readonly AiLocomotion _locomotion;
 
-    public ReturnHomeState(AiSight sight, PathFollower paths, AiLocomotion locomotion)
+    public ReturnHomeState(PathFollower paths, AiLocomotion locomotion)
     {
-        _sight = sight;
         _paths = paths;
         _locomotion = locomotion;
     }
@@ -66,7 +64,7 @@ internal sealed class ReturnHomeState : IAiState
     private Vector2 WayHome(in AiStepContext context, Vector2 toHome, float distanceSquared, ref AiBrainComponent brain)
     {
         Vector2 home = brain.HomePosition;
-        if (!_sight.HasNavigationClearance(context.World, in context.Terrain, context.Position, home, context.EntityRadius) &&
+        if (!WayClearance.HasNavigationClearance(context.World, in context.Terrain, context.Position, home, context.EntityRadius) &&
             context.Terrain.EntityGrid is not null)
         {
             if (_paths.TryFollow(in context, home, RepathIntervalTicks, ref brain, out Vector2 along))

@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Abstractions.Events;
 /// <param name="FollowEntityId">Optional network/local entity ID to track while playing (<c>0</c> = static world anchor).</param>
 /// <param name="FollowLocalPlayer">If <see langword="true"/>, anchors to the local player's interpolated position.</param>
 /// <param name="DurationOverrideSeconds">Optional explicit duration (&gt; 0 loops or stretches clip to fit).</param>
-/// <param name="Unseen">The effect is only heard: its sheet is not drawn (it would cover its caster).</param>
+/// <param name="Silent">The sheet is drawn and not heard: what it shows is heard from its cause (a skill's cast).</param>
 /// <param name="CasterEntityId">The entity the effect belongs to: it goes when that entity is gone or dead (<c>0</c> = nobody's).</param>
 public readonly record struct WorldVfxEvent(
     VfxClipId ClipId,
@@ -32,7 +32,7 @@ public readonly record struct WorldVfxEvent(
     bool FollowLocalPlayer = false,
     float DurationOverrideSeconds = 0f,
     ulong CasterEntityId = 0UL,
-    bool Unseen = false)
+    bool Silent = false)
 {
     /// <summary>Packed opaque white RGBA tint (<c>255, 255, 255, 255</c>).</summary>
     public const uint ColorWhite = 0xFFFFFFFFu;

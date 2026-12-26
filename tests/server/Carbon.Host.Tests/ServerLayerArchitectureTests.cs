@@ -23,7 +23,7 @@ public sealed class ServerLayerArchitectureTests
             typeof(IWorldSessionGateway).Assembly,
             typeof(AuthoritativeWorld).Assembly,
             typeof(Pbkdf2PasswordHasher).Assembly,
-            typeof(IdentityHandlers).Assembly,
+            typeof(SignInHandlers).Assembly,
             typeof(Program).Assembly,
         ];
 
@@ -47,7 +47,7 @@ public sealed class ServerLayerArchitectureTests
     [Fact]
     public void HandlersAssembly_MustNotDependOnInfrastructure()
     {
-        Assembly handlersAssembly = typeof(IdentityHandlers).Assembly;
+        Assembly handlersAssembly = typeof(SignInHandlers).Assembly;
         AssemblyName[] refs = handlersAssembly.GetReferencedAssemblies();
 
         foreach (AssemblyName reference in refs)
@@ -63,7 +63,7 @@ public sealed class ServerLayerArchitectureTests
         Assembly[] serverAssemblies =
         [
             typeof(SessionTransportRegistry).Assembly,
-            typeof(IdentityHandlers).Assembly,
+            typeof(SignInHandlers).Assembly,
         ];
 
         foreach (Assembly assembly in serverAssemblies)

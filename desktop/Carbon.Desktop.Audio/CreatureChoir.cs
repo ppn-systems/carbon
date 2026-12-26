@@ -1,0 +1,62 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+
+namespace Carbon.Desktop.Audio;
+
+/// <summary>Holds the creature voices to a few at once, so that the nearest keep theirs. Allocation-free.</summary>
+internal sealed class CreatureChoir(GameAudio audio)
+{
+    /// <summary>Most creature voices at once.</summary>
+    public const int MaxVoices = 6;
+
+    private readonly SoundHandle[] _handles = new SoundHandle[MaxVoices];
+    private readonly Vector2[] _positions = new Vector2[MaxVoices];
+
+    /// <summary>
+    /// Starts <paramref name="cue"/> when a voice is silent, or in place of the farthest one when the newcomer is nearer
+    /// than it. Returns <see langword="false"/> when there is no room.
+    /// </summary>
+    public bool TryStart(string cue, Vector2 position, out SoundHandle handle)
+    {
+        int free = this.FreeVoice(position);
+        handle = default;
+        if (free < 0)
+        {
+            return false;
+        }
+
+        handle = audio.Start(cue, position);
+        _handles[free] = handle;
+        _positions[free] = position;
+        return true;
+    }
+
+    private int FreeVoice(Vector2 position)
+    {
+        Vector2 listener = audio.Engine.ListenerPosition;
+        int farthest = -1;
+        float distance = Vector2.DistanceSquared(position, listener);
+        for (int i = 0; i < MaxVoices; i++)
+        {
+            if (!audio.IsPlaying(_handles[i]))
+            {
+                return i;
+            }
+
+            float other = Vector2.DistanceSquared(_positions[i], listener);
+            if (other > distance)
+            {
+                farthest = i;
+                distance = other;
+            }
+        }
+
+        if (farthest >= 0)
+        {
+            audio.Stop(_handles[farthest]);
+        }
+
+        return farthest;
+    }
+}

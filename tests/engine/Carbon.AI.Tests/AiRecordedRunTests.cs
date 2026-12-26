@@ -26,10 +26,12 @@ namespace Carbon.AI.Tests;
 /// <summary>
 /// One long run of the minds, written down and hashed: position, velocity, health and brain of every actor on every tick.
 /// A change that is meant to keep the behaviour keeps the hash; one that changes it updates it and says which actors.
+/// ADR-144 (D7, D8) replaced it: a water creature looks and steers by the world's two rays, so the fish and the wader
+/// move differently and every other actor as before.
 /// </summary>
 public sealed class AiRecordedRunTests(ITestOutputHelper output)
 {
-    private const string GoldenHash = "839F3EE422109F960939B14D24CC9597668F2D1AD618C2A743844F8081720E51";
+    private const string GoldenHash = "AC3FCB9D1B2E903229D00D8242CB3316BB97A8F14B03489E47D30C068635FBC4";
     private const int Ticks = 5000;
 
     [Fact]
@@ -558,7 +560,28 @@ public sealed class AiRecordedRunTests(ITestOutputHelper output)
         public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal) =>
             _walls.ResolveCircleCollision(ref position, radius, terrainMask, out pushNormal);
 
-        public bool Raycast(in Ray2D ray, out RaycastHit2D hit) => _walls.Raycast(in ray, out hit);
+        public bool RaycastSight(in Ray2D ray, out RaycastHit2D hit) => _walls.RaycastSight(in ray, out hit);
+
+        public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit)
+        {
+            // Walls stop everybody; a water creature's way ends where its own water does, tried each half tile.
+            if (TerrainMask.IsWaterBound(terrainMask))
+            {
+                int steps = Math.Max(1, (int)MathF.Ceiling(ray.MaxDistance / (tileSize * 0.5f)));
+                for (int step = 1; step <= steps; step++)
+                {
+                    float distance = ray.MaxDistance * step / steps;
+                    Vector2 at = ray.GetPoint(distance);
+                    if (!this.IsOpen((int)MathF.Floor(at.X / tileSize), (int)MathF.Floor(at.Y / tileSize), terrainMask))
+                    {
+                        hit = new RaycastHit2D(true, distance, at, -ray.Direction);
+                        return true;
+                    }
+                }
+            }
+
+            return this.RaycastSight(in ray, out hit);
+        }
 
         public float GetMoveCost(int worldTileX, int worldTileY) => this.IsWalkable(worldTileX, worldTileY) ? 1f : float.PositiveInfinity;
 
