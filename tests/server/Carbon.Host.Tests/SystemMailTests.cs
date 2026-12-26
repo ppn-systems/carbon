@@ -23,7 +23,7 @@ public sealed class SystemMailTests
         Carbon.Abstractions.Persistence.CharacterRecord ann = await f.JoinAsync(1UL, "Ann").ConfigureAwait(true);
         ItemSlot wood = new(f.Wood, 5);
 
-        await f.PumpAsync(f.Mail.DeliverAsync(ann.Id, ann.Name, [wood])).ConfigureAwait(true);
+        await f.PumpAsync(f.Mail.Letters.DeliverAsync(ann.Id, ann.Name, [wood])).ConfigureAwait(true);
 
         MailInbox inbox = await f.InboxAsync(1UL).ConfigureAwait(true);
         MailRecord letter = inbox.Mails.Should().ContainSingle().Subject;

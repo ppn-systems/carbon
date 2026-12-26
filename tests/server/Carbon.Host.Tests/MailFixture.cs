@@ -102,8 +102,8 @@ internal sealed class MailFixture : IDisposable
         f.Moderation = new HeldModerationStore(f.Stores.ChatModeration);
         f.Chat = new ChatParts(new ChatRules(), new SocialDesk.Recorder(), f.Moderation, () => 1UL, f.Time);
         f.Mail = new MailService(
-            f.Store, f.World.MailSteps, f.Sink, f.Chat.Moderation, ["darn"], () => f.Economy.Config.Mail,
-            name => f._online.GetValueOrDefault(name), f.Log, f.Time);
+            f.Store, f.World.MailSteps, new MailPost(f.Sink, name => f._online.GetValueOrDefault(name)),
+            new MailChatRules(f.Chat.Moderation, ["darn"]), () => f.Economy.Config.Mail, f.Log, f.Time);
         return f;
     }
 
@@ -174,7 +174,7 @@ internal sealed class MailFixture : IDisposable
 
     /// <summary>A letter from the game to a character.</summary>
     public Task DeliverAsync(Guid characterId, string characterName, params ItemSlot[] items) =>
-        this.PumpAsync(this.Mail.DeliverAsync(characterId, characterName, items));
+        this.PumpAsync(this.Mail.Letters.DeliverAsync(characterId, characterName, items));
 
     public async Task PumpAsync(Task task)
     {
@@ -366,7 +366,13 @@ internal sealed class MailFixture : IDisposable
 
         public Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default) => this.Seen().DeliverAsync(mail, nowUnixMs, ct);
 
-        public async Task<MailResultCode> CommitAsync(MailCommit commit, CancellationToken ct = default)
+        public Task<MailResultCode> SendAsync(MailSendCommit send, CancellationToken ct = default) =>
+            this.CommitAsync(store => store.SendAsync(send, ct));
+
+        public Task<MailResultCode> ClaimAsync(MailClaimCommit claim, CancellationToken ct = default) =>
+            this.CommitAsync(store => store.ClaimAsync(claim, ct));
+
+        private async Task<MailResultCode> CommitAsync(Func<IMailStore, Task<MailResultCode>> commit)
         {
             IMailStore store = this.Seen();
             if (_release is { } release)
@@ -376,7 +382,7 @@ internal sealed class MailFixture : IDisposable
                 await release.Task.ConfigureAwait(false);
             }
 
-            MailResultCode result = await store.CommitAsync(commit, ct).ConfigureAwait(false);
+            MailResultCode result = await commit(store).ConfigureAwait(false);
             return this.LoseTheAnswer ? throw new IOException("The connection dropped after the commit.") : result;
         }
 
