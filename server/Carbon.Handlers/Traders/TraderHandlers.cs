@@ -3,7 +3,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.C2S;
@@ -13,16 +15,29 @@ using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
-using Carbon.Abstractions.World.Commerce;
 
-namespace Carbon.Handlers.Items;
+namespace Carbon.Handlers.Traders;
 
-// Trading with village traders (ADR-025). Requests are queued on the world tick (ADR-017); the stock itself is pushed
-// with TraderStock when a request succeeds.
-public sealed partial class ItemHandlers
+/// <summary>Trading with village traders (ADR-025).</summary>
+/// <remarks>
+/// Trading with village traders (ADR-025). Requests are queued on the world tick (ADR-017); the stock itself is pushed
+/// with TraderStock when a request succeeds.
+/// </remarks>
+[PacketHandler("Carbon.Traders")]
+public sealed class TraderHandlers
 {
     private const int MaxSellBatchLines = 36;
     private const int MaxBuyBatchLines = 16;
+
+    private readonly IConnectionPort<IWorldTradeService> _traders;
+    private readonly ISessionTransportRegistry _transports;
+
+    /// <summary>Initializes a new instance of the <see cref="TraderHandlers"/> class.</summary>
+    public TraderHandlers(IConnectionPort<IWorldTradeService> traders, ISessionTransportRegistry transports)
+    {
+        _traders = traders ?? throw new ArgumentNullException(nameof(traders));
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+    }
 
     /// <summary>Opcode <c>0x4040</c>. Opens a trader; replies with <c>MutationResult</c> only on failure.</summary>
     [PacketOpcode(ItemOpCode.TraderOpen)]
@@ -37,7 +52,7 @@ public sealed partial class ItemHandlers
         CancellationToken ct = context.CancellationToken;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         ulong trader = context.Packet.TraderNetworkId;
-        WorldMutationOutcome outcome = await _world.Trade.SubmitTraderOpenAsync(connectionId, trader).ConfigureAwait(false);
+        WorldMutationOutcome outcome = await _traders.Resolve(connectionId).SubmitTraderOpenAsync(connectionId, trader).ConfigureAwait(false);
         if (outcome.Status != OpStatus.Ok)
         {
             await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.TraderOpen, ct).ConfigureAwait(false);
@@ -75,7 +90,7 @@ public sealed partial class ItemHandlers
         }
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
-        WorldMutationOutcome outcome = await _world.Trade.SubmitTraderSellBatchAsync(
+        WorldMutationOutcome outcome = await _traders.Resolve(connectionId).SubmitTraderSellBatchAsync(
             connectionId,
             trader,
             [.. slotIndices],
@@ -115,7 +130,7 @@ public sealed partial class ItemHandlers
         }
 
         ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
-        WorldMutationOutcome outcome = await _world.Trade.SubmitTraderBuyBatchAsync(
+        WorldMutationOutcome outcome = await _traders.Resolve(connectionId).SubmitTraderBuyBatchAsync(
             connectionId,
             trader,
             p.Epoch,

@@ -52,7 +52,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     private readonly WorldSessions _sessions;
     private readonly Parties.PartyPulse _partyPulse;
     private readonly WorldTransfers _transfers;
-    private readonly WorldDirectoryTradeRouter _tradeRouter;
     private readonly WorldDirectorySmeltingRouter _smeltingRouter;
     private readonly WorldDirectoryStorageRouter _storageRouter;
     private readonly WorldDirectoryPlayerTradeRouter _playerTradeRouter;
@@ -170,7 +169,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         }
 
         _worldIds = ids;
-        _tradeRouter = new WorldDirectoryTradeRouter(this);
         _smeltingRouter = new WorldDirectorySmeltingRouter(this);
         _storageRouter = new WorldDirectoryStorageRouter(this);
         _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
@@ -326,9 +324,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
 
     /// <inheritdoc/>
     public ulong CurrentTick => this.DefaultWorld.CurrentTick;
-
-    /// <inheritdoc/>
-    public IWorldTradeService Trade => _tradeRouter;
 
     /// <inheritdoc/>
     public IWorldSmeltingService Smelting => _smeltingRouter;
@@ -877,18 +872,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     /// <inheritdoc/>
     public void Handle(ulong connectionId, AchievementAction action, string titleId) =>
         this.Shared.Achievements.OrNull?.Handle(connectionId, action, titleId);
-
-    private sealed class WorldDirectoryTradeRouter(WorldDirectory directory) : IWorldTradeService
-    {
-        public ValueTask<WorldMutationOutcome> SubmitTraderOpenAsync(ulong connectionId, ulong traderNetworkId) =>
-            directory.ResolveForConnection(connectionId).Trade.SubmitTraderOpenAsync(connectionId, traderNetworkId);
-
-        public ValueTask<WorldMutationOutcome> SubmitTraderSellBatchAsync(ulong connectionId, ulong traderNetworkId, ushort[] slotIndices, ushort[] itemIds, ushort[] quantities, long expectedGold) =>
-            directory.ResolveForConnection(connectionId).Trade.SubmitTraderSellBatchAsync(connectionId, traderNetworkId, slotIndices, itemIds, quantities, expectedGold);
-
-        public ValueTask<WorldMutationOutcome> SubmitTraderBuyBatchAsync(ulong connectionId, ulong traderNetworkId, long epoch, byte[] stockSlots, ushort[] itemIds, ushort[] quantities, long expectedGold) =>
-            directory.ResolveForConnection(connectionId).Trade.SubmitTraderBuyBatchAsync(connectionId, traderNetworkId, epoch, stockSlots, itemIds, quantities, expectedGold);
-    }
 
     private sealed class WorldDirectorySmeltingRouter(WorldDirectory directory) : IWorldSmeltingService
     {

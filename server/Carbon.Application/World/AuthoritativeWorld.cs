@@ -147,9 +147,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         }
     }
 
-    /// <summary>Gets trading with village traders (ADR-025).</summary>
-    public IWorldTradeService Trade => _parts.Trade;
-
     /// <inheritdoc/>
     public IWorldSmeltingService Smelting => _parts.Furnaces;
 

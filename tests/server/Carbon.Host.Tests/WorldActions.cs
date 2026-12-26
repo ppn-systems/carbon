@@ -2,6 +2,7 @@
 
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.S2C;
@@ -101,4 +102,9 @@ internal static class WorldActions
 
     public static ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, byte spinCount) =>
         world.Features.LuckyWheel.SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
+
+    extension(AuthoritativeWorld world)
+    {
+        public IWorldTradeService Trade => world.Features.Trade;
+    }
 }
