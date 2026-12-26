@@ -5,14 +5,14 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Networking.World;
 
 /// <summary>
-/// What surrounds the player: the ring of loaded chunks, the cave portals in it, the building sites around and the
+/// What surrounds the player: the ring of loaded chunks, the generated sites in it, the building sites around and the
 /// changes still to be asked for. Every member but <see cref="AskMissingAround"/> runs under the world lock.
 /// </summary>
 internal sealed class ChunkSurroundings
@@ -22,8 +22,8 @@ internal sealed class ChunkSurroundings
     private readonly LocalAvatar _avatar;
     private readonly ConstructionSession _construction;
     private readonly ChunkDeltaFetch _fetch;
-    private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
-    private CavePortalStreamer? _cavePortals;
+    private readonly HashSet<long> _touchedSiteChunksScratch = new(4);
+    private GeneratedSiteStreamer? _sites;
 
     public ChunkSurroundings(
         ReplicatedWorld world, ChunkRingStreamer ring, LocalAvatar avatar, ConstructionSession construction, ChunkDeltaFetch fetch)
@@ -35,15 +35,15 @@ internal sealed class ChunkSurroundings
         _fetch = fetch ?? throw new ArgumentNullException(nameof(fetch));
     }
 
-    /// <summary>Takes a world just built: its caves open as the ring reaches them.</summary>
-    public void BeginLocked(ChunkWorld2D world) => _cavePortals = new CavePortalStreamer(world);
+    /// <summary>Takes a world just built: its cave mouths and balloons appear as the ring reaches them.</summary>
+    public void BeginLocked(ChunkWorld2D world) => _sites = new GeneratedSiteStreamer(world);
 
     /// <summary>Streams the chunks around <paramref name="pos"/> as the player moves, and asks for their changes.</summary>
     public void FollowLocked(Vector2 pos)
     {
         if (_ring.Follow(_world.ChunkWorld!, pos))
         {
-            this.MaterializeCavePortalsLocked();
+            this.MaterializeSitesLocked();
         }
 
         _construction.FollowLocked(this.ChunkOf(pos.X), this.ChunkOf(pos.Y));
@@ -55,7 +55,7 @@ internal sealed class ChunkSurroundings
     {
         _construction.ForgetDeconstructionsLocked();
         _ring.Recentre(_world.ChunkWorld!, pos);
-        this.MaterializeCavePortalsLocked();
+        this.MaterializeSitesLocked();
     }
 
     /// <summary>Asks for the changes of the chunks around <paramref name="pos"/> that are not asked for yet.</summary>
@@ -79,22 +79,22 @@ internal sealed class ChunkSurroundings
     public void ResetLocked()
     {
         _fetch.Requests.Reset();
-        _cavePortals = null;
+        _sites = null;
         _ring.Reset();
     }
 
     private int ChunkOf(float position) => Chunk2D.ToChunkCoord((int)MathF.Floor(position / _avatar.TileSize));
 
-    private void MaterializeCavePortalsLocked()
+    private void MaterializeSitesLocked()
     {
-        _touchedCaveChunksScratch.Clear();
-        int placed = _cavePortals?.EnsureAroundChunkRadius(_ring.CentreX, _ring.CentreY, ChunkRingStreamer.LoadRadius, _touchedCaveChunksScratch) ?? 0;
+        _touchedSiteChunksScratch.Clear();
+        int placed = _sites?.EnsureAround(_ring.CentreX, _ring.CentreY, ChunkRingStreamer.LoadRadius, _touchedSiteChunksScratch) ?? 0;
         if (placed <= 0)
         {
             return;
         }
 
-        foreach (long packedKey in _touchedCaveChunksScratch)
+        foreach (long packedKey in _touchedSiteChunksScratch)
         {
             (int dirtyCx, int dirtyCy) = Chunk2D.UnpackKey(packedKey);
             _world.Changed.AddWhole(dirtyCx, dirtyCy);

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
@@ -59,7 +60,8 @@ internal static class MinimapIconCollector
         in MinimapView view,
         float tileSize,
         Span<MinimapIcon> destination,
-        (int X, int Y)? balloon = null)
+        (int X, int Y)? balloon = null,
+        IReadOnlyList<MapLandmark>? seen = null)
     {
         ArgumentNullException.ThrowIfNull(remotes);
         ArgumentNullException.ThrowIfNull(npcs);
@@ -124,6 +126,8 @@ internal static class MinimapIconCollector
                 }
             }
 
+            count = AddSeenBalloons(seen, in view, minX, minY, maxX, maxY, destination, count);
+
             if (count < destination.Length &&
                 world.Generator.CavePortalKind == StructureKind.CaveEntrance &&
                 world.Generator.Caves is { } surfaceCaves)
@@ -184,6 +188,29 @@ internal static class MinimapIconCollector
             if (IsInsideCircle(in view, p, EdgeInset))
             {
                 destination[count++] = new MinimapIcon(Classify(in r, npcs), p, r.NetworkId != 0 && r.NetworkId == lockedTargetNetworkId);
+            }
+        }
+
+        return count;
+    }
+
+    // Only what the explored map holds, so none is marked before it is seen (ADR-187 D13); held at the rim as a cave's
+    // mouth is.
+    private static int AddSeenBalloons(
+        IReadOnlyList<MapLandmark>? seen, in MinimapView view, int minX, int minY, int maxX, int maxY,
+        Span<MinimapIcon> destination, int count)
+    {
+        for (int i = 0; seen is not null && i < seen.Count && count < destination.Length; i++)
+        {
+            MapLandmark place = seen[i];
+            int chunkX = Chunk2D.ToChunkCoord(place.TileX);
+            int chunkY = Chunk2D.ToChunkCoord(place.TileY);
+            if (place.Type == MapLandmarkKind.Balloon && chunkX >= minX && chunkX <= maxX && chunkY >= minY && chunkY <= maxY)
+            {
+                Vector2 p = view.Project(place.TileX + 0.5f, place.TileY + 0.5f);
+                destination[count++] = IsInsideCircle(in view, p, RimHintInset)
+                    ? new MinimapIcon(MinimapIconKind.Airship, p)
+                    : new MinimapIcon(MinimapIconKind.Airship, ClampToRim(in view, p), IsRimHint: true);
             }
         }
 

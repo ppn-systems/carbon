@@ -7,18 +7,25 @@ using System.Threading.Tasks;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Balloons;
 
 namespace Carbon.Maps.Generators;
 
 /// <summary>
-/// Resolves landmark sites and cave cells on the thread pool ahead of the players (ADR-114), so the chunks they are about
+/// Resolves landmark sites, cave cells and balloon cells on the thread pool ahead of the players (ADR-114), so the chunks they are about
 /// to load find them ready. At most <see cref="MaxWorkers"/> jobs run at once (ADR-045 D5); a queued cell no stream still
 /// wants is dropped before it starts (D6); jobs take no world lock (D9) and stop with the server (D10).
 /// </summary>
-internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntranceResolver caves)
+internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntranceResolver caves, WildBalloonResolver balloons)
 {
     /// <summary>Chunks beyond the load radius whose sites are wanted.</summary>
     public const int MarginChunks = 1;
+
+    /// <summary>
+    /// Tiles beyond what loads within which a balloon's cell is wanted: far enough that no walker, rider or flyer meets
+    /// a cold one, which costs a tenth of a second (ADR-187 D10).
+    /// </summary>
+    public const int BalloonAheadTiles = 224;
 
     /// <summary>Background jobs running at once.</summary>
     public const int MaxWorkers = 2;
@@ -61,7 +68,12 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
                 SiteOf(y0) - 1,
                 SiteOf(x1 + Chunk2D.Size - 1) + 1,
                 SiteOf(y1 + Chunk2D.Size - 1) + 1),
-            new CellRect(CaveOf(x0), CaveOf(y0), CaveOf(x1), CaveOf(y1)));
+            new CellRect(CaveOf(x0), CaveOf(y0), CaveOf(x1), CaveOf(y1)),
+            new CellRect(
+                BalloonOf(x0 - BalloonAheadTiles),
+                BalloonOf(y0 - BalloonAheadTiles),
+                BalloonOf(x1 + BalloonAheadTiles),
+                BalloonOf(y1 + BalloonAheadTiles)));
 
         lock (_gate)
         {
@@ -77,7 +89,7 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
                 {
                     if (!landmarks.HasSite(x, y))
                     {
-                        this.EnqueueLocked(new Cell(false, x, y));
+                        this.EnqueueLocked(new Cell(CellKind.Site, x, y));
                     }
                 }
             }
@@ -88,7 +100,20 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
                 {
                     if (!caves.HasCell(x, y))
                     {
-                        this.EnqueueLocked(new Cell(true, x, y));
+                        this.EnqueueLocked(new Cell(CellKind.Cave, x, y));
+                    }
+                }
+            }
+
+            // Only the cells whose balloon could stand near what loads, as the chunks ask (ADR-187 D10).
+            for (int y = wanted.Balloons.Y0; y <= wanted.Balloons.Y1; y++)
+            {
+                for (int x = wanted.Balloons.X0; x <= wanted.Balloons.X1; x++)
+                {
+                    if (WildBalloonResolver.CouldStandNear(x, y, x0, y0, x1, y1, BalloonAheadTiles) &&
+                        !balloons.HasCell(x, y))
+                    {
+                        this.EnqueueLocked(new Cell(CellKind.Balloon, x, y));
                     }
                 }
             }
@@ -168,14 +193,7 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
 
             try
             {
-                if (cell.IsCave)
-                {
-                    _ = caves.GetCell(cell.X, cell.Y);
-                }
-                else
-                {
-                    _ = landmarks.GetSite(cell.X, cell.Y);
-                }
+                this.Resolve(cell);
             }
             catch (OperationCanceledException)
             {
@@ -193,6 +211,14 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
         }
     }
 
+    private void Resolve(Cell cell) =>
+        _ = cell.Kind switch
+        {
+            CellKind.Cave => caves.GetCell(cell.X, cell.Y).Exists,
+            CellKind.Balloon => balloons.GetCell(cell.X, cell.Y).Exists,
+            CellKind.Site or _ => landmarks.GetSite(cell.X, cell.Y).Type != PointOfInterestKind.None,
+        };
+
     // Skips cells that moved out of every stream's range while they waited.
     private bool TryDequeueLocked(out Cell cell)
     {
@@ -201,7 +227,7 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
             _ = _queued.Remove(cell);
             foreach (Wanted wanted in _wanted.Values)
             {
-                if ((cell.IsCave ? wanted.Caves : wanted.Sites).Contains(cell.X, cell.Y))
+                if (wanted.Of(cell.Kind).Contains(cell.X, cell.Y))
                 {
                     return true;
                 }
@@ -215,12 +241,29 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
 
     private static int CaveOf(int tile) => CaveEntranceResolver.CellOfTile(tile, 0).CellX;
 
-    private readonly record struct Cell(bool IsCave, int X, int Y);
+    private static int BalloonOf(int tile) => WildBalloonResolver.CellOfTile(tile, 0).CellX;
+
+    private enum CellKind
+    {
+        Site,
+        Cave,
+        Balloon,
+    }
+
+    private readonly record struct Cell(CellKind Kind, int X, int Y);
 
     private readonly record struct CellRect(int X0, int Y0, int X1, int Y1)
     {
         public bool Contains(int x, int y) => x >= this.X0 && x <= this.X1 && y >= this.Y0 && y <= this.Y1;
     }
 
-    private readonly record struct Wanted(CellRect Sites, CellRect Caves);
+    private readonly record struct Wanted(CellRect Sites, CellRect Caves, CellRect Balloons)
+    {
+        public CellRect Of(CellKind kind) => kind switch
+        {
+            CellKind.Cave => this.Caves,
+            CellKind.Balloon => this.Balloons,
+            CellKind.Site or _ => this.Sites,
+        };
+    }
 }

@@ -302,6 +302,11 @@ internal sealed class WorldMapMarkCollector
             return MapMarkKind.Shrine;
         }
 
+        if (type == MapLandmarkKind.Balloon)
+        {
+            return MapMarkKind.Airship;
+        }
+
         return type == MapLandmarkKind.CaveExit ? MapMarkKind.CaveExit : MapMarkKind.CaveEntrance;
     }
 }

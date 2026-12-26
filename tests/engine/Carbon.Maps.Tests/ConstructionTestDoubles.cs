@@ -13,6 +13,10 @@ namespace Carbon.Maps.Tests;
 /// <summary>Deterministic in-memory terrain/prop/entity environment: LushPlains at height 0 unless overridden.</summary>
 internal sealed class FakeConstructionEnvironment : IConstructionEnvironment
 {
+    public HashSet<(int X, int Y)> KeptClear { get; } = [];
+
+    public bool IsKeptClear(int worldTileX, int worldTileY) => this.KeptClear.Contains((worldTileX, worldTileY));
+
     private readonly Dictionary<(int X, int Y), MapTile> _terrain = new();
     private readonly HashSet<(int X, int Y)> _props = [];
     private readonly HashSet<(int X, int Y)> _entities = [];
