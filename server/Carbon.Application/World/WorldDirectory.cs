@@ -186,9 +186,11 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
         if (_riftWorld is { } rift)
         {
             _riftOffers = new RiftOfferService(
-                _transfers, rift.Features.RiftAdmission!, this.DefaultWorld.Features.RiftDesk, rift.Features.RiftLedger, rift.Features.RiftDraw!,
+                new ArenaEntry(_transfers, rift.WorldId, WorldTransferPurpose.Rift, _logger),
+                new RiftAttendance(_transfers, this.DefaultWorld.Features.RiftDesk, _defaultWorldId, this.Shared.PartyRoster),
+                rift.Features.RiftAdmission!, this.DefaultWorld.Features.RiftDesk, rift.Features.RiftLedger, rift.Features.RiftDraw!,
                 new RiftTelling(rift.Features.Sinks.Rifts, this.Shared.Notices, rift.Features.RiftLedger, rift.Features.RiftDraw!.Time, rift.Features.RiftTicks!),
-                rift.WorldId, _defaultWorldId, rift.Features.RiftTicks!, _shutdownDoors, this.Shared.PartyRoster, _logger);
+                rift.Features.RiftTicks!, _shutdownDoors, _logger);
         }
     }
 

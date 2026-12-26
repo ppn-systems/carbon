@@ -5,18 +5,14 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.Persistence;
-using Carbon.Application.Parties;
 using Carbon.Application.World.Arenas;
-using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
-using Carbon.Progression.Rewards;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Rift;
@@ -31,81 +27,68 @@ internal sealed class RiftOfferService
     private readonly Lock _riftGate = new();
     private readonly List<RiftOffer> _riftOffers = [];
     private readonly HashSet<long> _riftStarting = [];
-    private readonly IWorldJourneys _journeys;
     private readonly ArenaEntry _entry;
     private readonly RiftAdmission _rift;
     private readonly RiftKeeperDesk _hub;
     private readonly RiftLedger _ledger;
     private readonly RiftDraw _draw;
-    private readonly string _riftWorldId;
-    private readonly string _hubWorldId;
+    private readonly RiftAttendance _attendance;
     private readonly ArenaTicks _ticks;
     private readonly ShutdownDoors _doors;
-    private readonly Late<PartyRoster> _parties;
     private readonly ILogger? _logger;
     private readonly RiftTelling _telling;
 
     /// <summary>Initializes the offers of one rift world.</summary>
-    /// <param name="journeys">Takes the party into the rift.</param>
+    /// <param name="entry">Takes the party into the rift.</param>
+    /// <param name="attendance">Who of a party stands in Skyhaven.</param>
     /// <param name="rift">The way into the runs of the rift world.</param>
     /// <param name="hub">Where offers are made: the Rift Keeper and the players of Skyhaven.</param>
     /// <param name="ledger">The rift world's progress and held pairs.</param>
     /// <param name="draw">What an offer is made from.</param>
     /// <param name="telling">What players are told of offers.</param>
-    /// <param name="riftWorldId">The rift world.</param>
-    /// <param name="hubWorldId">Skyhaven.</param>
     /// <param name="ticks">The time of the rift world.</param>
     /// <param name="doors">A stopping server takes no new offer.</param>
-    /// <param name="parties">The party roster; without one nobody is offered a rift.</param>
     /// <param name="logger">The log.</param>
     public RiftOfferService(
-        IWorldJourneys journeys,
+        ArenaEntry entry,
+        RiftAttendance attendance,
         RiftAdmission rift,
         RiftKeeperDesk hub,
         RiftLedger ledger,
         RiftDraw draw,
         RiftTelling telling,
-        string riftWorldId,
-        string hubWorldId,
         ArenaTicks ticks,
         ShutdownDoors doors,
-        Late<PartyRoster> parties,
         ILogger? logger)
     {
-        _journeys = journeys;
-        _entry = new ArenaEntry(journeys, riftWorldId, WorldTransferPurpose.Rift, logger);
+        _entry = entry;
+        _attendance = attendance;
         _rift = rift;
         _hub = hub;
         _ledger = ledger;
         _draw = draw;
         _telling = telling;
-        _riftWorldId = riftWorldId;
-        _hubWorldId = hubWorldId;
         _ticks = ticks;
         _doors = doors;
-        _parties = parties;
         _logger = logger;
     }
-
-    // Without a roster nobody is offered a rift.
-    private PartyRoster? Parties => _parties.OrNull;
 
     /// <summary>Answers one request of a player about rifts.</summary>
     public async ValueTask<RiftStatusSnapshot> SubmitAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier)
     {
-        if (_draw.Table is not { } table || this.Parties is null)
+        if (_draw.Table is not { } table || !_attendance.HasParties)
         {
             return RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable);
         }
 
         if (action == RiftAction.Leave)
         {
-            return this.IsIn(connectionId, _riftWorldId) && _rift.TryLeaveRift(connectionId)
+            return _rift.TryLeaveRift(connectionId)
                 ? new RiftStatusSnapshot { Status = OpStatus.Ok, IsReply = true }
                 : RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
         }
 
-        if (!this.IsIn(connectionId, _hubWorldId) || !_hub.TryReadRiftPlayer(connectionId, out Guid characterId, out _, out bool ready))
+        if (!_attendance.TryReadRequester(connectionId, out Guid characterId, out bool ready))
         {
             return RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
         }
@@ -166,7 +149,7 @@ internal sealed class RiftOfferService
             return RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
         }
 
-        if (!this.Parties!.TryGetLeader(leaderId, out Guid leader) || leader != leaderId || !this.Parties.TryGetPartyId(leaderId, out long partyId))
+        if (!_attendance.TryGetLedParty(leaderId, out long partyId))
         {
             return RiftStatusSnapshot.Refused(OpStatus.Forbidden, RiftError.NotLeader);
         }
@@ -176,7 +159,7 @@ internal sealed class RiftOfferService
             return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.TierLocked);
         }
 
-        List<(Guid Id, string Name, ulong Connection)> candidates = this.CollectRiftCandidates(leaderId);
+        List<RiftCandidate> candidates = _attendance.WhoCanBeAsked(leaderId);
         if (candidates.Count < RiftRules.MinMembers)
         {
             return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.NotEnoughMembers);
@@ -184,9 +167,9 @@ internal sealed class RiftOfferService
 
         try
         {
-            foreach ((Guid id, _, _) in candidates)
+            foreach (RiftCandidate candidate in candidates)
             {
-                await _ledger.LoadAsync(id).ConfigureAwait(false);
+                await _ledger.LoadAsync(candidate.CharacterId).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -199,7 +182,7 @@ internal sealed class RiftOfferService
         Guid[] ids = new Guid[candidates.Count];
         for (int i = 0; i < ids.Length; i++)
         {
-            ids[i] = candidates[i].Id;
+            ids[i] = candidates[i].CharacterId;
         }
 
         bool alreadyInRift = this.IsInRift(ids); // Takes the rift world's lock, so before ours.
@@ -218,13 +201,7 @@ internal sealed class RiftOfferService
             }
 
             _ledger.Hold(ids, first, second, now, TimeSpan.FromSeconds(table.HeldModifierSeconds), drawn);
-            RiftCandidate[] asked = new RiftCandidate[candidates.Count];
-            for (int i = 0; i < asked.Length; i++)
-            {
-                asked[i] = new RiftCandidate(candidates[i].Id, candidates[i].Name, candidates[i].Connection);
-            }
-
-            RiftOffer offer = new(partyId, leaderId, tier, first, second, _ticks.Now + _ticks.In(table.OfferSeconds), asked);
+            RiftOffer offer = new(partyId, leaderId, tier, first, second, _ticks.Now + _ticks.In(table.OfferSeconds), candidates);
             offer.Agree(leaderId, connectionId);
             _riftOffers.Add(offer);
             int self = offer.IndexOf(leaderId);
@@ -232,26 +209,6 @@ internal sealed class RiftOfferService
             _telling.PushLocked(offer);
             return _telling.StatusLocked(offer, self) with { IsReply = true };
         }
-    }
-
-    // The party members in Skyhaven now, in join order.
-    private List<(Guid Id, string Name, ulong Connection)> CollectRiftCandidates(Guid leaderId)
-    {
-        Span<PartyMemberRef> members = stackalloc PartyMemberRef[PartyRewardSplit.MaxMembers];
-        int count = this.Parties!.CopyMembers(leaderId, members);
-        List<(Guid, string, ulong)> candidates = new(count);
-        for (int i = 0; i < count; i++)
-        {
-            if (members[i].ConnectionId != 0UL &&
-                this.IsIn(members[i].ConnectionId, _hubWorldId) &&
-                _hub.TryReadRiftPlayer(members[i].ConnectionId, out Guid id, out string name, out _) &&
-                id == members[i].CharacterId)
-            {
-                candidates.Add((id, name, members[i].ConnectionId));
-            }
-        }
-
-        return candidates;
     }
 
     private bool IsInRift(Guid[] characterIds)
@@ -283,7 +240,7 @@ internal sealed class RiftOfferService
     // The offer of the party the character is in now, if it lists them: a party left behind may still list them.
     private RiftOffer? FindRiftOfferLocked(Guid characterId, out int self)
     {
-        if (this.Parties!.TryGetPartyId(characterId, out long partyId))
+        if (_attendance.TryGetParty(characterId, out long partyId))
         {
             foreach (RiftOffer offer in _riftOffers)
             {
@@ -369,7 +326,7 @@ internal sealed class RiftOfferService
     /// <summary>Counts the offers down, one world tick at a time.</summary>
     public void Step()
     {
-        if (this.Parties is not { } parties)
+        if (!_attendance.HasParties)
         {
             return;
         }
@@ -382,11 +339,10 @@ internal sealed class RiftOfferService
                 return;
             }
 
-            Span<PartyMemberRef> members = stackalloc PartyMemberRef[PartyRewardSplit.MaxMembers];
             for (int i = _riftOffers.Count - 1; i >= 0; i--)
             {
                 RiftOffer offer = _riftOffers[i];
-                if (!parties.Exists(offer.PartyId))
+                if (!_attendance.PartyExists(offer.PartyId))
                 {
                     offer.CallOff(RiftEndReason.PartyDisbanded);
                 }
@@ -395,13 +351,13 @@ internal sealed class RiftOfferService
                     // A closing server sends no party in; one already setting out goes on.
                     offer.CallOff(RiftEndReason.Cancelled);
                 }
-                else if (!parties.TryGetPartyId(offer.LeaderId, out long leaderParty) || leaderParty != offer.PartyId)
+                else if (!_attendance.TryGetParty(offer.LeaderId, out long leaderParty) || leaderParty != offer.PartyId)
                 {
                     offer.CallOff(RiftEndReason.Cancelled);
                 }
                 else
                 {
-                    this.LookForMembersLocked(offer, parties, members);
+                    this.LookForMembersLocked(offer);
                 }
 
                 RiftVerdict verdict = offer.Judge(_ticks.Now);
@@ -430,28 +386,12 @@ internal sealed class RiftOfferService
     }
 
     // A member who reconnected, left Skyhaven or left the party has to agree again.
-    private void LookForMembersLocked(RiftOffer offer, PartyRoster parties, Span<PartyMemberRef> members)
+    private void LookForMembersLocked(RiftOffer offer)
     {
         for (int i = 0; i < offer.Count; i++)
         {
             RiftCandidate member = offer[i];
-            ulong connection = 0UL;
-            int count = parties.CopyMembers(member.CharacterId, members);
-            for (int m = 0; m < count; m++)
-            {
-                if (members[m].CharacterId == member.CharacterId)
-                {
-                    connection = members[m].ConnectionId;
-                }
-            }
-
-            if (connection != 0UL &&
-                (!parties.TryGetPartyId(member.CharacterId, out long partyId) || partyId != offer.PartyId ||
-                 !this.IsIn(connection, _hubWorldId)))
-            {
-                connection = 0UL;
-            }
-
+            ulong connection = _attendance.ConnectionOf(member.CharacterId, offer.PartyId);
             if (member.ConnectionId != 0UL && connection == 0UL)
             {
                 // Still online somewhere (left the party or Skyhaven): their window must not stay open.
@@ -472,14 +412,9 @@ internal sealed class RiftOfferService
             for (int i = 0; i < offer.Count; i++)
             {
                 RiftCandidate member = offer[i];
-                if (going.Count < RiftRules.MaxMembers &&
-                    member.HasAgreed &&
-                    this.Parties!.TryGetPartyId(member.CharacterId, out long partyId) && partyId == offer.PartyId &&
-                    this.IsIn(member.AgreedOn, _hubWorldId) &&
-                    _hub.TryReadRiftPlayer(member.AgreedOn, out Guid id, out _, out bool ready) &&
-                    id == member.CharacterId && ready)
+                if (going.Count < RiftRules.MaxMembers && _attendance.CanBeTaken(member.CharacterId, offer.PartyId, member.AgreedOn))
                 {
-                    going.Add((id, member.Name));
+                    going.Add((member.CharacterId, member.Name));
                     connections.Add(member.AgreedOn);
                 }
             }
@@ -530,7 +465,4 @@ internal sealed class RiftOfferService
         _ = _riftOffers.Remove(offer);
         _telling.End(offer, reason);
     }
-
-    private bool IsIn(ulong connectionId, string worldId) =>
-        string.Equals(_journeys.WorldIdOf(connectionId), worldId, StringComparison.OrdinalIgnoreCase);
 }
