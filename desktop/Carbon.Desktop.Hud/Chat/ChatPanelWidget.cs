@@ -191,10 +191,10 @@ internal sealed class ChatPanelWidget
         }
     }
 
-    /// <summary>Rebuilds the wrapped rows with an explicit measure (tests).</summary>
     /// <summary>Sets the villages a notice may name.</summary>
     internal KnownVillages? Villages { set => _log.Villages = value; }
 
+    /// <summary>Rebuilds the wrapped rows with an explicit measure (tests).</summary>
     internal void EnsureRows(ChatTextMeasure measure, float width, object? fontKey = null) => _log.EnsureRows(measure, width, fontKey);
 
     /// <summary>Gets the channel label of the input line.</summary>

@@ -159,7 +159,7 @@ internal sealed class WaystoneModalWidget(KnownVillages? villages = null)
         WaystoneDestinationView entry = view.Entries![index];
         RectangleF rect = WaystoneWindowLayout.Row(in panel, row);
         ColorRgba outline = UiPalette.TextOutline;
-        string name = _names[row].Get((entry.Kind, entry.Name, version), static k => NameOf(k.Kind, k.Name));
+        string name = _names[row].Get((entry.Kind, entry.Name, version), static k => WaystoneDestinationNames.Of(k.Kind, k.Name));
         UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, name, new Vector2(rect.X + UiMetrics.CardInset, rect.Y + 2f), 310f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         // A village of the traveller's own world, if a known one is near, says more than the land does.
@@ -184,14 +184,6 @@ internal sealed class WaystoneModalWidget(KnownVillages? villages = null)
             outline,
             UiMetrics.CaptionScale);
     }
-
-    internal static string NameOf(WaystoneDestinationKind kind, string name) => kind switch
-    {
-        WaystoneDestinationKind.HomeBed => GameText.Get("waystone.home"),
-        WaystoneDestinationKind.Skyhaven => GameText.Get("waystone.skyhaven"),
-        WaystoneDestinationKind.Waystone => name.Length > 0 ? name : GameText.Get("waystone.unnamed"),
-        _ => name,
-    };
 
     internal static string PlaceOf(string worldId, BiomeKind biome, string? village) => GameText.Format(
         "waystone.place",

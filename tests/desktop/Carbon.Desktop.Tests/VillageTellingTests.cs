@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
@@ -23,6 +25,14 @@ namespace Carbon.Desktop.Tests;
 public sealed class VillageTellingTests
 {
     private static readonly string s_name = VillageNames.Of(0UL, PointOfInterestKind.RiverVillage, 100, 100);
+
+    [Theory]
+    [InlineData(1270f, 300f, 200f, 1076f, 314f)] // an arrow at the right edge
+    [InlineData(8f, 300f, 200f, 4f, 314f)] // at the left edge
+    [InlineData(640f, 712f, 200f, 540f, 688f)] // at the bottom edge
+    [InlineData(640f, 100f, 200f, 540f, 114f)] // with room on every side
+    public void LabelOrigin_AnArrowByAnEdge_HoldsBothLinesInside(float arrowX, float arrowY, float width, float x, float y) =>
+        WayArrowsElement.LabelOrigin(new Vector2(arrowX, arrowY), width, 1280, 720).Should().Be(new Vector2(x, y));
 
     [Fact]
     public void ANameNear_AVillageNobodyHasSeen_IsNone_AndAFarOneIsNotNear()
@@ -48,7 +58,7 @@ public sealed class VillageTellingTests
 
         WaystoneModalWidget.PlaceOf("overworld", BiomeKind.LushPlains, null)
             .Should().Contain(GameText.Get(GameText.BiomeKey(BiomeKind.LushPlains)));
-        WaystoneModalWidget.NameOf(WaystoneDestinationKind.Waystone, "Old Mill").Should().Be("Old Mill");
+        WaystoneDestinationNames.Of(WaystoneDestinationKind.Waystone, "Old Mill").Should().Be("Old Mill");
     }
 
     [Theory]

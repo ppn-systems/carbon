@@ -15,6 +15,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -56,11 +57,32 @@ public sealed class OwnPlaceMarkTests : IDisposable
         this.Marks(MapMarkKind.Waystone).Should().Be(1, "nobody has seen the tile since");
 
         _ = _world.ChunkWorld.GetOrCreateChunk(1, 0);
-        this.Marks(MapMarkKind.Waystone).Should().Be(0, "the tile is loaded and holds no waystone");
+        this.Answer(1, 0);
+        this.Marks(MapMarkKind.Waystone).Should().Be(0, "the server has told of the tile and no waystone stands on it");
 
         StructureTile stone = StructureTile.Empty with { Type = StructureKind.Waystone, Category = StructureCategory.Furniture };
         _world.ChunkWorld.Buildings.PlaceStructure(40, 0, in stone);
         this.Marks(MapMarkKind.Waystone).Should().Be(1);
+    }
+
+    [Fact]
+    public void AChunkOnlyGenerated_ThreeChunksAway_KeepsItsMark()
+    {
+        // The client makes ground farther out than it asks the server about: what the seed makes holds no waystone.
+        this.Tell(WaystoneDestinationKind.Waystone, _world.WorldId, 3 * 32, 0);
+        _ = _world.ChunkWorld.GetOrCreateChunk(3, 0);
+
+        this.Marks(MapMarkKind.Waystone, radiusTiles: 200f).Should().Be(1);
+
+        this.Answer(3, 0);
+        this.Marks(MapMarkKind.Waystone, radiusTiles: 200f).Should().Be(0);
+    }
+
+    // The server's answer for a chunk, as the session queues and applies it.
+    private void Answer(int chunkX, int chunkY)
+    {
+        _world.ReplicatedWorld.Post(WorldInboxEvent.ForChunkAnswered(chunkX, chunkY));
+        _world.ReplicatedWorld.Drain(Substitute.For<IWorldInboxSink>());
     }
 
     private void Tell(WaystoneDestinationKind kind, string worldId, int tileX, int tileY)
@@ -79,10 +101,10 @@ public sealed class OwnPlaceMarkTests : IDisposable
         _world.Feature<TravelSession>().OnWaystoneList(list);
     }
 
-    private int Marks(MapMarkKind kind)
+    private int Marks(MapMarkKind kind, float radiusTiles = 60f)
     {
         MapMarkList list = new();
-        WorldMapView view = new(0f, 0f, 60f, s_viewport);
+        WorldMapView view = new(0f, 0f, radiusTiles, s_viewport);
         MapSources from = new(_world, _archive.Chunks, _archive.Pins, _archive.Way, new WorldMapUiState(), [], null);
         new WorldMapMarkCollector().Collect(list, in from, in view, in s_plot);
         int found = 0;

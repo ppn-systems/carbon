@@ -10,4 +10,5 @@ internal enum WorldInboxEventKind : byte
     MapStructureChanged = 4,
     ConstructionMarker = 5,
     ZoneTransfer = 6,
+    ChunkAnswered = 7,
 }

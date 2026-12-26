@@ -10,7 +10,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Maps.Landmarks;
 
 namespace Carbon.Desktop.Hud.Elements;
 
@@ -96,9 +95,7 @@ internal sealed class VillageSignElement(HudSurface surface) : HudElementView
             _seed = f.World.WorldSeed;
             _localeVersion = version;
             _font = f.Fonts.Ui;
-            _name = VillageLookup.TryGetAt(f.World, tileX, tileY, out PointOfInterest village)
-                ? VillageNames.Of(_seed, village.Type, village.TileX, village.TileY)
-                : null;
+            _name = VillageLookup.NameAt(f.World, tileX, tileY);
             _nameWidth = _name is null ? 0f : _font.MeasureString(_name, TextLayoutOptions.Default, 1f).Width;
         }
 

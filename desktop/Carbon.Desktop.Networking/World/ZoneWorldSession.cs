@@ -345,6 +345,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
                 if (completed)
                 {
                     _farmPlots.ForgetUnseen(cx, cy, plotMark);
+                    _world.Post(WorldInboxEvent.ForChunkAnswered(cx, cy, generation));
                 }
 
                 this.ChunkRequests.Completed(key, receivedDelta ? ChunkRequestOutcome.Delta : ChunkRequestOutcome.NoDelta, NowSeconds());

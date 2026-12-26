@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Landmarks;
 using Carbon.Desktop.Hud.Villages;
 using System;
 using System.Collections.Generic;
@@ -158,11 +157,11 @@ internal sealed class BountyBoardModalWidget
     // At the left of the rule line, the village the board stands in.
     private static void DrawVillage(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, (int TileX, int TileY)? boardTile, float ox, float oy)
     {
-        if (boardTile is { } tile && VillageLookup.TryGetAt(world, tile.TileX, tile.TileY, out PointOfInterest village))
+        if (boardTile is { } tile && VillageLookup.NameAt(world, tile.TileX, tile.TileY) is { } name)
         {
-            string name = VillageNames.Of(world.WorldSeed, village.Type, village.TileX, village.TileY);
+            RectangleF rule = BountyBoardLayout.BannerRect(ox, oy);
             spriteBatch.DrawOutlinedString(
-                font, name, new Vector2(BountyBoardLayout.BannerRect(ox, oy).X, BountyBoardLayout.BannerRect(ox, oy).Y + UiMetrics.Space1), UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
+                font, name, new Vector2(rule.X, rule.Y + UiMetrics.Space1), UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }
 

@@ -14,7 +14,9 @@ using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Villages;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Elements;
@@ -24,6 +26,10 @@ internal sealed class WayArrowsElement(HudSurface surface, KnownVillages? villag
 {
     /// <summary>A mark nearer than this is on screen: no arrow, in tiles.</summary>
     internal const float HideWithinTiles = 12f;
+
+    private const float LabelBelow = 14f;
+    private const float LabelLine = 14f;
+    private const float LabelMargin = 4f;
 
     private readonly QuestMarkText _questText = new();
 
@@ -49,7 +55,7 @@ internal sealed class WayArrowsElement(HudSurface surface, KnownVillages? villag
     {
         if (TryAimQuest(in f, out QuestMarker marker, out Vector2 at, out _, out int tiles))
         {
-            DrawLabel(spriteBatch, f.Font, _questText.Describe(in marker, villages?.NameNear(marker.TileX, marker.TileY)), tiles, at, QuestGoalGlyph.Color);
+            DrawLabel(spriteBatch, in f, _questText.Describe(in marker, villages?.NameNear(marker.TileX, marker.TileY)), tiles, at, QuestGoalGlyph.Color);
         }
 
         IReadOnlyList<PartyPingView> pings = surface.State.Pings;
@@ -57,7 +63,7 @@ internal sealed class WayArrowsElement(HudSurface surface, KnownVillages? villag
         {
             if (TryAim(in f, pings[i].TileX, pings[i].TileY, HideWithinTiles, out at, out _, out tiles))
             {
-                DrawLabel(spriteBatch, f.Font, pings[i].SenderName, tiles, at, PartyPingMarkers.ColorOf(pings[i].Kind));
+                DrawLabel(spriteBatch, in f, pings[i].SenderName, tiles, at, PartyPingMarkers.ColorOf(pings[i].Kind));
             }
         }
     }
@@ -95,13 +101,24 @@ internal sealed class WayArrowsElement(HudSurface surface, KnownVillages? villag
         return true;
     }
 
+    /// <summary>
+    /// Gets the left end of both lines under an arrow: centred on it, and moved as far as needed to hold lines of
+    /// <paramref name="width"/> inside a screen of the given size.
+    /// </summary>
+    internal static Vector2 LabelOrigin(Vector2 arrow, float width, int viewportWidth, int viewportHeight) => new(
+        Math.Clamp(arrow.X - (width / 2f), LabelMargin, Math.Max(LabelMargin, viewportWidth - width - LabelMargin)),
+        Math.Clamp(arrow.Y + LabelBelow, LabelMargin, Math.Max(LabelMargin, viewportHeight - (LabelLine * 2f) - LabelMargin)));
+
     // The name above the distance, under the arrow.
-    private static void DrawLabel(SpriteBatch spriteBatch, BitmapFont font, string name, int tiles, Vector2 at, Carbon.Graphics.Batching.Common.ColorRgba color)
+    private static void DrawLabel(SpriteBatch spriteBatch, in HudFrame f, string name, int tiles, Vector2 at, ColorRgba color)
     {
-        float half = font.MeasureString(name, Carbon.Graphics.Fonts.Layout.TextLayoutOptions.Default, UiMetrics.CaptionScale).Width / 2f;
-        spriteBatch.DrawOutlinedString(font, name, new Vector2(at.X - half, at.Y + 14f), color, UiPalette.TextOutline, UiMetrics.CaptionScale);
         Span<char> buffer = stackalloc char[32];
         ReadOnlySpan<char> distance = MinimapNavigationBanner.FormatDistance(tiles, GameText.Get("world_map.distance_unit"), buffer);
-        spriteBatch.DrawOutlinedString(font, distance, new Vector2(at.X - half, at.Y + 28f), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
+        float width = MathF.Max(
+            f.Font.MeasureString(name, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width,
+            f.Font.MeasureString(distance, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width);
+        Vector2 origin = LabelOrigin(at, width, f.ViewportWidth, f.ViewportHeight);
+        spriteBatch.DrawOutlinedString(f.Font, name, origin, color, UiPalette.TextOutline, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(f.Font, distance, origin + new Vector2(0f, LabelLine), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
     }
 }

@@ -19,7 +19,6 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Races;
 using Carbon.Desktop.Hud.Villages;
-using Carbon.Maps.Landmarks;
 using Carbon.Progression.Actors;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Vitals;
@@ -248,9 +247,7 @@ internal sealed class MonsterTargetWidget
         }
 
         float size = world.ChunkWorld.TileSize;
-        return VillageLookup.TryGetAt(world, (int)MathF.Floor(target.Position.X / size), (int)MathF.Floor(target.Position.Y / size), out PointOfInterest village)
-            ? VillageNames.Of(world.WorldSeed, village.Type, village.TileX, village.TileY)
-            : null;
+        return VillageLookup.NameAt(world, (int)MathF.Floor(target.Position.X / size), (int)MathF.Floor(target.Position.Y / size));
     }
 
     private ColorRgba RankColor() => _activeTarget.Kind == EntityKind.Monster

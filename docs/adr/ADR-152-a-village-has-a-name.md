@@ -22,8 +22,9 @@ sites as the server, so what a village is called can be worked out where it is s
   computes nor stores names. The client names a village only from what it holds: the village the hero stands in, and the
   villages on the explored map. It never computes a far site for a name.
 - **D4. A sign stands at each entrance.** `StructureKind.VillageSign` (61) is one tile, owned by the village like its houses.
-  No player can build it or take it down, as with the bounty board (ADR-027 D11 asks only that a generated structure has a
-  catalog entry, which it has, with a cost and `buildable: false`). The plan of a village says where it stands: beside the
+  No player can build it or take it down. ADR-027 D11 asks that a player can build every generated structure; the sign is
+  an exception, as the bounty board is (ADR-077 D4): it says that a village stands here, and one a player put up would say
+  so of a place where none does. It has a catalog entry like the rest, with a cost and `buildable: false`. The plan of a village says where it stands: beside the
   outer end of a main street, off every path, paved tile and plot. Nothing else of the plan moves, so `GeneratorVersion`
   stays and saved worlds get their signs the next time a site is built.
 

@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 /// </summary>
 internal static class OwnPlaceMarks
 {
-    /// <summary>Adds a mark for each destination of this world, unless its tile is loaded and holds no such structure.</summary>
+    /// <summary>Adds a mark for each destination of this world, unless the server's state of its tile holds no such structure.</summary>
     public static void Add(MapMarkList list, IWorldReadModel world, float pixelsPerTile, float namedFrom, in WorldMapView view, in WorldMapPlot plot)
     {
         WaystoneDestinationView[]? entries = world.Travel.Waystones.Entries;
@@ -51,15 +51,20 @@ internal static class OwnPlaceMarks
                 at,
                 bed ? LandmarkGlyphs.HomeBedHalfSize(LandmarkGlyphs.WorldMapCell) : LandmarkGlyphs.WaystoneHalfSize(LandmarkGlyphs.WorldMapCell))
             {
-                Name = !bed && pixelsPerTile >= namedFrom ? WaystoneModalWidget.NameOf(entry.Kind, entry.Name) : null,
+                Name = !bed && pixelsPerTile >= namedFrom ? WaystoneDestinationNames.Of(entry.Kind, entry.Name) : null,
                 NameColor = LandmarkGlyphs.WaystoneColor,
                 NameScale = UiMetrics.CaptionScale,
             });
         }
     }
 
-    // Seen ground that no longer holds it: the list is older than the world.
-    private static bool IsGone(IWorldReadModel world, int tileX, int tileY, StructureKind kind) =>
-        world.ChunkWorld.TryGetChunk(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out _) &&
-        !(world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) && structure.Type == kind);
+    // Ground the server has told of that no longer holds it: the list is older than the world.
+    private static bool IsGone(IWorldReadModel world, int tileX, int tileY, StructureKind kind)
+    {
+        int chunkX = Chunk2D.ToChunkCoord(tileX);
+        int chunkY = Chunk2D.ToChunkCoord(tileY);
+        return world.HasServerState(chunkX, chunkY) &&
+            world.ChunkWorld.TryGetChunk(chunkX, chunkY, out _) &&
+            !(world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) && structure.Type == kind);
+    }
 }

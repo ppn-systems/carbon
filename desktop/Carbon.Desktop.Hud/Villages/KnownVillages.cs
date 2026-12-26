@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Maps.Landmarks;
 
 namespace Carbon.Desktop.Hud.Villages;
 
@@ -31,7 +30,7 @@ internal sealed class KnownVillages(ExploredMap map)
 
     /// <summary>Gets the name of a village on the explored map.</summary>
     public static string NameOf(in MapLandmark village, ulong seed) =>
-        VillageNames.Of(seed, (PointOfInterestKind)village.Type, village.TileX, village.TileY);
+        VillageNames.Of(seed, MapLandmarkMapper.ToPointOfInterest(village.Type), village.TileX, village.TileY);
 
     /// <summary>Finds the village of <paramref name="places"/> whose centre is nearest a tile and at most <see cref="NearTiles"/> from it.</summary>
     public static bool TryFind(IReadOnlyList<MapLandmark> places, int tileX, int tileY, out MapLandmark village)

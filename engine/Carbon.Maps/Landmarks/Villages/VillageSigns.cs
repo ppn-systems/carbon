@@ -105,7 +105,7 @@ internal static class VillageSigns
 
         foreach (LandmarkPath path in paths)
         {
-            float reach = (path.Width * 0.5f) + 0.45f;
+            float reach = path.Reach;
             if (path.DistanceSquaredTo(x + 0.5f, y + 0.5f) <= reach * reach)
             {
                 return false;

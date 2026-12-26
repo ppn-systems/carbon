@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Networking.Replication;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -19,6 +20,8 @@ namespace Carbon.Desktop.Networking.Session;
 internal sealed class ReplicatedWorld
 {
     private readonly ConcurrentQueue<WorldInboxEvent> _inbox = new();
+    private readonly HashSet<long> _served = [];
+    private ChunkWorld2D? _chunkWorld;
     private int _generation;
 
     /// <summary>Gets the monotonic world-generation counter incremented on every zone transfer, world entry, or disconnect.</summary>
@@ -48,7 +51,30 @@ internal sealed class ReplicatedWorld
     public List<(int ChunkX, int ChunkY)> ChangedTileChunks { get; } = new(4);
 
     /// <summary>Gets or sets the streamed chunk world, or <see langword="null"/> outside a world.</summary>
-    public ChunkWorld2D? ChunkWorld { get; set; }
+    public ChunkWorld2D? ChunkWorld
+    {
+        get => _chunkWorld;
+        set
+        {
+            lock (this.Gate)
+            {
+                _chunkWorld = value;
+                _served.Clear();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets whether the server has answered for this chunk of the world now held and its changes are applied. A chunk
+    /// only generated holds what the seed makes of it, and nothing of what players did there.
+    /// </summary>
+    public bool HasServerState(int chunkX, int chunkY)
+    {
+        lock (this.Gate)
+        {
+            return _served.Contains(Chunk2D.PackKey(chunkX, chunkY));
+        }
+    }
 
     /// <summary>Gets or sets the local prediction simulation, or <see langword="null"/> outside a world.</summary>
     public WorldSimulation? Simulation { get; set; }
@@ -115,6 +141,13 @@ internal sealed class ReplicatedWorld
                         }
 
                         this.DirtyChunks.Add((evt.TileX, evt.TileY));
+                        break;
+                    case WorldInboxEventKind.ChunkAnswered:
+                        if (evt.WorldGeneration == 0 || evt.WorldGeneration == this.Generation)
+                        {
+                            _ = _served.Add(Chunk2D.PackKey(evt.TileX, evt.TileY));
+                        }
+
                         break;
                     case WorldInboxEventKind.MapPropChanged:
                         handler.ApplyMapPropChanged(evt.TileX, evt.TileY, evt.Durability, evt.IsDestroyed, evt.GrowthStage);
