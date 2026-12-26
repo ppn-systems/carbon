@@ -14,6 +14,42 @@ namespace Carbon.ScreenshotTool.Previews;
 internal static class SampleStats
 {
     private static readonly float[] s_cooldownSeconds = [15f, 11f, 8f, 6f, 4f, 2f];
+    private static readonly byte[] s_ranks = [5, 3, 1, 2, 1, 1];
+
+    /// <summary>Six skills of different ranks on the bar, with what the sample says of the pools and of a training.</summary>
+    public static void PushSkills(MultiplayerSession client, in SkillSample sample)
+    {
+        CharacterProgressionState progression = new();
+        ushort[] slots = new ushort[s_ranks.Length];
+        for (int i = 0; i < slots.Length; i++)
+        {
+            slots[i] = (ushort)(i + 1);
+            progression.SetSkillRank(slots[i], i == 0 ? sample.FirstRank : s_ranks[i]);
+            progression.SetEquippedSkill(i, slots[i]);
+        }
+
+        using PlayerStatsSync stats = new()
+        {
+            Power = client.LocalPlayerPower,
+            CurrentHealth = 100f,
+            MaxHealth = 100f,
+            CurrentMana = sample.Mana,
+            MaxMana = 80f,
+            CurrentStamina = sample.Stamina,
+            MaxStamina = 100f,
+            Defense = 2f,
+            Potential = 1_250UL,
+            UnlockedSkillMask = progression.UnlockedSkillMask,
+            ProgressionBlob = CharacterProgressionBinaryCodec.Serialize(progression),
+            EquippedSkillIds = slots,
+            CooldownSkillIds = sample.Cooldown > 0f ? slots.AsMemory(1, 1) : ReadOnlyMemory<ushort>.Empty,
+            CooldownRemainingSeconds = sample.Cooldown > 0f ? new[] { sample.Cooldown } : ReadOnlyMemory<float>.Empty,
+            TrainingSkillId = sample.TrainingSkillId,
+            TrainingTargetRank = sample.TrainingRank,
+            TrainingFinishUtcMs = sample.TrainingFinishUtcMs,
+        };
+        client.Feature<LocalStatsSession>().OnPlayerStatsSync(stats);
+    }
 
     public static void Push(MultiplayerSession client, float health, bool withSkills = false, bool cooling = false, ulong potential = 0UL)
     {

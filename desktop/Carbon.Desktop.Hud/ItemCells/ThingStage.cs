@@ -70,11 +70,6 @@ internal sealed class ThingStage
 
         // A thing that fills its stage hides most of the light: it is stronger there, and the foot takes the colour too.
         bool crowded = size > stage.Height * CrowdedShare;
-        if (crowded && !thing.Empty)
-        {
-            batch.FillRectangle(new RectangleF(stage.X, stage.Bottom - FootHeight, stage.Width, FootHeight), tint);
-        }
-
         if (style.Light != GraphicsQuality.Low)
         {
             float strength = crowded ? CrowdedLight : 1f;
@@ -88,6 +83,12 @@ internal sealed class ThingStage
         }
 
         Disk(batch, in stage, new Vector2(center.X, center.Y + (size * 0.56f)), size * 0.42f, size * 0.09f, 4f, s_shadow);
+        // Over the shadow, which reaches the foot under a thing this large.
+        if (crowded && !thing.Empty)
+        {
+            batch.FillRectangle(new RectangleF(stage.X, stage.Bottom - FootHeight, stage.Width, FootHeight), tint);
+        }
+
         if (thing.Empty || art is null || !art.TryGetItem(thing.ItemId, out CompiledItemVectorArt? item))
         {
             return;
