@@ -1,51 +1,30 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
-using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Audio;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Gameplay;
-using Carbon.Desktop.Gameplay.Audio;
-using Carbon.Desktop.Gameplay.Automation;
 using Carbon.Desktop.Gameplay.Duels;
-using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Gameplay.Parties;
-using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Gameplay.Storage;
-using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Scenes.InWorld;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Capture;
-using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World;
-using Carbon.Desktop.Rendering.World.Passes;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Input;
-using Carbon.Maps.Biomes;
-using Carbon.Maps.Generators;
-using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Scenes;
 
@@ -57,36 +36,21 @@ namespace Carbon.Desktop.Scenes;
 public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 {
     private readonly MenuFlow _flow;
-    private readonly WorldSoundProbe _soundProbe = new();
-    private WorldSoundDirector? _sound;
+    private SceneSound? _sound;
     private readonly IWorldSession _session;
     private readonly AutoAttackDriver _autoAttack = new();
     private readonly DesktopOptions _options;
     private readonly Camera2D _camera;
-    private readonly WorldSceneTelemetry _telemetry = new();
     private readonly ScreenshotKeeper _screenshots;
 
-    private readonly List<(int ChunkX, int ChunkY)> _dirtyChunksScratch = new(16);
-    private readonly List<(int ChunkX, int ChunkY)> _meshChunksScratch = new(16);
-    private readonly List<(int ChunkX, int ChunkY)> _tileChunksScratch = new(4);
-    private readonly List<HudNotice> _notificationsScratch = new(16);
-
     private CameraRig2D? _cameraRig;
-    private readonly BossEntranceLean _bossLean = new();
     private WorldSceneRenderer? _worldRenderer;
     private HudOverlayRenderer? _hudRenderer;
     private readonly WindowKeyboard _windowKeyboard = new();
     private HudUiState _hudState = new(); // the HUD's window state; the renderer only reads it (audit OOP-3)
-    private NearbyStorage? _nearbyStorage;
-    private TradeRequests? _tradeRequests;
-    private PlayerTargetFrame? _targetFrame;
-    private readonly TreasureInteraction _treasure = new();
-    private DuelInteraction? _duels;
     private readonly PressOwners _presses = new();
     private PointerOverHud? _pointer;
     private ArenaGroundFeed? _arenaGround;
-    private GuildWarInteraction? _guildWars;
-    private PartyInteraction? _party;
     private IWorldSceneCapture? _worldCapture;
     private GameplayHotkeyRouter? _hotkeys;
     private WorldInteractionInput? _worldInput;
@@ -98,9 +62,13 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private HudButtonPresses? _hudButtons;
     private AccountPasswordInteraction? _accountPassword;
     private CreativeFlight? _flight;
-    private SceneAutomation? _automation;
-    private Task? _pendingLogoutTask;
-    private float _pendingLogoutSeconds;
+    private readonly WorldExit _exit;
+    private SessionFeeds? _feeds;
+    private readonly TreasureInteraction _treasure = new();
+    private PlayerFeatures? _players;
+    private WindowSync? _sync;
+    private HeroFollow? _follow;
+    private WorldPicture? _picture;
     private float _autoWalked;
 
     private Vector2 _mouseScreenPosition;
@@ -108,10 +76,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private int _frameCount;
     private readonly InteractionController _interaction;
     private readonly Func<Vector2, Vector2> _worldToScreen;
-    private Func<ulong, float>? _textTopOf;
-    private readonly Action<int, int> _evictDistantMeshes;
     private Carbon.Graphics.Windowing.Abstractions.IInputState? _boundTextInput;
-    private bool _signedOutMenuOpened;
     private int _appliedModAssetsVersion;
 
     /// <summary>
@@ -130,8 +95,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _screenshots = new ScreenshotKeeper(new PictureFolder(options.PicturesFolder));
         _interaction = new InteractionController(_session);
         _camera = camera;
+        _exit = new WorldExit(flow);
         _worldToScreen = world => _camera.WorldToScreen(in world);
-        _evictDistantMeshes = (cx, cy) => _worldRenderer?.EvictDistant(cx, cy, 7);
     }
 
     /// <summary>Gets the HUD's window state (tests).</summary>
@@ -151,7 +116,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     }
 
     // Whether the world and the HUD hear the player: not while the flight covers them.
-    private bool Listens => _hudRenderer?.FlightCoversWorld != true;
+    private bool Listens => _hudRenderer?.Flight.CoversWorld != true;
 
     // A death takes the frame back from the waiting row, so it waits for nothing then.
     bool IKeyCaptureHost.IsCapturingKey => _session.Death.View is null && _hudRenderer?.SettingsWindow.IsCapturingKey == true;
@@ -176,75 +141,43 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             LocalCheatsEnabled = _flow.Target.IsSingleplayer && _flow.Target.ActiveLocalWorld?.AllowCheats == true,
             LocalCheatsUsed = _flow.Target.IsSingleplayer && (_flow.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Target.ActiveLocalWorld?.AllowCheats == true),
         };
-        _hudRenderer = new HudOverlayRenderer(context.Device, _options.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui, _flow.Files)
-        {
-            PlayPlace = _flow.Target.PlayPlace,
-            Window = _flow.Window,
-        };
+        _hudRenderer = new HudOverlayRenderer(context.Device, _options.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui, _flow.Files);
+        _hudRenderer.Map.Place = _flow.Target.PlayPlace;
+        _hudRenderer.Surface.Window = _flow.Window;
         if (_flow.Audio is not null)
         {
-            _sound = new WorldSoundDirector(_flow.Audio);
-            _worldRenderer.SoundSink = _sound;
-            _hudRenderer.ForgeWindow.Vfx.SfxCue += _sound.OnForgeCue;
-            _hudRenderer.AudioDevices = _flow.Audio.OutputDevices;
-        }
-        _nearbyStorage = new NearbyStorage(_session, _hudRenderer);
-        _tradeRequests = new TradeRequests(_session, _hudRenderer, TimeProvider.System, cue => _sound?.OnPlayerTradeCue(cue));
-        _targetFrame = new PlayerTargetFrame(_session, _hudRenderer);
-        if (_sound is not null)
-        {
-            _hudRenderer.PlayerTradeWindow.SfxCue += _sound.OnPlayerTradeCue;
-        }
-        _duels = new DuelInteraction(_session, _hudRenderer, _options);
-        _arenaGround = new ArenaGroundFeed(_session, _hudState);
-        if (_sound is not null)
-        {
-            _duels.FightStarted += _sound.OnNotification;
+            _sound = new SceneSound(_flow.Audio, _session, _camera, _worldRenderer);
+            _hudRenderer.SettingsWindow.Widget.Audio.Devices = _flow.Audio.OutputDevices;
         }
 
-        _guildWars = new GuildWarInteraction(_session, _hudRenderer, _options);
-        _party = new PartyInteraction(_session, _hudRenderer, _options);
+        _players = new PlayerFeatures(_session, _hudRenderer, _options, cue => _sound?.Director.OnPlayerTradeCue(cue));
+        _arenaGround = new ArenaGroundFeed(_session, _hudState);
+        _sound?.Hear(_hudRenderer, _players.Duels);
+
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
-        TraderSearch traders = new(_session);
-        _automation = new SceneAutomation(_session, _hudRenderer, traders, _options);
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState);
+        TraderSearch traders = new(_session);
+        _sync = new WindowSync(_session, _hudRenderer, _players, _treasure, traders, _options);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _interaction, traders,
             new WindowOpener(_session, _hudRenderer));
         LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow);
-        _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow, localWorld, this.ApplyZoomPreset, task => _pendingLogoutTask = task);
+        _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow, localWorld, this.ApplyZoomPreset, _exit.Begin);
         _modChoices = new ModPackChoices(_session, _hudRenderer, _options, _flow);
         _wheel = new WheelInput(_session, _hudRenderer);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState);
-        _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
+        _chatInput = new ChatInput(_session, _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _players.Duels, _players.GuildWars, _players.Party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow);
         _pointer = new PointerOverHud(_session, _hudRenderer);
-        _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _party, _guildWars, _duels, _tradeRequests, _targetFrame);
-        _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
+        _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _players.Party, _players.GuildWars, _players.Duels, _players.TradeRequests, _players.TargetFrame);
+        _flight = new CreativeFlight(_session, _hudRenderer.Toasts.Push, _hudState, _options);
+        _follow = new HeroFollow(_session, _options, _cameraRig, _worldRenderer, _hudRenderer.Map);
+        _feeds = new SessionFeeds(_session, _flow.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
+        _picture = new WorldPicture(_session, _options, _worldRenderer, _hudRenderer, _cameraRig, _interaction, _arenaGround);
         this.ApplyZoomPreset(_hudRenderer.Settings.Display.CameraZoomPreset);
 
         _worldRenderer.EnsureWorldBound(_session);
 
-        Vector2 focusPos = _session.LocalPlayerInterpolatedPosition;
-        if (_options.FocusTileX.HasValue && _options.FocusTileY.HasValue)
-        {
-            focusPos = new Vector2((_options.FocusTileX.Value + 0.5f) * _options.TileSize, (_options.FocusTileY.Value + 0.5f) * _options.TileSize);
-        }
-        else if (_options.FocusBiome is BiomeKind focusBiome)
-        {
-            ChunkWorld2D world = _session.ChunkWorld;
-            (int sx, int sy) = world.SpawnTile;
-            if (world.Generator is ProceduralWorldGenerator procGen && BiomeLocator.TryFind(procGen, focusBiome, sx, sy, 4000, out int bx, out int by))
-            {
-                focusPos = new Vector2((bx + 0.5f) * world.TileSize, (by + 0.5f) * world.TileSize);
-                Console.WriteLine($"[Focus] {focusBiome} at tile {bx},{by}");
-            }
-            else
-            {
-                Console.WriteLine($"[Focus] No {focusBiome} tile within 4000 tiles of spawn");
-            }
-        }
-
-        _cameraRig.SnapTo(focusPos);
+        _cameraRig.SnapTo(CameraStart.Of(_options, _session.ChunkWorld, _session.LocalPlayerInterpolatedPosition));
     }
 
     /// <inheritdoc/>
@@ -266,7 +199,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         ArgumentNullException.ThrowIfNull(context);
         _modChoices?.SaveOnLeave(leavingWorld: true);
         _hudRenderer?.SettingsWindow.ReleaseSlider();
-        _telemetry.Release(context.Window);
+        _follow?.Release(context.Window);
 
         base.Leave(context);
     }
@@ -277,10 +210,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         ArgumentNullException.ThrowIfNull(context);
         base.Update(context, dt);
 
-        if (_pendingLogoutTask is not null)
+        if (_exit.IsLeaving)
         {
-            _pendingLogoutSeconds += (float)dt;
-            this.PollPendingLogout(context);
+            _exit.Advance(context, (float)dt);
             return;
         }
 
@@ -351,11 +283,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             }
 
             // An offer can be answered for this player meanwhile; its buttons go with it.
-            if (!_hudState.IsSingleplayer)
-            {
-                _guildWars?.Sync(_frameCount);
-                _party?.Sync(_frameCount);
-            }
+            _players!.StepOffers(_frameCount);
 
             this.EndFrame(context, dt, Vector2.Zero, sprint: false, FrameEnd.DeathScreen);
             return;
@@ -369,37 +297,13 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hudRenderer.SettingsWindow.HoldSlider(context.Input, context.WindowWidth, context.WindowHeight);
         if (!wasSettingsOpen && _hudRenderer.SettingsWindow.IsOpen)
         {
-            _hudRenderer.ModSettings.Load(
+            _hudRenderer.SettingsWindow.Widget.Mods.State.Load(
                 _options.ResolveEffectiveModsDirectory(),
                 _session.ServerModAssets?.ServerMods ?? [],
                 _session.IsConnected);
         }
 
-        _hudRenderer.TradeWindow.Sync(_session, (float)dt);
-        _hudRenderer.FurnaceWindow.Sync(_session, (float)dt);
-        _nearbyStorage?.Sync();
-        _hudRenderer.ChestWindow.Sync(_session, (float)dt);
-        if (!_hudState.IsSingleplayer)
-        {
-            _hudRenderer.GuildVaultWindow.Sync(_session, (float)dt);
-            _hudRenderer.AuctionWindow.Sync(_session, (float)dt);
-        }
-
-        _hudState.TreasureConfirmingGiveUp = _treasure.IsConfirmingGiveUp(_hudState.FrameTime);
-        _hudRenderer.BountyBoardWindow.Sync(_session, (float)dt);
-        _hudRenderer.MailWindow.Sync(_session, (float)dt);
-        if (!_hudState.IsSingleplayer)
-        {
-            _targetFrame?.Prune();
-            _hudRenderer.PlayerTradeWindow.Sync(_session, (float)dt);
-            _tradeRequests?.Sync(_hudRenderer.PlayerTradeWindow.Held);
-            _duels?.Sync(_frameCount);
-            _guildWars?.Sync(_frameCount);
-            _party?.Sync(_frameCount);
-        }
-
-        _automation?.Step(_frameCount);
-        _hudRenderer.RepairWindow.Sync(_session, (float)dt);
+        _sync!.Step(_frameCount, (float)dt);
         if (listens)
         {
             _hudRenderer.Typing.Step(context.Input.Keyboard, (float)dt);
@@ -446,7 +350,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         if (_hudRenderer?.InventoryTab.IsShowing != true)
         {
-            _hudRenderer?.InventoryDialog.Close();
+            _hudRenderer?.InventoryTab.Question.Close();
         }
 
         // A covered frame is nobody's: its released buttons would end a drag or a build.
@@ -496,49 +400,18 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private void EndFrame(SceneContext context, double dt, Vector2 move, bool sprint, FrameEnd end, bool jump = false)
     {
         _session.Update(dt, move, sprint, jump);
-        this.FlushSessionFeeds();
+        _feeds!.Flush();
         if (end == FrameEnd.DeathScreen)
         {
-            _hudRenderer!.FollowDeath(_session);
+            _hudRenderer!.Map.Exploration.FollowDeathInWorld(_session); // ADR-122 D2
         }
         else if (end == FrameEnd.Living)
         {
-            this.FollowHero(context, (float)dt);
+            _follow!.Follow(context.Window, (float)dt);
         }
 
-        this.PlaySounds(dt);
+        _sound?.Play(_hudState, (float)dt);
     }
-
-    // A living frame shows where the hero went: the telemetry, the explored map and the camera follow.
-    private void FollowHero(SceneContext context, float dt)
-    {
-        Vector2 playerPos = _session.LocalPlayerInterpolatedPosition;
-        float tileSize = _session.ChunkWorld.TileSize;
-        int ptx = (int)MathF.Floor(playerPos.X / tileSize);
-        int pty = (int)MathF.Floor(playerPos.Y / tileSize);
-
-        _telemetry.Update(context.Window, _session, _session, _worldRenderer!.VectorArt, ptx, pty, _evictDistantMeshes);
-        _hudRenderer!.UpdateExploration(_session, dt, _options.CaptureFrames > 0 || _options.AutoExit ? int.MaxValue : 4);
-
-        bool inside = _worldRenderer.TryGetBuildingAt(playerPos, out RectangleF room);
-        float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : dt;
-        _cameraRig!.Update(playerPos, inside, in room, rateDt);
-        _bossLean.Apply(_camera!, playerPos, _session.RemoteEntities, tileSize, !inside && !_worldRenderer.Feel.ReduceMotion, rateDt);
-    }
-
-    // Every frame that shows the world sounds it, under the death screen and the pause menu too.
-    private void PlaySounds(double dt)
-    {
-        if (_sound is not null)
-        {
-            WorldSoundFrame soundFrame = _soundProbe.Read(_session, _hudState, _camera.Position, _worldRenderer!.NightFactor > 0.5f, _worldRenderer.RainIntensity, _worldRenderer.Feel.ReduceMotion);
-            _sound.Update(in soundFrame, _session.RemoteEntities, (float)dt);
-        }
-    }
-
-    /// <summary>Gets what the world renderer honours of the player's settings.</summary>
-    internal static ImpactFeelOptions FeelOf(UiSettings settings) =>
-        new(settings.Display.ScreenShake, settings.Display.ReduceFlashes, settings.Display.ReduceMotion);
 
     /// <inheritdoc/>
     public override void Render(SceneContext context, SpriteBatch spriteBatch, double dt)
@@ -546,81 +419,36 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(spriteBatch);
 
-        if (_pendingLogoutTask is not null)
+        if (_exit.IsLeaving)
         {
-            this.RenderPendingLogout(context, spriteBatch);
+            if (_exit.IsShowingSavingNotice && _hudRenderer is not null)
+            {
+                _exit.Draw(context, spriteBatch, _hudRenderer.WorldFontSet.Ui);
+            }
+
             return;
         }
 
-        if (_cameraRig is null || _worldRenderer is null || _hudRenderer is null || !_session.IsReady)
+        if (_picture is null || _hudRenderer is null || !_session.IsReady)
         {
             return;
         }
 
-        float frameDt = _options.CaptureFrames > 0 ? 1f / 15f : (float)dt;
-        _worldRenderer.EnsureWorldBound(_session);
-        _worldRenderer.Feel = FeelOf(_hudRenderer.Settings);
-        _worldRenderer.QualityChoice = _hudRenderer.Settings.Display.GraphicsQuality; // cosmetic only (ADR-041)
-        _worldRenderer.PixelArtMode = _hudRenderer.Settings.Display.PixelArtMode; // cosmetic only (ADR-051)
-        _worldRenderer.PixelScaleChoice = _hudRenderer.Settings.Display.PixelScaleChoice;
-        _arenaGround?.Show(_worldRenderer.DuelRing, _worldRenderer.WarFlags);
-        _worldRenderer.Render(
-            _session,
-            _cameraRig,
-            new FrameStep(context.WindowWidth, context.WindowHeight, frameDt, _options.TimeScale),
-            spriteBatch,
-            new AimInput(_mouseWorldPosition, _hudState.BuildPalette),
-            new OverlayText(
-                _hudRenderer.WorldFontSet,
-                _hudRenderer.Settings.Display.ShowCombatNumbers,
-                _hudRenderer.Settings.Display.ShowRealmTitles));
-        _hudRenderer.QualityInUse = _worldRenderer.Quality;
-
-        // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
-        _hudState.InteractPrompt = _session.Death.View is null ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(_session, _worldRenderer.VectorArt), _textTopOf ??= _worldRenderer.TextTopOf, _worldRenderer.HeroPlateBox) : null;
-        Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
-        _hudRenderer.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, _mouseScreenPosition, _worldRenderer.FeedbackTracker, _mouseWorldPosition);
-        if (_hudRenderer.LinkState is SessionLinkState.SignedOut or SessionLinkState.PlayedElsewhere && !_signedOutMenuOpened)
-        {
-            // The session cannot recover (refused sign-in, or the hero was entered elsewhere): offer Back to Title Screen.
-            _signedOutMenuOpened = true;
-            _hudRenderer.OpenSettings(SettingsPage.Menu);
-        }
-
-        _hudRenderer.Render(
-            _session,
-            spriteBatch,
-            context.WindowWidth,
-            context.WindowHeight,
-            frameDt,
-            _mouseScreenPosition,
-            _worldRenderer.FeedbackTracker,
-            playerScreen,
-            _worldRenderer.TimeOfDayHour,
-            _worldRenderer.NightFactor,
-            _worldRenderer.RainIntensity,
-            _worldRenderer.NightDepth,
-            _cameraRig.Camera.Zoom);
+        _picture.Draw(context, spriteBatch, (float)dt, _mouseScreenPosition, _mouseWorldPosition);
         LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Audio);
 
         base.Render(context, spriteBatch, dt);
         _screenshots.AfterDraw(context.Window.Device.Gl, context.Window.Width, context.Window.Height);
 
         _frameCount++;
-        if (_worldCapture is not null)
-        {
-            bool interactionsWaiting =
-                _automation?.IsCaptureWaiting(_frameCount) == true || _duels?.IsCaptureWaiting(_frameCount) == true ||
-                _guildWars?.IsCaptureWaiting(_frameCount) == true || _party?.IsCaptureWaiting(_frameCount) == true;
-            _worldCapture.AfterFrame(
-                context,
-                _frameCount,
-                interactionsWaiting,
-                _session.RemoteEntities,
-                _session.LocalWater,
-                _worldToScreen,
-                _session.Death.View is not null);
-        }
+        _worldCapture?.AfterFrame(
+            context,
+            _frameCount,
+            _sync!.IsCaptureWaiting(_frameCount),
+            _session.RemoteEntities,
+            _session.LocalWater,
+            _worldToScreen,
+            _session.Death.View is not null);
 
 #if DEBUG
         GLEnum glError = context.Device.Gl.GetError();
@@ -653,123 +481,16 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         base.Dispose(disposing);
     }
 
-    /// <summary>Gets whether the screen says the local world is being saved: leaving it has taken over a second.</summary>
-    internal bool IsShowingSavingNotice => _pendingLogoutTask is not null && _flow.Target.IsSingleplayer && _pendingLogoutSeconds > 1f;
-
-    private void RenderPendingLogout(SceneContext context, SpriteBatch spriteBatch)
-    {
-        if (!this.IsShowingSavingNotice || _hudRenderer is null)
-        {
-            return;
-        }
-
-        context.Device.SetClearColor(new Vector4(0.04f, 0.06f, 0.11f, 1f));
-        context.Device.Clear(Silk.NET.OpenGL.ClearBufferMask.ColorBufferBit | Silk.NET.OpenGL.ClearBufferMask.DepthBufferBit);
-        spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: ScreenProjection.TopLeft(context.WindowWidth, context.WindowHeight));
-        RectangleF screen = new(0f, 0f, context.WindowWidth, context.WindowHeight);
-        UiText.DrawCenteredText(
-            spriteBatch, _hudRenderer.Font, GameText.Get("login.saving_world"), in screen, UiPalette.TextWarm, UiPalette.TextOutline, 1.15f);
-        spriteBatch.End();
-    }
-
-    private void PollPendingLogout(SceneContext context)
-    {
-        if (_pendingLogoutTask is null || !_pendingLogoutTask.IsCompleted)
-        {
-            return;
-        }
-
-        Task completed = _pendingLogoutTask;
-        _pendingLogoutTask = null;
-        try
-        {
-            completed.GetAwaiter().GetResult();
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // Proceed cleanly back to the start screen.
-        }
-
-        StartScene? next = null;
-        try
-        {
-            next = new StartScene(_flow);
-            context.Scenes.ChangeScene(next, transitionDuration: 0.16f);
-            next = null;
-        }
-        finally
-        {
-            next?.Dispose();
-        }
-    }
-
-    private void FlushSessionFeeds()
-    {
-        if (_flow.Notice.Take() is { } fileNotice)
-        {
-            _hudRenderer!.PushNotification(fileNotice, NoticeTone.Warning);
-        }
-
-        _dirtyChunksScratch.Clear();
-        _session.DrainDirtyChunks(_dirtyChunksScratch);
-        for (int i = 0; i < _dirtyChunksScratch.Count; i++)
-        {
-            (int cx, int cy) = _dirtyChunksScratch[i];
-            _worldRenderer!.InvalidateChunk(cx, cy);
-            _hudRenderer!.InvalidateMinimapChunk(cx, cy);
-        }
-
-        _dirtyChunksScratch.Clear();
-        _meshChunksScratch.Clear();
-        _tileChunksScratch.Clear();
-        _session.DrainChangedChunks(_dirtyChunksScratch, _meshChunksScratch, _tileChunksScratch);
-        for (int i = 0; i < _dirtyChunksScratch.Count; i++)
-        {
-            (int cx, int cy) = _dirtyChunksScratch[i];
-            _hudRenderer!.InvalidateMinimapChunk(cx, cy);
-        }
-
-        for (int i = 0; i < _meshChunksScratch.Count; i++)
-        {
-            (int cx, int cy) = _meshChunksScratch[i];
-            _worldRenderer!.InvalidateMesh(cx, cy);
-        }
-
-        for (int i = 0; i < _tileChunksScratch.Count; i++)
-        {
-            (int cx, int cy) = _tileChunksScratch[i];
-            _worldRenderer!.InvalidateMesh(cx, cy, ownTile: true);
-        }
-
-        while (_screenshots.TryTakeNotice(out HudNotice picture))
-        {
-            _hudRenderer!.PushNotification(picture.Text, picture.Tone);
-        }
-
-        _notificationsScratch.Clear();
-        _session.DrainHudNotifications(_notificationsScratch);
-        for (int i = 0; i < _notificationsScratch.Count; i++)
-        {
-            _hudRenderer!.PushNotification(_notificationsScratch[i].Text, _notificationsScratch[i].Tone);
-            _sound?.OnNotification();
-        }
-    }
+    /// <summary>Gets whether the screen says the local world is being saved (tests).</summary>
+    internal bool IsShowingSavingNotice => _exit.IsShowingSavingNotice;
 
     private void ApplyZoomPreset(int preset)
     {
         // The macro view has its own zoom.
-        if (_cameraRig is null || _options.MacroView)
+        if (!_options.MacroView)
         {
-            return;
+            _cameraRig?.SetZoom(ZoomPreset.ZoomOf(preset));
         }
-
-        float zoom = preset switch
-        {
-            0 => 1.55f,
-            2 => 2.40f,
-            _ => 1.95f,
-        };
-        _cameraRig.SetZoom(zoom);
     }
 
     private void OnCharacterReceived(char ch)

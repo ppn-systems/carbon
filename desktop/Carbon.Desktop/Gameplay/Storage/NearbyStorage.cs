@@ -24,7 +24,7 @@ internal sealed class NearbyStorage(IWorldSession session, HudOverlayRenderer hu
         IChestSession storage = session.Storage;
         if (storage.TryTakeAccessLost())
         {
-            hud.PushNotification(GameText.Get("chest.access_lost"), NoticeTone.Warning);
+            hud.Toasts.Push(GameText.Get("chest.access_lost"), NoticeTone.Warning);
         }
 
         storage.WatchStorage(
@@ -33,7 +33,7 @@ internal sealed class NearbyStorage(IWorldSession session, HudOverlayRenderer hu
             : StorageWatchPurpose.None);
         if (storage.TryTakeQuickStack() is { } moved)
         {
-            hud.PushNotification(
+            hud.Toasts.Push(
                 moved > 0 ? GameText.Plural("inventory.quick_stacked", moved) : GameText.Get("inventory.quick_stack_none"),
                 moved > 0 ? NoticeTone.Info : NoticeTone.Warning);
         }

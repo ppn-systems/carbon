@@ -22,11 +22,11 @@ internal sealed class WheelInput(IWorldSession session, HudOverlayRenderer hud)
         {
             // The window on top used the wheel.
         }
-        else if (hud.ChatPanel.HandleChatScroll(notches, mouse, windowWidth, windowHeight))
+        else if (hud.Elements.Chat.HandleChatScroll(notches, mouse, windowWidth, windowHeight))
         {
             // The wheel over the chat panel scrolls its history (ADR-058).
         }
-        else if (hud.MinimapPanel.TryZoomMinimap(mouse, -notches, windowWidth))
+        else if (hud.Elements.Minimap.TryZoomMinimap(mouse, -notches, windowWidth))
         {
             // The wheel over the minimap zooms it instead of cycling the hotbar.
         }

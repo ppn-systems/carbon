@@ -7,10 +7,10 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>Fading notification toasts.</summary>
-internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudElementView
+internal sealed class ToastsElement(HudSurface surface, HudColumn column, ToastFeedWidget feed) : HudElementView
 {
     /// <summary>Gets the feed itself; other parts of the HUD push their notices into it.</summary>
-    public ToastFeedWidget Feed { get; } = new();
+    public ToastFeedWidget Feed { get; } = feed;
 
     private TrainingWatch? _training;
     private ChatRefusalWatch? _chatRefusals;

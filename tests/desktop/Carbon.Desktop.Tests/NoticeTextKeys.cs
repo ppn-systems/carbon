@@ -207,7 +207,7 @@ internal sealed partial class NoticeTextKeys
         return source[start..];
     }
 
-    [GeneratedRegex(@"(?<![\w])(HudNotice\.(Info|Success|Warning|Error)\(|new HudNotice\(|PushNotification\(|(_?(toasts|feed)|announce\??)\.Push\(|_?[Nn]otify\(|Answer\(|_refused\(|_answered\()")]
+    [GeneratedRegex(@"(?<![\w])(HudNotice\.(Info|Success|Warning|Error)\(|new HudNotice\(|PushNotification\(|(_?([Tt]oasts|feed)|announce\??)\.Push\(|_?[Nn]otify\(|Answer\(|_refused\(|_answered\()")]
     private static partial Regex NoticeCall();
 
     [GeneratedRegex(@"\b(?<type>[A-Z]\w*)\.(?<name>[A-Z]\w*)")]

@@ -160,7 +160,7 @@ public sealed class OfferClosingTests
     {
         using Rig rig = new();
         rig.State.Party = new PartyView([new PartyMemberView("An", true), new PartyMemberView("Binh", true)], 0, 0);
-        RectangleF kick = PartyFrameWidget.KickRect(1, rig.Hud.LeftColumn.Party);
+        RectangleF kick = PartyFrameWidget.KickRect(1, rig.Hud.Surface.LeftColumn.Party);
         DesktopInputFrame click = Click(new Vector2(kick.X + 4f, kick.Y + 4f));
 
         rig.Party.HandleHudClick(in click, 1280, 720).Should().BeTrue();
@@ -180,9 +180,9 @@ public sealed class OfferClosingTests
     {
         using Rig rig = new();
         rig.State.Party = new PartyView([new PartyMemberView("An", true), new PartyMemberView("Binh", true)], 0, 0);
-        RectangleF kick = PartyFrameWidget.KickRect(1, rig.Hud.LeftColumn.Party);
+        RectangleF kick = PartyFrameWidget.KickRect(1, rig.Hud.Surface.LeftColumn.Party);
         DesktopInputFrame click = Click(new Vector2(kick.X + 4f, kick.Y + 4f));
-        RectangleF promote = PartyFrameWidget.PromoteRect(1, rig.Hud.LeftColumn.Party);
+        RectangleF promote = PartyFrameWidget.PromoteRect(1, rig.Hud.Surface.LeftColumn.Party);
         DesktopInputFrame other = Click(new Vector2(promote.X + 4f, promote.Y + 4f));
 
         _ = rig.Party.HandleHudClick(in click, 1280, 720);

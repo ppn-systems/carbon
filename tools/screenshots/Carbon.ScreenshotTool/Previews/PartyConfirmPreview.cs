@@ -26,7 +26,7 @@ internal sealed class PartyConfirmPreview(PreviewSeed seed) : UiPreview
             return input;
         }
 
-        RectangleF kick = PartyFrameWidget.KickRect(1, seed.Hud.LeftColumn.Party);
+        RectangleF kick = PartyFrameWidget.KickRect(1, seed.Hud.Surface.LeftColumn.Party);
         return input with { MouseScreenPosition = new Vector2(kick.X + (kick.Width / 2f), kick.Y + (kick.Height / 2f)), LeftClickPressed = true };
     }
 

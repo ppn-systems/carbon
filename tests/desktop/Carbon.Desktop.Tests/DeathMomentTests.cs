@@ -105,12 +105,12 @@ public sealed class DeathMomentTests
         {
             for (int frame = 0; frame < 120; frame++)
             {
-                hud.Update(world, 1280, 720, 1f / 60f);
-                hud.Render(world, sprites, 1280, 720, 1f / 60f);
+                hud.Stepper.Update(world, 1280, 720, 1f / 60f);
+                hud.Painter.Render(world, sprites, 1280, 720, 1f / 60f);
             }
 
             long before = device.DrawCallCount;
-            hud.Render(world, sprites, 1280, 720, 1f / 60f);
+            hud.Painter.Render(world, sprites, 1280, 720, 1f / 60f);
             return device.DrawCallCount - before;
         }
 

@@ -195,11 +195,11 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         this.OpenBagWith(ConsumableId(), 5);
         this.ClickWith(Key.ControlLeft, SlotAt(FirstSlot));
-        _scene.HudRenderer!.InventoryDialog.IsOpen.Should().BeTrue();
+        _scene.HudRenderer!.InventoryTab.Question.IsOpen.Should().BeTrue();
 
         this.Press(Key.Escape);
 
-        _scene.HudRenderer!.InventoryDialog.IsOpen.Should().BeFalse();
+        _scene.HudRenderer!.InventoryTab.Question.IsOpen.Should().BeFalse();
         _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
     }
 
@@ -208,10 +208,10 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         this.OpenBagWith(ConsumableId(), 9);
         this.ClickWith(Key.ControlLeft, SlotAt(FirstSlot));
-        int asked = _scene.HudRenderer!.InventoryDialog.Quantity;
+        int asked = _scene.HudRenderer!.InventoryTab.Question.Quantity;
 
         this.Scroll(-1f);
-        int turned = _scene.HudRenderer!.InventoryDialog.Quantity;
+        int turned = _scene.HudRenderer!.InventoryTab.Question.Quantity;
         this.Press(Key.Enter);
 
         turned.Should().NotBe(asked);

@@ -134,7 +134,7 @@ internal sealed class TradeRequests(IWorldSession session, HudOverlayRenderer hu
         if (end.Result != PlayerTradeResult.None)
         {
             bool done = end.Result == PlayerTradeResult.Completed;
-            hud.PushNotification(GameText.Get(ResultKey(end.Result)), done ? NoticeTone.Success : NoticeTone.Warning);
+            hud.Toasts.Push(GameText.Get(ResultKey(end.Result)), done ? NoticeTone.Success : NoticeTone.Warning);
             voice(done ? PlayerTradeSfxCue.Completed : PlayerTradeSfxCue.Ended);
         }
     }

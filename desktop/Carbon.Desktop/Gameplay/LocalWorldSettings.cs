@@ -25,7 +25,7 @@ internal sealed class LocalWorldSettings(IWorldSession session, HudOverlayRender
         GameMode next = session.IsLocalPlayerCreative ? GameMode.Survival : GameMode.Creative;
         if (flow.LocalWorld.TrySetGameMode(next))
         {
-            hud.PushNotification(
+            hud.Toasts.Push(
                 GameText.Get(next == GameMode.Creative ? "settings.gamemode_switched_creative" : "settings.gamemode_switched_survival"),
                 NoticeTone.Info);
         }
@@ -61,11 +61,11 @@ internal sealed class LocalWorldSettings(IWorldSession session, HudOverlayRender
         {
             // The running world has the change already; only the file is behind.
             Console.Error.WriteLine($"[Worlds] Could not write the world: {ex.Message}");
-            hud.PushNotification(GameText.Get("singleplayer.status.save_failed"), NoticeTone.Warning);
+            hud.Toasts.Push(GameText.Get("singleplayer.status.save_failed"), NoticeTone.Warning);
             state.LocalCheatsEnabled = allowed;
             state.LocalCheatsUsed |= allowed;
         }
 
-        hud.PushNotification(GameText.Get(allowed ? "settings.local_cheats_enabled" : "settings.local_cheats_disabled"), NoticeTone.Info);
+        hud.Toasts.Push(GameText.Get(allowed ? "settings.local_cheats_enabled" : "settings.local_cheats_disabled"), NoticeTone.Info);
     }
 }

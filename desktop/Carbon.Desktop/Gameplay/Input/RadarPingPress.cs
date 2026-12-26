@@ -11,7 +11,7 @@ internal sealed class RadarPingPress(IWorldSession session, HudOverlayRenderer h
     public bool TryHandle(in WorldPress press)
     {
         if (!press.HudShown ||
-            !hud.MinimapPanel.TryGetMinimapTile(press.Input.MouseScreenPosition, press.Width, out int tileX, out int tileY))
+            !hud.Elements.Minimap.TryGetMinimapTile(press.Input.MouseScreenPosition, press.Width, out int tileX, out int tileY))
         {
             return false;
         }
