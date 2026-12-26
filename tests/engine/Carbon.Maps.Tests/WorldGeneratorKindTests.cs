@@ -18,10 +18,11 @@ public sealed class WorldGeneratorKindTests
     [InlineData("WarField")]
     [InlineData("overworld")]
     [InlineData("")]
-    public void IsProcedural_SaysWhatCreateBuilds(string kind)
+    [InlineData(null)]
+    public void IsProcedural_SaysWhatCreateBuilds(string? kind)
     {
-        IWorldGenerator generator = WorldGeneratorFactory.Create(kind, 7UL, 0.01f, 32f, StructureCatalog.LoadEmbedded());
+        IWorldGenerator generator = WorldGeneratorFactory.Create(kind!, 7UL, 0.01f, 32f, StructureCatalog.LoadEmbedded());
 
-        WorldGeneratorFactory.IsProcedural(kind).Should().Be(generator is ProceduralWorldGenerator);
+        WorldGeneratorFactory.IsProcedural(kind!).Should().Be(generator is ProceduralWorldGenerator);
     }
 }
