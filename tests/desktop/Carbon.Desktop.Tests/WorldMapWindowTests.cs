@@ -210,8 +210,8 @@ public sealed class WorldMapWindowTests : IDisposable
 
     private bool Wheel(int notches, Vector2 mouse)
     {
-        HudPointer pointer = new(_world, null!, null!, null!, mouse, Width, Height);
-        return _hud.Input.DeliverWheel(in pointer, notches);
+        HudWindowInput at = new(mouse, Width, Height);
+        return _hud.Input.DeliverWheel(_world, in at, notches);
     }
 
     private void Click(Vector2 at) =>

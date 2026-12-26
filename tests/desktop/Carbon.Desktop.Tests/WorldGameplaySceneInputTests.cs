@@ -525,6 +525,22 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
     }
 
+    [Fact]
+    public void LeftClick_OnASkillMasterWhoDoesNotTrade_OpensTheTeaching()
+    {
+        Vector2 cursor = new(640f, 300f);
+        this.Frame();
+        Vector2 aim = _camera.ScreenToWorld(in cursor);
+        const ushort Teacher = 901;
+        _session.GetNpcCapabilities(Teacher).Returns(Progression.Actors.NpcCapabilities.SkillMaster);
+        _session.RemoteEntities.Returns(new List<RemoteEntityView> { Npc(9UL, Teacher, aim + new Vector2(4f, 0f)) });
+
+        this.Click(MouseButton.Left, cursor);
+
+        _scene.HudRenderer!.SkillMasterWindow.IsOpen.Should().BeTrue();
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+    }
+
     [Theory]
     [InlineData(false, InteractionKind.PickUp)]
     [InlineData(true, InteractionKind.PickUpFull)]

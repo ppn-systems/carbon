@@ -8,12 +8,17 @@ namespace Carbon.Maps.Building;
 
 /// <summary>
 /// The reach of each thing a player walks up to and uses, read by the server's check, the client's key hint and the window
-/// that closes when the player walks away. Crafting stations and station NPCs are <see cref="StationReach"/>'s.
+/// that closes when the player walks away. The distances of doors and of boxes are the key hint's alone: no server check
+/// asks them. Crafting stations and station NPCs are <see cref="StationReach"/>'s.
 /// </summary>
 public static class InteractionReach
 {
     private static readonly ThingReach s_stone = new(4.5f, ReachMeasure.ToTileCentre);
     private static readonly ThingReach s_mailbox = new(3f, ReachMeasure.TileSquare);
+
+    // Where the key hint of a door and of a box stands. The server grants both from farther away.
+    private static readonly ThingReach s_door = new(2.5f, ReachMeasure.ToTileCentre);
+    private static readonly ThingReach s_box = new(3.5f, ReachMeasure.ToTileCentre);
 
     /// <summary>Gets the reach of a structure.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The structure has no reach of its own.</exception>
@@ -23,6 +28,16 @@ public static class InteractionReach
             StructureKind.CaveEntrance or StructureKind.CaveExit)
         {
             return s_stone;
+        }
+
+        if (structure is StructureKind.WoodDoor or StructureKind.StoneDoor or StructureKind.MetalDoor)
+        {
+            return s_door;
+        }
+
+        if (structure is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.Furnace)
+        {
+            return s_box;
         }
 
         return structure == StructureKind.Mailbox
