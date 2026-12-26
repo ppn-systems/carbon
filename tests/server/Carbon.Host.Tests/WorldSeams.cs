@@ -67,8 +67,6 @@ internal static class WorldSeams
 
         internal TowerService Towers => world.Features.Tower;
 
-        internal TowerBests TowerBests => world.Features.TowerBests;
-
         internal RiftService Rifts => world.Features.Rift;
 
         internal RiftLedger? RiftLedger => world.Features.Rift.RiftLedger;
@@ -82,10 +80,6 @@ internal static class WorldSeams
         internal StructureCatalog StructureCatalog => world.Features.Construction.Catalog;
 
         internal GuildWarService? War => world.Features.Warfield.War;
-
-        internal WarfieldService Warfield => world.Features.Warfield;
-
-        internal WarReadiness WarReadiness => world.Features.WarReadiness;
 
         internal DuelService DuelRules => world.Features.Duels;
 
@@ -155,10 +149,6 @@ internal static class WorldSeams
 
     internal static void BeginRift(this AuthoritativeWorld world, int zone, long partyId, IReadOnlyList<Guid> arrived) =>
         world.Features.Rift.BeginRift(zone, partyId, arrived);
-
-    internal static bool HasTowerRun(this AuthoritativeWorld world, Guid characterId) => world.Features.Tower.HasTowerRun(characterId);
-
-    internal static bool HasRiftMember(this AuthoritativeWorld world, Guid characterId) => world.Features.Rift.HasRiftMember(characterId);
 
     internal static bool IsFreeForWar(this AuthoritativeWorld world, ulong connectionId) => world.Features.WarReadiness.IsFreeForWar(connectionId);
 

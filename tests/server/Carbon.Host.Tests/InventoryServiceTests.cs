@@ -174,7 +174,7 @@ public sealed class InventoryServiceTests
     {
         Harness h = new();
 
-        h.Inventory.Upgrade(h.Player, 0, 0, Vector2.Zero, 1U, [], out ForgeAttempt attempt, out uint experience)
+        h.Inventory.Upgrade(h.Player, 0, 0, Vector2.Zero, 1U, out ForgeAttempt attempt, out uint experience)
             .Should().Be(OpStatus.OutOfRange);
         attempt.Outcome.Should().Be(EnhancementOutcome.None);
         experience.Should().Be(0U);
@@ -205,7 +205,7 @@ public sealed class InventoryServiceTests
         }
 
         stationRecipe.Should().NotBeNull("the shipped recipes include workbench recipes");
-        h.Inventory.Craft(h.Player, stationRecipe!, 1, Vector2.Zero, [], out int crafted).Should().Be(OpStatus.OutOfRange);
+        h.Inventory.Craft(h.Player, stationRecipe!, 1, Vector2.Zero, out int crafted).Should().Be(OpStatus.OutOfRange);
         crafted.Should().Be(0);
     }
 
@@ -247,7 +247,6 @@ public sealed class InventoryServiceTests
                 this.Clock,
                 (_, _, _) => false,
                 this.GroundLoot,
-                this.Outbound,
                 _ => this.DirtyMarks++);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
@@ -255,8 +254,8 @@ public sealed class InventoryServiceTests
                 loot.Walkover,
                 this.Clock,
                 static (_, _) => true,
-                new BagPickup(_tables, loot.Book, this.Outbound, new RecordingCharacterChanges(_ => this.DirtyMarks++), static _ => false, static (_, _) => { }),
-                new WalletPickup(loot.Book, this.Outbound, this.Clock, new RecordingCharacterChanges(_ => this.DirtyMarks++), static (_, _, amount) => amount));
+                new BagPickup(_tables, loot.Book, new BagReplicator(this.Outbound), new RecordingCharacterChanges(_ => this.DirtyMarks++), static _ => false, static (_, _) => { }),
+                new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(_ => this.DirtyMarks++), static (_, _, amount) => amount));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(

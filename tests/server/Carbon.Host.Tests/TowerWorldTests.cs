@@ -16,6 +16,8 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Economy.Tower;
 using Carbon.Items.Tower;
 using Carbon.Maps.Tower;
@@ -324,6 +326,31 @@ public sealed class TowerWorldTests
         f.Time.Now = new DateTimeOffset(2026, 12, 28, 0, 0, 0, TimeSpan.Zero);
         (await f.ClaimAsync(hero, 5)).Error.Should().Be(TowerError.None);
         f.State(hero).Wallet.Gold.Should().Be(gold + (band.Gold * 2));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Claim_MarksTheBagForSaving_OnlyWhenItGivesSomething(bool fullBag)
+    {
+        using TowerWorldFixture f = new();
+        TowerWorldFixture.Climber hero = f.Join();
+        await f.Store.SaveHighestFloorAsync(hero.Record.Id, 5);
+        InventoryContainer bag = f.State(hero).Inventory;
+        for (int i = 0; fullBag && i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            if (bag.GetSlot(i).IsEmpty)
+            {
+                bag.SetSlot(i, new ItemSlot(StarterGameCatalog.WoodLog, 99));
+            }
+        }
+
+        f.State(hero).IsInventoryDirty = false;
+
+        TowerStatusSnapshot claimed = await f.ClaimAsync(hero, 5);
+
+        claimed.Error.Should().Be(fullBag ? TowerError.InventoryFull : TowerError.None);
+        f.State(hero).IsInventoryDirty.Should().Be(!fullBag);
     }
 
     [Fact]

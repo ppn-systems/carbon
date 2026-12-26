@@ -10,7 +10,6 @@ using System.Net.Sockets;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -32,6 +31,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
+using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -49,7 +49,7 @@ public sealed class StructureRefreshBakeTests
             using SqliteConnectionFactory database = new($"Data Source={Path.Combine(root, "world.db")}");
             await new SqliteSchema(database).EnsureAsync().ConfigureAwait(true);
             SqlCharacterStore characters = new(new SqliteDatabase(database));
-            using AuthService auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
+            using TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry registry = new();
             WorldSinks sink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             ushort tcpPort = FreeTcpPort();
@@ -67,7 +67,7 @@ public sealed class StructureRefreshBakeTests
             AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             NetworkApplication app = Startup.Build(
-                listeners, auth, worlds, registry, NullLogger.Instance,
+                listeners, auth.Services, worlds, registry, NullLogger.Instance,
                 GameConfigStore.Load(Carbon.Economy.GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!));
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
             MultiplayerSession client = new(new DesktopOptions

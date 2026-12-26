@@ -36,6 +36,7 @@ internal sealed class GroundParts
         this.ActorsByNetworkId = new();
         this.DebugArrival = new();
         this.Outbound = new();
+        this.BagReplicator = new(this.Outbound);
         this.Environment = new();
         this.CombatHitScratch = new Entity[32];
         this.LifecycleEvents = new();
@@ -133,6 +134,8 @@ internal sealed class GroundParts
     internal Construction.TileOccupancy Occupancy { get; }
 
     internal OutboundTickBuffer Outbound { get; }
+
+    internal BagReplicator BagReplicator { get; }
 
     internal WorldSinks Sinks { get; }
 

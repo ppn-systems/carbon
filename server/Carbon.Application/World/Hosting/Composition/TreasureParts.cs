@@ -19,7 +19,7 @@ internal sealed class TreasureParts
         this.HuntLoads = new Treasure.HuntLoads(built.Gate, built.Ground.Players, built.Station.TreasureLedger, this.Hunts, treasureStatuses, huntingGround, built.Ground.Logger);
         this.MapStudy = new Treasure.MapStudy(
             built.Ground.Players, built.Character.BagLocks, built.Ground.Tables, new Treasure.SiteSearches(built.Ground.ChunkWorld, built.Creature.Creatures, treasureRolls, built.Ground.Clock, built.Dependencies.Frequency, built.Dependencies.TickRate),
-            new Treasure.UsedMaps(built.Ground.Outbound, built.Character.Changes), this.Hunts, treasureStatuses);
+            new Treasure.UsedMaps(built.Ground.BagReplicator, built.Character.Changes), this.Hunts, treasureStatuses);
         this.MapUse = new Treasure.MapUse(huntingGround, built.Ground.Tables, built.Ground.Simulation, built.Character.BagLocks, this.Hunts, this.MapStudy, treasureStatuses);
         Treasure.TreasureDig dig = new(
             built.Ground.Simulation, built.Character.BagLocks, built.Ground.Clock,

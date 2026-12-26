@@ -1,0 +1,24 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Contracts.Identity;
+using Nalix.Abstractions.Primitives;
+
+namespace Carbon.Abstractions.Identity;
+
+/// <summary>Signs an account in, by password or by a token <see cref="IRememberTokens"/> issued to a device earlier (ADR-037).</summary>
+public interface IAccountSignIn
+{
+    /// <summary>
+    /// Authenticates an existing account by username and password, also counting failed
+    /// attempts per <paramref name="clientAddress"/> (normalized IP, no port) so one address cannot spray usernames.
+    /// </summary>
+    Task<AuthOutcome> LoginAsync(string username, string password, ushort protocolVersion, string? clientAddress, CancellationToken ct = default);
+
+    /// <summary>
+    /// Signs in with a remember-me token: <see cref="AuthStatus.InvalidCredentials"/> for an unknown, expired or revoked
+    /// token, <see cref="AuthStatus.Locked"/> for a banned account (ADR-037).
+    /// </summary>
+    Task<AuthOutcome> LoginWithRememberTokenAsync(Bytes32 token, ushort protocolVersion, CancellationToken ct = default);
+}

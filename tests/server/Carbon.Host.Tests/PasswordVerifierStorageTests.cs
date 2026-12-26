@@ -17,7 +17,7 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// The stored verifier end to end (ADR-131): register, then sign in through <see cref="AuthService"/> on a real account
+/// The stored verifier end to end (ADR-131): register, then sign in through <see cref="AccountSignIn"/> on a real account
 /// store, with the stored value tampered with directly.
 /// </summary>
 public sealed class PasswordVerifierStorageTests
@@ -88,10 +88,10 @@ public sealed class PasswordVerifierStorageTests
         {
             _database = database;
             _stores = stores;
-            this.Auth = new AuthService(database.Accounts, database.Characters, new Pbkdf2PasswordHasher());
+            this.Auth = new TestAccounts(database.Accounts, database.Characters, new Pbkdf2PasswordHasher());
         }
 
-        public AuthService Auth { get; }
+        public TestAccounts Auth { get; }
 
         public static async Task<Server> StartAsync(DatabaseProvider provider)
         {
@@ -101,13 +101,13 @@ public sealed class PasswordVerifierStorageTests
 
         public async Task<Guid> RegisterAsync(string username)
         {
-            AuthOutcome registered = await this.Auth.RegisterAsync(username, Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+            AuthOutcome registered = await this.Auth.Registration.RegisterAsync(username, Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
             registered.Status.Should().Be(AuthStatus.Ok);
             return registered.AccountId;
         }
 
         public Task<AuthOutcome> SignInAsync(string username, string password) =>
-            this.Auth.LoginAsync(username, password, WireProtocol.Version, clientAddress: null);
+            this.Auth.SignIn.LoginAsync(username, password, WireProtocol.Version, clientAddress: null);
 
         public async Task<string> ReadStoredAsync(string username) =>
             (string)(await _database.ValueAsync($"SELECT password_verifier FROM accounts WHERE username = '{username}'").ConfigureAwait(true))!;

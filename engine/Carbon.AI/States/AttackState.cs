@@ -18,13 +18,11 @@ internal sealed class AttackState : IAiState
     private const float DisengageRangeFactor = 1.18f;
 
     private readonly AiTargetSelector _targets;
-    private readonly AiSight _sight;
     private readonly FleeOnset _flee;
 
-    public AttackState(AiTargetSelector targets, AiSight sight, FleeOnset flee)
+    public AttackState(AiTargetSelector targets, FleeOnset flee)
     {
         _targets = targets;
-        _sight = sight;
         _flee = flee;
     }
 
@@ -53,7 +51,7 @@ internal sealed class AttackState : IAiState
         Vector2 targetPosition = context.Entities.GetTransform(brain.TargetEntity).Position;
         float disengageRange = brain.AttackRange * DisengageRangeFactor;
         if (Vector2.DistanceSquared(position, targetPosition) > disengageRange * disengageRange ||
-            !_sight.HasLineOfSight(context.World, in context.Terrain, position, targetPosition))
+            !AiSight.HasLineOfSight(context.World, position, targetPosition))
         {
             brain = brain.Chasing(brain.TargetEntity);
         }

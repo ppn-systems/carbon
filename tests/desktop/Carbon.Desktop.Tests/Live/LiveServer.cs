@@ -36,6 +36,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Networking;
 using Nalix.Hosting;
+using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests.Live;
 
@@ -52,8 +53,7 @@ internal sealed class LiveServer : IAsyncDisposable
 
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-live-{Guid.NewGuid():N}.db");
     private PersistenceStores _stores = null!;
-    private readonly PasswordHashGate _hashGate = new();
-    private AuthService _auth = null!;
+    private TestAccounts _auth = null!;
     private SocialParts _social = null!;
     private NetworkApplication _app = null!;
     private ChatRoster _roster = null!;
@@ -116,7 +116,6 @@ internal sealed class LiveServer : IAsyncDisposable
         await _social.Flushing.FlushAllAsync().ConfigureAwait(true);
         _social.Dispose();
         _auth.Dispose();
-        _hashGate.Dispose();
         _stores.Dispose();
         SqliteConnection.ClearAllPools();
         if (File.Exists(_dbPath))
@@ -230,13 +229,10 @@ internal sealed class LiveServer : IAsyncDisposable
         await this.Worlds.InitializeAllFromStoreAsync().ConfigureAwait(true);
 
         Pbkdf2PasswordHasher hasher = new();
-        LoginAttemptGate attempts = new(new LoginRateLimiter(), new ManualClock());
-        _auth = new AuthService(
-            _stores.Accounts, _characters, hasher, rememberTokens: _stores.RememberTokens, attempts: attempts, hashGate: _hashGate);
-        PasswordChangeService passwords = new(
-            _stores.Accounts, hasher, _stores.RememberTokens, attempts, _hashGate, _auth.Kicked, transports);
+        _auth = new TestAccounts(_stores.Accounts, _characters, hasher, rememberTokens: _stores.RememberTokens);
+        PasswordChangeService passwords = _auth.PasswordChange(transports);
         _app = Startup.Build(
-            listeners, _auth, this.Worlds, transports, NullLogger.Instance, config,
+            listeners, _auth.Services, this.Worlds, transports, NullLogger.Instance, config,
             chat: new ChatRequestPorts(chatRouter, chat.BlockLists, chat.Answers), social: _social.Requests, commandRoster: chat.Roster, auction: auction, party: party.Service, mail: mail, passwords: passwords, probe: this.Sent);
         await _app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
     }

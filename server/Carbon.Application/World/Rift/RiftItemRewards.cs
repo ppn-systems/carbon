@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -20,7 +19,7 @@ namespace Carbon.Application.World.Rift;
 /// progress which earned it is stored.
 /// </summary>
 internal sealed class RiftItemRewards(
-    WorldTables tables, OutboundTickBuffer outbound, ICharacterChanges characters, BagLocks bags, Late<ISystemMail> post)
+    WorldTables tables, BagReplicator replicator, ICharacterChanges characters, BagLocks bags, Late<ISystemMail> post)
 {
     private readonly Lock _lettersGate = new();
     private List<RiftLetter> _letters = [];
@@ -34,7 +33,7 @@ internal sealed class RiftItemRewards(
             return false;
         }
 
-        if (state is not null && !bags.IsBagLocked(connectionId) && this.TryPut(state, connectionId, stacks, items))
+        if (state is not null && !bags.IsBagLocked(connectionId) && this.TryPut(state, stacks, items))
         {
             return false;
         }
@@ -111,7 +110,7 @@ internal sealed class RiftItemRewards(
     }
 
     // All or nothing: a reward is never split between the bag and a letter.
-    private bool TryPut(PlayerState state, ulong connectionId, ItemSlot[] stacks, ItemCatalog items)
+    private bool TryPut(PlayerState state, ItemSlot[] stacks, ItemCatalog items)
     {
         InventoryContainer bag = state.Inventory;
         ItemSlot[] before = bag.Slots.ToArray();
@@ -129,13 +128,7 @@ internal sealed class RiftItemRewards(
             }
         }
 
-        for (int slot = 0; slot < before.Length; slot++)
-        {
-            if (before[slot] != bag.Slots[slot])
-            {
-                outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, (ushort)slot, bag.Slots[slot]));
-            }
-        }
+        _ = replicator.Stage(state, before);
 
         characters.MarkDirty(state, inventoryChanged: true);
         return true;

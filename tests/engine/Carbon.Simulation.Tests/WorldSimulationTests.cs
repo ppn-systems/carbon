@@ -102,7 +102,7 @@ public sealed class WorldSimulationTests
         world.WorldPhysics = grid;
 
         Ray2D ray = new(new Vector2(0f, 16f), new Vector2(1f, 0f), 100f);
-        bool hasHit = world.WorldPhysics.Raycast(ray, out RaycastHit2D hit);
+        bool hasHit = world.WorldPhysics.RaycastSight(ray, out RaycastHit2D hit);
 
         hasHit.Should().BeTrue();
         hit.HasHit.Should().BeTrue();
@@ -287,7 +287,7 @@ public sealed class WorldSimulationTests
         Entity behindWall = world.SpawnEntity(new Vector2(180f, 16f), radius: 8f);
 
         Ray2D wallRay = new(new Vector2(80f, 16f), Vector2.UnitX, 200f);
-        world.WorldPhysics.Raycast(wallRay, out RaycastHit2D wallHit).Should().BeTrue();
+        world.WorldPhysics.RaycastSight(wallRay, out RaycastHit2D wallHit).Should().BeTrue();
         wallHit.Point.X.Should().BeApproximately(128f, 0.05f);
 
         Span<Entity> overlaps = stackalloc Entity[8];
@@ -314,11 +314,13 @@ public sealed class WorldSimulationTests
             return false;
         }
 
-        public bool Raycast(in Ray2D ray, out RaycastHit2D hit)
+        public bool RaycastSight(in Ray2D ray, out RaycastHit2D hit)
         {
             hit = RaycastHit2D.None;
             return false;
         }
+
+        public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit) => this.RaycastSight(in ray, out hit);
     }
 
     [Fact]
