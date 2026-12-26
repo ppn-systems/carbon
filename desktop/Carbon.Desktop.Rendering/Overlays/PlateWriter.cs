@@ -66,8 +66,11 @@ internal sealed class PlateWriter
             frame.RealmTitles && shows.TitleRow,
             GameText.Current.Version);
         plate.Title = _titles.Get(actor.NetworkId, in key, plate.NameFont, plate.RealmFont);
-        plate.RealmColor = PowerRealmPalette.Accent(realm?.Tier ?? 1);
-        plate.LevelColor = NameplateStyle.LevelColor(actor.Level, progression?.StagePower.GetEquivalentStage(world.LocalPlayerPower) ?? 1);
+        plate.RealmColor = nearForge ? UiPalette.TextWarm : PowerRealmPalette.Accent(realm?.Tier ?? 1);
+        // A guild's tag is muted; a level says how strong the monster is against the hero.
+        plate.LeadColor = isPlayer
+            ? UiPalette.TextMuted
+            : NameplateStyle.LevelColor(actor.Level, progression?.StagePower.GetEquivalentStage(world.LocalPlayerPower) ?? 1);
         plate.NameColor = actor.Kind switch
         {
             EntityKind.Monster => actor.Rank == MonsterRank.Normal ? NameplateStyle.Name : UiPalette.ResolveMonsterRankAppearance(actor.Rank).Accent,

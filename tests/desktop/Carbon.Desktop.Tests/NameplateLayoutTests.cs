@@ -63,10 +63,10 @@ public sealed class NameplateLayoutTests
 
         NameplatePlate plate = Layout([Monster(1UL, Vector2.Zero, MonsterRank.Boss)], 1UL, null, fonts).Single();
 
-        float level = display.MeasureString(plate.Title!.Level, TextLayoutOptions.Default, 1f).Width;
+        float level = display.MeasureString(plate.Title!.Lead, TextLayoutOptions.Default, 1f).Width;
         float name = display.MeasureString(plate.Title.Name, TextLayoutOptions.Default, 1f).Width;
         plate.NameFont.Should().BeSameAs(display);
-        plate.TextQuad.Width.Should().Be(MathF.Ceiling(level + NameplatePlate.LevelGap + name + (NameplatePlate.QuadPad * 2f)));
+        plate.TextQuad.Width.Should().Be(MathF.Ceiling(level + NameplatePlate.LeadGap + name + (NameplatePlate.QuadPad * 2f)));
     }
 
     [Fact]

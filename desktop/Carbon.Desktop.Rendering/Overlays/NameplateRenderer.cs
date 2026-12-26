@@ -41,8 +41,12 @@ internal static class NameplateRenderer
 
             if (plate.Title is not null && plate.NameFont is not null)
             {
-                RectangleF quad = plate.TextQuad;
-                NameplateStyle.DrawSoftQuad(batch, in quad, plate.Alpha, plate.Scale);
+                RectangleF name = plate.RowQuad(titleRow: false);
+                NameplateStyle.DrawSoftQuad(batch, in name, plate.Alpha, plate.Scale);
+                if (plate.RowQuad(titleRow: true) is { Width: > 0f } title)
+                {
+                    NameplateStyle.DrawSoftQuad(batch, in title, plate.Alpha, plate.Scale);
+                }
             }
         }
     }
@@ -61,10 +65,10 @@ internal static class NameplateRenderer
             float nameY = plate.TextBottom - plate.LineHeight;
             float x = MathF.Floor(plate.CentreX - (plate.NameRowWidth * 0.5f));
             ColorRgba outline = NameplateStyle.Fade(UiPalette.TextOutline, plate.Alpha);
-            if (title.Level.Length > 0)
+            if (title.Lead.Length > 0)
             {
-                spriteBatch.DrawOutlinedString(nameFont, title.Level, scale.Units(x, nameY), NameplateStyle.Fade(plate.LevelColor, plate.Alpha), outline, 1f);
-                x += scale.Round(title.LevelWidth + NameplatePlate.LevelGap);
+                spriteBatch.DrawOutlinedString(nameFont, title.Lead, scale.Units(x, nameY), NameplateStyle.Fade(plate.LeadColor, plate.Alpha), outline, 1f);
+                x += scale.Round(title.LeadWidth + NameplatePlate.LeadGap);
             }
             else
             {

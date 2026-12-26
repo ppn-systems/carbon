@@ -10,7 +10,7 @@ namespace Carbon.Desktop.Rendering.Overlays;
 internal struct NameplatePlate
 {
     public const float QuadPad = 4f;
-    public const float LevelGap = 5f;
+    public const float LeadGap = 5f;
     public const float RowGap = 2f;
     public const float DiamondStep = 8f;
     public const float PipSize = 6f;
@@ -40,15 +40,15 @@ internal struct NameplatePlate
     public bool Attacking;
     public ColorRgba Fill;
     public ColorRgba NameColor;
-    public ColorRgba LevelColor;
+    public ColorRgba LeadColor;
     public ColorRgba RealmColor;
     public ColorRgba Accent;
     public float Alpha;
 
-    /// <summary>Gets the width in pixels of the level and the name in one row.</summary>
+    /// <summary>Gets the width in pixels of the leading word and the name in one row.</summary>
     public readonly float NameRowWidth =>
         this.Title is not { } title ? 0f
-        : this.Scale.Span(title.Level.Length > 0 ? title.LevelWidth + LevelGap + title.NameWidth : title.NameWidth);
+        : this.Scale.Span(title.Lead.Length > 0 ? title.LeadWidth + LeadGap + title.NameWidth : title.NameWidth);
 
     /// <summary>Gets the width in pixels of the wider row.</summary>
     public readonly float TextWidth => this.Title is { } title ? MathF.Max(this.NameRowWidth, this.Scale.Span(title.RealmWidth)) : 0f;
@@ -66,7 +66,24 @@ internal struct NameplatePlate
     public readonly float TextBottom =>
         this.BarWidth > 0f ? this.Bottom - this.Scale.Line(1f) - this.BarHeight - this.Scale.Round(RowGap) : this.Bottom;
 
-    /// <summary>Gets the soft quad behind the text; it is measured with the fonts the text is drawn in.</summary>
+    /// <summary>
+    /// Gets the soft quad behind the name's row or the title's, only as wide as that row; empty for a row without words.
+    /// </summary>
+    public readonly RectangleF RowQuad(bool titleRow)
+    {
+        float width = titleRow ? this.Scale.Span(this.Title?.RealmWidth ?? 0f) : this.NameRowWidth;
+        float height = titleRow ? this.RealmHeight : this.LineHeight;
+        if (width <= 0f)
+        {
+            return default;
+        }
+
+        float pad = this.Scale.Round(QuadPad);
+        float top = this.TextBottom - this.LineHeight - (titleRow ? height : 0f);
+        return new RectangleF(MathF.Floor(this.CentreX - (width * 0.5f) - pad), top, width + (pad * 2f), height);
+    }
+
+    /// <summary>Gets the box of the soft quads behind the text, measured with the fonts the text is drawn in.</summary>
     public readonly RectangleF TextQuad
     {
         get

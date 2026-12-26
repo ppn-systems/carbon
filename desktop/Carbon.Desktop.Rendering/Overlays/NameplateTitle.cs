@@ -17,15 +17,15 @@ internal sealed class NameplateTitle
 
     public string Name { get; private set; } = string.Empty;
 
-    /// <summary>Gets the level of a monster ("Lv.12"), or empty.</summary>
-    public string Level { get; private set; } = string.Empty;
+    /// <summary>Gets the word before the name: a player's guild tag or a monster's level ("Lv.12"), or empty.</summary>
+    public string Lead { get; private set; } = string.Empty;
 
-    /// <summary>Gets the realm line of a player, or empty.</summary>
+    /// <summary>Gets the title row: a player's realm or title, or what a smith within reach offers; else empty.</summary>
     public string Realm { get; private set; } = string.Empty;
 
     public float NameWidth { get; private set; }
 
-    public float LevelWidth { get; private set; }
+    public float LeadWidth { get; private set; }
 
     public float RealmWidth { get; private set; }
 
@@ -49,7 +49,7 @@ internal sealed class NameplateTitle
             TextMeasureOutcome name = nameFont.MeasureString(this.Name, TextLayoutOptions.Default, 1f);
             this.NameWidth = name.Width;
             this.LineHeight = name.Height;
-            this.LevelWidth = this.Level.Length > 0 ? nameFont.MeasureString(this.Level, TextLayoutOptions.Default, 1f).Width : 0f;
+            this.LeadWidth = this.Lead.Length > 0 ? nameFont.MeasureString(this.Lead, TextLayoutOptions.Default, 1f).Width : 0f;
             TextMeasureOutcome realm = this.Realm.Length > 0 ? realmFont.MeasureString(this.Realm, TextLayoutOptions.Default, 1f) : default;
             this.RealmWidth = realm.Width;
             this.RealmHeight = realm.Height;
@@ -58,18 +58,16 @@ internal sealed class NameplateTitle
 
     private void Build(in NameplateTitleKey key)
     {
-        // Near a forge artisan (the village blacksmith too), U opens the forge (ADR-024). What E does is shown by the
-        // interact prompt over its one target, not on name tags (InteractionController). ADR-060: a guild member's tag
-        // goes before the name.
-        this.Name = key.NearForge ? GameText.Format("hud.nameplate.forge", new TextArg("name", key.Name))
-            : key.GuildTag.Length > 0 ? $"[{key.GuildTag}] {key.Name}"
-            : key.Name;
-        this.Level = key.Kind == EntityKind.Monster && key.Level > 0
-            ? GameText.Format("hud.nameplate.level", new TextArg("level", key.Level))
+        // ADR-060: a guild member's tag goes before the name.
+        this.Name = key.Name;
+        this.Lead = key.GuildTag.Length > 0 ? $"[{key.GuildTag}]"
+            : key.Kind == EntityKind.Monster && key.Level > 0 ? GameText.Format("hud.nameplate.level", new TextArg("level", key.Level))
             : string.Empty;
 
-        // ADR-108 D4: a chosen title takes the realm line.
-        this.Realm = key.Kind == EntityKind.Player && key.ShowRealm
+        // Within reach of a forge artisan (the village blacksmith too) the forge key opens the forge (ADR-024); what E does
+        // is the interact prompt's to say (InteractionController). ADR-108 D4: a chosen title takes the realm line.
+        this.Realm = key.NearForge ? GameText.Format("hud.nameplate.forge")
+            : key.Kind == EntityKind.Player && key.ShowRealm
             ? GameText.Format("hud.nameplate.realm_badge", new TextArg("realm", key.TitleId.Length > 0
                 ? GameText.Get("title." + key.TitleId)
                 : GameText.PowerRealmName(key.RealmCode)))
