@@ -1,17 +1,23 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Progression.Actors;
+using Carbon.Maps.Building;
+using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Hud;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 
-/// <summary>The one place that knows which window serves an <see cref="InteractionKind"/>.</summary>
+/// <summary>
+/// The one place that knows which window answers what the player stands at: what an NPC offers the click, the interact key
+/// and its prompt alike, and which window serves each <see cref="InteractionKind"/>.
+/// </summary>
 /// <param name="session">World session.</param>
 /// <param name="hud">HUD that draws the windows.</param>
 /// <param name="openForge">Opens the forge window; returns whether it opened.</param>
-internal sealed class InteractionWindows(
+internal sealed class WindowOpener(
     IWorldSession session,
     HudOverlayRenderer hud,
     Func<bool> openForge) : IWindowOpener
@@ -19,6 +25,30 @@ internal sealed class InteractionWindows(
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     private readonly Func<bool> _openForge = openForge ?? throw new ArgumentNullException(nameof(openForge));
+
+    /// <summary>
+    /// Gets what an NPC offers, or <see cref="InteractionKind.None"/>. The first that holds wins: the talk a quest asks
+    /// for, the trade, the NPC's own service, the teaching, the forge. A trading teacher or smith is asked for its trade,
+    /// whose window leads on to the other.
+    /// </summary>
+    /// <param name="capabilities">What the NPC offers.</param>
+    /// <param name="isTalkGoal">Whether a quest of the player sends them to talk to it.</param>
+    public static InteractionKind KindOf(NpcCapabilities capabilities, bool isTalkGoal) =>
+        isTalkGoal ? InteractionKind.Quest
+        : (capabilities & NpcCapabilities.Trader) != 0 ? InteractionKind.Trade
+        : (capabilities & NpcCapabilities.Quest) != 0 ? InteractionKind.Quest
+        : (capabilities & NpcCapabilities.Auction) != 0 ? InteractionKind.Auction
+        : (capabilities & NpcCapabilities.Tower) != 0 ? InteractionKind.Tower
+        : (capabilities & NpcCapabilities.Festival) != 0 ? InteractionKind.Festival
+        : (capabilities & NpcCapabilities.Rift) != 0 ? InteractionKind.Rift
+        : (capabilities & NpcCapabilities.LuckyWheel) != 0 ? InteractionKind.LuckyWheel
+        : (capabilities & NpcCapabilities.SkillMaster) != 0 ? InteractionKind.SkillMaster
+        : (capabilities & NpcCapabilities.ForgeArtisan) != 0 ? InteractionKind.Forge
+        : InteractionKind.None;
+
+    /// <summary>Gets whether a player at <paramref name="player"/> is near enough to click the NPC at <paramref name="npc"/>.</summary>
+    public static bool IsInClickReach(Vector2 player, Vector2 npc) =>
+        Vector2.DistanceSquared(player, npc) <= StationReach.NpcPx * StationReach.NpcPx;
 
     /// <inheritdoc/>
     public bool TryOpen(in InteractionTarget target)

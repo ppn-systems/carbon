@@ -22,6 +22,12 @@ public sealed class InteractionReachTests
     [InlineData(StructureKind.CaveEntrance, 4.5f, ReachMeasure.ToTileCentre)]
     [InlineData(StructureKind.CaveExit, 4.5f, ReachMeasure.ToTileCentre)]
     [InlineData(StructureKind.Mailbox, 3f, ReachMeasure.TileSquare)]
+    [InlineData(StructureKind.WoodDoor, 2.5f, ReachMeasure.ToTileCentre)]
+    [InlineData(StructureKind.StoneDoor, 2.5f, ReachMeasure.ToTileCentre)]
+    [InlineData(StructureKind.MetalDoor, 2.5f, ReachMeasure.ToTileCentre)]
+    [InlineData(StructureKind.WoodChest, 3.5f, ReachMeasure.ToTileCentre)]
+    [InlineData(StructureKind.CryptChest, 3.5f, ReachMeasure.ToTileCentre)]
+    [InlineData(StructureKind.Furnace, 3.5f, ReachMeasure.ToTileCentre)]
     public void Of_Structure_AnswersTheServersDistance(StructureKind structure, float tiles, ReachMeasure measure) =>
         InteractionReach.Of(structure).Should().Be(new ThingReach(tiles, measure));
 

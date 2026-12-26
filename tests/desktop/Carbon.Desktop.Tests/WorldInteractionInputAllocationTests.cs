@@ -85,7 +85,7 @@ public sealed class WorldInteractionInputAllocationTests : IDisposable
         ManualClock clock = new();
         WorldInteractionInput input = new(session, _hud, new InventoryInputController(session), new InteractionController(session),
             new TraderSearch(session),
-            new InteractionWindows(session, _hud, static () => false));
+            new WindowOpener(session, _hud, static () => false));
         return (session, input);
     }
 

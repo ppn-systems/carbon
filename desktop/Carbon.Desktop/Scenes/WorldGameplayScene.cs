@@ -226,7 +226,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _forge = new ForgeStation(_session, _hudState.Windows, _hudRenderer.ForgeWindow, _inventoryInput, _options);
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _forge.Toggle);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, traders,
-            new InteractionWindows(_session, _hudRenderer, this.OpenForgeWindow));
+            new WindowOpener(_session, _hudRenderer, this.OpenForgeWindow));
         _modalRouter = new WorldModalInputRouter(
             _session,
             _hudRenderer,
