@@ -86,6 +86,7 @@ internal static class WorldFeaturesAssembly
         RiftAdmission = built.Arena.Rift.Admission,
         RiftDraw = built.Arena.Rift.Draw,
         RiftWaves = built.Arena.Rift.Waves,
+        RiftTicks = built.Arena.Rift.Ticks,
         RiftLedger = built.Character.RiftLedger,
         RiftSaves = built.Arena.Rift.Saves,
         RiftPayouts = built.Tick.RiftPayoutStep,

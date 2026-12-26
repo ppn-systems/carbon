@@ -135,6 +135,7 @@ internal sealed class WorldFeatures
     public required RiftAdmission? RiftAdmission { get; init; }
     public required RiftDraw? RiftDraw { get; init; }
     public required RiftWaves? RiftWaves { get; init; }
+    public required ArenaTicks? RiftTicks { get; init; }
     public required RiftLedger RiftLedger { get; init; }
     public required RiftProgressSaves? RiftSaves { get; init; }
     public required RiftPayoutStep RiftPayouts { get; init; }

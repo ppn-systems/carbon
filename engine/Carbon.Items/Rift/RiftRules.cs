@@ -105,6 +105,9 @@ public static class RiftRules
     /// <summary>Gets the highest tier a player who has cleared <paramref name="best"/> may enter.</summary>
     public static int OpenTierFor(int best) => Math.Clamp(best + 1, 1, MaxTier);
 
+    /// <summary>Gets whether a tier is open to a player who has cleared <paramref name="best"/>.</summary>
+    public static bool IsOpenTo(int tier, int best) => tier <= OpenTierFor(best);
+
     /// <summary>Gets the monster health multiplier for a run of <paramref name="members"/>.</summary>
     public static float HealthFor(int members) => 1f + (HealthPerExtraMember * (Math.Max(1, members) - 1));
 

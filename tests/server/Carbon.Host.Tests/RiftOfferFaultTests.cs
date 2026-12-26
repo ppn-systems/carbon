@@ -126,4 +126,19 @@ public sealed class RiftOfferFaultTests
         f.Notices.Lines.Count(line => line.Kind == SystemNoticeKind.RiftCancelled).Should().Be(3);
         (await f.SendAsync(party[2], RiftAction.Agree)).Error.Should().Be(RiftError.InvalidRequest);
     }
+
+    [Fact]
+    public async Task Offer_EndsOnTheLastTickOfItsTime()
+    {
+        using RiftWorldFixture f = new();
+        Hero[] party = f.Party("An", "Binh", "Chi");
+        await f.SendAsync(party[0], RiftAction.Open, 1);
+        await f.SendAsync(party[1], RiftAction.Agree);
+
+        f.Step((RiftWorldFixture.OfferSeconds * RiftWorldFixture.TickRate) - 1);
+        f.WorldOf(party[0]).Should().BeSameAs(f.Town);
+        f.Step(1);
+
+        f.WorldOf(party[0]).Should().BeSameAs(f.Rift);
+    }
 }

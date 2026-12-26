@@ -14,13 +14,13 @@ using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.Persistence;
 using Carbon.Application.Parties;
+using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
-using Carbon.Maps.Rift;
 using Carbon.Progression.Rewards;
 using Microsoft.Extensions.Logging;
 
@@ -45,13 +45,11 @@ internal sealed class RiftOfferService
     private readonly Func<ISystemNoticeService?> _notices;
     private readonly string _riftWorldId;
     private readonly string _hubWorldId;
-    private readonly float _tileSize;
-    private readonly ushort _tickRate;
+    private readonly ArenaTicks _ticks;
     private readonly ShutdownDoors _doors;
     private readonly Late<PartyRoster> _parties;
     private readonly ILogger? _logger;
     private readonly ConditionalWeakTable<RiftOffer, (ulong Connection, RiftStatusSnapshot Status)[]> _sent = [];
-    private ulong _riftTicks;
 
     /// <summary>Initializes the offers of one rift world.</summary>
     /// <param name="journeys">Takes the party into the rift.</param>
@@ -63,8 +61,7 @@ internal sealed class RiftOfferService
     /// <param name="notices">The chat lines, attached after the worlds are built.</param>
     /// <param name="riftWorldId">The rift world.</param>
     /// <param name="hubWorldId">Skyhaven.</param>
-    /// <param name="tileSize">Tile size of the rift world.</param>
-    /// <param name="tickRate">Ticks a second.</param>
+    /// <param name="ticks">The time of the rift world.</param>
     /// <param name="doors">A stopping server takes no new offer.</param>
     /// <param name="parties">The party roster; without one nobody is offered a rift.</param>
     /// <param name="logger">The log.</param>
@@ -78,8 +75,7 @@ internal sealed class RiftOfferService
         Func<ISystemNoticeService?> notices,
         string riftWorldId,
         string hubWorldId,
-        float tileSize,
-        ushort tickRate,
+        ArenaTicks ticks,
         ShutdownDoors doors,
         Late<PartyRoster> parties,
         ILogger? logger)
@@ -93,8 +89,7 @@ internal sealed class RiftOfferService
         _notices = notices;
         _riftWorldId = riftWorldId;
         _hubWorldId = hubWorldId;
-        _tileSize = tileSize;
-        _tickRate = tickRate;
+        _ticks = ticks;
         _doors = doors;
         _parties = parties;
         _logger = logger;
@@ -192,7 +187,7 @@ internal sealed class RiftOfferService
             return RiftStatusSnapshot.Refused(OpStatus.Forbidden, RiftError.NotLeader);
         }
 
-        if (tier > RiftRules.OpenTierFor(_ledger.Get(leaderId).BestTier))
+        if (!RiftRules.IsOpenTo(tier, _ledger.Get(leaderId).BestTier))
         {
             return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.TierLocked);
         }
@@ -245,7 +240,7 @@ internal sealed class RiftOfferService
                 asked[i] = new RiftCandidate(candidates[i].Id, candidates[i].Name, candidates[i].Connection);
             }
 
-            RiftOffer offer = new(partyId, leaderId, tier, first, second, _riftTicks + ((ulong)table.OfferSeconds * _tickRate), asked);
+            RiftOffer offer = new(partyId, leaderId, tier, first, second, _ticks.Now + _ticks.In(table.OfferSeconds), asked);
             offer.Agree(leaderId, connectionId);
             _riftOffers.Add(offer);
             int self = offer.IndexOf(leaderId);
@@ -352,7 +347,7 @@ internal sealed class RiftOfferService
                     return RiftStatusSnapshot.Refused(OpStatus.Forbidden, RiftError.Busy);
                 }
 
-                if (offer.Tier > RiftRules.OpenTierFor(_ledger.Get(characterId).BestTier))
+                if (!RiftRules.IsOpenTo(offer.Tier, _ledger.Get(characterId).BestTier))
                 {
                     return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.TierLocked);
                 }
@@ -365,7 +360,7 @@ internal sealed class RiftOfferService
             }
 
             // The reply goes out last, so it must not show an offer this answer has closed.
-            RiftVerdict verdict = offer.Judge(_riftTicks);
+            RiftVerdict verdict = offer.Judge(_ticks.Now);
             switch (verdict.Decision)
             {
                 case RiftDecision.Start:
@@ -397,7 +392,6 @@ internal sealed class RiftOfferService
     /// <summary>Counts the offers down, one world tick at a time.</summary>
     public void Step()
     {
-        _riftTicks++;
         if (this.Parties is not { } parties)
         {
             return;
@@ -433,7 +427,7 @@ internal sealed class RiftOfferService
                     this.LookForMembersLocked(offer, parties, members);
                 }
 
-                RiftVerdict verdict = offer.Judge(_riftTicks);
+                RiftVerdict verdict = offer.Judge(_ticks.Now);
                 switch (verdict.Decision)
                 {
                     case RiftDecision.Start:
@@ -514,7 +508,8 @@ internal sealed class RiftOfferService
                 }
             }
 
-            int zone = going.Count < RiftRules.MinMembers ? -1 : _rift.TryReserveRift(offer.PartyId, offer.Tier, offer.First, offer.Second, going);
+            Vector2[] entries = [];
+            int zone = going.Count < RiftRules.MinMembers ? -1 : _rift.TryReserveRift(offer.PartyId, offer.Tier, offer.First, offer.Second, going, out entries);
             if (zone < 0)
             {
                 this.SendRiftOfferEnd(offer, going.Count < RiftRules.MinMembers ? RiftEndReason.Cancelled : RiftEndReason.Full);
@@ -525,10 +520,8 @@ internal sealed class RiftOfferService
             {
                 for (int i = 0; i < going.Count; i++)
                 {
-                    (int x, int y) = RiftArenaLayout.GetEntryTile(zone, 0, i);
-                    Vector2 entry = new((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize);
                     WorldTransferOutcome transfer = await _journeys
-                        .TravelAsync(new WorldJourney(connections[i], _riftWorldId, WorldTransferPurpose.Rift) { Destination = entry })
+                        .TravelAsync(new WorldJourney(connections[i], _riftWorldId, WorldTransferPurpose.Rift) { Destination = entries[i] })
                         .ConfigureAwait(false);
                     if (transfer.Status == OpStatus.Ok)
                     {
@@ -601,7 +594,6 @@ internal sealed class RiftOfferService
         }
 
         RiftProgressRecord row = _ledger.Get(offer[self].CharacterId);
-        ulong left = offer.ExpiresTick > _riftTicks ? offer.ExpiresTick - _riftTicks : 0UL;
         return new RiftStatusSnapshot
         {
             Status = OpStatus.Ok,
@@ -610,7 +602,7 @@ internal sealed class RiftOfferService
             Level = (byte)RiftRules.LevelOf(offer.Tier),
             FirstModifier = offer.First,
             SecondModifier = offer.Second,
-            SecondsLeft = (ushort)((left + _tickRate - 1UL) / _tickRate),
+            SecondsLeft = (ushort)_ticks.SecondsUntil(offer.ExpiresTick),
             BestTier = (byte)row.BestTier,
             MaxTier = (byte)RiftRules.OpenTierFor(row.BestTier),
             RewardsToday = (byte)Math.Min(row.TakenOn(RiftRules.DayOf(_draw.Now)), byte.MaxValue),

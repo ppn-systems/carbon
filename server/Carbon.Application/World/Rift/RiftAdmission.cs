@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using System.Threading;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Hosting;
@@ -30,12 +31,21 @@ internal sealed class RiftAdmission(
     }
 
     /// <summary>Takes a free zone for a run whose members are still on the way.</summary>
-    /// <returns>The zone, or -1 when all are in use.</returns>
-    public int TryReserveRift(long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members)
+    /// <returns>The zone, or -1 when all are in use; <paramref name="entries"/> is where each member enters it.</returns>
+    public int TryReserveRift(
+        long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members,
+        out Vector2[] entries)
     {
         lock (gate)
         {
-            return runs.TryReserve(partyId, tier, first, second, members);
+            int zone = runs.TryReserve(partyId, tier, first, second, members);
+            entries = zone < 0 ? [] : new Vector2[members.Count];
+            for (int seat = 0; seat < entries.Length; seat++)
+            {
+                entries[seat] = runs.EntryOf(zone, 0, seat);
+            }
+
+            return zone;
         }
     }
 

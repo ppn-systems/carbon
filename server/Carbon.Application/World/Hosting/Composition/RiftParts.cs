@@ -19,6 +19,7 @@ internal sealed class RiftParts
         }
 
         ArenaTicks ticks = new(built.Ground.Clock, built.Dependencies.TickRate);
+        this.Ticks = ticks;
         RiftRuns runs = new(built.Dependencies.TileSize);
         RiftBodies bodies = new(built.Ground.Simulation, built.Character.StatusEffects, built.Environment.Revival, built.Creature.Aggro);
         this.Fates = new RiftFates(runs, bodies, built.Ground.Tables, ticks);
@@ -60,4 +61,6 @@ internal sealed class RiftParts
     internal RiftDraw? Draw { get; }
 
     internal RiftWaves? Waves { get; }
+
+    internal ArenaTicks? Ticks { get; }
 }

@@ -159,7 +159,7 @@ internal sealed class RiftWorldFixture : IDisposable
         for (int zone = 0; zone < RiftArenaLayout.ZoneCount; zone++)
         {
             _ = this.Rift.Features.RiftAdmission!.TryReserveRift(
-                1000L + zone, 1, RiftModifier.None, RiftModifier.None, [(Guid.NewGuid(), "Held"), (Guid.NewGuid(), "Held")]);
+                1000L + zone, 1, RiftModifier.None, RiftModifier.None, [(Guid.NewGuid(), "Held"), (Guid.NewGuid(), "Held")], out _);
         }
     }
 
