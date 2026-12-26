@@ -23,7 +23,7 @@ namespace Carbon.Desktop.Networking.Replication;
 
 /// <summary>
 /// Everybody else in the replicated world: applies the server's entity and combat packets, advances their animations,
-/// builds the views the frame draws and keeps the targeted entity.
+/// builds the views the frame draws.
 /// </summary>
 internal sealed class RemoteEntitySession : SessionFeature
 {
@@ -51,7 +51,7 @@ internal sealed class RemoteEntitySession : SessionFeature
     private readonly Action<Vector2, byte> _fireworks;
     private readonly Action _killedByLocalPlayer;
     private IReadOnlyList<RemoteEntityView> _cachedRemoteViews = [];
-    private bool _remoteViewsDirty = true;
+    private int _builtRevision = -1;
     private int _remoteViewsTextVersion;
 
     /// <summary>Initializes an empty view of the others.</summary>
@@ -87,34 +87,6 @@ internal sealed class RemoteEntitySession : SessionFeature
         _killedByLocalPlayer = killedByLocalPlayer ?? throw new ArgumentNullException(nameof(killedByLocalPlayer));
     }
 
-    /// <summary>Gets the targeted entity, 0 for none.</summary>
-    public ulong LockedTargetNetworkId { get; private set; }
-
-    /// <summary>Drops the target when it is gone or dead.</summary>
-    public void DropLostTargetLocked()
-    {
-        if (this.LockedTargetNetworkId != 0UL &&
-            (!_world.RemoteEntities.TryGetValue(this.LockedTargetNetworkId, out RemoteEntityState? lockedState) ||
-             lockedState.CurrentHealth <= 0f))
-        {
-            this.LockedTargetNetworkId = 0UL;
-        }
-    }
-
-    /// <summary>Forgets the built views, so the next read starts from the entities that are there now.</summary>
-    public void InvalidateLocked()
-    {
-        _cachedRemoteViews = [];
-        _remoteViewsDirty = true;
-    }
-
-    /// <summary>Forgets the built views and the target.</summary>
-    public void ResetLocked()
-    {
-        this.InvalidateLocked();
-        this.LockedTargetNetworkId = 0UL;
-    }
-
     /// <summary>Gets the other entities as the frame draws them.</summary>
     public IReadOnlyList<RemoteEntityView> Views
     {
@@ -123,7 +95,7 @@ internal sealed class RemoteEntitySession : SessionFeature
             lock (_world.Gate)
             {
                 ILocalizer text = GameText.Current;
-                if (!_remoteViewsDirty && _remoteViewsTextVersion == text.Version)
+                if (_builtRevision == _world.Entities.Revision && _remoteViewsTextVersion == text.Version)
                 {
                     return _cachedRemoteViews;
                 }
@@ -132,13 +104,13 @@ internal sealed class RemoteEntitySession : SessionFeature
                 RemoteViewBuffer target = ReferenceEquals(_cachedRemoteViews, _remoteViewsA) ? _remoteViewsB : _remoteViewsA;
                 target.Clear();
                 double renderTime = Math.Max(0.0, _clock.Time - InterpolationDelaySeconds);
-                foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
+                foreach (RemoteEntityState figure in _world.Entities)
                 {
-                    target.Add(this.BuildRemoteView(kvp.Value, text, renderTime));
+                    target.Add(this.BuildRemoteView(figure, text, renderTime));
                 }
 
                 _cachedRemoteViews = target;
-                _remoteViewsDirty = false;
+                _builtRevision = _world.Entities.Revision;
                 _remoteViewsTextVersion = text.Version;
                 return _cachedRemoteViews;
             }
@@ -150,7 +122,7 @@ internal sealed class RemoteEntitySession : SessionFeature
     {
         lock (_world.Gate)
         {
-            return _world.MonsterDeaths.CopyDyingTo(destination);
+            return _world.Entities.CopyDyingTo(destination);
         }
     }
 
@@ -169,9 +141,9 @@ internal sealed class RemoteEntitySession : SessionFeature
     {
         lock (_world.Gate)
         {
-            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
+            foreach (RemoteEntityState figure in _world.Entities)
             {
-                kvp.Value.Arrival.Hold(step);
+                figure.Arrival.Hold(step);
             }
         }
     }
@@ -179,87 +151,18 @@ internal sealed class RemoteEntitySession : SessionFeature
     /// <summary>Advances remote entities under the world lock and marks the views stale when any is shown.</summary>
     public void AdvanceLocked(float fdt)
     {
-        _world.MonsterDeaths.Advance(fdt);
-        _attention.Advance(fdt, _world.RemoteEntities, _avatar.IsReady ? _avatar.PositionLocked : null);
-        _settling.Advance(fdt, _world.RemoteEntities, _avatar.IsReady ? (_avatar.PositionLocked, _action.Facing) : null, _world.ChunkWorld);
+        _world.Entities.Advance(fdt);
+        _attention.Advance(fdt, _world.Entities, _avatar.IsReady ? _avatar.PositionLocked : null);
+        _settling.Advance(fdt, _world.Entities, _avatar.IsReady ? (_avatar.PositionLocked, _action.Facing) : null, _world.ChunkWorld);
 
-        foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
+        foreach (RemoteEntityState figure in _world.Entities)
         {
-            kvp.Value.Advance(fdt);
+            figure.Advance(fdt);
         }
 
-        if (_world.RemoteEntities.Count > 0 || _cachedRemoteViews.Count > 0)
+        if (_world.Entities.Count > 0 || _cachedRemoteViews.Count > 0)
         {
-            _remoteViewsDirty = true;
-        }
-    }
-
-    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
-    public void SetLockedTarget(ulong networkId)
-    {
-        lock (_world.Gate)
-        {
-            if (networkId == 0UL || !_world.RemoteEntities.TryGetValue(networkId, out RemoteEntityState? target) || target.CurrentHealth <= 0f)
-            {
-                this.LockedTargetNetworkId = 0UL;
-                return;
-            }
-
-            this.LockedTargetNetworkId = networkId;
-        }
-    }
-
-    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
-    public bool CycleNearestHostileTarget(float maxRange = 340f)
-    {
-        if (!_avatar.IsReady)
-        {
-            return false;
-        }
-
-        Vector2 pos = _avatar.Position;
-        float maxDistSq = maxRange * maxRange;
-        List<(ulong NetworkId, float DistSq)> candidates = [];
-
-        lock (_world.Gate)
-        {
-            foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
-            {
-                RemoteEntityState rs = kvp.Value;
-                if (rs.Kind != EntityKind.Monster || rs.CurrentHealth <= 0f)
-                {
-                    continue;
-                }
-
-                float d2 = Vector2.DistanceSquared(pos, rs.Position);
-                if (d2 <= maxDistSq)
-                {
-                    candidates.Add((rs.NetworkId, d2));
-                }
-            }
-
-            if (candidates.Count == 0)
-            {
-                this.LockedTargetNetworkId = 0UL;
-                return false;
-            }
-
-            candidates.Sort(static (a, b) => a.DistSq.CompareTo(b.DistSq));
-            int nextIndex = 0;
-            if (this.LockedTargetNetworkId != 0UL)
-            {
-                for (int i = 0; i < candidates.Count; i++)
-                {
-                    if (candidates[i].NetworkId == this.LockedTargetNetworkId)
-                    {
-                        nextIndex = (i + 1) % candidates.Count;
-                        break;
-                    }
-                }
-            }
-
-            this.LockedTargetNetworkId = candidates[nextIndex].NetworkId;
-            return true;
+            _world.Entities.Changed();
         }
     }
 
@@ -281,8 +184,7 @@ internal sealed class RemoteEntitySession : SessionFeature
 
         lock (_world.Gate)
         {
-            EntitySnapshotApplier.ApplySpawn(state, _clock.Time, _world.RemoteEntities, _avatar.Position);
-            _remoteViewsDirty = true;
+            _world.Entities.Came(state, _clock.Time, _avatar.Position);
         }
     }
 
@@ -290,24 +192,11 @@ internal sealed class RemoteEntitySession : SessionFeature
     {
         lock (_world.Gate)
         {
-            if (_world.RemoteEntities.Remove(pkt.NetworkId, out RemoteEntityState? removed))
+            if (_world.Entities.Leave(pkt.NetworkId, out RemoteEntityState? gone))
             {
                 double renderTime = Math.Max(0.0, _clock.Time - InterpolationDelaySeconds);
-                RemoteEntityView view = this.BuildRemoteView(removed, GameText.Current, renderTime);
-                if (IsKilledMonster(removed))
-                {
-                    _world.MonsterDeaths.RecordKilled(in view);
-                }
-                else if (removed.Kind == EntityKind.Monster)
-                {
-                    _world.MonsterDeaths.StashRecentDespawn(in view);
-                }
-            }
-
-            _remoteViewsDirty = true;
-            if (pkt.NetworkId == this.LockedTargetNetworkId)
-            {
-                this.LockedTargetNetworkId = 0UL;
+                RemoteEntityView view = this.BuildRemoteView(gone, GameText.Current, renderTime);
+                _world.Entities.Departed(gone, in view);
             }
         }
     }
@@ -327,11 +216,10 @@ internal sealed class RemoteEntitySession : SessionFeature
                 return;
             }
 
-            if (_world.RemoteEntities.TryGetValue(pkt.NetworkId, out RemoteEntityState? state))
+            if (_world.Entities.TryGet(pkt.NetworkId, out RemoteEntityState? state))
             {
                 state.ApplyEquipment(pkt);
-
-                _remoteViewsDirty = true;
+                _world.Entities.Changed();
             }
         }
     }
@@ -348,7 +236,7 @@ internal sealed class RemoteEntitySession : SessionFeature
         lock (_world.Gate)
         {
             if (pkt.CasterNetworkId != _avatar.NetworkId &&
-                _world.RemoteEntities.TryGetValue(pkt.CasterNetworkId, out RemoteEntityState? caster))
+                _world.Entities.TryGet(pkt.CasterNetworkId, out RemoteEntityState? caster))
             {
                 Vector2 aim = new(pkt.AimX, pkt.AimY);
                 caster.TurnTowards(aim);
@@ -376,7 +264,7 @@ internal sealed class RemoteEntitySession : SessionFeature
                 }
 
                 caster.Swing(kind, impactDistance);
-                _remoteViewsDirty = true;
+                _world.Entities.Changed();
             }
         }
     }
@@ -387,7 +275,7 @@ internal sealed class RemoteEntitySession : SessionFeature
         lock (_world.Gate)
         {
             if (pkt.NetworkId == _avatar.NetworkId ||
-                !_world.RemoteEntities.TryGetValue(pkt.NetworkId, out RemoteEntityState? actor))
+                !_world.Entities.TryGet(pkt.NetworkId, out RemoteEntityState? actor))
             {
                 return;
             }
@@ -401,7 +289,7 @@ internal sealed class RemoteEntitySession : SessionFeature
 
             actor.TurnTowards(new Vector2(pkt.AimX, pkt.AimY));
             actor.Swing(kind, itemId: pkt.ItemId);
-            _remoteViewsDirty = true;
+            _world.Entities.Changed();
         }
     }
 
@@ -409,7 +297,7 @@ internal sealed class RemoteEntitySession : SessionFeature
     {
         lock (_world.Gate)
         {
-            if (!_world.RemoteEntities.TryGetValue(pkt.NetworkId, out RemoteEntityState? attacker))
+            if (!_world.Entities.TryGet(pkt.NetworkId, out RemoteEntityState? attacker))
             {
                 return;
             }
@@ -448,7 +336,7 @@ internal sealed class RemoteEntitySession : SessionFeature
                     CasterEntityId: pkt.NetworkId));
             }
 
-            _remoteViewsDirty = true;
+            _world.Entities.Changed();
         }
     }
 
@@ -460,8 +348,8 @@ internal sealed class RemoteEntitySession : SessionFeature
             _clock.Advance(snapshotTime);
             _correction.Set(pkt.LastProcessedClientTick, new Vector2(pkt.SelfPositionX, pkt.SelfPositionY));
 
-            EntitySnapshotApplier.ApplyDeltaBatch(pkt, snapshotTime, _avatar.NetworkId, _local, _world.RemoteEntities);
-            _remoteViewsDirty = true;
+            EntitySnapshotApplier.ApplyDeltaBatch(pkt, snapshotTime, _avatar.NetworkId, _local, _world.Entities);
+            _world.Entities.Changed();
         }
     }
 
@@ -469,7 +357,7 @@ internal sealed class RemoteEntitySession : SessionFeature
     {
         lock (_world.Gate)
         {
-            _remoteViewsDirty = true;
+            _world.Entities.Changed();
             Vector2 worldPos = _avatar.PositionLocked;
             float defenderMax = 0f;
 
@@ -485,7 +373,7 @@ internal sealed class RemoteEntitySession : SessionFeature
 
                 if (pkt.IsKilled)
                 {
-                    this.LockedTargetNetworkId = 0UL;
+                    _world.Entities.Target.ReleaseLocked();
                     _feedback.Combat.Add(new CombatFeedbackEvent(
                         worldPos + new Vector2(0f, -20f),
                         0f,
@@ -494,7 +382,7 @@ internal sealed class RemoteEntitySession : SessionFeature
                         Label: GameText.Get("hud.slain_short")));
                 }
             }
-            else if (_world.RemoteEntities.TryGetValue(pkt.DefenderNetworkId, out RemoteEntityState? defenderState))
+            else if (_world.Entities.TryGet(pkt.DefenderNetworkId, out RemoteEntityState? defenderState))
             {
                 defenderState.Wound(pkt.RemainingHealth);
                 defenderMax = defenderState.MaxHealth;
@@ -507,10 +395,7 @@ internal sealed class RemoteEntitySession : SessionFeature
                 if (pkt.IsKilled)
                 {
                     defenderState.Die();
-                    if (pkt.DefenderNetworkId == this.LockedTargetNetworkId)
-                    {
-                        this.LockedTargetNetworkId = 0UL;
-                    }
+                    _world.Entities.Target.ReleaseIfLocked(pkt.DefenderNetworkId);
 
                     // Promote killed monsters immediately instead of waiting for TCP EntityDespawn so moving
                     // targets cannot have health overwritten by an older in-flight delta or vanish silently.
@@ -518,28 +403,23 @@ internal sealed class RemoteEntitySession : SessionFeature
                     {
                         double renderTime = Math.Max(0.0, _clock.Time - InterpolationDelaySeconds);
                         RemoteEntityView dyingView = this.BuildRemoteView(defenderState, GameText.Current, renderTime);
-                        _ = _world.RemoteEntities.Remove(pkt.DefenderNetworkId);
-                        _world.MonsterDeaths.RecordKilled(in dyingView);
+                        _world.Entities.Slain(in dyingView);
                     }
                 }
             }
-            else if (pkt.IsKilled && _world.MonsterDeaths.TryPromoteRecentDespawnToKilled(pkt.DefenderNetworkId, out RemoteEntityView killedStashed))
+            else if (pkt.IsKilled && _world.Entities.TryKillDeparted(pkt.DefenderNetworkId, out RemoteEntityView killedStashed))
             {
                 worldPos = killedStashed.Position;
                 defenderMax = killedStashed.MaxHealth;
-                if (pkt.DefenderNetworkId == this.LockedTargetNetworkId)
-                {
-                    this.LockedTargetNetworkId = 0UL;
-                }
             }
-            else if (!pkt.IsKilled && _world.MonsterDeaths.TryPeekRecentDespawn(pkt.DefenderNetworkId, out RemoteEntityView peeked))
+            else if (!pkt.IsKilled && _world.Entities.TryFindDeparted(pkt.DefenderNetworkId, out RemoteEntityView peeked))
             {
                 worldPos = peeked.Position;
                 defenderMax = peeked.MaxHealth;
             }
 
             // A player's swing starts with their act (ADR-135); only a pet's starts with its hit.
-            if (_world.RemoteEntities.TryGetValue(pkt.AttackerNetworkId, out RemoteEntityState? attackerState) &&
+            if (_world.Entities.TryGet(pkt.AttackerNetworkId, out RemoteEntityState? attackerState) &&
                 PetSwingRules.StartsSwing(pkt.AttackerNetworkId, pkt.DefenderNetworkId, pkt.StatusEffectId, pkt.Damage, pkt.IsKilled, attackerState.Kind))
             {
                 attackerState.TurnTowards(worldPos);
@@ -634,14 +514,6 @@ internal sealed class RemoteEntitySession : SessionFeature
             s.ActItemId,
             s.Repose?.Posture ?? default);
     }
-
-    /// <summary>
-    /// A monster that despawns at or below 2% of its max health counts as killed. Health 0 is the normal kill;
-    /// the 2% threshold covers the case where the final health update is ordered after the despawn and the
-    /// client only saw a near-zero value. A monster that merely left the Area of Interest keeps its health and vanishes at once.
-    /// </summary>
-    private static bool IsKilledMonster(RemoteEntityState s) =>
-        s.Kind == EntityKind.Monster && (s.IsKilled || (s.MaxHealth > 0f && s.CurrentHealth <= s.MaxHealth * 0.02f));
 
     /// <summary>Gets whether ground loot <paramref name="s"/> is still reserved for another player (ADR-019); the server decides.</summary>
     private bool IsLootLockedForLocalPlayer(RemoteEntityState s) =>

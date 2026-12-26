@@ -327,7 +327,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _sky = new EnvironmentSession(_clock, _world.Gate, _farming, () => this.IsReady && _connection.IsConnected);
         _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _inventory, _locomotion, _feedback);
         _actions = new ActionSession(
-            _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _inventory, _locomotion, _statusEffects, _remotes, _action, _ownActs, _fishing,
+            _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _inventory, _locomotion, _statusEffects, _world.Entities.Target, _action, _ownActs, _fishing,
             _connection, _commands, _feedback, () => this.BuildReachTiles);
         _growth = new GrowthSession(_world, _avatar, _local, _gameData.Progression, _inventory, _connection, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
@@ -339,7 +339,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
         _entry = new WorldEntrySession(
             _world, _avatar, _local, _clock, _connection, _signIn, _gameData, _zone, _movement, _correction, _inventory, _locomotion,
-            _remotes, _action, statusEffects, _forge, _luckyWheel, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
+            _action, statusEffects, _forge, _luckyWheel, _feedback, _sky, _achievements, _bounties, _chest, _tower, options.CharacterName,
             () => _features!.OnZoneLeft());
         HeroRejoin hero = new(() => _avatar.IsReady && _avatar.CharacterId != Guid.Empty, _entry.RejoinAsync);
         _reconnect = () => _connection.Reconnect.RunAsync(hero);
@@ -387,10 +387,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _remotes.CopyDyingMonstersTo(destination);
 
     /// <inheritdoc/>
-    public void SetLockedTarget(ulong networkId) => _remotes.SetLockedTarget(networkId);
+    public void SetLockedTarget(ulong networkId) => _world.Entities.Target.Choose(networkId);
 
     /// <inheritdoc/>
-    public bool CycleNearestHostileTarget(float maxRange = 340f) => _remotes.CycleNearestHostileTarget(maxRange);
+    public bool CycleNearestHostileTarget(float maxRange = 340f) =>
+        _avatar.IsReady && _world.Entities.Target.ChooseNextHostile(_avatar.Position, maxRange);
 
     /// <inheritdoc/>
     public float LocalPlayerHealth => _local.Health;
@@ -594,7 +595,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public ActionState CurrentAction => _action.Action;
 
     /// <inheritdoc/>
-    public ulong LockedTargetNetworkId => _remotes.LockedTargetNetworkId;
+    public ulong LockedTargetNetworkId => _world.Entities.Target.NetworkId;
 
     /// <inheritdoc/>
     public IForgeSession Forge => _forge;
@@ -742,8 +743,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _features.OnConnectionLost();
         lock (_world.Gate)
         {
-            _world.ClearEntities();
-            _remotes.ResetLocked();
+            _world.Entities.ForgetEverybody();
             _feedback.Notices.Add(HudNotice.Error(GameText.Get("net.connection_lost")));
         }
     }
@@ -785,7 +785,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _inventory.AnnounceGainsLocked(fdt);
             _local.TickCooldowns(fdt);
             _remotes.AdvanceLocked(fdt);
-            _remotes.DropLostTargetLocked();
+            _world.Entities.Target.DropIfLostLocked();
 
             _movement.StepLocked(dt, moveDir, sprint);
 
@@ -829,7 +829,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _world.DiscardPending();
             _ = _world.AdvanceGeneration();
 
-            _world.ClearEntities();
+            _world.Entities.ForgetEverybody();
             _zone.ResetLocked();
             _feedback.ClearLocked();
             _world.DirtyChunks.Clear();
@@ -846,7 +846,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _avatar.VisualOffset = Vector2.Zero;
             _locomotion.Stamina.Reset(100f);
             _local.Reset();
-            _remotes.ResetLocked();
         }
     }
 }

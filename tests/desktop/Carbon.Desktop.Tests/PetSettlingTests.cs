@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json;
+using System.Threading;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -202,7 +202,7 @@ public sealed class PetSettlingTests
     {
         public Stage() => this.Pet = this.Add(1, s_home);
 
-        public Dictionary<ulong, RemoteEntityState> World { get; } = [];
+        public EntityRoster World { get; } = new(new Lock());
 
         public PetSettling Settling { get; } = new();
 
@@ -211,7 +211,7 @@ public sealed class PetSettlingTests
         public RemoteEntityState Add(ulong id, Vector2 at)
         {
             RemoteEntityState pet = FigureMoves.Figure(id, EntityKind.Pet, at);
-            this.World.Add(id, pet);
+            this.World.Came(pet, serverTime: 0.0, player: at);
             return pet;
         }
 

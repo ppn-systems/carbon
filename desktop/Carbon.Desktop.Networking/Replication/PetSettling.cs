@@ -36,7 +36,7 @@ internal sealed class PetSettling
     /// <param name="world">Everybody else in the replicated world.</param>
     /// <param name="player">Where the player stands and looks; <see langword="null"/> while unknown.</param>
     /// <param name="chunks">The terrain, which says where water is; <see langword="null"/> before there is one.</param>
-    public void Advance(float seconds, Dictionary<ulong, RemoteEntityState> world, (Vector2 Position, Vector2 Facing)? player, ChunkWorld2D? chunks)
+    public void Advance(float seconds, EntityRoster world, (Vector2 Position, Vector2 Facing)? player, ChunkWorld2D? chunks)
     {
         _players.Clear();
         if (player is { } local)
@@ -44,19 +44,19 @@ internal sealed class PetSettling
             _players.Add(local);
         }
 
-        foreach (KeyValuePair<ulong, RemoteEntityState> pair in world)
+        foreach (RemoteEntityState figure in world)
         {
-            if (pair.Value.Kind == EntityKind.Player)
+            if (figure.Kind == EntityKind.Player)
             {
-                _players.Add((pair.Value.Position, pair.Value.FacingDir));
+                _players.Add((figure.Position, figure.FacingDir));
             }
         }
 
-        foreach (KeyValuePair<ulong, RemoteEntityState> pair in world)
+        foreach (RemoteEntityState figure in world)
         {
-            if (pair.Value.Repose is { } repose)
+            if (figure.Repose is { } repose)
             {
-                this.Settle(seconds, pair.Value, repose, chunks);
+                this.Settle(seconds, figure, repose, chunks);
             }
         }
     }

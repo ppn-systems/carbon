@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Maps.Building;
@@ -236,7 +236,7 @@ public sealed class VillagerAttentionTests
         _ = stage.Add(8, s_home + new Vector2(64f, 0f));
         stage.Until(() => Facing(left) == s_east, 8f);
 
-        stage.World.Remove(8);
+        _ = stage.World.Leave(8, out _);
         stage.Run(Frame, s_nowhere);
 
         Facing(left).Should().Be(s_south);
@@ -260,14 +260,14 @@ public sealed class VillagerAttentionTests
 
     private sealed class Stage
     {
-        public Dictionary<ulong, RemoteEntityState> World { get; } = [];
+        public EntityRoster World { get; } = new(new Lock());
 
         public VillagerAttention Attention { get; } = new();
 
         public RemoteEntityState Add(ulong id, Vector2 at)
         {
             RemoteEntityState villager = FigureMoves.Figure(id, EntityKind.Npc, at);
-            this.World.Add(id, villager);
+            this.World.Came(villager, serverTime: 0.0, player: at);
             return villager;
         }
 
