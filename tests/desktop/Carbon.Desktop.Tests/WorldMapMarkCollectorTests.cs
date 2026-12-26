@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
@@ -122,6 +123,57 @@ public sealed class WorldMapMarkCollectorTests : IDisposable
 
         (list.Marks[IndexOf(list, MapMarkKind.Village)].Name is not null).Should().Be(village);
         (list.Marks[IndexOf(list, MapMarkKind.CaveEntrance)].Name is not null).Should().Be(cave);
+    }
+
+    [Fact]
+    public void A_friend_off_the_map_has_an_arrow_and_another_pin_has_none()
+    {
+        _archive.Chunks.Start(new ExploredMapData(), savedComing: false);
+        _archive.Pins.Add(0f, 2000f, MapPinIconKind.Home, "Home", activateNavigation: false);
+        PartyView party = new([Member("Me", 0), Member("Friend", 2000)], 0, 0);
+        WorldMapView view = new(0f, 0f, 26f, s_viewport);
+        MapMarkList list = new();
+
+        new WorldMapMarkCollector().Collect(list, this.Sources() with { Party = party }, in view, in s_plot);
+
+        List<MapMark> arrows = Arrows(list);
+        arrows.Should().ContainSingle("the friend is looked for, a pin nobody is led to is not");
+        arrows[0].Name.Should().Be("Friend");
+        arrows[0].Direction.X.Should().BeGreaterThan(0f);
+        s_plot.Contains(arrows[0].Position, 4f).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void Collect_AGuidedPinOffTheMap_HasAnArrowUnlessPinsAreHidden(bool showPins, int arrows)
+    {
+        _archive.Chunks.Start(new ExploredMapData(), savedComing: false);
+        _archive.Pins.Add(2000f, 0f, MapPinIconKind.Home, "Home");
+        WorldMapView view = new(0f, 0f, 26f, s_viewport);
+        MapMarkList list = new();
+        MapSources from = this.Sources();
+        from.State.ShowPins = showPins;
+
+        new WorldMapMarkCollector().Collect(list, in from, in view, in s_plot);
+
+        Arrows(list).Should().HaveCount(arrows);
+    }
+
+    private static PartyMemberView Member(string name, int tileX) => new(name, true, X: (int)(tileX * Tile), WorldId: "overworld");
+
+    private static List<MapMark> Arrows(MapMarkList list)
+    {
+        List<MapMark> arrows = [];
+        foreach (MapMark mark in list.Marks)
+        {
+            if (mark.Kind == MapMarkKind.Rim)
+            {
+                arrows.Add(mark);
+            }
+        }
+
+        return arrows;
     }
 
     private static ExploredMapData Places(params (MapLandmarkKind Kind, int X, int Y)[] places)

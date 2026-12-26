@@ -31,8 +31,11 @@ internal sealed class WorldMapMarkCollector
     private const int ShrineServed = 1;
     private const int VillageServed = 2;
 
+    // How far inside the plot the hero, and any other mark of one point, has to lie to be drawn where it is.
+    internal const float HeroMargin = 4f;
+    internal const float MarkMargin = 8f;
+
     private const float HeroHalf = 12f;
-    private const float RimInset = 16f;
 
     private readonly BalloonLocator _balloon = new();
     private readonly QuestMarkText _questText = new();
@@ -42,7 +45,8 @@ internal sealed class WorldMapMarkCollector
     {
         ArgumentNullException.ThrowIfNull(list);
         list.Clear();
-        this.AddHero(list, from.World, in view, in plot);
+        AddHero(list, from.World, in view, in plot);
+        WorldMapRimArrows.Add(list, in from, in view, in plot);
         AddPins(list, in from, in view, in plot);
         this.AddGoals(list, in from, in view, in plot);
         AddBoss(list, from.World, in view, in plot);
@@ -52,18 +56,13 @@ internal sealed class WorldMapMarkCollector
         list.Order();
     }
 
-    private void AddHero(MapMarkList list, IWorldReadModel world, in WorldMapView view, in WorldMapPlot plot)
+    private static void AddHero(MapMarkList list, IWorldReadModel world, in WorldMapView view, in WorldMapPlot plot)
     {
         Vector2 at = view.ProjectWorld(world.LocalPlayerInterpolatedPosition, MathF.Max(1f, world.ChunkWorld.TileSize));
-        if (plot.Contains(at, 4f))
+        if (plot.Contains(at, HeroMargin))
         {
             list.Add(new MapMark(MapMarkKind.Hero, MapMarkRank.Hero, at, new Vector2(HeroHalf)) { Direction = world.LocalFacingDirection });
-            return;
         }
-
-        Vector2 rim = WorldMapRim.Clamp(in plot, at, RimInset);
-        Vector2 toward = at - rim;
-        list.Add(new MapMark(MapMarkKind.HeroRim, MapMarkRank.Hero, rim, new Vector2(HeroHalf)) { Direction = toward });
     }
 
     private static void AddPins(MapMarkList list, in MapSources from, in WorldMapView view, in WorldMapPlot plot)
@@ -78,7 +77,7 @@ internal sealed class WorldMapMarkCollector
         {
             MapPinEntry pin = all[i];
             Vector2 at = view.Project(pin.TileX, pin.TileY);
-            if (!plot.Contains(at, 8f))
+            if (!plot.Contains(at, MarkMargin))
             {
                 continue;
             }
@@ -100,7 +99,7 @@ internal sealed class WorldMapMarkCollector
         if (from.Way.LastDeathTile is (float x, float y))
         {
             Vector2 at = view.Project(x, y);
-            if (plot.Contains(at, 8f))
+            if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Death, from.Way.IsTrackingDeath ? MapMarkRank.Chosen : MapMarkRank.Pin, at, new Vector2(from.Way.IsTrackingDeath ? 10f : 7f))
                 {
@@ -116,7 +115,7 @@ internal sealed class WorldMapMarkCollector
         {
             PartyPingView ping = from.Pings[i];
             Vector2 at = view.Project(ping.TileX + 0.5f, ping.TileY + 0.5f);
-            if (plot.Contains(at, 8f))
+            if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Ping, MapMarkRank.Goal, at, new Vector2(10f))
                 {
@@ -131,7 +130,7 @@ internal sealed class WorldMapMarkCollector
         if (from.World.Quests.TryGetMarker(out QuestMarker quest))
         {
             Vector2 at = view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f);
-            if (plot.Contains(at, 8f))
+            if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Quest, MapMarkRank.Goal, at, new Vector2(9f))
                 {
@@ -162,7 +161,7 @@ internal sealed class WorldMapMarkCollector
         if (world.WorldBoss.View is { IsOnMap: true } boss)
         {
             Vector2 at = view.ProjectWorld(boss.Position, MathF.Max(1f, world.ChunkWorld.TileSize));
-            if (plot.Contains(at, 8f))
+            if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Boss, MapMarkRank.Boss, at, new Vector2(12f))
                 {
@@ -185,7 +184,7 @@ internal sealed class WorldMapMarkCollector
 
             PartyMemberView member = group.Members[i];
             Vector2 at = view.ProjectWorld(new Vector2(member.X, member.Y), MathF.Max(1f, from.World.ChunkWorld.TileSize));
-            if (plot.Contains(at, 8f))
+            if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Party, MapMarkRank.Party, at, PartyMapMarkers.HalfSize(PartyMapMarkers.Cell))
                 {

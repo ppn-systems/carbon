@@ -98,6 +98,9 @@ internal static class WorldMapMarkPainter
             case MapMarkKind.HeroRim:
                 MapPinGlyphs.DrawDirectionArrow(batch, at, mark.Direction, RimArrowSize, HeroMark.Ember);
                 break;
+            case MapMarkKind.Rim:
+                MapPinGlyphs.DrawDirectionArrow(batch, at, mark.Direction, WorldMapRimArrows.Size, mark.Tint);
+                break;
             case MapMarkKind.Label:
             default:
                 break;
