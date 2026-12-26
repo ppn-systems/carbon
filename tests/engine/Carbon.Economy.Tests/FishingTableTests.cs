@@ -82,7 +82,7 @@ public sealed class FishingTableTests(ITestOutputHelper output)
             .Skip(1)
             .Where(line => line.Length > 0)
             .Select(line => line.Split(','))
-            .Select(c => ($"{c[0]}-{c[1]}", double.Parse(c[3], CultureInfo.InvariantCulture) / double.Parse(c[2], CultureInfo.InvariantCulture)))];
+            .Select(c => ($"{c[0]}-{c[1]}", double.Parse(c[3], CultureInfo.InvariantCulture) / double.Parse(c[15], CultureInfo.InvariantCulture)))];
         hunting.Should().NotBeEmpty();
         FishingTable table = ShippedConfig.Fishing;
         FishMarket market = FishMarket.Load(table);
