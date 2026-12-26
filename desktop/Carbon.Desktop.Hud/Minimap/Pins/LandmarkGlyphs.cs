@@ -137,6 +137,38 @@ internal static class LandmarkGlyphs
         "@@@@@@@@@@@@@@",
     ];
 
+    // A tall stone with a rune, on a step.
+    private static readonly string[] s_waystone =
+    [
+        "....@@....",
+        "...@++@...",
+        "..@++%=@..",
+        "..@+--%@..",
+        "..@%--%@..",
+        "..@%%--@..",
+        "..@%--%@..",
+        "..@%%%=@..",
+        ".@@@@@@@@.",
+        "@^^^^^^^^@",
+        "@@@@@@@@@@",
+    ];
+
+    // A bed from its side: the head board, a pillow and a blanket.
+    private static readonly string[] s_homeBed =
+    [
+        "@@...........",
+        "@%@..........",
+        "@%@..........",
+        "@%@@@@@......",
+        "@%@+++@@@@@@@",
+        "@%@+++@^^^^^@",
+        "@%@@@@@----^@",
+        "@%%%%%%%%%%%@",
+        "@@@@@@@@@@@@@",
+        "@%@.......@%@",
+        "@@@.......@@@",
+    ];
+
     // An envelope of three bands over its basket.
     private static readonly string[] s_balloon =
     [
@@ -153,6 +185,15 @@ internal static class LandmarkGlyphs
         "..@----@..",
         "..@@@@@@..",
     ];
+
+    /// <summary>Gets the colour of a waystone, as its light burns in the world.</summary>
+    public static ColorRgba WaystoneColor { get; } = new(111, 200, 255, 255);
+
+    /// <summary>Gets half the size of the waystone's sign drawn with cells of <paramref name="cell"/>.</summary>
+    public static Vector2 WaystoneHalfSize(float cell) => Half(s_waystone, cell);
+
+    /// <summary>Gets half the size of the home bed's sign drawn with cells of <paramref name="cell"/>.</summary>
+    public static Vector2 HomeBedHalfSize(float cell) => Half(s_homeBed, cell);
 
     /// <summary>Gets the roof colour of a village of <paramref name="kind"/>.</summary>
     public static ColorRgba GetVillageColor(MapLandmarkKind kind) => kind switch
@@ -214,6 +255,20 @@ internal static class LandmarkGlyphs
     /// <summary>Draws a Cave Exit: the same arch with daylight and a ladder.</summary>
     public static void DrawCaveExit(GeometryBatch batch, Vector2 center, float cell) =>
         DrawCave(batch, s_caveExit, center, cell, lit: new ColorRgba(146, 100, 58, 255), mouth: new ColorRgba(186, 230, 253, 255));
+
+    /// <summary>Draws a waystone: a stone with a glowing rune.</summary>
+    public static void DrawWaystone(GeometryBatch batch, Vector2 center, float cell)
+    {
+        CellColors colors = new(new ColorRgba(190, 232, 255, 255), WaystoneColor, new ColorRgba(58, 134, 190, 255), new ColorRgba(148, 163, 184, 255), new ColorRgba(245, 252, 255, 255));
+        CellArt.Draw(batch, s_waystone, center, cell, in colors);
+    }
+
+    /// <summary>Draws the home bed: a pillow and a blanket on a wooden frame.</summary>
+    public static void DrawHomeBed(GeometryBatch batch, Vector2 center, float cell)
+    {
+        CellColors colors = new(new ColorRgba(245, 240, 226, 255), new ColorRgba(156, 107, 56, 255), new ColorRgba(102, 64, 42, 255), new ColorRgba(214, 122, 62, 255), new ColorRgba(168, 90, 44, 255));
+        CellArt.Draw(batch, s_homeBed, center, cell, in colors);
+    }
 
     /// <summary>Draws the airship balloon.</summary>
     public static void DrawAirship(GeometryBatch batch, Vector2 center, float cell)

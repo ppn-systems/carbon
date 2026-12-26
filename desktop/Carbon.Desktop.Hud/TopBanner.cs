@@ -8,4 +8,7 @@ internal enum TopBanner
     LevelUp,
     WorldEvent,
     Achievement,
+
+    /// <summary>The village just walked into; the last to be given room.</summary>
+    Village,
 }

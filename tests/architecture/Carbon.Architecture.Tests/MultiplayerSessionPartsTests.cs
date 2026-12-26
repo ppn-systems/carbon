@@ -19,7 +19,7 @@ public sealed partial class MultiplayerSessionPartsTests
 {
     private const string Folder = "desktop/Carbon.Desktop.Networking/Session/";
 
-    private const int GameplayControllerMembers = 43;
+    private const int GameplayControllerMembers = 35;
     private const int WorldReadModelMembers = 127;
 
     /// <summary>The files that may declare a part of <c>MultiplayerSession</c>. The list only shrinks: do NOT add entries.</summary>

@@ -59,6 +59,6 @@ internal sealed class CreativePickPress(IWorldSession session, HudOverlayRendere
     private void Take(uint itemId)
     {
         ushort slot = (ushort)Math.Clamp((int)session.SelectedHotbarSlot, 0, PlayerInventoryLayout.HotbarCount - 1);
-        _ = session.TryCreativeSpawnItem((ushort)itemId, 1, slot, CreativeInventoryOp.SetSlot);
+        _ = session.Bag.TryCreativeSpawnItem((ushort)itemId, 1, slot, CreativeInventoryOp.SetSlot);
     }
 }

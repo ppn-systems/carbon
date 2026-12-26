@@ -84,7 +84,7 @@ internal sealed class FishingCaptureDriver(IWorldSession session, string? plan)
 
         if (_cast < 0)
         {
-            session.SelectHotbarSlot(0);
+            session.Bag.SelectHotbarSlot(0);
             this.Press();
             _cast = frame;
             return;

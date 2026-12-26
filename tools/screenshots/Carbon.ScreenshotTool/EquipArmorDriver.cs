@@ -61,7 +61,7 @@ internal sealed class EquipArmorDriver(IWorldSession session)
             {
                 if (slots[bag].ItemId == itemId)
                 {
-                    _ = session.TryMoveInventorySlot(bag, slot);
+                    _ = session.Bag.TryMoveInventorySlot(bag, slot);
                     return;
                 }
             }
