@@ -230,30 +230,20 @@
 ## another's whirlwind tier 2
   play combat_swing_sword_other 0.16 +0.47
 ## own whirlwind tier 3
-  play combat_skill_arcane 0.23 0.00
   play combat_swing_sword 0.23 0.00
 ## another's whirlwind tier 3
-  play combat_skill_arcane 0.16 +0.47
   play combat_swing_sword_other 0.16 +0.47
 ## own arcane_nova tier 1
-  play combat_boss_telegraph 0.20 0.00
   play combat_skill_arcane 0.23 0.00
 ## another's arcane_nova tier 1
-  play combat_boss_telegraph 0.16 +0.28
+  play combat_skill_arcane 0.16 +0.47
 ## own arcane_nova tier 2
-  play combat_skill_shadow 0.23 0.00
-  play combat_boss_telegraph 0.20 0.00
   play combat_skill_arcane 0.23 0.00
 ## another's arcane_nova tier 2
-  play combat_skill_shadow 0.16 +0.47
-  play combat_boss_telegraph 0.16 +0.28
+  play combat_skill_arcane 0.16 +0.47
 ## own arcane_nova tier 3
-  play combat_skill_shadow 0.23 0.00
-  play combat_boss_telegraph 0.20 0.00
   play combat_skill_arcane 0.23 0.00
 ## another's arcane_nova tier 3
-  play combat_skill_shadow 0.16 +0.47
-  play combat_boss_telegraph 0.16 +0.28
   play combat_skill_arcane 0.16 +0.47
 ## own vital_surge tier 1
   play combat_skill_nature 0.23 0.00
@@ -268,89 +258,65 @@
 ## another's vital_surge tier 3
   play combat_skill_nature 0.16 +0.47
 ## own earthshatter_slam tier 1
-  play combat_skill_arcane 0.23 0.00
-  play combat_skill_earth 0.23 +0.13
+  play combat_skill_earth 0.23 0.00
 ## another's earthshatter_slam tier 1
-  play combat_skill_arcane 0.16 +0.47
-  play combat_skill_earth 0.20 +0.34
+  play combat_skill_earth 0.16 +0.47
 ## own earthshatter_slam tier 2
-  play combat_skill_arcane 0.23 0.00
   play combat_skill_earth 0.23 0.00
 ## another's earthshatter_slam tier 2
-  play combat_skill_arcane 0.16 +0.47
+  play combat_skill_earth 0.16 +0.47
 ## own earthshatter_slam tier 3
-  play combat_skill_arcane 0.23 0.00
-  play combat_skill_earth 0.23 +0.20
+  play combat_skill_earth 0.23 0.00
 ## another's earthshatter_slam tier 3
-  play combat_skill_arcane 0.16 +0.47
-  play combat_skill_earth 0.22 +0.27
+  play combat_skill_earth 0.16 +0.47
 ## own shadow_dash tier 1
-  play combat_skill_arcane 0.23 0.00
   play combat_skill_shadow 0.23 0.00
 ## another's shadow_dash tier 1
-  play combat_skill_arcane 0.16 +0.47
+  play combat_skill_shadow 0.16 +0.47
 ## own shadow_dash tier 2
-  play combat_skill_arcane 0.23 0.00
   play combat_skill_shadow 0.23 0.00
 ## another's shadow_dash tier 2
-  play combat_skill_arcane 0.16 +0.47
+  play combat_skill_shadow 0.16 +0.47
 ## own shadow_dash tier 3
-  play combat_skill_arcane 0.23 0.00
-  play combat_skill_shadow 0.20 +0.33
+  play combat_skill_shadow 0.23 0.00
 ## another's shadow_dash tier 3
-  play combat_skill_arcane 0.16 +0.47
-  play combat_skill_shadow 0.23 +0.15
+  play combat_skill_shadow 0.16 +0.47
 ## own venom_volley tier 1
   play combat_bow_shot 0.23 0.00
 ## another's venom_volley tier 1
   play combat_bow_shot_other 0.16 +0.47
 ## own venom_volley tier 2
-  play combat_skill_shadow 0.23 0.00
   play combat_bow_shot 0.23 0.00
 ## another's venom_volley tier 2
-  play combat_skill_shadow 0.16 +0.47
   play combat_bow_shot_other 0.16 +0.47
 ## own venom_volley tier 3
-  play combat_skill_shadow 0.23 0.00
   play combat_bow_shot 0.23 0.00
 ## another's venom_volley tier 3
-  play combat_skill_shadow 0.16 +0.47
   play combat_bow_shot_other 0.16 +0.47
 ## own flame_burst tier 1
-  play combat_skill_fire 0.21 +0.28
-## another's flame_burst tier 1
   play combat_skill_fire 0.23 0.00
+## another's flame_burst tier 1
+  play combat_skill_fire 0.16 +0.47
 ## own flame_burst tier 2
-  play combat_skill_earth 0.21 +0.28
-  play combat_boss_telegraph 0.20 0.00
   play combat_skill_fire 0.23 0.00
 ## another's flame_burst tier 2
-  play combat_skill_earth 0.23 0.00
-  play combat_boss_telegraph 0.16 +0.28
+  play combat_skill_fire 0.16 +0.47
 ## own flame_burst tier 3
-  play combat_skill_arcane 0.21 +0.28
-  play combat_boss_telegraph 0.20 0.00
-  play combat_skill_fire 0.21 +0.28
-## another's flame_burst tier 3
-  play combat_skill_arcane 0.23 0.00
-  play combat_boss_telegraph 0.16 +0.28
   play combat_skill_fire 0.23 0.00
+## another's flame_burst tier 3
+  play combat_skill_fire 0.16 +0.47
 ## own thunderstrike tier 1
-  play combat_skill_lightning 0.21 +0.28
+  play combat_skill_lightning 0.23 0.00
 ## another's thunderstrike tier 1
-  play combat_skill_lightning 0.23 0.00
+  play combat_skill_lightning 0.16 +0.47
 ## own thunderstrike tier 2
-  play combat_skill_lightning 0.21 +0.28
-  play combat_boss_telegraph 0.20 0.00
+  play combat_skill_lightning 0.23 0.00
 ## another's thunderstrike tier 2
-  play combat_skill_lightning 0.23 0.00
-  play combat_boss_telegraph 0.16 +0.28
+  play combat_skill_lightning 0.16 +0.47
 ## own thunderstrike tier 3
-  play combat_skill_lightning 0.21 +0.28
-  play combat_boss_telegraph 0.20 0.00
-## another's thunderstrike tier 3
   play combat_skill_lightning 0.23 0.00
-  play combat_boss_telegraph 0.16 +0.28
+## another's thunderstrike tier 3
+  play combat_skill_lightning 0.16 +0.47
 ## own iron_aegis tier 1
   play combat_skill_guard 0.23 0.00
 ## another's iron_aegis tier 1
@@ -360,12 +326,9 @@
 ## another's iron_aegis tier 2
   play combat_skill_guard 0.16 +0.47
 ## own iron_aegis tier 3
-  play combat_skill_nature 0.23 0.00
-  play combat_skill_arcane 0.23 0.00
   play combat_skill_guard 0.23 0.00
 ## another's iron_aegis tier 3
-  play combat_skill_nature 0.16 +0.47
-  play combat_skill_arcane 0.16 +0.47
+  play combat_skill_guard 0.16 +0.47
 ## hit
   play combat_hit 0.25 +0.23
   music music_combat

@@ -183,7 +183,7 @@ internal sealed class SoundRunScript(SoundRunStage stage)
                 this.Act(kind, onTile: false, () =>
                 {
                     sheets.Clear();
-                    SkillVfx.Emit(sheets, stage.Position, aim, Vector2.UnitX, skill, in spec, followEntityId: 0UL, followLocal: true);
+                    SkillVfx.Emit(sheets, stage.Position, aim, Vector2.UnitX, skill, in spec);
                     this.Hear(sheets);
                 });
                 stage.Run(1f);
@@ -193,7 +193,7 @@ internal sealed class SoundRunScript(SoundRunStage stage)
                 stage.Remotes.Add(caster);
                 stage.Step();
                 sheets.Clear();
-                SkillVfx.Emit(sheets, caster.Position, stage.Position, -Vector2.UnitX, skill, in spec, Other, followLocal: false);
+                SkillVfx.Emit(sheets, caster.Position, stage.Position, -Vector2.UnitX, skill, in spec);
                 this.Hear(sheets);
                 stage.Remotes[0] = caster with { AttackAnimRemaining = 0.3f, ActiveActionKind = kind };
                 stage.Step();

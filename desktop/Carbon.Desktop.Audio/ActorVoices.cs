@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.World;
 namespace Carbon.Desktop.Audio;
 
 /// <summary>
-/// The voices of the actors around the hero: a creature's windup, strike, hurt and death, and another player's swing.
+/// The voices of the actors around the hero: a creature's windup, strike, hurt and death, and another player's swing or cast.
 /// It remembers each actor by network id, also a while after it left, so a killing blow that arrives after the despawn
 /// still finds its family. Allocation-free after construction.
 /// </summary>
@@ -84,9 +84,9 @@ internal sealed class ActorVoices
 
         if (entity.Kind == EntityKind.Player)
         {
-            // Skills and meals are heard through their own effects or not at all: only weapon swings and the hammer here.
+            // Weapon swings, the hammer and skills; a meal is not heard.
             if (heard && _now >= actor.ReadyAt &&
-                WorldSoundCues.OtherSwingCue(entity.ActiveActionKind) is { } swing)
+                (WorldSoundCues.OtherSwingCue(entity.ActiveActionKind) ?? WorldSoundCues.OtherCastCue(entity.ActiveActionKind)) is { } swing)
             {
                 actor.Voice = _audio.Start(swing, entity.Position);
                 actor.ReadyAt = _now + ActorQuietSeconds;

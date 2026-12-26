@@ -159,8 +159,7 @@ public sealed class SoundsOfTheWorldTests
     }
 
     [Theory]
-    [InlineData(ActionAnimationKind.SelfAura)]
-    [InlineData(ActionAnimationKind.FlameBurst)]
+    [InlineData(ActionAnimationKind.ConsumeItem)]
     [InlineData(ActionAnimationKind.None)]
     public void OtherPlayer_ActionWithoutAWeapon_IsSilentAndDoesNotHoldBackTheNextSwing(ActionAnimationKind kind)
     {
@@ -172,6 +171,19 @@ public sealed class SoundsOfTheWorldTests
         this.Step(idle);
         this.Step(idle with { AttackAnimRemaining = 0.3f, ActiveActionKind = ActionAnimationKind.Punch });
         _sound.Count("punch").Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(ActionAnimationKind.SelfAura, "skill_nature")]
+    [InlineData(ActionAnimationKind.FlameBurst, "skill_fire")]
+    public void OtherPlayer_Skill_IsHeardOnceByItsElement(ActionAnimationKind kind, string file)
+    {
+        RemoteEntityView idle = Player(9);
+        this.Step(idle);
+        this.Step(idle with { AttackAnimRemaining = 0.3f, ActiveActionKind = kind });
+        this.Step(idle with { AttackAnimRemaining = 0.25f, ActiveActionKind = kind });
+
+        _sound.Started.Should().Equal(file);
     }
 
     [Fact]

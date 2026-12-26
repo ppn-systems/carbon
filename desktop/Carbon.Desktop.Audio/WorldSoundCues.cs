@@ -96,7 +96,17 @@ internal static class WorldSoundCues
         ActionAnimationKind.LightningStrike or ActionAnimationKind.GuardAegis or _ => null,
     };
 
-    /// <summary>Cue for a spawned VFX: boss telegraphs and remote skill casts by element. Plain impacts are silent.</summary>
+    /// <summary>
+    /// Cue for another player's skill, placed in the world: the element the hero's own cast has. A skill done with a weapon
+    /// is heard as that weapon (<see cref="OtherSwingCue"/>).
+    /// </summary>
+    public static string? OtherCastCue(ActionAnimationKind kind) => kind is
+        ActionAnimationKind.FlameBurst or ActionAnimationKind.LightningStrike or ActionAnimationKind.ArcaneWave or
+        ActionAnimationKind.EarthSlam or ActionAnimationKind.ShadowDash or ActionAnimationKind.GuardAegis or ActionAnimationKind.SelfAura
+        ? ActionCue(kind, ConsumedSound.Silent, onTile: false)
+        : null;
+
+    /// <summary>Cue for a spawned VFX: telegraphs, and bursts by element. Plain impacts are silent.</summary>
     public static string? VfxCue(VfxClipId clip) => clip switch
     {
         VfxClipId.SymbolWarningSmall or VfxClipId.ChargeUpSmall => AudioCueIds.BossTelegraph,

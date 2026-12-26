@@ -86,9 +86,7 @@ internal sealed class OtherActsSession : SessionFeature
                         aim,
                         caster.FacingDir,
                         skillDef,
-                        in remoteSpec,
-                        caster.NetworkId,
-                        followLocal: false);
+                        in remoteSpec);
                 }
 
                 caster.Swing(kind, impactDistance);
