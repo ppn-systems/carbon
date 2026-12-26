@@ -16,6 +16,7 @@ internal sealed class ProfileName
 
     private readonly HeroStore _heroes;
     private float _rejectedFor;
+    private string? _unwritten;
     private bool _saveAttempted;
 
     public ProfileName(HeroStore heroes)
@@ -42,6 +43,7 @@ internal sealed class ProfileName
     {
         this.Field.IsFocused = false;
         _saveAttempted = false;
+        _unwritten = null;
         this.Judge();
     }
 
@@ -57,8 +59,8 @@ internal sealed class ProfileName
     }
 
     /// <summary>
-    /// Saves the profile with this name and <paramref name="look"/>; returns <see langword="false"/> and saves nothing
-    /// when the name cannot be used.
+    /// Saves the profile with this name and <paramref name="look"/>; returns <see langword="false"/> when the name cannot
+    /// be used, and saves nothing then, or when the file cannot be written, and keeps the hero in memory then.
     /// </summary>
     public bool TrySave(CharacterLook look)
     {
@@ -70,8 +72,9 @@ internal sealed class ProfileName
 
         _heroes.Profile.Name = this.Field.Text;
         _heroes.Profile.Look = look;
-        _heroes.Save(_heroes.Profile);
-        return true;
+        bool written = _heroes.Save(_heroes.Profile);
+        _unwritten = written ? null : this.Field.Text;
+        return written;
     }
 
     /// <summary>Makes the field say how the name stands.</summary>
@@ -81,6 +84,10 @@ internal sealed class ProfileName
         if (_rejectedFor > 0f)
         {
             this.Field.SetFeedback(FieldFeedback.Error, GameText.Get("character.name.chars"));
+        }
+        else if (string.Equals(_unwritten, this.Field.Text, StringComparison.Ordinal))
+        {
+            this.Field.SetFeedback(FieldFeedback.Error, GameText.Get("character.name.not_saved"));
         }
         else if (error is not null && _saveAttempted)
         {

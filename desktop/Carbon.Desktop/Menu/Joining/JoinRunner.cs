@@ -63,7 +63,7 @@ internal sealed class JoinRunner : IDisposable
                 case JoinRequest.SaveHeroName save:
                     HeroStore heroes = _flow.Files.Heroes;
                     heroes.Profile.Name = save.Name;
-                    heroes.Save(heroes.Profile);
+                    _ = heroes.Save(heroes.Profile); // a name that is not written is used all the same, and said nowhere
                     request = _state.NameSaved(save.Name);
                     break;
                 case JoinRequest.ClearRemembered clear:
