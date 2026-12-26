@@ -83,12 +83,13 @@ public sealed class StructureRefreshBakeTests
 
                 List<(int, int)> maps = [];
                 List<(int, int)> meshes = [];
+                List<(int, int)> tiles = [];
                 List<(int, int)> whole = [];
                 void Frame()
                 {
                     client.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
                     world.StepFixedTick();
-                    client.DrainChangedChunks(maps, meshes);
+                    client.DrainChangedChunks(maps, meshes, tiles);
                     client.DrainDirtyChunks(whole);
                 }
 
@@ -113,6 +114,7 @@ public sealed class StructureRefreshBakeTests
                 world.Chunks.Buildings.TryGetStructure(toldX, toldY, out _).Should().BeFalse();
                 world.Chunks.Buildings.TryGetStructure(silentX, toldY, out _).Should().BeFalse();
                 meshes.Clear();
+                tiles.Clear();
                 whole.Clear();
 
                 world.Chunks.Buildings.ForcePlaceStructure(toldX, toldY, StructureKind.WoodWall);
@@ -121,7 +123,9 @@ public sealed class StructureRefreshBakeTests
 
                 Frame(); // applies the push and asks
                 meshes.Should().Equal((cx, cy));
+                tiles.Should().Equal((cx, cy));
                 meshes.Clear();
+                tiles.Clear();
 
                 _ = await Eventually.HoldsAsync(() => client.ChunkWorld!.Buildings.TryGetStructure(silentX, toldY, out _), Frame).ConfigureAwait(true);
 

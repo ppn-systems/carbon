@@ -24,6 +24,11 @@ internal readonly record struct ChunkRange(int MinX, int MinY, int MaxX, int Max
             (int)MathF.Floor((view.Y + view.Height) / span));
     }
 
+    /// <summary>
+    /// Gets the chunks a bake of a chunk reads, itself and its eight neighbours; they are also those whose bakes read it.
+    /// </summary>
+    public static ChunkRange Read(int chunkX, int chunkY) => new ChunkRange(chunkX, chunkY, chunkX, chunkY).Grown(1);
+
     /// <summary>Gets whether the chunk lies in the range.</summary>
     public bool Contains(int chunkX, int chunkY) =>
         chunkX >= this.MinX && chunkX <= this.MaxX && chunkY >= this.MinY && chunkY <= this.MaxY;

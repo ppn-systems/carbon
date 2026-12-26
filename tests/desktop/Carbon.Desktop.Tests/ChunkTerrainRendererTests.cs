@@ -4,13 +4,16 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
+using NSubstitute;
 using Silk.NET.OpenGL;
 using Xunit;
 
@@ -59,16 +62,58 @@ public sealed class ChunkTerrainRendererTests : IDisposable
         _renderer.Statistics.Unplanned.Should().Be(inView);
     }
 
-    [Fact]
-    public void InvalidateChunk_TheOldMeshStaysUntilTheNewOneIsBaked()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Invalidate_TheOldMeshStaysUntilTheNewOneIsBaked(bool wholeChunk)
     {
         this.Frame(this.View(0f));
-        long neighbour = Chunk2D.PackKey(1, 0);
+        ChunkMesh2D old = this.MeshOf(0, 0);
 
-        _renderer.InvalidateChunk(0, 0);
+        if (wholeChunk)
+        {
+            _renderer.InvalidateChunk(0, 0);
+        }
+        else
+        {
+            _renderer.InvalidateMesh(0, 0);
+        }
 
-        _renderer.Meshes.Contains(Chunk2D.PackKey(0, 0)).Should().BeTrue();
-        _renderer.Meshes.Contains(neighbour).Should().BeTrue();
+        this.MeshOf(0, 0).Should().BeSameAs(old);
+        for (int frame = 0; frame < 40; frame++)
+        {
+            this.Frame(this.View(0f));
+        }
+
+        this.MeshOf(0, 0).Should().NotBeSameAs(old);
+    }
+
+    // The wall stands beside the east edge of chunk (1, 1), which the walk reaches last, and every bake outlasts the budget.
+    [Fact]
+    public void InvalidateMesh_AWallMarksSeveralChunks_ItsOwnIsBakedInTheNextFrame()
+    {
+        IVectorArtLibrary slow = Substitute.For<IVectorArtLibrary>();
+        slow.TryGetBiome(Arg.Any<byte>(), out Arg.Any<CompiledBiomeArt?>()).Returns(_ =>
+        {
+            _clock.Advance(ChunkBakeQueue.Budget);
+            return false;
+        });
+        using ChunkTerrainRenderer renderer = new(_device, slow, _clock);
+        RectangleF view = this.View(0f);
+        renderer.Prepare(_world, in view);
+        renderer.Meshes.TryGet(Chunk2D.PackKey(1, 1), out BakedChunk own).Should().BeTrue();
+
+        (int X, int Y)[] reached = [(0, 0), (1, 0), (0, 1), (1, 1)];
+        foreach ((int x, int y) in reached)
+        {
+            renderer.InvalidateMesh(x, y);
+        }
+
+        renderer.InvalidateMesh(1, 1, ownTile: true);
+        renderer.Prepare(_world, in view);
+
+        renderer.Meshes.TryGet(Chunk2D.PackKey(1, 1), out BakedChunk rebaked).Should().BeTrue();
+        rebaked.Mesh.Should().NotBeSameAs(own.Mesh);
     }
 
     [Fact]
@@ -100,6 +145,12 @@ public sealed class ChunkTerrainRendererTests : IDisposable
 
     // A view the size of a screen on the corner of the four chunks around tile (32, 32), moved east by chunks.
     private RectangleF View(float east) => new(((1f + east) * _span) - 600f, _span - 350f, 1200f, 700f);
+
+    private ChunkMesh2D MeshOf(int chunkX, int chunkY)
+    {
+        _renderer.Meshes.TryGet(Chunk2D.PackKey(chunkX, chunkY), out BakedChunk chunk).Should().BeTrue();
+        return chunk.Mesh;
+    }
 
     private void Frame(in RectangleF view)
     {

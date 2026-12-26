@@ -22,10 +22,13 @@ internal sealed class ChunkMeshStore : IDisposable
         _chunks[key] = chunk;
     }
 
+    /// <summary>Gets the last bake of a chunk.</summary>
+    public bool TryGet(long key, out BakedChunk chunk) => _chunks.TryGetValue(key, out chunk);
+
     /// <summary>Draws the chunk's mesh, if it has one.</summary>
     public void Draw(long key)
     {
-        if (_chunks.TryGetValue(key, out BakedChunk chunk))
+        if (this.TryGet(key, out BakedChunk chunk))
         {
             chunk.Mesh.Draw();
         }

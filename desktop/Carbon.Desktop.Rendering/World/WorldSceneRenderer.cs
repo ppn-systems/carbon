@@ -337,12 +337,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
     }
 
     /// <summary>Marks the terrain mesh of one chunk to be baked again (nothing is cached before the first draw).</summary>
-    public void InvalidateMesh(int chunkX, int chunkY)
+    public void InvalidateMesh(int chunkX, int chunkY, bool ownTile = false)
     {
         _townSky.Invalidate(chunkX, chunkY);
         if (_gpuReady)
         {
-            _terrainRenderer.InvalidateMesh(chunkX, chunkY);
+            _terrainRenderer.InvalidateMesh(chunkX, chunkY, ownTile);
         }
     }
 
@@ -466,7 +466,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         Matrix4x4 viewProj = Matrix4x4.CreateTranslation(viewShift.X, viewShift.Y, 0f) * cameraRig.Camera.ViewProjectionMatrix;
         float tileSize = chunkWorld.TileSize;
 
-        this.DrawTerrainPass(chunkWorld, in viewProj, tileSize, minX, maxX, minY, maxY);
+        this.DrawTerrainPass(chunkWorld, in viewProj, minX, maxX, minY, maxY);
 
         bool isDungeon = world.WorldKind == Contracts.Common.WorldKind.Dungeon;
         if (!isDungeon)
@@ -729,7 +729,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _geometryBatch.End();
     }
 
-    private void DrawTerrainPass(ChunkWorld2D chunkWorld, in Matrix4x4 viewProj, float tileSize, float minX, float maxX, float minY, float maxY)
+    private void DrawTerrainPass(ChunkWorld2D chunkWorld, in Matrix4x4 viewProj, float minX, float maxX, float minY, float maxY)
     {
         // Pass 1: Static cached terrain VBO chunks
         _terrainRenderer.DrawsSeamDetail = this.Quality != GraphicsQuality.Low;
@@ -738,12 +738,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _terrainRenderer.Begin(in viewProj);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
-            chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
-            if (cMaxX < minX || cMinX > maxX || cMaxY < minY || cMinY > maxY)
-            {
-                continue;
-            }
-
             _terrainRenderer.RenderChunk(chunk);
         }
 

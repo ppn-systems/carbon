@@ -33,6 +33,7 @@ public sealed class ChunkTerrainRenderer : IDisposable
     private readonly ChunkBakeStatistics _statistics = new();
     private readonly ChunkBakeQueue _queue;
     private ChunkWorld2D? _world;
+    private ChunkRange _seen;
     private bool _disposed;
 
     /// <summary>
@@ -83,7 +84,8 @@ public sealed class ChunkTerrainRenderer : IDisposable
     {
         ArgumentNullException.ThrowIfNull(world);
         _world = world;
-        _queue.Plan(ChunkRange.Seen(in view, world.TileSize));
+        _seen = ChunkRange.Seen(in view, world.TileSize);
+        _queue.Plan(in _seen);
         while (_queue.TryTake(out ChunkBake bake))
         {
             (int x, int y) = Chunk2D.UnpackKey(bake.Key);
@@ -106,7 +108,10 @@ public sealed class ChunkTerrainRenderer : IDisposable
     /// <param name="viewProjection">Camera view-projection transformation matrix.</param>
     public void Begin(in Matrix4x4 viewProjection) => _pass.Begin(in viewProjection);
 
-    /// <summary>Draws a chunk's terrain in a single GPU draw call, as <see cref="Prepare"/> left it.</summary>
+    /// <summary>
+    /// Draws a chunk's terrain in a single GPU draw call, as <see cref="Prepare"/> left it; a chunk outside the view it was
+    /// given draws nothing.
+    /// </summary>
     /// <param name="chunk">The active chunk to render.</param>
     public void RenderChunk(Chunk2D chunk)
     {
@@ -116,7 +121,10 @@ public sealed class ChunkTerrainRenderer : IDisposable
             throw new InvalidOperationException("ChunkTerrainRenderer.Begin must be called before RenderChunk.");
         }
 
-        _meshes.Draw(chunk.Key);
+        if (_seen.Contains(chunk.ChunkX, chunk.ChunkY))
+        {
+            _meshes.Draw(chunk.Key);
+        }
     }
 
     /// <summary>
@@ -146,24 +154,35 @@ public sealed class ChunkTerrainRenderer : IDisposable
     /// <param name="chunkY">Modified chunk Y coordinate.</param>
     public void InvalidateChunk(int chunkX, int chunkY)
     {
-        for (int dy = -1; dy <= 1; dy++)
+        ChunkRange read = ChunkRange.Read(chunkX, chunkY);
+        for (int y = read.MinY; y <= read.MaxY; y++)
         {
-            for (int dx = -1; dx <= 1; dx++)
+            for (int x = read.MinX; x <= read.MaxX; x++)
             {
-                if (dx != 0 || dy != 0)
-                {
-                    _queue.Outdated(chunkX + dx, chunkY + dy);
-                }
+                _queue.Outdated(x, y);
             }
         }
 
         _queue.Changed(chunkX, chunkY);
     }
 
-    /// <summary>One chunk's picture is out of date: it is baked again within the budget.</summary>
+    /// <summary>One chunk's picture is out of date, and no neighbour's.</summary>
     /// <param name="chunkX">Chunk X coordinate.</param>
     /// <param name="chunkY">Chunk Y coordinate.</param>
-    public void InvalidateMesh(int chunkX, int chunkY) => _queue.Outdated(chunkX, chunkY);
+    /// <param name="ownTile">
+    /// Whether a tile of the chunk itself changed: it is then baked in the next frame that shows it, else within the budget.
+    /// </param>
+    public void InvalidateMesh(int chunkX, int chunkY, bool ownTile = false)
+    {
+        if (ownTile)
+        {
+            _queue.Changed(chunkX, chunkY);
+        }
+        else
+        {
+            _queue.Outdated(chunkX, chunkY);
+        }
+    }
 
     /// <summary>
     /// Invalidates and disposes all cached chunk GPU meshes (e.g., after reseeding).

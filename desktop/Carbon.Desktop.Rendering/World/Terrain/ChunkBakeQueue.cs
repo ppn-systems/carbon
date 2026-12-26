@@ -144,11 +144,12 @@ internal sealed class ChunkBakeQueue
 
     private bool NeighboursLoaded(int x, int y)
     {
-        for (int dy = -1; dy <= 1; dy++)
+        ChunkRange read = ChunkRange.Read(x, y);
+        for (int ry = read.MinY; ry <= read.MaxY; ry++)
         {
-            for (int dx = -1; dx <= 1; dx++)
+            for (int rx = read.MinX; rx <= read.MaxX; rx++)
             {
-                if (!_isLoaded(Chunk2D.PackKey(x + dx, y + dy)))
+                if (!_isLoaded(Chunk2D.PackKey(rx, ry)))
                 {
                     return false;
                 }
