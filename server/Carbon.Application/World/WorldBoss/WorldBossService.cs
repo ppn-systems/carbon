@@ -590,7 +590,7 @@ internal sealed class WorldBossService
         {
             if (count < stages.Length)
             {
-                stages[count++] = _progressionService.Config.GetEquivalentStage(pair.Value.Power);
+                stages[count++] = _progressionService.Config.StagePower.GetEquivalentStage(pair.Value.Power);
             }
         }
 
@@ -771,7 +771,7 @@ internal sealed class WorldBossService
             long expires = _time.GetUtcNow().ToUnixTimeSeconds() + settings.OfflineClaimSeconds;
 
             // ADR-102 D6: no more experience than an ordinary lair boss of that level gives.
-            ulong experience = _progressionService.Config.ComputeRankedKillReward(
+            ulong experience = _progressionService.Config.KillReward.ComputeRankedKillReward(
                 _bossLairHealth, _bossLevel, MonsterRankPolicy.GetExperienceMultiplier(_creatures.Spawner.Ranks, MonsterRank.Boss), isNight: false);
             foreach (KeyValuePair<Guid, BossContribution> fighter in _bossFighters)
             {
@@ -836,7 +836,7 @@ internal sealed class WorldBossService
                 }
                 else
                 {
-                    int stage = _progressionService.Config.GetEquivalentStage(state.Power);
+                    int stage = _progressionService.Config.StagePower.GetEquivalentStage(state.Power);
                     double budget = economy.EstimateBandKillGoldPerHour(stage, stage) * table.Settings.RewardHuntingHours;
 
                     // The roll is made once, when it is paid, so the wallet is asked for the most it can pay: the budget.
@@ -894,7 +894,7 @@ internal sealed class WorldBossService
             _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
         }
 
-        _power.Grant(state, _progressionService.Config.ScaleKillReward(claim.Experience, claim.Level, stage));
+        _power.Grant(state, _progressionService.Config.KillReward.ScaleKillReward(claim.Experience, claim.Level, stage));
         // It is a monster kill for quests and achievements, for those who qualified only. No season token (ADR-109).
         _deeds.RecordDeed(state, AchievementDeed.MonsterKilled, claim.Archetype);
         _deeds.RecordDeed(state, AchievementDeed.WorldBossWon);

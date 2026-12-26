@@ -831,7 +831,7 @@ failed=False error='' local=True notice='' scene=- calls=host start[world_0];tou
 later scene=WorldGameplay
 == start cancel signing in
 before: host start[world_0];touch[world_0];login[127.0.0.1:59001,local,SECRET]
-failed=False error='' local=False notice='' scene=- calls=host stop
+failed=False error='' local=False notice='' scene=- calls=logout;host stop
 later scene=-
 == start cancel leaving
 before: host start[world_0]
@@ -839,7 +839,7 @@ failed=False error='' local=False notice='' scene=- calls=host stop
 later scene=-
 == start cancel entering
 before: host start[world_0];touch[world_0];login[127.0.0.1:59001,local,SECRET];characters
-failed=False error='' local=False notice='' scene=- calls=host stop
+failed=False error='' local=False notice='' scene=- calls=logout;host stop
 later scene=-
 == start world outdated
 failed=True error='Another version of the game made this world. Create a new one.' local=False notice='' scene=- calls=host stop
@@ -849,7 +849,7 @@ before: host start[world_0]
 failed=False error='' local=False notice='' scene=- calls=host stop
 later scene=-
 == start hero refused
-failed=True error='The realm is closed.' local=False notice='' scene=- calls=host start[world_0];touch[world_0];login[127.0.0.1:59001,local,SECRET];characters;enter;host stop
+failed=True error='The realm is closed.' local=False notice='' scene=- calls=host start[world_0];touch[world_0];login[127.0.0.1:59001,local,SECRET];characters;enter;logout;host stop
 later scene=-
 == start host fails
 failed=True error='Could not start the local world. Please try again.' local=False notice='' scene=- calls=host stop

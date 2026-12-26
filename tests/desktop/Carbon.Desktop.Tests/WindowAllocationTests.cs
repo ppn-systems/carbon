@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using NSubstitute;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.Rendering.Effects.Forge;
 using System;
 using System.Collections.Generic;
@@ -189,7 +192,9 @@ public sealed class WindowAllocationTests : IDisposable
     public void Waystone_AHoveredRow_AllocatesNothing()
     {
         HudUiState state = new();
-        state.OpenWaystone(12, 12);
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state);
+        hud.WaystoneWindow.Show("overworld", 12, 12);
         using (WaystoneList list = WaystoneSample.List(WaystoneWindowLayout.Rows + 1))
         {
             _world.Feature<TravelSession>().OnWaystoneList(list);
@@ -200,7 +205,7 @@ public sealed class WindowAllocationTests : IDisposable
         RectangleF panel = WaystoneWindowLayout.Panel(Width, Height);
         Vector2 over = WaystoneWindowLayout.Row(in panel, 1).Center;
 
-        this.Allocated(() => widget.Render(_sprites, _geometry, _skin, _font, projection, _world, "overworld", state, Width, Height, over, false))
+        this.Allocated(() => widget.Render(_sprites, _geometry, _skin, _font, projection, _world, "overworld", hud.WaystoneWindow, Width, Height, over, false))
             .Should().Be(0L);
     }
 
@@ -216,7 +221,6 @@ public sealed class WindowAllocationTests : IDisposable
     public void LuckyWheel_UnchangedFrames_AllocateNothing()
     {
         LuckyWheelTable table = _world.Items.Rules.LuckyWheel;
-        table.IsConfigured.Should().BeTrue();
         this.Put(0, table.TicketItemId, 20);
         _wheel.OnOpened(_world);
 
@@ -227,7 +231,6 @@ public sealed class WindowAllocationTests : IDisposable
     public void LuckyWheel_WithAPointerOnAPrize_AllocatesNothing()
     {
         LuckyWheelTable table = _world.Items.Rules.LuckyWheel;
-        table.IsConfigured.Should().BeTrue();
         _wheel.OnOpened(_world);
         _wheelPointer = LuckyWheelLayout.For(Width, Height).Grand(0).Center;
 
@@ -303,7 +306,7 @@ public sealed class WindowAllocationTests : IDisposable
         this.Private<InventorySession>("_inventory").OnSlotChanged(change);
         RepairModalWidget repair = new();
         RepairWindowState state = new();
-        state.Open(RepairVenue.Station);
+        state.Begin(RepairVenue.Station);
         (float ox, float oy) = RepairLayout.Origin(Width, Height);
         RectangleF row = RepairLayout.ItemRowRect(ox, oy, 0);
         Vector2 mouse = CraftingModalLayout.Center(in row);
@@ -602,8 +605,8 @@ public sealed class WindowAllocationTests : IDisposable
     {
         this.MeetPeople(inGuild);
         SocialSession social = this.Private<SocialSession>("_social");
-        SocialModalState state = new() { GuildBrowserMode = mode };
-        state.Open(tab);
+        SocialModalState state = new(static () => { }) { GuildBrowserMode = mode };
+        state.OnOpened(tab);
         SocialModalWidget widget = new(state);
         ChatPanelState chat = new();
         chat.Add(Offer(SystemNoticeKind.FriendInvite, 1U, "Lan"));
@@ -630,7 +633,9 @@ public sealed class WindowAllocationTests : IDisposable
     {
         this.PutInBag(9, StarterGameCatalog.IronSword, upgradeLevel: 3);
         HudUiState state = new();
-        InventoryModalWidget widget = new(state);
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state);
+        InventoryModalWidget widget = hud.InventoryTab.Widget;
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: false);
         RectangleF slot = InventoryModalLayout.GetSlotRect(in layout, 9);
         Vector2 mouse = new(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f));
@@ -657,8 +662,9 @@ public sealed class WindowAllocationTests : IDisposable
     public void CreativeCatalog_WithAnItemHovered_AllocatesNothing(string search)
     {
         HudUiState state = new() { IsCreativeMode = true };
-        state.CreativeCatalog.SearchInput.SetText(search);
-        CreativeCatalogPanel panel = new(state.CreativeCatalog);
+        CreativeCatalogState catalog = new();
+        catalog.SearchInput.SetText(search);
+        CreativeCatalogPanel panel = new(catalog);
         CatalogPointerCard card = new(panel);
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
         RectangleF cell = CreativeCatalogLayout.GetGridSlotRect(in layout, 2);

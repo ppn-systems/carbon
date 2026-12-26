@@ -24,7 +24,7 @@ public sealed class HudOverlayRendererHeadlessTests
         using HudOverlayRenderer hud = new(device, string.Empty, Substitute.For<IVectorArtLibrary>());
 
         device.ReceivedCalls().Should().BeEmpty("nothing is created on the GPU until the first draw");
-        hud.State.HasActiveModal.Should().BeFalse();
+        hud.State.Windows.HasOpen.Should().BeFalse();
     }
 
     [Fact]

@@ -5,6 +5,8 @@ using System.Numerics;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -40,6 +42,42 @@ public sealed class WorldSoundProbeTests : IDisposable
         _director = new WorldSoundDirector(_sound.Audio);
         _session.Inner.ChunkWorld.Returns(_world);
         this.StandAt(HeroX, HeroY);
+    }
+
+    [Fact]
+    public void Windows_OpeningSwitchingAndClosing_AreEachHeardOnce()
+    {
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), _hud);
+        this.Look();
+        _sound.Started.Clear();
+
+        _hud.Windows.Open(hud.ForgeWindow);
+        this.Look();
+        this.Look();
+        _sound.Started.Should().Equal("open");
+
+        _hud.Windows.Open(hud.CodexWindow);
+        this.Look();
+        _sound.Started.Should().Equal(["open", "open"], "another window takes the place of the open one");
+
+        _hud.Windows.CloseAll();
+        this.Look();
+        _sound.Started.Should().Equal("open", "open", "close");
+    }
+
+    [Fact]
+    public void Read_TraderOpen_IsTrueOnlyWhileTheTradeWindowIsOnTop()
+    {
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), _hud);
+
+        _hud.Windows.Open(hud.TradeWindow);
+        WorldSoundFrame trading = this.Read();
+        _hud.Windows.Open(hud.SettingsWindow);
+        WorldSoundFrame covered = this.Read();
+
+        trading.TraderOpen.Should().BeTrue();
+        covered.TraderOpen.Should().BeFalse("Settings stands above the trader's window");
+        covered.WindowOpen.Should().BeTrue();
     }
 
     [Fact]
@@ -196,9 +234,11 @@ public sealed class WorldSoundProbeTests : IDisposable
     private void Set(int tileX, int tileY, DoorState state) =>
         _world.Buildings.SetDoorState(tileX, tileY, state, out _).Should().BeTrue();
 
+    private WorldSoundFrame Read() => _probe.Read(_session, _hud, _hero, Vector2.Zero, sprint: false, night: false, rain: 0f);
+
     private void Look()
     {
-        WorldSoundFrame frame = _probe.Read(_session, _hud, _hero, Vector2.Zero, sprint: false, night: false, rain: 0f);
+        WorldSoundFrame frame = this.Read();
         _director.Update(frame, [], Frame);
         _sound.Audio.Update(Frame);
     }

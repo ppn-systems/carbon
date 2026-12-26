@@ -14,12 +14,6 @@ internal sealed class FurnaceTiles(ChunkWorld2D chunkWorld)
 {
     private readonly ChunkWorld2D _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
 
-    /// <summary>Gets the key of a tile, for the sets and lists of furnaces.</summary>
-    public static long Key(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
-
-    /// <summary>Gets the tile of a key.</summary>
-    public static (int X, int Y) Tile(long key) => ((int)(key >> 32), (int)(uint)key);
-
     /// <summary>Gets whether a furnace stands on the tile.</summary>
     public bool Stands(int tileX, int tileY) =>
         _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) &&

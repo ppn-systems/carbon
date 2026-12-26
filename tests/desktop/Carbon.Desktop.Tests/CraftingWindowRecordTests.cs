@@ -65,11 +65,11 @@ public sealed class CraftingWindowRecordTests : CraftingRecordTestBase
             actual[$"wheeled {width}"] = this.Stage.Picture(
                 this.Tab, width, height, null, () => _ = this.Tab.HandleWheel(this.Pointer(default, width, height), 4));
 
-            this.Stage.State.CraftingSearch.SetText("sword");
+            this.Stage.Hud.CraftingTab.Search.SetText("sword");
             actual[$"searched {width}"] = this.Stage.Picture(this.Tab, width, height, null);
-            this.Stage.State.CraftingSearch.SetText("nothing is called this");
+            this.Stage.Hud.CraftingTab.Search.SetText("nothing is called this");
             actual[$"no result {width}"] = this.Stage.Picture(this.Tab, width, height, RowPoint(in layout, 0));
-            this.Stage.State.CraftingSearch.Clear();
+            this.Stage.Hud.CraftingTab.Search.Clear();
         }
 
         this.Choose(hand);

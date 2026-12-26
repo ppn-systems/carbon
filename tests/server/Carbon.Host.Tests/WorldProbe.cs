@@ -15,15 +15,10 @@ using Carbon.Application.World.Monsters;
 using Carbon.Creatures;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Loot;
 using Carbon.Application.World.Codex;
-using Carbon.Application.World.Deeds;
-using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Quests;
 using Carbon.Application.World.Rift;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Pets;
 using Carbon.Contracts.Common;
@@ -44,43 +39,43 @@ internal static class WorldProbe
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 
     public static Dictionary<ulong, NpcActorProfile> Actors(AuthoritativeWorld world) =>
-        Field<Dictionary<ulong, NpcActorProfile>>(world, "_actorsByNetworkId");
+        Parts(world).ActorsByNetworkId;
 
     public static Lock Gate(AuthoritativeWorld world) => Field<Lock>(world, "_gate");
 
-    public static ArenaGrounds Arenas(AuthoritativeWorld world) => Field<ArenaGrounds>(world, "_arenas");
+    public static ArenaGrounds Arenas(AuthoritativeWorld world) => Parts(world).Arenas;
 
-    public static MonsterSpawnService MonsterSpawns(AuthoritativeWorld world) => Field<MonsterSpawnService>(world, "_monsterSpawns");
+    public static MonsterSpawnService MonsterSpawns(AuthoritativeWorld world) => Parts(world).MonsterSpawns;
 
-    public static CreatureSystems CreatureSystemsOf(AuthoritativeWorld world) => Field<CreatureSystems>(world, "_creatures");
+    public static CreatureSystems CreatureSystemsOf(AuthoritativeWorld world) => Parts(world).Creatures;
 
-    public static PlayerRegistry Players(AuthoritativeWorld world) => Field<PlayerRegistry>(world, "_players");
+    public static PlayerRegistry Players(AuthoritativeWorld world) => Parts(world).Players;
 
-    public static MonsterCatalog Creatures(AuthoritativeWorld world) => Field<MonsterCatalog>(world, "_creatureCatalog");
+    public static MonsterCatalog Creatures(AuthoritativeWorld world) => Parts(world).CreatureCatalog;
 
-    public static CodexDiscoveries Codex(AuthoritativeWorld world) => Field<CodexDiscoveries>(world, "_codex");
+    public static CodexDiscoveries Codex(AuthoritativeWorld world) => Parts(world).Codex;
 
-    public static VillagerSpawner Villagers(AuthoritativeWorld world) => Field<VillagerSpawner>(world, "_villagerSpawner");
+    public static VillagerSpawner Villagers(AuthoritativeWorld world) => Parts(world).VillagerSpawner;
 
-    public static WorldTickClock Clock(AuthoritativeWorld world) => Field<WorldTickClock>(world, "_clock");
+    public static WorldTickClock Clock(AuthoritativeWorld world) => Parts(world).Clock;
 
-    public static WorldEnvironmentState Environment(AuthoritativeWorld world) => Field<WorldEnvironmentState>(world, "_environment");
+    public static WorldEnvironmentState Environment(AuthoritativeWorld world) => Parts(world).Environment;
 
-    public static RiftService Rift(AuthoritativeWorld world) => Field<RiftService>(world, "_rift");
+    public static RiftService Rift(AuthoritativeWorld world) => Parts(world).Rift;
 
     /// <summary>What one blow records for taming, without the blow.</summary>
     public static void NoteTameDamage(AuthoritativeWorld world, PlayerState attacker, ulong monsterNetworkId, float damage)
     {
         if (Actors(world).TryGetValue(monsterNetworkId, out NpcActorProfile meta))
         {
-            _ = Field<TameClaims>(world, "_tameClaims").NoteDamageLocked(attacker, monsterNetworkId, meta, damage);
+            _ = Parts(world).TameClaims.NoteDamageLocked(attacker, monsterNetworkId, meta, damage);
         }
     }
 
-    public static PetIdentities PetIdentities(AuthoritativeWorld world) => Field<PetIdentities>(world, "_petIdentities");
+    public static PetIdentities PetIdentities(AuthoritativeWorld world) => Parts(world).PetIdentities;
 
     public static bool HasStatus(AuthoritativeWorld world, Entity entity, string key) =>
-        Field<StatusEffectService>(world, "_statusEffects").HasActiveKey(entity, key);
+        Parts(world).StatusEffects.HasActiveKey(entity, key);
 
     /// <summary>Puts a pet into a state that only play would reach otherwise.</summary>
     public static void SetPet(
@@ -110,12 +105,12 @@ internal static class WorldProbe
 
     /// <summary>The quest book's deed handler as a delegate, for a test that measures what calling it allocates.</summary>
     public static Action<PlayerState, PlayerDeed, uint, int> PlayerDeeds(AuthoritativeWorld world) =>
-        Field<QuestGoals>(world, "_questGoals").OnPlayerDeedLocked;
+        Parts(world).QuestGoals.OnPlayerDeedLocked;
 
     public static void OnAchievementDeed(AuthoritativeWorld world, PlayerState state, AchievementDeed deed, uint subject, uint count) =>
-        Field<AchievementRecorder>(world, "_achievementRecorder").OnAchievementDeedLocked(state, deed, subject, count);
+        Parts(world).AchievementRecorder.OnAchievementDeedLocked(state, deed, subject, count);
 
-    public static Func<PlayerState, float> MountSpeed(AuthoritativeWorld world) => Field<MountService>(world, "_mounts").MountSpeedLocked;
+    public static Func<PlayerState, float> MountSpeed(AuthoritativeWorld world) => Parts(world).Mounts.MountSpeedLocked;
 
     public static Action RiftStep(AuthoritativeWorld world)
     {
@@ -149,7 +144,7 @@ internal static class WorldProbe
         [.. Field<IDictionary>(world.LyingLoot, "_byNetworkId").Keys.Cast<ulong>()];
 
     /// <summary>The world's network ids, to take the next one.</summary>
-    public static NetworkIds Ids(AuthoritativeWorld world) => Field<NetworkIds>(world, "_ids");
+    public static NetworkIds Ids(AuthoritativeWorld world) => Parts(world).Ids;
 
     /// <summary>A death by the world's own path, under the world lock as in a tick.</summary>
     public static void Kill(AuthoritativeWorld world, PlayerState victim)
@@ -170,14 +165,14 @@ internal static class WorldProbe
         ulong pile = stacks.Keys.Cast<ulong>().Single(id => !before.Contains(id));
         lock (Gate(world))
         {
-            _ = Field<GroundLootPickupService>(world, "_lootPickup").TryPickup(picker, pile, 10_000f);
+            _ = Parts(world).LootPickup.TryPickup(picker, pile, 10_000f);
         }
     }
 
     /// <summary>Whether a request waits for the next tick: a commit of the auction house, mail or guild vault, or a fee.</summary>
     public static bool HasWaitingWork(AuthoritativeWorld world) =>
-        HasWaiting(Field<object>(world, "_auction")) || HasWaiting(Field<object>(world, "_mail")) || HasWaiting(Field<object>(world, "_guildVault")) ||
-        Field<ICollection>(Field<object>(world, "_chat"), "_feeCharges").Count > 0 || Field<WorldCommandQueue>(world, "_commands").Count > 0;
+        HasWaiting(Parts(world).Auction) || HasWaiting(Parts(world).Mail) || HasWaiting(Parts(world).GuildVault) ||
+        Field<ICollection>(Parts(world).Chat, "_feeCharges").Count > 0 || Parts(world).Commands.Count > 0;
 
     /// <summary>The simulation systems in the order a tick runs them.</summary>
     public static IEnumerable<ISimulationSystem> Systems(AuthoritativeWorld world) =>
@@ -188,6 +183,9 @@ internal static class WorldProbe
         object queue = feature.GetType().GetProperty("Commits")!.GetValue(feature)!;
         return Field<WorldCommandQueue>(queue, "_commands").Count > 0 || Field<ICollection>(queue, "_completions").Count > 0;
     }
+
+    /// <summary>The composed parts of a world.</summary>
+    internal static WorldFeatures Parts(AuthoritativeWorld world) => Field<WorldFeatures>(world, "_parts");
 
     private static T Field<T>(object owner, string name) => (T)owner.GetType().GetField(name, Private)!.GetValue(owner)!;
 

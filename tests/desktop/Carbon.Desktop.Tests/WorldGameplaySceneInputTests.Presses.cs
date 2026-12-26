@@ -65,10 +65,10 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         this.Hold(s_ground, wasDown: false);
         this.Hold(s_ground, key: Key.E);
-        this.Hud.ShowPlayerModal.Should().BeTrue();
+        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
         this.Hold(s_ground);
         this.Hold(s_ground, key: Key.E);
-        this.Hud.ShowPlayerModal.Should().BeFalse();
+        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeFalse();
         _session.ClearReceivedCalls();
 
         this.Hold(s_ground);
@@ -90,7 +90,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Press(Key.E);
         this.Hold(s_ground, wasDown: false);
         this.Hold(s_ground, key: Key.E);
-        this.Hud.ShowPlayerModal.Should().BeFalse();
+        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeFalse();
         _session.ClearReceivedCalls();
 
         this.Hold(s_ground);

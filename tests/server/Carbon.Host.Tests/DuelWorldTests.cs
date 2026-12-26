@@ -496,7 +496,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
     public async Task EqualFighters_AttackingWithoutPause_LastBetweenEightAndThirtySeconds(int level, string weapon, string head, string chest, string legs, string feet)
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
-        ulong power = level == 1 ? 100UL : ProgressionConfig.LoadShippedDefaults().GetStagePowerThreshold(level);
+        ulong power = level == 1 ? 100UL : ProgressionConfig.LoadShippedDefaults().StagePower.GetStagePowerThreshold(level);
         (ushort, ItemSlot)[] gear = f.Gear(weapon, head, chest, legs, feet);
         await f.EnterAsync(ConnA, "Alice", 0, power, gear).ConfigureAwait(true);
         await f.EnterAsync(ConnB, "Bob", 0, power, gear).ConfigureAwait(true);
@@ -747,7 +747,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         {
             Entity monster = this.World.Simulation.SpawnNetworkEntity(555_555UL, this.Position(ConnA) + new Vector2(tilesEast * 32f, 0f), 10f);
             this.World.Simulation.Entities.SetHealth(monster, new HealthComponent(500f, 500f));
-            this.World.Simulation.Entities.SetCollider(monster, new Collider2D(ColliderKind.Circle, 10f, default, false, 2U, uint.MaxValue));
+            this.World.Simulation.Entities.SetCollider(monster, new Collider2D(ColliderKind.Circle, 10f, false, 2U, uint.MaxValue));
             return monster;
         }
 

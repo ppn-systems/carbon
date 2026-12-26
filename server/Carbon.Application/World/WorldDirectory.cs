@@ -50,6 +50,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     private readonly List<AuthoritativeWorld> _worldList;
     private readonly Dictionary<string, IReadOnlyList<WorldPortalLink>> _portals;
     private readonly WorldSessions _sessions;
+    private readonly Parties.PartyPulse _partyPulse;
     private readonly WorldTransfers _transfers;
     private readonly WorldDirectoryTradeRouter _tradeRouter;
     private readonly WorldDirectorySmeltingRouter _smeltingRouter;
@@ -116,7 +117,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         // The ground is built before the caverns under it, which take its cave entrances.
         for (int i = 0; i < catalog.All.Count; i++)
         {
-            if (string.Equals(catalog.All[i].GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase))
+            if (Hosting.WorldTraits.GrowsCaverns(catalog.All[i].GeneratorKind))
             {
                 continue;
             }
@@ -145,6 +146,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         _shutdownDoors = firstDeps?.Doors ?? new ShutdownDoors();
         List<ArenaReturn> arenaReturns = [];
         _sessions = new WorldSessions(_worldList, _worlds, _defaultWorldId, this.Shared, _shutdownDoors, arenaReturns);
+        _partyPulse = new Parties.PartyPulse(this.Shared.PartyHeartbeat, _sessions.TryReadPartyVitals);
         _transfers = new WorldTransfers(_sessions, _worlds, _portals, this.Shared.CharacterWrites, _logger);
         this.AttachArenas(arenaReturns);
         this.AttachRiftOffers();
@@ -202,7 +204,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         if (_riftWorld is { } rift)
         {
             _riftOffers = new RiftOfferService(
-                _transfers, rift.Rifts, this.DefaultWorld.Rifts, rift.OutboundSink, () => this.Shared.Notices.OrNull,
+                _transfers, rift.Rifts, this.DefaultWorld.Rifts, rift.Sinks.Players, () => this.Shared.Notices.OrNull,
                 rift.WorldId, _defaultWorldId, rift.TileSize, this.TickRate, _shutdownDoors, this.Shared.PartyRoster, _logger);
         }
     }
@@ -244,7 +246,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     private static bool IsLasting(AuthoritativeWorld world) =>
         string.Equals(world.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase) ||
         string.Equals(world.GeneratorKind, "procedural", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(world.GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase);
+        world.IsCavern;
 
     private Dictionary<string, TService> ByWorldId<TService>(Predicate<AuthoritativeWorld> takes, Func<AuthoritativeWorld, TService> service)
     {
@@ -813,7 +815,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
             _worldList[i].StepFixedTick();
         }
 
-        _sessions.StepParties(this.TickRate);
+        _partyPulse.Step(this.TickRate);
         _riftOffers?.Step();
         _onTick.Drain();
     }

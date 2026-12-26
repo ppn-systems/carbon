@@ -29,7 +29,9 @@ public sealed class NightGlassHudTests
         state.IsBuildPaletteShown.Should().BeFalse("the chat line takes the palette's place");
         state.Chat.InputLine.Cancel();
 
-        state.ShowForgeModal = true;
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state);
+        hud.State.Windows.Open(hud.ForgeWindow);
         state.IsBuildPaletteShown.Should().BeFalse("a window covers it");
     }
 

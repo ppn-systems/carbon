@@ -12,8 +12,6 @@ internal sealed class TreasureTrackerElement(HudSurface surface, HudColumn colum
 {
     private readonly TreasureTrackerWidget _widget = new();
 
-    internal override HudElement Element => HudElement.TreasureTracker;
-
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);

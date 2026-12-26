@@ -92,7 +92,7 @@ internal sealed class LiveHero : IAsyncDisposable
         // No wandering monsters: these tests are about what the client is shown, and one beside the hero takes their strikes.
         CreatureContent creatures = CreatureContent.LoadDefault();
         creatures.Spawning.PlayerBudget = 0;
-        AuthoritativeWorld world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
+        AuthoritativeWorld world = TestWorld.Create(global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
         {
             WorldSeed = file.WorldSeed,
             TileSize = file.TileSize,

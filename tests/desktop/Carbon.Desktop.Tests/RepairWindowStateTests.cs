@@ -45,22 +45,18 @@ public sealed class RepairWindowStateTests : IDisposable
     private uint Sword => _items.Rules.ItemCatalog.ResolveId("iron_sword");
 
     [Fact]
-    public void OpenAndClose_SetTheVenue()
+    public void Begin_SetsTheVenue()
     {
-        _window.Open(RepairVenue.Blacksmith);
-        _window.IsOpen.Should().BeTrue();
-        _window.Venue.Should().Be(RepairVenue.Blacksmith);
+        _window.Begin(RepairVenue.Blacksmith);
 
-        _window.Close();
-        _window.IsOpen.Should().BeFalse();
-        _window.Venue.Should().Be(RepairVenue.None);
+        _window.Venue.Should().Be(RepairVenue.Blacksmith);
     }
 
     [Fact]
     public void HandleClick_Buttons_ReportCloseFullAndPartial()
     {
         this.Damage(BagStart, 1);
-        _window.Open(RepairVenue.Station);
+        _window.Begin(RepairVenue.Station);
 
         this.Click(RepairLayout.CloseRect(_origin.X, _origin.Y).Center).Should().Be(RepairTarget.Close);
         this.Click(RepairLayout.FullButtonRect(_origin.X, _origin.Y).Center).Should().Be(RepairTarget.RepairFull);
@@ -72,7 +68,7 @@ public sealed class RepairWindowStateTests : IDisposable
     public void TryStart_NothingSelected_RepairsTheFirstDamagedItem()
     {
         this.Damage(BagStart, 2);
-        _window.Open(RepairVenue.Station);
+        _window.Begin(RepairVenue.Station);
 
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
@@ -83,7 +79,7 @@ public sealed class RepairWindowStateTests : IDisposable
     public void TryStart_AfterClickingTheSecondRow_RepairsThatItem()
     {
         this.Damage(BagStart, 2);
-        _window.Open(RepairVenue.Station);
+        _window.Begin(RepairVenue.Station);
 
         this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 1).Center).Should().Be(RepairTarget.Consumed);
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
@@ -95,7 +91,7 @@ public sealed class RepairWindowStateTests : IDisposable
     public void WhileTheAnvilWorks_SelectionAndNewRepairsAreRefused()
     {
         this.Damage(BagStart, 2);
-        _window.Open(RepairVenue.Station);
+        _window.Begin(RepairVenue.Station);
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 1).Center);
@@ -114,7 +110,7 @@ public sealed class RepairWindowStateTests : IDisposable
     public void TryStart_RequestPending_IsRefused()
     {
         this.Damage(BagStart, 1);
-        _window.Open(RepairVenue.Station);
+        _window.Begin(RepairVenue.Station);
         _repair.IsPending.Returns(true);
 
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeFalse();
@@ -126,7 +122,7 @@ public sealed class RepairWindowStateTests : IDisposable
     public void Scroll_Down_ShiftsTheRowsByOne()
     {
         this.Damage(BagStart, RepairLayout.MaxRows + 2);
-        _window.Open(RepairVenue.Station);
+        _window.Begin(RepairVenue.Station);
         this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 0).Center);
 
         _window.Scroll(1);
@@ -140,7 +136,7 @@ public sealed class RepairWindowStateTests : IDisposable
     public void Scroll_UpAtTheTop_StaysAtTheFirstRow()
     {
         this.Damage(BagStart, RepairLayout.MaxRows + 2);
-        _window.Open(RepairVenue.Station);
+        _window.Begin(RepairVenue.Station);
         this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 0).Center);
 
         _window.Scroll(-1);
@@ -154,7 +150,7 @@ public sealed class RepairWindowStateTests : IDisposable
     public void Click_OnTheTrackBelowTheThumb_PagesDown()
     {
         this.Damage(BagStart, RepairLayout.MaxRows + 2);
-        _window.Open(RepairVenue.Station);
+        _window.Begin(RepairVenue.Station);
         this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 0).Center);
         RectangleF track = RepairLayout.ScrollTrack(_origin.X, _origin.Y);
 
@@ -169,10 +165,10 @@ public sealed class RepairWindowStateTests : IDisposable
     public void Open_ResetsTheScroll()
     {
         this.Damage(BagStart, RepairLayout.MaxRows + 2);
-        _window.Open(RepairVenue.Station);
+        _window.Begin(RepairVenue.Station);
         _window.Scroll(1);
 
-        _window.Open(RepairVenue.Station);
+        _window.Begin(RepairVenue.Station);
         this.Click(RepairLayout.ItemRowRect(_origin.X, _origin.Y, 0).Center);
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
@@ -182,7 +178,7 @@ public sealed class RepairWindowStateTests : IDisposable
     [Fact]
     public void Preview_NothingDamaged_ShowsNothing()
     {
-        _window.Open(RepairVenue.Station);
+        _window.Begin(RepairVenue.Station);
 
         _window.Preview(_world, _world, success: true, seconds: 0.5f, freeze: true).Should().BeFalse();
         _window.Vfx.IsActive.Should().BeFalse();
@@ -192,7 +188,7 @@ public sealed class RepairWindowStateTests : IDisposable
     public void HeldPlan_WhileTheAnvilWorks_IsTheStartedItemEvenAfterTheBagChanges()
     {
         this.Damage(BagStart, 2);
-        _window.Open(RepairVenue.Station);
+        _window.Begin(RepairVenue.Station);
         Span<RepairRequirement> rows = stackalloc RepairRequirement[RepairPlan.MaxRequirements];
         _window.TryGetHeldPlan(rows, out _).Should().BeFalse("nothing was started");
 
@@ -209,7 +205,7 @@ public sealed class RepairWindowStateTests : IDisposable
     public void HeldPlan_AfterTheAnvilStops_IsReleased()
     {
         this.Damage(BagStart, 1);
-        _window.Open(RepairVenue.Station);
+        _window.Begin(RepairVenue.Station);
         _window.TryStart(_world, _world, _repair, partial: false).Should().BeTrue();
 
         // No answer arrives: the animation gives up after its longest wait.

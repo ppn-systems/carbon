@@ -60,6 +60,7 @@ public sealed class LocalWorldStartTests
         start.Phase.Should().Be(LocalStartPhase.Entered);
         start.World!.Name.Should().Be("Marked");
         _ = await _host.DidNotReceive().StopAsync().ConfigureAwait(true);
+        await _session.DidNotReceiveWithAnyArgs().LogoutAsync(default).ConfigureAwait(true);
     }
 
     [Fact]
@@ -74,6 +75,66 @@ public sealed class LocalWorldStartTests
         start.World.Should().BeNull();
         _ = await _host.Received(1).StopAsync().ConfigureAwait(true);
         start.Dispose();
+    }
+
+    [Fact]
+    public async Task Start_WhoseHeroIsRefused_SignsOutBeforeTheHostStops()
+    {
+        _session.EnterWorldAsync(default, default, default).ReturnsForAnyArgs(Task.FromResult((false, "The realm is closed.")));
+
+        using LocalWorldStart start = await this.EndedAsync().ConfigureAwait(true);
+
+        Received.InOrder(() =>
+        {
+            _ = _session.LogoutAsync(Arg.Any<CancellationToken>());
+            _ = _host.StopAsync();
+        });
+        await _session.Received(1).LogoutAsync(Arg.Any<CancellationToken>()).ConfigureAwait(true);
+    }
+
+    [Fact]
+    public async Task Start_WhoseSignOutFails_StopsTheHostAllTheSame()
+    {
+        _session.EnterWorldAsync(default, default, default).ReturnsForAnyArgs(Task.FromResult((false, "The realm is closed.")));
+        _session.LogoutAsync(Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("gone"));
+
+        using LocalWorldStart start = await this.EndedAsync().ConfigureAwait(true);
+
+        start.ErrorMessage.Should().Be("The realm is closed.");
+        _ = await _host.Received(1).StopAsync().ConfigureAwait(true);
+    }
+
+    [Fact]
+    public async Task Start_CutOffBeforeTheSignInIsAnswered_SignsOut()
+    {
+        TaskCompletionSource<AuthenticationOutcome> answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        TaskCompletionSource asked = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _session.LoginAsync(default!, default, default!, default!, default).ReturnsForAnyArgs(call =>
+        {
+            asked.SetResult();
+            return answer.Task.WaitAsync(call.Arg<CancellationToken>());
+        });
+        using LocalWorldStart start = this.Start();
+        start.Begin(s_world);
+        await asked.Task.WaitAsync(s_patience).ConfigureAwait(true);
+
+        start.Cancel();
+        await start.Running.WaitAsync(s_patience).ConfigureAwait(true);
+
+        await _session.Received(1).LogoutAsync(Arg.Any<CancellationToken>()).ConfigureAwait(true);
+        _ = await _host.Received(1).StopAsync().ConfigureAwait(true);
+    }
+
+    [Fact]
+    public async Task Start_WhoseSignInIsRefused_HasNothingToSignOutOf()
+    {
+        _session.LoginAsync(default!, default, default!, default!, default)
+            .ReturnsForAnyArgs(Task.FromResult(new AuthenticationOutcome(AuthenticationStatus.InvalidCredentials)));
+
+        using LocalWorldStart start = await this.EndedAsync().ConfigureAwait(true);
+
+        await _session.DidNotReceiveWithAnyArgs().LogoutAsync(default).ConfigureAwait(true);
+        _ = await _host.Received(1).StopAsync().ConfigureAwait(true);
     }
 
     [Theory]

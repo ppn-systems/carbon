@@ -15,7 +15,7 @@ public sealed class SignatureItemBalanceTests
     {
         BalanceContent content = BalanceContent.LoadFromDirectory(RepositoryPaths.ConfigDirectory);
         BalanceProfile profile = BalanceProfile.Fast;
-        CombatModel combat = new(content, profile);
+        CombatModel combat = new(content);
         GearLadder ladder = new(content.Economy.ItemRules.ItemCatalog, profile.TargetLevel, content.Economy.ItemRules.ItemSets);
         BuildSearch search = new(content, profile, combat, ladder);
 

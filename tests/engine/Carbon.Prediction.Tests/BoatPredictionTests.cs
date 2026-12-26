@@ -52,7 +52,7 @@ public sealed class BoatPredictionTests
 
         public bool FloatsHull(Vector2 worldPosition) => worldPosition.X < 100f;
 
-        public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal)
+        public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal)
         {
             pushNormal = Vector2.Zero;
             return false;
@@ -61,12 +61,6 @@ public sealed class BoatPredictionTests
         public bool Raycast(in Carbon.Physics.Shapes.Ray2D ray, out Carbon.Physics.Raycast.RaycastHit2D hit)
         {
             hit = default;
-            return false;
-        }
-
-        public bool ResolveAabbCollision(ref Vector2 position, in Carbon.Physics.Shapes.Aabb2D localBox, out Vector2 pushNormal)
-        {
-            pushNormal = Vector2.Zero;
             return false;
         }
     }

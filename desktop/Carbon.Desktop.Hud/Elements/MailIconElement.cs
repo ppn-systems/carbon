@@ -10,8 +10,6 @@ internal sealed class MailIconElement(HudSurface surface, HudColumn column) : Hu
 {
     private readonly MailIconWidget _widget = new();
 
-    internal override HudElement Element => HudElement.Mail;
-
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
         if (surface.State.MailUnread > 0)

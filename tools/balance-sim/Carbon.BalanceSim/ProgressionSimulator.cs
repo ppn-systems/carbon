@@ -53,7 +53,7 @@ internal sealed class ProgressionSimulator
         CraftPlanner planner = new(economy);
         _profile = profile;
         _progression = content.Progression;
-        _combat = new CombatModel(content, profile);
+        _combat = new CombatModel(content);
         _ladder = new GearLadder(economy.Items, profile.TargetLevel, economy.ItemRules.ItemSets);
         _ledger = new BandLedger(_ladder);
         _state = new CharacterState(_combat, new Wallet(Forging.OwnerId, economy.Config.Currencies.GoldCap, economy.Config.Currencies.DiamondCap, _ledger));
@@ -62,7 +62,7 @@ internal sealed class ProgressionSimulator
         _record = new RunRecord(profile, _progression, _state);
         _farmPlan = new FarmPlan(content, profile, _ladder, planner, _state);
         Workshop workshop = new(economy, planner, _state, _purse, _farmPlan);
-        _bench = new RepairBench(profile, economy, _state, workshop);
+        _bench = new RepairBench(economy, _state, workshop);
         _milestones = new GearMilestones(_ladder, planner, _state);
         _wardrobe = new Wardrobe(profile, economy, _ladder, _state, _purse, workshop, _farmPlan, _milestones);
         _forging = new Forging(profile, economy, _ladder, planner, _state, _purse, workshop, _wardrobe, key);
@@ -162,7 +162,7 @@ internal sealed class ProgressionSimulator
             _record.ReachRealm(realm.Tier, _training.HighestRank);
         }
 
-        int newStage = Math.Min(_profile.TargetLevel, _progression.GetEquivalentStage(_state.Hero.Power));
+        int newStage = Math.Min(_profile.TargetLevel, _progression.StagePower.GetEquivalentStage(_state.Hero.Power));
         while (_state.Hero.Level < newStage)
         {
             _record.CloseLevel(_wardrobe.GearText());

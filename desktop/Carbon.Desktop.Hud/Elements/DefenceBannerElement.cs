@@ -11,8 +11,6 @@ internal sealed class DefenceBannerElement(HudSurface surface) : HudElementView,
 {
     private readonly DefenceBannerWidget _widget = new();
 
-    internal override HudElement Element => HudElement.DefenceBanner;
-
     public float GetVisibleBottom(IWorldReadModel world)
     {
         _widget.Top = surface.TopStack.Defence;

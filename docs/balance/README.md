@@ -15,17 +15,18 @@ The tool exits 1, and the CI test fails, on any critical violation.
 Every rule comes from the engine. The tool loads the config through `ConfigCatalog` and then calls `GameEconomy.Load`, `CreatureContent.FromJson` and `ProgressionConfig.LoadFromJson`. It uses the following engine code:
 
 - Monsters: `MonsterScaling`, `MonsterRankPolicy` (rank roll, stats, `SM`/`TN` multiplier, bonus loot rolls) and the spawn tables with the spawner's elite-variant swap.
-- Character (`ADR-080`): kill `SM + TN` from `ProgressionConfig.ComputeRankedKillReward` and `ScaleKillReward` against `GetEquivalentStage(power)`, per-attribute escalating `TN` costs (`GetAttributeCost`) and Power Realm step caps (`GetRemainingSteps`), 7-rank timed skill training (`SkillTrainingConfig.TryGetScaled`), `LootRoller` with pity, `CharacterStatCalculator` (`effectiveLevel = ushort.MaxValue`, zero equip level lock), `ProgressionConfig.Mitigate` and evasion.
+- Character (`ADR-080`): kill `SM + TN` from `KillReward.ComputeRankedKillReward` and `ScaleKillReward` against `GetEquivalentStage(power)`, per-attribute escalating `TN` costs (`GetAttributeCost`) and Power Realm step caps (`GetRemainingSteps`), 7-rank timed skill training (`SkillTrainingConfig.TryGetScaled`), `LootRoller` with pity, `CharacterStatCalculator` (`effectiveLevel = ushort.MaxValue`, zero equip level lock), `MitigationConfig.Mitigate` and evasion.
 - Weapons and repairs (`ADR-081` `#281`): `ToolUsagePolicy` damage and tier-scaled per-strike combat wear (`repair.json -> weaponStrikeWearByTier`), `ArmorDamageMitigation` on a probe entity, `RepairTable` quotes and `DeathGoldPenalty`.
 - Gold and gear: `PriceBook` and `VendorExchange`, the recipe and smelting catalogs (no recipe `unlockLevel` gate per `ADR-080`), `ForgeEnhancer` and `Enchanter`.
 
 Every gold movement goes through a real `Wallet`. The gold table is its ledger, not a formula.
 
-Two server values are mirrored because the tool may not reference them:
+The server's fight rules stand in the engine, and the tool calls them:
 
-- The swing cooldown: `PlayerActionService.GetAttackCooldownTicks`, `0.5 s` at `30 Hz`.
-- The executioner threshold: `EnchantStrikeHooks.ExecuteHealthFraction`, `25 %` health. Bane lines only count against their `enchantments.json` family.
-`tests/server/Carbon.Host.Tests/BalanceSimMirrorTests.cs` pins both against the server. How close to the spawn a land boss lair can be is asked of the engine (`LandBossLairSource.NearestLairDistance`).
+- The swing cooldown: `SwingInterval`, `0.5 s` at `30 Hz` before attack speed.
+- The bane and executioner lines: `WeaponEnchantDamage` (executioner below `25 %` health). Bane lines only count against their `enchantments.json` family (`EnchantmentCatalog.GetBaneFamily`).
+
+How close to the spawn a land boss lair can be is asked of the engine (`LandBossLairSource.NearestLairDistance`).
 
 The player's behaviour is set in `BalanceProfile` and printed at the top of the report:
 

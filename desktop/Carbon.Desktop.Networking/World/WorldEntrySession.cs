@@ -44,7 +44,7 @@ internal sealed class WorldEntrySession : SessionFeature
     private readonly LocalPlayerState _local;
     private readonly ServerClock _clock;
     private readonly ServerConnection _connection;
-    private readonly SignInSession _signIn;
+    private readonly CharacterRoster _roster;
     private readonly GameConfigSession _gameData;
     private readonly ZoneWorldSession _zone;
     private readonly MovementSession _movement;
@@ -71,7 +71,7 @@ internal sealed class WorldEntrySession : SessionFeature
     /// <param name="local">The local player's stats.</param>
     /// <param name="clock">The server clock.</param>
     /// <param name="connection">The transports and sign-in state.</param>
-    /// <param name="signIn">Sign-in and the character roster.</param>
+    /// <param name="roster">The names of the account's characters.</param>
     /// <param name="gameData">The synced catalogs.</param>
     /// <param name="zone">The zone's chunk world.</param>
     /// <param name="movement">The predicted movement.</param>
@@ -97,7 +97,7 @@ internal sealed class WorldEntrySession : SessionFeature
         LocalPlayerState local,
         ServerClock clock,
         ServerConnection connection,
-        SignInSession signIn,
+        CharacterRoster roster,
         GameConfigSession gameData,
         ZoneWorldSession zone,
         MovementSession movement,
@@ -123,7 +123,7 @@ internal sealed class WorldEntrySession : SessionFeature
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
-        _signIn = signIn ?? throw new ArgumentNullException(nameof(signIn));
+        _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _gameData = gameData ?? throw new ArgumentNullException(nameof(gameData));
         _zone = zone ?? throw new ArgumentNullException(nameof(zone));
         _movement = movement ?? throw new ArgumentNullException(nameof(movement));
@@ -153,7 +153,7 @@ internal sealed class WorldEntrySession : SessionFeature
             return (false, GameText.Get("auth.no_character"));
         }
 
-        TcpSession tcp = _signIn.RequireAuthenticatedTcpSession();
+        TcpSession tcp = _connection.RequireSignedInTcp();
 
         // Gameplay tables come only from the server (ADR-014): never enter the world on stale or missing config.
         try
@@ -250,7 +250,7 @@ internal sealed class WorldEntrySession : SessionFeature
             _action.ResetCombo();
 
             _avatar.CharacterId = characterId;
-            _avatar.CharacterName = _signIn.TryGetCharacterName(characterId, out string? cachedName)
+            _avatar.CharacterName = _roster.TryGetCharacterName(characterId, out string? cachedName)
                 ? cachedName
                 : _fallbackCharacterName;
 
@@ -320,6 +320,7 @@ internal sealed class WorldEntrySession : SessionFeature
         _world.DirtyChunks.Clear();
         _world.ChangedMapChunks.Clear();
         _world.ChangedMeshChunks.Clear();
+        _world.ChangedTileChunks.Clear();
         _movement.RestartLocked();
         _clock.Time = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
         _correction.Consume();
@@ -429,6 +430,7 @@ internal sealed class WorldEntrySession : SessionFeature
             _world.DirtyChunks.Clear();
             _world.ChangedMapChunks.Clear();
             _world.ChangedMeshChunks.Clear();
+            _world.ChangedTileChunks.Clear();
             _correction.Discard();
             if (evt.ServerTick > 0UL && _clock.TickRate > 0)
             {

@@ -12,8 +12,6 @@ internal sealed class InteractPromptElement(HudSurface surface) : HudElementView
 {
     private readonly InteractionPromptWidget _widget = new();
 
-    internal override HudElement Element => HudElement.InteractPrompt;
-
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
         if (this.TryGetPrompt(out InteractionPrompt onCanvas))
@@ -32,7 +30,7 @@ internal sealed class InteractPromptElement(HudSurface surface) : HudElementView
 
     private bool TryGetPrompt(out InteractionPrompt onCanvas)
     {
-        if (!surface.State.HasActiveModal && surface.State.InteractPrompt is InteractionPrompt prompt)
+        if (!surface.State.Windows.HasOpen && surface.State.InteractPrompt is InteractionPrompt prompt)
         {
             onCanvas = prompt with { Thing = this.ToCanvas(prompt.Thing), Hero = this.ToCanvas(prompt.Hero) };
             return true;

@@ -34,7 +34,7 @@ public sealed class CatalogueWindowRecordTests : BagRecordTestBase
     private void RecordCreative(Dictionary<string, string> record, int width, int height)
     {
         this.Creative(true);
-        CreativeCatalogState catalog = this.Stage.State.CreativeCatalog;
+        CreativeCatalogState catalog = this.Stage.Hud.InventoryTab.Creative;
         PlayerModalLayout layout = InventoryModalLayout.Compute(width, height, showCreativeCatalog: true);
         foreach (CreativeCatalogCategory category in Enum.GetValues<CreativeCatalogCategory>())
         {
@@ -90,9 +90,9 @@ public sealed class CatalogueWindowRecordTests : BagRecordTestBase
         catalog.CarriedItemId = 1;
         catalog.CarriedQuantity = 64;
         record[$"carried catalogue stack {width}"] = this.Stage.Picture(this.Tab, width, height, over);
-        this.Stage.State.CarriedInventorySlot = 9;
+        this.Stage.Hud.InventoryTab.CarriedSlot = 9;
         record[$"carried both {width}"] = this.Stage.Picture(this.Tab, width, height, over);
-        this.Stage.State.CarriedInventorySlot = -1;
+        this.Stage.Hud.InventoryTab.CarriedSlot = -1;
         catalog.ClearCarried();
     }
 

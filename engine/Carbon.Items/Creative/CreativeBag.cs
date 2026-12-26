@@ -66,18 +66,19 @@ public static class CreativeBag
     /// <param name="inventory">A draft of the whole inventory.</param>
     /// <param name="itemId">The item.</param>
     /// <param name="quantity">Units, cut to between one and one stack.</param>
-    /// <returns><see langword="false"/> when the item does not exist.</returns>
-    public static bool TryAdd(ItemRules items, in InventoryDraft inventory, uint itemId, int quantity)
+    /// <returns>Whether any of it went in, and if not, why.</returns>
+    public static CreativeAdd TryAdd(ItemRules items, in InventoryDraft inventory, uint itemId, int quantity)
     {
         ArgumentNullException.ThrowIfNull(items);
         if (itemId == 0 || !items.Items.TryGet(itemId, out ItemArchetype? _))
         {
-            return false;
+            return CreativeAdd.UnknownItem;
         }
 
         int maxStack = items.GetMaxStackSize(itemId);
         ItemSlot stack = items.FreshStack(itemId, Math.Clamp(quantity, 1, maxStack));
-        _ = inventory.First(PlayerInventoryLayout.BagLimit).Add(in stack, maxStack);
-        return true;
+        return inventory.First(PlayerInventoryLayout.BagLimit).Add(in stack, maxStack) < stack.Quantity
+            ? CreativeAdd.Added
+            : CreativeAdd.NoRoom;
     }
 }

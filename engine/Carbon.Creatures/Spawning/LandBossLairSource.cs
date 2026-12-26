@@ -129,7 +129,7 @@ public sealed class LandBossLairSource : ILairSource
 
         MapTile center = _world.PeekTileAtWorld(tx, ty);
         // Props are not asked for: an unloaded chunk has none, so a tree would move the lair away once a player came near.
-        if (!IsWalkableLand(in center) || !this.MatchesBiome(center.Biome))
+        if (!center.IsDryGround || !this.MatchesBiome(center.Biome))
         {
             return false;
         }
@@ -144,7 +144,7 @@ public sealed class LandBossLairSource : ILairSource
                 }
 
                 MapTile neighbor = _world.PeekTileAtWorld(tx + dx, ty + dy);
-                if (!IsWalkableLand(in neighbor))
+                if (!neighbor.IsDryGround)
                 {
                     return false;
                 }
@@ -166,9 +166,6 @@ public sealed class LandBossLairSource : ILairSource
 
         return false;
     }
-
-    private static bool IsWalkableLand(in MapTile tile) =>
-        !tile.IsSolid && tile.Biome is not (BiomeKind.DeepOcean or BiomeKind.ShallowWater);
 
     private static ulong ComputeSalt(string monsterId)
     {

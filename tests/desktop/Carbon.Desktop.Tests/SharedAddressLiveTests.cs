@@ -21,6 +21,7 @@ using Carbon.Creatures;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;
 using Carbon.Host;
 using Carbon.Host.Networking;
@@ -35,11 +36,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.IO;
-using Nalix.Framework.Injection;
 using Nalix.Hosting;
-using Nalix.Runtime.Middleware.Standard;
 using Nalix.Runtime.Options;
-using Nalix.Runtime.Throttling;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -136,7 +134,7 @@ public sealed class SharedAddressLiveTests
         private AuthoritativeWorld _world = null!;
         private NetworkApplication _app = null!;
 
-        private Host(TokenBucketOptions limits) => _restoreLimits = Apply(limits);
+        private Host(TokenBucketOptions limits) => _restoreLimits = RequestLimits.Apply(limits);
 
         public ushort Port { get; private set; }
 
@@ -167,7 +165,7 @@ public sealed class SharedAddressLiveTests
             CreatureContent creatures = CreatureContent.LoadDefault();
             creatures.Spawning.PlayerBudget = 0;
             SessionTransportRegistry transports = new();
-            host._world = TestWorld.Create(new WorldOutboundSink(transports, NullLogger<WorldOutboundSink>.Instance), d => d with
+            host._world = TestWorld.Create(global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TileSize = file.TileSize,
@@ -279,31 +277,6 @@ public sealed class SharedAddressLiveTests
             SqliteConnection.ClearAllPools();
             Directory.Delete(_directory, recursive: true);
             _restoreLimits();
-        }
-
-        /// <summary>The limiter reads the process's options when the host is built.</summary>
-        private static Action Apply(TokenBucketOptions limits)
-        {
-            DropLimiters();
-            TokenBucketOptions live = ConfigurationManager.Instance.Get<TokenBucketOptions>();
-            (RateLimitPartition partition, int capacity, double refill, int multiplier) =
-                (live.Partition, live.CapacityTokens, live.RefillTokensPerSecond, live.EndpointAggregateMultiplier);
-            (live.Partition, live.CapacityTokens, live.RefillTokensPerSecond, live.EndpointAggregateMultiplier) =
-                (limits.Partition, limits.CapacityTokens, limits.RefillTokensPerSecond, limits.EndpointAggregateMultiplier);
-            return () =>
-            {
-                (live.Partition, live.CapacityTokens, live.RefillTokensPerSecond, live.EndpointAggregateMultiplier) =
-                    (partition, capacity, refill, multiplier);
-                DropLimiters();
-            };
-        }
-
-        /// <summary>The process keeps the limiter it built first, with the options and the spent budget of that run.</summary>
-        private static void DropLimiters()
-        {
-            _ = InstanceManager.Instance.RemoveInstance(typeof(TokenBucketLimiter));
-            _ = InstanceManager.Instance.RemoveInstance(typeof(PolicyRateLimiter));
-            _ = InstanceManager.Instance.RemoveInstance(typeof(RateLimitMiddleware));
         }
 
         private static ushort FreeTcpPort()

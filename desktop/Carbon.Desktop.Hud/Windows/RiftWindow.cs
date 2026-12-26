@@ -4,7 +4,6 @@ using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Rift;
@@ -20,12 +19,12 @@ public sealed class RiftWindow : HudWindow
 
     internal RiftWindow(HudSurface surface) => _surface = surface;
 
-    internal override HudModalKind Kind => HudModalKind.Rift;
+    internal override bool TakesPointerOnly => true;
 
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(138);
-        _widget.Render(in f, _surface.State.RiftTier, _surface.State.PointerDown);
+        _widget.Render(in f, this.Tier, _surface.State.PointerDown);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
@@ -40,20 +39,20 @@ public sealed class RiftWindow : HudWindow
     {
         RectangleF panel = RiftWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         RiftView view = p.World.Rift.View;
-        int tier = RiftModalWidget.ChosenTier(in view, _surface.State.RiftTier);
-        switch (RiftModalWidget.HitTest(in view, in panel, p.Mouse, _surface.State.RiftTier))
+        int tier = RiftModalWidget.ChosenTier(in view, this.Tier);
+        switch (RiftModalWidget.HitTest(in view, in panel, p.Mouse, this.Tier))
         {
             case RiftWindowAction.Close:
-                _surface.State.ShowRiftModal = false;
+                this.Registry.Close(this);
                 break;
             case RiftWindowAction.TierDown:
-                _surface.State.RiftTier = tier - 1;
+                this.Tier = tier - 1;
                 break;
             case RiftWindowAction.TierUp:
-                _surface.State.RiftTier = tier + 1;
+                this.Tier = tier + 1;
                 break;
             case RiftWindowAction.Open:
-                _ = p.World.Rift.TrySend(RiftAction.Open, _surface.State.RiftNpcNetworkId, (byte)tier);
+                _ = p.World.Rift.TrySend(RiftAction.Open, this.NpcNetworkId, (byte)tier);
                 break;
             case RiftWindowAction.Agree:
                 _ = p.World.Rift.TrySend(RiftAction.Agree, 0UL, 0);
@@ -69,11 +68,26 @@ public sealed class RiftWindow : HudWindow
         return true;
     }
 
+    /// <summary>Gets the network id of the Rift Keeper the window was opened at (ADR-106); 0 when a prompt opened it.</summary>
+    public ulong NpcNetworkId { get; private set; }
+
+    /// <summary>Gets or sets the chosen tier; 0 for the highest the player may open.</summary>
+    public int Tier { get; set; }
+
+    /// <summary>Closes every window and shows this one without asking the server.</summary>
+    public void Show(ulong npcNetworkId)
+    {
+        this.Registry.CloseAll();
+        this.NpcNetworkId = npcNetworkId;
+        this.Tier = 0;
+        this.Registry.Open(this);
+    }
+
     /// <summary>Opens the window at the Rift Keeper and asks the server for the player's limits.</summary>
     public void Open(IWorldReadModel world, ulong npcNetworkId)
     {
         ArgumentNullException.ThrowIfNull(world);
-        _surface.State.OpenRift(npcNetworkId);
+        this.Show(npcNetworkId);
         _ = world.Rift.TrySend(RiftAction.Query, npcNetworkId, 0);
     }
 
