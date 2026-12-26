@@ -3,7 +3,6 @@
 using NSubstitute;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.Rendering.Effects.Forge;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -302,15 +301,15 @@ public sealed class WindowAllocationTests : IDisposable
         _forge.Tab = (ForgeTab)tab;
         _ = _forge.ResolveTargetSlot(_world);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        RectangleF row = ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), 0);
+        RectangleF row = ForgeAnvilLayout.GetGearCellRect(ox, oy, 0);
         Vector2 mouse = ForgeAnvilLayout.Center(in row);
 
         this.Allocated(() =>
         {
             this.DrawForge(mouse);
-            HudWindowFrame first = this.Frame(mouse);
+            ForgeFrame first = this.ForgeFrameOf(this.Frame(mouse));
             _forge.DrawCard(in first);
-            HudWindowFrame later = this.Frame(mouse, CardShown);
+            ForgeFrame later = this.ForgeFrameOf(this.Frame(mouse, CardShown));
             _forge.DrawCard(in later);
         }).Should().Be(0L);
     }
@@ -948,16 +947,20 @@ public sealed class WindowAllocationTests : IDisposable
 
     private void DrawForge() => this.DrawForge(null);
 
+    private ForgeFrame ForgeFrameOf(in HudWindowFrame window) =>
+        _forge.Frame(in window, pointerDown: false, reduceFlashes: false, GraphicsQuality.Medium);
+
     private void DrawForge(Vector2? mouse)
     {
+        ForgeFrame frame = this.ForgeFrameOf(this.WindowFrame(mouse ?? new Vector2(-1f, -1f)));
         _sprites.Begin(DepthSortMode.Immediate);
-        _forge.DrawSkin(_sprites, _skin, _world, _world, Width, Height, mouse);
+        _forge.DrawSkin(in frame);
         _sprites.End();
         _geometry.Begin(Matrix4x4.Identity);
-        _forge.DrawGeometry(_geometry, _world, null, Width, Height, new StageStyle(GraphicsQuality.Medium, false, false));
+        _forge.DrawGeometry(in frame);
         _geometry.End();
         _sprites.Begin(DepthSortMode.Immediate);
-        _forge.DrawText(_sprites, _skin, _fonts ??= new GameFontSet(_font), _world, _world, Width, Height, mouse);
+        _forge.DrawText(in frame);
         _sprites.End();
     }
 

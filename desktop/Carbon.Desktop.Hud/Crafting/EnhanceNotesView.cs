@@ -135,7 +135,7 @@ internal sealed class EnhanceNotesView
         float come = ForgeNumberMotion.Fade(age);
         ColorRgba muted = UiPalette.TextMuted;
         ColorRgba danger = UiPalette.DangerText;
-        this.DrawName(in frame, in item, Carbon.Items.Enhancement.ItemEnhancementPolicy.GetUpgradeLevel(in item), muted);
+        this.DrawName(in frame, in item, item.UpgradeLevel, muted);
         if (come > 0f)
         {
             Text(in frame, GameText.Get("forge.broken"), At(Note(in frame, StepTop, 0f)), danger with { A = (byte)(danger.A * come) }, UiMetrics.TitleScale);
@@ -159,7 +159,7 @@ internal sealed class EnhanceNotesView
         }
 
         byte level = _vfx.IsPreview
-            ? ForgeEnhancementVfx.LevelAfter(outcome, Carbon.Items.Enhancement.ItemEnhancementPolicy.GetUpgradeLevel(frame.Forge.Item))
+            ? ForgeEnhancementVfx.LevelAfter(outcome, frame.Forge.Item.UpgradeLevel)
             : frame.Forge.World.Forge.LastNewLevel;
         bool gained = outcome == EnhancementOutcome.Success;
         string text = _turned.Get(level, static l => $"+{l}");
@@ -231,13 +231,12 @@ internal sealed class EnhanceNotesView
             UiPalette.TextOutline,
             UiMetrics.BodyScale);
 
-        float top = OutcomesTop;
-        for (int i = 1; i < ForgeOdds.Outcomes; i++)
+        Span<int> shown = stackalloc int[ForgeOdds.Outcomes];
+        int lines = OutcomeLines(odds, shown);
+        for (int index = 0; index < lines; index++)
         {
-            if (odds[i] <= 0)
-            {
-                continue;
-            }
+            int i = shown[index];
+            float top = OutcomesTop + (index * OutcomePitch);
 
             string word = GameText.Get(i == 1 ? "forge.chance.no_change" : i == 2 ? "forge.chance.downgrade" : "forge.chance.destroy");
             string share = _chances[i].Get((odds[i], language), static k => Share(k.Share));
@@ -253,8 +252,22 @@ internal sealed class EnhanceNotesView
                 UiPalette.TextOutline,
                 UiMetrics.BodyScale);
             Text(in frame, share, new Vector2(right, row.Y), i == 1 ? UiPalette.TextPrimary : i == 2 ? ForgeOutcomeStyle.Downgrade : UiPalette.DangerText, UiMetrics.BodyScale);
-            top += OutcomePitch;
         }
+    }
+
+    /// <summary>Writes into <paramref name="lines"/> the outcomes other than the success that can happen, and gives how many.</summary>
+    internal static int OutcomeLines(ForgeOdds odds, Span<int> lines)
+    {
+        int count = 0;
+        for (int i = 1; i < ForgeOdds.Outcomes; i++)
+        {
+            if (odds[i] > 0)
+            {
+                lines[count++] = i;
+            }
+        }
+
+        return count;
     }
 
     // A decimal only where there is one.

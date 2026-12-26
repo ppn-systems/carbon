@@ -295,11 +295,12 @@ public sealed class ForgeWindowRecordTests : IDisposable
         "rough gem in the list: slot 2\n" +
         "cut: TrySocket(Cut,2,0,0) slot 2\n";
 
+    // A notch of the wheel is one row of the grid: four pieces.
     private const string Wheels =
         "open: slot 36\n" +
         "first piece: slot 36\n" +
         "wheel 2: slot 36\n" +
-        "first piece: slot 38\n" +
-        "wheel -1: slot 38\n" +
-        "first piece: slot 37\n";
+        "first piece: slot 4\n" +
+        "wheel -1: slot 4\n" +
+        "first piece: slot 0\n";
 }

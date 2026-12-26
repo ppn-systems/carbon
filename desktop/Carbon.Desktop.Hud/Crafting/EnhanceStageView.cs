@@ -8,7 +8,6 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
-using Carbon.Items.Enhancement;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
@@ -41,7 +40,7 @@ internal sealed class EnhanceStageView
             new SmithStageFrame(
                 ForgeAnvilLayout.GetStageRect(frame.Forge.Ox, frame.Forge.Oy),
                 art,
-                ItemEnhancementPolicy.GetUpgradeLevel(in item),
+                item.UpgradeLevel,
                 frame.Forge.Rules.Enchantments.GetGlow(item.Enchantments),
                 frame.Window.AnimTime,
                 new StageStyle(frame.Window.Quality, frame.Window.ReduceMotion, frame.ReduceFlashes)));
@@ -59,7 +58,7 @@ internal sealed class EnhanceStageView
         if (_vfx.IsPreview)
         {
             // A preview has no server result: label it with the level the chosen item would reach.
-            level = ForgeEnhancementVfx.LevelAfter(shown, ItemEnhancementPolicy.GetUpgradeLevel(in item));
+            level = ForgeEnhancementVfx.LevelAfter(shown, item.UpgradeLevel);
         }
 
         RectangleF band = this.Band(frame.Forge);

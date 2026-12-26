@@ -34,6 +34,9 @@ internal sealed class ForgeOddsBar
         return Part(in bar, before, before + odds[index]);
     }
 
+    /// <summary>Gets where part <paramref name="index"/> of the first three ends now, in thousandths.</summary>
+    internal float End(int index) => _ends[index].Value;
+
     /// <summary>Carries the parts towards <paramref name="odds"/>.</summary>
     public void Step(ForgeOdds odds, float dt, bool reduceMotion)
     {
