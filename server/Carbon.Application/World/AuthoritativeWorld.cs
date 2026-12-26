@@ -410,7 +410,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             _parts.Chests.RebuildLocked();
             _parts.Doors.CloseAutoOpenedLocked();
 
-            // Last: who is watered takes the plots, the sprinklers built again and the rights, which the host loaded before this.
+            // Last: who is watered takes the plots, the sprinklers built again and the rights, which WorldLoader loaded before this.
             _parts.Fields?.Import.RestoreSprinklers();
         }
     }

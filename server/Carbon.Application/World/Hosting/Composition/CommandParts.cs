@@ -13,7 +13,7 @@ internal sealed class CommandParts
     public CommandParts(WorldBlueprint built)
     {
 
-        this.BoutExits = new Admin.BoutExits(built.Defence.Duels, built.Arena.Warfield);
+        Admin.BoutExits boutExits = new(built.Defence.Duels, built.Arena.Warfield);
         Creative.CreativeSwitch creativeSwitch = new(
             built.Ground.Simulation, built.Character.ProgressionService, built.Character.CodexSender, built.Character.Changes, built.Character.AchievementRecorder, AuthoritativeWorld.DefaultEntityRadius, WorldLayers.Player);
         Creative.CreativeAccess creativeAccess = new(
@@ -34,7 +34,7 @@ internal sealed class CommandParts
             new Admin.WorldAdminInventoryService(built.Ground.Simulation, built.Ground.Outbound, built.Ground.Tables, built.Creature.GroundLoot, adminTargets, built.Ground.Clock, built.Character.Changes, built.Hand.Gear, built.Character.Power, built.Character.Updates),
             new Admin.WorldAdminCombatService(
                 built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Players, built.Ground.ActorsByNetworkId, built.Creature.CreatureCatalog, built.Creature.Creatures,
-                built.Character.StatusEffects, adminTargets, selectors, built.Character.Combat, this.BoutExits, built.Conflict.Death, built.Environment.Revival, built.Character.Changes, this.CreativeModes),
+                built.Character.StatusEffects, adminTargets, selectors, built.Character.Combat, boutExits, built.Conflict.Death, built.Environment.Revival, built.Character.Changes, this.CreativeModes),
             new Admin.WorldAdminEnvironmentService(built.Dependencies.TickRate, built.Ground.Environment, built.Ground.Players, built.Ground.Outbound, built.Ground.Clock));
 
         this.Enchanting = new Enchanting.EnchantingService(
@@ -51,17 +51,18 @@ internal sealed class CommandParts
             built.Character.Power, built.Character.PlayerDeeds);
         this.Shrines = new Shrines.ShrineService(
             built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Hand.Mounts.IsRidingLocked, built.Dependencies.TickRate);
+        Hosting.ArrivalGround? arrivalGround = null;
         if (built.Dependencies.ClosedArrivalGround)
         {
-            this.ArrivalGround = new Hosting.ArrivalGround(
+            arrivalGround = new Hosting.ArrivalGround(
                 built.Dependencies.WorldKind == WorldKind.Overworld ? WorldTerrain.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, built.Dependencies.TileSize) : null, built.Ground.Generator.Caves, built.Creature.Construction.Catalog);
         }
 
-        this.Reserved = new Construction.ReservedGround(built.Environment.WorldBoss, this.ArrivalGround);
-        this.Saplings = new SaplingPlanting(built.Hand.PropRegrowth, this.ArrivalGround, built.Ground.Traits.IsBuildingForbidden);
+        Construction.ReservedGround reserved = new(built.Environment.WorldBoss, arrivalGround);
+        this.Saplings = new SaplingPlanting(built.Hand.PropRegrowth, arrivalGround, built.Ground.Traits.IsBuildingForbidden);
         this.Building = new Construction.BuildingService(
             built.Gate, built.Ground.Players, built.Creature.Construction, built.Creature.Permissions, built.Creature.Doors, built.Hand.Reach, built.Ground.Area, built.Ground.Outbound,
-            built.Ground.Tables, built.Hand.Stamina, this.Reserved, this.Saplings,
+            built.Ground.Tables, built.Hand.Stamina, reserved, this.Saplings,
             new Construction.PlayerMaterialSource(built.Creature.Construction, built.Ground.Simulation, built.Creature.GroundLoot, built.Ground.Outbound, built.Character.Changes, built.Station.Chests, built.Character.BagLocks), built.Dependencies.TileSize, built.Dependencies.TickRate,
             built.Ground.Traits.IsBuildingForbidden, built.Ground.ChunkWorld.Buildings);
         this.StructureCompletion = new Construction.StructureCompletion(built.Station.Chests, this.Building, built.Creature.Construction, built.Ground.Players, built.Character.AchievementRecorder, built.Character.QuestGoals);
@@ -75,11 +76,7 @@ internal sealed class CommandParts
 
     internal WorldAdminService Admin { get; }
 
-    internal Hosting.ArrivalGround? ArrivalGround { get; }
-
     internal Inventory.InventoryCommandService Bag { get; }
-
-    internal Admin.BoutExits BoutExits { get; }
 
     internal Construction.BuildingService Building { get; }
 
@@ -96,8 +93,6 @@ internal sealed class CommandParts
     internal Inventory.ForgeEnhancementService Enhancement { get; }
 
     internal Props.PropHarvestCommandService Harvest { get; }
-
-    internal Construction.ReservedGround Reserved { get; }
 
     internal SaplingPlanting Saplings { get; }
 
