@@ -1090,7 +1090,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             mobSpawn.Should().NotBeNull();
 
-            // Too far for melee strike (120px > MeleeStrikeRangePx = 56px)
+            // Too far for melee strike (120px > the bare-hand reach of 56px)
             CharacterRecord farStriker = hero with { Id = Guid.NewGuid(), Name = "FarStriker", PositionX = mobSpawn!.Value.PositionX + 120f, PositionY = mobSpawn.Value.PositionY };
             world.TryEnterWorld(602UL, farStriker).Status.Should().Be(OpStatus.Ok);
             int hitsBeforeFar = sink.CombatHits.Count;
@@ -1098,7 +1098,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.StepFixedTick();
             sink.CombatHits.Skip(hitsBeforeFar).Should().NotContain(h => h.DefenderNetworkId == mobSpawn.Value.NetworkId);
 
-            // Within strict melee range (36px <= MeleeStrikeRangePx = 56px)
+            // Within strict melee range (36px <= the bare-hand reach of 56px)
             CharacterRecord closeStriker = hero with { Id = Guid.NewGuid(), Name = "CloseStriker", PositionX = mobSpawn.Value.PositionX + 36f, PositionY = mobSpawn.Value.PositionY };
             world.TryEnterWorld(603UL, closeStriker).Status.Should().Be(OpStatus.Ok);
             int hitsBeforeClose = sink.CombatHits.Count;

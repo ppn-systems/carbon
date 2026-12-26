@@ -4,6 +4,7 @@ using Carbon.Application.World.Fishing;
 using Carbon.Application.World.LuckyWheel;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Weather;
+using Carbon.Contracts.Common;
 using Carbon.Application.World.WorldBoss;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -20,14 +21,47 @@ internal sealed class EnvironmentParts
             new LuckyWheel.FortuneTellerReach(built.Ground.NpcReach),
             new LuckyWheel.LuckyWheelDraws(built.Ground.Entropy, built.Ground.Clock),
             new LuckyWheel.LuckyWheelAward(built.Ground.BagReplicator, built.Ground.RewardDelivery, built.Character.Changes)));
-        this.WorldBoss = new WorldBoss.WorldBossService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.ActorsByNetworkId, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Character.StatusEffects,
-            built.Character.ProgressionService, built.Dependencies.StructureCatalog, built.Ground.Tables, built.Ground.Entropy, built.Creature.GroundLoot, built.Ground.Outbound, built.Ground.RewardDelivery, built.Ground.Time, built.Ground.Logger,
-            built.Dependencies.WorldKind, built.Ground.Traits.IsArena, built.Ground.Traits.IsWar, built.Dependencies.TileSize, built.Dependencies.TickRate, WorldLayers.Monster, WorldLayers.Player, built.Ground.Clock, built.Character.Changes, built.Character.BagLocks,
-            built.Character.PlayerDeeds, built.Character.Power, built.Ground.Notices, built.Character.Chat, built.Ground.Area, new WorldBoss.BossKindCredit(built.Character.Codex, built.Settlement.BountyKills), built.Ground.Shared.BossClaims, built.Ground.Shared.EveryWorld);
+        this.BossFight = new(
+            built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate);
+        this.BossGround = new(this.BossFight, built.Dependencies.StructureCatalog, built.Ground.Tables, built.Dependencies.TileSize);
+        this.WorldBossAnnouncements = new(built.Gate, built.Ground.Players, built.Ground.Notices, built.Ground.Shared.EveryWorld);
+        WorldBossSpoils spoils = new(this.BossFight, built.Ground.Shared.BossClaims, built.Ground.Time, built.Character.ProgressionService, built.Creature.Creatures);
+        this.BossEnd = new(this.BossFight, spoils, built.Ground.Simulation, built.Ground.ActorsByNetworkId, this.WorldBossAnnouncements, built.Ground.Tables);
+        this.WorldBossStatus = new(this.BossFight, built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.Tables, built.Ground.Time);
+        WorldBossShare share = new(
+            built.Ground.Entropy, built.Ground.Clock, built.Ground.Simulation,
+            new WorldBossShareItems(built.Ground.RewardDelivery, built.Creature.GroundLoot, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate),
+            built.Ground.RewardDelivery,
+            new WorldBossShareDeeds(
+                built.Character.PlayerDeeds, built.Character.Power, built.Character.ProgressionService,
+                new BossKindCredit(built.Character.Codex, built.Settlement.BountyKills), built.Character.Changes),
+            this.BossFight);
+        bool overworld = built.Dependencies.WorldKind == WorldKind.Overworld;
+        this.WorldBossClaims = new(
+            built.Ground.Shared.BossClaims, built.Ground.Players, built.Ground.Tables, built.Ground.Time,
+            new WorldBossPayability(
+                built.Ground.Simulation, built.Character.BagLocks, built.Character.ProgressionService, built.Character.Chat,
+                !built.Ground.Traits.IsArena && !built.Ground.Traits.IsWar),
+            share, overworld);
+        if (overworld)
+        {
+            this.WorldBossSearch = new(built.Ground.ChunkWorld, built.Ground.Entropy, built.Ground.Tables, built.Dependencies.TileSize);
+            this.WorldBoss = new(
+                built.Ground.Tables, this.BossFight,
+                new WorldBossSchedule(
+                    this.BossFight, this.WorldBossSearch, this.WorldBossAnnouncements, built.Ground.Entropy, built.Creature.CreatureCatalog, built.Ground.Logger),
+                new WorldBossRaise(
+                    new WorldBossLevel(built.Ground.Players, built.Character.ProgressionService), built.Ground.Simulation, built.Creature.Creatures,
+                    built.Creature.CreatureCatalog, built.Character.StatusEffects, this.BossFight, built.Dependencies.TileSize),
+                new WorldBossHold(
+                    this.BossFight, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Area, built.Ground.Outbound, built.Ground.Players,
+                    built.Dependencies.TileSize),
+                this.BossEnd, built.Ground.Time);
+        }
+
         this.Weather = new Weather.WeatherService(
             built.Hand.WeatherRules, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Environment, built.Character.StatusEffects, built.Character.Combat, built.Ground.ActorsByNetworkId, built.Ground.Entropy,
-            built.Ground.Outbound, built.Ground.Time, built.Dependencies.WorldKind, built.Dependencies.TileSize, built.Dependencies.TickRate, WorldLayers.Player | WorldLayers.Monster, built.Ground.Clock, built.Ground.Area, this.WorldBoss, built.Treasure.TreasureGuards);
+            built.Ground.Outbound, built.Ground.Time, built.Dependencies.WorldKind, built.Dependencies.TileSize, built.Dependencies.TickRate, WorldLayers.Player | WorldLayers.Monster, built.Ground.Clock, built.Ground.Area, this.BossFight, built.Treasure.TreasureGuards);
         built.Hand.LateWeather.Set(this.Weather);
         Fishing.LineNews lineNews = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Onlookers);
         built.Settlement.Replication.Entered += lineNews.ArrivedLocked;
@@ -67,5 +101,19 @@ internal sealed class EnvironmentParts
 
     internal WeatherService Weather { get; }
 
-    internal WorldBossService WorldBoss { get; }
+    internal WorldBossEnd BossEnd { get; }
+
+    internal WorldBossFight BossFight { get; }
+
+    internal WorldBossGround BossGround { get; }
+
+    internal WorldBossAnnouncements WorldBossAnnouncements { get; }
+
+    internal WorldBossClaimService WorldBossClaims { get; }
+
+    internal WorldBossSpotSearch? WorldBossSearch { get; }
+
+    internal WorldBossService? WorldBoss { get; }
+
+    internal WorldBossStatusSender WorldBossStatus { get; }
 }

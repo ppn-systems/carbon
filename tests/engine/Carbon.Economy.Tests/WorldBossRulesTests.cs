@@ -32,6 +32,22 @@ public sealed class WorldBossRulesTests
         seen.Should().HaveCount(8);
     }
 
+    // The clearance is a circle: the tile on its edge may be built on, the one inside it may not (ADR-102 D7).
+    [Fact]
+    public void Clearance_IsACircleWithoutItsEdge()
+    {
+        WorldBossDocument settings = s_economy.WorldBoss!.Settings;
+        int radius = settings.StructureClearanceTiles;
+
+        WorldBossRules.IsInClearance(settings, 0, 0).Should().BeTrue();
+        WorldBossRules.IsInClearance(settings, radius - 1, 0).Should().BeTrue();
+        WorldBossRules.IsInClearance(settings, radius, 0).Should().BeFalse();
+        WorldBossRules.IsInClearance(settings, 0, -radius).Should().BeFalse();
+
+        // A corner of the square around the circle is outside it.
+        WorldBossRules.IsInClearance(settings, radius - 1, radius - 1).Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(new int[0], 10)]
     [InlineData(new[] { 1, 2, 3 }, 10)]

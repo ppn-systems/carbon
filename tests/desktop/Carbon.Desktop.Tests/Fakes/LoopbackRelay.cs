@@ -56,7 +56,7 @@ internal sealed class LoopbackRelay : IAsyncDisposable
         }
     }
 
-    /// <summary>Gets or sets how long the relay holds what the server sends: a server that answers late.</summary>
+    /// <summary>Gets or sets how late the relay passes on each chunk the server sends, counted from its reading: a server that answers late.</summary>
     public TimeSpan ServerDelay
     {
         get => TimeSpan.FromTicks(Interlocked.Read(ref _serverDelayTicks));
@@ -113,14 +113,16 @@ internal sealed class LoopbackRelay : IAsyncDisposable
         return released;
     }
 
-    // What a chunk from the server waits for before it is passed on.
+    // What a chunk from the server waits for before it is passed on, asked for as the chunk is read: its delay runs from
+    // then, and a hold is looked at once the delay is over.
     private async Task HoldAsync(CancellationToken stop)
     {
-        await _serverHeld.Task.WaitAsync(stop).ConfigureAwait(false);
         if (this.ServerDelay > TimeSpan.Zero)
         {
             await Task.Delay(this.ServerDelay, stop).ConfigureAwait(false);
         }
+
+        await _serverHeld.Task.WaitAsync(stop).ConfigureAwait(false);
     }
 
     private void ForEachLink(Action<RelayedLink> act)

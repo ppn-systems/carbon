@@ -115,7 +115,11 @@ internal sealed class WorldFeatures
     public required PrizeDrop Prizes { get; init; }
     public required TreasurePrize Prize { get; init; }
     public required RaidRound BaseDefence { get; init; }
-    public required WorldBossService WorldBoss { get; init; }
+    public required WorldBossService? WorldBoss { get; init; }
+    public required WorldBossFight BossFight { get; init; }
+    public required WorldBossAnnouncements WorldBossAnnouncements { get; init; }
+    public required WorldBossClaimService WorldBossClaims { get; init; }
+    public required WorldBossStatusSender WorldBossStatus { get; init; }
     public required ProjectileService Projectiles { get; init; }
     public required ProjectileImpactService ProjectileImpacts { get; init; }
     public required PlayerAttackStep PlayerAttacks { get; init; }
@@ -133,7 +137,8 @@ internal sealed class WorldFeatures
     public required RiftKeeperDesk RiftDesk { get; init; }
     public required RiftService? Rift { get; init; }
     public required RiftAdmission? RiftAdmission { get; init; }
-    public required RiftDraw? RiftDraw { get; init; }
+    public required Composition.RiftOfferParts? RiftOffers { get; init; }
+    public required RiftWaves? RiftWaves { get; init; }
     public required RiftLedger RiftLedger { get; init; }
     public required RiftProgressSaves? RiftSaves { get; init; }
     public required RiftPayoutStep RiftPayouts { get; init; }

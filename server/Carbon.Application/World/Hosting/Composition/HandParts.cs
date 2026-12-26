@@ -51,6 +51,7 @@ internal sealed class HandParts
                     : 1f));
         this.Projectiles = new ProjectileService(built.Ground.Simulation, built.Ground.ChunkWorld, WorldLayers.Monster, built.Ground.Ids);
 
+        this.Cadence = new Combat.SwingCadence(built.Ground.Cooldowns, built.Character.Needs, built.Dependencies.TickRate);
         this.Stamina = new StaminaService(built.Ground.Simulation, built.Dependencies.Stamina, built.Ground.Outbound);
         this.Protection = new Players.PlayerProtection(built.Ground.Simulation, built.Character.StatusEffects, built.Dependencies.TickRate, built.Ground.Clock);
         this.Acts = new PlayerActs(
@@ -71,6 +72,8 @@ internal sealed class HandParts
     internal PlayerActs Acts { get; }
 
     internal BoatService Boats { get; }
+
+    internal Combat.SwingCadence Cadence { get; }
 
     internal ConsumableEffects Consumables { get; }
 

@@ -214,7 +214,7 @@ public sealed class CodexWindowTests : IDisposable
     public void CodexTexts_TellNoRate(string language)
     {
         _localizer.SetLanguage(language).Should().BeTrue();
-        string[] keys = ["codex.drops_header", "codex.drops_none", "codex.tier3_locked", "codex.sources_header", "codex.places_header"];
+        string[] keys = ["codex.drops_header", "codex.drops_none", "codex.knowledge.drops", "codex.sources_header", "codex.places_header"];
 
         foreach (string key in keys)
         {
@@ -248,11 +248,23 @@ public sealed class CodexWindowTests : IDisposable
         CodexModalLayout layout = CodexModalLayout.Compute(Width, Height);
         Vector2 mouse = Centre(tab switch
         {
-            CodexModalTab.Bestiary => new CodexBestiaryLayout(layout).Rows(Sized()).TryGetRect(0, out RectangleF row) ? row : default,
+            CodexModalTab.Bestiary => new CodexBestiaryLayout(layout).Wall(Sized()).TryGet(0, 1, out _, out RectangleF cell) ? cell : default,
             CodexModalTab.Biomes => new CodexAtlasLayout(layout).TileRect(0),
             CodexModalTab.Compendium => new CodexCompendiumLayout(layout).CellRect(0),
             CodexModalTab.Achievements or _ => new CodexAchievementsLayout(layout).GroupRect(0),
         });
+
+        this.Allocated(() => this.Draw(state, mouse)).Should().Be(0L);
+    }
+
+    [Fact]
+    public void HoveredCreatureOfALand_WithItsTip_AllocatesNothing()
+    {
+        this.Discover();
+        CodexModalState state = new() { ActiveTab = CodexModalTab.Biomes, SelectedBiomeIndex = this.MostPeopledBiome() };
+        CodexCellGrid natives = new CodexAtlasLayout(CodexModalLayout.Compute(Width, Height)).Natives(Sized());
+        _ = natives.TryGet(0, 1, out _, out RectangleF cell);
+        Vector2 mouse = Centre(cell);
 
         this.Allocated(() => this.Draw(state, mouse)).Should().Be(0L);
     }
