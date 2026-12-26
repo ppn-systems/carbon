@@ -120,7 +120,7 @@ public sealed class QuietFrameAllocationTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-quiet-walk-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
