@@ -182,7 +182,7 @@ internal sealed class CombatModel
 
             uint swingTicks = attack.WindupTicks + attack.TravelTicks + attack.ActiveTicks + attack.RecoveryTicks;
             double cycle = Math.Max(attack.CooldownTicks, swingTicks) / TicksPerSecond;
-            DamageKind kind = attack.Kind == AttackKind.Spell ? DamageKind.Magical : DamageKind.Physical;
+            DamageKind kind = MonsterDamageKind.Of(def.Casts, attack.Kind);
             float hit = _content.Progression.Mitigation.Mitigate(monster.Damage * attack.DamageMultiplier, kind, in stats, monster.Level);
             sum += hit / Math.Max(0.1d, cycle);
             count++;

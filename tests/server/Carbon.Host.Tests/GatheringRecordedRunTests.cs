@@ -219,7 +219,7 @@ public sealed class GatheringRecordedRunTests
         ItemSlot claimedWood = Stack("wood_log", 3);
         loot.SpawnClaimed(at + new Vector2(0f, 100f), in claimedWood, in claim);
         loot.Spawn(at + new Vector2(0f, 100f), in more);
-        loot.SpawnCurrency(at + new Vector2(0f, 200f), CurrencyKind.Gold, 75L, in claim);
+        loot.SpawnCurrency(at + new Vector2(0f, 200f), default, CurrencyKind.Gold, 75L, in claim);
         loot.Spawn(at + new Vector2(0f, 200f), in more);
         run.Note("claimed stacks take nothing in");
         run.Step(3);
@@ -278,9 +278,9 @@ public sealed class GatheringRecordedRunTests
 
         // Gold: a pile alone, one a stranger's kill left, and one that lies past its protection.
         run.Move(home + new Vector2(200f, 200f));
-        loot.SpawnCurrency(run.Position, CurrencyKind.Gold, 120L, in claim);
+        loot.SpawnCurrency(run.Position, default, CurrencyKind.Gold, 120L, in claim);
         LootClaim stranger = LootClaim.ForKill(rules, Guid.Parse("00000000-0000-0000-0000-000000000999"), 77UL, run.World.CurrentTick, 30);
-        loot.SpawnCurrency(run.Position, CurrencyKind.Diamond, 4L, in stranger);
+        loot.SpawnCurrency(run.Position, default, CurrencyKind.Diamond, 4L, in stranger);
         run.Step(20);
         run.Note("gold");
         run.Step((rules.OwnerProtectionSeconds * 30) + 30);

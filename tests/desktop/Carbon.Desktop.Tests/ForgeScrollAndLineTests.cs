@@ -31,24 +31,28 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     private readonly ForgeAnvilModalWidget _forge = new();
     private readonly SyncedItemCatalog _items = new();
 
-    public ForgeScrollAndLineTests() => _world.Inner.Items.Returns(_items);
+    public ForgeScrollAndLineTests()
+    {
+        _world.Inner.Items.Returns(_items);
+        _world.Inner.IsNearForgeStation().Returns(true);
+    }
 
     public void Dispose() => ((IAsyncDisposable)_world).DisposeAsync().AsTask().GetAwaiter().GetResult();
 
     [Fact]
     public void TryResolveProtection_WhenThePickedScrollRanOut_HoldsTheAttemptUntilNoScrollIsPicked()
     {
-        (EnhancementTable table, EnhancementStep step, int choice) = this.RiskySword();
+        (EnhancementTable table, _, int choice) = this.RiskySword();
         this.PickScroll(choice);
-        _forge.TryResolveProtection(_world, out ushort scroll).Should().BeTrue();
+        this.TryResolveProtection(out ushort scroll).Should().BeTrue();
         scroll.Should().Be((ushort)table.Protections[choice].ItemId);
 
         _world.Inventory[ScrollSlot] = ItemSlot.Empty;
 
-        _forge.TryResolveProtection(_world, out _).Should().BeFalse("an unprotected attempt was never chosen");
-        _forge.Enhance.IsScrollMissing(table, step, _world.Inventory).Should().BeTrue();
+        this.TryResolveProtection(out _).Should().BeFalse("an unprotected attempt was never chosen");
+        this.Plan().Reason.Should().Be("forge.no_scroll");
         this.PickScroll(-1);
-        _forge.TryResolveProtection(_world, out scroll).Should().BeTrue();
+        this.TryResolveProtection(out scroll).Should().BeTrue();
         scroll.Should().Be(0);
     }
 
@@ -56,14 +60,14 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     public void Odds_AreThoseOfThePickedScrollOnlyWhileOneIsCarried()
     {
         (EnhancementTable table, EnhancementStep step, int choice) = this.RiskySword();
-        _forge.Enhance.Odds(table, step, _world.Inventory).Should().Be(step.GetOdds());
+        this.Plan().Odds.Should().Be(ForgeOdds.Of(step.GetOdds()));
 
         this.PickScroll(choice);
-        _forge.Enhance.Odds(table, step, _world.Inventory).Should().Be(step.GetOdds(table.Protections[choice]))
-            .And.NotBe(step.GetOdds());
+        this.Plan().Odds.Should().Be(ForgeOdds.Of(step.GetOdds(table.Protections[choice])))
+            .And.NotBe(ForgeOdds.Of(step.GetOdds()));
 
         _world.Inventory[ScrollSlot] = ItemSlot.Empty;
-        _forge.Enhance.Odds(table, step, _world.Inventory).Should().Be(step.GetOdds());
+        this.Plan().Odds.Should().Be(ForgeOdds.Of(step.GetOdds()));
     }
 
     [Fact]
@@ -132,6 +136,16 @@ public sealed class ForgeScrollAndLineTests : IDisposable
         this.ShowsAResult().Should().BeFalse("the burst and the flash belong to the item in slot 0");
     }
 
+    private ForgeContext Context()
+    {
+        int slot = _forge.ResolveTargetSlot(_world);
+        return new ForgeContext(_world, _world.Inventory, slot, 0f, 0f, 0d);
+    }
+
+    private EnhancePlan Plan() => _forge.Enhance.Plan(this.Context());
+
+    private bool TryResolveProtection(out ushort scroll) => _forge.Enhance.TryResolveProtection(this.Context(), out scroll);
+
     private void Receive(ushort slot)
     {
         _world.Inner.Forge.LastEnchantResult.Returns(new EnchantOutcomeView(EnchantError.None, EnchantAction.Enchant, slot, 0, 1, 1));
@@ -164,9 +178,9 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     private void PickRow(int slot)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        for (int row = 0; row < ForgeAnvilLayout.MaxVisibleGearRows && _forge.ResolveTargetSlot(_world) != slot; row++)
+        for (int row = 0; row < (ForgeAnvilLayout.GearRows * ForgeAnvilLayout.GearColumns) && _forge.ResolveTargetSlot(_world) != slot; row++)
         {
-            this.Click(ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), row));
+            this.Click(ForgeAnvilLayout.GetGearCellRect(ox, oy, row));
         }
 
         _forge.ResolveTargetSlot(_world).Should().Be(slot);
@@ -176,11 +190,11 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF line = EnchantingLayout.LineRect(ox, oy, 0);
-        _ = _forge.TryHandleEnchantClick(Centre(line), _world, Width, Height, out _);
+        _ = _forge.Click(Centre(line), _world, Width, Height);
         _forge.Enchanting.SelectedLine.Should().Be(0);
     }
 
-    private void Click(RectangleF rect) => _ = _forge.TrySelectGearAt(Centre(rect), _world, Width, Height);
+    private void Click(RectangleF rect) => _ = _forge.Click(Centre(rect), _world, Width, Height);
 
     private static Vector2 Centre(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 }

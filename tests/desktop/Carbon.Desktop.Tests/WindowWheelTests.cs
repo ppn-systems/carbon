@@ -165,7 +165,7 @@ public sealed class WindowWheelTests : IDisposable
     {
         InventorySession inventory = (InventorySession)typeof(MultiplayerSession)
             .GetField("_inventory", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_config)!;
-        for (int slot = 9; slot < 9 + ForgeAnvilLayout.MaxVisibleGearRows + 4; slot++)
+        for (int slot = 0; slot < PlayerInventoryLayout.BagLimit; slot++)
         {
             using InventorySlotChanged change = new() { SlotIndex = (ushort)slot, ItemId = (ushort)StarterGameCatalog.IronSword, Count = 1, Durability = 10f };
             inventory.OnSlotChanged(change);
