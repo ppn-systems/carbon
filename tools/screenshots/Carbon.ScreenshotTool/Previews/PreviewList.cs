@@ -19,6 +19,7 @@ internal static class PreviewList
         new("attribute-upgrade", static seed => new AttributeUpgradePreview(seed)),
         new("boss-omen", static seed => new BossOmenPreview(seed)),
         new("boss-phase", static seed => new BossPhasePreview(seed)),
+        new("bounty:", static seed => new BountyPreview(seed)),
         new("bounty-done", static seed => new BountyDonePreview(seed)),
         new("breakthrough", static seed => new BreakthroughPreview(seed)),
         new("chat", static seed => new ChatPreview(seed, typing: true, aged: false)),

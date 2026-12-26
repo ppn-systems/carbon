@@ -1,16 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Numerics;
-using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.VectorArt.Items;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -41,6 +43,16 @@ public sealed class BountyBoardWindow : HudWindow
     {
         this.BoardTile = (tileX, tileY);
         this.Registry.Open(this);
+    }
+
+    internal BountyHandIn HandIn { get; } = new();
+
+    internal BountyChoice Choice { get; } = new();
+
+    internal override void OnOpened()
+    {
+        this.Choice.Reopen();
+        this.HandIn.Reset();
     }
 
     internal override bool StaysOpen(IWorldSession session) =>
@@ -74,63 +86,111 @@ public sealed class BountyBoardWindow : HudWindow
             return;
         }
 
-        IReadOnlyList<BountyContractView> contracts = session.Bounties.Board.Contracts;
-        BountyBoardTarget target = BountyBoardLayout.HitTest(input.Mouse, input.ViewportWidth, input.ViewportHeight, contracts.Count, out byte slotIndex);
-        if (target == BountyBoardTarget.Close || !BountyBoardLayout.Contains(input.Mouse, input.ViewportWidth, input.ViewportHeight))
+        BountyPage page = this.Page(session.Bounties);
+        RectangleF panel = BountyBoardLayout.Panel(input.ViewportWidth, input.ViewportHeight);
+        BountyBoardTarget target = BountyBoardLayout.HitTest(
+            input.Mouse, in panel, page.Board.Contracts.Count, page.Button is not null, out byte slot);
+        if (target == BountyBoardTarget.Close || !panel.Contains(input.Mouse))
         {
             this.Registry.Close(this);
+            return;
         }
-        else if (target == BountyBoardTarget.Action && slotIndex < contracts.Count)
+
+        // A press during the moment of a contract handed in ends it, and does nothing else but choose a poster.
+        bool ending = this.HandIn.Shown is not null;
+        this.HandIn.End();
+        if (target == BountyBoardTarget.Poster)
         {
-            this.Act(session.Bounties, contracts[slotIndex], slotIndex);
+            this.Choose(session.Bounties, slot);
+        }
+        else if (!ending && target == BountyBoardTarget.Button && page.Contract is { } contract)
+        {
+            this.Act(session.Bounties, contract, page.Pane);
         }
     }
 
-    private void Act(IBountySession bounties, BountyContractView contract, byte slotIndex)
+    private BountyPage Page(IBountySession bounties)
+    {
+        BountyBoardView board = bounties.Board;
+        return BountyPage.Of(in board, this.Choice, this.HandIn);
+    }
+
+    // A question about giving up belongs to the poster it was asked on.
+    private void Choose(IBountySession bounties, byte slot)
+    {
+        if (bounties.Board.PendingAbandonSlot is byte asked && asked != slot)
+        {
+            bounties.AskAbandon(null);
+        }
+
+        this.Choice.Pick(slot);
+    }
+
+    private void Act(IBountySession bounties, BountyContractView contract, BountyPaneKind pane)
     {
         (int tx, int ty) = this.BoardTile;
-        switch (contract.State)
+        byte slot = contract.SlotIndex;
+        this.Choice.Pick(slot);
+        if (pane == BountyPaneKind.Sealed)
         {
-            case BountySlotState.Available:
-                if (!bounties.Board.HasActiveContract && bounties.Board.RemainingDailyTurns > 0)
-                {
-                    _ = bounties.TryAccept(slotIndex, tx, ty);
-                }
-
-                break;
-            case BountySlotState.Completed:
-                _ = bounties.TryClaim(slotIndex, tx, ty);
-                break;
-            case BountySlotState.Accepted:
-                _ = _abandon.Press(bounties, bounties.Board.PendingAbandonSlot, slotIndex, (tx, ty), Stopwatch.GetElapsedTime(0).TotalSeconds);
-                break;
-            default:
-                break;
+            _ = bounties.TryAccept(slot, tx, ty);
+        }
+        else if (pane == BountyPaneKind.Ready)
+        {
+            BountyBoardView board = bounties.Board;
+            if (bounties.TryClaim(slot, tx, ty))
+            {
+                this.HandIn.Asked(contract, in board);
+            }
+        }
+        else if (pane == BountyPaneKind.Active &&
+            _abandon.Press(bounties, bounties.Board.PendingAbandonSlot, slot, (tx, ty), Stopwatch.GetElapsedTime(0).TotalSeconds))
+        {
+            // Given up is not handed in: no seal.
+            this.HandIn.Forget();
         }
     }
 
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(138);
-        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, _surface.State.PointerDown, this.BoardTile);
+        BountyBoardView board = f.World.Bounties.Board;
+        this.HandIn.Follow(in board, f.AnimTime);
+        BountyPage page = BountyPage.Of(in board, this.Choice, this.HandIn);
+        DisplaySettings display = _surface.Settings.Display;
+        ThingStageStyle style = new(f.Quality, ForgeSheen.QualityFor(display, _surface.QualityInUse), f.ReduceMotion, display.ReduceFlashes);
+        _widget.Render(in f, in page, in style, this.HandIn.Since, _surface.State.PointerDown, this.BoardTile);
+    }
+
+    // Enter without a focused control ends the moment, as a press does.
+    internal override bool TryGetDefaultConfirm(int width, int height, out Vector2 point)
+    {
+        point = BountyBoardLayout.Stage(BountyBoardLayout.Panel(width, height)).Center;
+        return this.HandIn.Shown is not null;
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {
-        (float ox, float oy) = BountyBoardLayout.Origin(width, height);
-        return BountyBoardLayout.CloseRect(ox, oy).Contains(mouse);
+        RectangleF panel = BountyBoardLayout.Panel(width, height);
+        return BountyBoardLayout.Close(in panel).Contains(mouse);
     }
 
     internal override bool Contains(Vector2 mouse, int width, int height) => BountyBoardLayout.Contains(mouse, width, height);
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        (float ox, float oy) = BountyBoardLayout.Origin(width, height);
-        for (int i = 0; i < BountyBoardLayout.MaxSlots; i++)
+        BountyPage page = this.Page(world.Bounties);
+        RectangleF panel = BountyBoardLayout.Panel(width, height);
+        for (int i = 0; i < Math.Min(page.Board.Contracts.Count, BountyBoardLayout.MaxSlots); i++)
         {
-            targets.Add(BountyBoardLayout.ActionRect(BountyBoardLayout.CardRect(ox, oy, i)));
+            targets.Add(BountyBoardLayout.Poster(in panel, i));
         }
 
-        targets.Add(BountyBoardLayout.CloseRect(ox, oy));
+        if (page.Button is not null)
+        {
+            targets.Add(BountyBoardLayout.Button(in panel));
+        }
+
+        targets.Add(BountyBoardLayout.Close(in panel));
     }
 }
