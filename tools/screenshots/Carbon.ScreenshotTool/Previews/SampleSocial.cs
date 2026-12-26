@@ -33,6 +33,61 @@ internal static class SampleSocial
         social.OnFriendList(friends);
     }
 
+    // 160 letters, the longest a notice can be.
+    private const string LongestNotice =
+        "Tối thứ Bảy lúc 20:00 cả bang tập trung ở cổng bắc Vân Thành để săn trùm thế giớ"
+        + "i. Mang theo thuốc hồi máu, sửa giáp trước và đừng đến muộn nhé các bạn của tôi!";
+
+    /// <summary>Pushes a guild of <paramref name="self"/> alone, its leader.</summary>
+    public static void PushGuildOfOne(SocialSession social, string self, long nowUnix)
+    {
+        using GuildInfo guild = new()
+        {
+            Name = "Rồng Lửa",
+            Tag = "RL",
+            MyRank = GuildRank.Leader,
+            MemberNames = [self],
+            MemberRanks = [(byte)GuildRank.Leader],
+            MemberOnline = [1],
+            MemberPowers = [48_000UL],
+            MemberClassIds = [(byte)HeroArchetypeClass.Vanguard],
+            MemberLastOnlineUnixSeconds = [0L],
+            CreatedUnixSeconds = nowUnix - 86400L,
+            TotalPower = 48_000U,
+            CreateCostGold = 10_000U,
+        };
+        social.OnGuildInfo(guild);
+    }
+
+    /// <summary>Pushes a guild seen by a plain member, <paramref name="self"/>, with the longest notice.</summary>
+    public static void PushGuildOfAMember(SocialSession social, string self, long nowUnix)
+    {
+        using GuildInfo guild = new()
+        {
+            Name = "Rồng Lửa",
+            Tag = "RL",
+            MyRank = GuildRank.Member,
+            MemberNames = ["Bao", "Cid", self, "Linh"],
+            MemberRanks = [(byte)GuildRank.Leader, (byte)GuildRank.Officer, (byte)GuildRank.Member, (byte)GuildRank.Member],
+            MemberOnline = [1, 0, 1, 0],
+            MemberPowers = [52_000UL, 42_000UL, 36_000UL, 29_000UL],
+            MemberClassIds =
+            [
+                (byte)HeroArchetypeClass.Vanguard,
+                (byte)HeroArchetypeClass.Ranger,
+                (byte)HeroArchetypeClass.Arcanist,
+                (byte)HeroArchetypeClass.Arcanist,
+            ],
+            MemberLastOnlineUnixSeconds = [0L, nowUnix - (5L * 3600L), 0L, nowUnix - 1800L],
+            CreatedUnixSeconds = nowUnix - (45L * 86400L),
+            Notice = LongestNotice,
+            LeaderboardRank = 3,
+            TotalPower = 159_000U,
+            CreateCostGold = 10_000U,
+        };
+        social.OnGuildInfo(guild);
+    }
+
     /// <summary>Pushes the guild of <paramref name="self"/>, or with <paramref name="inGuild"/> false the state of a player in none.</summary>
     public static void PushGuild(SocialSession social, string self, bool inGuild, long nowUnix)
     {
@@ -60,7 +115,7 @@ internal static class SampleSocial
             CreatedUnixSeconds = inGuild ? nowUnix - (45L * 86400L) : 0L,
             Notice = inGuild ? "World boss raid tonight at 20:00 — meet at Skyhaven North Gate!" : string.Empty,
             LeaderboardRank = inGuild ? (ushort)3 : (ushort)0,
-            TotalPower = inGuild ? 224U : 0U,
+            TotalPower = inGuild ? 224_000U : 0U,
             CreateCostGold = 10_000U,
         })
         {
