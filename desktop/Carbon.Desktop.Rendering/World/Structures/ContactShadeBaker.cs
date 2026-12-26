@@ -6,15 +6,13 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
+using Carbon.Desktop.Rendering.World.Terrain.Shores;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
 /// <summary>Bakes the shade under the things that stand on a floor, as wide as what their art shows at its foot.</summary>
 internal static class ContactShadeBaker
 {
-    /// <summary>One art pixel of the look, in units of a 32-unit tile.</summary>
-    public const float ArtPixel = 1.5f;
-
     // The shade under things that stand: the shared shadow colour of the look (#121628) in two steps.
     private static readonly ColorRgba s_contactNear = SunShadow.Shade(90);
     private static readonly ColorRgba s_contactFar = SunShadow.Shade(45);
@@ -93,7 +91,7 @@ internal static class ContactShadeBaker
     /// </summary>
     public static void Bake(ChunkMeshBuilder builder, in Foot foot, float s)
     {
-        float pixel = s / 32f * ArtPixel;
+        float pixel = s / 32f * ArtPixels.Size;
         float top = foot.Bottom - pixel;
         float left = foot.Left + pixel;
         float width = foot.Right - foot.Left - (2f * pixel);

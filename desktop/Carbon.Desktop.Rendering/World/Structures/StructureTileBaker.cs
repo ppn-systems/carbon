@@ -8,6 +8,7 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
+using Carbon.Desktop.Rendering.World.Terrain.Shores;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
@@ -190,7 +191,7 @@ internal static class StructureTileBaker
     // The two halves of a double chest share one shade: it runs to the edge the halves meet at.
     private static ContactShadeBaker.Foot JoinedToTwin(in ContactShadeBaker.Foot foot, ChestHalfKind half, float x, float s)
     {
-        float inset = s / 32f * ContactShadeBaker.ArtPixel;
+        float inset = s / 32f * ArtPixels.Size;
         return half switch
         {
             ChestHalfKind.HorizontalLeft => foot with { Right = x + s + inset },
