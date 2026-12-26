@@ -86,9 +86,15 @@ public sealed class LinkCutLiveTests(ITestOutputHelper output)
                 hero.Notices.Count(IsReconnected).Should().Be(cuts, "the player is told once for every return");
                 hero.Client.Bag.TryMoveInventorySlot(3, 5).Should().BeTrue();
                 await live.UntilAsync(() => live.Server.Sent.Contains(typeof(MoveInventorySlot)), "the act reaches the server").ConfigureAwait(true);
-                await live.UntilAsync(static () => true, "the tick that applies it").ConfigureAwait(true);
-                await live.Worlds.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-                Stored(store!.LastSaved!).GetSlot(5).ItemId.Should().Be(log, "the server did what the returned hero asked");
+                // Arrived is not applied: the handler queues the move after that, so ticks and saves go on until the stored bag has it.
+                await Eventually.UntilAsync(
+                    () => Stored(store!.LastSaved!).GetSlot(5).ItemId == log,
+                    "the server did what the returned hero asked",
+                    async () =>
+                    {
+                        await live.Server.StepAsync().ConfigureAwait(true);
+                        await live.Worlds.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+                    }).ConfigureAwait(true);
                 await hero.Client.LogoutAsync().ConfigureAwait(true);
                 hero.Client.Connection.MissesBeforeLoss.Should().Be(4, "signed out, nothing brings a lost link back");
             }
