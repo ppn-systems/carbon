@@ -6,6 +6,7 @@ using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Hydrology;
@@ -26,13 +27,16 @@ internal sealed class GroundSky(Wilds wilds)
     private readonly PillarLampRenderer _lamps = new();
     private readonly RainSplashes _splashes = new();
 
+    /// <summary>Gets what draws the glass of the lanterns again over the light map.</summary>
+    internal LanternGlassPainter LanternGlass => _lamps.Glass;
+
     /// <summary>
     /// Draws the ground's part and finds where everything else in the wilds lives this frame (call after the ground, before
     /// anything stands on it).
     /// </summary>
     public void Draw(
         GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunkWorld, float tileSize, List<PointLight> lights, in SkyFrame sky,
-        float minX, float minY, float maxX, float maxY)
+        float minX, float minY, float maxX, float maxY, RoofOpacity? roofs = null)
     {
         RectangleF view = new(minX, minY, maxX - minX, maxY - minY);
         FireScene scene = new(
@@ -42,6 +46,7 @@ internal sealed class GroundSky(Wilds wilds)
         if (world.WorldKind == WorldKind.Dungeon)
         {
             wilds.Clear();
+            _lamps.Glass.Clear(); // the lanterns of the last world are not hung here
             _fires.Draw(batch, chunkWorld, lights, in view, in scene);
             RiftTorchRenderer.Draw(batch, in rift, world.LocalPlayerInterpolatedPosition, lights, tileSize, in view, in scene);
             return;
@@ -59,8 +64,8 @@ internal sealed class GroundSky(Wilds wilds)
             _splashes.Draw(batch, chunkWorld, in view, sky.Rain * (1f - sky.SnowShare), sky.Time);
         }
 
-        _fires.Draw(batch, chunkWorld, lights, in view, in scene);
-        _lamps.Draw(batch, chunkWorld, world.WorldKind, lights, in view, in scene, sky.Gloom);
+        _fires.Draw(batch, chunkWorld, lights, in view, in scene, roofs);
+        _lamps.Draw(batch, chunkWorld, world.WorldKind, lights, in view, in scene, sky.Gloom, sky.Rich);
         RiftTorchRenderer.Draw(batch, in rift, world.LocalPlayerInterpolatedPosition, lights, tileSize, in view, in scene);
     }
 }

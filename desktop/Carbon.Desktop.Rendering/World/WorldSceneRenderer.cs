@@ -84,6 +84,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly SpriteVfxLayer _vfxLayer = new();
     private SpriteVfxLibrary? _vfxLibrary;
     private Houses? _houses;
+    private readonly List<HouseLayer> _houseLayers = new(128);
     private readonly List<PointLight> _lights = new(128);
     private readonly WorldEffectsPass _effects = new();
     private readonly TownSky _townSky = new();
@@ -533,7 +534,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             BiomeHaze.Draw(_geometryBatch, _animTime, new Vector2(minX, minY), new Vector2(maxX, maxY), _mood.HazeColor, _mood.HazeDensity);
         }
 
-        _sky.Ground.Draw(_geometryBatch, world, chunkWorld, tileSize, _lights, in skyFrame, minX, minY, maxX, maxY);
+        _sky.Ground.Draw(_geometryBatch, world, chunkWorld, tileSize, _lights, in skyFrame, minX, minY, maxX, maxY, _houses?.Opacity);
 
         _impact.Stains.Draw(_geometryBatch);
 
@@ -599,19 +600,17 @@ public sealed partial class WorldSceneRenderer : IDisposable
         bool trample = this.Quality != GraphicsQuality.Low;
         _trample.BeginFrame(_animTime);
 
-        this.DrawHouseShadows(chunkWorld, playerPos, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
+        this.PlaceHouses(world, chunkWorld, playerPos, cameraRig.InteriorBlend, frameDt, new RectangleF(minX, minY, maxX - minX, maxY - minY));
         this.DrawFestivalDecorations(world, tileSize);
         _omen.Draw(_geometryBatch, world, _art, _impact, this.Feel, _lights, this.Quality == GraphicsQuality.Low, DateTimeOffset.UtcNow);
         _actors.Spectacle.Collect(world, _groundRemotes, _impact, this.Feel, this.Quality == GraphicsQuality.Low, frameDt);
         _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt, _actors.Spectacle);
         _actors.Dying.DrawShadows(_geometryBatch, _dyingCount, in _sun);
         _sight.BeginFrame(frameDt, HeroOutline.LocalBox(world, _art));
-        this.DrawYSortedPass(world, tileSize, trample);
-        _actors.DrawActCells(_geometryBatch); // over what is worked and who works it
+        this.DrawYSortedPass(world, chunkWorld, trample);
+        _actors.DrawActCells(_geometryBatch, _houses?.Cover); // over what is worked and who works it
 
-        _constructionSites.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime);
-
-        this.DrawRoofs(chunkWorld, playerPos, minX, minY, maxX, maxY);
+        _constructionSites.DrawMarkers(_geometryBatch, _art, tileSize, minX, minY, maxX, maxY, _animTime, _houses?.Cover);
 
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
         this.DrawCanopies();
@@ -643,7 +642,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             float minLine = _geometryBatch.MinLineThickness;
             _geometryBatch.MinLineThickness = 0f;
             _geometryBatch.Begin(viewProj);
-            _houses.Mask.Draw(_geometryBatch, chunkWorld.Buildings, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
+            _houses.Mask.Draw(_geometryBatch, chunkWorld.Buildings, cameraRig.InteriorBlend, new RectangleF(minX, minY, maxX - minX, maxY - minY), this.Quality != GraphicsQuality.Low);
             _geometryBatch.End();
             _geometryBatch.MinLineThickness = minLine;
         }
@@ -651,7 +650,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.DrawLightning(world, in viewProj, tileSize);
         this.DrawFireworks(world, in viewProj);
 
-        this.DrawScreenOverlays(world, chunkWorld, cameraRig, viewportWidth, viewportHeight, spriteBatch, font, fontSet, showCombatNumbers, showRealmTitles, playerPos, tileSize);
+        this.DrawScreenOverlays(world, chunkWorld, cameraRig, in viewProj, viewportWidth, viewportHeight, spriteBatch, font, fontSet, showCombatNumbers, showRealmTitles, playerPos, tileSize);
     }
 
     // The light and air of the biome under the player, cross-faded. Towns and dungeons have their own and stay neutral.
@@ -749,8 +748,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _terrainRenderer.End();
     }
 
-    private void DrawYSortedPass(IWorldReadModel world, float tileSize, bool trample)
+    private void DrawYSortedPass(IWorldReadModel world, ChunkWorld2D chunkWorld, bool trample)
     {
+        float tileSize = chunkWorld.TileSize;
         // Pass 3: Strict North-to-South Y-sorted drawing
         _groundKeys.Sort();
         Span<GroundSortKey> groundKeys = CollectionsMarshal.AsSpan(_groundKeys);
@@ -785,6 +785,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 case GroundItemKind.DyingMonster:
                     _actors.Dying.Draw(_geometryBatch, world, key.Index, isNight, this.Quality == GraphicsQuality.Low, _animTime);
                     break;
+                case GroundItemKind.HouseLayer:
+                    _houses!.Renderer.DrawLayer(_geometryBatch, chunkWorld.Buildings, _houseLayers[key.Index], _animTime, _sky.Scene.Light.Night, this.Quality == GraphicsQuality.Low ? default : _sun);
+                    break;
                 default:
                     break;
             }
@@ -813,23 +816,27 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
-    private void DrawHouseShadows(ChunkWorld2D chunkWorld, Vector2 playerPos, float interiorBlend, float minX, float minY, float maxX, float maxY)
+    // The houses of the frame: where the hero is among them, their shadows, their lights and their layers to be sorted.
+    private void PlaceHouses(IWorldReadModel world, ChunkWorld2D chunkWorld, Vector2 playerPos, float interiorBlend, float frameDt, RectangleF view)
     {
         if (_houses is null)
         {
             return;
         }
 
-        _houses.Survey.Refresh(chunkWorld.Buildings, minX, minY, maxX, maxY);
+        float maxX = view.X + view.Width;
+        float maxY = view.Y + view.Height;
+        _houses.Survey.Refresh(chunkWorld.Buildings, view.X, view.Y, maxX, maxY);
         _houses.Place.Follow(chunkWorld.Buildings, playerPos, interiorBlend);
-        _houses.Renderer.DrawShadows(_geometryBatch, playerPos, minX, minY, maxX, maxY, this.Quality == GraphicsQuality.Low ? default : _sun);
-    }
-
-    private void DrawRoofs(ChunkWorld2D chunkWorld, Vector2 playerPos, float minX, float minY, float maxX, float maxY)
-    {
-        // Roofs over enclosed rooms (ADR-025), above everything walking inside them; the player's own room stays open.
-        _houses?.Renderer.Draw(_geometryBatch, chunkWorld.Buildings, playerPos, minX, minY, maxX, maxY, _animTime, _sky.Scene.Light.Night, this.Quality == GraphicsQuality.Low ? default : _sun);
-        _houses?.Lights.Collect(_lights, minX, minY, maxX, maxY, _animTime, _sky.Scene.Light.Night);
+        _houses.Opacity.Follow(HeroOutline.LocalBox(world, _art), frameDt, this.Feel.ReduceMotion);
+        _houses.Renderer.DrawShadows(_geometryBatch, view.X, view.Y, maxX, maxY, this.Quality == GraphicsQuality.Low ? default : _sun);
+        _houses.Lights.Collect(_lights, view.X, view.Y, maxX, maxY, _animTime, _sky.Scene.Light.Night, this.Feel.ReduceFlashes);
+        this.SortFiguresUnderRoofs(world, _houses.Cover);
+        _houses.Renderer.CollectLayers(_houseLayers, view.X, view.Y, maxX, maxY);
+        for (int i = 0; i < _houseLayers.Count; i++)
+        {
+            _groundKeys.Add(new GroundSortKey(_houseLayers[i].FootY, GroundItemKind.HouseLayer, i));
+        }
     }
 
     // A trunk that stands before the hero lets them show through.
@@ -867,6 +874,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         IWorldReadModel world,
         ChunkWorld2D chunkWorld,
         CameraRig2D cameraRig,
+        in Matrix4x4 viewProj,
         int viewportWidth,
         int viewportHeight,
         SpriteBatch? spriteBatch,
@@ -887,6 +895,13 @@ public sealed partial class WorldSceneRenderer : IDisposable
             // Screen-space overlays are not world geometry: the pixel-art stroke minimum (world units) does not apply.
             _geometryBatch.MinLineThickness = 0f;
             _geometryBatch.Begin(screenProj);
+            // Lit glass shines over the light map, in this batch so that it costs no draw call. Indoors the yard stays dim.
+            if (cameraRig.InteriorBlend <= 0.5f)
+            {
+                _sky.Ground.LanternGlass.Draw(
+                    _geometryBatch, in viewProj, viewportWidth, viewportHeight, HeroOutline.LocalBox(world, _art), CollectionsMarshal.AsSpan(_groundRemotes));
+            }
+
             ReadOnlySpan<PointLight> lightSpan = CollectionsMarshal.AsSpan(_lights);
             _overlays.DrawGeometry(
                 _geometryBatch,
@@ -980,17 +995,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
-    // Clouds, rain, splashes and fireflies, and the interior dimming around the room the player stands in.
+    // Clouds, rain, splashes and fireflies.
     private void DrawWeatherOverlay(CameraRig2D cameraRig, Contracts.Common.WorldKind kind, LandBirdPainter? birds, in SkyFrame sky, float minX, float minY, float maxX, float maxY)
     {
         if (kind != Contracts.Common.WorldKind.Dungeon && cameraRig.InteriorBlend < 0.5f)
         {
             _sky.Overhead.Draw(_geometryBatch, in sky, minX, minY, maxX, maxY, birds: birds is not null);
-        }
-
-        if (cameraRig.InteriorBlend > 0.01f)
-        {
-            DrawInteriorRoomMask(_geometryBatch, cameraRig.InteriorRoom, cameraRig.InteriorBlend, minX, minY, maxX, maxY);
         }
     }
 
