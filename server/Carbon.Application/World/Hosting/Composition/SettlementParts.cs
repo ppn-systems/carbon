@@ -54,7 +54,6 @@ internal sealed class SettlementParts
             built.Ground.BagReplicator,
             built.Ground.RewardDelivery,
             built.Character.Changes.MarkDirty,
-            built.Character.Power.Grant,
             (pos, drop, owner) => built.Creature.GroundLoot.SpawnReward(pos, in drop, owner.SourceCharacter.Id, owner.Session.PlayerNetworkId),
             built.Ground.Logger,
             built.Ground.Commands,

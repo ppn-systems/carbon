@@ -134,7 +134,7 @@ public sealed class StationWindowTests : IDisposable
     [Fact]
     public void Bounty_AClickOnAnOfferAcceptsIt_AndTheCrossClosesTheBoard()
     {
-        BountyContractView offer = new(0, BountyObjectiveKind.DeliverMaterial, BountySlotState.Available, Wood, 1, 0, 1, 0UL, 0, 0);
+        BountyContractView offer = new(0, BountyObjectiveKind.KillOverworldMonster, BountySlotState.Available, Wood, 1, 0, 1, 0UL, 0, 0);
         _session.Inner.Bounties.Board.Returns(new BountyBoardView(1, [offer]));
         _hud.BountyBoardWindow.Open(_tileX, _tileY);
         (float ox, float oy) = BountyBoardLayout.Origin(this.CanvasWidth, this.CanvasHeight);

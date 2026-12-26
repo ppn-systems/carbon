@@ -187,7 +187,7 @@ internal sealed class BountyProgressBook
             // Before the slot that says the contract is accepted: a stop between them leaves it to be accepted again.
             for (int i = 0; i < BountyService.DailySlotCount; i++)
             {
-                if (BountyProgressRecord.Holds(state.Slots[i].State))
+                if (BountySlotStates.Holds(state.Slots[i].State))
                 {
                     into.Add(BoardRow(characterId, state, BountyBoardRows.HeldTarget, state.Templates[i].TargetId));
                     into.Add(BoardRow(characterId, state, BountyBoardRows.HeldCount, state.Templates[i].RequiredCount));
@@ -244,7 +244,7 @@ internal sealed class BountyProgressBook
             {
                 for (int i = 0; i < this.Slots.Length; i++)
                 {
-                    if (BountyProgressRecord.Holds(this.Slots[i].State))
+                    if (BountySlotStates.Holds(this.Slots[i].State))
                     {
                         return true;
                     }

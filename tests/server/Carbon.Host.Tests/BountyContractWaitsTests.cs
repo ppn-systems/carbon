@@ -191,7 +191,7 @@ public sealed class BountyContractWaitsTests
         first.Kill(first.Home, accepted.TargetId);
         await first.SignOutAsync(first.Home).ConfigureAwait(true);
         Server second = await Server.StartAsync(store, bootSalt: 2UL).ConfigureAwait(true);
-        second.UsePool(9999, store);
+        second.UsePool(9999);
         second.Enter(second.Home);
 
         WorldBountyOutcome board = await second.ActAsync(second.Home, BountyActionKind.Query).ConfigureAwait(true);
@@ -206,7 +206,7 @@ public sealed class BountyContractWaitsTests
     {
         InMemoryBountyStore store = new();
         Server s = await Server.StartAsync(store).ConfigureAwait(true);
-        s.UsePool(9999, store);
+        s.UsePool(9999);
         s.Enter(s.Home);
 
         WorldBountyOutcome board = await s.ActAsync(s.Home, BountyActionKind.Query).ConfigureAwait(true);
@@ -293,18 +293,8 @@ public sealed class BountyContractWaitsTests
         }
 
         // Every monster of the pools is the one species, and it lives in the caverns.
-        public void UsePool(ushort species, IBountyStore store)
-        {
-            BountyService service = new(
-                new GameplayEntropy(TestGameplayEntropy.Key(1UL), 1UL, TestWorld.TickRate),
-                new GameplayEntropy(TestGameplayEntropy.Key(1UL), 1UL, TestWorld.TickRate).BountyKey,
-                store,
-                new BountyBoardPolicy([species], [species], [1], [species], [362], 362));
-            foreach (AuthoritativeWorld world in this.Directory.Worlds)
-            {
-                world.BountyCoordinator.SetBountyService(service);
-            }
-        }
+        public void UsePool(ushort species) =>
+            this.Directory.Worlds[0].Shared.Bounties!.Service.UpdatePolicy(new BountyBoardPolicy([species], [species], [species]));
 
         // The worlds tick together, so every clock is wound.
         public void WindToDay(int day)

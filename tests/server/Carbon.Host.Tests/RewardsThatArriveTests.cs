@@ -191,16 +191,9 @@ public sealed class RewardsThatArriveTests
                 WorldBountyOutcome accepted = await board.ActAsync(BountyActionKind.Accept, slot).ConfigureAwait(true);
                 accepted.Status.Should().Be(OpStatus.Ok);
                 accepted.DayNumber.Should().Be(1);
-                if (contract.ObjectiveKind == BountyObjectiveKind.DeliverMaterial)
+                for (int i = 0; i < contract.RequiredCount; i++)
                 {
-                    board.Hero.Inventory.SetSlot(5, new ItemSlot(contract.TargetId, contract.RequiredCount));
-                }
-                else
-                {
-                    for (int i = 0; i < contract.RequiredCount; i++)
-                    {
-                        board.Kill(contract.TargetId);
-                    }
+                    board.Kill(contract.TargetId);
                 }
 
                 return (board, slot, contract);

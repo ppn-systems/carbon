@@ -211,7 +211,7 @@ internal sealed class BountyTrackerWidget
             return (_rowTargetsText[row], _rowCountsText[row]);
         }
 
-        string target = BountyTextFormatter.ResolveTargetName(world, c.ObjectiveKind, c.TargetId);
+        string target = BountyTextFormatter.ResolveTargetName(world, c.TargetId);
         string count = ready
             ? _readyLabel.Format("bounty.ready")
             : $"{GameText.Numbers.Quantity(c.CurrentCount)}/{GameText.Numbers.Quantity(c.RequiredCount)}";

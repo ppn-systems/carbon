@@ -39,16 +39,12 @@ internal sealed class BountyBoardFixture
     {
         this.HeroId = heroId ?? s_heroId;
         GameplayEntropy entropy = new(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30);
-        this.Service = new BountyService(
-            entropy,
-            entropy.BountyKey,
-            new InMemoryBountyStore());
-        _world = TestWorld.Create(this.Sink, d => d with
+        _world = TestWorld.Create(this.Sink, d => (d with
         {
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1UL),
-        });
-        _world.BountyCoordinator.SetBountyService(this.Service);
+        }).WithBounties(new InMemoryBountyStore(), entropy, BountyBoardPolicy.Default));
+        this.Service = _world.Shared.Bounties!.Service;
 
         Vector2 spawn = _world.DefaultSpawnWorldPosition;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);

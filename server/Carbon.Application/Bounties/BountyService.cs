@@ -129,7 +129,6 @@ public sealed class BountyService
                 targetId,
                 reqCount,
                 rolledGold,
-                RewardPotential: 0UL,
                 rewardItem,
                 rewardItemCount,
                 rolledDiamonds);

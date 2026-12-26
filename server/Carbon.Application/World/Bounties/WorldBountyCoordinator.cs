@@ -55,7 +55,6 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
     private readonly BagReplicator _replicator;
     private readonly RewardDelivery _delivery;
     private readonly Action<PlayerState, bool> _markCharacterDirtyLocked;
-    private readonly Action<PlayerState, ulong> _grantExperienceLocked;
     private readonly Action<Vector2, ItemSlot, PlayerState> _spawnGroundLootLocked;
     private readonly ILogger _logger;
     private readonly WorldCommandQueue _commands;
@@ -65,7 +64,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
     // is taken inside the world lock, never the other way round.
     private readonly BountyProgressBook _book;
 
-    private BountyService? _bounties;
+    private readonly BountyService? _bounties;
 
     /// <summary>Gets or sets who hears a claimed bounty (ADR-108).</summary>
     public Action<PlayerState>? Claimed { get; set; }
@@ -86,7 +85,6 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
         BagReplicator replicator,
         RewardDelivery delivery,
         Action<PlayerState, bool> markCharacterDirtyLocked,
-        Action<PlayerState, ulong> grantExperienceLocked,
         Action<Vector2, ItemSlot, PlayerState> spawnGroundLootLocked,
         ILogger logger,
         WorldCommandQueue commands,
@@ -108,7 +106,6 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
         _replicator = replicator;
         _delivery = delivery;
         _markCharacterDirtyLocked = markCharacterDirtyLocked ?? throw new ArgumentNullException(nameof(markCharacterDirtyLocked));
-        _grantExperienceLocked = grantExperienceLocked ?? throw new ArgumentNullException(nameof(grantExperienceLocked));
         _spawnGroundLootLocked = spawnGroundLootLocked ?? throw new ArgumentNullException(nameof(spawnGroundLootLocked));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
@@ -116,10 +113,6 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
         _bounties = bounties;
         _book = book ?? new BountyProgressBook();
     }
-
-    /// <summary>Sets or replaces the shared <see cref="BountyService"/> instance.</summary>
-    internal void SetBountyService(BountyService bounties) =>
-        _bounties = bounties ?? throw new ArgumentNullException(nameof(bounties));
 
     /// <summary>
     /// Pre-hydrates an entering player's daily bounty state asynchronously so subsequent monster kills on the tick
@@ -344,7 +337,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
 
     private OpStatus AbandonLocked(BountyProgressBook.Character charState, byte slotIndex)
     {
-        if (!BountyProgressRecord.Holds(charState.Slots[slotIndex].State))
+        if (!BountySlotStates.Holds(charState.Slots[slotIndex].State))
         {
             return OpStatus.Conflict;
         }
@@ -359,17 +352,12 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
         BountySlotState currentState = charState.Slots[slotIndex].State;
 
         // The claim is saved apart from the character, items or not (see AuthoritativeWorld.IsBagLocked).
-        if (currentState == BountySlotState.Claimed || _isBagLocked(state.Session.ConnectionId))
+        if (_isBagLocked(state.Session.ConnectionId))
         {
             return OpStatus.Conflict;
         }
 
-        bool delivers = template.ObjectiveKind == BountyObjectiveKind.DeliverMaterial;
-        bool ready = delivers
-            ? currentState is BountySlotState.Accepted or BountySlotState.Completed &&
-              template.RequiredCount > 0 && CountBagItemsLocked(state.Inventory, template.TargetId) >= template.RequiredCount
-            : currentState == BountySlotState.Completed;
-        if (!ready)
+        if (currentState != BountySlotState.Completed)
         {
             return OpStatus.Conflict;
         }
@@ -382,16 +370,10 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
             return OpStatus.Conflict;
         }
 
-        if (delivers)
-        {
-            this.ConsumeBountyMaterialLocked(state, template.TargetId, template.RequiredCount);
-        }
-
         this.OpenSlotLocked(charState, slotIndex);
         this.GrantBountyRewardsLocked(
             state,
             gold,
-            template.RewardPotential,
             template.RewardItemId,
             template.RewardItemCount,
             template.RewardDiamonds);
@@ -435,7 +417,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
             }
 
             BountyContractTemplate template = templates[i];
-            if (template.ObjectiveKind == BountyObjectiveKind.DeliverMaterial || template.TargetId != archetypeId)
+            if (template.TargetId != archetypeId)
             {
                 continue;
             }
@@ -615,7 +597,6 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
 
         ReadOnlySpan<BountyContractTemplate> templates = charState.Templates;
         BountyContractEntry[] entries = new BountyContractEntry[templates.Length];
-        InventoryContainer inv = state.Inventory;
         long goldCap = this.GoldCapOf(state.Power);
 
         for (byte i = 0; i < templates.Length; i++)
@@ -625,36 +606,12 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
             BountySlotState slotState = s.State;
             ushort progress = Math.Min(s.Progress, t.RequiredCount);
 
-            if (t.ObjectiveKind == BountyObjectiveKind.DeliverMaterial)
-            {
-                int bagCount = Math.Max(0, CountBagItemsLocked(inv, t.TargetId));
-                if (slotState == BountySlotState.Accepted)
-                {
-                    progress = (ushort)Math.Min(bagCount, t.RequiredCount);
-                    if (bagCount >= t.RequiredCount)
-                    {
-                        slotState = BountySlotState.Completed;
-                    }
-                }
-                else if (slotState == BountySlotState.Available)
-                {
-                    progress = (ushort)Math.Min(bagCount, t.RequiredCount);
-                }
-                else if (slotState is BountySlotState.Completed or BountySlotState.Claimed)
-                {
-                    progress = t.RequiredCount;
-                }
-            }
-
             BountyTierSpec spec = BountyTierCatalog.ForSlot(i);
             ushort wireTarget = slotState == BountySlotState.Available ? (ushort)0 : t.TargetId;
             ushort wireRequired = slotState == BountySlotState.Available ? (ushort)0 : t.RequiredCount;
             ushort wireProgress = slotState == BountySlotState.Available ? (ushort)0 : progress;
-            // An open slot carries the most it can pay: the roll stays hidden until the claim.
-            int wireGold = (int)Math.Min(slotState == BountySlotState.Claimed ? t.RewardGold : spec.MaxGold, goldCap);
-            int wireDiamonds = slotState == BountySlotState.Claimed ? t.RewardDiamonds : spec.MaxDiamonds;
-            ushort wireItemId = slotState == BountySlotState.Claimed ? t.RewardItemId : (ushort)0;
-            ushort wireItemCount = slotState == BountySlotState.Claimed ? t.RewardItemCount : (ushort)0;
+            // A slot carries the most it can pay: the roll stays hidden until the claim.
+            int wireGold = (int)Math.Min(spec.MaxGold, goldCap);
 
             entries[i] = new BountyContractEntry(
                 i,
@@ -665,28 +622,13 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
                 wireRequired,
                 wireProgress,
                 wireGold,
-                t.RewardPotential,
-                wireItemId,
-                wireItemCount,
-                wireDiamonds);
+                RewardPotential: 0UL,
+                RewardItemId: 0,
+                RewardItemCount: 0,
+                spec.MaxDiamonds);
         }
 
         return entries;
-    }
-
-    private static int CountBagItemsLocked(InventoryContainer inv, ushort itemId)
-    {
-        int total = 0;
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit && i < inv.Capacity; i++)
-        {
-            ItemSlot slot = inv.GetSlot(i);
-            if (!slot.IsEmpty && slot.ItemId == itemId)
-            {
-                total += slot.Quantity;
-            }
-        }
-
-        return total;
     }
 
     private bool IsNearBountyBoardLocked(PlayerState state, int tileX, int tileY)
@@ -718,36 +660,9 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
         return false;
     }
 
-    // The caller has counted the material.
-    private void ConsumeBountyMaterialLocked(PlayerState state, ushort itemId, ushort requiredQty)
-    {
-        InventoryContainer inv = state.Inventory;
-        Span<ItemSlot> before = stackalloc ItemSlot[inv.Slots.Length];
-        inv.Slots.CopyTo(before);
-
-        int remaining = requiredQty;
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit && i < inv.Capacity && remaining > 0; i++)
-        {
-            ItemSlot slot = inv.GetSlot(i);
-            if (slot.IsEmpty || slot.ItemId != itemId)
-            {
-                continue;
-            }
-
-            int take = Math.Min(remaining, slot.Quantity);
-            int left = slot.Quantity - take;
-            inv.SetSlot(i, left > 0 ? slot with { Quantity = (ushort)left } : ItemSlot.Empty);
-            remaining -= take;
-        }
-
-        _ = _replicator.Stage(state, before);
-        _markCharacterDirtyLocked(state, true);
-    }
-
     private void GrantBountyRewardsLocked(
         PlayerState state,
         int gold,
-        ulong potential,
         ushort rewardItemId,
         ushort rewardItemCount,
         int diamonds = 0)
@@ -756,11 +671,6 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
 
         // The claim asked the wallet first (WalletRoom), so this pays.
         _ = _delivery.TryPay(state, gold, diamonds, CurrencyReason.QuestReward);
-
-        if (potential > 0UL)
-        {
-            _grantExperienceLocked(state, potential);
-        }
 
         ItemRules rules = _tables.ItemRules;
         if (rewardItemId != 0 && rewardItemCount > 0 && rules.Items.TryGet(rewardItemId, out _))

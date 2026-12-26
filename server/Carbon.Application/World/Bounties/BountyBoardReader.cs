@@ -50,7 +50,7 @@ internal static class BountyBoardReader
             }
             else if (row.SlotIndex < BountyService.DailySlotCount)
             {
-                BountySlotState slot = row.State == BountySlotState.Claimed ? BountySlotState.Available : row.State;
+                BountySlotState slot = row.State;
                 if (row.State != BountySlotState.Available)
                 {
                     turnsInSlots++;
@@ -83,7 +83,7 @@ internal static class BountyBoardReader
 
         for (int i = 0; heldTarget != 0 && heldCount != 0 && i < BountyService.DailySlotCount; i++)
         {
-            if (BountyProgressRecord.Holds(state.Slots[i].State))
+            if (BountySlotStates.Holds(state.Slots[i].State))
             {
                 state.Templates[i] = service.AsAccepted(i, state.Templates[i], heldTarget, heldCount);
             }

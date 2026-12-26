@@ -211,7 +211,7 @@ public sealed class BountyJourneyTests
                 WorldBountyOutcome outcome = await this.ActAsync(world, BountyActionKind.Accept, slot).ConfigureAwait(true);
                 BountyContractEntry entry = outcome.Entries[slot];
                 int gold = rolls.GetCharacterContracts(_heroId, 1, outcome.DailyTurnsUsed)[slot].RewardGold;
-                if (entry.ObjectiveKind != BountyObjectiveKind.DeliverMaterial && gold > 0 && entry.RequiredCount > 1)
+                if (gold > 0 && entry.RequiredCount > 1)
                 {
                     _slot = slot;
                     this.Reward = gold;

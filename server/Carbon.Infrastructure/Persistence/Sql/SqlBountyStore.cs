@@ -62,8 +62,8 @@ public sealed class SqlBountyStore : IBountyStore
             LoadSql,
             ("@charId", _database.IdValue(characterId)),
             ("@day", today),
-            ("@held1", (short)BountyProgressRecord.HoldingStates[0]),
-            ("@held2", (short)BountyProgressRecord.HoldingStates[1]));
+            ("@held1", (short)BountySlotStates.Holding[0]),
+            ("@held2", (short)BountySlotStates.Holding[1]));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
@@ -101,6 +101,6 @@ public sealed class SqlBountyStore : IBountyStore
             DeleteBeforeSql,
             ct,
             ("@minDay", minDayNumber),
-            ("@held1", (short)BountyProgressRecord.HoldingStates[0]),
-            ("@held2", (short)BountyProgressRecord.HoldingStates[1]));
+            ("@held1", (short)BountySlotStates.Holding[0]),
+            ("@held2", (short)BountySlotStates.Holding[1]));
 }

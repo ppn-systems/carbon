@@ -65,8 +65,7 @@ public sealed class AchievementWorldTests
     public async Task Bounty_CountsWhenTheRewardIsClaimed()
     {
         AchievementProbe achievements = new();
-        BountyService bounties = new(TestGameplayEntropy.Create(7UL), TestGameplayEntropy.Key(7UL), new InMemoryBountyStore());
-        (AuthoritativeWorld world, CharacterRecord hero) = Enter(achievements, bounties);
+        (AuthoritativeWorld world, CharacterRecord hero) = Enter(achievements, bounties: true);
         int tx = (int)MathF.Floor(hero.PositionX / 32f) + 1;
         int ty = (int)MathF.Floor(hero.PositionY / 32f);
         world.Chunks.Buildings.ForcePlaceStructure(tx, ty, StructureKind.BountyBoard);
@@ -109,16 +108,15 @@ public sealed class AchievementWorldTests
         return (ushort)recipe!.Id;
     }
 
-    private static (AuthoritativeWorld World, CharacterRecord Hero) Enter(AchievementProbe achievements, BountyService? bounties = null)
+    private static (AuthoritativeWorld World, CharacterRecord Hero) Enter(AchievementProbe achievements, bool bounties = false)
     {
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d =>
         {
-            Entropy = TestGameplayEntropy.Create(1UL),
+            AuthoritativeWorldDependencies configured = d with { Entropy = TestGameplayEntropy.Create(1UL) };
+            return bounties
+                ? configured.WithBounties(new InMemoryBountyStore(), TestGameplayEntropy.Create(7UL), BountyBoardPolicy.Default)
+                : configured;
         });
-        if (bounties is not null)
-        {
-            world.BountyCoordinator.SetBountyService(bounties);
-        }
 
         world.Shared.Achievements.Set(achievements.Ledger);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
