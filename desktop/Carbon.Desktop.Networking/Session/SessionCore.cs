@@ -59,16 +59,16 @@ internal sealed class SessionCore
     {
         ArgumentNullException.ThrowIfNull(server);
         ArgumentNullException.ThrowIfNull(paths);
+        this.Feedback = new SessionFeedback(this.World.Gate);
         this.Connection = new ServerConnection(
             server.ServerPublicKeyHex,
             linked,
             datagrams,
-            notice => this.Feedback!.Notify(notice),
+            this.Feedback.Notify,
             time,
             this.Lifetime.Token);
         this.GameData = new GameConfigSession(paths, this.Connection, configApplied);
         this.Local = new LocalPlayerState(this.World.Gate);
-        this.Feedback = new SessionFeedback(this.World.Gate);
         this.Refusals = new RefusalNotices(this.Feedback.Notify, static () => Environment.TickCount64);
         this.Avatar = new LocalAvatar(this.World);
         this.Partings = new SessionPartings(this.World.Gate);

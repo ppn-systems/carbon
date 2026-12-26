@@ -44,7 +44,6 @@ public sealed class TakeOverLiveTests
             // Longer than the first waits of a reconnect, counted in client frames.
             int frames = 0;
             await live.UntilAsync(() => ++frames > 150, "five seconds of play").ConfigureAwait(true);
-            older.Client.LinkState.Should().Be(SessionLinkState.PlayedElsewhere);
             newer.Client.LinkState.Should().Be(SessionLinkState.Online, "the two do not throw each other out in turn");
             older.Client.LinkState.Should().Be(SessionLinkState.PlayedElsewhere, "the server closed it and it stays closed");
 
