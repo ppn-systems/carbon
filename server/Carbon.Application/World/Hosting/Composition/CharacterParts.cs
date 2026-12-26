@@ -66,10 +66,6 @@ internal sealed class CharacterParts
         this.Blocks = new(() => built.Ground.Shared.BlockList.OrNull);
         this.TradeTable = new PlayerTradeTable(built.Dependencies.TickRate);
         TradePairCheck tradePair = new(this.Proximity, this.Persistence, built.Ground.Players);
-        PlayerTradeAnnouncer tradeAnnouncer = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Clock, built.Dependencies.TickRate);
-        PlayerTradeSwap swap = new(built.Ground.Tables, built.Ground.Outbound, state => this.TradeAftermath!.OnTradedLocked(state), built.Ground.Logger);
-        this.PlayerTrade = new PlayerTradeService(built.Ground.Players, built.Ground.Clock, this.TradeTable, tradePair, new PlayerTradeRequestRule(this.TradeTable, this.Blocks, tradePair, built.Dependencies.TickRate),
-            new PlayerTradeWindow(this.TradeTable, built.Ground.Players, built.Ground.Clock, tradePair, swap, tradeAnnouncer), built.Ground.Invitations, tradeAnnouncer);
         this.BagLocks = new BagLocks(built.Ground.Players, this.TradeTable, this.Persistence);
         this.Commerce = new EconomyService(built.Ground.Entropy, built.Dependencies.TickRate, built.Ground.Tables, built.Ground.Clock, built.Creature.GroundLoot, built.Ground.Outbound, built.Ground.ChunkWorld.NavGrid);
         this.ProgressionService = new CharacterProgressionService(built.Ground.Simulation, built.Dependencies.Progression, built.Creature.CreatureCatalog, built.Ground.Tables,
@@ -83,9 +79,9 @@ internal sealed class CharacterParts
             // The deaths are built further down, on top of combat.
             Die, built.Ground.Clock, this.EnchantHooks,
             (attacker, monster, damage, killed) => this.LateDeaths.Value.OnHurt(attacker, monster, damage, killed));
-        this.StatsSnapshots = new PlayerStatsSnapshotBuilder(built.Ground.Simulation, this.ProgressionService, this.Needs, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Tables);
+        PlayerStatsSnapshotBuilder statsSnapshots = new(built.Ground.Simulation, this.ProgressionService, this.Needs, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Tables);
         this.Chat = new WorldChat.WorldChatService(built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, this.ProgressionService, built.Ground.Clock, this.BagLocks);
-        this.Updates = new PlayerUpdateReplicator(built.Ground.Outbound, built.Ground.Area, this.StatsSnapshots, this.Chat, built.Ground.Tables);
+        this.Updates = new PlayerUpdateReplicator(built.Ground.Outbound, built.Ground.Area, statsSnapshots, this.Chat, built.Ground.Tables);
         this.Power = new Progression.PowerAwardService(built.Ground.Simulation, this.ProgressionService, this.Updates);
         this.TowerBests = new Tower.TowerBests(built.Gate, built.Dependencies.TowerStore, built.Ground.Logger);
         // Only the rift world clears rifts, and it cannot without the progress it pays by.
@@ -104,10 +100,14 @@ internal sealed class CharacterParts
         this.QuestEntry = new Quests.QuestEntry(quests, questJournal, questAcceptance, this.QuestBest);
         QuestReward questReward = new(quests, built.Ground.Tables, built.Ground.Outbound, built.Ground.Clock, this.Power, this.Updates, this.Chat);
         QuestHandIn questHandIn = new(quests, questReward, questJournal, this.Changes, built.Ground.ActorsByNetworkId, built.Ground.Simulation);
-        this.QuestRequests = new Quests.QuestRequests(built.Gate, built.Ground.Players, this.BagLocks, quests, questAcceptance, questHandIn, questJournal);
+        this.QuestRequests = new Quests.QuestRequests(built.Gate, built.Ground.Players, this.BagLocks, quests, questAcceptance, questHandIn, questJournal, built.Ground.Commands);
 
         this.PlayerDeeds = new Deeds.PlayerDeeds(this.AchievementRecorder, this.QuestGoals);
-        this.TradeAftermath = new PlayerTrade.TradeAftermath(this.ProgressionService, this.Changes, this.Persistence, this.Updates, this.AchievementRecorder, built.Ground.Simulation);
+        PlayerTrade.TradeAftermath tradeAftermath = new(this.ProgressionService, this.Changes, this.Persistence, this.Updates, this.AchievementRecorder, built.Ground.Simulation);
+        PlayerTradeAnnouncer tradeAnnouncer = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Clock, built.Dependencies.TickRate);
+        PlayerTradeSwap swap = new(built.Ground.Tables, built.Ground.Outbound, tradeAftermath.OnTradedLocked, built.Ground.Logger);
+        this.PlayerTrade = new PlayerTradeService(built.Ground.Players, built.Ground.Clock, this.TradeTable, tradePair, new PlayerTradeRequestRule(this.TradeTable, this.Blocks, tradePair, built.Dependencies.TickRate),
+            new PlayerTradeWindow(this.TradeTable, built.Ground.Players, built.Ground.Clock, tradePair, swap, tradeAnnouncer), built.Ground.Invitations, tradeAnnouncer);
         this.HarvestAftermath = new Props.HarvestAftermath(this.Persistence, this.AchievementRecorder, this.Power, this.Changes);
         this.BagExchanges = new Players.BagExchanges(this.Changes, this.Persistence);
     }
@@ -178,15 +178,11 @@ internal sealed class CharacterParts
 
     internal Rift.RiftLedger? RiftLedger { get; }
 
-    internal PlayerStatsSnapshotBuilder StatsSnapshots { get; }
-
     internal StatusEffectService StatusEffects { get; }
 
     internal Quests.StoredBests StoredBests { get; }
 
     internal Tower.TowerBests TowerBests { get; }
-
-    internal PlayerTrade.TradeAftermath TradeAftermath { get; }
 
     internal PlayerTradeTable TradeTable { get; }
 

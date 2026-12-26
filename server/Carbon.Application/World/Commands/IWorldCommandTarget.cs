@@ -11,8 +11,6 @@ namespace Carbon.Application.World.Commands;
 /// <summary>The synchronous world mutations a tick-queued <see cref="WorldCommand"/> can run (ADR-017).</summary>
 internal interface IWorldCommandTarget
 {
-    WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY);
-
     WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation, bool requireBuildTool = false);
 
     WorldMutationOutcome TryPlaceStructureBatch(ulong connectionId, (int X, int Y)[] tiles, StructureKind structureType, StructureRotation rotation, bool requireBuildTool = false);
@@ -72,49 +70,9 @@ internal interface IWorldCommandTarget
     /// <summary>Consumes one attribute-reset consumable from the backpack and refunds 100% of spent Potential (ADR-081).</summary>
     OpStatus TryCharacterRespec(ulong connectionId);
 
-    /// <summary>Casts the held rod at a water tile (ADR-083).</summary>
-    OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY);
-
-    /// <summary>Reels in the running cast (ADR-083).</summary>
-    OpStatus TryFishingReel(ulong connectionId);
-
-    /// <summary>Plants, waters, harvests or clears a farm plot (ADR-103).</summary>
-    OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY);
-
     /// <summary>Accepts, gives up or claims a bounty contract of <paramref name="dayNumber"/> (ADR-077).</summary>
     OpStatus TryBountyAction(ulong connectionId, BountyActionKind action, byte slotIndex, int tileX, int tileY, int dayNumber);
 
-    OpStatus TryAcceptQuest(ulong connectionId);
-
-    OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId);
-
-    OpStatus TryTrackQuest(ulong connectionId, bool tracked);
-
-    OpStatus TrySkipQuest(ulong connectionId);
-
-    /// <summary>Trades season tokens for an item at the event keeper (ADR-109).</summary>
-    OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);
-
-    OpStatus TrySeasonSwitch(ushort season);
-
-    /// <summary>Digs for the treasure or gives the hunt up (ADR-088).</summary>
-    OpStatus TryTreasureAction(ulong connectionId, Carbon.Contracts.Items.TreasureAction action);
-
-    /// <summary>Gets whether the connection's player is dead and waiting to respawn (ADR-031).</summary>
-    bool IsPlayerDead(ulong connectionId);
-
-    /// <summary>Gets whether the player's bag is frozen by an open player-to-player trade (ADR-059).</summary>
-    bool IsBagFrozen(ulong connectionId);
-
-    /// <summary>Gets whether nothing may leave the character for a place saved apart from it.</summary>
-    bool IsBagLocked(ulong connectionId);
-
-    /// <summary>Gets whether the player is in a duel's countdown or fight (ADR-084).</summary>
-    bool IsDueling(ulong connectionId);
-
-    OpStatus TryPray(ulong connectionId, int tileX, int tileY);
-
     OpStatus TryRenameWaystone(ulong connectionId, int tileX, int tileY, string name);
 
-    OpStatus TryPetCommand(ulong connectionId, Carbon.Contracts.Entities.PetAction action, byte slot, byte bagSlot);
 }

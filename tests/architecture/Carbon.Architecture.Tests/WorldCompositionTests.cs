@@ -38,11 +38,18 @@ public sealed class WorldCompositionTests
     /// Who may name the finished parts of a world or the areas that make them: the parts themselves, the composition, the
     /// tick order and the world with its ports. Anybody else would look services up there (ADR-111 D3).
     /// </summary>
-    private static readonly string[] s_compositionTypes = ["WorldBlueprint", "WorldFeatures"];
+    private static readonly string[] s_compositionTypes =
+    [
+        "WorldFeatures",
+        .. SourceFiles(WorldFolder + "/Hosting/Composition").Select(file => Path.GetFileNameWithoutExtension(file)),
+    ];
 
     private static readonly string[] s_compositionReaders =
     [
         WorldFolder + "/AuthoritativeWorld.cs",
+        // The connection port looks a world up and takes one port out of its parts (ADR-130 D3).
+        WorldFolder + "/ConnectionPort.cs",
+        "server/Carbon.Host/Composition/WorldPorts.cs",
         WorldFolder + "/Hosting/Composition/",
         WorldFolder + "/Hosting/WorldFeatures.cs",
         WorldFolder + "/Hosting/WorldTickOrder.cs",
@@ -73,9 +80,10 @@ public sealed class WorldCompositionTests
     /// <summary>
     /// Cycles of one world's construction that are closed with <c>Late&lt;T&gt;</c>. May only shrink (ADR-130 D2). Part 3 of
     /// prompt 164 raised it once, from 2: five cycles that closures over unbuilt fields had hidden are now counted. Prompt 288 took
-    /// the quest one away.
+    /// the quest one away. Prompt 168 raised it from 6 for two more that closures over unfilled areas had hidden: a finished
+    /// structure is reported to what is built after construction, and the eyes of monsters ask a weather built after them.
     /// </summary>
-    private const int WorldLateCycles = 6;
+    private const int WorldLateCycles = 8;
 
     /// <summary>
     /// The types under <c>server/</c> that are split into more than one file, and into how many. Source generators'
@@ -86,9 +94,7 @@ public sealed class WorldCompositionTests
     {
         ["HeldCharacterSettlement"] = 2,
         ["MailService"] = 2,
-        ["EntityHandlers"] = 3,
         ["IdentityHandlers"] = 3,
-        ["ItemHandlers"] = 7,
         ["WorldDirectory"] = 5,
     };
 
@@ -208,6 +214,7 @@ public sealed class WorldCompositionTests
 
     [Theory]
     [InlineData("class Feature(WorldFeatures parts) { }", true)]
+    [InlineData("class Feature(CharacterParts character) { }", true)]
     [InlineData("class Feature { void Use(object o) => ((Hosting.Composition.WorldBlueprint)o).ToString(); }", true)]
     [InlineData("/// <see cref=\"WorldFeatures\"/>\nclass Feature { string Name = \"WorldFeatures\"; }", false)]
     public void CompositionTypeRule_SeesTheTypeAndNotTheWord(string source, bool expected) =>

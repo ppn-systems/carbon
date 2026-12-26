@@ -7,7 +7,7 @@ using Carbon.Contracts.Items;
 namespace Carbon.Abstractions.World;
 
 /// <summary>
-/// Outcome of one <see cref="IWorldInventoryService.SubmitLuckyWheelSpinAsync"/> submission (ADR-082).
+/// Outcome of one <see cref="IWorldLuckyWheelService.SubmitLuckyWheelSpinAsync"/> submission (ADR-082).
 /// </summary>
 /// <param name="Status"><see cref="OpStatus.Ok"/> when the spin ran; otherwise the refusal status.</param>
 /// <param name="Error">Specific Lucky Wheel refusal reason (<see cref="LuckyWheelError.None"/> on success).</param>

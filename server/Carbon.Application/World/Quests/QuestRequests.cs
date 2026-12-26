@@ -4,10 +4,14 @@ using System.Threading;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Progression.Quests;
+using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.World;
+using Carbon.Application.World.Commands;
 
 namespace Carbon.Application.World.Quests;
 
-/// <summary>The four requests of a player about its quest (ADR-107, ADR-121): accept, turn in, skip, track.</summary>
+/// <summary>The four requests of a player about its quest (ADR-107, ADR-121): accept, turn in, skip, track. Queued for the tick, and run on it.</summary>
 internal sealed class QuestRequests(
     Lock gate,
     PlayerRegistry players,
@@ -15,7 +19,8 @@ internal sealed class QuestRequests(
     QuestRules rules,
     QuestAcceptance acceptance,
     QuestHandIn handIn,
-    QuestJournal journal)
+    QuestJournal journal,
+    WorldCommandQueue commands) : IWorldQuestService, IWorldCommandHandler
 {
     /// <summary>Accepts the current quest; what the player already has counts at once.</summary>
     public OpStatus TryAccept(ulong connectionId)
@@ -88,4 +93,33 @@ internal sealed class QuestRequests(
             return OpStatus.Ok;
         }
     }
+
+
+    /// <inheritdoc/>
+    public ReadOnlySpan<WorldCommandKind> Kinds =>
+        [WorldCommandKind.QuestAccept, WorldCommandKind.QuestTurnIn, WorldCommandKind.QuestTrack, WorldCommandKind.QuestSkip];
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId) =>
+        commands.SubmitAsync(WorldCommandKind.QuestAccept, connectionId, arg0: 0);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId) =>
+        commands.SubmitEntityCommandAsync(WorldCommandKind.QuestTurnIn, connectionId, npcNetworkId, 0);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
+        commands.SubmitAsync(WorldCommandKind.QuestTrack, connectionId, arg0: tracked ? (ushort)1 : (ushort)0);
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId) =>
+        commands.SubmitAsync(WorldCommandKind.QuestSkip, connectionId, arg0: 0);
+
+    /// <inheritdoc/>
+    public WorldMutationOutcome Run(in WorldCommand command) => new(
+        command.Kind == WorldCommandKind.QuestAccept ? this.TryAccept(command.ConnectionId)
+        : command.Kind == WorldCommandKind.QuestTurnIn ? this.TryTurnIn(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX)
+        : command.Kind == WorldCommandKind.QuestTrack ? this.TryTrack(command.ConnectionId, command.Arg0 != 0)
+        : this.TrySkip(command.ConnectionId),
+        0);
 }

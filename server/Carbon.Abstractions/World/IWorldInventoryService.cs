@@ -87,13 +87,6 @@ public interface IWorldInventoryService
     ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex);
 
     /// <summary>
-    /// Queues spinning the Fortune Teller's Lucky Wheel (<c>1x</c> or <c>10x</c>; ADR-082) near <paramref name="npcNetworkId"/>;
-    /// completes after the next tick (ADR-017) with the server-rolled wedge indices.
-    /// </summary>
-    ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
-        ValueTask.FromResult(LuckyWheelSpinReceipt.Refused(OpStatus.Invalid, Carbon.Contracts.Items.LuckyWheelError.InvalidRequest));
-
-    /// <summary>
     /// Queries, opens, answers or leaves a rift offer or run (ADR-106) next to the Rift Keeper
     /// <paramref name="npcNetworkId"/>.
     /// </summary>
@@ -107,45 +100,4 @@ public interface IWorldInventoryService
     ValueTask<Snapshots.TowerStatusSnapshot> SubmitTowerCommandAsync(ulong connectionId, Carbon.Contracts.Items.TowerAction action, ulong npcNetworkId, byte floor) =>
         ValueTask.FromResult(Snapshots.TowerStatusSnapshot.Refused(OpStatus.Invalid, Carbon.Contracts.Items.TowerError.InvalidRequest));
 
-    /// <summary>Gets trading with village traders (ADR-025).</summary>
-    IWorldTradeService Trade { get; }
-
-    /// <summary>Gets furnace smelting (ADR-053).</summary>
-    IWorldSmeltingService Smelting { get; }
-
-    /// <summary>Gets storage chests (ADR-072).</summary>
-    IWorldStorageService Storage { get; }
-
-    /// <summary>Gets player-to-player trade (ADR-059).</summary>
-    IWorldPlayerTradeService PlayerTrade { get; }
-
-    /// <summary>Gets daily bounty board contracts (ADR-077).</summary>
-    IWorldBountyService Bounties { get; }
-
-    /// <summary>Queues trading season tokens for an item at the event keeper (ADR-109).</summary>
-    ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity);
-
-    /// <summary>Queues an administrator's event switch (ADR-109 D6); <see langword="null"/> follows the calendar again.</summary>
-    ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, Carbon.Contracts.Common.SeasonKind? season);
-
-    /// <summary>Queues a treasure dig or giving the hunt up (ADR-088).</summary>
-    ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, Carbon.Contracts.Items.TreasureAction action);
-
-    /// <summary>Queues a cast of the held rod at a water tile for the next tick (ADR-083).</summary>
-    ValueTask<WorldMutationOutcome> SubmitFishingCastAsync(ulong connectionId, int tileX, int tileY);
-
-    /// <summary>Queues a reel of the running cast for the next tick (ADR-083).</summary>
-    ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId);
-
-    /// <summary>Queues accepting the current quest (ADR-107).</summary>
-    ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId);
-
-    /// <summary>Queues turning the accepted quest in; <paramref name="npcNetworkId"/> is the NPC talked to, or 0.</summary>
-    ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId);
-
-    /// <summary>Queues showing or hiding the quest tracker.</summary>
-    ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked);
-
-    /// <summary>Queues passing over the current quest, when it needs other players (ADR-121 D3).</summary>
-    ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId);
 }

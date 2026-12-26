@@ -8,7 +8,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World;
+using Carbon.Application.World;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
@@ -52,7 +52,7 @@ internal static class Startup
     internal static NetworkApplication Build(
         ListenerSettings listeners,
         IAuthService authService,
-        IAuthoritativeWorld world,
+        WorldDirectory world,
         SessionTransportRegistry transportRegistry,
         ILogger logger,
         GameConfigStore? config = null,
@@ -97,6 +97,7 @@ internal static class Startup
             loopbackOnly,
             authService,
             world,
+            new WorldPorts(world),
             transportRegistry,
             configStore,
             logger,
