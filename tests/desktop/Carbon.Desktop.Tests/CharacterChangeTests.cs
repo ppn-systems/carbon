@@ -329,6 +329,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ("correction", Partings.SignOut | Partings.Arrival | Partings.Entry | Partings.Return),
         ("harvest", Partings.SignOut | Partings.Journey),
         ("facing", Partings.Entry),
+        ("townFacing", Partings.Arrival),
         ("waits", Partings.Entry | Partings.Return),
         ("stamina", Partings.SignOut),
         ("hero", Partings.SignOut),

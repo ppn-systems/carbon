@@ -21,6 +21,7 @@ using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
 using System.Numerics;
+using Carbon.Contracts.Maps;
 using System;
 
 namespace Carbon.Desktop.Networking.Session;
@@ -114,6 +115,14 @@ internal static class SessionPartingList
             .Locked("correction", Partings.SignOut | Partings.Arrival | Partings.Entry | Partings.Return, core.Correction.Discard)
             .Locked("harvest", Partings.SignOut | Partings.Journey, core.Avatar.ForgetHarvest)
             .Locked("facing", Partings.Entry, () => carried.Action.Facing = new Vector2(0f, 1f))
+            .Locked("townFacing", Partings.Arrival, (in to) =>
+            {
+                // ADR-187 D8: whoever comes up to the town looks at it, north of the dock.
+                if (string.Equals(to.WorldId, WorldPortalTargets.Skyhaven, StringComparison.OrdinalIgnoreCase))
+                {
+                    carried.Action.Facing = new Vector2(0f, -1f);
+                }
+            })
             .Locked("waits", Partings.Entry | Partings.Return, core.Local.Waits.Forget)
             .Locked("stamina", Partings.SignOut, () => hero.Locomotion.Stamina.Reset(100f))
             .Locked("hero", Partings.SignOut, core.Local.Reset)

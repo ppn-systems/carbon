@@ -109,7 +109,7 @@ public sealed class WorldSettingsTests
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         await stores.WorldSettings.AddAsync([s_overworld]).ConfigureAwait(true);
         WorldTemplateCatalog worlds = WorldTemplateCatalog.LoadFromJson(
-            """{ "worlds": [ { "worldId": "overworld", "worldKind": "Overworld", "generatorKind": "warfield", "tileSize": 32, "frequency": 0.0008 } ] }""");
+            """{ "journeys": { "waystoneSeconds": 5, "recallSeconds": 5, "balloonSeconds": 2, "breakDistance": 4 }, "worlds": [ { "worldId": "overworld", "worldKind": "Overworld", "generatorKind": "warfield", "tileSize": 32, "frequency": 0.0008 } ] }""");
 
         Func<Task> start = () => WorldSettingsStep.CheckAsync(stores.WorldSettings, worlds, 1001UL);
 

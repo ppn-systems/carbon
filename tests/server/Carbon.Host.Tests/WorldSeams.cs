@@ -203,7 +203,7 @@ internal static class WorldSeams
     }
 
     internal static void SetHomeRecallCallback(this AuthoritativeWorld world, Func<ulong, Task<Carbon.Abstractions.World.WorldTransferOutcome>> callback) =>
-        world.Features.HomeRecalls.SetCallback(callback);
+        world.Features.JourneyDepartures.SetCallback(departure => callback(departure.ConnectionId));
 
     internal static bool IsBagFrozen(this AuthoritativeWorld world, ulong connectionId) => world.Features.BagLocks.IsBagFrozen(connectionId);
 

@@ -23,6 +23,14 @@ public readonly record struct WorldTransferOutcome(
     /// <summary>Gets the rule of a world that refused the journey, if one did.</summary>
     public JourneyRefusal Refusal { get; init; }
 
+    /// <summary>
+    /// Gets whether the traveller is told by a push instead of a reply: a journey by hand was begun or refused (ADR-187 D6).
+    /// </summary>
+    public bool Told { get; init; }
+
+    /// <summary>The outcome of a journey that is prepared first.</summary>
+    public static WorldTransferOutcome Preparing() => new(OpStatus.Ok) { Told = true };
+
     /// <summary>Creates a failed transfer outcome with the given status.</summary>
     public static WorldTransferOutcome Failed(OpStatus status) => new(status);
 }

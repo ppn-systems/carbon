@@ -33,6 +33,7 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
     private readonly Lock _gate = new();
     private WaystoneView _waystones;
     private ShrineView _shrines;
+    private JourneyView _journey;
 
     /// <inheritdoc/>
     public WaystoneView Waystones
@@ -54,6 +55,18 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
             lock (_gate)
             {
                 return _shrines;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public JourneyView Journey
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _journey;
             }
         }
     }
@@ -142,6 +155,24 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
         }
     }
 
+    /// <summary>Takes the news of the player's own journey; a refused or broken one says why.</summary>
+    public void OnJourneyStatus(JourneyStatus packet)
+    {
+        ArgumentNullException.ThrowIfNull(packet);
+        lock (_gate)
+        {
+            _journey = packet.Phase == JourneyPhase.Begun
+                ? new JourneyView(_journey.Serial + 1U, true, packet.Kind, packet.Goal, packet.GoalId, packet.Milliseconds)
+                // A second asking is refused while the first one runs on.
+                : packet.Stop == JourneyStop.Busy ? _journey : _journey with { Preparing = false };
+        }
+
+        if (packet.Phase is JourneyPhase.Broken or JourneyPhase.Refused)
+        {
+            _notify(JourneyNotices.Of(packet.Phase, packet.Stop, packet.Milliseconds));
+        }
+    }
+
     /// <summary>Forgets everything: the connection, the character or the world is gone.</summary>
     public void Reset()
     {
@@ -150,6 +181,7 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
             // The serial stays, so the first answer of the next connection still reads as new.
             _waystones = new WaystoneView(_waystones.Serial, OpStatus.Ok, 0, 0, null);
             _shrines = default;
+            _journey = new JourneyView(_journey.Serial, false, default, default, 0UL, 0U);
         }
     }
 
@@ -192,5 +224,6 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
     {
         subscriptions.Add(tcp.On<WaystoneList>(this.OnWaystoneList));
         subscriptions.Add(tcp.On<ShrineStatus>(this.OnShrineStatus));
+        subscriptions.Add(tcp.On<JourneyStatus>(this.OnJourneyStatus));
     }
 }

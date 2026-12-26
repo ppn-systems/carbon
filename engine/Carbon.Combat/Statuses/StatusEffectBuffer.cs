@@ -171,15 +171,9 @@ public sealed class StatusEffectBuffer : IReusableAttachment
         this.Version++;
     }
 
-    /// <summary>Removes all effects.</summary>
-    public void Clear()
-    {
-        if (_count > 0)
-        {
-            _count = 0;
-            this.Version++;
-        }
-    }
+    /// <summary>Removes every effect but those that survive death (ADR-187 D4).</summary>
+    public void Clear() =>
+        _ = this.RemoveWhere(Entity.Null, static (in effect, _) => !effect.Values.SurvivesDeath);
 
     /// <inheritdoc/>
     public void ResetForReuse()

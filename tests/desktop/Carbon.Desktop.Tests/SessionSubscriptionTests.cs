@@ -164,6 +164,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["RiftStatus"] = "RiftSession",
         ["SeasonStatus"] = "SeasonSession",
         ["ShrineStatus"] = "TravelSession",
+        ["JourneyStatus"] = "TravelSession",
         ["SkillCastBroadcast"] = "OtherActsSession",
         ["StaminaStatusSync"] = "LocomotionSession",
         ["StatusEffectSync"] = "StatusEffectSession",

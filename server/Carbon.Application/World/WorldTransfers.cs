@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building.Structures;
@@ -49,9 +50,9 @@ internal sealed class WorldTransfers : IWorldJourneys
         string targetWorldId = journey.TargetWorldId;
         Vector2? destinationWorldPosition = journey.Destination;
         // Entering a world revives, so the dead take no journey of their own.
-        bool refuseDead = purpose is WorldTransferPurpose.Portal or WorldTransferPurpose.Waystone or WorldTransferPurpose.Recall;
-        // A portal or a waystone is answered by a reply to the request; every other move is announced.
-        bool notifyOutbound = purpose is not (WorldTransferPurpose.Portal or WorldTransferPurpose.Waystone);
+        bool refuseDead = purpose is WorldTransferPurpose.Portal or WorldTransferPurpose.Waystone or WorldTransferPurpose.Recall or WorldTransferPurpose.Balloon;
+        // A cave or another exit is answered by a reply to the request; every other move is announced.
+        bool notifyOutbound = purpose != WorldTransferPurpose.Portal;
 
         if (string.IsNullOrWhiteSpace(targetWorldId) || !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target))
         {
@@ -105,18 +106,7 @@ internal sealed class WorldTransfers : IWorldJourneys
                 return WorldTransferOutcome.Failed(refuseDead && source.IsPlayerDead(connectionId) ? OpStatus.Forbidden : OpStatus.NotFound);
             }
 
-            if (destinationWorldPosition is { } explicitPos)
-            {
-                nextRecord = snapshot with { WorldId = target.WorldId, PositionX = explicitPos.X, PositionY = explicitPos.Y };
-            }
-            else if (isCaveTransition && caveSite.Exists)
-            {
-                nextRecord = BuildCaveTransferRecord(source, target, snapshot, in caveSite);
-            }
-            else
-            {
-                nextRecord = BuildTransferRecord(source, target, snapshot, leaveX, leaveY);
-            }
+            nextRecord = TransferRecords.Next(source, target, snapshot, new Vector2(leaveX, leaveY), in journey, in caveSite);
 
             // A war fighter's saved record stays the one from before the war (ADR-097 D5); they enter rested and clean.
             saved = nextRecord;
@@ -153,6 +143,11 @@ internal sealed class WorldTransfers : IWorldJourneys
             }
 
             _sessions.MovedLocked(connectionId, target);
+            if (journey.Wearies)
+            {
+                target.Features.TravelWeariness.Apply(connectionId);
+            }
+
             _sessions.Announcer.Entered(connectionId, nextRecord.Id, nextRecord.Name, entered.PlayerNetworkId, entered.Power, entered.ClassId);
         }
 
@@ -225,6 +220,11 @@ internal sealed class WorldTransfers : IWorldJourneys
             : OpStatus.OutOfRange;
     }
 
+    /// <inheritdoc/>
+    public OpStatus CheckBalloon(ulong connectionId, string targetWorldId, int tileX, int tileY) =>
+        !_worlds.TryGetValue(targetWorldId.Trim(), out AuthoritativeWorld? target) ? OpStatus.NotFound
+        : this.CheckPortal(connectionId, _sessions.WorldOf(connectionId), target, (tileX, tileY), isCaveTransition: false, out _);
+
     private bool HasPortalTo(string sourceWorldId, string targetWorldId)
     {
         if (_portals.TryGetValue(sourceWorldId, out IReadOnlyList<WorldPortalLink>? links))
@@ -239,90 +239,6 @@ internal sealed class WorldTransfers : IWorldJourneys
         }
 
         return false;
-    }
-
-    private static CharacterRecord BuildCaveTransferRecord(
-        AuthoritativeWorld source,
-        AuthoritativeWorld target,
-        CharacterRecord snapshot,
-        in Carbon.Maps.Caverns.CaveEntranceSite site)
-    {
-        if (target.WorldKind == WorldKind.Dungeon)
-        {
-            (float surfaceReturnX, float surfaceReturnY) = site.GetSurfaceReturnPosition(source.TileSize);
-            (float cavernEntryX, float cavernEntryY) = site.GetUndergroundLandingPosition(target.TileSize);
-            return snapshot with
-            {
-                WorldId = target.WorldId,
-                PositionX = cavernEntryX,
-                PositionY = cavernEntryY,
-                ReturnWorldId = source.WorldId,
-                ReturnPositionX = surfaceReturnX,
-                ReturnPositionY = surfaceReturnY,
-                HasReturnPosition = true,
-            };
-        }
-
-        (float surfaceExitX, float surfaceExitY) = site.GetSurfaceReturnPosition(target.TileSize);
-        return snapshot with
-        {
-            WorldId = target.WorldId,
-            PositionX = surfaceExitX,
-            PositionY = surfaceExitY,
-        };
-    }
-
-    private static CharacterRecord BuildTransferRecord(
-        AuthoritativeWorld source,
-        AuthoritativeWorld target,
-        CharacterRecord snapshot,
-        float leaveX,
-        float leaveY)
-    {
-        if (target.WorldKind == WorldKind.Dungeon)
-        {
-            int fromTileX = (int)MathF.Floor(leaveX / MathF.Max(1f, source.TileSize));
-            int fromTileY = (int)MathF.Floor(leaveY / MathF.Max(1f, source.TileSize));
-            if (target.TryFindNearestCaveSite(fromTileX, fromTileY, out Carbon.Maps.Caverns.CaveEntranceSite nearestSite))
-            {
-                return BuildCaveTransferRecord(source, target, snapshot, in nearestSite);
-            }
-        }
-
-        if (target.WorldKind == WorldKind.TownHub && source.WorldKind != WorldKind.TownHub)
-        {
-            Vector2 hubSpawn = target.DefaultSpawnWorldPosition;
-            return snapshot with
-            {
-                WorldId = target.WorldId,
-                PositionX = hubSpawn.X,
-                PositionY = hubSpawn.Y,
-                ReturnWorldId = source.WorldId,
-                ReturnPositionX = leaveX,
-                ReturnPositionY = leaveY,
-                HasReturnPosition = true,
-            };
-        }
-
-        if (target.WorldKind != WorldKind.TownHub
-            && snapshot.HasReturnPosition
-            && string.Equals(snapshot.ReturnWorldId, target.WorldId, StringComparison.OrdinalIgnoreCase))
-        {
-            return snapshot with
-            {
-                WorldId = target.WorldId,
-                PositionX = snapshot.ReturnPositionX,
-                PositionY = snapshot.ReturnPositionY,
-            };
-        }
-
-        Vector2 destSpawn = target.DefaultSpawnWorldPosition;
-        return snapshot with
-        {
-            WorldId = target.WorldId,
-            PositionX = destSpawn.X,
-            PositionY = destSpawn.Y,
-        };
     }
 
     private readonly struct CharacterWrite(Persistence.CharacterWriteLedger writes, Guid characterId) : IDisposable
