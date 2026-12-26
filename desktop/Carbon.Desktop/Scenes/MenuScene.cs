@@ -186,7 +186,7 @@ internal abstract class MenuScene : GameScene
         spriteBatch.End();
 
         DisplaySettings display = this.Flow.Files.Settings.Settings.Display;
-        geometry.ArtPixelSize = InterfaceArtPixels.For(display, display.GraphicsQuality ?? GraphicsQuality.High, height);
+        geometry.ArtPixelSize = InterfaceArtPixels.For(display, display.GraphicsQuality ?? GraphicsQuality.High, width, height);
         geometry.Begin(panel);
         string? header = this.Header;
         if (header is not null)

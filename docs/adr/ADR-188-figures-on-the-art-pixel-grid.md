@@ -24,17 +24,19 @@ and lines are read, not looked at, and must stay sharp.
   stay above a figure (a sweep, a chevron, a mark, a wash) is drawn inside the same scope, so it is pixelated with it.
 - **D4 — Outlines stay closed.** Inside a scope, the minimum line thickness is one art pixel (ADR-051 D6), so an outline
   is never thinner than a cell.
-- **D5 — Size of an art pixel.** It is one whole number of screen pixels for a whole window, one step finer than the
-  world's and never below 2, so an icon of eighteen units can still be told.
+- **D5 — Size of an art pixel.** It is one whole number of screen pixels for a whole window: one step finer than the
+  world's, no coarser than `floor(UI scale × 1.5)` so an icon of eighteen units keeps at least nine cells across, and
+  never below 2.
 
-  | Window height | World scale (Auto) | Interface art pixel |
-  |---|---|---|
-  | 720 | 2 | 2 |
-  | 1080 | 3 | 2 |
-  | 1440 | 4 | 3 |
-  | 2160 | 6 | 5 |
+  | Window | UI scale (Auto) | World scale (Auto) | Interface art pixel |
+  |---|---|---|---|
+  | 1280×720 | 1 | 2 | 2 |
+  | 1920×1080 | 1.5 | 3 | 2 |
+  | 2560×1440 | 2 | 4 | 3 |
+  | 2560×1440, chosen 1 | 1 | 4 | 2 |
+  | 3840×2160 | 2 | 6 | 3 |
 
-  A saved pixel scale replaces Auto in the same rule.
+  A saved pixel scale replaces the world's Auto in the same rule.
 - **D6 — Off means unchanged.** With Pixel Art off, or on the Low preset, the art pixel is 0 and everything draws as
   before.
 

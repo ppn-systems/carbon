@@ -18,16 +18,18 @@ public sealed partial class PixelInterfaceTests
     private static readonly string[] s_paintedInCellsAlready = ["Menu/Backdrop/"];
 
     [Theory]
-    [InlineData(720, null, 2)]
-    [InlineData(1080, null, 2)]
-    [InlineData(1440, null, 3)]
-    [InlineData(2160, null, 5)]
-    [InlineData(1080, 4, 3)]
-    public void ArtPixel_IsOneStepFinerThanTheWorlds_AndNeverBelowTwo(int height, int? scale, int expected)
+    [InlineData(1280, 720, null, null, 2)]
+    [InlineData(1920, 1080, null, null, 2)]
+    [InlineData(2560, 1440, null, null, 3)]
+    [InlineData(2560, 1440, 1f, null, 2)]
+    [InlineData(3840, 2160, null, null, 3)]
+    [InlineData(1920, 1080, null, 4, 2)]
+    public void ArtPixel_IsOneStepFinerThanTheWorlds_AndNoCoarserThanTheUiScaleLetsAnIconBeTold(
+        int width, int height, float? uiScale, int? pixelScale, int expected)
     {
-        DisplaySettings display = new() { PixelScaleChoice = scale };
+        DisplaySettings display = new() { UiScaleChoice = uiScale, PixelScaleChoice = pixelScale };
 
-        InterfaceArtPixels.For(display, GraphicsQuality.High, height).Should().Be(expected);
+        InterfaceArtPixels.For(display, GraphicsQuality.High, width, height).Should().Be(expected);
     }
 
     [Theory]
@@ -37,7 +39,7 @@ public sealed partial class PixelInterfaceTests
     {
         DisplaySettings display = new() { PixelArtMode = pixelArt };
 
-        InterfaceArtPixels.For(display, quality, 1080).Should().Be(0);
+        InterfaceArtPixels.For(display, quality, 1920, 1080).Should().Be(0);
     }
 
     [Fact]
