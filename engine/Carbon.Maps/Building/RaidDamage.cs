@@ -86,22 +86,16 @@ public sealed class RaidDamage
     /// </summary>
     /// <param name="worldTileX">Any footprint tile X.</param>
     /// <param name="worldTileY">Any footprint tile Y.</param>
-    /// <param name="anchorX">Anchor tile X.</param>
-    /// <param name="anchorY">Anchor tile Y.</param>
-    /// <param name="ruin">The description.</param>
+    /// <param name="ruin">The description, with the tiles it stood on.</param>
     /// <returns><see langword="true"/> when a defined structure covers the tile.</returns>
-    public bool TryCaptureRuin(int worldTileX, int worldTileY, out int anchorX, out int anchorY, out DefenceRuin? ruin)
+    public bool TryCaptureRuin(int worldTileX, int worldTileY, out DefenceRuin? ruin)
     {
         ruin = null;
-        anchorX = worldTileX;
-        anchorY = worldTileY;
         if (!_rights.TryResolve(worldTileX, worldTileY, out ResolvedStructure resolved) || resolved.Definition is null)
         {
             return false;
         }
 
-        anchorX = resolved.Footprint.AnchorX;
-        anchorY = resolved.Footprint.AnchorY;
         CoveredFloor[] floors = new CoveredFloor[resolved.Footprint.Width * resolved.Footprint.Height];
         int at = 0;
         foreach ((int x, int y) in resolved.Footprint)

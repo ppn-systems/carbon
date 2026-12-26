@@ -68,13 +68,6 @@ public sealed class StructureRights
             ? this.JudgeStructure(actor, worldTileX, worldTileY)
             : _roofRight.Judge(actor, worldTileX, worldTileY);
 
-    /// <summary>Gets whether the tile carries a structure owned by a world faction (a generated village).</summary>
-    /// <param name="worldTileX">World tile X.</param>
-    /// <param name="worldTileY">World tile Y.</param>
-    /// <returns><see langword="true"/> when players may not modify or build on the tile.</returns>
-    public bool IsFactionProtected(int worldTileX, int worldTileY) =>
-        _authority.IsFactionProtected(worldTileX, worldTileY);
-
     /// <summary>Finds the completed structure covering a tile: its footprint, record and definition.</summary>
     internal bool TryResolve(int worldTileX, int worldTileY, out ResolvedStructure resolved)
     {

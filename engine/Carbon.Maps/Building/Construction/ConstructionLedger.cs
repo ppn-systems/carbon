@@ -199,8 +199,9 @@ public sealed class ConstructionLedger
     /// <returns><c>true</c> when a site was removed.</returns>
     public bool ForgetSite(int anchorX, int anchorY) => this.RemoveSiteSilently(anchorX, anchorY);
 
-    internal void AddSite(int anchorX, int anchorY, ConstructionSite site)
+    internal void AddSite(ConstructionSite site)
     {
+        (int anchorX, int anchorY) = (site.Footprint.AnchorX, site.Footprint.AnchorY);
         this.PutSite(anchorX, anchorY, site);
         foreach ((int x, int y) in site.Footprint)
         {

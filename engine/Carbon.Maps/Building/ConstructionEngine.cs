@@ -38,6 +38,7 @@ public sealed class ConstructionEngine
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(permissions);
         BuildAuthority authority = new(_grid, _ledger, permissions);
+        this.Authority = authority;
         this.Rights = new StructureRights(_grid, _ledger, _catalog, environment, authority);
         this.Placement = new PlacementRule(_grid, _ledger, _catalog, environment, authority);
         TakeDownWork takeDown = new();
@@ -61,6 +62,9 @@ public sealed class ConstructionEngine
 
     /// <summary>Gets whether a piece may be placed.</summary>
     public PlacementRule Placement { get; }
+
+    /// <summary>Gets the answer to who may change a piece.</summary>
+    public BuildAuthority Authority { get; }
 
     /// <summary>Gets what covers a tile and who may change it.</summary>
     public StructureRights Rights { get; }

@@ -263,16 +263,9 @@ public static class StationReach
 
     private static bool IsSightBlocked(BuildingGrid grid, int tileX, int tileY, bool startIsDoor)
     {
-        if (!grid.TryGetStructure(tileX, tileY, out StructureTile st) || st.IsDestroyed)
-        {
-            return false;
-        }
-
-        if (st.Category == StructureCategory.Wall)
-        {
-            return true;
-        }
-
-        return st.Category == StructureCategory.Door && !(startIsDoor && st.DoorState != DoorState.Closed);
+        // Who stands in an open doorway looks through open doors.
+        return grid.TryGetStructure(tileX, tileY, out StructureTile st) &&
+            st.ClosesRoom() &&
+            !(startIsDoor && st.Category == StructureCategory.Door && st.DoorState != DoorState.Closed);
     }
 }

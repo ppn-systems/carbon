@@ -90,7 +90,7 @@ internal sealed class ConstructionService
     public Action<int, int, int, int>? FootprintChanged { get; set; }
 
     /// <summary>Gets whether the tile carries a village structure.</summary>
-    public bool IsFactionProtected(int tileX, int tileY) => _building.Rights.IsFactionProtected(tileX, tileY);
+    public bool IsFactionProtected(int tileX, int tileY) => _building.Authority.IsFactionProtected(tileX, tileY);
 
     /// <summary>Gets the structure definitions used by the server.</summary>
     public StructureCatalog Catalog => _building.Catalog;
@@ -472,19 +472,19 @@ internal sealed class ConstructionService
     /// </summary>
     public BuildOutcomeCode DamageStructureFromMonster(int tileX, int tileY, float damage)
     {
-        if (_building.Rights.IsFactionProtected(tileX, tileY))
+        if (_building.Authority.IsFactionProtected(tileX, tileY))
         {
             return BuildOutcomeCode.ProtectedSettlement;
         }
 
-        if (!this.TryBeginStrike(tileX, tileY, damage, out DefenceBattle? battle, out DefenceRuin? ruin, out int anchorX, out int anchorY))
+        if (!this.TryBeginStrike(tileX, tileY, damage, out DefenceBattle? battle, out DefenceRuin? ruin))
         {
             return BuildOutcomeCode.PermissionDenied;
         }
 
         _groundDrops.Position = new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
         BuildMutationOutcome result = _building.Raids.ApplyDamage(tileX, tileY, damage, battle is null ? _groundDrops : NoOpMaterialSink.Instance);
-        this.EndStrike(in result, battle, ruin, anchorX, anchorY);
+        this.EndStrike(in result, battle, ruin);
         if (result.IsSuccess)
         {
             _feed.MarkFootprintDirty(result);
@@ -551,14 +551,14 @@ internal sealed class ConstructionService
         }
 
         _groundDrops.Position = new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-        if (!this.TryBeginStrike(tileX, tileY, damage, out DefenceBattle? battle, out DefenceRuin? ruin, out int anchorX, out int anchorY))
+        if (!this.TryBeginStrike(tileX, tileY, damage, out DefenceBattle? battle, out DefenceRuin? ruin))
         {
             return BuildOutcomeCode.Ok;
         }
 
         IMaterialSink sink = dropRefund && battle is null ? _groundDrops : NoOpMaterialSink.Instance;
         BuildMutationOutcome result = _building.Raids.ApplyDamage(tileX, tileY, damage, sink);
-        this.EndStrike(in result, battle, ruin, anchorX, anchorY);
+        this.EndStrike(in result, battle, ruin);
         if (result.IsSuccess)
         {
             _feed.MarkFootprintDirty(result);
@@ -748,12 +748,10 @@ internal sealed class ConstructionService
     /// Before damage: refuses a locked tile and a chest of a plot under attack, and describes the structure the hit is
     /// about to destroy so it can be built again.
     /// </summary>
-    private bool TryBeginStrike(int tileX, int tileY, float damage, out DefenceBattle? battle, out DefenceRuin? ruin, out int anchorX, out int anchorY)
+    private bool TryBeginStrike(int tileX, int tileY, float damage, out DefenceBattle? battle, out DefenceRuin? ruin)
     {
         battle = null;
         ruin = null;
-        anchorX = tileX;
-        anchorY = tileY;
         if (this.Grounds is not { } grounds)
         {
             return true;
@@ -778,17 +776,17 @@ internal sealed class ConstructionService
 
         if (damage >= tile.CurrentDurability && SiegeRules.IsRebuilt(tile.Type))
         {
-            _ = _building.Raids.TryCaptureRuin(tileX, tileY, out anchorX, out anchorY, out ruin);
+            _ = _building.Raids.TryCaptureRuin(tileX, tileY, out ruin);
         }
 
         return true;
     }
 
-    private void EndStrike(in BuildMutationOutcome result, DefenceBattle? battle, DefenceRuin? ruin, int anchorX, int anchorY)
+    private void EndStrike(in BuildMutationOutcome result, DefenceBattle? battle, DefenceRuin? ruin)
     {
         if (battle is not null && ruin is not null && result.IsSuccess && result.Stage == ConstructionStage.Removed)
         {
-            this.Grounds!.Record(battle, anchorX, anchorY, ruin);
+            this.Grounds!.Record(battle, ruin.Footprint.AnchorX, ruin.Footprint.AnchorY, ruin);
         }
     }
 

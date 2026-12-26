@@ -72,7 +72,7 @@ public sealed class ConstructionSites
             site.Stage = ConstructionStage.Frame;
         }
 
-        _ledger.AddSite(worldTileX, worldTileY, site);
+        _ledger.AddSite(site);
         return SiteOutcome(site, definition);
     }
 
