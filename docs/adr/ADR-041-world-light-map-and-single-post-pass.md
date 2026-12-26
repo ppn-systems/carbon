@@ -19,3 +19,7 @@ Previously, the world drew straight to the back buffer with a multiplicative amb
   - `High`: Medium + light-map bloom; default for discrete GPUs.
   - Configurable in Settings (`[display] graphics_quality = auto|low|medium|high`) or overridden by `CARBON_GRAPHICS_QUALITY`.
 - **D7, D8 — Village/firefly lights & scope**: `RoofRenderer.CollectLights` emits window, door-spill, stove/forge, and well-lantern lights; night fireflies emit small lights on Medium/High. Purely cosmetic and client-only (`graphics/`).
+
+## Note (2026-12-26, prompt 329)
+
+The menus ask `MenuFlow.QualityInUse`, the answer of `GraphicsQualityPolicy.Resolve` over the forced value, the choice and the chip's name. Before, they looked at the saved choice alone, so a menu on auto was drawn as High on every machine.
