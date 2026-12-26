@@ -13,7 +13,10 @@ using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Connection;
 
-/// <summary>The two requests that sign in on an open link; the pooled request keeps no secret. Any thread calls them.</summary>
+/// <summary>
+/// The two requests that sign in on an open link. The pooled request keeps no secret: the token is wiped here, and the
+/// pool's reset empties a password. Any thread calls them.
+/// </summary>
 internal static class SignInRequests
 {
     /// <summary>Signs in with a user name and a password.</summary>
