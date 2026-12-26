@@ -75,9 +75,9 @@ public sealed class WorldSoundProbeTests : IDisposable
         _hud.Windows.Open(hud.SettingsWindow);
         WorldSoundFrame covered = this.Read();
 
-        trading.TraderOpen.Should().BeTrue();
-        covered.TraderOpen.Should().BeFalse("Settings stands above the trader's window");
-        covered.WindowOpen.Should().BeTrue();
+        trading.Results.Trader.Should().BeTrue();
+        covered.Results.Trader.Should().BeFalse("Settings stands above the trader's window");
+        covered.Results.Open.Should().BeTrue();
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public sealed class WorldSoundProbeTests : IDisposable
     [Fact]
     public void ALitFurnace_OutOfReach_IsSilent()
     {
-        this.Furnace(HeroX + WorldSoundProbe.FireRadiusTiles + 1, HeroY, lit: true);
+        this.Furnace(HeroX + FireSearch.RadiusTiles + 1, HeroY, lit: true);
 
         this.Look();
 

@@ -181,7 +181,7 @@ public sealed class AudioSettingsAndDirectorTests
         director.DesiredMusic.Should().Be("music_town");
 
         WorldSoundFrame desertNight = Frame(WorldKind.Overworld, BiomeKind.DuneDesert);
-        desertNight.Night = true;
+        desertNight.Around = desertNight.Around with { Night = true };
         director.Update(desertNight, [], 0.016f);
         director.DesiredMusic.Should().Be("music_arid_night");
         director.DesiredAmbience.Should().Be("amb_desert");
@@ -270,10 +270,10 @@ public sealed class AudioSettingsAndDirectorTests
             _ = engine.LoadClips();
             WorldSoundDirector director = new(audio);
             WorldSoundFrame frame = Frame(WorldKind.TownHub, BiomeKind.LushPlains);
-            frame.WorldId = from;
+            frame.Around = frame.Around with { WorldId = from };
             director.Update(frame, [], 0.016f);
 
-            frame.WorldId = to;
+            frame.Around = frame.Around with { WorldId = to };
             director.Update(frame, [], 0.016f);
 
             backend.VoicesStarted.Should().Be(airship ? 1 : 0, $"{from} to {to}");
@@ -287,7 +287,7 @@ public sealed class AudioSettingsAndDirectorTests
         WorldSoundDirector director = new(audio);
         WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeKind.LushPlains);
         director.Update(frame, [], 0.016f);
-        frame.Dead = true;
+        frame.Health = frame.Health with { Dead = true };
         director.Update(frame, [], 0.016f);
         director.DesiredMusic.Should().BeNull();
     }
@@ -298,15 +298,14 @@ public sealed class AudioSettingsAndDirectorTests
         using GameAudio audio = SilentAudio();
         WorldSoundDirector director = new(audio);
         WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeKind.LushPlains);
-        frame.Moving = true;
-        frame.HasCampfire = true;
+        frame.Stance = frame.Stance with { Moving = true };
+        frame.Around = frame.Around with { Fires = new NearbyFires(null, Vector2.Zero) };
         List<RemoteEntityView> remotes = [new(5, EntityKind.Projectile, "arrow", Vector2.One, Vector2.Zero, 2f, 1f, 1f)];
         director.Update(frame, remotes, 0.016f);
 
         AllocationResult window = AllocationProbe.Measure(500, warmupIterations: 500, i =>
         {
-            frame.PlayerPosition = new Vector2(i % 40, 0f);
-            frame.JumpHeight = i % 20 < 5 ? 4f : 0f;
+            frame.Stance = frame.Stance with { Position = new Vector2(i % 40, 0f), JumpHeight = i % 20 < 5 ? 4f : 0f };
             director.Update(frame, remotes, 0.016f);
         });
 
@@ -367,10 +366,8 @@ public sealed class AudioSettingsAndDirectorTests
 
     private static WorldSoundFrame Frame(WorldKind kind, BiomeKind biome) => new()
     {
-        WorldKind = kind,
-        WorldId = kind == WorldKind.TownHub ? "skyhaven" : "overworld",
-        Biome = biome,
-        Action = ActionState.None,
+        Stance = new HeroStance { Biome = biome, Action = ActionState.None },
+        Around = new Surroundings { WorldKind = kind, WorldId = kind == WorldKind.TownHub ? "skyhaven" : "overworld" },
     };
 
     private static Vector2 CenterOf(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
@@ -394,7 +391,7 @@ public sealed class AudioSettingsAndDirectorTests
         int afterWarmup = backend.VoicesStarted;
 
         // Local slimed transition plays status_slimed once.
-        frame.LocalVisualEffects = ActorVisualEffectMask.Slimed;
+        frame.Stance = frame.Stance with { Effects = ActorVisualEffectMask.Slimed };
         director.Update(frame, initialRemotes, 0.016f);
         backend.VoicesStarted.Should().Be(afterWarmup + 1);
 
@@ -427,13 +424,13 @@ public sealed class AudioSettingsAndDirectorTests
         audio.Engine.LoadClips();
         WorldSoundDirector director = new(audio);
         WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeKind.LushPlains);
-        frame.Fishing = new FishingView(FishingPhase.Waiting, 2, 0);
+        frame.Line = frame.Line with { View = new FishingView(FishingPhase.Waiting, 2, 0) };
         director.Update(frame, [], 0.016f);
         int waiting = backend.VoicesStarted;
 
         director.Update(frame, [], 0.016f);
         backend.VoicesStarted.Should().Be(waiting, "a waiting line is quiet");
-        frame.Fishing = new FishingView(FishingPhase.Bite, 2, 0);
+        frame.Line = frame.Line with { View = new FishingView(FishingPhase.Bite, 2, 0) };
         director.Update(frame, [], 0.016f);
         director.Update(frame, [], 0.016f);
 
@@ -454,8 +451,8 @@ public sealed class AudioSettingsAndDirectorTests
         director.Update(frame, [], 0.016f);
         int quiet = backend.VoicesStarted;
 
-        frame.Fishing = new FishingView(FishingPhase.Waiting, 2, 0);
-        frame.FloatLandsAfter = 0.5f;
+        frame.Line = frame.Line with { View = new FishingView(FishingPhase.Waiting, 2, 0) };
+        frame.Line = frame.Line with { LandsAfter = 0.5f };
         director.Update(frame, [], 0.016f);
         director.Update(frame, [], 0.2f);
         backend.VoicesStarted.Should().Be(quiet, "the float is still in the air");
@@ -463,20 +460,20 @@ public sealed class AudioSettingsAndDirectorTests
         director.Update(frame, [], 0.5f);
         backend.VoicesStarted.Should().Be(quiet + 1, "one landing");
 
-        frame.Fishing = new FishingView(FishingPhase.Bite, 2, 0);
+        frame.Line = frame.Line with { View = new FishingView(FishingPhase.Bite, 2, 0) };
         director.Update(frame, [], 0.016f);
-        frame.Fishing = new FishingView(FishingPhase.Caught, 2, 0);
-        frame.FishBreaksAfter = 0.25f;
+        frame.Line = frame.Line with { View = new FishingView(FishingPhase.Caught, 2, 0) };
+        frame.Line = frame.Line with { BreaksAfter = 0.25f };
         director.Update(frame, [], 0.016f);
         int drawnIn = backend.VoicesStarted;
         director.Update(frame, [], 0.3f);
         director.Update(frame, [], 0.3f);
         backend.VoicesStarted.Should().Be(drawnIn + 1, "one lift, as the fish breaks out");
 
-        frame.Fishing = new FishingView(FishingPhase.Bite, 2, 0);
+        frame.Line = frame.Line with { View = new FishingView(FishingPhase.Bite, 2, 0) };
         director.Update(frame, [], 0.016f);
         int bitten = backend.VoicesStarted;
-        frame.Fishing = new FishingView(FishingPhase.Missed, 2, 0);
+        frame.Line = frame.Line with { View = new FishingView(FishingPhase.Missed, 2, 0) };
         director.Update(frame, [], 0.016f);
         director.Update(frame, [], 0.016f);
         backend.VoicesStarted.Should().Be(bitten + 1, "one snap");

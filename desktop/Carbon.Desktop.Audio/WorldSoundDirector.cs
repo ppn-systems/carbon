@@ -104,7 +104,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
         this.UpdateMovement(in frame, dt);
         this.UpdateEdges(in frame);
-        _cast.Update(_audio, in frame, _previous.Fishing.Phase, dt);
+        _cast.Update(_audio, frame.Line, _previous.Line.View.Phase, frame.Stance.Position, dt);
         this.UpdateThunder(in frame, dt);
         this.UpdateHeartbeat(in frame, dt);
         _voices.Advance(dt);
@@ -226,24 +226,24 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     private void UpdateMovement(in WorldSoundFrame frame, float dt)
     {
-        bool grounded = frame.JumpHeight <= 0.01f;
-        bool wasGrounded = _previous.JumpHeight <= 0.01f;
+        bool grounded = frame.Stance.JumpHeight <= 0.01f;
+        bool wasGrounded = _previous.Stance.JumpHeight <= 0.01f;
         if (wasGrounded && !grounded)
         {
             _audio.Play(AudioCueIds.Jump);
         }
         else if (!wasGrounded && grounded)
         {
-            _audio.Play(WorldSoundCues.LandingCue(frame.Swim));
+            _audio.Play(WorldSoundCues.LandingCue(frame.Stance.Swim));
         }
 
-        bool inDeepWater = frame.Swim is SwimState.Swimming or SwimState.Diving;
-        if (inDeepWater && _previous.Swim is SwimState.Walking or SwimState.Wading)
+        bool inDeepWater = frame.Stance.Swim is SwimState.Swimming or SwimState.Diving;
+        if (inDeepWater && _previous.Stance.Swim is SwimState.Walking or SwimState.Wading)
         {
             _audio.Play(AudioCueIds.Splash);
         }
 
-        if (!frame.Moving || frame.Dead)
+        if (!frame.Stance.Moving || frame.Health.Dead)
         {
             _stepTimer = 0f;
             _swimTimer = 0f;
@@ -270,8 +270,8 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _stepTimer -= dt;
         if (_stepTimer <= 0f)
         {
-            _audio.Play(WorldSoundCues.StepCue(frame.Biome, frame.Floor, frame.Swim));
-            _stepTimer = frame.Sprinting ? 0.27f : 0.38f;
+            _audio.Play(WorldSoundCues.StepCue(frame.Stance.Biome, frame.Stance.Floor, frame.Stance.Swim));
+            _stepTimer = frame.Stance.Sprinting ? 0.27f : 0.38f;
         }
     }
 
@@ -290,14 +290,14 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     private void UpdateEdges(in WorldSoundFrame frame)
     {
-        ActionState action = frame.Action;
-        ActionState before = _previous.Action;
-        if (IsHeard(in action, in before) && WorldSoundCues.ActionCue(action.Kind, frame.Consumed, action.OnTile) is string actionCue)
+        ActionState action = frame.Stance.Action;
+        ActionState before = _previous.Stance.Action;
+        if (IsHeard(in action, in before) && WorldSoundCues.ActionCue(action.Kind, frame.Stance.Consumed, action.OnTile) is string actionCue)
         {
             _audio.Play(actionCue);
         }
 
-        if (frame.Dead && !_previous.Dead)
+        if (frame.Health.Dead && !_previous.Health.Dead)
         {
             _audio.Play(AudioCueIds.PlayerDeath);
             _audio.Play(AudioCueIds.DeathSting);
@@ -305,63 +305,63 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             this.DesiredMusic = null;
         }
 
-        if (_previous.Level > 0 && frame.Level > _previous.Level)
+        if (_previous.Purse.Level > 0 && frame.Purse.Level > _previous.Purse.Level)
         {
             _audio.Play(AudioCueIds.LevelUp);
         }
 
-        if (frame.Gold != _previous.Gold)
+        if (frame.Purse.Gold != _previous.Purse.Gold)
         {
-            if (frame.TraderOpen)
+            if (frame.Results.Trader)
             {
-                _audio.Play(WorldSoundCues.TradeCue(frame.Gold < _previous.Gold));
+                _audio.Play(WorldSoundCues.TradeCue(frame.Purse.Gold < _previous.Purse.Gold));
             }
-            else if (frame.Gold > _previous.Gold)
+            else if (frame.Purse.Gold > _previous.Purse.Gold)
             {
                 _audio.Play(AudioCueIds.LootGold);
             }
         }
 
-        if (frame.Diamonds > _previous.Diamonds)
+        if (frame.Purse.Diamonds > _previous.Purse.Diamonds)
         {
             _audio.Play(AudioCueIds.LootDiamond);
         }
 
-        if (frame.BagItemCount > _previous.BagItemCount && !frame.WindowOpen && frame.Gold == _previous.Gold)
+        if (frame.Purse.BagItems > _previous.Purse.BagItems && !frame.Results.Open && frame.Purse.Gold == _previous.Purse.Gold)
         {
             _audio.Play(AudioCueIds.LootItem);
         }
 
-        if (frame.WindowSerial != _previous.WindowSerial)
+        if (frame.Results.WindowSerial != _previous.Results.WindowSerial)
         {
-            _audio.Play(frame.WindowOpen ? AudioCueIds.UiOpen : AudioCueIds.UiClose);
+            _audio.Play(frame.Results.Open ? AudioCueIds.UiOpen : AudioCueIds.UiClose);
         }
 
-        if (frame.PingSerial != _previous.PingSerial)
+        if (frame.Results.PingSerial != _previous.Results.PingSerial)
         {
             _audio.Play(AudioCueIds.UiNotify);
         }
 
-        if (frame.EnchantSerial != _previous.EnchantSerial)
+        if (frame.Results.EnchantSerial != _previous.Results.EnchantSerial)
         {
             _audio.Play(AudioCueIds.EnchantRoll);
-            _audio.Play(WorldSoundCues.EnchantCue(frame.EnchantSucceeded));
+            _audio.Play(WorldSoundCues.EnchantCue(frame.Results.Enchanted));
         }
 
-        if (frame.RepairSerial != _previous.RepairSerial)
+        if (frame.Results.RepairSerial != _previous.Results.RepairSerial)
         {
-            _audio.Play(WorldSoundCues.RepairCue(frame.RepairSucceeded));
+            _audio.Play(WorldSoundCues.RepairCue(frame.Results.Repaired));
         }
 
-        foreach (DoorMove door in frame.DoorsMoved.Span)
+        foreach (DoorMove door in frame.Around.DoorsMoved.Span)
         {
             _audio.PlayAt(WorldSoundCues.DoorCue(door.Opened), door.Position);
         }
 
-        if (!string.Equals(frame.WorldId, _previous.WorldId, StringComparison.Ordinal))
+        if (!string.Equals(frame.Around.WorldId, _previous.Around.WorldId, StringComparison.Ordinal))
         {
-            bool airship = (frame.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub || _previous.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub) &&
-                !ArenaWorlds.Contains(frame.WorldId) && !ArenaWorlds.Contains(_previous.WorldId);
+            bool airship = (frame.Around.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub || _previous.Around.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub) &&
+                !ArenaWorlds.Contains(frame.Around.WorldId) && !ArenaWorlds.Contains(_previous.Around.WorldId);
             _audio.Play(WorldSoundCues.TravelCue(airship));
             _bossId = 0;
             _rememberedBossId = 0;
@@ -373,14 +373,14 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _bed = default;
         }
 
-        if ((frame.LocalVisualEffects & ActorVisualEffectMask.Slimed) != 0 &&
-            (_previous.LocalVisualEffects & ActorVisualEffectMask.Slimed) == 0)
+        if ((frame.Stance.Effects & ActorVisualEffectMask.Slimed) != 0 &&
+            (_previous.Stance.Effects & ActorVisualEffectMask.Slimed) == 0)
         {
             _audio.Play(AudioCueIds.StatusSlimed);
         }
 
-        if ((frame.LocalVisualEffects & ActorVisualEffectMask.WarHaste) != 0 &&
-            (_previous.LocalVisualEffects & ActorVisualEffectMask.WarHaste) == 0)
+        if ((frame.Stance.Effects & ActorVisualEffectMask.WarHaste) != 0 &&
+            (_previous.Stance.Effects & ActorVisualEffectMask.WarHaste) == 0)
         {
             _audio.Play(AudioCueIds.StatusWarHaste);
         }
@@ -390,16 +390,16 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private void UpdateThunder(in WorldSoundFrame frame, float dt)
     {
         _thunder.Update(_audio, dt);
-        if (frame.LandedStrikes != _previous.LandedStrikes)
+        if (frame.Around.LandedStrikes != _previous.Around.LandedStrikes)
         {
-            _thunder.Add(frame.StrikePosition, Vector2.Distance(frame.StrikePosition, frame.PlayerPosition) / frame.TileSize);
+            _thunder.Add(frame.Around.StrikePosition, Vector2.Distance(frame.Around.StrikePosition, frame.Stance.Position) / frame.Around.TileSize);
             _thunder.Update(_audio, 0f);
         }
     }
 
     private void UpdateHeartbeat(in WorldSoundFrame frame, float dt)
     {
-        _lowHealth = LowHealthWarning.IsActive(_lowHealth, frame.Health, frame.MaxHealth, frame.Dead, frame.WindowOpen);
+        _lowHealth = LowHealthWarning.IsActive(_lowHealth, frame.Health.Current, frame.Health.Maximum, frame.Health.Dead, frame.Results.Open);
         if (!_lowHealth)
         {
             _beatTimer = 0f;
@@ -408,7 +408,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
         // Held a few frames at a time, so it ends by itself when the director stops running.
         _audio.Engine.HoldBedDuck(HeartbeatDuckDecibels, 0.25f);
-        float period = LowHealthWarning.PeriodSeconds(frame.Health / frame.MaxHealth);
+        float period = LowHealthWarning.PeriodSeconds(frame.Health.Current / frame.Health.Maximum);
         _beatTimer = MathF.Min(_beatTimer - dt, period);
         if (_beatTimer <= 0f)
         {
@@ -419,9 +419,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     private void UpdateLoops(in WorldSoundFrame frame)
     {
-        _audio.Keep(_furnaceLoop, frame.HasLitFurnace, frame.FurnacePosition);
-        _audio.Keep(_campfireLoop, frame.HasCampfire, frame.CampfirePosition);
-        _audio.Keep(_rainLoop, frame.Rain > 0.15f && frame.WorldKind != Carbon.Contracts.Common.WorldKind.Dungeon, frame.PlayerPosition);
+        _audio.Keep(_furnaceLoop, frame.Around.Fires.Furnace is not null, frame.Around.Fires.Furnace ?? default);
+        _audio.Keep(_campfireLoop, frame.Around.Fires.Campfire is not null, frame.Around.Fires.Campfire ?? default);
+        _audio.Keep(_rainLoop, frame.Around.Rain > 0.15f && frame.Around.WorldKind != Carbon.Contracts.Common.WorldKind.Dungeon, frame.Stance.Position);
     }
 
     private void UpdateRemotes(in WorldSoundFrame frame, IReadOnlyList<RemoteEntityView> remotes)
@@ -481,7 +481,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
             if (entity.Kind == EntityKind.Monster && entity.Rank == MonsterRank.Boss && entity.CurrentHealth > 0f)
             {
-                float distance = Vector2.Distance(entity.Position, frame.PlayerPosition);
+                float distance = Vector2.Distance(entity.Position, frame.Stance.Position);
                 _bossVoice.Observe(in entity, entity.Position, distance < BossEngageDistance);
                 if (entity.CurrentHealth < entity.MaxHealth && distance < BossEngageDistance && distance < bossDistance)
                 {
@@ -526,22 +526,22 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     private void UpdateBeds(in WorldSoundFrame frame, float dt)
     {
-        BiomeKind biome = _bed.Follow(frame.Biome, dt);
-        string ambience = WorldSoundCues.AmbienceCue(biome, frame.Night);
+        BiomeKind biome = _bed.Follow(frame.Stance.Biome, dt);
+        string ambience = WorldSoundCues.AmbienceCue(biome, frame.Around.Night);
         if (!string.Equals(ambience, this.DesiredAmbience, StringComparison.Ordinal))
         {
             this.DesiredAmbience = ambience;
             _audio.PlayAmbience(ambience);
         }
 
-        if (frame.Dead)
+        if (frame.Health.Dead)
         {
             return;
         }
 
         string music = _audio.CombatMusic && _bossId != 0 ? AudioCueIds.MusicBoss
             : _audio.CombatMusic && _combatTimer > 0f ? AudioCueIds.MusicCombat
-            : WorldSoundCues.ExplorationMusic(frame.WorldKind, biome, frame.Night);
+            : WorldSoundCues.ExplorationMusic(frame.Around.WorldKind, biome, frame.Around.Night);
         if (!string.Equals(music, this.DesiredMusic, StringComparison.Ordinal))
         {
             this.DesiredMusic = music;

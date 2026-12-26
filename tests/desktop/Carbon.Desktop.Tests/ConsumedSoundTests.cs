@@ -37,7 +37,7 @@ public sealed class ConsumedSoundTests
 
             WorldSoundFrame frame = new WorldSoundProbe().Read(hero.Client, new HudUiState(), Vector2.Zero, Vector2.Zero, false, false, 0f);
 
-            frame.Consumed.Should().Be(expected);
+            frame.Stance.Consumed.Should().Be(expected);
         }
     }
 }
