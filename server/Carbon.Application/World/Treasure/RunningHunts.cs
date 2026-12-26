@@ -65,12 +65,12 @@ internal sealed class RunningHunts(
         return hunt;
     }
 
-    /// <summary>The player's client knows the world: shows it the circle of a hunt that is loaded.</summary>
+    /// <summary>The player's client knows the world: shows it where a loaded hunt stands.</summary>
     public void ShowLocked(PlayerState state)
     {
         if (_hunts.TryGetValue(state.SourceCharacter.Id, out TreasureHunt? hunt))
         {
-            statuses.QueueLocked(state.Session.ConnectionId, TreasureEvent.Circle, hunt);
+            statuses.QueueLocked(state.Session.ConnectionId, hunt.Standing, hunt);
         }
     }
 

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Progression.Rewards;
 using Carbon.Application.World.Pets;
 using System.Numerics;
 using Carbon.Contracts.Entities;
@@ -39,10 +40,10 @@ internal readonly record struct NpcActorProfile(
     public TameClaim Tame { get; init; }
 
     /// <summary>Gets the immutable conservation snapshot of remaining monster base experience.</summary>
-    internal ExperiencePoolState ExperiencePool => new(this.ExperienceReward, this.GrantedBaseExperience, this.PendingExperienceFraction);
+    internal KillRewardPool ExperiencePool => new(this.ExperienceReward, this.GrantedBaseExperience, this.PendingExperienceFraction);
 
     /// <summary>Returns a copy with updated granted/pending base experience fields.</summary>
-    internal NpcActorProfile WithExperiencePool(ExperiencePoolState pool) =>
+    internal NpcActorProfile WithExperiencePool(KillRewardPool pool) =>
         this with
         {
             GrantedBaseExperience = pool.GrantedBase,

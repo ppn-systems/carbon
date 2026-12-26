@@ -8,10 +8,18 @@ namespace Carbon.Application.World.Treasure;
 /// <summary>A won hunt: its row is deleted with the payment that the delete releases. Call under the world lock.</summary>
 internal sealed class TreasurePrize(TreasureHuntLedger ledger, BagLocks bags, PlayerDeeds deeds, HuntFlush flush)
 {
-    /// <summary><see langword="false"/> while the player's saves are held: nothing is paid then (ADR-085 D5).</summary>
+    private bool _closed;
+
+    /// <summary>The world ticks no more: a won hunt keeps its row, since no tick is left to drop the treasure.</summary>
+    public void CloseLocked() => _closed = true;
+
+    /// <summary>
+    /// <see langword="false"/> while the player's saves are held (ADR-085 D5) or once the prize is closed: nothing is paid
+    /// then.
+    /// </summary>
     public bool TryWinLocked(PlayerState state, TreasureHunt hunt)
     {
-        if (bags.IsBagLocked(state.Session.ConnectionId))
+        if (_closed || bags.IsBagLocked(state.Session.ConnectionId))
         {
             return false;
         }

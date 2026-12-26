@@ -29,7 +29,7 @@ namespace Carbon.BalanceSim;
 /// <see cref="ToolUsagePolicy.EvaluateCombatStrike"/>, character stats from <see cref="CharacterStatCalculator"/>,
 /// monster stats from <see cref="MonsterScaling"/> and <see cref="MonsterRankPolicy"/>, monster armor through the real
 /// <see cref="ArmorDamageMitigation"/> on a probe entity, and the character's defense through
-/// <see cref="ProgressionConfig.Mitigate"/>.
+/// <see cref="MitigationConfig.Mitigate"/>.
 /// </summary>
 internal sealed class CombatModel
 {
@@ -183,12 +183,12 @@ internal sealed class CombatModel
             uint swingTicks = attack.WindupTicks + attack.TravelTicks + attack.ActiveTicks + attack.RecoveryTicks;
             double cycle = Math.Max(attack.CooldownTicks, swingTicks) / TicksPerSecond;
             DamageKind kind = attack.Kind == AttackKind.Spell ? DamageKind.Magical : DamageKind.Physical;
-            float hit = _content.Progression.Mitigate(monster.Damage * attack.DamageMultiplier, kind, in stats, monster.Level);
+            float hit = _content.Progression.Mitigation.Mitigate(monster.Damage * attack.DamageMultiplier, kind, in stats, monster.Level);
             sum += hit / Math.Max(0.1d, cycle);
             count++;
         }
 
-        double dodge = _content.Progression.GetEvasionChance(in stats, monster.Level);
+        double dodge = _content.Progression.Mitigation.GetEvasionChance(in stats, monster.Level);
         return count == 0 ? 0d : sum / count * (1d - dodge);
     }
 
