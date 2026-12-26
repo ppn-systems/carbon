@@ -33,6 +33,7 @@ public sealed class TestClockGuardTests
         ["tests/desktop/Carbon.Desktop.Tests/HudFrameAllocationTests.cs"] = "the trader and trade windows count down on the machine's clock and take no other",
         ["tests/desktop/Carbon.Desktop.Tests/AnsweredInvitationTests.cs"] = "the chat panel of a HudUiState and the duel card run on the machine's clock and take no other",
         ["tests/desktop/Carbon.Desktop.Tests/SkillMasterWindowTests.cs"] = "the training window counts down on the machine's clock and takes no other",
+        ["tests/desktop/Carbon.Desktop.Tests/SkillWindowsTests.cs"] = "the keyboard of a training under way, which counts down on the machine's clock",
     };
 
     [Fact]
