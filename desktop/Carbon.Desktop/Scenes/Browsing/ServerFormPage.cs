@@ -67,6 +67,9 @@ internal sealed class ServerFormPage : IMenuPage
 
     public float BandTop => 76f;
 
+    /// <inheritdoc/>
+    public float BandInset => 124f;
+
     /// <summary>Gets the focused stop.</summary>
     internal Stop Focus => _ring.Current;
 

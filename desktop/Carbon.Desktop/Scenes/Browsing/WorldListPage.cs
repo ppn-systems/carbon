@@ -59,6 +59,9 @@ internal sealed class WorldListPage : IMenuPage
 
     public float BandTop => 104f;
 
+    /// <inheritdoc/>
+    public float BandInset => 124f;
+
     /// <summary>Gets the focused stop.</summary>
     internal WorldStop Focus => _footer.Ring.Current;
 

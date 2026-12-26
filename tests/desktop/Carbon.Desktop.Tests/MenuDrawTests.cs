@@ -173,7 +173,7 @@ public sealed class MenuDrawTests : IDisposable
 
         this.Show(scene);
 
-        scene.AvailableCount.Should().Be(packs);
+        scene.Page.AvailableCount.Should().Be(packs);
     }
 
     [Theory]

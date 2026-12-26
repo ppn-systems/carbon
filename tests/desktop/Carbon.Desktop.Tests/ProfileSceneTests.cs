@@ -97,22 +97,22 @@ public sealed class ProfileSceneTests : IDisposable
         scene.Update(_context, 0.016);
 
         // Toggle body to female (body index 1), step option row 2 (hair_style), rotate turntable, rename hero.
-        this.Click(RightHalfOf(scene.BodyToggleBounds));
+        this.Click(RightHalfOf(scene.Page.BodyToggleBounds));
         scene.Update(_context, 0.016);
-        this.Click(NextArrowOf(scene.OptionBounds(2)));
+        this.Click(NextArrowOf(scene.Page.OptionBounds(2)));
         scene.Update(_context, 0.016);
-        int turnBefore = scene.TurnIndex;
-        this.Click(CenterOf(scene.TurnRightButtonBounds));
+        int turnBefore = scene.Page.TurnIndex;
+        this.Click(CenterOf(scene.Page.TurnRightButtonBounds));
         scene.Update(_context, 0.016);
-        scene.TurnIndex.Should().NotBe(turnBefore);
+        scene.Page.TurnIndex.Should().NotBe(turnBefore);
 
-        scene.NameField.Text = "kestrel";
-        CharacterLook expectedLook = scene.Look;
+        scene.Page.NameField.Text = "kestrel";
+        CharacterLook expectedLook = scene.Page.Look;
         expectedLook.BodyType.Should().Be(1);
         expectedLook.GetOption(0).Should().Be(1);
 
         // Clicking Cancel returns to StartScene without writing file.
-        this.Click(CenterOf(scene.CancelButtonBounds));
+        this.Click(CenterOf(scene.Page.CancelButtonBounds));
         scene.Update(_context, 0.016);
         _changes.Should().ContainSingle().Which.Should().BeOfType<StartScene>();
         File.Exists(SettingsFiles.HeroPathBeside(_settingsPath)).Should().BeFalse("Cancel must not save profile changes");
@@ -124,12 +124,12 @@ public sealed class ProfileSceneTests : IDisposable
         using ProfileScene editAgain = new(_flow, races: TestRaces.Synced().Current);
         editAgain.Enter(_context);
         editAgain.Update(_context, 0.016);
-        this.Click(RightHalfOf(editAgain.BodyToggleBounds));
+        this.Click(RightHalfOf(editAgain.Page.BodyToggleBounds));
         editAgain.Update(_context, 0.016);
-        editAgain.NameField.Text = "kestrel";
-        CharacterLook savedLook = editAgain.Look;
+        editAgain.Page.NameField.Text = "kestrel";
+        CharacterLook savedLook = editAgain.Page.Look;
 
-        this.Click(CenterOf(editAgain.SaveButtonBounds));
+        this.Click(CenterOf(editAgain.Page.SaveButtonBounds));
         editAgain.Update(_context, 0.016);
         _changes.Should().ContainSingle().Which.Should().BeOfType<StartScene>();
 
@@ -145,12 +145,12 @@ public sealed class ProfileSceneTests : IDisposable
         scene.Enter(_context);
         scene.Update(_context, 0.016);
 
-        scene.NameField.Text = "a";
-        this.Click(CenterOf(scene.SaveButtonBounds));
+        scene.Page.NameField.Text = "a";
+        this.Click(CenterOf(scene.Page.SaveButtonBounds));
         scene.Update(_context, 0.016);
 
         _changes.Should().BeEmpty("names shorter than 2 characters are rejected before saving");
-        scene.NameField.IsFocused.Should().BeTrue();
+        scene.Page.NameField.IsFocused.Should().BeTrue();
     }
 
     [Fact]

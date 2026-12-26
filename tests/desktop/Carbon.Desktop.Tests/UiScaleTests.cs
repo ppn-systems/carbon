@@ -169,14 +169,14 @@ public sealed class UiScaleTests : IDisposable
         scene.Enter(_context);
         scene.Update(_context, 0.016);
         scene.Screen.Scale.Should().Be(1.5f);
-        int before = scene.TurnIndex;
-        RectangleF turnRight = scene.TurnRightButtonBounds;
+        int before = scene.Page.TurnIndex;
+        RectangleF turnRight = scene.Page.TurnRightButtonBounds;
         Vector2 turnCentre = new(turnRight.X + (turnRight.Width * 0.5f), turnRight.Y + (turnRight.Height * 0.5f));
 
         this.Click(turnCentre * 1.5f);
         scene.Update(_context, 0.016);
 
-        scene.TurnIndex.Should().NotBe(before, "the click lands on the turn button as drawn at 1.5x");
+        scene.Page.TurnIndex.Should().NotBe(before, "the click lands on the turn button as drawn at 1.5x");
     }
 
     public static TheoryData<string, int, int, float> Screens()

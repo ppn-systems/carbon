@@ -148,47 +148,47 @@ internal sealed partial class MenuRecordStage
 
     private void AppendProfile(StringBuilder state, ProfileScene profile)
     {
-        CharacterLook look = profile.Look;
-        _ = state.Append(CultureInfo.InvariantCulture, $"name='{profile.NameField.Text}' note={profile.NameField.Feedback}:'{profile.NameField.FeedbackMessage}'")
+        CharacterLook look = profile.Page.Look;
+        _ = state.Append(CultureInfo.InvariantCulture, $"name='{profile.Page.NameField.Text}' note={profile.Page.NameField.Feedback}:'{profile.Page.NameField.FeedbackMessage}'")
             .Append(CultureInfo.InvariantCulture, $" look={look.RaceId}/{look.BodyType}/");
         for (int i = 0; i < look.OptionCount; i++)
         {
             _ = state.Append(look.GetOption(i));
         }
 
-        int row = (int)Read(profile, "_pickerFocus")!;
-        string focus = profile.NameField.IsFocused ? "name" : row < 0 ? "-" : $"row{row.ToString(CultureInfo.InvariantCulture)}";
-        _ = state.Append(CultureInfo.InvariantCulture, $" focus={focus} turn={profile.TurnIndex} scroll={(int)Read(profile, "_optionScroll")!}")
+        int row = (int)Read(profile.Page, "_pickerFocus")!;
+        string focus = profile.Page.NameField.IsFocused ? "name" : row < 0 ? "-" : $"row{row.ToString(CultureInfo.InvariantCulture)}";
+        _ = state.Append(CultureInfo.InvariantCulture, $" focus={focus} turn={profile.Page.TurnIndex} scroll={(int)Read(profile.Page, "_optionScroll")!}")
             .Append(CultureInfo.InvariantCulture, $" saved='{this.Flow.Files.Heroes.Profile.Name}'/{this.Flow.Files.Heroes.Profile.Look.RaceId}/{this.Flow.Files.Heroes.Profile.Look.BodyType}/")
             .Append(string.Concat(Enumerable.Range(0, this.Flow.Files.Heroes.Profile.Look.OptionCount).Select(this.Flow.Files.Heroes.Profile.Look.GetOption)));
     }
 
     private void AppendMods(StringBuilder state, ModsScene mods)
     {
-        MenuTextField search = (MenuTextField)Read(mods, "_searchField")!;
-        int button = (int)Read(mods, "_button")!;
+        MenuTextField search = (MenuTextField)Read(mods.Page, "_searchField")!;
+        int button = (int)Read(mods.Page, "_button")!;
         string focus = search.IsFocused ? "search"
-            : mods.Cursor.Column != ModPackColumn.None ? Cursor(mods)
+            : mods.Page.Cursor.Column != ModPackColumn.None ? Cursor(mods)
             : button switch { 3 => "open-folder", 4 => "refresh", 5 => "done", _ => "-" };
         string toggles = Path.Combine(_dir, "mods", ModDiscovery.ToggleFileName);
         _ = state.Append("focus=").Append(focus)
             .Append(" search='").Append(search.Text).Append('\'')
-            .Append(" available=[").Append(Ids(mods.Packs.Available)).Append(']')
-            .Append(" chosen=[").Append(Ids(mods.Packs.Chosen)).Append(']')
+            .Append(" available=[").Append(Ids(mods.Page.Packs.Available)).Append(']')
+            .Append(" chosen=[").Append(Ids(mods.Page.Packs.Chosen)).Append(']')
             .Append(" file=").Append(File.Exists(toggles) ? string.Concat(File.ReadAllText(toggles).Where(c => !char.IsWhiteSpace(c))) : "-");
     }
 
     private static string Cursor(ModsScene mods)
     {
-        foreach (ModPackRow row in mods.Packs.Available.Concat(mods.Packs.Chosen))
+        foreach (ModPackRow row in mods.Page.Packs.Available.Concat(mods.Page.Packs.Chosen))
         {
-            if (mods.Cursor.IsOn(row))
+            if (mods.Page.Cursor.IsOn(row))
             {
-                return $"{mods.Cursor.Column.ToString().ToLowerInvariant()}:{row.Id}";
+                return $"{mods.Page.Cursor.Column.ToString().ToLowerInvariant()}:{row.Id}";
             }
         }
 
-        return mods.Cursor.Column.ToString().ToLowerInvariant();
+        return mods.Page.Cursor.Column.ToString().ToLowerInvariant();
     }
 
     private static string Ids(IReadOnlyList<ModPackRow> rows) =>
