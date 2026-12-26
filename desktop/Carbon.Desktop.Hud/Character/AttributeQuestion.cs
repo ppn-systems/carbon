@@ -131,7 +131,7 @@ internal sealed class AttributeQuestion
     internal static string FormatGain(PrimaryAttributeId attribute, ProgressionConfig cfg, int steps)
     {
         StatBlock? block = cfg.Attributes.Get(attribute);
-        return block is null ? "+" + GameText.Numbers.Quantity(steps) : CharacterStatsPreview.Describe(block, (uint)steps);
+        return block is null ? "+" + GameText.Numbers.Quantity(steps) : StatText.Gain(block, (uint)steps);
     }
 
     private (UiDialogContent Content, SpendAmount Amount) Ask(IWorldReadModel world, ProgressionConfig cfg, int limit)
@@ -146,9 +146,9 @@ internal sealed class AttributeQuestion
             (_attribute, cfg, _steps, GameText.Current.Version),
             static k => FormatGain(k.Attribute, k.Config, k.Steps));
         UiDialogContent content = new(
-            CharacterStatsPreview.NameOf(_attribute),
+            StatText.NameOf(_attribute),
             price,
-            affordable ? UiPalette.TextWarm : UiPalette.DangerText,
+            affordable ? UiPalette.TextWarm : UiPalette.TextMuted,
             gain,
             GameText.Get("character.upgrade_confirm"),
             GameText.Get("character.respec_cancel"),

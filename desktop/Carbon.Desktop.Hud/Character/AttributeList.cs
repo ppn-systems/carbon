@@ -6,32 +6,39 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
 
 namespace Carbon.Desktop.Hud.Character;
 
 /// <summary>
-/// The right card of the character sheet: the Potential to spend and one row for each attribute with its points, what one
-/// point gives, its price and a plus button. Only a price that cannot be paid is red.
+/// One row for each attribute: its points, what a point gives, a gauge of how far this realm lets it go, the price and a
+/// plus. A price that cannot be paid is muted and carries a cross.
 /// </summary>
 internal sealed class AttributeList
 {
-    private static readonly int s_count = CharacterStatsPreview.Attributes.Length;
+    private const float PriceRight = 6f;
+    private const float SignRoom = 11f;
+    private const float CrossSide = 8f;
 
-    private readonly CachedLabel<(ulong Potential, int Version)> _potential = new();
-    private readonly CachedLabel<(string Name, uint Points, uint MaxSteps, bool Previewing, int Version)>[] _names = CachedLabel<(string Name, uint Points, uint MaxSteps, bool Previewing, int Version)>.Rows(s_count);
-    private readonly CachedLabel<(ulong Cost, int Version)>[] _costs = CachedLabel<(ulong Cost, int Version)>.Rows(s_count);
+    private static readonly int s_count = CharacterStatsPreview.Attributes.Length;
+    private static readonly ColorRgba s_gauge = new(198, 168, 104, 255);
+
+    private readonly CachedLabel<(PrimaryAttributeId Attribute, uint Points, uint Max, bool Previewing, int Version)>[] _names =
+        CachedLabel<(PrimaryAttributeId Attribute, uint Points, uint Max, bool Previewing, int Version)>.Rows(s_count);
+
+    private readonly CachedLabel<(ulong Cost, int Version)>[] _prices = CachedLabel<(ulong Cost, int Version)>.Rows(s_count);
+    private readonly CachedLabel<(StatBlock Block, int Version)>[] _gains = CachedLabel<(StatBlock Block, int Version)>.Rows(s_count);
     private readonly CachedLabel<(string RealmCode, ulong MinPower, int Version)>[] _locks = CachedLabel<(string RealmCode, ulong MinPower, int Version)>.Rows(s_count);
 
-    /// <summary>Width the two lines of a row have, from the row's left padding to its plus button.</summary>
+    /// <summary>Gets the width the two lines of a row have, from the row's left padding to its plus button.</summary>
     public static float LineWidth(in CharacterSheetLayout layout) =>
-        layout.Plus(0).X - layout.AttributeRow(0).X - MathF.Round(16f * layout.Window.Scale);
+        layout.Plus(0).X - layout.AttributeRow(0).X - UiMetrics.Space2 - PriceRight;
 
     /// <summary>Gets the attribute whose plus button is at <paramref name="mouse"/>.</summary>
     public static bool TryHitPlus(in CharacterSheetLayout layout, Vector2 mouse, out PrimaryAttributeId attribute)
@@ -49,109 +56,126 @@ internal sealed class AttributeList
         return false;
     }
 
-    /// <summary>Draws the card, rows and buttons; returns the attribute a point of which is being considered.</summary>
-    public static PrimaryAttributeId? DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldReadModel world, in CharacterSheetLayout layout, Vector2? mouse, bool pointerDown)
+    /// <summary>Gets the attribute a point of which is being considered: the one whose plus is under the pointer and can be paid.</summary>
+    public static PrimaryAttributeId? Considered(IWorldReadModel world, in CharacterSheetLayout layout, Vector2? mouse) =>
+        mouse is { } at && TryHitPlus(in layout, at, out PrimaryAttributeId attribute) && AttributeOffer.For(world, attribute).CanBuy ? attribute : null;
+
+    /// <summary>Draws the rows, gauges, price signs and buttons in a skin pass.</summary>
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout, Vector2? mouse, bool pointerDown)
     {
-        RectangleF card = layout.RightCard;
-        UiSurface.DrawCard(spriteBatch, skin, in card);
-        PrimaryAttributeId? hovered = null;
         for (int row = 0; row < s_count; row++)
         {
-            bool canBuy = CanBuy(world, CharacterStatsPreview.Attributes[row]);
+            AttributeOffer offer = AttributeOffer.For(world, CharacterStatsPreview.Attributes[row]);
             RectangleF box = layout.AttributeRow(row);
             RectangleF plus = layout.Plus(row);
-            bool over = canBuy && mouse is { } at && plus.Contains(at);
-            hovered = over ? CharacterStatsPreview.Attributes[row] : hovered;
-            UiRow.Draw(spriteBatch, skin, in box, over);
-            UiButton.Draw(spriteBatch, skin, in plus, UiButtonKind.Primary, UiButton.Resolve(in plus, mouse, pointerDown, canBuy));
-        }
+            UiRow.Draw(spriteBatch, skin, in box, offer.CanBuy && mouse is { } at && plus.Contains(at));
+            UiButton.Draw(spriteBatch, skin, in plus, UiButtonKind.Primary, UiButton.Resolve(in plus, mouse, pointerDown, offer.CanBuy));
+            if (offer.Max > 0U)
+            {
+                RectangleF gauge = new(box.X + UiMetrics.Space2, box.Bottom - 4f, plus.X - box.X - (UiMetrics.Space2 * 2f), 2f);
+                UiGauge.Draw(spriteBatch, skin, in gauge, (float)offer.Points / offer.Max, s_gauge);
+            }
 
-        return hovered;
+            if (offer.Open)
+            {
+                Vector2 sign = new(this.PriceLeft(font, row, offer.Cost, in layout) - 7f, box.Y + 12f);
+                UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Potential, sign, offer.Affordable ? UiPalette.TextWarm : UiPalette.TextMuted);
+            }
+        }
     }
 
-    public static void DrawGeometry(GeometryBatch batch, IWorldReadModel world, in CharacterSheetLayout layout)
+    /// <summary>Draws the plus signs and the crosses of the prices that cannot be paid.</summary>
+    public void DrawGeometry(GeometryBatch batch, BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout)
     {
         for (int row = 0; row < s_count; row++)
         {
+            AttributeOffer offer = AttributeOffer.For(world, CharacterStatsPreview.Attributes[row]);
             RectangleF plus = layout.Plus(row);
-            UiGlyphs.DrawPlus(batch, in plus, CanBuy(world, CharacterStatsPreview.Attributes[row]) ? UiPalette.TextPrimary : UiPalette.TextDisabled);
+            UiGlyphs.DrawPlus(batch, in plus, offer.CanBuy ? UiPalette.TextPrimary : UiPalette.TextDisabled);
+            if (this.LackingMark(font, world, row, in layout) is { } cross)
+            {
+                UiGlyphs.DrawLacking(batch, in cross);
+            }
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, IWorldReadModel world, CharacterStatsPreview preview, in CharacterSheetLayout layout)
+    /// <summary>Gets the cross of row <paramref name="row"/>: an open price the Potential does not pay has one.</summary>
+    public RectangleF? LackingMark(BitmapFont font, IWorldReadModel world, int row, in CharacterSheetLayout layout)
     {
-        this.DrawHeader(spriteBatch, fonts.Ui, world, in layout);
-        ProgressionConfig? cfg = world.Progression?.Current;
-        ulong power = world.LocalPlayerPower;
+        AttributeOffer offer = AttributeOffer.For(world, CharacterStatsPreview.Attributes[row]);
+        return offer.Open && !offer.Affordable ? this.Cross(font, row, offer.Cost, in layout) : null;
+    }
+
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, CharacterStatsPreview preview, in CharacterSheetLayout layout)
+    {
+        ArgumentNullException.ThrowIfNull(preview);
+        ProgressionConfig? config = world.Progression?.Current;
         for (int row = 0; row < s_count; row++)
         {
             PrimaryAttributeId attribute = CharacterStatsPreview.Attributes[row];
-            uint steps = world.GetAttributePoints(attribute);
-            bool maxed = cfg is not null && cfg.AttributeSteps.GetRemainingSteps(attribute, steps, power) == 0U;
-            bool previewing = !maxed && preview.PreviewAttribute == attribute;
+            AttributeOffer offer = AttributeOffer.For(world, attribute);
             RectangleF box = layout.AttributeRow(row);
             float left = box.X + UiMetrics.Space2;
             float width = LineWidth(in layout);
-            float priceWidth = 0f;
-            if (!maxed && cfg is not null)
+            bool previewing = offer.Open && preview.PreviewAttribute == attribute;
+            float nameRoom = width;
+            if (offer.Open)
             {
-                ulong cost = cfg.AttributeSteps.GetAttributeCost(attribute).ComputeBatchCost(steps, 1);
-                string price = _costs[row].Get(
-                    (cost, GameText.Current.Version),
-                    static k => GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
-                priceWidth = fonts.Ui.MeasureString(price, scale: UiMetrics.CaptionScale).Width;
-                ColorRgba priceColor = world.LocalPlayerPotential >= cost ? UiPalette.TextWarm : UiPalette.DangerText;
-                spriteBatch.DrawOutlinedString(fonts.Ui, price, new Vector2(left + width - priceWidth, box.Y + 7f), priceColor, UiPalette.TextOutline, UiMetrics.CaptionScale);
+                string price = this.Price(row, offer.Cost);
+                ColorRgba color = offer.Affordable ? UiPalette.TextWarm : UiPalette.TextMuted;
+                _ = SheetText.DrawRight(spriteBatch, font, price, layout.Plus(row).X - PriceRight, box.Y + 5f, color);
+                nameRoom = this.Cross(font, row, offer.Cost, in layout).X - left - UiMetrics.Space1;
             }
 
             string name = _names[row].Get(
-                (CharacterStatsPreview.NameOf(attribute), steps, cfg?.AttributeSteps.GetEffectiveMaxSteps(attribute, power) ?? 0U, previewing, GameText.Current.Version),
-                static k => FormatHeader(k.Name, k.Points, k.MaxSteps, k.Previewing));
-            ColorRgba nameColor = maxed ? UiPalette.TextWarm : previewing ? UiPalette.SuccessText : UiPalette.TextPrimary;
-            Draw(spriteBatch, fonts.Ui, name, new Vector2(left, box.Y + 5f), width - priceWidth - UiMetrics.Space1, nameColor, UiMetrics.BodyScale);
-
-            Vector2 second = new(left, box.Y + 24f);
-            if (maxed)
+                (attribute, offer.Points, offer.Max, previewing, GameText.Current.Version),
+                static k => Header(StatText.NameOf(k.Attribute), k.Points, k.Max, k.Previewing));
+            ColorRgba nameColor = !offer.Open && config is not null ? UiPalette.TextWarm : previewing ? UiPalette.SuccessText : UiPalette.TextPrimary;
+            SheetText.Draw(spriteBatch, font, name, left, box.Y + 5f, nameRoom, nameColor);
+            if (config is null)
             {
-                (string reason, ColorRgba color) = this.Reason(row, cfg!, attribute, steps, power);
-                Draw(spriteBatch, fonts.Ui, reason, second, width, color, UiMetrics.CaptionScale);
+                continue;
             }
-            else
+
+            if (!offer.Open)
             {
-                Draw(spriteBatch, fonts.Ui, preview.DescribePerPoint(attribute), second, width, UiPalette.TextMuted, UiMetrics.CaptionScale);
+                (string reason, ColorRgba color) = this.Reason(row, config, attribute, offer.Points, world.LocalPlayerPower);
+                SheetText.Draw(spriteBatch, font, reason, left, box.Y + 22f, width, color, UiMetrics.CaptionScale);
+            }
+            else if (config.Attributes.Get(attribute) is { } block)
+            {
+                string gain = _gains[row].Get((block, GameText.Current.Version), static k => StatText.Gain(k.Block));
+                SheetText.Draw(spriteBatch, font, gain, left, box.Y + 22f, width, UiPalette.TextMuted, UiMetrics.CaptionScale);
             }
         }
     }
 
-    private static bool CanBuy(IWorldReadModel world, PrimaryAttributeId attribute)
-    {
-        if (world.Progression?.Current is not { } cfg)
-        {
-            return false;
-        }
-
-        uint steps = world.GetAttributePoints(attribute);
-        return cfg.AttributeSteps.GetRemainingSteps(attribute, steps, world.LocalPlayerPower) > 0U &&
-            world.LocalPlayerPotential >= cfg.AttributeSteps.GetAttributeCost(attribute).ComputeBatchCost(steps, 1);
-    }
-
-    private static string FormatHeader(string name, uint points, uint maxSteps, bool previewing)
+    private static string Header(string name, uint points, uint max, bool previewing)
     {
         NumberText numbers = GameText.Numbers;
         string at = numbers.Quantity(points);
         string next = numbers.Quantity(points + 1U);
-        string max = numbers.Quantity(maxSteps);
-        if (maxSteps == 0U)
+        if (max == 0U)
         {
             return previewing ? $"{name}  {at} > {next}" : $"{name}  {at}";
         }
 
-        return previewing ? $"{name}  {at}/{max} > {next}/{max}" : $"{name}  {at}/{max}";
+        string top = numbers.Quantity(max);
+        return previewing ? $"{name}  {at}/{top} > {next}/{top}" : $"{name}  {at}/{top}";
     }
 
-    private (string Text, ColorRgba Color) Reason(int row, ProgressionConfig cfg, PrimaryAttributeId attribute, uint steps, ulong power)
+    private string Price(int row, ulong cost) =>
+        _prices[row].Get((cost, GameText.Current.Version), static k => GameText.Numbers.Quantity(k.Cost));
+
+    private float PriceLeft(BitmapFont font, int row, ulong cost, in CharacterSheetLayout layout) =>
+        MathF.Floor(layout.Plus(row).X - PriceRight - font.MeasureString(this.Price(row, cost), scale: UiMetrics.BodyScale).Width);
+
+    private RectangleF Cross(BitmapFont font, int row, ulong cost, in CharacterSheetLayout layout) =>
+        new(this.PriceLeft(font, row, cost, in layout) - SignRoom - CrossSide, layout.AttributeRow(row).Y + 7f, CrossSide, CrossSide);
+
+    private (string Text, ColorRgba Color) Reason(int row, ProgressionConfig config, PrimaryAttributeId attribute, uint points, ulong power)
     {
-        if (cfg.AttributeSteps.ResolveRequiredRealmForMoreSteps(attribute, steps, power) is not { } realm)
+        if (config.AttributeSteps.ResolveRequiredRealmForMoreSteps(attribute, points, power) is not { } realm)
         {
             return (GameText.Get("character.attr_maxed"), UiPalette.TextWarm);
         }
@@ -164,18 +188,4 @@ internal sealed class AttributeList
                 TextArg.Compact("sm", k.MinPower)));
         return (text, PowerRealmPalette.Accent(realm.Tier));
     }
-
-    private void DrawHeader(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout)
-    {
-        RectangleF header = layout.AttributesHeader;
-        string potential = _potential.Get(
-            (world.LocalPlayerPotential, GameText.Current.Version),
-            static k => GameText.Format("character.potential_exact", new TextArg("tn", k.Potential)));
-        float width = font.MeasureString(potential, scale: UiMetrics.BodyScale).Width;
-        Draw(spriteBatch, font, GameText.Get("character.attributes"), new Vector2(header.X, header.Y), header.Width - width - UiMetrics.Space2, UiPalette.TextWarm, UiMetrics.TitleScale);
-        Draw(spriteBatch, font, potential, new Vector2(header.Right - width, header.Y + 1f), width + 1f, UiPalette.SuccessText, UiMetrics.BodyScale);
-    }
-
-    private static void Draw(SpriteBatch spriteBatch, BitmapFont font, string text, Vector2 at, float width, ColorRgba color, float scale) =>
-        UiText.DrawTruncatedOutlinedString(spriteBatch, font, text, at, width, color, UiPalette.TextOutline, scale);
 }

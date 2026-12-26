@@ -18,7 +18,7 @@ internal static class UiPreviews
         "chat-quiet", "chat-whisper", MomentCaptureDriver.Death, MomentCaptureDriver.Breakthrough, "guild-disband", "inventory", "jump", "level-up", "offers", "offline", "party-away", "party-confirm", "reconnecting",
         "signed-out", "social", "social-answer", "social-guild", "social-none", "toasts", "war-card", "war-offer",
         DuelPreview.ThreeCards, DuelPreview.WarFlags, DuelPreview.OutsideRing,
-        SampleStatePreview.LootRow, SampleStatePreview.VitalsLow, SampleStatePreview.SkillsCooldown, SampleStatePreview.SkillCast, SampleStatePreview.BossOmen, SampleStatePreview.BossPhase,
+        SampleStatePreview.LootRow, SampleStatePreview.VitalsLow, SampleStatePreview.SkillsCooldown, SampleStatePreview.SkillCast, SampleStatePreview.BossOmen, SampleStatePreview.BossPhase, SampleStatePreview.SheetPotential,
         HudSayingPreview.LongToasts, HudSayingPreview.BountyDone, HudSayingPreview.PinnedColumn, HudSayingPreview.ChatLimit,
     }.ToFrozenSet(StringComparer.Ordinal);
 

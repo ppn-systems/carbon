@@ -31,6 +31,10 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
     public const string SkillCast = "skill-cast";
     public const string BossOmen = "boss-omen";
     public const string BossPhase = "boss-phase";
+    public const string SheetPotential = "sheet-potential";
+
+    // Enough for the cheap attributes and not the dear ones, so the sheet shows both prices.
+    private const ulong SamplePotential = 1_250UL;
 
     // The phase's sample: a Glacial Titan beside the hero that drops from full health to two fifths just before the shot.
     private const ushort PhaseSpecies = 116;
@@ -80,14 +84,14 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
     public bool IsCaptureWaiting(int frame) => preview switch
     {
         SkillCast => frame < CastFrame + FramesAfterCast,
-        LootRow or VitalsLow or SkillsCooldown => frame < CastFrame,
+        LootRow or VitalsLow or SkillsCooldown or SheetPotential => frame < CastFrame,
         BossOmen or BossPhase => frame < ShotFrame,
         _ => false,
     };
 
     /// <summary>Gets what the preview failed to show, or <see langword="null"/>.</summary>
     public string? Failure =>
-        preview is LootRow or VitalsLow or SkillsCooldown or SkillCast or BossOmen or BossPhase && !_pushed ? $"the '{preview}' sample was not shown"
+        preview is LootRow or VitalsLow or SkillsCooldown or SkillCast or BossOmen or BossPhase or SheetPotential && !_pushed ? $"the '{preview}' sample was not shown"
         : preview == SkillCast && !_cast ? "the skill was not cast"
         : null;
 
@@ -112,6 +116,9 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
                 break;
             case BossPhase when frame is >= ShotFrame - 30 and <= ShotFrame:
                 this.PushBoss(client, frame < ShotFrame ? 1f : 0.4f);
+                break;
+            case SheetPotential:
+                this.PushStats(client, health: 100f, potential: SamplePotential);
                 break;
             case SkillsCooldown:
                 this.PushStats(client, health: 100f, withSkills: true, cooling: true);
@@ -198,9 +205,14 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
         _pushed = true;
     }
 
-    private void PushStats(MultiplayerSession client, float health, bool withSkills = false, bool cooling = false)
+    private void PushStats(MultiplayerSession client, float health, bool withSkills = false, bool cooling = false, ulong potential = 0UL)
     {
         CharacterProgressionState progression = new();
+        if (potential > 0UL)
+        {
+            progression.SetAttribute(PrimaryAttributeId.MaxHealth, 3U);
+            progression.SetAttribute(PrimaryAttributeId.Attack, 2U);
+        }
         ushort[] slots = [];
         if (withSkills)
         {
@@ -223,8 +235,9 @@ internal sealed class SampleStatePreview(IWorldSession session, string? preview)
             CurrentStamina = 100f,
             MaxStamina = 100f,
             Defense = 2f,
+            Potential = potential,
             UnlockedSkillMask = progression.UnlockedSkillMask,
-            ProgressionBlob = withSkills ? CharacterProgressionBinaryCodec.Serialize(progression) : ReadOnlyMemory<byte>.Empty,
+            ProgressionBlob = withSkills || potential > 0UL ? CharacterProgressionBinaryCodec.Serialize(progression) : ReadOnlyMemory<byte>.Empty,
             EquippedSkillIds = slots,
             CooldownSkillIds = cooling ? slots : ReadOnlyMemory<ushort>.Empty,
             CooldownRemainingSeconds = cooling ? s_cooldownSeconds : ReadOnlyMemory<float>.Empty,
