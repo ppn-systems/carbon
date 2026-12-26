@@ -67,7 +67,7 @@ public sealed class UndergroundGroundTests
     {
         ChunkWorld2D world = new(Arenas(rift: false), tileSize: TileSize);
         ChunkMeshBuilder builder = new();
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
 
         new ChunkGeometryBaker().Bake(builder, chunk, world, art: null);
 
@@ -94,8 +94,8 @@ public sealed class UndergroundGroundTests
                 kinds.Add(landmark.Kind);
                 for (int x = landmark.TileX; x < landmark.TileX + landmark.Width; x++)
                 {
-                    world.PeekTileAtWorld(x, landmark.TileY).IsSolid.Should().BeTrue();
-                    world.PeekTileAtWorld(x, landmark.TileY - 1).IsSolid.Should().BeTrue();
+                    world.Ground.PeekTile(x, landmark.TileY).IsSolid.Should().BeTrue();
+                    world.Ground.PeekTile(x, landmark.TileY - 1).IsSolid.Should().BeTrue();
                 }
             }
         }
@@ -111,7 +111,7 @@ public sealed class UndergroundGroundTests
         for (int i = 0; i < chunks.Length; i++)
         {
             ChunkMeshBuilder builder = new();
-            baker.Bake(builder, world.GetOrCreateChunk(chunks[i].X, chunks[i].Y), world, art: null);
+            baker.Bake(builder, world.Chunks.GetOrCreate(chunks[i].X, chunks[i].Y), world, art: null);
             baked[i] = [.. builder.Vertices.ToArray().Select(v => v.Position)];
         }
 

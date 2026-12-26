@@ -96,7 +96,7 @@ internal sealed class UndergroundSheet : IShowcaseSheet
         {
             for (int cx = x0; cx <= x1; cx++)
             {
-                _ = world.GetOrCreateChunk(cx, cy);
+                _ = world.Chunks.GetOrCreate(cx, cy);
             }
         }
 
@@ -107,7 +107,7 @@ internal sealed class UndergroundSheet : IShowcaseSheet
         {
             for (int cx = x0; cx <= x1; cx++)
             {
-                terrain.RenderChunk(world.GetOrCreateChunk(cx, cy));
+                terrain.RenderChunk(world.Chunks.GetOrCreate(cx, cy));
             }
         }
 

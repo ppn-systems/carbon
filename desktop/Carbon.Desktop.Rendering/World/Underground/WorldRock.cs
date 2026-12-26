@@ -12,7 +12,7 @@ internal readonly struct WorldRock(ChunkWorld2D world) : IRockMap
     /// <inheritdoc/>
     public bool IsRock(int tileX, int tileY)
     {
-        MapTile tile = world.PeekTileAtWorld(tileX, tileY);
+        MapTile tile = world.Ground.PeekTile(tileX, tileY);
         return RockNeighbourhood.IsRock(in tile);
     }
 }

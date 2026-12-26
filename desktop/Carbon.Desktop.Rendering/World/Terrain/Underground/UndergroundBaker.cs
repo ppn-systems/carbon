@@ -129,7 +129,7 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
         // Only the first wall north of the chest: nothing but floor lies between.
         for (int y = tileY + 1; y < chest.TileY; y++)
         {
-            MapTile between = world.PeekTileAtWorld(tileX, y);
+            MapTile between = world.Ground.PeekTile(tileX, y);
             if (RockNeighbourhood.IsRock(in between))
             {
                 return false;
