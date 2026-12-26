@@ -326,9 +326,9 @@ public sealed class StructureBakerTests
     {
         ConstructionEngine service = ConstructionEngine.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable(), static (_, _) => false);
         BuildActor actor = new(1UL, tx, ty, 3);
-        _ = service.PlaceBlueprint(actor, tx, ty, type, rotation);
-        _ = service.DeliverMaterials(actor, new UnlimitedMaterials(), tx, ty);
-        _ = service.ApplyConstructionWork(actor, tx, ty, 10_000f);
+        _ = service.Sites.PlaceBlueprint(actor, tx, ty, type, rotation);
+        _ = service.Sites.DeliverMaterials(actor, new UnlimitedMaterials(), tx, ty);
+        _ = service.Sites.ApplyConstructionWork(actor, tx, ty, 10_000f);
     }
 
     private sealed class UnlimitedMaterials : IMaterialSource, IMaterialSink

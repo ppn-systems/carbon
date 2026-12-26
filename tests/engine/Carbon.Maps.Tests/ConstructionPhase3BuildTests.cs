@@ -77,9 +77,9 @@ public sealed class ConstructionPhase3BuildTests
         service.Placement.Validate(2, 0, StructureKind.WoodBridge, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByWater);
         service.Placement.Validate(1, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByWater);
 
-        service.PlaceBlueprint(actor, 1, 0, StructureKind.WoodBridge, StructureRotation.North).IsSuccess.Should().BeTrue();
-        service.DeliverMaterials(actor, inv, 1, 0).IsSuccess.Should().BeTrue();
-        service.ApplyConstructionWork(actor, 1, 0, 1_000f).Stage.Should().Be(ConstructionStage.Complete);
+        service.Sites.PlaceBlueprint(actor, 1, 0, StructureKind.WoodBridge, StructureRotation.North).IsSuccess.Should().BeTrue();
+        service.Sites.DeliverMaterials(actor, inv, 1, 0).IsSuccess.Should().BeTrue();
+        service.Sites.ApplyConstructionWork(actor, 1, 0, 1_000f).Stage.Should().Be(ConstructionStage.Complete);
 
         // Now a structure may be constructed right on top of the completed bridge.
         service.Placement.Validate(1, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);

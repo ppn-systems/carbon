@@ -91,4 +91,46 @@ public sealed class StructureRights
         resolved = new ResolvedStructure(new Footprint(worldTileX - record.AnchorOffsetX, worldTileY - record.AnchorOffsetY, width, height), record, definition);
         return true;
     }
+
+    /// <summary>Finds the site covering a tile, when the actor may work on it and reaches it.</summary>
+    internal bool TryResolveSite(
+        in BuildActor actor,
+        int worldTileX,
+        int worldTileY,
+        int reach,
+        out int anchorX,
+        out int anchorY,
+        out ConstructionSite site,
+        out StructureDefinition definition,
+        out BuildMutationOutcome failure)
+    {
+        definition = null!;
+        if (!_ledger.TryGetSiteAt(worldTileX, worldTileY, out anchorX, out anchorY, out site))
+        {
+            failure = BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
+            return false;
+        }
+
+        if (!_catalog.TryGet(site.Type, out definition))
+        {
+            failure = BuildMutationOutcome.Fail(BuildOutcomeCode.UnknownStructure);
+            return false;
+        }
+
+        BuildOutcomeCode right = _authority.Judge(actor, site.OwnerId, site.Footprint);
+        if (right != BuildOutcomeCode.Ok)
+        {
+            failure = new BuildMutationOutcome(right, site.Stage, site.Footprint, 0f);
+            return false;
+        }
+
+        if (site.Footprint.DistanceTo(actor.TileX, actor.TileY) > reach)
+        {
+            failure = new BuildMutationOutcome(BuildOutcomeCode.OutOfReach, site.Stage, site.Footprint, 0f);
+            return false;
+        }
+
+        failure = default;
+        return true;
+    }
 }

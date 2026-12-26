@@ -115,7 +115,7 @@ public sealed class RoomCosinessTests
     {
         ConstructionEngine engine = new(_grid, _ledger, s_catalog, new FakeConstructionEnvironment(), new BuildPermissionTable());
         BuildActor actor = new(77UL, 4, 4, 3);
-        engine.PlaceBlueprint(actor, 4, 3, StructureKind.Chandelier, StructureRotation.North).IsSuccess.Should().BeTrue();
+        engine.Sites.PlaceBlueprint(actor, 4, 3, StructureKind.Chandelier, StructureRotation.North).IsSuccess.Should().BeTrue();
 
         _index.Get(5, 5, s_catalog).HalfPoints.Should().Be(0);
     }

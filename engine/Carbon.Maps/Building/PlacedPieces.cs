@@ -31,6 +31,39 @@ internal sealed class PlacedPieces
         _ledger.SetRecord(tileX, tileY, record);
     }
 
+    /// <summary>
+    /// Puts up the piece a finished site describes. A floor beneath is kept; what the site replaces gives a share back.
+    /// </summary>
+    public void Raise(ConstructionSite site, StructureDefinition definition, IMaterialSink? replaceRefundSink)
+    {
+        StructureTile tile = definition.CreateTile();
+        foreach ((int tx, int ty) in site.Footprint)
+        {
+            StructureKind floorBeneath = StructureKind.None;
+            ulong floorOwner = 0UL;
+            if (site.IsReplacement && _grid.TryGetStructure(tx, ty, out StructureTile replacedTile) && replacedTile.IsOccupied)
+            {
+                if (definition.Category != StructureCategory.Floor && _ledger.TryGetRecord(tx, ty, out StructureRecord prevRecord))
+                {
+                    floorBeneath = prevRecord.FloorBeneath;
+                    floorOwner = prevRecord.FloorOwnerId;
+                }
+
+                if (replaceRefundSink is not null && _catalog.TryGet(replacedTile.Type, out StructureDefinition oldDefinition))
+                {
+                    Refund(oldDefinition, replaceRefundSink, _catalog.Rules.DeconstructRefundFraction);
+                }
+            }
+            else if (_grid.TryGetStructure(tx, ty, out StructureTile existing) && existing.Category == StructureCategory.Floor)
+            {
+                floorBeneath = existing.Type;
+                floorOwner = _ledger.TryGetRecord(tx, ty, out StructureRecord floorRecord) ? floorRecord.OwnerId : 0UL;
+            }
+
+            this.Put(tx, ty, in tile, new StructureRecord(site.OwnerId, (byte)(tx - site.Footprint.AnchorX), (byte)(ty - site.Footprint.AnchorY), site.Rotation, floorBeneath, floorOwner));
+        }
+    }
+
     /// <summary>Takes a piece away whole, giving each tile its covered floor back.</summary>
     public void Remove(in ResolvedStructure piece)
     {

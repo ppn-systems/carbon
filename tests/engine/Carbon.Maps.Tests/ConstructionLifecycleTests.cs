@@ -41,7 +41,7 @@ public sealed class ConstructionLifecycleTests
     {
         _environment.SetBiome(1, 0, BiomeKind.ShallowWater);
 
-        BuildMutationOutcome result = _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North);
+        BuildMutationOutcome result = _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North);
 
         result.Code.Should().Be(BuildOutcomeCode.BlockedByWater);
         result.ToOpStatus().Should().Be(OpStatus.Invalid);
@@ -52,12 +52,12 @@ public sealed class ConstructionLifecycleTests
     public void PlaceBlueprint_OnCliffOrPartlyOverWater_IsRejected()
     {
         _environment.SetCliff(1, 0);
-        _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.BlockedByCliff);
 
         // A 2x1 workbench whose second tile is water is rejected as a whole.
         _environment.SetBiome(3, 1, BiomeKind.DeepOcean);
-        _service.PlaceBlueprint(Owner(), 2, 1, StructureKind.Workbench, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(), 2, 1, StructureKind.Workbench, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.BlockedByWater);
     }
 
@@ -66,31 +66,31 @@ public sealed class ConstructionLifecycleTests
     {
         _environment.SetBiome(1, 0, BiomeKind.BeachSand);
 
-        _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.StoneWall, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.StoneWall, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.InsufficientAffordance);
-        _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.Ok, "medium affordance sand bears wooden walls");
     }
 
     [Fact]
     public void PlaceBlueprint_OverlappingSiteStructurePropOrEntity_IsRejected()
     {
-        _service.PlaceBlueprint(Owner(), 0, 1, StructureKind.Workbench, StructureRotation.North).IsSuccess.Should().BeTrue();
-        _service.PlaceBlueprint(Owner(), 1, 1, StructureKind.WoodWall, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(), 0, 1, StructureKind.Workbench, StructureRotation.North).IsSuccess.Should().BeTrue();
+        _service.Sites.PlaceBlueprint(Owner(), 1, 1, StructureKind.WoodWall, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.BlockedByConstructionSite, "the workbench footprint covers (1,1)");
 
         this.BuildComplete(1, -1, StructureKind.WoodWall);
-        _service.PlaceBlueprint(Owner(), 1, -1, StructureKind.WoodChest, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(), 1, -1, StructureKind.WoodChest, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.BlockedByExistingStructure);
 
         _environment.SetProp(-1, 0);
-        _service.PlaceBlueprint(Owner(), -1, 0, StructureKind.WoodWall, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(), -1, 0, StructureKind.WoodWall, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.BlockedByNaturalObstacle);
 
         _environment.SetEntity(-1, 1, present: true);
-        _service.PlaceBlueprint(Owner(), -1, 1, StructureKind.WoodWall, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(), -1, 1, StructureKind.WoodWall, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.BlockedByEntity);
-        _service.PlaceBlueprint(Owner(), -1, 1, StructureKind.WoodFloor, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(), -1, 1, StructureKind.WoodFloor, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.Ok, "floors do not block entities");
     }
 
@@ -99,24 +99,24 @@ public sealed class ConstructionLifecycleTests
     {
         FakeInventory inventory = new FakeInventory().With("wood_log", 7);
 
-        BuildMutationOutcome placed = _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North);
+        BuildMutationOutcome placed = _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North);
         placed.Stage.Should().Be(ConstructionStage.Blueprint);
         inventory.CountOf("wood_log").Should().Be(7, "blueprints consume nothing");
         _grid.TryGetStructure(1, 0, out _).Should().BeFalse("a blueprint is not a structure yet");
 
-        _service.ApplyConstructionWork(Owner(), 1, 0, 10f).Code.Should().Be(BuildOutcomeCode.MaterialsNotDelivered);
+        _service.Sites.ApplyConstructionWork(Owner(), 1, 0, 10f).Code.Should().Be(BuildOutcomeCode.MaterialsNotDelivered);
 
-        BuildMutationOutcome delivered = _service.DeliverMaterials(Owner(), inventory, 1, 0);
+        BuildMutationOutcome delivered = _service.Sites.DeliverMaterials(Owner(), inventory, 1, 0);
         delivered.Stage.Should().Be(ConstructionStage.Frame);
         inventory.CountOf("wood_log").Should().Be(4, "a wood wall costs 3 wood logs");
 
         // 120 work points at 10 per tick: 11 ticks keep it a frame, the 12th completes it.
         for (int tick = 0; tick < 11; tick++)
         {
-            _service.ApplyConstructionWork(Owner(), 1, 0, 10f).Stage.Should().Be(ConstructionStage.Frame);
+            _service.Sites.ApplyConstructionWork(Owner(), 1, 0, 10f).Stage.Should().Be(ConstructionStage.Frame);
         }
 
-        BuildMutationOutcome completed = _service.ApplyConstructionWork(Owner(), 1, 0, 10f);
+        BuildMutationOutcome completed = _service.Sites.ApplyConstructionWork(Owner(), 1, 0, 10f);
         completed.Stage.Should().Be(ConstructionStage.Complete);
         completed.Progress.Should().Be(1f);
         _ledger.SiteCount.Should().Be(0);
@@ -131,19 +131,19 @@ public sealed class ConstructionLifecycleTests
     [Fact]
     public void DeliverMaterials_WithEmptyInventory_ReturnsInsufficientMaterialsAndPartialDeliveryStaysBlueprint()
     {
-        _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North);
+        _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North);
 
-        BuildMutationOutcome none = _service.DeliverMaterials(Owner(), new FakeInventory(), 1, 0);
+        BuildMutationOutcome none = _service.Sites.DeliverMaterials(Owner(), new FakeInventory(), 1, 0);
         none.Code.Should().Be(BuildOutcomeCode.InsufficientMaterials);
         none.ToOpStatus().Should().Be(OpStatus.Conflict);
 
         FakeInventory partial = new FakeInventory().With("wood_log", 2);
-        BuildMutationOutcome some = _service.DeliverMaterials(Owner(), partial, 1, 0);
+        BuildMutationOutcome some = _service.Sites.DeliverMaterials(Owner(), partial, 1, 0);
         some.Code.Should().Be(BuildOutcomeCode.Ok);
         some.Stage.Should().Be(ConstructionStage.Blueprint, "1 wood log is still missing");
         partial.CountOf("wood_log").Should().Be(0);
 
-        _service.DeliverMaterials(Owner(), new FakeInventory().With("wood_log", 10), 1, 0).Stage
+        _service.Sites.DeliverMaterials(Owner(), new FakeInventory().With("wood_log", 10), 1, 0).Stage
             .Should().Be(ConstructionStage.Frame);
     }
 
@@ -152,13 +152,13 @@ public sealed class ConstructionLifecycleTests
     {
         this.BuildComplete(1, -1, StructureKind.StoneWall);
         this.BuildComplete(1, 1, StructureKind.StoneWall);
-        _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.StoneDoor, StructureRotation.North).IsSuccess.Should().BeTrue();
+        _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.StoneDoor, StructureRotation.North).IsSuccess.Should().BeTrue();
 
         FakeInventory inventory = new FakeInventory().With("stone_chunk", 3).With("wood_log", 1);
-        _service.DeliverMaterials(Owner(), inventory, 1, 0).Stage.Should().Be(ConstructionStage.Blueprint);
+        _service.Sites.DeliverMaterials(Owner(), inventory, 1, 0).Stage.Should().Be(ConstructionStage.Blueprint);
 
         FakeInventory refund = new();
-        BuildMutationOutcome cancelled = _service.CancelBlueprint(Owner(), 1, 0, refund);
+        BuildMutationOutcome cancelled = _service.Sites.CancelBlueprint(Owner(), 1, 0, refund);
 
         cancelled.Stage.Should().Be(ConstructionStage.Removed);
         refund.CountOf("stone_chunk").Should().Be(3);
@@ -169,13 +169,13 @@ public sealed class ConstructionLifecycleTests
     [Fact]
     public void PlaceBlueprint_DoorWithoutOppositeWalls_ReturnsRequiresWallsOnSides()
     {
-        _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodDoor, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodDoor, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.RequiresWallsOnSides);
 
         // Wall blueprints count, so a doorway can be planned together with its walls.
-        _service.PlaceBlueprint(Owner(), 0, 0, StructureKind.WoodWall, StructureRotation.North);
-        _service.PlaceBlueprint(Owner(), 2, 0, StructureKind.WoodWall, StructureRotation.North);
-        _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodDoor, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(), 0, 0, StructureKind.WoodWall, StructureRotation.North);
+        _service.Sites.PlaceBlueprint(Owner(), 2, 0, StructureKind.WoodWall, StructureRotation.North);
+        _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodDoor, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.Ok);
     }
 
@@ -186,7 +186,7 @@ public sealed class ConstructionLifecycleTests
         this.BuildComplete(4, 0, StructureKind.WoodWall, actorX: 4, actorY: 1);
         this.BuildComplete(4, 2, StructureKind.WoodWall, actorX: 4, actorY: 1);
 
-        BuildMutationOutcome nsDoor = _service.PlaceBlueprint(Owner(4, 1), 4, 1, StructureKind.WoodDoor, StructureRotation.North);
+        BuildMutationOutcome nsDoor = _service.Sites.PlaceBlueprint(Owner(4, 1), 4, 1, StructureKind.WoodDoor, StructureRotation.North);
         nsDoor.Code.Should().Be(BuildOutcomeCode.Ok);
         _ledger.TryGetSiteAt(4, 1, out _, out _, out ConstructionSite nsSite).Should().BeTrue();
         nsSite.Rotation.Should().Be(StructureRotation.East, "N-S doorway auto-aligns vertically");
@@ -197,7 +197,7 @@ public sealed class ConstructionLifecycleTests
         this.BuildComplete(9, 10, StructureKind.WoodWall, actorX: 10, actorY: 10);
         this.BuildComplete(11, 10, StructureKind.WoodWall, actorX: 10, actorY: 10);
 
-        BuildMutationOutcome junctionDoor = _service.PlaceBlueprint(Owner(10, 10), 10, 10, StructureKind.WoodDoor, StructureRotation.West);
+        BuildMutationOutcome junctionDoor = _service.Sites.PlaceBlueprint(Owner(10, 10), 10, 10, StructureKind.WoodDoor, StructureRotation.West);
         junctionDoor.Code.Should().Be(BuildOutcomeCode.Ok);
         _ledger.TryGetSiteAt(10, 10, out _, out _, out ConstructionSite junctionSite).Should().BeTrue();
         junctionSite.Rotation.Should().Be(StructureRotation.West);
@@ -249,7 +249,7 @@ public sealed class ConstructionLifecycleTests
         denied.ToOpStatus().Should().Be(OpStatus.Forbidden);
         _grid.TryGetStructure(1, 0, out _).Should().BeTrue();
 
-        _service.CancelBlueprint(Stranger(), 1, 0, refund).Code.Should().Be(BuildOutcomeCode.NotFound);
+        _service.Sites.CancelBlueprint(Stranger(), 1, 0, refund).Code.Should().Be(BuildOutcomeCode.NotFound);
 
         _permissions.Grant(OwnerId, StrangerId);
         _service.ApplyDeconstructionWork(Stranger(), 1, 0, 1000f, refund).Stage.Should().Be(ConstructionStage.Removed);
@@ -258,37 +258,37 @@ public sealed class ConstructionLifecycleTests
     [Fact]
     public void CancelOrDeliver_ByStrangerOnOwnersBlueprint_IsDenied()
     {
-        _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North);
+        _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North);
 
-        _service.CancelBlueprint(Stranger(), 1, 0, new FakeInventory()).Code.Should().Be(BuildOutcomeCode.PermissionDenied);
-        _service.DeliverMaterials(Stranger(), RichInventory(), 1, 0).Code.Should().Be(BuildOutcomeCode.PermissionDenied);
+        _service.Sites.CancelBlueprint(Stranger(), 1, 0, new FakeInventory()).Code.Should().Be(BuildOutcomeCode.PermissionDenied);
+        _service.Sites.DeliverMaterials(Stranger(), RichInventory(), 1, 0).Code.Should().Be(BuildOutcomeCode.PermissionDenied);
         _ledger.SiteCount.Should().Be(1);
     }
 
     [Fact]
     public void ApplyConstructionWork_OutOfReachOrLowToolTier_IsRejected()
     {
-        _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.MetalWall, StructureRotation.North);
-        _service.DeliverMaterials(Owner(), RichInventory(), 1, 0);
+        _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.MetalWall, StructureRotation.North);
+        _service.Sites.DeliverMaterials(Owner(), RichInventory(), 1, 0);
 
-        _service.ApplyConstructionWork(Owner(x: 10, y: 0), 1, 0, 10f).Code.Should().Be(BuildOutcomeCode.OutOfReach);
-        _service.ApplyConstructionWork(Owner(toolTier: 1), 1, 0, 10f).Code.Should().Be(BuildOutcomeCode.ToolTierTooLow);
-        _service.PlaceBlueprint(Owner(x: 100), 5, 5, StructureKind.WoodWall, StructureRotation.North).Code
+        _service.Sites.ApplyConstructionWork(Owner(x: 10, y: 0), 1, 0, 10f).Code.Should().Be(BuildOutcomeCode.OutOfReach);
+        _service.Sites.ApplyConstructionWork(Owner(toolTier: 1), 1, 0, 10f).Code.Should().Be(BuildOutcomeCode.ToolTierTooLow);
+        _service.Sites.PlaceBlueprint(Owner(x: 100), 5, 5, StructureKind.WoodWall, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.OutOfReach);
     }
 
     [Fact]
     public void ApplyConstructionWork_EntityInsideFootprint_WaitsUntilTileIsClear()
     {
-        _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North);
-        _service.DeliverMaterials(Owner(), RichInventory(), 1, 0);
+        _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodWall, StructureRotation.North);
+        _service.Sites.DeliverMaterials(Owner(), RichInventory(), 1, 0);
         _environment.SetEntity(1, 0, present: true);
 
-        _service.ApplyConstructionWork(Owner(), 1, 0, 500f).Code.Should().Be(BuildOutcomeCode.BlockedByEntity);
+        _service.Sites.ApplyConstructionWork(Owner(), 1, 0, 500f).Code.Should().Be(BuildOutcomeCode.BlockedByEntity);
         _grid.TryGetStructure(1, 0, out _).Should().BeFalse("walls never trap entities");
 
         _environment.SetEntity(1, 0, present: false);
-        _service.ApplyConstructionWork(Owner(), 1, 0, 1f).Stage.Should().Be(ConstructionStage.Complete);
+        _service.Sites.ApplyConstructionWork(Owner(), 1, 0, 1f).Stage.Should().Be(ConstructionStage.Complete);
     }
 
     [Fact]
@@ -311,11 +311,11 @@ public sealed class ConstructionLifecycleTests
     [Fact]
     public void PlaceBlueprint_StoveRequiresFloor_AndDeconstructionRestoresTheFloor()
     {
-        _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.Stove, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.Stove, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.RequiresFloor);
 
         this.BuildComplete(1, 0, StructureKind.WoodFloor);
-        _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodFloor, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodFloor, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.BlockedByExistingStructure, "floors do not stack");
 
         this.BuildComplete(1, 0, StructureKind.Stove);
@@ -333,7 +333,7 @@ public sealed class ConstructionLifecycleTests
     [Fact]
     public void PlaceBlueprint_RotatedWorkbench_OccupiesRotatedFootprintAndDeconstructsAsOne()
     {
-        _service.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodChest, StructureRotation.East).Code
+        _service.Sites.PlaceBlueprint(Owner(), 1, 0, StructureKind.WoodChest, StructureRotation.East).Code
             .Should().Be(BuildOutcomeCode.RotationNotAllowed);
 
         this.BuildComplete(1, 0, StructureKind.Workbench, StructureRotation.East);
@@ -384,8 +384,8 @@ public sealed class ConstructionLifecycleTests
         int actorY = 0)
     {
         BuildActor actor = Owner(actorX, actorY);
-        _service.PlaceBlueprint(actor, x, y, type, rotation).Code.Should().Be(BuildOutcomeCode.Ok, $"{type} placement at ({x},{y})");
-        _service.DeliverMaterials(actor, RichInventory(), x, y).Stage.Should().Be(ConstructionStage.Frame);
-        _service.ApplyConstructionWork(actor, x, y, 10_000f).Stage.Should().Be(ConstructionStage.Complete);
+        _service.Sites.PlaceBlueprint(actor, x, y, type, rotation).Code.Should().Be(BuildOutcomeCode.Ok, $"{type} placement at ({x},{y})");
+        _service.Sites.DeliverMaterials(actor, RichInventory(), x, y).Stage.Should().Be(ConstructionStage.Frame);
+        _service.Sites.ApplyConstructionWork(actor, x, y, 10_000f).Stage.Should().Be(ConstructionStage.Complete);
     }
 }

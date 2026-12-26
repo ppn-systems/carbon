@@ -27,12 +27,12 @@ public sealed class ConstructionDeltaSyncTests
         (int wallX, int wallY, int benchX, int benchY) = FindBuildableSpot(service, source);
         BuildActor actor = new(OwnerId, wallX, wallY, ToolTier: 3);
 
-        service.PlaceBlueprint(actor, wallX, wallY, StructureKind.WoodWall, StructureRotation.North).IsSuccess.Should().BeTrue();
-        service.DeliverMaterials(actor, new FakeInventory().With("wood_log", 3), wallX, wallY);
-        service.ApplyConstructionWork(actor, wallX, wallY, 1000f).Stage.Should().Be(ConstructionStage.Complete);
-        service.PlaceBlueprint(actor, benchX, benchY, StructureKind.Workbench, StructureRotation.North).IsSuccess.Should().BeTrue();
-        service.DeliverMaterials(actor, new FakeInventory().With("wood_log", 3), benchX, benchY);
-        service.ApplyConstructionWork(actor, benchX, benchY, 1f).Code.Should().Be(BuildOutcomeCode.MaterialsNotDelivered);
+        service.Sites.PlaceBlueprint(actor, wallX, wallY, StructureKind.WoodWall, StructureRotation.North).IsSuccess.Should().BeTrue();
+        service.Sites.DeliverMaterials(actor, new FakeInventory().With("wood_log", 3), wallX, wallY);
+        service.Sites.ApplyConstructionWork(actor, wallX, wallY, 1000f).Stage.Should().Be(ConstructionStage.Complete);
+        service.Sites.PlaceBlueprint(actor, benchX, benchY, StructureKind.Workbench, StructureRotation.North).IsSuccess.Should().BeTrue();
+        service.Sites.DeliverMaterials(actor, new FakeInventory().With("wood_log", 3), benchX, benchY);
+        service.Sites.ApplyConstructionWork(actor, benchX, benchY, 1f).Code.Should().Be(BuildOutcomeCode.MaterialsNotDelivered);
 
         ChunkWorld2D restored = new(new ProceduralWorldGenerator(1337UL));
         foreach (ChunkDelta delta in source.Deltas)
@@ -54,7 +54,7 @@ public sealed class ConstructionDeltaSyncTests
         // The restored world keeps enforcing the lifecycle: the remaining 5 planks finish the frame.
         ConstructionEngine restoredService = ConstructionEngine.ForWorld(restored, ConstructionFixtures.Catalog, new BuildPermissionTable());
         FakeInventory remaining = new FakeInventory().With("wood_log", 10);
-        restoredService.DeliverMaterials(actor, remaining, benchX, benchY).Stage.Should().Be(ConstructionStage.Frame);
+        restoredService.Sites.DeliverMaterials(actor, remaining, benchX, benchY).Stage.Should().Be(ConstructionStage.Frame);
         remaining.CountOf("wood_log").Should().Be(7, "the bench costs 6 logs and 3 were delivered before the restart");
     }
 

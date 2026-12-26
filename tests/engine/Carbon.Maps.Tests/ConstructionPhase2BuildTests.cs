@@ -58,7 +58,7 @@ public sealed class ConstructionPhase2BuildTests
         _grid.Roofs.IsRoofedAt(2, 2).Should().BeTrue("a 3x3 enclosed room is roofed");
 
         // Place StoneWall directly on top of the WoodWall at (2, 1).
-        BuildMutationOutcome placed = _service.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.StoneWall, StructureRotation.North);
+        BuildMutationOutcome placed = _service.Sites.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.StoneWall, StructureRotation.North);
         placed.Code.Should().Be(BuildOutcomeCode.Ok);
         _ledger.TryGetSiteAt(2, 1, out _, out _, out ConstructionSite site).Should().BeTrue();
         site.IsReplacement.Should().BeTrue();
@@ -68,9 +68,9 @@ public sealed class ConstructionPhase2BuildTests
         during.Type.Should().Be(StructureKind.WoodWall);
         _grid.Roofs.IsRoofedAt(2, 2).Should().BeTrue();
 
-        _service.DeliverMaterials(Owner(2, 2), materials, 2, 1).IsSuccess.Should().BeTrue();
+        _service.Sites.DeliverMaterials(Owner(2, 2), materials, 2, 1).IsSuccess.Should().BeTrue();
         int logsBefore = materials.CountOf("wood_log");
-        BuildMutationOutcome done = _service.ApplyConstructionWork(Owner(2, 2), 2, 1, 1_000f, materials);
+        BuildMutationOutcome done = _service.Sites.ApplyConstructionWork(Owner(2, 2), 2, 1, 1_000f, materials);
 
         done.Stage.Should().Be(ConstructionStage.Complete);
         _grid.TryGetStructure(2, 1, out StructureTile replaced).Should().BeTrue();
@@ -97,18 +97,18 @@ public sealed class ConstructionPhase2BuildTests
         }
 
         // Stranger without permission cannot replace owner's wall.
-        _service.PlaceBlueprint(Stranger(2, 2), 2, 1, StructureKind.WoodDoor, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Stranger(2, 2), 2, 1, StructureKind.WoodDoor, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.PermissionDenied);
 
         // Same structure type cannot replace itself.
-        _service.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.WoodWall, StructureRotation.North).Code
+        _service.Sites.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.WoodWall, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.BlockedByExistingStructure);
 
         // Owner replaces wall at (2, 1) with a WoodDoor while keeping roof.
-        BuildMutationOutcome placed = _service.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.WoodDoor, StructureRotation.North);
+        BuildMutationOutcome placed = _service.Sites.PlaceBlueprint(Owner(2, 2), 2, 1, StructureKind.WoodDoor, StructureRotation.North);
         placed.Code.Should().Be(BuildOutcomeCode.Ok);
-        _service.DeliverMaterials(Owner(2, 2), materials, 2, 1).IsSuccess.Should().BeTrue();
-        _service.ApplyConstructionWork(Owner(2, 2), 2, 1, 1_000f, materials).Stage.Should().Be(ConstructionStage.Complete);
+        _service.Sites.DeliverMaterials(Owner(2, 2), materials, 2, 1).IsSuccess.Should().BeTrue();
+        _service.Sites.ApplyConstructionWork(Owner(2, 2), 2, 1, 1_000f, materials).Stage.Should().Be(ConstructionStage.Complete);
 
         _grid.TryGetStructure(2, 1, out StructureTile door).Should().BeTrue();
         door.Type.Should().Be(StructureKind.WoodDoor);
@@ -193,8 +193,8 @@ public sealed class ConstructionPhase2BuildTests
 
     private void BuildComplete(int x, int y, StructureKind type, FakeInventory materials)
     {
-        _service.PlaceBlueprint(Owner(x, y), x, y, type, StructureRotation.North).IsSuccess.Should().BeTrue();
-        _service.DeliverMaterials(Owner(x, y), materials, x, y).IsSuccess.Should().BeTrue();
-        _service.ApplyConstructionWork(Owner(x, y), x, y, 1_000f, materials).Stage.Should().Be(ConstructionStage.Complete);
+        _service.Sites.PlaceBlueprint(Owner(x, y), x, y, type, StructureRotation.North).IsSuccess.Should().BeTrue();
+        _service.Sites.DeliverMaterials(Owner(x, y), materials, x, y).IsSuccess.Should().BeTrue();
+        _service.Sites.ApplyConstructionWork(Owner(x, y), x, y, 1_000f, materials).Stage.Should().Be(ConstructionStage.Complete);
     }
 }

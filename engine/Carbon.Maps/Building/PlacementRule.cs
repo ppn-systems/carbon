@@ -1,12 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Maps.Farming;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Maps.Building;
@@ -18,6 +15,7 @@ namespace Carbon.Maps.Building;
 public sealed class PlacementRule
 {
     private readonly BuildingGrid _grid;
+    private readonly GroundRule _ground;
     private readonly ConstructionLedger _ledger;
     private readonly StructureCatalog _catalog;
     private readonly IConstructionEnvironment _environment;
@@ -34,6 +32,7 @@ public sealed class PlacementRule
         _ledger = ledger;
         _catalog = catalog;
         _environment = environment;
+        _ground = new GroundRule(grid, ledger, environment);
         _authority = authority;
     }
 
@@ -148,47 +147,6 @@ public sealed class PlacementRule
         return false;
     }
 
-    internal bool TryResolveSite(
-        in BuildActor actor,
-        int worldTileX,
-        int worldTileY,
-        int reach,
-        out int anchorX,
-        out int anchorY,
-        out ConstructionSite site,
-        out StructureDefinition definition,
-        out BuildMutationOutcome failure)
-    {
-        definition = null!;
-        if (!_ledger.TryGetSiteAt(worldTileX, worldTileY, out anchorX, out anchorY, out site))
-        {
-            failure = BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
-            return false;
-        }
-
-        if (!_catalog.TryGet(site.Type, out definition))
-        {
-            failure = BuildMutationOutcome.Fail(BuildOutcomeCode.UnknownStructure);
-            return false;
-        }
-
-        BuildOutcomeCode right = _authority.Judge(actor, site.OwnerId, site.Footprint);
-        if (right != BuildOutcomeCode.Ok)
-        {
-            failure = new BuildMutationOutcome(right, site.Stage, site.Footprint, 0f);
-            return false;
-        }
-
-        if (site.Footprint.DistanceTo(actor.TileX, actor.TileY) > reach)
-        {
-            failure = new BuildMutationOutcome(BuildOutcomeCode.OutOfReach, site.Stage, site.Footprint, 0f);
-            return false;
-        }
-
-        failure = default;
-        return true;
-    }
-
     private BuildOutcomeCode ValidateTile(
         StructureDefinition definition,
         int x,
@@ -200,38 +158,10 @@ public sealed class PlacementRule
         out bool tileReplacement)
     {
         tileReplacement = false;
-        MapTile terrain = _environment.GetTerrain(x, y);
-        bool hasBridgeFloor = _grid.Bridges.IsBridge(_grid.TryGetStructure(x, y, out StructureTile top) && !top.IsDestroyed ? top.Type : StructureKind.None) ||
-            (_ledger.TryGetRecord(x, y, out StructureRecord below) && _grid.Bridges.IsBridge(below.FloorBeneath));
-        TerrainAffordance affordance = BuildingFoundation.GetAffordance(terrain.Biome);
-        if (affordance == TerrainAffordance.None &&
-            !hasBridgeFloor &&
-            !(definition.IsBridge && terrain.Biome == Biomes.BiomeKind.ShallowWater))
+        BuildOutcomeCode ground = _ground.Judge(definition, x, y, anchorHeight);
+        if (ground != BuildOutcomeCode.Ok)
         {
-            return BuildOutcomeCode.BlockedByWater;
-        }
-
-        // Over water only a bridge replaces a bridge: any other floor would sink what stands there.
-        if (hasBridgeFloor && WaterWading.IsWater(terrain.Biome) && definition.Category == StructureCategory.Floor && !definition.IsBridge)
-        {
-            return BuildOutcomeCode.BlockedByWater;
-        }
-
-        if (terrain.IsSolid || terrain.HeightLevel != anchorHeight)
-        {
-            return BuildOutcomeCode.BlockedByCliff;
-        }
-
-        if (!hasBridgeFloor &&
-            !(definition.IsBridge && terrain.Biome == Biomes.BiomeKind.ShallowWater) &&
-            affordance < definition.Affordance)
-        {
-            return BuildOutcomeCode.InsufficientAffordance;
-        }
-
-        if (FarmingRules.IsFarmStructure(definition.Type) && !BuildingFoundation.IsFarmland(terrain.Biome))
-        {
-            return BuildOutcomeCode.InsufficientAffordance;
+            return ground;
         }
 
         if (_ledger.IsReserved(x, y))
