@@ -24,7 +24,8 @@ internal sealed class TickChanges(WorldSimulation simulation, EntityPicture pict
     /// <summary>Ticks after its last change at which a body is told for the last time.</summary>
     private const uint LastRepeat = 15;
 
-    private readonly Dictionary<Entity, EntityDeltaEntry> _rows = new(64);
+    // The rows of this tick, each with whether its body had changed when it was built.
+    private readonly Dictionary<Entity, (EntityDeltaEntry Row, bool Changed)> _rows = new(64);
 
     // The tick of the last change of each body still owed a repetition.
     private readonly Dictionary<Entity, uint> _changedAt = new(64);
@@ -48,13 +49,17 @@ internal sealed class TickChanges(WorldSimulation simulation, EntityPicture pict
     /// <summary>Gets the row of a body to be told of in this tick, as it is now; <see langword="false"/> for any other.</summary>
     public bool TryGetRow(Entity entity, ulong networkId, out EntityDeltaEntry row)
     {
-        if (_rows.TryGetValue(entity, out row))
+        // A row built to repeat a body is the old word once the body changes: it is built again for who asks next.
+        if (_rows.TryGetValue(entity, out (EntityDeltaEntry Row, bool Changed) built) &&
+            (built.Changed || simulation.GetDirtyFlags(entity) == EntityDirtyMask.None))
         {
+            row = built.Row;
             return true;
         }
 
         if (!this.Tells(entity))
         {
+            row = default;
             return false;
         }
 
@@ -69,7 +74,7 @@ internal sealed class TickChanges(WorldSimulation simulation, EntityPicture pict
             ? jump.VisualHeight
             : 0f;
         row = new EntityDeltaEntry(networkId, pos.X, pos.Y, vel.X, vel.Y, hp, jumpHeight, picture.VisualEffectsOf(entity));
-        _rows[entity] = row;
+        _rows[entity] = (row, simulation.GetDirtyFlags(entity) != EntityDirtyMask.None);
         return true;
     }
 

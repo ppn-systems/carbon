@@ -217,6 +217,29 @@ public sealed class AoiReplicatorTests
         told.Should().Equal((0, EntityDirtyMask.Transform), (3, EntityDirtyMask.None), (15, EntityDirtyMask.None));
     }
 
+    [Fact]
+    public void A_change_after_a_repetition_of_the_same_tick_reaches_who_asks_next()
+    {
+        Harness h = new();
+        Entity mob = h.Simulation.SpawnNetworkEntity(MobNetId, new Vector2(50f, 0f), 9f);
+        h.Settle();
+        h.Simulation.MarkDirty(mob, EntityDirtyMask.Health);
+        _ = h.Replicate();
+        h.EndTick();
+        for (int tick = 1; tick < 3; tick++)
+        {
+            h.EndTick();
+        }
+
+        // Tick 3: one observer hears the repetition, then the body is healed, then the next one asks.
+        h.Changes.TryGetRow(mob, MobNetId, out _).Should().BeTrue();
+        h.Simulation.Entities.SetHealth(mob, new Carbon.Simulation.ECS.Components.HealthComponent(12f, 100f));
+        h.Simulation.MarkDirty(mob, EntityDirtyMask.Health);
+
+        h.Changes.TryGetRow(mob, MobNetId, out Carbon.Abstractions.World.Snapshots.EntityDeltaEntry row).Should().BeTrue();
+        row.CurrentHealth.Should().Be(12f);
+    }
+
     private static ShotSides NoShots(WorldSimulation simulation) => new(
         new ProjectileService(simulation, new ProjectileServiceTests.FakePhysics(), WorldLayers.Monster, new NetworkIds(1UL)),
         new PlayerRegistry());
