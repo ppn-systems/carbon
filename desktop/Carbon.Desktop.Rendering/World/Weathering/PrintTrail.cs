@@ -24,8 +24,10 @@ internal sealed class PrintTrail
     private const float Aside = 3f;
     private const float Cell = PuddleSpot.Cell;
 
-    private static readonly ColorRgba s_print = new(0x86, 0x93, 0xBC, 235);
-    private static readonly ColorRgba s_lip = new(0xF4, 0xF8, 0xFF, 190);
+    // The snow's own shade by hue: a hollow, its wall under the upper edge in deeper shade and its lower edge lit.
+    private static readonly ColorRgba s_wall = new(0x56, 0x66, 0x9E, 245);
+    private static readonly ColorRgba s_print = new(0x74, 0x84, 0xB6, 240);
+    private static readonly ColorRgba s_lip = FreshSnow.Light;
 
     private readonly Print[] _prints = new Print[Most];
     private readonly Track[] _tracks = new Track[Walkers.Most];
@@ -95,8 +97,9 @@ internal sealed class PrintTrail
 
             // Full for half its life, then the snow closes it.
             float shows = MathF.Min(1f, print.Left * 2f);
-            batch.FillRectangle(new RectangleF(print.At.X, print.At.Y, 2f * Cell, Cell), s_print.WithAlphaFactor(shows));
-            batch.FillRectangle(new RectangleF(print.At.X, print.At.Y + Cell, 2f * Cell, Cell), s_lip.WithAlphaFactor(shows));
+            batch.FillRectangle(new RectangleF(print.At.X, print.At.Y, 2f * Cell, Cell), s_wall.WithAlphaFactor(shows));
+            batch.FillRectangle(new RectangleF(print.At.X, print.At.Y + Cell, 2f * Cell, Cell), s_print.WithAlphaFactor(shows));
+            batch.FillRectangle(new RectangleF(print.At.X, print.At.Y + (2f * Cell), 2f * Cell, Cell), s_lip.WithAlphaFactor(shows));
         }
     }
 

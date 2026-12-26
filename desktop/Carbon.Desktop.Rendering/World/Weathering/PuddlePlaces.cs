@@ -18,7 +18,8 @@ internal static class PuddlePlaces
     /// <summary>The side of a square, in tiles.</summary>
     public const int SquareTiles = 4;
 
-    private const float Flatness = 0.42f;
+    private const float Flattest = 0.34f;
+    private const float Roundest = 0.55f;
     private const float Narrowest = 1f;
     private const float Widest = 3f;
     private const float ShareOfSquares = 0.5f;
@@ -31,7 +32,7 @@ internal static class PuddlePlaces
         float side = SquareTiles * tileSize;
         float width = tileSize * float.Lerp(Narrowest, Widest, WeatherHash.Share(sx, sy, 11u));
         int columns = (int)MathF.Round(width / PuddleSpot.Cell);
-        int rows = (int)MathF.Round(columns * Flatness);
+        int rows = (int)MathF.Round(columns * float.Lerp(Flattest, Roundest, WeatherHash.Share(sx, sy, 15u)));
         Vector2 size = new Vector2(columns, rows) * PuddleSpot.Cell;
         float left = (sx * side) + ((side - size.X) * WeatherHash.Share(sx, sy, 12u));
         float top = (sy * side) + ((side - size.Y) * WeatherHash.Share(sx, sy, 13u));
@@ -63,8 +64,12 @@ internal static class PuddlePlaces
             }
         }
 
+        spot = spot with { Grassy = IsGrass(middle.Biome) && !world.Buildings.TryGetStructure(middleX, middleY, out _) };
         return true;
     }
+
+    private static bool IsGrass(BiomeKind ground) => ground is BiomeKind.LushPlains or BiomeKind.AncientForest
+        or BiomeKind.TropicalJungle or BiomeKind.Savanna or BiomeKind.BlossomWoods;
 
     private static bool Holds(ChunkWorld2D world, int tx, int ty, byte level)
     {

@@ -27,9 +27,6 @@ internal sealed class SnowCaps
     private const float Lies = 0.2f;
     private const float Deep = 0.6f;
 
-    private static readonly ColorRgba s_snow = new(0xEE, 0xF4, 0xFC, 255);
-    private static readonly ColorRgba s_shade = new(0xC4, 0xCE, 0xE4, 255);
-
     private readonly Dictionary<CompiledVectorShape[], UpperEdge> _edges = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Gets or sets how much fresh snow lies, 0 to 1.</summary>
@@ -105,10 +102,10 @@ internal sealed class SnowCaps
             float centre = origin.X + (edge.Centre(column) * scale.X);
             Vector2 at = WildPixels.Snap(new Vector2(centre - (width * 0.5f), origin.Y + (top * scale.Y)), Cell);
             float span = MathF.Max(Cell, MathF.Round(width / Cell) * Cell);
-            batch.FillRectangle(new RectangleF(at.X, at.Y, span, Cell), s_snow.WithAlpha(shows));
+            batch.FillRectangle(new RectangleF(at.X, at.Y, span, Cell), FreshSnow.Light.WithAlpha(shows));
             if (this.Snow >= Deep && i < Columns / 2)
             {
-                batch.FillRectangle(new RectangleF(at.X, at.Y + Cell, span, Cell), s_shade.WithAlpha(shows));
+                batch.FillRectangle(new RectangleF(at.X, at.Y + Cell, span, Cell), FreshSnow.Shade.WithAlpha(shows));
             }
         }
     }

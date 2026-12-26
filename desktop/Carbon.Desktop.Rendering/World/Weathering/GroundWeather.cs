@@ -34,15 +34,25 @@ internal readonly record struct GroundWeather(
     private const float SunFrom = 7f;
     private const float SunUntil = 17f;
 
-    // The hours the sky is dark, when the ground gives its water up half as fast.
-    private const float NightFrom = 19f;
-    private const float NightUntil = 5f;
+    // Past the sun's last hour, what it had begun on wet ground is over for good: no steam rises through the night.
+    private static float SunAfter(float sunOnWet, float wetFor, float hour)
+    {
+        if (hour is >= SunFrom and < SunUntil)
+        {
+            return sunOnWet + wetFor;
+        }
+
+        return sunOnWet > 0f ? float.PositiveInfinity : 0f;
+    }
 
     /// <summary>Gets the land of a dry week.</summary>
     public static GroundWeather Dry => new(0f, 0f, 0f, 0f, float.PositiveInfinity, 0f);
 
-    /// <summary>Gets the land <paramref name="seconds"/> later, under rain of <paramref name="rain"/> at the hour <paramref name="hour"/>.</summary>
-    public GroundWeather After(float seconds, float rain, float hour)
+    /// <summary>
+    /// Gets the land <paramref name="seconds"/> later, under rain of <paramref name="rain"/> at the hour
+    /// <paramref name="hour"/>. At night the ground gives its water up half as fast.
+    /// </summary>
+    public GroundWeather After(float seconds, float rain, float hour, bool night)
     {
         if (seconds <= 0f)
         {
@@ -61,7 +71,7 @@ internal readonly record struct GroundWeather(
                 0f);
         }
 
-        float dried = seconds * (hour is >= NightFrom or < NightUntil ? NightPace : 1f);
+        float dried = seconds * (night ? NightPace : 1f);
         // Only while the ground is still wet does the sun lift anything off it.
         float wetFor = MathF.Min(seconds, this.Wet * WetDrySeconds * (seconds / dried));
         return new GroundWeather(
@@ -70,6 +80,6 @@ internal readonly record struct GroundWeather(
             MathF.Max(0f, this.Puddles - (dried / PuddleDrySeconds)),
             MathF.Max(0f, this.Snow - (dried / SnowSettleSeconds)),
             this.SinceRain + seconds,
-            hour is >= SunFrom and < SunUntil ? this.SunOnWet + wetFor : this.SunOnWet);
+            SunAfter(this.SunOnWet, wetFor, hour));
     }
 }

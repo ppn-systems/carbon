@@ -67,7 +67,7 @@ internal static class VectorPropRenderer
         {
             if (art.TryGetTreeSapling(out CompiledPropArt? saplingArt))
             {
-                DrawShapes(batch, in prop, saplingArt, saplingArt.GroundBodies[0], 1f, shakeOffset, hitFlash);
+                DrawUpright(batch, in prop, saplingArt, saplingArt.GroundBodies[0], shakeOffset, hitFlash);
             }
 
             return;
@@ -80,7 +80,7 @@ internal static class VectorPropRenderer
 
         if (prop.GrowthStage == TreeGrowthStage.Stump)
         {
-            DrawShapes(batch, in prop, propArt, propArt.RemnantVariants, RemnantScale(in prop, propArt), shakeOffset, hitFlash);
+            DrawRemnant(batch, in prop, art, shakeOffset, hitFlash);
             return;
         }
 
@@ -231,28 +231,19 @@ internal static class VectorPropRenderer
         byte alpha,
         float swayX = 0f)
     {
-        if (art is null || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt) || !propArt.HasCanopy)
+        if (!TryGetCrownDrawing(in prop, art, out CompiledVectorShape[] shapes, out Vector2 hung, out Vector2 size))
         {
             return;
         }
 
-        Stand stand = StandOf(in prop, propArt);
-        CompiledVectorShape[] shapes = propArt.CanopyCrowns[propArt.SelectCrownIndex(stand.Hash)][stand.Variant];
-        float trunkScale = stand.Scale;
-        float scale = trunkScale * CanopyScale(in prop);
         float tint = CanopyTint(in prop);
-        bool mirror = stand.Mirror;
-        float sx = mirror ? -scale : scale;
-        float sy = scale;
-        float lean = DamageLean(in prop);
         BonePose pose = BonePose.Identity;
-        pose.TiltRadians = lean;
-        Vector2 origin = AboutFoot(stand.Foot, prop.WorldPosition + CrownOffset(in prop, propArt, trunkScale, scale, mirror), lean, 1f) + new Vector2(swayX, 0f);
-        origin = SnapToArtPixel(origin, batch.MinLineThickness);
+        pose.TiltRadians = DamageLean(in prop);
+        Vector2 origin = SnapToArtPixel(hung + new Vector2(swayX, 0f), batch.MinLineThickness);
         for (int i = 0; i < shapes.Length; i++)
         {
             CompiledVectorShape tinted = Tinted(in shapes[i], tint);
-            RigShapePainter.DrawShapeAt(batch, in tinted, in pose, origin, sx, sy, hitFlash: 0f, alpha: alpha);
+            RigShapePainter.DrawShapeAt(batch, in tinted, in pose, origin, size.X, size.Y, hitFlash: 0f, alpha: alpha);
         }
     }
 
@@ -438,12 +429,12 @@ internal static class VectorPropRenderer
         IVectorArtLibrary? art)
     {
         // A tree cleared at a growing stage (a dug-up stump, a cut sapling or young tree; ADR-040) leaves a clear tile.
-        if (prop.GrowthStage != TreeGrowthStage.Mature || art is null || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt))
+        if (prop.GrowthStage != TreeGrowthStage.Mature)
         {
             return;
         }
 
-        DrawShapes(batch, in prop, propArt, propArt.RemnantVariants, RemnantScale(in prop, propArt), Vector2.Zero, 0f);
+        DrawRemnant(batch, in prop, art, Vector2.Zero, 0f);
     }
 
     /// <summary>Gets the drawn scale of the prop's growth stage: smaller for a young tree.</summary>
@@ -452,13 +443,18 @@ internal static class VectorPropRenderer
     private static float RemnantScale(in MapProp prop, CompiledPropArt propArt) =>
         Math.Clamp((prop.Radius > 0.1f ? prop.Radius : propArt.DesignRadius) / propArt.DesignRadius, 0.75f, 1.35f);
 
-    private static void DrawShapes(
-        GeometryBatch batch,
-        in MapProp prop,
-        CompiledPropArt propArt,
-        CompiledVectorShape[][] variants,
-        float scale,
-        Vector2 shakeOffset,
+    // What is left of a prop, hung where TryGetRemnantDrawing says, which is where its cap of snow is laid.
+    private static void DrawRemnant(GeometryBatch batch, in MapProp prop, IVectorArtLibrary? art, Vector2 shakeOffset, float hitFlash)
+    {
+        if (TryGetRemnantDrawing(in prop, art, out CompiledVectorShape[] shapes, out Vector2 origin, out Vector2 scale))
+        {
+            Stamp(batch, shapes, origin + shakeOffset, scale, hitFlash);
+        }
+    }
+
+    // Art drawn at its own size, mirrored or not.
+    private static void DrawUpright(
+        GeometryBatch batch, in MapProp prop, CompiledPropArt propArt, CompiledVectorShape[][] variants, Vector2 shakeOffset,
         float hitFlash)
     {
         uint h = Seed(in prop);
@@ -468,14 +464,16 @@ internal static class VectorPropRenderer
             return;
         }
 
-        CompiledVectorShape[] shapes = variants[variantIdx];
-        bool mirror = propArt.AllowMirror && ((h >> 5) & 1u) != 0;
-        float sx = mirror ? -scale : scale;
+        float sx = propArt.AllowMirror && ((h >> 5) & 1u) != 0 ? -1f : 1f;
+        Stamp(batch, variants[variantIdx], prop.WorldPosition + shakeOffset, new Vector2(sx, 1f), hitFlash);
+    }
+
+    private static void Stamp(GeometryBatch batch, CompiledVectorShape[] shapes, Vector2 origin, Vector2 scale, float hitFlash)
+    {
         BonePose pose = BonePose.Identity;
-        Vector2 origin = prop.WorldPosition + shakeOffset;
         for (int i = 0; i < shapes.Length; i++)
         {
-            RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, scale, hitFlash);
+            RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, scale.X, scale.Y, hitFlash);
         }
     }
 

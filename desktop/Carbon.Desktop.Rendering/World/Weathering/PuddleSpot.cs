@@ -8,8 +8,9 @@ namespace Carbon.Desktop.Rendering.World.Weathering;
 /// <param name="Corner">The upper left corner of its box, on the art grid.</param>
 /// <param name="Columns">How wide its box is, in art cells.</param>
 /// <param name="Rows">How high its box is, in art cells.</param>
-/// <param name="Seed">What makes its edge its own.</param>
-internal readonly record struct PuddleSpot(Vector2 Corner, int Columns, int Rows, uint Seed)
+/// <param name="Seed">What makes its form its own.</param>
+/// <param name="Grassy">Whether grass grows round it.</param>
+internal readonly record struct PuddleSpot(Vector2 Corner, int Columns, int Rows, uint Seed, bool Grassy = false)
 {
     /// <summary>The side of an art cell in world units; fixed, so that nothing crawls while the zoom eases.</summary>
     public const float Cell = 1.5f;

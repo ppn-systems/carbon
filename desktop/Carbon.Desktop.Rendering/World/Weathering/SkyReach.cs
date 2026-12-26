@@ -16,4 +16,7 @@ internal enum SkyReach
 
     /// <summary>Snow covers it.</summary>
     Snows = 3,
+
+    /// <summary>The top of something that stands in a snow land: snow lies there in clumps, with no sheet under them.</summary>
+    Tops = 4,
 }

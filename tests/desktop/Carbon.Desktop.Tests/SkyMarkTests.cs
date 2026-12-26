@@ -171,7 +171,7 @@ public sealed class SkyMarkTests
         {
             for (int frame = 0; frame < 60; frame++)
             {
-                ground = ground.After(5f, rain, 12f);
+                ground = ground.After(5f, rain, 12f, false);
                 renderer.SetWeather(in ground);
                 renderer.Prepare(world, in view);
             }

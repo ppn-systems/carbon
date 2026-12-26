@@ -1,76 +1,116 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 
 namespace Carbon.Desktop.Rendering.World.Weathering;
 
 /// <summary>
-/// The water of one puddle, row by row of art cells: two overlapping ovals with an uneven edge. Every cell has its own
-/// depth, so a puddle fills from its deepest cell outward and dries back the same way.
+/// The water of one puddle, row by row of art cells: two overlapping ovals and a small third one with an uneven edge,
+/// their sizes and places chosen by the puddle's seed, so that no two are alike. Every cell has its own depth, so a
+/// puddle fills from its deepest cells outward and dries back the same way.
 /// </summary>
 internal sealed class PuddleShape
 {
     /// <summary>The most rows a puddle has.</summary>
-    public const int MostRows = 28;
+    public const int MostRows = 36;
+
+    /// <summary>The level of the puddles up to which none stands: about thirty seconds of ordinary rain.</summary>
+    public const float Dry = 0.19f;
 
     private const float Uneven = 0.16f;
-    private const float Dry = 0.1f;
 
-    // Start and end column of the water of each row; an empty row ends where it starts.
-    private readonly short[] _runs = new short[MostRows * 2];
+    // How much shallower the small third oval is, so that it dries first.
+    private const float Shallow = 0.6f;
+
+    // One bit a column.
+    private readonly ulong[] _rows = new ulong[MostRows];
 
     /// <summary>Gets the rows of the puddle built last.</summary>
     public int Rows { get; private set; }
 
-    /// <summary>Gets the water of <paramref name="row"/> from one column to before another; both zero where none lies.</summary>
-    public (int From, int To) Run(int row) => (uint)row < (uint)this.Rows ? (_runs[row * 2], _runs[(row * 2) + 1]) : (0, 0);
+    /// <summary>Gets the water of <paramref name="row"/>, one bit a column.</summary>
+    public ulong Row(int row) => (uint)row < (uint)this.Rows ? _rows[row] : 0UL;
 
     /// <summary>Gets whether water lies in the cell.</summary>
-    public bool Holds(int column, int row)
+    public bool Holds(int column, int row) => (uint)column < 64u && (this.Row(row) & (1UL << column)) != 0;
+
+    /// <summary>
+    /// Takes the first run of set columns out of <paramref name="bits"/>, from one column to before another, if any is left.
+    /// </summary>
+    public static bool TryTakeRun(ref ulong bits, out int from, out int to)
     {
-        (int from, int to) = this.Run(row);
-        return column >= from && column < to;
+        from = BitOperations.TrailingZeroCount(bits);
+        if (bits == 0UL)
+        {
+            to = from;
+            return false;
+        }
+
+        to = from + BitOperations.TrailingZeroCount(~(bits >> from));
+        bits = to >= 64 ? 0UL : bits & (~0UL << to);
+        return true;
     }
 
     /// <summary>Lays the water of <paramref name="spot"/> at <paramref name="level"/> (0..1) of the puddles.</summary>
     public void Fill(in PuddleSpot spot, float level)
     {
         this.Rows = Math.Min(spot.Rows, MostRows);
-        float fill = level <= Dry ? 0f : MathF.Sqrt((level - Dry) / (1f - Dry));
-        float shallowest = 1f - fill;
-        Array.Clear(_runs);
-        for (int row = 0; row < this.Rows && fill > 0f; row++)
+        float shallowest = 1f - (level <= Dry ? 0f : MathF.Sqrt((level - Dry) / (1f - Dry)));
+        Array.Clear(_rows);
+        if (level <= Dry)
         {
-            // From the first wet cell to the last: a deeper level only ever widens it, so drying never adds a cell.
-            int from = -1;
-            int to = 0;
-            for (int column = 0; column < spot.Columns; column++)
-            {
-                if (Depth(in spot, column, row) > shallowest)
-                {
-                    from = from < 0 ? column : from;
-                    to = column + 1;
-                }
-            }
+            return;
+        }
 
-            if (from >= 0)
+        Oval first = Main(spot.Seed);
+        Oval second = Other(spot.Seed);
+        Oval third = Small(spot.Seed);
+        for (int row = 0; row < this.Rows; row++)
+        {
+            float y = ((row + 0.5f) / spot.Rows) - 0.5f;
+            for (int column = 0; column < Math.Min(spot.Columns, 64); column++)
             {
-                _runs[row * 2] = (short)from;
-                _runs[(row * 2) + 1] = (short)to;
+                // Two columns at a time: rows are then often alike, which is one quad for the painter.
+                float x = (((column | 1) + 0f) / spot.Columns) - 0.5f;
+                float edge = (WeatherHash.Share(column / 6, row / 4, spot.Seed) - 0.5f) * 2f * Uneven;
+                float depth = MathF.Max(
+                    MathF.Max(first.Depth(x, y), second.Depth(x, y)), third.Depth(x, y) * Shallow);
+                if (depth + edge > shallowest)
+                {
+                    _rows[row] |= 1UL << column;
+                }
             }
         }
     }
 
-    // Deepest in the middle of the two ovals, nothing at their rim and below nothing outside them.
-    private static float Depth(in PuddleSpot spot, int column, int row)
-    {
-        float x = ((column + 0.5f) / spot.Columns) - 0.5f;
-        float y = ((row + 0.5f) / spot.Rows) - 0.5f;
-        float left = 1f - (Square((x + 0.16f) / 0.34f) + Square((y + 0.05f) / 0.47f));
-        float right = 1f - (Square((x - 0.15f) / 0.36f) + Square((y - 0.09f) / 0.41f));
-        float edge = (WeatherHash.Share(column / 4, row / 3, spot.Seed) - 0.5f) * 2f * Uneven;
-        return MathF.Max(left, right) + edge;
-    }
+    // Which side the second oval lies to.
+    private static float Side(uint seed) => (seed & 1u) == 0u ? 1f : -1f;
 
-    private static float Square(float value) => value * value;
+    private static float Pick(uint seed, uint salt, float from, float to) =>
+        float.Lerp(from, to, WeatherHash.Share((int)seed, 0, salt));
+
+    private static Oval Main(uint seed) => new(
+        -Side(seed) * Pick(seed, 41u, 0.06f, 0.18f), Pick(seed, 42u, -0.12f, 0.04f),
+        Pick(seed, 43u, 0.28f, 0.36f), Pick(seed, 44u, 0.34f, 0.46f));
+
+    private static Oval Other(uint seed) => new(
+        Side(seed) * Pick(seed, 45u, 0.08f, 0.24f), Pick(seed, 46u, -0.16f, 0.2f),
+        Pick(seed, 47u, 0.18f, 0.32f), Pick(seed, 48u, 0.22f, 0.4f));
+
+    private static Oval Small(uint seed) => new(
+        Side(seed >> 1) * Pick(seed, 49u, 0.3f, 0.41f), Side(seed >> 2) * Pick(seed, 50u, 0.24f, 0.36f),
+        Pick(seed, 51u, 0.07f, 0.12f), Pick(seed, 52u, 0.12f, 0.19f));
+
+    // An oval in the box of a puddle, from -0.5 to 0.5 both ways.
+    private readonly record struct Oval(float X, float Y, float Wide, float High)
+    {
+        // Deepest in the middle, nothing at the rim and below nothing outside it.
+        public float Depth(float x, float y)
+        {
+            float across = (x - this.X) / this.Wide;
+            float down = (y - this.Y) / this.High;
+            return 1f - ((across * across) + (down * down));
+        }
+    }
 }

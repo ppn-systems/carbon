@@ -420,7 +420,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 world.AuthoritativeRainIntensity,
                 world.AuthoritativeMoonPhase,
                 world.AuthoritativeNightEvent,
-                world.AuthoritativeNightEventPhase),
+                world.AuthoritativeNightEventPhase,
+                world.AuthoritativeIsNight),
             frameDt,
             timeScale);
         _lights.Clear();
@@ -546,6 +547,15 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
 
         _sky.Ground.Draw(_geometryBatch, world, chunkWorld, tileSize, _lights, in skyFrame, minX, minY, maxX, maxY, _houses?.Opacity, _weatherMarks.Puddles);
+        if (!isDungeon)
+        {
+            // The hero's own lantern is hung by the lighting pass, later: it is lent for the gleams and taken back.
+            int lit = _lights.Count;
+            HeroLantern.Collect(_lights, world.LocalPlayerInterpolatedPosition, in playerLightProfile, coreless: false, in skyFrame);
+            _weatherMarks.DrawGleams(_geometryBatch, in seen, CollectionsMarshal.AsSpan(_lights), in skyFrame);
+            _lights.RemoveRange(lit, _lights.Count - lit);
+        }
+
 
         _impact.Stains.Draw(_geometryBatch);
 

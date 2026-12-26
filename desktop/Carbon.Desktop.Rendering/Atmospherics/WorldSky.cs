@@ -91,7 +91,8 @@ internal sealed class WorldSky
 
         // A word is a message of the server, or a forced weather; before one the ground keeps what it has.
         bool word = said.Weather is not null || _forcedRain;
-        this.Memory.Advance(_kind, word ? this.Report.Rain : null, frameDt, said.Hour ?? this.Clock.Hour);
+        this.Memory.Advance(
+            _kind, word ? this.Report.Rain : null, frameDt, said.Hour ?? this.Clock.Hour, said.Night ?? (this.Scene.Light.Night > 0.4f));
     }
 
     /// <summary>Advances the day, asks the rule for the light and eases toward it.</summary>

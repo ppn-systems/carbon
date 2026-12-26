@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Desktop.Rendering.World.Weathering;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
@@ -82,19 +81,7 @@ internal sealed class RainSplashes
                 continue;
             }
 
-            Vector2 origin = WildPixels.Snap(at, cell);
-            if (WaterWading.IsWater(chunkWorld.PeekTileAtWorld(tx, ty).Biome) && !chunkWorld.IsBridgeAtWorld(tx, ty))
-            {
-                DrawRing(batch, origin, age / TurnSeconds, cell);
-            }
-            else if (puddles is not null && puddles.TryFind(at, out PuddleSpot spot, out PuddleShape water))
-            {
-                DrawPuddleRing(batch, in spot, water, at, age / TurnSeconds);
-            }
-            else if (age < LandSeconds)
-            {
-                DrawDrop(batch, origin, age / LandSeconds, cell);
-            }
+            DropLanding.Draw(batch, chunkWorld, puddles, at, cell, age / TurnSeconds, age / LandSeconds);
         }
     }
 

@@ -7,56 +7,74 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Rendering.World.Weathering;
 
 /// <summary>
-/// Draws a puddle: the sky half mixed with the wet ground, one dark row under its upper edge where the bank is mirrored,
-/// a lit lip along its lower edge, and runs of lighter cells that drift like a cloud.
+/// Draws a puddle: the sky in the water, one dark row under its upper edge where the bank is mirrored, a lit lip along
+/// its lower edge, runs of lighter cells that drift like a cloud and, in grass, blades that stand over the edge. At night
+/// the water takes the colour of a moonlit sky and the bank all but goes.
 /// </summary>
 internal static class PuddlePainter
 {
     private const float Cell = PuddleSpot.Cell;
-    private const byte WaterAlpha = 150;
+    private const byte WaterAlpha = 165;
 
     // How far the sky in the water goes toward the blue-violet of the ground's shade: water keeps less light than air.
-    private const float Depth = 0.42f;
-    private const float DriftCellsPerSecond = 2.2f;
+    private const float Depth = 0.08f;
 
-    private static readonly ColorRgba s_bank = new(0x12, 0x16, 0x28, 165);
+    // How far the water takes the blue of open sky, whatever the hour's tint.
+    private const float Blue = 0.65f;
+    private const float DriftsPerSecond = 0.5f;
+    private const int Tufts = 2;
+
+    private static readonly ColorRgba s_bank = new(0x12, 0x16, 0x28, 150);
     private static readonly ColorRgba s_deep = new(0x22, 0x30, 0x52, 255);
+    private static readonly ColorRgba s_blue = new(0x7C, 0xB4, 0xE4, 255);
+    private static readonly ColorRgba s_moonWater = new(0x74, 0x90, 0xC8, 255);
+    private static readonly ColorRgba s_blade = new(0x5C, 0x8A, 0x40, 255);
+    private static readonly ColorRgba s_bladeShade = new(0x35, 0x5C, 0x32, 255);
 
-    /// <summary>Draws the water of <paramref name="shape"/> at <paramref name="spot"/>; <paramref name="time"/> drifts the glints.</summary>
-    public static void Draw(GeometryBatch batch, in PuddleSpot spot, PuddleShape shape, ColorRgba sky, float time)
+    /// <summary>Draws the water of <paramref name="shape"/> at <paramref name="spot"/>.</summary>
+    /// <param name="batch">The batch to draw into.</param>
+    /// <param name="spot">Where the puddle lies.</param>
+    /// <param name="shape">Its water now.</param>
+    /// <param name="sky">The tint of the sky at this hour.</param>
+    /// <param name="night">How far into night, 0..1.</param>
+    /// <param name="time">The clock that drifts the glints.</param>
+    public static void Draw(GeometryBatch batch, in PuddleSpot spot, PuddleShape shape, ColorRgba sky, float night, float time)
     {
         ArgumentNullException.ThrowIfNull(shape);
-        ColorRgba water = Toward(sky, s_deep, Depth) with { A = WaterAlpha };
-        ColorRgba lip = Lighten(sky, 0.2f) with { A = 75 };
+        ColorRgba open = Toward(Toward(sky, s_blue, Blue), s_deep, Depth);
+        ColorRgba water = Toward(open, s_moonWater, night) with { A = WaterAlpha };
+        ColorRgba lip = Toward(water, ColorRgba.White, 0.4f) with { A = 110 };
+        ColorRgba bank = s_bank.WithAlphaFactor(1f - (0.7f * night));
         Body(batch, in spot, shape, water);
+        Sheen(batch, in spot, shape, Toward(water, ColorRgba.White, 0.3f) with { A = 110 });
         for (int row = 0; row < shape.Rows; row++)
         {
-            (int from, int to) = shape.Run(row);
-            if (to > from)
-            {
-                Edge(batch, in spot, shape, from, to, row, row - 1, s_bank);
-                Edge(batch, in spot, shape, from, to, row, row + 1, lip);
-            }
+            Runs(batch, in spot, shape.Row(row) & ~shape.Row(row - 1), row, bank);
+            Runs(batch, in spot, shape.Row(row) & ~shape.Row(row + 1), row, lip);
         }
 
-        ColorRgba glint = Lighten(sky, 0.4f) with { A = 140 };
-        Glint(batch, in spot, shape, (int)(shape.Rows * 0.36f), time, 0u, glint);
-        Glint(batch, in spot, shape, (int)(shape.Rows * 0.68f), time, 1u, glint);
+        ColorRgba glint = Toward(water, ColorRgba.White, 0.85f) with { A = 240 };
+        Glint(batch, in spot, shape, (int)(shape.Rows * 0.34f), time, 0u, glint);
+        Glint(batch, in spot, shape, (int)(shape.Rows * 0.66f), time, 1u, glint);
+        if (spot.Grassy)
+        {
+            Grass(batch, in spot, shape);
+        }
     }
 
-    // The water itself; rows that reach as far as the one above are one quad with it.
+    // The water itself; rows that are the same as the one above are one quad with it.
     private static void Body(GeometryBatch batch, in PuddleSpot spot, PuddleShape shape, ColorRgba water)
     {
         int top = 0;
         for (int row = 1; row <= shape.Rows; row++)
         {
-            (int from, int to) = shape.Run(top);
-            if (row < shape.Rows && shape.Run(row) == (from, to))
+            ulong bits = shape.Row(top);
+            if (row < shape.Rows && shape.Row(row) == bits)
             {
                 continue;
             }
 
-            if (to > from)
+            while (PuddleShape.TryTakeRun(ref bits, out int from, out int to))
             {
                 batch.FillRectangle(
                     new RectangleF(spot.Corner.X + (from * Cell), spot.Corner.Y + (top * Cell), (to - from) * Cell, (row - top) * Cell),
@@ -67,55 +85,70 @@ internal static class PuddlePainter
         }
     }
 
-    // The part of a run that has no water beside it on row <paramref name="other"/>.
-    private static void Edge(
-        GeometryBatch batch, in PuddleSpot spot, PuddleShape shape, int from, int to, int row, int other, ColorRgba color)
+    // The paler sky that lies in the upper part of the water, well inside its edge.
+    private static void Sheen(GeometryBatch batch, in PuddleSpot spot, PuddleShape shape, ColorRgba color)
     {
-        int start = -1;
-        for (int column = from; column <= to; column++)
+        for (int row = shape.Rows / 4; row < shape.Rows / 2; row += 2)
         {
-            bool open = column < to && !shape.Holds(column, other);
-            if (open && start < 0)
+            ulong bits = shape.Row(row) & (shape.Row(row) << 5) & (shape.Row(row) >> 9) & shape.Row(row - 2);
+            int from = System.Numerics.BitOperations.TrailingZeroCount(bits);
+            if (bits != 0UL)
             {
-                start = column;
-            }
-            else if (!open && start >= 0)
-            {
-                Band(batch, in spot, start, column, row, color);
-                start = -1;
+                int to = 64 - System.Numerics.BitOperations.LeadingZeroCount(bits);
+                batch.FillRectangle(
+                    new RectangleF(spot.Corner.X + (from * Cell), spot.Corner.Y + (row * Cell), (to - from) * Cell, 2f * Cell), color);
             }
         }
     }
 
-    // A run of two to five cells that wanders over the water and shows only where water is.
+    // A run of light that sways over the water, never off it: one high on the left, a shorter one low on the right.
     private static void Glint(
         GeometryBatch batch, in PuddleSpot spot, PuddleShape shape, int row, float time, uint which, ColorRgba color)
     {
-        int length = 2 + (int)(WeatherHash.Of(row, (int)which, spot.Seed) % 4u);
-        int span = spot.Columns + length;
-        float along = (WeatherHash.Share(row, (int)which, spot.Seed + 1u) * span) + (time * DriftCellsPerSecond * (which == 0u ? 1f : 0.7f));
-        int from = (int)(along % span) - length;
-        int start = -1;
-        for (int column = from; column <= from + length; column++)
+        int length = Math.Max(4, spot.Columns / (which == 0u ? 3 : 5));
+        float phase = WeatherHash.Share((int)which, 0, spot.Seed + 1u) * MathF.Tau;
+        float sway = MathF.Sin((time * DriftsPerSecond) + phase) * spot.Columns * 0.08f;
+        int from = Math.Max(0, (int)((spot.Columns * (which == 0u ? 0.22f : 0.5f)) + sway));
+        ulong window = ((1UL << length) - 1UL) << from;
+        Runs(batch, in spot, window & shape.Row(row) & shape.Row(row - 1), row, color);
+    }
+
+    // A few tufts that stand on the lower edge and lean over the water.
+    private static void Grass(GeometryBatch batch, in PuddleSpot spot, PuddleShape shape)
+    {
+        for (int tuft = 0; tuft < Tufts; tuft++)
         {
-            bool wet = column < from + length && shape.Holds(column, row) && shape.Holds(column, row - 1);
-            if (wet && start < 0)
+            int column = (int)(WeatherHash.Share(tuft, 0, spot.Seed + 7u) * spot.Columns);
+            int row = shape.Rows - 1;
+            while (row >= 0 && !shape.Holds(column, row))
             {
-                start = column;
+                row--;
             }
-            else if (!wet && start >= 0)
+
+            if (row < 0)
             {
-                Band(batch, in spot, start, column, row, color);
-                start = -1;
+                continue;
             }
+
+            Blade(batch, in spot, column, row, 3, s_bladeShade);
+            Blade(batch, in spot, column + 1, row + 1, 5, s_blade);
+            Blade(batch, in spot, column + 3, row, 2, s_bladeShade);
+            Blade(batch, in spot, column - 2, row + 1, 3, s_blade);
         }
     }
 
-    private static void Band(GeometryBatch batch, in PuddleSpot spot, int from, int to, int row, ColorRgba color) =>
+    private static void Blade(GeometryBatch batch, in PuddleSpot spot, int column, int foot, int high, ColorRgba color) =>
         batch.FillRectangle(
-            new RectangleF(spot.Corner.X + (from * Cell), spot.Corner.Y + (row * Cell), (to - from) * Cell, Cell), color);
+            new RectangleF(spot.Corner.X + (column * Cell), spot.Corner.Y + ((foot + 1 - high) * Cell), Cell, high * Cell), color);
 
-    private static ColorRgba Lighten(ColorRgba color, float share) => Toward(color, ColorRgba.White, share);
+    private static void Runs(GeometryBatch batch, in PuddleSpot spot, ulong bits, int row, ColorRgba color)
+    {
+        while (PuddleShape.TryTakeRun(ref bits, out int from, out int to))
+        {
+            batch.FillRectangle(
+                new RectangleF(spot.Corner.X + (from * Cell), spot.Corner.Y + (row * Cell), (to - from) * Cell, Cell), color);
+        }
+    }
 
     private static ColorRgba Toward(ColorRgba color, ColorRgba other, float share) => new(
         (byte)(color.R + ((other.R - color.R) * share)),

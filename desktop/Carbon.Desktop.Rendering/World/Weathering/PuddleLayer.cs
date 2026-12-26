@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Streaming;
@@ -31,7 +32,7 @@ internal sealed class PuddleLayer
     }
 
     /// <summary>Gets whether any puddle holds water at the level drawn last.</summary>
-    public bool Stand => _level > 1;
+    public bool Stand => _level / LevelSteps > PuddleShape.Dry;
 
     /// <summary>Sets the world and how full the puddles are, before anything asks or draws.</summary>
     public void Follow(ChunkWorld2D world, float puddles)
@@ -41,7 +42,7 @@ internal sealed class PuddleLayer
     }
 
     /// <summary>Draws the puddles of <paramref name="view"/>.</summary>
-    public void Draw(GeometryBatch batch, in RectangleF view, ColorRgba sky, float time)
+    public void Draw(GeometryBatch batch, in RectangleF view, ColorRgba sky, float night, float time)
     {
         ArgumentNullException.ThrowIfNull(batch);
         if (!this.Stand || _world is null)
@@ -59,7 +60,32 @@ internal sealed class PuddleLayer
                 Square square = this.At(sx, sy);
                 if (square.Has)
                 {
-                    PuddlePainter.Draw(batch, in square.Spot, square.Shape, sky, time);
+                    PuddlePainter.Draw(batch, in square.Spot, square.Shape, sky, night, time);
+                }
+            }
+        }
+    }
+
+    /// <summary>Draws what the puddles of <paramref name="view"/> give back of the lamps and the moon.</summary>
+    public void DrawGleams(GeometryBatch batch, in RectangleF view, ReadOnlySpan<PointLight> lights, float night)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        if (!this.Stand || _world is null)
+        {
+            return;
+        }
+
+        float side = PuddlePlaces.SquareTiles * _world.TileSize;
+        int lastX = (int)MathF.Floor((view.X + view.Width) / side);
+        int lastY = (int)MathF.Floor((view.Y + view.Height) / side);
+        for (int sy = (int)MathF.Floor(view.Y / side); sy <= lastY; sy++)
+        {
+            for (int sx = (int)MathF.Floor(view.X / side); sx <= lastX; sx++)
+            {
+                Square square = this.At(sx, sy);
+                if (square.Has)
+                {
+                    PuddleGleam.Draw(batch, in square.Spot, square.Shape, lights, night);
                 }
             }
         }

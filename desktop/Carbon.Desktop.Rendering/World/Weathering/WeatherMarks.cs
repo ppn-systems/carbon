@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
@@ -34,7 +35,7 @@ internal sealed class WeatherMarks
     public void Clear()
     {
         this.Prints.Clear();
-        this.Drips.Clear();
+        this.Drips.Begin(default, float.PositiveInfinity);
     }
 
     /// <summary>Finds who stands in the snow and fills the trail, before anything of the frame is drawn.</summary>
@@ -43,7 +44,7 @@ internal sealed class WeatherMarks
     {
         _walkers.Collect(world, art, in view, previewDowned, sky.Time);
         this.Puddles.Follow(world.ChunkWorld, sky.Ground.Puddles);
-        this.Drips.Clear();
+        this.Drips.Begin(in view, sky.Rich && !sky.ReduceMotion ? sky.Ground.SinceRain : float.PositiveInfinity);
         this.Caps.Snow = sky.Ground.Snow;
         if (sky.Rich)
         {
@@ -54,12 +55,16 @@ internal sealed class WeatherMarks
     /// <summary>Draws what lies flat on the ground, before the shades of the sky so that every shade falls on it.</summary>
     public void DrawGround(GeometryBatch batch, in RectangleF view, in SkyFrame sky, ColorRgba skyTint)
     {
-        this.Puddles.Draw(batch, in view, skyTint, sky.ReduceMotion || !sky.Rich ? 0f : sky.Time);
+        this.Puddles.Draw(batch, in view, skyTint, sky.Night, sky.ReduceMotion || !sky.Rich ? 0f : sky.Time);
         if (sky.Rich)
         {
             this.Prints.Draw(batch, in view);
         }
     }
+
+    /// <summary>Draws the light the puddles give back, once the lamps of the ground are collected.</summary>
+    public void DrawGleams(GeometryBatch batch, in RectangleF view, ReadOnlySpan<PointLight> lights, in SkyFrame sky) =>
+        this.Puddles.DrawGleams(batch, in view, lights, sky.Night);
 
     /// <summary>Draws what is in the air: the drips of the places gathered this frame, breath and steam.</summary>
     public void DrawAir(GeometryBatch batch, ChunkWorld2D world, Houses? houses, in RectangleF view, in SkyFrame sky)
@@ -76,6 +81,7 @@ internal sealed class WeatherMarks
                 this.Drips.AddEaves(houses, world.TileSize, in view);
             }
 
+            this.Drips.TakeCrowns();
             this.Drips.Draw(batch, world, this.Puddles, sky.Ground.SinceRain, sky.Time);
         }
 

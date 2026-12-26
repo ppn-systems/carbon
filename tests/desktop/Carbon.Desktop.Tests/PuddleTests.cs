@@ -111,7 +111,7 @@ public sealed class PuddleTests
         (_, _, PuddleSpot spot) = First(World());
         PuddleShape shape = new();
 
-        shape.Fill(in spot, GroundWeather.Dry.After(30f, GroundWeather.OrdinaryRain, 12f).Puddles);
+        shape.Fill(in spot, GroundWeather.Dry.After(30f, GroundWeather.OrdinaryRain, 12f, false).Puddles);
 
         Cells(shape, spot, new bool[spot.Columns * spot.Rows]).Should().BeGreaterThan(10);
     }
@@ -127,8 +127,8 @@ public sealed class PuddleTests
 
         for (int row = 0; row < shape.Rows; row++)
         {
-            (int from, int to) = shape.Run(row);
-            if (to <= from)
+            ulong water = shape.Row(row);
+            if (!PuddleShape.TryTakeRun(ref water, out int from, out _))
             {
                 continue;
             }

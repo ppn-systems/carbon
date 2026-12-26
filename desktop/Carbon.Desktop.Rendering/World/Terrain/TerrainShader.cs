@@ -4,6 +4,7 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Weathering;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
@@ -33,15 +34,27 @@ internal static class TerrainShader
     /// <summary>Uniform with how wet the ground is, how wet the sand is and how much fresh snow lies, 0..1 each.</summary>
     public const string WeatherUniform = "uWeather";
 
-    // Fresh snow lies where a noise of art cells is below a threshold that rises with the snow; at full snow it takes
-    // 85 % of the ground. Two octaves of blocks and a little grain, so that clumps grow together.
+    // Fresh snow is a sheet that pales the whole of the ground, more the darker it is, and drifts on it: where a noise of
+    // cells is below a threshold that rises with the snow. Two octaves of blocks and a little grain, so that they grow
+    // together. A step of half a tone leads from the sheet into a drift.
     private const float SnowFloor = 0.2f;
+
+    // Under the whole sheet nothing stays much darker than this: a joint of paving is a pale groove.
+    private const float Groove = 0.9f;
+    private const float SnowStep = 0.07f;
+    private const float DriftTone = 0.5f;
     private const float SnowCeiling = 0.659f;
     private const int BroadPeriod = 14;
     private const int FinePeriod = 5;
 
     private static readonly string s_floor = SnowFloor.ToString("0.000", CultureInfo.InvariantCulture);
     private static readonly string s_ceiling = SnowCeiling.ToString("0.000", CultureInfo.InvariantCulture);
+    private static readonly string s_step = SnowStep.ToString("0.000", CultureInfo.InvariantCulture);
+    private static readonly string s_drift = DriftTone.ToString("0.000", CultureInfo.InvariantCulture);
+    private static readonly string s_snow = Rgb(FreshSnow.Light);
+    private static readonly string s_sheet = Rgb(FreshSnow.Sheet);
+    private static readonly string s_groove = Groove.ToString("0.000", CultureInfo.InvariantCulture);
+    private static readonly string s_snowCell = PuddleSpot.Cell.ToString("0.0", CultureInfo.InvariantCulture);
     private static readonly string s_stride = GroundVertex.BandStride.ToString("0.0", CultureInfo.InvariantCulture);
 
     private static readonly string s_vertex = $$"""
@@ -116,21 +129,35 @@ internal static class TerrainShader
 
         void main()
         {
+            // Water takes neither wet nor snow, whatever tile draws it.
             vec4 color = vColor;
-            if (vSky == 1 || vSky == 2)
+            if (vGround != 2 && (vSky == 1 || vSky == 2))
             {
                 float wet = vSky == 1 ? uWeather.x : uWeather.y;
                 color.rgb *= mix(vec3(1.0), vec3({{WetTone.Red}}.0, {{WetTone.Green}}.0, {{WetTone.Blue}}.0) / 255.0, wet);
             }
-            else if (vSky == 3 && uWeather.z > 0.0 && color.a > 0.9)
+            else if (vGround != 2 && vSky >= 3 && uWeather.z > 0.0 && color.a > 0.9)
             {
-                ivec2 cell = ivec2(floor((vWorld / uWind.z) + {{CellOffset}}));
+                // Cells of the world, not art pixels: those follow the zoom, and the snow would jump while it eases.
+                ivec2 cell = ivec2(floor((vWorld / {{s_snowCell}}) + {{CellOffset}}));
                 float threshold = mix({{s_floor}}, {{s_ceiling}}, uWeather.z);
-                if (Snow(cell) < threshold)
+                float fallen = smoothstep(0.0, 0.7, uWeather.z);
+                if (vSky == 3)
                 {
-                    // One row of shade where a clump ends below, so that it lies on the ground.
-                    color.rgb = Snow(cell + ivec2(0, 1)) < threshold ? vec3(238.0, 244.0, 252.0) / 255.0 : vec3(196.0, 206.0, 228.0) / 255.0;
+                    color.rgb = mix(color.rgb, {{s_snow}}, 0.4 * fallen);
+                    color.rgb = mix(color.rgb, max(color.rgb, {{s_sheet}}), {{s_groove}} * fallen);
                 }
+
+                float noise = Snow(cell);
+                // The top of something standing has no sheet, or it would fade: fewer clumps lie on it, and whole ones.
+                if (vSky != 3)
+                {
+                    noise += 3.0 * {{s_step}};
+                }
+
+                float drift = noise < threshold - {{s_step}} ? 1.0 : (noise < threshold ? 0.5 : 0.0);
+                float tone = vSky == 3 ? {{s_drift}} : 1.0;
+                color.rgb = mix(color.rgb, {{s_snow}}, drift * tone * smoothstep(0.0, 0.3, uWeather.z));
             }
 
             if (vGround > 0)
@@ -161,15 +188,22 @@ internal static class TerrainShader
         return ((int)MathF.Floor((world.X / artPixel) + offset) & 3, (int)MathF.Floor((world.Y / artPixel) + offset) & 3);
     }
 
+    /// <summary>Gets the cell of fresh snow at a world position; the fragment shader computes the same.</summary>
+    public static (int X, int Y) SnowCell(Vector2 world)
+    {
+        float offset = float.Parse(CellOffset, CultureInfo.InvariantCulture);
+        return ((int)MathF.Floor((world.X / PuddleSpot.Cell) + offset), (int)MathF.Floor((world.Y / PuddleSpot.Cell) + offset));
+    }
+
     /// <summary>
-    /// Gets whether fresh snow of <paramref name="amount"/> (0..1) covers an art cell; the fragment shader computes the
-    /// same for the cells of the ground.
+    /// Gets whether a drift of fresh snow of <paramref name="amount"/> (0..1) covers a cell; the fragment shader computes
+    /// the same for the cells of the ground.
     /// </summary>
     public static bool SnowCovers(int cellX, int cellY, float amount) =>
         amount > 0f && SnowNoise(cellX, cellY) < float.Lerp(SnowFloor, SnowCeiling, amount);
 
     private static float SnowNoise(int x, int y) =>
-        (0.6f * Blocks(x, y, BroadPeriod, 1u)) + (0.3f * Blocks(x, y, FinePeriod, 2u)) + (0.1f * Grain(x, y, 3u));
+        (0.6f * Blocks(x, y, BroadPeriod, 1u)) + (0.3f * Blocks(x, y, FinePeriod, 2u)) + (0.1f * WeatherHash.Share(x, y, 3u));
 
     private static float Blocks(int x, int y, int period, uint salt)
     {
@@ -179,20 +213,13 @@ internal static class TerrainShader
         float alongY = (y - (by * period)) / (float)period;
         alongX = alongX * alongX * (3f - (2f * alongX));
         alongY = alongY * alongY * (3f - (2f * alongY));
-        float top = float.Lerp(Grain(bx, by, salt), Grain(bx + 1, by, salt), alongX);
-        float bottom = float.Lerp(Grain(bx, by + 1, salt), Grain(bx + 1, by + 1, salt), alongX);
+        float top = float.Lerp(WeatherHash.Share(bx, by, salt), WeatherHash.Share(bx + 1, by, salt), alongX);
+        float bottom = float.Lerp(WeatherHash.Share(bx, by + 1, salt), WeatherHash.Share(bx + 1, by + 1, salt), alongX);
         return float.Lerp(top, bottom, alongY);
     }
 
-    private static float Grain(int x, int y, uint salt)
-    {
-        unchecked
-        {
-            uint h = ((uint)x * 374761393u) ^ ((uint)y * 668265263u) ^ (salt * 2654435761u);
-            h = (h ^ (h >> 13)) * 1274126177u;
-            return ((h ^ (h >> 16)) >> 8) / 16777216f;
-        }
-    }
+    private static string Rgb(ColorRgba color) =>
+        string.Create(CultureInfo.InvariantCulture, $"(vec3({color.R}.0, {color.G}.0, {color.B}.0) / 255.0)");
 
     /// <summary>Compiles the shader.</summary>
     public static GlShader Create(GL gl, GlStateCache stateCache) => new(gl, stateCache, s_vertex, s_fragment);

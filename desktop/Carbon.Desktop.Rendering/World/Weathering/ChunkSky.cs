@@ -6,6 +6,7 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Weathering;
@@ -49,7 +50,7 @@ internal sealed class ChunkSky
             if (!built || buildings.IsRoomBoundaryAt(baseX + (i % Size), baseY + (i / Size)))
             {
                 _seen[i] = true;
-                this.Set(chunk, i, built && buildings.Roofs.IsRoofedAt(baseX + (i % Size), baseY + (i / Size)));
+                this.Set(chunk, world, i, built && buildings.Roofs.IsRoofedAt(baseX + (i % Size), baseY + (i / Size)));
                 continue;
             }
 
@@ -61,14 +62,27 @@ internal sealed class ChunkSky
                 int wtx = baseX + (tile % Size);
                 int wty = baseY + (tile / Size);
                 bool asked = enclosed || (buildings.TryGetStructure(wtx, wty, out StructureTile stands) && stands.HasRoof);
-                this.Set(chunk, tile, asked && buildings.Roofs.IsRoofedAt(wtx, wty));
+                this.Set(chunk, world, tile, asked && buildings.Roofs.IsRoofedAt(wtx, wty));
             }
         }
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private void Set(Chunk2D chunk, int i, bool roofed) =>
-        _reach[i] = SkyReachRule.Of(in chunk.GetTile(i % Size, i / Size), roofed);
+    private void Set(Chunk2D chunk, ChunkWorld2D world, int i, bool roofed)
+    {
+        ref readonly MapTile tile = ref chunk.GetTile(i % Size, i / Size);
+        int tx = (chunk.ChunkX * Size) + (i % Size);
+        int ty = (chunk.ChunkY * Size) + (i / Size);
+        if (roofed && OpenPillar.At(world, tx, ty))
+        {
+            roofed = false;
+        }
+
+        // A bridge deck is open to the sky, though water lies under it.
+        _reach[i] = !roofed && WaterWading.IsWater(tile.Biome) && world.IsBridgeAtWorld(tx, ty)
+            ? SkyReachRule.Bank(world, tx, ty)
+            : SkyReachRule.Of(in tile, roofed);
+    }
 
     // Marks what a roof can rest on within reach of the chunk.
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]

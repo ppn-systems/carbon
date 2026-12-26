@@ -6,7 +6,6 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 
@@ -28,11 +27,24 @@ internal sealed class Drips
 
     private readonly DripPlace[] _places = new DripPlace[Most];
 
+    // Crowns are met while they are drawn, before the eaves are asked: they wait here for the places the eaves leave.
+    private readonly DripPlace[] _crowns = new DripPlace[Most];
+    private int _crownCount;
+    private RectangleF _view;
+    private float _sinceRain = float.PositiveInfinity;
+
     public int Count { get; private set; }
 
     public DripPlace PlaceAt(int i) => _places[i];
 
-    public void Clear() => this.Count = 0;
+    /// <summary>Starts a frame: the view drips are wanted in and how long ago it rained.</summary>
+    public void Begin(in RectangleF view, float sinceRain)
+    {
+        this.Count = 0;
+        _crownCount = 0;
+        _view = view;
+        _sinceRain = sinceRain;
+    }
 
     /// <summary>Adds the eaves of the houses that stand in <paramref name="view"/> and are not faded for the hero.</summary>
     public void AddEaves(Houses houses, float tileSize, in RectangleF view)
@@ -72,7 +84,9 @@ internal sealed class Drips
         }
     }
 
-    /// <summary>Adds the one place of a crown in view; none in a snow land, where a crown holds snow.</summary>
+    /// <summary>
+    /// Keeps the one place of a crown, if it is in view and has not run dry; none in a snow land, where a crown holds snow.
+    /// </summary>
     /// <param name="world">The land the tree stands on.</param>
     /// <param name="tree">The tree.</param>
     /// <param name="crown">The box its crown is drawn in.</param>
@@ -80,15 +94,32 @@ internal sealed class Drips
     {
         ArgumentNullException.ThrowIfNull(world);
         float ground = tree.WorldPositionY + (12f * tree.Scale);
-        bool snowed = SnowLand.Is(world.PeekTileAtWorld(
-            (int)MathF.Floor(tree.WorldPositionX / world.TileSize), (int)MathF.Floor(tree.WorldPositionY / world.TileSize)).Biome);
         uint seed = WeatherHash.Of((int)crown.X, (int)ground, 31u);
         float x = crown.X + (crown.Width * (0.2f + (0.6f * (((seed >> 8) & 0xFF) / 255f))));
         float from = crown.Y + (crown.Height * 0.85f);
-        if (!snowed && from < ground && this.Count < Most)
+        if (_crownCount >= Most || !(_sinceRain < DripTimetable.CrownSeconds) || from >= ground
+            || x < _view.X || x > _view.X + _view.Width || ground < _view.Y || from > _view.Y + _view.Height)
         {
-            _places[this.Count++] = new DripPlace(x, from, ground, DripTimetable.CrownSeconds, seed);
+            return;
         }
+
+        bool snowed = SnowLand.Is(world.PeekTileAtWorld(
+            (int)MathF.Floor(tree.WorldPositionX / world.TileSize), (int)MathF.Floor(tree.WorldPositionY / world.TileSize)).Biome);
+        if (!snowed)
+        {
+            _crowns[_crownCount++] = new DripPlace(x, from, ground, DripTimetable.CrownSeconds, seed);
+        }
+    }
+
+    /// <summary>Gives the crowns the places the eaves have left.</summary>
+    public void TakeCrowns()
+    {
+        for (int i = 0; i < _crownCount && this.Count < Most; i++)
+        {
+            _places[this.Count++] = _crowns[i];
+        }
+
+        _crownCount = 0;
     }
 
     public void Draw(
@@ -113,25 +144,9 @@ internal sealed class Drips
             }
             else
             {
-                Land(batch, world, puddles, new Vector2(place.X, place.To), (age - DripTimetable.FallSeconds) / DripTimetable.SplashSeconds);
+                float spent = (age - DripTimetable.FallSeconds) / DripTimetable.SplashSeconds;
+                DropLanding.Draw(batch, world, puddles, new Vector2(place.X, place.To), Cell, spent, spent);
             }
-        }
-    }
-
-    private static void Land(GeometryBatch batch, ChunkWorld2D world, PuddleLayer puddles, Vector2 at, float age)
-    {
-        Vector2 origin = WildPixels.Snap(at, Cell);
-        if (puddles.TryFind(at, out PuddleSpot spot, out PuddleShape water))
-        {
-            RainSplashes.DrawPuddleRing(batch, in spot, water, at, age);
-        }
-        else if (WaterWading.IsWater(world.PeekTileAtWorld((int)MathF.Floor(at.X / world.TileSize), (int)MathF.Floor(at.Y / world.TileSize)).Biome))
-        {
-            RainSplashes.DrawRing(batch, origin, age, Cell);
-        }
-        else
-        {
-            RainSplashes.DrawDrop(batch, origin, age, Cell);
         }
     }
 

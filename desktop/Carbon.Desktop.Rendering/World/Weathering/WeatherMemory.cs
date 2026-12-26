@@ -32,7 +32,8 @@ internal sealed class WeatherMemory(WeatherPast? past = null)
     /// <param name="rain">How hard it rains there, 0..1.</param>
     /// <param name="seconds">Real seconds since the last frame.</param>
     /// <param name="hour">The hour of the day.</param>
-    public void Advance(WorldKind kind, float? rain, float seconds, float hour)
+    /// <param name="night">Whether it is night, as the world says.</param>
+    public void Advance(WorldKind kind, float? rain, float seconds, float hour, bool night)
     {
         if (kind != _kind)
         {
@@ -46,7 +47,7 @@ internal sealed class WeatherMemory(WeatherPast? past = null)
             if (!here.Heard)
             {
                 here.Heard = true;
-                here.Weather = this.Arrival(said, hour);
+                here.Weather = this.Arrival(said, hour, night);
             }
 
             here.Rain = said;
@@ -54,20 +55,20 @@ internal sealed class WeatherMemory(WeatherPast? past = null)
 
         for (int i = 0; i < _lands.Length; i++)
         {
-            _lands[i].Weather = _lands[i].Weather.After(seconds, i == (int)kind ? _lands[i].Rain : 0f, hour);
+            _lands[i].Weather = _lands[i].Weather.After(seconds, i == (int)kind ? _lands[i].Rain : 0f, hour, night);
         }
     }
 
-    private GroundWeather Arrival(float rain, float hour)
+    private GroundWeather Arrival(float rain, float hour, bool night)
     {
         if (past is { } before)
         {
             return GroundWeather.Dry
-                .After(before.RainSeconds, GroundWeather.OrdinaryRain, hour)
-                .After(before.SinceSeconds, 0f, hour);
+                .After(before.RainSeconds, GroundWeather.OrdinaryRain, hour, night)
+                .After(before.SinceSeconds, 0f, hour, night);
         }
 
-        return rain > 0f ? GroundWeather.Dry.After(JoinedRainSeconds, rain, hour) : GroundWeather.Dry;
+        return rain > 0f ? GroundWeather.Dry.After(JoinedRainSeconds, rain, hour, night) : GroundWeather.Dry;
     }
 
     private static Land[] NewLands()

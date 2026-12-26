@@ -107,7 +107,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
         _shore.Find(baseX, baseY, tileSize, art);
         _seams.Find(baseX, baseY, tileSize, art);
         this.BakeGround(builder, chunk, world, art, cMinX, cMinY, tileSize);
-        this.BakeSeamsAndShore(builder, art, cMinX, cMinY, tileSize);
+        this.BakeSeamsAndShore(builder, chunk, world, art, cMinX, cMinY, tileSize);
         this.BakeOnGround(builder, chunk, art, cMinX, cMinY, tileSize);
 
         // Building Structures (Floors first, then Walls, Doors, Furniture & Roof Interior Shading) in two passes
@@ -166,13 +166,14 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
         {
             builder.LiftToBand(first, (int)reach);
         }
-        else if (stands.Category is StructureCategory.Wall or StructureCategory.Door)
+        else if (stands.Category is StructureCategory.Wall or StructureCategory.Door or StructureCategory.Pillar)
         {
             builder.LiftToBand(first, (int)SkyReachRule.Upright(reach));
         }
         else
         {
-            builder.LiftTop(first, (int)reach, (int)SkyReachRule.Upright(reach), TopShare);
+            SkyReach top = reach == SkyReach.Snows ? SkyReach.Tops : reach;
+            builder.LiftTop(first, (int)top, (int)SkyReachRule.Upright(reach), TopShare);
         }
     }
 
@@ -228,7 +229,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void BakeSeamsAndShore(
-        ChunkMeshBuilder builder, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
+        ChunkMeshBuilder builder, Chunk2D chunk, ChunkWorld2D world, IVectorArtLibrary? art, float cMinX, float cMinY, float tileSize)
     {
         for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
@@ -239,7 +240,12 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 int first = builder.VertexCount;
                 _seams.Bake(builder, lx, ly, x, y, tileSize, art, this.DrawsSeamDetail, _shore.IsCut(lx, ly));
                 _shore.Bake(builder, lx, ly, x, y, tileSize, art);
-                builder.LiftToBand(first, (int)_sky[lx, ly]);
+
+                // The shore a water tile draws is its bank's land; the shader leaves the water itself alone.
+                SkyReach reach = WaterWading.IsWater(chunk.GetTile(lx, ly).Biome) && builder.VertexCount > first
+                    ? SkyReachRule.Bank(world, (chunk.ChunkX * Chunk2D.Size) + lx, (chunk.ChunkY * Chunk2D.Size) + ly)
+                    : _sky[lx, ly];
+                builder.LiftToBand(first, (int)reach);
             }
         }
     }
