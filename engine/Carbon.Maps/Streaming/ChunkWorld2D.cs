@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using Carbon.Maps.Building;
@@ -24,7 +23,6 @@ public sealed class ChunkWorld2D
     private readonly float _frequency;
     // Serialises chunk creation, eviction and edits. Reads of resident chunks stay lock-free.
     private readonly Lock _gate = new();
-    private readonly HashSet<long> _toldByAuthority = [];
     private readonly ChunkDeltaStore _deltas = new();
     private readonly ChunkDeltaRecorder _deltaBridge;
     private readonly BuildingGrid _buildings;
@@ -48,6 +46,9 @@ public sealed class ChunkWorld2D
 
     /// <summary>Gets the world as bodies and rays meet it: what the simulation and the fights are given.</summary>
     public WorldPhysics Physics { get; }
+
+    /// <summary>Gets which chunks the authority has told of (a replica's world).</summary>
+    public ToldChunks Told { get; } = new();
 
     /// <summary>Gets the natural props.</summary>
     public WorldProps Props { get; }
@@ -161,30 +162,6 @@ public sealed class ChunkWorld2D
     /// <returns><c>true</c> when the chunk has a delta.</returns>
     public bool TryGetDelta(int chunkX, int chunkY, out ChunkDelta? delta) =>
         _deltas.TryGet(chunkX, chunkY, out delta);
-
-    /// <summary>
-    /// Notes that the authority has told what players changed in a chunk, nothing included. A replica's world calls it
-    /// after it has imported what was told.
-    /// </summary>
-    public void NoteAuthorityState(int chunkX, int chunkY)
-    {
-        lock (_gate)
-        {
-            _ = _toldByAuthority.Add(Chunk2D.PackKey(chunkX, chunkY));
-        }
-    }
-
-    /// <summary>
-    /// Gets whether <see cref="NoteAuthorityState"/> was told of a chunk. A chunk a replica only generated holds what the
-    /// seed makes of it, so an empty tile there does not say that nothing stands on it.
-    /// </summary>
-    public bool HasAuthorityState(int chunkX, int chunkY)
-    {
-        lock (_gate)
-        {
-            return _toldByAuthority.Contains(Chunk2D.PackKey(chunkX, chunkY));
-        }
-    }
 
     /// <summary>
     /// Imports a delta loaded from storage or received from the server, replacing any existing one.

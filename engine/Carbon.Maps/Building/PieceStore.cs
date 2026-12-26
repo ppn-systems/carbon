@@ -9,8 +9,9 @@ using Carbon.Maps.Data;
 namespace Carbon.Maps.Building;
 
 /// <summary>
-/// The pieces of a world by tile, how many there are, and the cells that ever held one. Only a
-/// <see cref="BuildingGrid"/> writes it; the joints, the roofs and the decks read it. Zero heap allocations in queries.
+/// The pieces of a world by tile, how many there are, and the cells that ever held one. A
+/// <see cref="BuildingGrid"/> writes it, and so does <see cref="ChunkBuildingImport"/> when a delta is applied; the
+/// joints, the roofs and the decks read it. Zero heap allocations in queries.
 /// </summary>
 internal sealed class PieceStore
 {

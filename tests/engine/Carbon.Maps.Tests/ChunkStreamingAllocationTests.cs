@@ -109,7 +109,7 @@ public sealed class ChunkStreamingAllocationTests(ITestOutputHelper output)
     [Fact]
     public void UpdateAroundPosition_NobodyReadsTheResidentSet_BuildsNoSnapshot()
     {
-        // The server never reads ActiveChunks, so its streaming steps must not allocate and sort the whole resident set.
+        // The server never reads Chunks.Active, so its streaming steps must not allocate and sort the whole resident set.
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: 32f);
         Walker walker = new(world);
         walker.Pass();
@@ -145,7 +145,7 @@ public sealed class ChunkStreamingAllocationTests(ITestOutputHelper output)
     [Fact]
     public void UpdateAroundPosition_AReaderHoldingTheOldSnapshot_StillSeesTheSameArray()
     {
-        // Readers walk ActiveChunks without the lock, so a step must publish a new array and leave the old one alone.
+        // Readers walk Chunks.Active without the lock, so a step must publish a new array and leave the old one alone.
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: 32f);
         Walker walker = new(world);
         walker.Pass();
