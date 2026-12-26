@@ -221,7 +221,4 @@ internal sealed class ChatSession(PacketOutbox outbox) : SessionFeature, IChatSe
         subscriptions.Add(tcp.On<CommandTreeSync>(this.OnCommandTreeSync));
         subscriptions.Add(tcp.On<CommandFeedback>(this.OnCommandFeedback));
     }
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
 }

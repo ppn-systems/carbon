@@ -155,8 +155,8 @@ public sealed class ConsumableUseLiveTests
             Private(document, "_current").SetValue(
                 document, new DefinitionRegistry<ushort, SkillDefinition>([known! with { Id = Unsendable }]));
             LocalPlayerState local = (LocalPlayerState)Private(hero.Client, "_local").GetValue(hero.Client)!;
-            local.Progression.SetSkillRank(Unsendable, 1);
-            float mana = local.Mana;
+            local.Growth.Progression.SetSkillRank(Unsendable, 1);
+            float mana = local.Vitals.Mana;
             List<HudNotice> notices = [];
             hero.Client.DrainHudNotifications(notices);
             notices.Clear();
@@ -165,7 +165,7 @@ public sealed class ConsumableUseLiveTests
 
             hero.Client.DrainHudNotifications(notices);
             notices.Should().BeEmpty();
-            local.Mana.Should().Be(mana);
+            local.Vitals.Mana.Should().Be(mana);
             hero.Client.GetSkillCooldown(Unsendable).Should().Be(0f);
             hero.Client.CurrentAction.IsActive.Should().BeFalse();
         }

@@ -6,6 +6,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items.S2C;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Prediction.Remote;
@@ -94,7 +95,7 @@ internal sealed class RemoteEntityState
         MaxHealth = pkt.MaxHealth,
         Outfit = FigureOutfit.Of(pkt),
         Level = Math.Max((ushort)1, pkt.Level),
-        Power = Math.Max(100UL, pkt.Power),
+        Power = HeroVitals.AtLeast(pkt.Power),
         LootCount = pkt.LootCount,
         VisualEffects = (ActorVisualEffectMask)pkt.VisualEffects,
         Arrival = new FigureArrival(ArrivalClock.Start((ActorVisualEffectMask)pkt.VisualEffects)),
@@ -116,7 +117,7 @@ internal sealed class RemoteEntityState
     public void ApplyEquipment(EntityEquipmentChanged pkt)
     {
         this.Outfit = FigureOutfit.Of(pkt);
-        this.Power = Math.Max(100UL, pkt.Power);
+        this.Power = HeroVitals.AtLeast(pkt.Power);
         if (pkt.MaxHealth > 0f)
         {
             this.MaxHealth = MathF.Max(1f, pkt.MaxHealth);

@@ -141,7 +141,7 @@ public sealed class SocialListTests
         SocialList list = listing switch
         {
             Listing.Friends => _widget.Friends.List,
-            Listing.Members => _widget.Guild.List,
+            Listing.Members => _widget.Guild.Members.List,
             Listing.Directory => _widget.Browser.Directory.List,
             Listing.Offers => _widget.Invites.Offers,
             Listing.Applications => _widget.Invites.Applications,

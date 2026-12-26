@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.World.Towers;
+using Carbon.Maps.Generators;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -116,6 +117,15 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
         }
     }
 
+    /// <summary>Leaves the arena on a journey, unless it leads to the tower.</summary>
+    public void LeaveArenaUnlessTo(string? worldId)
+    {
+        if (!string.Equals(worldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal))
+        {
+            this.LeaveArena();
+        }
+    }
+
     /// <summary>Forgets the run and the progress: the connection or the character is gone.</summary>
     public void Reset()
     {
@@ -158,10 +168,4 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TowerStatus>(this.OnStatus));
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
 }

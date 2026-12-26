@@ -273,10 +273,4 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
         subscriptions.Add(tcp.On<NearbyStorage>(this.OnNearbyStorage));
         subscriptions.Add(tcp.On<QuickStackResult>(this.OnQuickStack));
     }
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
 }

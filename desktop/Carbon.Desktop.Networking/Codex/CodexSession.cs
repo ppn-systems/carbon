@@ -178,10 +178,4 @@ internal sealed class CodexSession : SessionFeature, ICodexSession
         subscriptions.Add(tcp.On<CodexStatusSync>(this.OnStatus));
         subscriptions.Add(tcp.On<CodexProgressSync>(this.OnProgress));
     }
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
 }

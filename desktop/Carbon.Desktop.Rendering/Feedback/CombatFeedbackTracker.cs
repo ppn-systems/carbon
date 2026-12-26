@@ -50,6 +50,17 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     /// <summary>Gets or sets the audio sink told about item breaks (ADR-057), or <see langword="null"/>.</summary>
     public IWorldSoundSink? SoundSink { get; set; }
 
+    /// <summary>Drops what was shown over the world left; the hero's own meters keep easing.</summary>
+    public void Forget()
+    {
+        _texts.Forget();
+        _debris.Forget();
+        _entityGhostRatios.Clear();
+        _engagedTargetId = 0UL;
+        _engagedTargetTimer = 0f;
+        this.AimedWorldPosition = null;
+    }
+
     /// <summary>Drains feedback events from <paramref name="combat"/> and advances particles, timers, and ghost HP trails.</summary>
     public void Update(IWorldReadModel combat, IWorldTerrainView terrain, float frameDt, float animTime, Vector2? aimedWorldPos)
     {

@@ -184,13 +184,8 @@ internal sealed class EnvironmentSession(ServerClock clock, Lock worldGate, Farm
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) =>
         subscriptions.Add(tcp.On<WorldEnvironmentSync>(this.OnWorldEnvironmentSync));
 
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Forget();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Forget();
-
-    private void Forget()
+    /// <summary>Forgets the sky, taking the world lock.</summary>
+    public void Forget()
     {
         lock (worldGate)
         {
