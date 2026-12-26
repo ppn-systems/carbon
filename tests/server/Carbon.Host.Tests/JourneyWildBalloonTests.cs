@@ -21,7 +21,7 @@ public sealed class JourneyWildBalloonTests
         WildBalloonSite site = Enumerable.Range(0, 4)
             .Select(cell => sites.Balloons.GetCell(cell, 1))
             .First(found => found.Exists);
-        _ = worlds.World.Chunks.GetOrCreateChunk(Chunk2D.ToChunkCoord(site.TileX), Chunk2D.ToChunkCoord(site.TileY));
+        _ = worlds.World.Chunks.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(site.TileX), Chunk2D.ToChunkCoord(site.TileY));
         worlds.StandOn(site.TileX - 1, site.TileY);
         worlds.Directory.StepFixedTick();
         worlds.World.Chunks.Buildings.TryGetStructure(site.TileX, site.TileY, out StructureTile standing).Should().BeTrue();

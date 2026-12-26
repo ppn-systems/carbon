@@ -222,7 +222,7 @@ internal static class MinimapIconCollector
                 int chunkX = Chunk2D.ToChunkCoord(site.TileX);
                 int chunkY = Chunk2D.ToChunkCoord(site.TileY);
                 if (site.Exists && chunkX >= minX && chunkX <= maxX && chunkY >= minY && chunkY <= maxY &&
-                    world.TryGetChunk(chunkX, chunkY, out _))
+                    world.Chunks.TryGet(chunkX, chunkY, out _))
                 {
                     Vector2 p = view.Project(site.TileX + 0.5f, site.TileY + 0.5f);
                     destination[count++] = IsInsideCircle(in view, p, RimHintInset)

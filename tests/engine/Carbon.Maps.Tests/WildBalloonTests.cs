@@ -119,7 +119,7 @@ public sealed class WildBalloonTests
         {
             for (int dx = -WildBalloonResolver.CampReach; dx <= WildBalloonResolver.CampReach; dx++)
             {
-                world.HasActivePropAt(x + dx, y + dy).Should().BeFalse();
+                world.Props.HasActivePropAt(x + dx, y + dy).Should().BeFalse();
             }
         }
     }
@@ -130,8 +130,8 @@ public sealed class WildBalloonTests
         (int x, int y) = Sites()[0];
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed, structures: TestStructures.Shipped));
         PlacementRule rule = PlacementRule.ForWorld(world, TestStructures.Shipped, new BuildPermissionTable());
-        _ = world.GetOrCreateChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
-        _ = world.GetOrCreateChunk(Chunk2D.ToChunkCoord(x + 8), Chunk2D.ToChunkCoord(y));
+        _ = world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
+        _ = world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(x + 8), Chunk2D.ToChunkCoord(y));
 
         rule.Validate(x + 1, y, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.ProtectedSettlement);
         rule.Validate(x, y + WildBalloonResolver.CampReach, StructureKind.WoodFloor, StructureRotation.North)
