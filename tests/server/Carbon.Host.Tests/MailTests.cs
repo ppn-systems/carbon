@@ -220,7 +220,7 @@ public sealed class MailTests
         (await f.SavedAsync(ann).ConfigureAwait(true)).Gold.Should().Be(Start - 100L - 52L);
         (await f.SavedAsync(bob).ConfigureAwait(true)).Bag.Values.Should().Equal(claimed ? [sword] : []);
         (await f.SavedAsync(bob).ConfigureAwait(true)).Gold.Should().Be(claimed ? 100L : 0L);
-        (await f.ScalarAsync("SELECT COUNT(*) FROM mails WHERE has_contents = 1").ConfigureAwait(true)).Should().Be(claimed ? 0L : 1L);
+        (await f.ScalarAsync("SELECT COUNT(*) FROM mails WHERE has_contents").ConfigureAwait(true)).Should().Be(claimed ? 0L : 1L);
     }
 
     [Theory]
@@ -426,7 +426,7 @@ public sealed class MailTests
 
         await f.PumpAsync(f.Mail.QueryAsync(Ann, open: true, 0).AsTask()).ConfigureAwait(true);
         f.Sink.Last(Ann).Result.Should().Be(MailResultCode.StorageFailed);
-        (await f.ScalarAsync("SELECT COUNT(*) FROM mails WHERE returned = 0 AND gold = 100").ConfigureAwait(true)).Should().Be(1L);
+        (await f.ScalarAsync("SELECT COUNT(*) FROM mails WHERE NOT returned AND gold = 100").ConfigureAwait(true)).Should().Be(1L);
 
         await f.RepairAsync("mails").ConfigureAwait(true);
         (await f.InboxAsync(Ann).ConfigureAwait(true)).Mails.Should().ContainSingle().Which.Items.Should().Equal(sword);

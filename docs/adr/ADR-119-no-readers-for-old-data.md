@@ -3,6 +3,7 @@
 - **Date**: 2026-12-24
 - **Status**: Accepted
 - **Amends**: [ADR-039](ADR-039-no-save-compatibility-before-release.md) D4, D5
+- **Update 2026-12-26**: [ADR-167](ADR-167-one-schema-text-for-both-databases.md) amends D1 and D3: one schema text and one version number serve both databases.
 - **Scope**: `server/Carbon.Infrastructure`, `server/Carbon.Application`, `engine/`, `desktop/`
 
 ## Context

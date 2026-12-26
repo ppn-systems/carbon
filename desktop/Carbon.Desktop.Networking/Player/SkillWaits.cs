@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.World;
@@ -12,12 +13,14 @@ namespace Carbon.Desktop.Networking.Player;
 /// The waits of the hero's skills and the lock they share: told by the server, predicted on a cast, joined, and counted
 /// down.
 /// </summary>
-internal sealed class SkillWaits
+/// <param name="gate">The world lock, taken by what the HUD reads.</param>
+internal sealed class SkillWaits(Lock gate) : ISkillWaitsView
 {
     private const float GraceSeconds = 0.30f;
 
     private readonly List<ushort> _keyScratch = new(8);
     private readonly List<KeyValuePair<ushort, float>> _graceScratch = new(8);
+    private readonly Lock _gate = gate ?? throw new ArgumentNullException(nameof(gate));
     private float _graceSeconds;
 
     public Dictionary<ushort, float> Cooldowns { get; } = new(8);
@@ -30,6 +33,37 @@ internal sealed class SkillWaits
 
     /// <summary>Gets whether a predicted cast may not have reached the server yet.</summary>
     public bool InGrace => _graceSeconds > 0f;
+
+    float ISkillWaitsView.LockRemaining
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return this.LockRemaining;
+            }
+        }
+    }
+
+    float ISkillWaitsView.LockDuration
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return this.LockDuration;
+            }
+        }
+    }
+
+    /// <inheritdoc/>
+    public float Cooldown(ushort skillId)
+    {
+        lock (_gate)
+        {
+            return this.Cooldowns.TryGetValue(skillId, out float seconds) ? seconds : 0f;
+        }
+    }
 
     /// <summary>Forgets the waits; a hero asking to enter is told its own.</summary>
     public void Forget()

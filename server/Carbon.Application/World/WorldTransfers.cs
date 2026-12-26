@@ -220,7 +220,7 @@ internal sealed class WorldTransfers : IWorldJourneys
             return OpStatus.Invalid;
         }
 
-        return source.Features.FastTravel.TryValidateStructureAccess(connectionId, tile.X, tile.Y, StructureKind.AirshipBalloon, out _)
+        return source.Features.StationAccess.TryValidateStructureAccess(connectionId, tile.X, tile.Y, StructureKind.AirshipBalloon, out _)
             ? OpStatus.Ok
             : OpStatus.OutOfRange;
     }

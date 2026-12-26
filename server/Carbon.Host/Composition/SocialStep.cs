@@ -37,8 +37,8 @@ internal static class SocialStep
         try
         {
             social.Load(
-                await stores.Stores.Social.LoadGuildsAsync().ConfigureAwait(false),
-                await stores.Stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));
+                await stores.Stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(false),
+                await stores.Stores.Social.Applications.LoadGuildApplicationsAsync().ConfigureAwait(false));
             await world.OpenGuildWarsAsync(social.WarRoster, stores.Stores.GuildWar).ConfigureAwait(false);
             ready = true;
             return social;

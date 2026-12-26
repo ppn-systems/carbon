@@ -18,7 +18,7 @@ namespace Carbon.Host.Tests;
 /// Every notice, packet and store write of the social side, as text and in the order they happen. Names stand for
 /// connections and ids.
 /// </summary>
-internal sealed class SocialAnswersLog : ISocialOutboundSink, IChatOutboundSink, ISocialStore
+internal sealed class SocialAnswersLog : ISocialOutboundSink, IChatOutboundSink, ISocialStoreDouble
 {
     private readonly Dictionary<ulong, string> _connections = [];
     private readonly Dictionary<Guid, string> _characters = [];

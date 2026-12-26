@@ -37,8 +37,7 @@ public sealed class CodexAndWardrobeServerTests
             charId,
             KillsBlob: [101, 0, 10, 0, 0, 0],
             DiscoveredBiomeMask: 0x0003u,
-            DiscoveredItemsBlob: [201, 0, 202, 0],
-            ManualClock.DefaultStart);
+            DiscoveredItemsBlob: [201, 0, 202, 0]);
 
         await store.UpsertAsync(expected);
         CharacterCodexRecord? loaded = await store.LoadAsync(charId);
@@ -146,31 +145,6 @@ public sealed class CodexAndWardrobeServerTests
     }
 
     [Fact]
-    public async Task CodexCoordinator_WritesTheTimeOfItsClock()
-    {
-        DateTimeOffset now = new(2031, 3, 4, 5, 6, 7, TimeSpan.Zero);
-        InMemoryCodexStore codexStore = new();
-        AuthoritativeWorld world = TestWorld.Create(new StatusRecordingSink(), d => d with
-        {
-            WorldSeed = 0UL,
-            Time = new ManualClock(now),
-            CodexStore = codexStore,
-        });
-        CharacterRecord starter = new(
-            Guid.NewGuid(), Guid.NewGuid(), "Reader", 1, default, 0f, 0f, 100f, 100f, 0,
-            InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), now);
-        world.TryEnterWorld(9UL, starter).Status.Should().Be(OpStatus.Ok);
-        await world.WaitForCodexHydrationAsync();
-
-        await world.FlushTransferredPlayerAsync(starter);
-        (await codexStore.LoadAsync(starter.Id))!.UpdatedAtUtc.Should().Be(now);
-
-        world.LeaveWorld(9UL).Should().BeTrue();
-        await world.FlushDirtyPersistenceAsync();
-        (await codexStore.LoadAsync(starter.Id))!.UpdatedAtUtc.Should().Be(now);
-    }
-
-    [Fact]
     public void CodexBinaryCodec_RoundTripsPlayerCodexState()
     {
         PlayerCodexState source = new();
@@ -180,7 +154,7 @@ public sealed class CodexAndWardrobeServerTests
         _ = source.TryDiscoverItem(201);
 
         Guid charId = Guid.NewGuid();
-        CharacterCodexRecord record = CodexBinaryCodec.Serialize(charId, source, ManualClock.DefaultStart);
+        CharacterCodexRecord record = CodexBinaryCodec.Serialize(charId, source);
 
         PlayerCodexState restored = new();
         CodexBinaryCodec.DeserializeInto(record, restored);

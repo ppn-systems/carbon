@@ -10,7 +10,7 @@ using Carbon.Abstractions.Social;
 namespace Carbon.Host.Tests.Fakes;
 
 /// <summary>A social store whose friendship writes and friend reads can be made to wait, and to fail.</summary>
-internal sealed class HeldSocialStore : ISocialStore
+internal sealed class HeldSocialStore : ISocialStoreDouble
 {
     private readonly InMemorySocialStore _inner = new();
     private TaskCompletionSource? _writes;

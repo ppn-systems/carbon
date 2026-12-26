@@ -99,7 +99,7 @@ internal sealed class GuildVaultFixture : IDisposable
             vault: f.Vault,
             vaultWorld: vaultWorld?.Invoke(f) ?? f.World.VaultSteps,
             vaultConfig: () => f.Config);
-        f.Social.Load(await f.Stores.Social.LoadGuildsAsync().ConfigureAwait(true));
+        f.Social.Load(await f.Stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(true));
         return f;
     }
 
@@ -258,7 +258,7 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public async Task<GuildVaultRecord> SavedVaultAsync()
     {
-        Guid guild = (await this.Stores.Social.LoadGuildsAsync().ConfigureAwait(true)).Single().GuildId;
+        Guid guild = (await this.Stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(true)).Single().GuildId;
         return await this.Stores.GuildVault.LoadAsync(guild).ConfigureAwait(true);
     }
 

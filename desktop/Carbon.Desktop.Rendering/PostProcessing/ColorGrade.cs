@@ -18,6 +18,9 @@ public readonly record struct ColorGrade(Vector3 Lift, Vector3 Gain, float Contr
     /// <summary>Gets the grade that leaves every colour unchanged.</summary>
     public static ColorGrade Identity { get; } = new(Vector3.Zero, Vector3.One, 1f, 1f, 0f);
 
+    /// <summary>Gets the share each channel of a colour has in its luma, for this grade and the composite pass.</summary>
+    internal static Vector3 LumaWeights { get; } = new(0.2126f, 0.7152f, 0.0722f);
+
     /// <summary>Linearly blends two grades.</summary>
     /// <param name="a">Grade at <paramref name="t"/> = 0.</param>
     /// <param name="b">Grade at <paramref name="t"/> = 1.</param>
@@ -37,7 +40,7 @@ public readonly record struct ColorGrade(Vector3 Lift, Vector3 Gain, float Contr
     {
         Vector3 c = this.Lift + (color * (this.Gain - this.Lift));
         c = ((c - new Vector3(0.5f)) * this.Contrast) + new Vector3(0.5f);
-        float luma = Vector3.Dot(c, new Vector3(0.2126f, 0.7152f, 0.0722f));
+        float luma = Vector3.Dot(c, LumaWeights);
         c = new Vector3(luma) + ((c - new Vector3(luma)) * this.Saturation);
         return Vector3.Clamp(c, Vector3.Zero, Vector3.One);
     }

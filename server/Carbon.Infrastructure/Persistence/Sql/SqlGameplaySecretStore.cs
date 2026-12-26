@@ -13,8 +13,8 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlGameplaySecretStore : IGameplaySecretStore
 {
     private const string InsertIfAbsentSql = """
-        INSERT INTO gameplay_secret (id, secret, created_at_utc)
-        VALUES (1, @secret, @created)
+        INSERT INTO gameplay_secret (id, secret)
+        VALUES (1, @secret)
         ON CONFLICT (id) DO NOTHING;
         """;
 
@@ -39,17 +39,14 @@ public sealed class SqlGameplaySecretStore : IGameplaySecretStore
         // One transaction, so the secret read back is the one that stays.
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(
+        _ = await SqlStatements.ExecuteAsync(
             conn,
             tx,
             InsertIfAbsentSql,
             ct,
-            ("@secret", candidate.ToArray()),
-            ("@created", _database.TimeValue(DateTimeOffset.UtcNow))).ConfigureAwait(false);
+            ("@secret", candidate.ToArray())).ConfigureAwait(false);
 
-        DbCommand select = SqlStatements.Command(conn, tx, SelectSql);
-        await using ConfiguredAsyncDisposable selectScope = select.ConfigureAwait(false);
-        byte[] secret = await select.ExecuteScalarAsync(ct).ConfigureAwait(false) as byte[]
+        byte[] secret = await SqlStatements.ValueAsync(conn, tx, SelectSql, ct).ConfigureAwait(false) as byte[]
             ?? throw new InvalidOperationException("gameplay_secret has no row after insert.");
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return secret;

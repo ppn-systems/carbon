@@ -22,7 +22,7 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
 {
     private readonly Func<ulong, AuthoritativeWorld> _resolveForConnection;
     private readonly Func<AuthoritativeWorld> _getDefaultWorld;
-    private readonly FastTravelService[] _endpoints;
+    private readonly TravelPlaces[] _places;
     private readonly IReadOnlyDictionary<string, AuthoritativeWorld> _worlds;
     private readonly IWorldJourneys _journeys;
 
@@ -37,12 +37,11 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
         _resolveForConnection = resolveForConnection ?? throw new ArgumentNullException(nameof(resolveForConnection));
         _getDefaultWorld = getDefaultWorld ?? throw new ArgumentNullException(nameof(getDefaultWorld));
         ArgumentNullException.ThrowIfNull(worldList);
-        _endpoints = new FastTravelService[worldList.Count];
-        for (int i = 0; i < _endpoints.Length; i++)
+        _places = new TravelPlaces[worldList.Count];
+        for (int i = 0; i < _places.Length; i++)
         {
-            _endpoints[i] = worldList[i].Features.FastTravel;
+            _places[i] = worldList[i].Features.TravelPlaces;
         }
-
         _worlds = worlds ?? throw new ArgumentNullException(nameof(worlds));
         _journeys = journeys ?? throw new ArgumentNullException(nameof(journeys));
     }
@@ -90,7 +89,7 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
     private ValueTask<WorldTransferOutcome> ExecuteHomeFromWaystoneAsync(ulong connectionId, int portalTileX, int portalTileY)
     {
         AuthoritativeWorld source = _resolveForConnection(connectionId);
-        if (!source.Features.FastTravel.TryValidateStructureAccess(connectionId, portalTileX, portalTileY, StructureKind.Waystone, out ulong ownerId))
+        if (!source.Features.StationAccess.TryValidateStructureAccess(connectionId, portalTileX, portalTileY, StructureKind.Waystone, out ulong ownerId))
         {
             return ValueTask.FromResult(WorldTransferOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange));
         }
@@ -123,7 +122,7 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
             return WaystoneListOutcome.Failed(OpStatus.Invalid);
         }
 
-        return WaystoneLists.Build(source, _endpoints, _getDefaultWorld(), connectionId, tileX, tileY);
+        return WaystoneLists.Build(source, _places, _getDefaultWorld(), connectionId, tileX, tileY);
     }
 
     // ADR-126 D7: everything is checked again here; the list the client chose from may be old.
@@ -135,7 +134,7 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
         }
 
         AuthoritativeWorld source = _resolveForConnection(connectionId);
-        if (!source.Features.FastTravel.TryValidateStructureAccess(connectionId, portalTileX, portalTileY, StructureKind.Waystone, out ulong ownerId))
+        if (!source.Features.StationAccess.TryValidateStructureAccess(connectionId, portalTileX, portalTileY, StructureKind.Waystone, out ulong ownerId))
         {
             return WorldTransferOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange);
         }
@@ -148,12 +147,12 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
 
         AuthoritativeWorld hub = _getDefaultWorld();
         List<WaystoneDestination> destinations = [];
-        CharacterHome home = source.Features.FastTravel.HomeOf(connectionId);
-        WaystoneTravelService.CollectDestinations(_endpoints, ownerId, in home, hub.WorldId, hub.SpawnTile, destinations);
+        CharacterHome home = source.Features.TravelPlaces.HomeOf(connectionId);
+        WaystoneTravelService.CollectDestinations(_places, ownerId, in home, hub.WorldId, hub.SpawnTile, destinations);
         for (int i = 0; i < destinations.Count; i++)
         {
             WaystoneDestination destination = destinations[i];
-            if (WaystoneTravelService.IdOf(_endpoints, in destination) == id &&
+            if (WaystoneTravelService.IdOf(_places, in destination) == id &&
                 _worlds.ContainsKey(destination.WorldId))
             {
                 return await this.ArriveAsync(connectionId, destination, WorldTransferPurpose.Waystone).ConfigureAwait(false);
@@ -166,15 +165,15 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
     private async ValueTask<WorldTransferOutcome> ExecuteHomeRecallCoreAsync(ulong connectionId, WorldTransferPurpose purpose)
     {
         AuthoritativeWorld source = _resolveForConnection(connectionId);
-        if (!source.Features.FastTravel.TryGetOwnerId(connectionId, out ulong ownerId))
+        if (!source.Features.StationAccess.TryGetOwnerId(connectionId, out ulong ownerId))
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
 
-        CharacterHome home = source.Features.FastTravel.HomeOf(connectionId);
+        CharacterHome home = source.Features.TravelPlaces.HomeOf(connectionId);
         AuthoritativeWorld hub = _getDefaultWorld();
         if (!WaystoneTravelService.TryResolveHomeRecall(
-            _endpoints,
+            _places,
             ownerId,
             in home,
             hub.WorldId,
@@ -194,7 +193,7 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
     {
         AuthoritativeWorld target = _worlds[destination.WorldId];
         if (destination.Kind == WaystoneDestinationKind.Skyhaven ||
-            !target.Features.FastTravel.TryFindArrivalBeside(destination.TileX, destination.TileY, out Vector2 position))
+            !target.Features.TravelPlaces.TryFindArrivalBeside(destination.TileX, destination.TileY, out Vector2 position))
         {
             target = _getDefaultWorld();
             position = target.DefaultSpawnWorldPosition;

@@ -275,7 +275,7 @@ public sealed class GuildMessageOrderTests
             TimeProvider time = new ManualClock(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
             _chat = new ChatParts(new ChatRules(), recorder, null, () => 7UL, time);
             this.Social = new SocialParts(
-                new SocialRules(), recorder, _chat.Notices, new ChatProfanityMask([]), recorder, () => 0L, _chat.BlockLists, Substitute.For<IGoldFeeCollector>(), time);
+                new SocialRules(), recorder, _chat.Notices, new ChatProfanityMask([]), recorder.AsStores(), () => 0L, _chat.BlockLists, Substitute.For<IGoldFeeCollector>(), time);
             for (int i = 0; i < s_names.Length; i++)
             {
                 Guid id = new(i + 1, 0, 0, new byte[8]);
@@ -319,7 +319,7 @@ public sealed class GuildMessageOrderTests
 
         private static string Members(IEnumerable<GuildMember> members) => string.Join(',', members.Select(m => $"{m.Name}={m.Rank}"));
 
-        private sealed class Recorder(Script script) : ISocialOutboundSink, IChatOutboundSink, ISocialStore
+        private sealed class Recorder(Script script) : ISocialOutboundSink, IChatOutboundSink, ISocialStoreDouble
         {
             public void SendSystemNotice(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId, ulong serverTick)
             {

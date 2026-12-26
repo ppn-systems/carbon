@@ -34,7 +34,7 @@ internal sealed class FieldParts
             Farming.PlotReaping reaping = new(
                 climate, new Farming.HarvestRoll(farmOdds, built.Ground.Entropy, built.Ground.Clock), built.Ground.Tables, built.Ground.RewardDelivery, built.Character.Codex, built.Character.PlayerDeeds, built.Ground.ChunkWorld.Construction);
             Farming.PlotWork work = new(
-                built.Ground.BuildRights.Table, new Farming.PlotTending(climate), reaping, new Farming.WorkedPlot(built.Ground.FarmBook, plotNews, handBag, built.Character.Persistence, pace));
+                built.Ground.BuildRights.Table, new Farming.PlotTending(climate), reaping, new Farming.WorkedPlot(built.Ground.FarmBook, plotNews, handBag, built.Character.Exchanges, pace));
             Farming.FarmHand hand = new(
                 built.Gate,
                 new Farming.HandReach(built.Ground.LivingPlayers, built.Character.BagLocks, built.Hand.Vehicles, built.Dependencies.StructureCatalog, built.Dependencies.TileSize),
@@ -59,22 +59,25 @@ internal sealed class FieldParts
         }
 
         HeldCharacterSettlement settlement = this.Settlement = new(
-            built.Ground.Players, built.Ground.Simulation, built.Character.Persistence, built.Ground.CharacterWrites, built.Ground.BagReplicator, built.Creature.GroundLoot, built.Ground.Tables,
+            built.Ground.Players, built.Ground.Simulation, built.Character.SaveHolds, built.Character.SaveQueue, built.Character.Records, built.Character.Exchanges, built.Ground.CharacterWrites, built.Ground.BagReplicator, built.Creature.GroundLoot, built.Ground.Tables,
             s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Ground.Clock,
             this.Fields?.Pace is { } harvests ? harvests.SaveBeforeHoldAsync : static _ => Task.CompletedTask,
             built.Character.LateSaves);
-        this.Travel = new FastTravel.TravelRules(built.Character.Persistence, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Traits.IsWar);
-        this.FastTravel = new FastTravel.FastTravelService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize, built.Dependencies.Frequency, built.Dependencies.NameMask, built.Ground.Flusher.MarkTileDirty, this.Travel, built.Environment.HomeBeds,
-            recall => this.Settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), built.Ground.Outbound, built.Ground.Logger)
-        {
-            Id = built.Dependencies.WorldId,
-        };
+        this.Travel = new FastTravel.TravelRules(built.Character.SaveHolds, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Traits.IsWar);
+        this.StationAccess = new FastTravel.StationAccess(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize);
+        this.WaystoneNames = new FastTravel.WaystoneNames(
+            built.Gate, built.Ground.Players, built.Ground.ChunkWorld, this.StationAccess, built.Dependencies.NameMask, built.Ground.Flusher.MarkTileDirty);
+        this.TravelPlaces = new FastTravel.TravelPlaces(
+            built.Gate, built.Dependencies.WorldId, built.Ground.Players, built.Ground.ChunkWorld, built.Environment.HomeBeds, this.WaystoneNames,
+            built.Dependencies.Frequency);
+        this.HomeRecalls = new FastTravel.HomeRecalls(
+            built.Gate, this.Travel,
+            recall => this.Settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), built.Ground.Outbound, built.Ground.Logger);
         this.Auction = new Auction.AuctionWorldService(
-            built.Ground.LivingPlayers, built.Character.Persistence, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.NpcReach.IsNearAuctioneer,
+            built.Ground.LivingPlayers, built.Character.SaveQueue, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.NpcReach.IsNearAuctioneer,
             built.Character.Needs, s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Character.BagLocks.IsBagLocked, built.Ground.Clock);
         this.Mail = new Mail.MailWorldService(
-            built.Ground.Players, built.Ground.Simulation, built.Character.Persistence, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.ChunkWorld,
+            built.Ground.Players, built.Ground.Simulation, built.Character.SaveQueue, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.ChunkWorld,
             built.Character.Needs, s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Character.BagLocks.IsBagLocked, built.Ground.Clock);
         this.GuildVault = new GuildVaultWorldService(
             built.Dependencies.WorldId,
@@ -82,7 +85,8 @@ internal sealed class FieldParts
             built.Ground.LivingPlayers,
             built.Ground.ChunkWorld,
             built.Dependencies.TileSize,
-            built.Character.Persistence,
+            built.Character.SaveQueue,
+            built.Character.SaveHolds,
             settlement, built.Ground.BagReplicator,
             built.Ground.Tables,
             s => built.Character.Changes.MarkDirty(s, inventoryChanged: true),
@@ -96,7 +100,13 @@ internal sealed class FieldParts
 
     internal Auction.AuctionWorldService Auction { get; }
 
-    internal FastTravelService FastTravel { get; }
+    internal HomeRecalls HomeRecalls { get; }
+
+    internal StationAccess StationAccess { get; }
+
+    internal TravelPlaces TravelPlaces { get; }
+
+    internal WaystoneNames WaystoneNames { get; }
 
     internal FarmFields? Fields { get; }
 

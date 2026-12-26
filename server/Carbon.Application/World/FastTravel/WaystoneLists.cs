@@ -20,12 +20,12 @@ internal static class WaystoneLists
         int tileY)
         where TEndpoint : IWaystoneWorldEndpoint
     {
-        if (!source.Features.FastTravel.TryValidateStructureAccess(connectionId, tileX, tileY, StructureKind.Waystone, out ulong ownerId))
+        if (!source.Features.StationAccess.TryValidateStructureAccess(connectionId, tileX, tileY, StructureKind.Waystone, out ulong ownerId))
         {
             return WaystoneListOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange);
         }
 
-        CharacterHome home = source.Features.FastTravel.HomeOf(connectionId);
+        CharacterHome home = source.Features.TravelPlaces.HomeOf(connectionId);
         List<WaystoneDestination> destinations = [];
         WaystoneTravelService.CollectDestinations(worlds, ownerId, in home, hub.WorldId, hub.SpawnTile, destinations);
         WaystoneEntry[] entries = new WaystoneEntry[destinations.Count];

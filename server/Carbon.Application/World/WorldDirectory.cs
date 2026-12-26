@@ -61,7 +61,7 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
         for (int i = 0; i < _set.All.Count; i++)
         {
             _set.All[i].Features.QuestBest.Source = _arenas;
-            _set.All[i].Features.FastTravel.SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
+            _set.All[i].Features.HomeRecalls.SetCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
         }
 
         _loader = new WorldLoader(_set.All, this.Shared.Bounties);

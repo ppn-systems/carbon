@@ -70,7 +70,7 @@ internal sealed class GuildApplicationBook(SocialSaveQueue saves)
     public void File(GuildApplicationRecord application)
     {
         this.Load(application);
-        _saves.Enqueue(store => store.UpsertGuildApplicationAsync(application), application.GuildId, application.CharacterId);
+        _saves.Enqueue(stores => stores.Applications.UpsertGuildApplicationAsync(application), application.GuildId, application.CharacterId);
     }
 
     /// <summary>Drops one application and queues its delete; <see langword="false"/> when there is none.</summary>
@@ -87,7 +87,7 @@ internal sealed class GuildApplicationBook(SocialSaveQueue saves)
         }
 
         this.ForgetGuildOf(characterId, guildId);
-        _saves.Enqueue(store => store.DeleteGuildApplicationAsync(guildId, characterId), guildId, characterId);
+        _saves.Enqueue(stores => stores.Applications.DeleteGuildApplicationAsync(guildId, characterId), guildId, characterId);
         return true;
     }
 
@@ -112,7 +112,7 @@ internal sealed class GuildApplicationBook(SocialSaveQueue saves)
             }
         }
 
-        _saves.Enqueue(store => store.DeleteGuildApplicationsForCharacterAsync(characterId), characterId);
+        _saves.Enqueue(stores => stores.Applications.DeleteGuildApplicationsForCharacterAsync(characterId), characterId);
     }
 
     /// <summary>Drops the applications to a disbanded guild; deleting the guild deletes their rows.</summary>
