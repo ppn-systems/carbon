@@ -318,28 +318,28 @@ public sealed partial class WorldGameplaySceneInputTests
             case Over.Treasure:
                 _fake.Treasure = new TreasureView(TreasureEvent.None, 1, 0, 0, 40);
                 this.LayOut();
-                return Centre(TreasureTrackerWidget.DigRect(1280, hud.GetTreasureTrackerTop(1280)));
+                return Centre(TreasureTrackerWidget.DigRect(1280, hud.Elements.Column.TreasureTrackerTop(1280)));
             case Over.RiftRun:
                 _session.Rift.View.Returns(new RiftView { Phase = RiftPhase.Run });
                 this.LayOut();
                 RiftView run = _session.Rift.View;
-                RectangleF rift = RiftRunCardLayout.Panel(1280, in run, open: false, hud.TopStack.Instance);
+                RectangleF rift = RiftRunCardLayout.Panel(1280, in run, open: false, hud.Surface.TopStack.Instance);
                 return new Vector2(rift.X + 30f, rift.Y + 16f);
             case Over.TowerRun:
                 _session.Tower.View.Returns(new TowerView { Phase = TowerPhase.Fighting });
                 this.LayOut();
-                RectangleF tower = TowerRunWidget.Panel(1280, hud.TopStack.Instance);
+                RectangleF tower = TowerRunWidget.Panel(1280, hud.Surface.TopStack.Instance);
                 return new Vector2(tower.X + 30f, tower.Y + 16f);
             case Over.Party:
                 _session.Parties.Current.Returns(new PartyView([new PartyMemberView("An", true), new PartyMemberView("Binh", true)], 1, 0));
                 this.Frame();
                 this.LayOut();
-                return Centre(PartyFrameWidget.LeaveRect(hud.LeftColumn.Party));
+                return Centre(PartyFrameWidget.LeaveRect(hud.Surface.LeftColumn.Party));
             case Over.DuelBanner:
                 _session.Duels.Current.Returns(new DuelView(DuelPhase.Fighting, false, 77UL, "Bo", Vector2.Zero, 200f, default, DateTimeOffset.MaxValue, null));
                 this.Frame();
                 this.LayOut();
-                RectangleF banner = DuelBannerLayout.Banner(1280, hud.TopStack.Duel);
+                RectangleF banner = DuelBannerLayout.Banner(1280, hud.Surface.TopStack.Duel);
                 return Centre(DuelBannerLayout.GiveUp(in banner));
             case Over.GuildWar:
                 GuildWarView war = new(
@@ -361,7 +361,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 this.Hud.FocusPlayerTarget(EntityId);
                 this.Frame();
                 this.LayOut();
-                return Centre(PlayerTargetWidget.IconRect(0, hud.LeftColumn.TargetTop));
+                return Centre(PlayerTargetWidget.IconRect(0, hud.Surface.LeftColumn.TargetTop));
             case Over.Window:
             case Over.BesideWindow:
                 _fake.Inventory[0] = new ItemSlot(160U, 1);
@@ -380,5 +380,5 @@ public sealed partial class WorldGameplaySceneInputTests
         }
     }
 
-    private void LayOut() => _scene.HudRenderer!.Update(_fake, 1280, 720, 1f);
+    private void LayOut() => _scene.HudRenderer!.Stepper.Update(_fake, 1280, 720, 1f);
 }

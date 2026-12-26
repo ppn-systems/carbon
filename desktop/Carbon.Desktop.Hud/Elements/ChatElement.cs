@@ -78,6 +78,12 @@ public sealed class ChatElement : HudElementView
         _chat.Update(session, frameDt, mouseOverHud ? mouse : null, width, height, world, social);
     }
 
+    /// <summary>Gets whether a chat offer still waits for an answer.</summary>
+    public bool HasOpenOffer => _chat.HasOpenOffer;
+
+    /// <summary>Accepts the newest unanswered chat offer (<c>CARBON_PARTY=accept</c>).</summary>
+    public bool AcceptOpenOffer(IChatSession session) => _chat.AcceptOpenOffer(session);
+
     /// <summary>Gives the chat what its commands and name menu reach beyond the chat session.</summary>
     internal void Connect(IChatActions actions) => _chat.Connect(actions);
 

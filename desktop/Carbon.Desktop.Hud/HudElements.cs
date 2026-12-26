@@ -1,0 +1,178 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Hud.Build;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Clock;
+using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Invitations;
+using Carbon.Desktop.Hud.StatusEffects;
+
+namespace Carbon.Desktop.Hud;
+
+/// <summary>
+/// Every element of the HUD, named once, with the lists that say in which order each pass takes them
+/// (<see cref="HudComposition"/>). A new element is a line here.
+/// </summary>
+public sealed class HudElements
+{
+    internal HudElements(HudSurface surface, HudMap map, ToastFeedWidget feed)
+    {
+        HudUiState state = surface.State;
+        DayNightClockWidget clock = new();
+        StatusEffectStripWidget statusStrip = new();
+        ChatPanelWidget chat = new(state.Chat) { Villages = map.Villages };
+        HotbarWidget hotbar = new(state.Reactions);
+        SkillBarWidget skillBar = new(state.Reactions);
+        HudColumn column = new(surface, map.Minimap, map.WorldMap, clock, statusStrip);
+        this.Column = column;
+        this.ChatWidget = chat;
+
+        this.Toasts = new ToastsElement(surface, column, feed);
+        this.PlayerTarget = new PlayerTargetElement(surface);
+        this.Connection = new ConnectionBannerElement(surface);
+        this.LevelUp = new LevelUpBannerElement(surface);
+        this.Achievement = new AchievementBannerElement(surface);
+        this.Village = new VillageBannerElement(surface);
+        this.Target = new TargetFrameElement(surface);
+        this.ModSync = new ModAssetSyncBannerElement(surface);
+        this.WorldEvent = new WorldEventBannerElement(surface);
+        this.SkillBar = new SkillBarElement(surface, skillBar);
+        this.StatusStrip = new StatusEffectsElement(surface, statusStrip);
+        this.DeathScreen = new DeathScreenElement(surface);
+        this.Invitations = new InvitationElement(surface);
+        this.DuelBanner = new DuelBannerElement(surface);
+        this.RiftRun = new RiftRunElement(surface);
+        PlayerFrameElement playerFrame = new(surface);
+        PinnedTrackerElement pinned = new(surface, column, this.Toasts.Feed);
+        BountyTrackerElement bounties = new(column);
+        QuestTrackerElement quests = new(column);
+        DefenceBannerElement defence = new(surface);
+        this.Toasts.MakeRoomFor(this.LevelUp, this.Achievement, this.WorldEvent, defence, this.DuelBanner, this.Village);
+
+        // Every element is named here: its line in the list that says when it draws is all a new one needs.
+        this.Composition = new HudComposition
+        {
+            MainHud =
+            [
+                new UnderwaterVeilElement(surface),
+                this.Target,
+                new ClockElement(surface, clock),
+                new MailIconElement(surface, column),
+                this.Minimap = new MinimapElement(surface, map.Minimap, map.Exploration, map.Window),
+                new WayArrowsElement(surface, map.Villages),
+                playerFrame,
+                this.PlayerTarget,
+                new PetFrameElement(surface),
+                this.Invitations,
+                new TreasureTrackerElement(surface, column),
+                new WorldBossElement(column),
+                new GuildWarElement(surface),
+                quests,
+                new PartyFrameElement(surface),
+                pinned,
+                bounties,
+                this.Hotbar = new HotbarElement(surface, hotbar),
+                this.BuildPalette = new BuildPaletteElement(surface, new BuildPaletteWidget()),
+                new OxygenBarElement(),
+                this.TowerRun = new TowerRunElement(surface),
+                this.RiftRun,
+                this.SkillBar,
+                new VillageSignElement(surface),
+                new InteractPromptElement(surface),
+                this.LevelUp,
+                this.Achievement,
+                this.WorldEvent,
+                this.Village,
+                defence,
+                this.DuelBanner,
+                this.Chat = new ChatElement(surface, chat),
+                this.Toasts,
+                this.StatusStrip,
+            ],
+
+            // Clocks and feeds, before the GPU resources are ensured. The mod sync banner makes room for the connection
+            // banner stepped before it.
+            StepOrder = [playerFrame, this.WorldEvent, this.Connection, this.ModSync, this.LevelUp, this.Achievement, this.Village, pinned, this.DeathScreen],
+            WorldReadOrder = [this.Target, this.PlayerTarget],
+
+            // After the column inset is applied; the skill bar starts under the status strip's last row.
+            LayoutOrder = [this.StatusStrip, this.SkillBar, quests, bounties, this.DuelBanner, this.RiftRun],
+            DeathVeil = [new DeathVeilElement(surface)],
+            DeathScreen = [this.DeathScreen],
+            CoveredNotices = [this.Toasts],
+            ConnectionBanner = [this.Connection],
+            ModAssetSyncBanner = [this.ModSync],
+        };
+    }
+
+    /// <summary>Gets the elements in the order each pass takes them.</summary>
+    internal HudComposition Composition { get; }
+
+    /// <summary>Gets the stack of the right-hand column.</summary>
+    internal HudColumn Column { get; }
+
+    /// <summary>Gets the chat panel's widget, whose name menu is drawn over the elements.</summary>
+    internal ChatPanelWidget ChatWidget { get; }
+
+    /// <summary>Gets the fading notices.</summary>
+    internal ToastsElement Toasts { get; }
+
+    /// <summary>Gets the targeted player's frame.</summary>
+    internal PlayerTargetElement PlayerTarget { get; }
+
+    /// <summary>Gets the server link banner.</summary>
+    internal ConnectionBannerElement Connection { get; }
+
+    /// <summary>Gets the realm breakthrough banner.</summary>
+    internal LevelUpBannerElement LevelUp { get; }
+
+    /// <summary>Gets the achievement banner.</summary>
+    internal AchievementBannerElement Achievement { get; }
+
+    /// <summary>Gets the banner of a village entered.</summary>
+    internal VillageBannerElement Village { get; }
+
+    /// <summary>Gets the monster target frame.</summary>
+    internal TargetFrameElement Target { get; }
+
+    /// <summary>Gets the resource pack download banner.</summary>
+    internal ModAssetSyncBannerElement ModSync { get; }
+
+    /// <summary>Gets the night event banner.</summary>
+    internal WorldEventBannerElement WorldEvent { get; }
+
+    /// <summary>Gets the invitation cards.</summary>
+    internal InvitationElement Invitations { get; }
+
+    /// <summary>Gets a duel's banner.</summary>
+    internal DuelBannerElement DuelBanner { get; }
+
+    /// <summary>Gets the skill bar and its hit-test.</summary>
+    public SkillBarElement SkillBar { get; }
+
+    /// <summary>Gets the status effect strip and its clicks.</summary>
+    public StatusEffectsElement StatusStrip { get; }
+
+    /// <summary>Gets the death screen and its button rectangles.</summary>
+    public DeathScreenElement DeathScreen { get; }
+
+    /// <summary>Gets the rift run display and its Leave button.</summary>
+    public RiftRunElement RiftRun { get; }
+
+    /// <summary>Gets the minimap and its hit-tests.</summary>
+    public MinimapElement Minimap { get; }
+
+    /// <summary>Gets the hotbar and its hit-test.</summary>
+    public HotbarElement Hotbar { get; }
+
+    /// <summary>Gets the creative build palette and its clicks.</summary>
+    public BuildPaletteElement BuildPalette { get; }
+
+    /// <summary>Gets the tower run display and its Leave button.</summary>
+    public TowerRunElement TowerRun { get; }
+
+    /// <summary>Gets the chat panel and its clicks.</summary>
+    public ChatElement Chat { get; }
+}

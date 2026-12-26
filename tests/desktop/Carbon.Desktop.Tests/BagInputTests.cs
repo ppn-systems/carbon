@@ -3,13 +3,11 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;
@@ -57,10 +55,9 @@ public sealed class BagInputTests : IAsyncDisposable
         _rareStackable = all.First(static i => i.Rarity >= ItemRarity.Rare && i.MaxStack > 1).Id;
     }
 
-    private ToastFeedWidget Feed =>
-        ((ToastsElement)typeof(HudOverlayRenderer).GetField("_toasts", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_hud)!).Feed;
+    private ToastFeedWidget Feed => _hud.Toasts;
 
-    private InventoryDialogState Question => _hud.InventoryDialog;
+    private InventoryDialogState Question => _hud.InventoryTab.Question;
 
     private int Carried => _hud.InventoryTab.CarriedSlot;
 

@@ -91,7 +91,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
             // A fought duel says its end under the banner; only a refusal or a call-off is a notice.
             if (result != DuelResult.None && !ending.IsFought)
             {
-                _hud.PushNotification(GameText.Format(ResultKey(result), new TextArg("name", this.NameOf(opponentId))), NoticeTone.Warning);
+                _hud.Toasts.Push(GameText.Format(ResultKey(result), new TextArg("name", this.NameOf(opponentId))), NoticeTone.Warning);
             }
         }
 
@@ -153,12 +153,12 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
             return true;
         }
 
-        if (!DuelBannerLayout.Covers(state.DuelBoard, canvasWidth, _hud.TopStack.Duel, mouse))
+        if (!DuelBannerLayout.Covers(state.DuelBoard, canvasWidth, _hud.Surface.TopStack.Duel, mouse))
         {
             return false;
         }
 
-        RectangleF banner = DuelBannerLayout.Banner(canvasWidth, _hud.TopStack.Duel);
+        RectangleF banner = DuelBannerLayout.Banner(canvasWidth, _hud.Surface.TopStack.Duel);
         if (DuelBannerLayout.GiveUp(in banner).Contains(mouse))
         {
             this.Answer(DuelAction.Forfeit, duel);
@@ -191,14 +191,14 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
             {
                 if (_session.Duels.TrySend(DuelAction.Invite, remotes[i].NetworkId))
                 {
-                    _hud.PushNotification(GameText.Get("duel.invite_sent"));
+                    _hud.Toasts.Push(GameText.Get("duel.invite_sent"));
                 }
 
                 return;
             }
         }
 
-        _hud.PushNotification(GameText.Format("duel.no_player", new TextArg("name", name)), NoticeTone.Warning);
+        _hud.Toasts.Push(GameText.Format("duel.no_player", new TextArg("name", name)), NoticeTone.Warning);
     }
 
     /// <summary>Gets whether a screenshot should wait for the duel the <c>CARBON_DUEL</c> mode drives.</summary>
