@@ -53,6 +53,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
     private readonly Func<ulong, bool> _isBagLocked;
     private readonly OutboundTickBuffer _outbound;
     private readonly BagReplicator _replicator;
+    private readonly RewardDelivery _delivery;
     private readonly Action<PlayerState, bool> _markCharacterDirtyLocked;
     private readonly Action<PlayerState, ulong> _grantExperienceLocked;
     private readonly Action<Vector2, ItemSlot, PlayerState> _spawnGroundLootLocked;
@@ -83,6 +84,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
         CharacterProgressionService progression,
         OutboundTickBuffer outbound,
         BagReplicator replicator,
+        RewardDelivery delivery,
         Action<PlayerState, bool> markCharacterDirtyLocked,
         Action<PlayerState, ulong> grantExperienceLocked,
         Action<Vector2, ItemSlot, PlayerState> spawnGroundLootLocked,
@@ -104,6 +106,7 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
         _progression = progression ?? throw new ArgumentNullException(nameof(progression));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
         _replicator = replicator;
+        _delivery = delivery;
         _markCharacterDirtyLocked = markCharacterDirtyLocked ?? throw new ArgumentNullException(nameof(markCharacterDirtyLocked));
         _grantExperienceLocked = grantExperienceLocked ?? throw new ArgumentNullException(nameof(grantExperienceLocked));
         _spawnGroundLootLocked = spawnGroundLootLocked ?? throw new ArgumentNullException(nameof(spawnGroundLootLocked));
@@ -750,23 +753,9 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
         int diamonds = 0)
     {
         ulong connectionId = state.Session.ConnectionId;
-        ulong tick = _clock.CurrentTick;
 
-        // The claim asked the wallet first (WalletRoom), so neither credit is refused.
-        if (gold > 0)
-        {
-            _ = state.Wallet.TryCredit(CurrencyKind.Gold, gold, CurrencyReason.QuestReward, tick);
-        }
-
-        if (diamonds > 0)
-        {
-            _ = state.Wallet.TryCredit(CurrencyKind.Diamond, diamonds, CurrencyReason.QuestReward, tick);
-        }
-
-        if (gold > 0 || diamonds > 0)
-        {
-            _replicator.StageWallet(state);
-        }
+        // The claim asked the wallet first (WalletRoom), so this pays.
+        _ = _delivery.TryPay(state, gold, diamonds, CurrencyReason.QuestReward);
 
         if (potential > 0UL)
         {
@@ -776,24 +765,12 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService, IWorldComman
         ItemRules rules = _tables.ItemRules;
         if (rewardItemId != 0 && rewardItemCount > 0 && rules.Items.TryGet(rewardItemId, out _))
         {
-            InventoryContainer inv = state.Inventory;
-            Span<ItemSlot> before = stackalloc ItemSlot[inv.Slots.Length];
-            inv.Slots.CopyTo(before);
-
             ItemSlot reward = rules.FreshStack(rewardItemId, rewardItemCount);
-
-            // Bag slots only: TryAdd would fill the helmet, armour and accessory slots too.
-            int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, inv.Capacity);
-            Span<ItemSlot> buffer = stackalloc ItemSlot[bagLimit];
-            InventoryDraft draft = InventoryDraft.Begin(inv, buffer, bagLimit);
-            int leftover = draft.Add(in reward, rules.GetMaxStackSize(rewardItemId));
-            draft.CommitTo(inv);
-            _ = _replicator.Stage(state, before);
-            if (leftover > 0 && _simulation.Entities.HasTransform(state.Entity))
+            Span<ItemSlot> rest = stackalloc ItemSlot[1];
+            _ = _delivery.GiveWhatFits(state, new ReadOnlySpan<ItemSlot>(in reward), rest);
+            if (!rest[0].IsEmpty && _simulation.Entities.HasTransform(state.Entity))
             {
-                Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-                ItemSlot drop = reward with { Quantity = (ushort)leftover };
-                _spawnGroundLootLocked(pos, drop, state);
+                _spawnGroundLootLocked(_simulation.Entities.GetTransform(state.Entity).Position, rest[0], state);
             }
         }
 
