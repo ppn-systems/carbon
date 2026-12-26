@@ -88,7 +88,8 @@ public sealed class DuelRefusalOrderTests
             (DuelResult.Dead, () => f.Player(Alice).IsDead = true, () => f.Player(Alice).IsDead = false),
             (DuelResult.Busy, () => f.Player(Alice).LingerUntilTick = 1_000_000UL, () => f.Player(Alice).LingerUntilTick = 0UL),
             (DuelResult.InCombat, () => f.Fight(Bob), () => f.Player(Bob).LastCombatDamageTick = 0UL),
-            (DuelResult.Busy, () => _ = f.World.PlayerTrades.RequestLocked(Alice, f.NetworkId(Carol)), () => f.World.PlayerTrades.RemovePlayerLocked(Alice)),
+            // No trade can be asked for while the invitation waits (ADR-147), so a bout is what makes a player busy here.
+            (DuelResult.Busy, () => f.Enlist(Alice), () => f.Player(Alice).Bout = null),
             (DuelResult.Blocked, () => f.Blocks.Blocked.Add((Alice, "Bob")), f.Blocks.Blocked.Clear),
             (DuelResult.TooFar, () => f.Place(Bob, 6f), () => f.Place(Bob, 1f)),
         ];

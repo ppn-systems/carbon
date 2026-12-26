@@ -539,16 +539,14 @@ internal sealed class InventorySession : SessionFeature
 
     private static int FindOpenOrMergeSlot(InventoryContainer container, SyncedItemCatalog items, in ItemSlot source, int startInclusive, int endExclusive)
     {
-        if (source.IsStackable)
+        // A stack that takes more comes before an empty slot.
+        int maxStack = items.Rules.GetMaxStackSize(source.ItemId);
+        for (int i = startInclusive; i < endExclusive; i++)
         {
-            int maxStack = items.GetMaxStackSize(source.ItemId);
-            for (int i = startInclusive; i < endExclusive; i++)
+            ItemSlot candidate = container.GetSlot(i);
+            if (!candidate.IsEmpty && StackTransfer.Room(in candidate, in source, maxStack) > 0)
             {
-                ItemSlot candidate = container.GetSlot(i);
-                if (candidate.ItemId == source.ItemId && candidate.IsStackable && candidate.Quantity < maxStack)
-                {
-                    return i;
-                }
+                return i;
             }
         }
 

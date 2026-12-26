@@ -47,21 +47,21 @@ internal sealed class WorldMapModalWidget : IDisposable
     private double Now => this.Time.GetElapsedTime(0).TotalSeconds;
 
     /// <summary>Gets the tile under <paramref name="canvasPos"/>; false off the map's plot.</summary>
-    public static bool TryGetTile(
+    public bool TryGetTile(
         Vector2 canvasPos, MapPins pins, WayMarker way, WorldMapUiState state, int viewportWidth, int viewportHeight, out int tileX, out int tileY)
     {
         ArgumentNullException.ThrowIfNull(state);
         WorldMapLayout layout = WorldMapLayout.Compute(viewportWidth, viewportHeight);
         WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, pins, way, state);
-        (float x, float y) = state.View(in layout).ScreenToTile(canvasPos);
+        (float x, float y) = state.Camera.View(in layout, this.Now).ScreenToTile(canvasPos);
         tileX = (int)MathF.Floor(x);
         tileY = (int)MathF.Floor(y);
         return WorldMapPlot.For(in layout, in panel, state).Contains(canvasPos, 0f);
     }
 
     /// <inheritdoc cref="WorldMapInputController.HandleWheel"/>
-    public static bool HandleWheel(int notches, Vector2 mouse, WorldMapUiState state, MapPins pins, WayMarker way, int viewportWidth, int viewportHeight) =>
-        WorldMapInputController.HandleWheel(notches, mouse, state, pins, way, viewportWidth, viewportHeight);
+    public bool HandleWheel(int notches, Vector2 mouse, WorldMapUiState state, MapPins pins, WayMarker way, int viewportWidth, int viewportHeight) =>
+        WorldMapInputController.HandleWheel(notches, mouse, state, pins, way, viewportWidth, viewportHeight, this.Now);
 
     /// <inheritdoc cref="WorldMapInputController.HandleInput"/>
     public bool HandleInput(
@@ -95,16 +95,16 @@ internal sealed class WorldMapModalWidget : IDisposable
         MapLook look = default)
     {
         WorldMapLayout layout = WorldMapLayout.Compute(viewportWidth, viewportHeight);
-        if (!state.HasInitializedView)
+        state.Camera.Still = look.Still;
+        if (!state.Camera.IsPlaced)
         {
-            Vector2 at = world.LocalPlayerInterpolatedPosition / MathF.Max(1f, world.ChunkWorld.TileSize);
-            state.CenterOnTile(at.X, at.Y);
+            state.Camera.Place(world.LocalPlayerInterpolatedPosition / MathF.Max(1f, world.ChunkWorld.TileSize));
         }
 
-        WorldMapView view = state.View(in layout);
+        double now = this.Now;
+        WorldMapView view = state.Camera.View(in layout, now);
         WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, pins, way, state);
         WorldMapPlot plot = WorldMapPlot.For(in layout, in panel, state);
-        double now = this.Now;
         state.OpenedAt ??= look.Seconds;
         float sinceOpened = look.Seconds - state.OpenedAt.Value;
         _collector.Collect(_marks, new MapSources(world, chunks, pins, way, state, this.Pings, this.Party), in view, in plot);
@@ -118,14 +118,15 @@ internal sealed class WorldMapModalWidget : IDisposable
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
         UiWindowFrame.Draw(spriteBatch, skin, in layout.Window, UiButton.Resolve(in layout.CloseButton, mouse, pointerDown));
         WorldMapToolbar.DrawSkin(spriteBatch, skin, in layout, state, mouse, pointerDown);
-        _terrain.DrawSkin(spriteBatch, skin, in layout, in view, chunks, look.Motion);
+        _terrain.DrawSkin(spriteBatch, skin, in layout, in view);
         spriteBatch.End();
 
         batch.Begin(screenProj);
         UiWindowFrame.DrawCloseGlyph(batch, in layout.Window);
         WorldMapToolbar.DrawGlyphs(batch, in layout);
         WorldMapMarkPainter.DrawAreas(batch, world, in view, in plot);
-        WorldMapMarkPainter.Draw(batch, _marks.Marks, in look, sinceOpened);
+        // The ring closes on the hero once the sheet lies open.
+        WorldMapMarkPainter.Draw(batch, _marks.Marks, in look, sinceOpened - MapUnfold.Seconds);
         WorldMapGhostPin.Draw(batch, state, in plot, mouse);
         MapRim.Around(batch, in layout.MapViewport);
         batch.End();
@@ -136,6 +137,7 @@ internal sealed class WorldMapModalWidget : IDisposable
 
         // What lies over the map.
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+        WorldMapUnfoldPainter.Draw(spriteBatch, skin, plot.Area, MapUnfold.Open(sinceOpened, look.Still));
         WorldMapStatusPainter.DrawSkin(spriteBatch, skin, in layout);
         skin.DrawFill(spriteBatch, in layout.LegendButton, UiPalette.CardSolid); // The chip's own glass is lost on snow.
         UiChip.Draw(spriteBatch, skin, in layout.LegendButton, state.ShowLegend, layout.LegendButton.Contains(mouse));

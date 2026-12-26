@@ -44,11 +44,11 @@ public sealed class MerchantWindowTests
         TradeBasket basket = new();
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            basket.AddFromBag(i, new ItemSlot(Pelt, 1), Goods(16), wholeStack: true).Should().BeTrue();
+            basket.Sale.AddFromBag(i, new ItemSlot(Pelt, 1), Goods(16), wholeStack: true).Should().BeTrue();
         }
 
         TradeScrollBars bars = new();
-        TradeModalLayout layout = TradeModalLayout.For(1280, 720, 16, 0, basket.SellLines.Count, 0);
+        TradeModalLayout layout = TradeModalLayout.For(1280, 720, 16, 0, basket.Sale.Lines.Count, 0);
         Vector2 goodsEnd = Centre(TradeScrollBars.BottomEnd(layout.GoodsTrack));
         Vector2 saleEnd = Centre(TradeScrollBars.BottomEnd(layout.SaleTrack));
 
@@ -57,8 +57,8 @@ public sealed class MerchantWindowTests
         bars.HandlePointer(in layout, saleEnd, pressed: true, down: true, out _, out int firstSale).Should().BeTrue();
         firstSale.Should().Be(TradeModalLayout.MaxSaleRows);
 
-        basket.ScrollSell(100, TradeModalLayout.MaxSaleRows);
-        basket.SellScroll.Should().Be(31, "the last five of 36 are shown");
+        basket.Sale.ScrollBy(100, TradeModalLayout.MaxSaleRows);
+        basket.Sale.Scroll.Should().Be(31, "the last five of 36 are shown");
     }
 
     [Fact]
@@ -76,11 +76,11 @@ public sealed class MerchantWindowTests
             TradeWindowHit hit = TradeModalWidget.HitTest(plus, trader, basket, world, 1280, 720);
 
             hit.Should().Be(new TradeWindowHit(TradeWindowTarget.BuyPlus, 1));
-            basket.AddFromStock(hit.Index, trader, 10).Should().BeTrue();
-            basket.AddFromStock(hit.Index, trader, 1).Should().BeFalse();
-            basket.InCartAt(1).Should().Be(3);
-            basket.AdjustBuy(1, -3, trader).Should().BeTrue();
-            basket.BuyLines.Should().BeEmpty();
+            basket.Cart.AddFromStock(hit.Index, trader, 10).Should().BeTrue();
+            basket.Cart.AddFromStock(hit.Index, trader, 1).Should().BeFalse();
+            basket.Cart.InCartAt(1).Should().Be(3);
+            basket.Cart.Adjust(1, -3, trader).Should().BeTrue();
+            basket.Cart.Lines.Should().BeEmpty();
         }
         finally
         {
@@ -92,7 +92,7 @@ public sealed class MerchantWindowTests
     public void Footer_TellsAChangedPrice_AndAsksToConfirm()
     {
         TradeBasket basket = new();
-        basket.AddFromStock(0, Goods(1, price: 5), 1).Should().BeTrue();
+        basket.Cart.AddFromStock(0, Goods(1, price: 5), 1).Should().BeTrue();
         TraderView dearer = Goods(1, price: 6);
         basket.Sync(dearer, new ItemSlot[PlayerInventoryLayout.TotalCapacity]);
         TradeView view = new(TradeModalLayout.For(1280, 720, 1, 0), dearer, basket, 1_000L, null, false);
@@ -108,7 +108,7 @@ public sealed class MerchantWindowTests
     {
         TradeBasket basket = new();
         TraderView trader = Goods(1, price: 50);
-        basket.AddFromStock(0, trader, 1).Should().BeTrue();
+        basket.Cart.AddFromStock(0, trader, 1).Should().BeTrue();
         TradeView view = new(TradeModalLayout.For(1280, 720, 1, 0), trader, basket, 49L, null, false);
 
         TradeSide.Buying(in view).Notice(view.Balance).Text.Should().Be(GameText.Get("trade_basket.not_enough_gold"));
@@ -119,14 +119,14 @@ public sealed class MerchantWindowTests
     {
         TradeBasket basket = new();
         TraderView trader = Goods(1, price: 50) with { UsesDiamonds = true };
-        basket.AddFromStock(0, trader, 1).Should().BeTrue();
+        basket.Cart.AddFromStock(0, trader, 1).Should().BeTrue();
         TradeView view = new(TradeModalLayout.For(1280, 720, 1, 0), trader, basket, 49L, null, false);
         string diamonds = GameText.Get("trade_basket.not_enough_diamonds");
 
         TradeSide.Buying(in view).Notice(view.Balance).Text.Should().Be(diamonds);
-        TradeBasket.DescribeTooLittle(trader.UsesDiamonds).Should().Be(diamonds);
+        TradeRefusalTexts.TooLittle(trader.UsesDiamonds).Should().Be(diamonds);
         TradeBatchReply refused = new(trader.TraderNetworkId, TradeBatchKind.Buy, OpStatus.Invalid, TradeBatchError.NotEnoughGold, 0);
-        TradeBasket.DescribeFailure(refused, trader.UsesDiamonds).Should().Be(diamonds).And.NotBe(GameText.Get("trade_basket.not_enough_gold"));
+        TradeRefusalTexts.Failure(refused, trader.UsesDiamonds).Should().Be(diamonds).And.NotBe(GameText.Get("trade_basket.not_enough_gold"));
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class MerchantWindowTests
     {
         TradeBasket basket = new();
         TraderView trader = Goods(1, price: 50) with { UsesDiamonds = true };
-        basket.AddFromStock(0, trader, 1).Should().BeTrue();
+        basket.Cart.AddFromStock(0, trader, 1).Should().BeTrue();
 
         string? said = new TradeWindowController(basket).Handle(
             new TradeWindowHit(TradeWindowTarget.BuyButton), pressed: true, down: true, shift: false, Vector2.Zero, [], trader, 0L,

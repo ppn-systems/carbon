@@ -18,11 +18,10 @@ internal sealed class WorldMapInputController
     private const float SightMargin = 40f;
 
     private Vector2 _panAnchorMouse;
-    private float _panAnchorTileX;
-    private float _panAnchorTileY;
+    private Vector2 _panAnchorTile;
 
     /// <summary>Scrolls the pin list under the cursor, or zooms the map about it; a positive notch turns toward the player.</summary>
-    public static bool HandleWheel(int notches, Vector2 mouse, WorldMapUiState state, MapPins pins, WayMarker way, int viewportWidth, int viewportHeight)
+    public static bool HandleWheel(int notches, Vector2 mouse, WorldMapUiState state, MapPins pins, WayMarker way, int viewportWidth, int viewportHeight, double now)
     {
         if (notches == 0)
         {
@@ -42,11 +41,7 @@ internal sealed class WorldMapInputController
             return false;
         }
 
-        (float anchorX, float anchorY) = state.View(in layout).ScreenToTile(mouse);
-        state.AdjustZoom(-notches);
-        (float shiftedX, float shiftedY) = state.View(in layout).ScreenToTile(mouse);
-        state.CenterTileX += anchorX - shiftedX;
-        state.CenterTileY += anchorY - shiftedY;
+        state.Camera.Zoom(-notches, mouse, in layout, now);
         return true;
     }
 
@@ -76,9 +71,9 @@ internal sealed class WorldMapInputController
         float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
         Vector2 playerTile = world.LocalPlayerInterpolatedPosition / tileSize;
 
-        if (!state.HasInitializedView)
+        if (!state.Camera.IsPlaced)
         {
-            state.CenterOnTile(playerTile.X, playerTile.Y);
+            state.Camera.Place(playerTile);
         }
 
         if (leftClickPressed && layout.LegendButton.Contains(mouseCanvas))
@@ -95,13 +90,17 @@ internal sealed class WorldMapInputController
         }
 
         bool inMapPlot = WorldMapPlot.For(in layout, in panel, state).Contains(mouseCanvas, 0f);
+        if ((leftClickPressed || rightClickPressed) && inMapPlot)
+        {
+            state.Camera.Stop(now);
+        }
+
         if (leftClickPressed && inMapPlot)
         {
             state.IsPanning = true;
             state.DragMovedBeyondThreshold = false;
             _panAnchorMouse = mouseCanvas;
-            _panAnchorTileX = state.CenterTileX;
-            _panAnchorTileY = state.CenterTileY;
+            _panAnchorTile = state.Camera.Centre;
         }
 
         if (state.IsPanning)
@@ -116,18 +115,16 @@ internal sealed class WorldMapInputController
 
                 if (state.DragMovedBeyondThreshold)
                 {
-                    WorldMapView view = state.View(in layout);
-                    float ppt = MathF.Max(0.001f, view.PixelsPerTile);
-                    state.CenterTileX = _panAnchorTileX - (diff.X / ppt);
-                    state.CenterTileY = _panAnchorTileY - (diff.Y / ppt);
+                    float ppt = MathF.Max(0.001f, state.Camera.View(in layout, now).PixelsPerTile);
+                    state.Camera.Place(_panAnchorTile - (diff / ppt));
                 }
             }
             else
             {
                 if (!state.DragMovedBeyondThreshold && inMapPlot)
                 {
-                    HandleMapCanvasClick(mouseCanvas, state, pins, way, in layout);
-                    KeepSelectionInSight(state, pins, way, in layout);
+                    HandleMapCanvasClick(mouseCanvas, state, pins, way, in layout, now);
+                    KeepSelectionInSight(state, pins, way, in layout, now);
                 }
 
                 state.IsPanning = false;
@@ -137,7 +134,7 @@ internal sealed class WorldMapInputController
 
         if (rightClickPressed && inMapPlot)
         {
-            WorldMapView view = state.View(in layout);
+            WorldMapView view = state.Camera.View(in layout, now);
             if (TryFindPinNear(mouseCanvas, pins, in view, out MapPinEntry? hitPin) && hitPin is not null)
             {
                 CommitOrRevertDraftName(state, pins);
@@ -168,9 +165,9 @@ internal sealed class WorldMapInputController
             state.IsEditingPinName = false;
         }
 
-        if (!TryHandleToolbarClick(mouseCanvas, state, playerTile, in layout) && !WorldMapSidePanelInput.TryClickInspector(mouseCanvas, state, pins, way, in panel, now))
+        if (!TryHandleToolbarClick(mouseCanvas, state, playerTile, in layout, now) && !WorldMapSidePanelInput.TryClickInspector(mouseCanvas, state, pins, way, in panel, now))
         {
-            WorldMapSidePanelInput.ClickList(mouseCanvas, state, pins, way, in panel, now);
+            WorldMapSidePanelInput.ClickList(mouseCanvas, state, pins, way, in layout, in panel, now);
         }
 
         return true;
@@ -202,7 +199,7 @@ internal sealed class WorldMapInputController
         }
     }
 
-    private static bool TryHandleToolbarClick(Vector2 mouseCanvas, WorldMapUiState state, Vector2 playerTile, in WorldMapLayout layout)
+    private static bool TryHandleToolbarClick(Vector2 mouseCanvas, WorldMapUiState state, Vector2 playerTile, in WorldMapLayout layout, double now)
     {
         if (layout.BrowseModeButton.Contains(mouseCanvas))
         {
@@ -224,19 +221,19 @@ internal sealed class WorldMapInputController
 
         if (layout.CenterButton.Contains(mouseCanvas))
         {
-            state.CenterOnTile(playerTile.X, playerTile.Y);
+            state.Camera.GlideTo(playerTile, in layout, now);
             return true;
         }
 
         if (layout.ZoomInButton.Contains(mouseCanvas))
         {
-            state.AdjustZoom(1);
+            state.Camera.Zoom(1, cursor: null, in layout, now);
             return true;
         }
 
         if (layout.ZoomOutButton.Contains(mouseCanvas))
         {
-            state.AdjustZoom(-1);
+            state.Camera.Zoom(-1, cursor: null, in layout, now);
             return true;
         }
 
@@ -262,7 +259,7 @@ internal sealed class WorldMapInputController
     }
 
     // The panel opens over the right of the map: a mark chosen there slides out from under it.
-    private static void KeepSelectionInSight(WorldMapUiState state, MapPins pins, WayMarker way, in WorldMapLayout layout)
+    private static void KeepSelectionInSight(WorldMapUiState state, MapPins pins, WayMarker way, in WorldMapLayout layout, double now)
     {
         WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, pins, way, state);
         (float X, float Y)? tile = panel.Kind switch
@@ -273,18 +270,18 @@ internal sealed class WorldMapInputController
         };
         if (tile is (float x, float y))
         {
-            WorldMapView view = state.View(in layout);
+            WorldMapView view = state.Camera.View(in layout, now);
             float hidden = view.Project(x, y).X - (panel.Bounds.X - SightMargin);
             if (hidden > 0f)
             {
-                state.CenterTileX += hidden / MathF.Max(0.001f, view.PixelsPerTile);
+                state.Camera.GlideTo(new Vector2(view.CenterTileX + (hidden / MathF.Max(0.001f, view.PixelsPerTile)), view.CenterTileY), in layout, now);
             }
         }
     }
 
-    private static void HandleMapCanvasClick(Vector2 mouseCanvas, WorldMapUiState state, MapPins pins, WayMarker way, in WorldMapLayout layout)
+    private static void HandleMapCanvasClick(Vector2 mouseCanvas, WorldMapUiState state, MapPins pins, WayMarker way, in WorldMapLayout layout, double now)
     {
-        WorldMapView view = state.View(in layout);
+        WorldMapView view = state.Camera.View(in layout, now);
         if (state.ArmedPinIcon is MapPinIconKind armedIcon)
         {
             (float tileX, float tileY) = view.ScreenToTile(mouseCanvas);

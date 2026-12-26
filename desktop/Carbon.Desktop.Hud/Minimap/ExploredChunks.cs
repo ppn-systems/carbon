@@ -153,7 +153,7 @@ internal sealed class ExploredChunks
                 }
 
                 // A bake reads the neighbours' edge tiles, and the outer ring streams in over several frames.
-                if (!world.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk is null || !HasNeighbours(world, cx, cy))
+                if (!world.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk is null || ChunkSides.LoadedAround(world, cx, cy) != LoadedSides.All)
                 {
                     allCompleted = false;
                     continue;
@@ -186,10 +186,6 @@ internal sealed class ExploredChunks
             _changes.Explored();
         }
     }
-
-    private static bool HasNeighbours(ChunkWorld2D world, int chunkX, int chunkY) =>
-        world.TryGetChunk(chunkX - 1, chunkY, out _) && world.TryGetChunk(chunkX + 1, chunkY, out _) &&
-        world.TryGetChunk(chunkX, chunkY - 1, out _) && world.TryGetChunk(chunkX, chunkY + 1, out _);
 
     private void RecordLandmarks(Chunk2D chunk, ChunkWorld2D world)
     {

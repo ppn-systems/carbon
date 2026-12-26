@@ -1,0 +1,49 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.S2C;
+using Nalix.Abstractions.Networking;
+using Nalix.Codec.Pooling;
+
+namespace Carbon.Host.Networking.Sinks;
+
+/// <summary>A player's own treasure hunt (ADR-088).</summary>
+internal sealed class TreasureOutboundSink : ITreasureOutboundSink
+{
+    private readonly StreamSender _sender;
+
+    public TreasureOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
+    /// <inheritdoc/>
+    public void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles)
+    {
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchTreasureStatusAsync(conn, treasureEvent, tier, centreX, centreY, radiusTiles, _sender);
+        }
+    }
+
+    private static async Task DispatchTreasureStatusAsync(
+        IConnection connection, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<TreasureStatus> lease = PacketFactory<TreasureStatus>.Acquire();
+            TreasureStatus pkt = lease.Value;
+            pkt.Event = treasureEvent;
+            pkt.Tier = tier;
+            pkt.CentreX = centreX;
+            pkt.CentreY = centreY;
+            pkt.RadiusTiles = radiusTiles;
+
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(TreasureStatus), ex);
+        }
+    }
+}

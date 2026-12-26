@@ -10,7 +10,6 @@ using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
-using Nalix.Framework.Memory.Pools;
 
 namespace Carbon.Host.Networking.Sinks;
 
@@ -92,7 +91,7 @@ internal sealed class WorldMutationSink : IWorldMutationSink
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            StreamSender.Release(targets);
         }
     }
 
@@ -141,7 +140,7 @@ internal sealed class WorldMutationSink : IWorldMutationSink
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            StreamSender.Release(targets);
         }
     }
 
@@ -177,7 +176,7 @@ internal sealed class WorldMutationSink : IWorldMutationSink
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            StreamSender.Release(targets);
         }
     }
 

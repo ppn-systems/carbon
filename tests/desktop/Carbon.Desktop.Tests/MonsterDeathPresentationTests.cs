@@ -67,7 +67,7 @@ public sealed class MonsterDeathPresentationTests
         using EntityDespawn despawn = new() { NetworkId = 920 };
         session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
 
-        session.Feature<RemoteEntitySession>().Advance(1.06f);
+        session.Feature<RemoteFrameSession>().Advance(1.06f);
 
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0);
         await session.DisposeAsync().ConfigureAwait(true);
@@ -118,7 +118,7 @@ public sealed class MonsterDeathPresentationTests
             IsCritical = false,
             IsKilled = true,
         };
-        session.Feature<RemoteEntitySession>().OnCombatHit(killHit);
+        session.Feature<CombatHitSession>().OnCombatHit(killHit);
 
         DyingMonsterView[] dying = new DyingMonsterView[32];
         session.CopyDyingMonstersTo(dying).Should().Be(1, "the delayed killing hit recovers the stashed monster for its death collapse");
@@ -151,7 +151,7 @@ public sealed class MonsterDeathPresentationTests
             IsCritical = true,
             IsKilled = true,
         };
-        session.Feature<RemoteEntitySession>().OnCombatHit(killHit);
+        session.Feature<CombatHitSession>().OnCombatHit(killHit);
 
         using EntityDespawn despawn = new() { NetworkId = 940UL };
         session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
@@ -171,7 +171,7 @@ public sealed class MonsterDeathPresentationTests
         using EntityDespawn despawn = new() { NetworkId = 950UL };
         session.Feature<RemoteEntitySession>().OnEntityDespawn(despawn);
 
-        session.Feature<RemoteEntitySession>().Advance(2.0f);
+        session.Feature<RemoteFrameSession>().Advance(2.0f);
 
         session.CopyDyingMonstersTo(new DyingMonsterView[32]).Should().Be(0);
         await session.DisposeAsync().ConfigureAwait(true);

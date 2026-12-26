@@ -31,7 +31,7 @@ internal sealed class TradeSaleCard
         UiChip.Draw(f.SpriteBatch, f.Skin, in materials, on: false, view.Over(in materials) && TradeWindowRules.CanAddMaterials(view.Basket));
         for (int i = 0; i < layout.SaleRows; i++)
         {
-            TradeBasketLine line = view.Basket.SellLines[layout.FirstSale + i];
+            TradeBasketLine line = view.Basket.Sale.Lines[layout.FirstSale + i];
             RectangleF row = layout.SaleRow(i);
             ItemCellState item = Item(in f, in line);
             ItemRow.Draw(f.SpriteBatch, f.Skin, in row, in item, view.Over(in row), chosen: false);
@@ -48,7 +48,7 @@ internal sealed class TradeSaleCard
     {
         for (int i = 0; view.Sells && i < view.Layout.SaleRows; i++)
         {
-            ItemCellState item = Item(in f, view.Basket.SellLines[view.Layout.FirstSale + i]);
+            ItemCellState item = Item(in f, view.Basket.Sale.Lines[view.Layout.FirstSale + i]);
             ItemRow.DrawIcon(f.Geometry, f.Art, view.Layout.SaleRow(i), in item, f.AnimTime, f.Quality);
         }
     }
@@ -66,7 +66,7 @@ internal sealed class TradeSaleCard
 
         RectangleF materials = layout.Materials;
         UiChip.DrawText(f.SpriteBatch, f.Font, GameText.Get("trade_basket.add_materials"), in materials, on: false);
-        if (view.Basket.SellLines.Count == 0)
+        if (view.Basket.Sale.Lines.Count == 0)
         {
             Muted(in f, GameText.Get("trade_basket.empty_sale"), caption.X, caption.Bottom + UiMetrics.Space2, caption.Width);
         }
@@ -74,7 +74,7 @@ internal sealed class TradeSaleCard
         Span<char> number = stackalloc char[12];
         for (int i = 0; i < layout.SaleRows; i++)
         {
-            TradeBasketLine line = view.Basket.SellLines[layout.FirstSale + i];
+            TradeBasketLine line = view.Basket.Sale.Lines[layout.FirstSale + i];
             RectangleF row = layout.SaleRow(i);
             string name = f.World.Items.GetDisplayName(line.ItemId);
             if (line.UpgradeLevel > 0)

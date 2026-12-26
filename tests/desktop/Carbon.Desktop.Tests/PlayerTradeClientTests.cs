@@ -17,6 +17,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
 using Carbon.Testing;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
 
@@ -53,7 +54,7 @@ public sealed class PlayerTradeClientTests
 
         PlayerTradeView view = PlayerTradeSession.ToView(pkt, s_now);
 
-        view.MyLines.Should().ContainSingle().Which.Should().Be(new PlayerTradeLineView(3, new(11, 1, Durability: 37.5f, UpgradeLevel: 7, Enchantments: new ItemEnchantments(0x0302_0105UL, 2))));
+        view.MyLines.Should().ContainSingle().Which.Should().Be(new PlayerTradeLine(3, new(11, 1, Durability: 37.5f, UpgradeLevel: 7, Enchantments: new ItemEnchantments(0x0302_0105UL, 2))));
         view.TheirLines.Should().ContainSingle().Which.Item.Quantity.Should().Be(40);
         (view.MyLocked, view.TheirLocked, view.MyConfirmed, view.TheirConfirmed).Should().Be((true, true, false, true));
         view.ConfirmSecondsLeft(s_now).Should().BeApproximately(2.5f, 0.001f);
@@ -192,7 +193,7 @@ public sealed class PlayerTradeClientTests
             .Select(static l => "player_trade." + l[..l.IndexOf('=', StringComparison.Ordinal)].Trim())];
         foreach (PlayerTradeResult result in Enum.GetValues<PlayerTradeResult>().Where(static r => r != PlayerTradeResult.None))
         {
-            keys.Should().Contain(PlayerTradeInteraction.ResultKey(result));
+            keys.Should().Contain(TradeRequests.ResultKey(result));
         }
 
         keys.Should().Contain(["player_trade.icon.trade", "player_trade.icon.whisper", "player_trade.icon.friend", "player_trade.icon.guild", "player_trade.request_sent"]);

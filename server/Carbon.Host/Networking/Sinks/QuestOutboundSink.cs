@@ -1,0 +1,47 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Progression.Quests;
+using Nalix.Abstractions.Networking;
+using Nalix.Codec.Pooling;
+
+namespace Carbon.Host.Networking.Sinks;
+
+/// <summary>A player's own place in the quest chain (ADR-107).</summary>
+internal sealed class QuestOutboundSink : IQuestOutboundSink
+{
+    private readonly StreamSender _sender;
+
+    public QuestOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
+    /// <inheritdoc/>
+    public void SendQuestStatus(ulong connectionId, CharacterQuest quest)
+    {
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchQuestStatusAsync(conn, quest, _sender);
+        }
+    }
+
+    private static async Task DispatchQuestStatusAsync(IConnection connection, CharacterQuest quest, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<QuestStatus> lease = PacketFactory<QuestStatus>.Acquire();
+            QuestStatus pkt = lease.Value;
+            pkt.Completed = (ushort)Math.Clamp(quest.Completed, 0, ushort.MaxValue);
+            pkt.Accepted = quest.Accepted;
+            pkt.Progress = (uint)Math.Clamp(quest.Progress, 0L, uint.MaxValue);
+            pkt.Tracked = !quest.Hidden;
+
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(QuestStatus), ex);
+        }
+    }
+}

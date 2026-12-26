@@ -186,7 +186,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
         if (_riftWorld is { } rift)
         {
             _riftOffers = new RiftOfferService(
-                _transfers, rift.Features.Rift, this.DefaultWorld.Features.Rift, rift.Features.Sinks.Players, () => this.Shared.Notices.OrNull,
+                _transfers, rift.Features.Rift, this.DefaultWorld.Features.Rift, rift.Features.Sinks.Rifts, () => this.Shared.Notices.OrNull,
                 rift.WorldId, _defaultWorldId, rift.TileSize, this.TickRate, _shutdownDoors, this.Shared.PartyRoster, _logger);
         }
     }
