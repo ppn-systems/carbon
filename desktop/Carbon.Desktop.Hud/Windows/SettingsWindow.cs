@@ -185,7 +185,7 @@ public sealed class SettingsWindow : HudWindow
     /// <summary>Writes a held slider, as when the world is left.</summary>
     public void ReleaseSlider() => _widget.Audio.Release();
 
-    internal override bool HandleWheel(in HudPointer p, int notches) =>
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches) =>
         _widget.HandleScroll(notches, p.Mouse, p.ViewportWidth, p.ViewportHeight, _surface.State.IsSingleplayer);
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)

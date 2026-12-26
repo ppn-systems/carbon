@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -12,12 +13,10 @@ using Carbon.Maps.Props;
 namespace Carbon.Desktop.Rendering.World.Props;
 
 /// <summary>Draws the standing and falling props that were collected, each when its depth comes.</summary>
-internal sealed class PropsPainter(LoadedArt art, PropsInView props, GrassBend grass, HeroSight sight, WeatherMarks marks)
+internal sealed class PropsPainter(
+    LoadedArt art, PropsInView props, PropImpactPresenter impacts, GrassBend grass, HeroSight sight, WeatherMarks marks)
 {
     private static readonly ColorRgba s_spentShrineShade = new(12, 16, 28, 140);
-
-    /// <summary>Starts the smoothing of the grass for a frame.</summary>
-    public void BeginFrame(float time) => grass.BeginFrame(time);
 
     public void DrawStanding(in WorldFrame frame, GeometryBatch batch, int index)
     {
@@ -33,7 +32,7 @@ internal sealed class PropsPainter(LoadedArt art, PropsInView props, GrassBend g
 
     public void DrawFalling(in WorldFrame frame, GeometryBatch batch, int index)
     {
-        FallingProp fallen = props.Falls[index];
+        FallingProp fallen = impacts.Falls[index];
         PropFallPose pose = PropFallPose.Sample(fallen.Kind, fallen.Age, frame.Feel.ReduceMotion);
         if (pose.Opacity <= 0f)
         {
@@ -41,7 +40,7 @@ internal sealed class PropsPainter(LoadedArt art, PropsInView props, GrassBend g
         }
 
         float radians = VectorPropRenderer.DamageLean(fallen.Prop) + (fallen.Side * pose.Radians);
-        float flash = props.TryGetHit(fallen.TileX, fallen.TileY, out Feedback.PropHitState hit) ? StruckPropLook.Flash(in hit, frame.Feel) : 0f;
+        float flash = impacts.TryGetHit(fallen.TileX, fallen.TileY, out PropHitState hit) ? StruckPropLook.Flash(in hit, frame.Feel) : 0f;
         VectorPropRenderer.DrawFalling(batch, fallen.Prop, art.Library, radians, pose.ScaleY, (byte)(255f * pose.Opacity), flash);
     }
 

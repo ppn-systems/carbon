@@ -53,7 +53,7 @@ internal static class TerrainShader
     private static readonly string s_drift = DriftTone.ToString("0.000", CultureInfo.InvariantCulture);
     private static readonly string s_snow = Rgb(FreshSnow.Light);
     private static readonly string s_sheet = Rgb(FreshSnow.Sheet);
-    private static readonly string s_shade = Rgb(FreshSnow.Groove);
+    private static readonly string s_shade = Rgb(FreshSnow.Joint);
     private static readonly string s_groove = Groove.ToString("0.000", CultureInfo.InvariantCulture);
     private static readonly string s_snowCell = PuddleSpot.Cell.ToString("0.0", CultureInfo.InvariantCulture);
     private static readonly string s_stride = GroundVertex.BandStride.ToString("0.0", CultureInfo.InvariantCulture);

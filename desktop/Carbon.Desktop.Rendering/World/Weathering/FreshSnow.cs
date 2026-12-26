@@ -15,5 +15,5 @@ internal static class FreshSnow
     public static readonly ColorRgba Sheet = new(0xBA, 0xC9, 0xE0, 255);
 
     /// <summary>What a dark shade over the ground turns to under the sheet: a joint of paving is a pale blue groove.</summary>
-    public static readonly ColorRgba Groove = new(0x80, 0x92, 0xB8, 255);
+    public static readonly ColorRgba Joint = new(0x80, 0x92, 0xB8, 255);
 }

@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.Audio;
+using System;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
@@ -15,7 +18,60 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
     private readonly HudSurface _surface;
     private readonly PlayerTradeModalWidget _widget = new();
 
-    internal PlayerTradeWindow(HudSurface surface) => _surface = surface;
+    private readonly PlayerTradeGestures _gestures;
+    private readonly LockPause _lockPause;
+    private bool _shown;
+
+    internal PlayerTradeWindow(HudSurface surface, TimeProvider time)
+    {
+        _surface = surface;
+        _lockPause = new LockPause(time);
+        _gestures = new PlayerTradeGestures(this, surface.State, _lockPause, time, cue => this.SfxCue?.Invoke(cue));
+    }
+
+    /// <summary>Raised for the moments of a trade the hand makes (ADR-059 D10).</summary>
+    public event Action<PlayerTradeSfxCue>? SfxCue;
+
+    /// <summary>Gets the trade or request the server holds, as of the last frame; a trade the window gave up is not held.</summary>
+    public PlayerTradeView? Held { get; private set; }
+
+    // A window the HUD closed (Escape, another window) cancels the trade; an open trade takes the place of any window.
+    internal override void Sync(IWorldSession session, float dt)
+    {
+        IPlayerTradeSession trade = session.PlayerTrade;
+        PlayerTradeView? active = trade.Active;
+        if (_shown && this.Content is null && active is { IsWindowOpen: true })
+        {
+            _ = trade.TrySend(active, PlayerTradeAction.Cancel);
+            active = null;
+        }
+
+        if (active is { IsWindowOpen: true })
+        {
+            if (this.Content is null && this.Registry.HasOpen)
+            {
+                this.Registry.CloseAll();
+            }
+
+            this.Show(active);
+            _lockPause.Watch(active);
+        }
+        else
+        {
+            this.Show(null);
+        }
+
+        _shown = this.Content is not null;
+        this.Held = active;
+    }
+
+    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    {
+        if (this.Content is PlayerTradeView trade && _gestures.Handle(session, trade, in input))
+        {
+            _shown = false;
+        }
+    }
 
     /// <summary>Gets the open trade as it was last drawn: what a press in the window was aimed at.</summary>
     public PlayerTradeView? Drawn { get; private set; }

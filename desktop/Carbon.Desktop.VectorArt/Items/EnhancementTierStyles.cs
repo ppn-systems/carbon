@@ -18,8 +18,9 @@ internal static class EnhancementTierStyles
 
     /// <summary>
     /// Band rows in ascending level order (data, not scattered constants): +1..+3 only brighten the light parts of the
-    /// metal, +4..+6 are tempered steel blue, +7..+8 violet with a rim and a slow light sweep, +9 amber, +10 gold with a
-    /// breathing rim, a quicker sweep and three sparkle pixels. Outlines stay as authored in every band.
+    /// metal, +4..+6 are tempered steel blue with a faint rim, +7..+8 violet with a stronger rim and a slow light sweep, +9
+    /// amber, +10 gold with a breathing rim, a quicker sweep and three sparkle pixels. A rim shows whatever the item is
+    /// made of, so a forged one is told apart even with no metal to recolour. Outlines stay as authored in every band.
     /// </summary>
     private static readonly EnhancementTierStyle[] s_tiers =
     [
@@ -31,6 +32,7 @@ internal static class EnhancementTierStyles
         {
             Shade = new ColorRgba(46, 74, 120, 255),
             Light = new ColorRgba(214, 232, 255, 255),
+            RimAlpha = 110,
         },
         new(3, 7, 8, "enhancement.tier.runed", new ColorRgba(196, 140, 255, 255), new ColorRgba(154, 107, 224, 255), 1f, default, 0f, 3.4f, 0)
         {

@@ -1,8 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using System;
@@ -13,7 +12,6 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
@@ -94,13 +92,11 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
         Vector2 cross = Center(UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), layout.Scale));
 
         _hud.Input.TryHitTestModalCloseButton(cross, Width, Height).Should().BeTrue();
-        IGameplayController controller = Substitute.For<IGameplayController>();
-        HudPointer pointer = new(
-            QuietWorld.For<IWorldReadModel>(), controller, Substitute.For<ITraderSession>(),
-            Substitute.For<ISocialSession>(), cross, Width, Height);
-        _hud.Input.DeliverClick(in pointer).Should().BeTrue();
+        IWorldSession session = QuietWorld.For<IWorldSession>();
+        HudWindowInput press = new(cross, Width, Height, LeftPressed: true);
+        _hud.Input.DeliverInput(session, in press);
 
-        controller.ReceivedCalls().Should().BeEmpty();
+        session.ReceivedCalls().Should().NotContain(call => call.GetMethodInfo().Name.StartsWith("Try", System.StringComparison.Ordinal));
         _hud.PlayerWindow.IsOpen.Should().BeFalse();
     }
 

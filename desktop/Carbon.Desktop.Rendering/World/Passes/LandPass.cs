@@ -49,7 +49,7 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
                 frame.Mood.HazeColor, frame.Mood.HazeDensity);
         }
 
-        sky.Ground.Draw(batch, frame.World, frame.Chunks, frame.TileSize, lights, in skyFrame, frame.View, bound.Houses?.Opacity, marks.Puddles);
+        sky.Ground.Draw(batch, frame.World, frame.Chunks, lights, in skyFrame, frame.View, bound.Houses?.Opacity, marks.Puddles);
         if (!dungeon)
         {
             marks.DrawGleams(in frame, batch, lights);

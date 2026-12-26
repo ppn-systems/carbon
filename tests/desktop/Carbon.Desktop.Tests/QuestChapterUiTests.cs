@@ -1,14 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Abstractions.Social;
 using System;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Quests;
-using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Testing;
@@ -98,23 +95,22 @@ public sealed class QuestChapterUiTests
         world.Quests.Catalog.Returns(QuestCatalog.Embedded);
         world.Quests.View.Returns(new QuestView(true, QuestCatalog.Embedded.IndexOf("together_rift_one"), true, 0, true));
         ManualClock clock = new();
-        IGameplayController controller = Substitute.For<IGameplayController>();
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), new HudUiState());
         QuestWindow window = hud.QuestWindow;
         window.Time = clock;
         RectangleF panel = QuestWindowLayout.Panel(1280, 720);
-        HudPointer press = new(world, controller, Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(), QuestWindowLayout.Skip(in panel).Center, 1280, 720);
+        HudWindowInput press = new(QuestWindowLayout.Skip(in panel).Center, 1280, 720);
 
-        _ = window.HandlePointer(in press);
+        _ = window.HandlePointer(world, in press);
         clock.Advance(TimeSpan.FromSeconds(0.1));
-        _ = window.HandlePointer(in press);
+        _ = window.HandlePointer(world, in press);
 
         world.Quests.DidNotReceiveWithAnyArgs().TrySend(default, default, default);
         window.IsAskingToSkip(world).Should().BeTrue();
 
         clock.Advance(TimeSpan.FromSeconds(1.0));
-        _ = window.HandlePointer(in press);
+        _ = window.HandlePointer(world, in press);
 
         world.Quests.Received(1).TrySend(QuestAction.Skip, 0UL, false);
     }

@@ -36,15 +36,15 @@ public abstract class HudPlayerTab
     internal virtual TextFieldBuffer? TextField => null;
 
     /// <summary>Takes a wheel turn over the open window; returns whether it used it.</summary>
-    internal virtual bool HandleWheel(in HudPointer pointer, int notches) => false;
+    internal virtual bool HandleWheel(IWorldSession session, in HudWindowInput pointer, int notches) => false;
 
     /// <summary>Follows the pointer while the left button is held, for a scrollbar or a slider.</summary>
-    internal virtual void HandleDrag(in HudPointer pointer)
+    internal virtual void HandleDrag(IWorldSession session, in HudWindowInput pointer)
     {
     }
 
     /// <summary>Takes Enter.</summary>
-    internal virtual void HandleConfirm(in HudPointer pointer)
+    internal virtual void HandleConfirm(IWorldSession session, in HudWindowInput pointer)
     {
     }
 
@@ -54,5 +54,5 @@ public abstract class HudPlayerTab
     }
 
     /// <summary>Handles a click on the open tab; the point and the size are in canvas units.</summary>
-    internal virtual bool HandlePointer(in HudPointer pointer) => false;
+    internal virtual bool HandlePointer(IWorldSession session, in HudWindowInput pointer) => false;
 }

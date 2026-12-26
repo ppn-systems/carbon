@@ -231,7 +231,7 @@ public sealed class FlightLookTests
         (int, int)[] balloons = [(4, 4)];
         for (float time = 0f; time < 6f; time += 0.1f)
         {
-            capture.Draw(batch => renderer.Draw(batch, balloons, lights, 32f, new ViewBounds(-1000f, -1000f, 1000f, 1000f), time, 1f, 0f, still: false, steady: false, new HeroSight()));
+            capture.Draw(batch => renderer.Draw(batch, balloons, lights, 32f, new ViewBounds(-1000f, -1000f, 1000f, 1000f), new BalloonSky(time, 1f, 0f, false, false), new HeroSight()));
         }
 
         lights.Should().OnlyContain(light => light.Radius <= 125f && light.Intensity <= 0.6f);
