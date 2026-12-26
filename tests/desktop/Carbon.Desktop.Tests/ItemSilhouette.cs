@@ -72,6 +72,44 @@ internal static class ItemSilhouette
         return best;
     }
 
+    /// <summary>How many pieces lie apart from one another, cells that share a side being one piece.</summary>
+    public static int Pieces(bool[] cells)
+    {
+        bool[] left = [.. cells];
+        Stack<int> next = new();
+        int pieces = 0;
+        for (int start = 0; start < left.Length; start++)
+        {
+            if (!left[start])
+            {
+                continue;
+            }
+
+            pieces++;
+            next.Push(start);
+            left[start] = false;
+            while (next.TryPop(out int cell))
+            {
+                int x = cell % Side;
+                Take(left, next, x > 0, cell - 1);
+                Take(left, next, x < Side - 1, cell + 1);
+                Take(left, next, cell >= Side, cell - Side);
+                Take(left, next, cell < left.Length - Side, cell + Side);
+            }
+        }
+
+        return pieces;
+    }
+
+    private static void Take(bool[] left, Stack<int> next, bool inside, int cell)
+    {
+        if (inside && left[cell])
+        {
+            left[cell] = false;
+            next.Push(cell);
+        }
+    }
+
     private static void Fill(bool[] cells, Vector2 a, Vector2 b, Vector2 c)
     {
         int left = Math.Max(0, (int)MathF.Floor(MathF.Min(a.X, MathF.Min(b.X, c.X))));
