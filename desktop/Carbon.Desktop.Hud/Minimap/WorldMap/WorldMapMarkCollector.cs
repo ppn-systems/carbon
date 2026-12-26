@@ -31,6 +31,9 @@ internal sealed class WorldMapMarkCollector
     private const int ShrineServed = 1;
     private const int VillageServed = 2;
 
+    /// <summary>The size of a cell of a place's sign on the World Map.</summary>
+    internal const float SignCell = 2f;
+
     // How far inside the plot the hero, and any other mark of one point, has to lie to be drawn where it is.
     internal const float HeroMargin = 4f;
     internal const float MarkMargin = 8f;
@@ -214,7 +217,7 @@ internal sealed class WorldMapMarkCollector
             Vector2 at = view.Project(x + 0.5f, y + 0.5f);
             if (plot.Contains(at, PlaceMargin))
             {
-                list.Add(new MapMark(MapMarkKind.Airship, MapMarkRank.Village, at, new Vector2(9f, 11f)));
+                list.Add(new MapMark(MapMarkKind.Airship, MapMarkRank.Village, at, LandmarkGlyphs.AirshipHalfSize(SignCell)));
             }
         }
     }
@@ -230,9 +233,8 @@ internal sealed class WorldMapMarkCollector
                 continue;
             }
 
-            (MapMarkKind kind, Vector2 half) = PlaceMark(place.Type);
             float namedFrom = served == CaveServed ? PinNameMinPixelsPerTile : PlaceNameMinPixelsPerTile;
-            list.Add(new MapMark(kind, MapMarkRank.Village, at, half)
+            list.Add(new MapMark(KindOf(place.Type), MapMarkRank.Village, at, LandmarkGlyphs.HalfSize(place.Type, SignCell))
             {
                 Variant = (byte)place.Type,
                 Name = view.PixelsPerTile >= namedFrom ? WorldMapLandmarkNames.Name(in place) : null,
@@ -253,18 +255,18 @@ internal sealed class WorldMapMarkCollector
         return type == MapLandmarkKind.MountainShrine ? ShrineServed : CaveServed;
     }
 
-    private static (MapMarkKind Kind, Vector2 Half) PlaceMark(MapLandmarkKind type)
+    private static MapMarkKind KindOf(MapLandmarkKind type)
     {
         if (type.IsVillage())
         {
-            return (MapMarkKind.Village, new Vector2(16f, 11f));
+            return MapMarkKind.Village;
         }
 
         if (type == MapLandmarkKind.MountainShrine)
         {
-            return (MapMarkKind.Shrine, new Vector2(7f, 8f));
+            return MapMarkKind.Shrine;
         }
 
-        return (type == MapLandmarkKind.CaveExit ? MapMarkKind.CaveExit : MapMarkKind.CaveEntrance, new Vector2(8f, 8f));
+        return type == MapLandmarkKind.CaveExit ? MapMarkKind.CaveExit : MapMarkKind.CaveEntrance;
     }
 }
