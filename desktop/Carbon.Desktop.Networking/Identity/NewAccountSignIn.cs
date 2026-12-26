@@ -37,7 +37,14 @@ internal sealed class NewAccountSignIn(string username, string password) : SignI
         lease.Value.Username = _username;
         lease.Value.Password = password;
         lease.Value.ClientProtocolVersion = WireProtocol.Version;
-        return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
+        try
+        {
+            return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            lease.Value.Password = string.Empty; // the pooled request must not keep the secret
+        }
     }
 
     public override void Keep(RememberedSignIn signIn, string host, ushort port) => signIn.KeepPassword(host, port, _username, password);

@@ -1,78 +1,71 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
 using Carbon.Contracts.Identity.C2S;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Networking.Connection;
+using Carbon.Desktop.Networking.Identity;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using Nalix.Codec.DataFrames;
-using Nalix.Codec.Pooling;
-using Nalix.Framework.Memory.Objects;
+using Nalix.SDK.Options;
+using Nalix.SDK.Transport;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// A request that carried a password or a token holds neither once it is back in the pool: the pool's reset sees to it,
-/// so the client wipes no password by hand. The pool is the one the client runs with. It is the process's, so these tests
-/// run alone.
+/// The client wipes the password of a pooled request before the request goes back, whether it was answered, refused or
+/// never sent. The pool is the process's, so this runs alone.
 /// </summary>
 [Collection(LiveHostGroup.Name)]
 public sealed class PooledSecretTests
 {
-    private static readonly Bytes32 s_token = new([.. new byte[31], 9]);
-
     [Fact]
-    public void RequestsThatCarriedASecret_HoldNoneOnceTheyAreBackInThePool()
+    public async Task RequestsThatCarriedAPassword_AreWipedByTheClientBeforeTheyGoBack()
     {
-        using ObjectPoolManager pool = new();
+        LiveHero hero = await LiveHero.EnterAsync(_ => { }).ConfigureAwait(true);
+        await using ConfiguredAsyncDisposable lifetime = hero.ConfigureAwait(true);
+        ushort port = hero.Client.Connection.SignIn.Port;
+        MultiplayerSession stranger = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = port });
+        await using ConfiguredAsyncDisposable scope = stranger.ConfigureAwait(true);
+        SecretWatchingPool pool = new();
         PacketRegistry.Configure(pool);
         try
         {
-            AuthLogin login;
-            using (PacketScope<AuthLogin> lease = PacketFactory<AuthLogin>.Acquire())
-            {
-                login = lease.Value;
-                login.Password = "password123";
-            }
+            pool.Watch();
+            (await stranger.LoginAsync("127.0.0.1", port, "player", "wrong-password").ConfigureAwait(true)).Succeeded.Should().BeFalse();
+            (await stranger.RegisterAsync("127.0.0.1", port, "newcomer", "password123").ConfigureAwait(true)).Succeeded.Should().BeTrue();
+            (await hero.Client.ChangePasswordAsync("not-it-at-all", "password456", "player").ConfigureAwait(true)).Code.Should().NotBeNull();
+            (await hero.Client.ChangePasswordAsync("password123", "password456", "player").ConfigureAwait(true)).Code.Should().NotBeNull();
 
-            AuthRegister register;
-            using (PacketScope<AuthRegister> lease = PacketFactory<AuthRegister>.Acquire())
-            {
-                register = lease.Value;
-                register.Password = "password123";
-            }
-
-            PasswordChangeRequest change;
-            using (PacketScope<PasswordChangeRequest> lease = PacketFactory<PasswordChangeRequest>.Acquire())
-            {
-                change = lease.Value;
-                change.CurrentPassword = "password123";
-                change.NewPassword = "password456";
-            }
-
-            TokenSignInRequest signIn;
-            using (PacketScope<TokenSignInRequest> lease = PacketFactory<TokenSignInRequest>.Acquire())
-            {
-                signIn = lease.Value;
-                signIn.Token = s_token;
-            }
-
-            RememberTokenRevoke revoke;
-            using (PacketScope<RememberTokenRevoke> lease = PacketFactory<RememberTokenRevoke>.Acquire())
-            {
-                revoke = lease.Value;
-                revoke.Token = s_token;
-            }
-
-            login.Password.Should().BeNullOrEmpty();
-            register.Password.Should().BeNullOrEmpty();
-            change.CurrentPassword.Should().BeNullOrEmpty();
-            change.NewPassword.Should().BeNullOrEmpty();
-            signIn.Token.IsZero.Should().BeTrue();
-            revoke.Token.IsZero.Should().BeTrue();
+            // A link that is not open: both requests are built and then fail to go out.
+            using TcpSession closed = new(new TransportOptions { Address = "127.0.0.1", Port = port });
+            Func<Task> login = () => SignInRequests.WithPasswordAsync(closed, RequestOptions.Default, "player", "password123", CancellationToken.None);
+            Func<Task> register = () => new NewAccountSignIn("latecomer", "password123").AskAsync(closed, RequestOptions.Default, CancellationToken.None);
+            _ = await login.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+            _ = await register.Should().ThrowAsync<Exception>().ConfigureAwait(true);
+            using CancellationTokenSource gone = new();
+            await gone.CancelAsync().ConfigureAwait(true);
+            Func<Task> change = () => hero.Client.ChangePasswordAsync("password456", "password789", "player", gone.Token);
+            _ = await change.Should().ThrowAsync<OperationCanceledException>().ConfigureAwait(true);
         }
         finally
         {
             PacketRegistry.Configure(null);
         }
+
+        pool.Returned.Should().Equal(
+            (typeof(AuthLogin), string.Empty),
+            (typeof(AuthRegister), string.Empty),
+            (typeof(PasswordChangeRequest), string.Empty),
+            (typeof(PasswordChangeRequest), string.Empty),
+            (typeof(AuthLogin), string.Empty),
+            (typeof(AuthRegister), string.Empty),
+            (typeof(PasswordChangeRequest), string.Empty));
     }
 }
