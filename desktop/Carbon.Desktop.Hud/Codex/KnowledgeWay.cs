@@ -8,7 +8,7 @@ namespace Carbon.Desktop.Hud.Codex;
 internal readonly record struct KnowledgeWay(CodexMonsterKnowledge Knows)
 {
     /// <summary>Gets the kills the way ends at: a boss has the one mark it needs.</summary>
-    public int End => this.Knows.Boss ? 1 : BestiaryTiers.DropsKills;
+    public int End => this.Knows.Boss ? BestiaryTiers.BossKills : BestiaryTiers.DropsKills;
 
     public int Marks => this.Knows.Boss ? 1 : 3;
 
@@ -22,7 +22,7 @@ internal readonly record struct KnowledgeWay(CodexMonsterKnowledge Knows)
 
     /// <summary>Gets the number in that line: kills still to go, or the kills made once all is known.</summary>
     public uint Count => this.Knows.Drops ? this.Knows.Kills
-        : this.Knows.Boss ? 1U - this.Knows.Kills
+        : this.Knows.Boss ? BestiaryTiers.BossKills - this.Knows.Kills
         : (uint)(this.Knows.Traits ? BestiaryTiers.DropsKills : BestiaryTiers.ValuesKills) - this.Knows.Kills;
 
     /// <summary>Gets where mark <paramref name="index"/> stands, as a share of the way.</summary>
