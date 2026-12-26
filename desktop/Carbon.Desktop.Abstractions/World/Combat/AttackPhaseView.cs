@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 
@@ -34,6 +35,17 @@ public readonly record struct AttackPhaseView(
     float PhaseSeconds = 0f,
     float? StrikeSeconds = null)
 {
+    // The half-angle of a full turn as it comes over the wire, a little short of pi.
+    private const float AllRound = MathF.PI - 0.01f;
+
     /// <summary>Gets a value indicating whether an attack is in progress.</summary>
     public bool IsActive => this.Phase != AttackPhase.None;
+
+    /// <summary>
+    /// Gets whether this is a slam (ADR-158): a blow of the body all round. Nothing says so on the wire but the angle.
+    /// </summary>
+    public bool IsSlam => this.AttackKind == AttackKind.Melee && this.HalfAngleRadians >= AllRound;
+
+    /// <summary>Gets whether this shot is a fan, which reaches <see cref="HalfAngleRadians"/> to each side.</summary>
+    public bool IsVolley => this.AttackKind == AttackKind.Projectile && this.HalfAngleRadians > 0f;
 }

@@ -9,8 +9,10 @@ namespace Carbon.Contracts.Entities.S2C;
 /// <summary>
 /// Announces that an entity's server-authoritative attack entered a new phase. Clients animate from it and draw
 /// telegraphs; they never resolve damage (hits arrive as <see cref="CombatHit"/>). One packet is sent per phase start,
-/// not per tick: clients advance the phase locally over <see cref="PhaseDurationTicks"/>.
-/// See <c>docs/adr/ADR-013-entity-attack-phase-packet.md</c>.
+/// not per tick: clients advance the phase locally over <see cref="PhaseDurationTicks"/>. An attack that stops following
+/// its target during the wind-up sends the running wind-up once more, with its final aim; a client keeps its clock and
+/// takes only target and direction.
+/// See <c>docs/adr/ADR-013-entity-attack-phase-packet.md</c> and <c>docs/adr/ADR-158-a-blow-is-told-before-it-lands.md</c>.
 /// </summary>
 [Packet]
 [GenerateFormatter]
@@ -56,7 +58,10 @@ public sealed partial class EntityAttackPhase : PacketBase<EntityAttackPhase>, I
     [SerializeOrder(8)]
     public float AreaRadius { get; set; }
 
-    /// <summary>Cone / arc half-angle in radians.</summary>
+    /// <summary>
+    /// Half-angle of a cone or arc in radians; pi for a melee slam that strikes all round, and half the fan of a volley
+    /// (0 for a single shot).
+    /// </summary>
     [SerializeOrder(9)]
     public float HalfAngleRadians { get; set; }
 

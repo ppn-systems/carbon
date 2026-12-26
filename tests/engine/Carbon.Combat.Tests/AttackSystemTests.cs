@@ -93,11 +93,11 @@ public sealed class AttackSystemTests
         h.Run(20);
 
         h.PhaseTicks.Should().Equal(
-            [(0, AttackPhase.Windup), (4, AttackPhase.Travel), (6, AttackPhase.Active), (9, AttackPhase.Recovery), (14, AttackPhase.None)],
-            "the melee timeline is windup(4) -> lunge(2) -> active(3) -> recovery(5)");
+            [(0, AttackPhase.Windup), (2, AttackPhase.Windup), (4, AttackPhase.Travel), (6, AttackPhase.Active), (9, AttackPhase.Recovery), (14, AttackPhase.None)],
+            "the melee timeline is windup(4) -> lunge(2) -> active(3) -> recovery(5), and the aim is told again when it locks");
         h.PhaseEvents[0].Kind.Should().Be(AttackKind.Melee);
         h.PhaseEvents[0].Progress.Should().Be(0f);
-        h.PhaseEvents[2].Progress.Should().BeApproximately(6f / 14f, 1e-5f, "progress is the normalized position in the whole timeline");
+        h.PhaseEvents[3].Progress.Should().BeApproximately(6f / 14f, 1e-5f, "progress is the normalized position in the whole timeline");
         h.PhaseEvents[^1].Progress.Should().Be(1f);
         h.PhaseEvents[^1].Interrupted.Should().BeFalse();
     }
@@ -143,8 +143,8 @@ public sealed class AttackSystemTests
         h.Run(15);
 
         h.PhaseTicks.Should().Equal(
-            [(0, AttackPhase.Windup), (3, AttackPhase.Active), (4, AttackPhase.Recovery), (6, AttackPhase.None)],
-            "projectiles have no travel phase: aim(3) -> release(1) -> recovery(2)");
+            [(0, AttackPhase.Windup), (2, AttackPhase.Windup), (3, AttackPhase.Active), (4, AttackPhase.Recovery), (6, AttackPhase.None)],
+            "projectiles have no travel phase: aim(3) -> release(1) -> recovery(2), and the aim is told again when it locks");
         h.Launches.Should().ContainSingle();
         h.Launches[0].ArcHeight.Should().Be(12f);
         Vector2 dir = Vector2.Normalize(h.Launches[0].Velocity);

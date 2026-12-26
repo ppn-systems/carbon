@@ -7,9 +7,12 @@ using Carbon.Simulation.World;
 
 namespace Carbon.Combat.Attacks;
 
-/// <summary>A shot: it follows its target through the whole wind-up and then releases its projectiles.</summary>
+/// <summary>
+/// A shot: it follows its target for most of its wind-up, then flies where it aimed, so that the line shown can be left.
+/// </summary>
 internal sealed class ProjectileAttackRule(IAttackEffects effects) : AttackKindRule
 {
+    private const uint FollowedTenthsOfWindup = 8U;
     private const float LeadPerSecondLeft = 0.5f;
     private const float MaxLeadSeconds = 0.55f;
 
@@ -17,7 +20,12 @@ internal sealed class ProjectileAttackRule(IAttackEffects effects) : AttackKindR
     private const float MinLeadSpeed = 120f;
     private const int MaxProjectiles = 9;
 
-    public override bool Follows(in AttackProfile profile, uint windupTick) => true;
+    // A volley reaches to its outer shots, half the fan to each side; one shot flies on the aim itself.
+    public override float HalfAngle(in AttackProfile profile) =>
+        profile.ProjectileCount > 1 ? profile.SpreadDegrees * (MathF.PI / 360f) : 0f;
+
+    public override bool Follows(in AttackProfile profile, uint windupTick) =>
+        FollowsFor(in profile, windupTick, FollowedTenthsOfWindup);
 
     public override float LeadSeconds(in AttackProfile profile, float distance, float secondsLeft) =>
         MathF.Min(MaxLeadSeconds, (distance / MathF.Max(MinLeadSpeed, profile.ProjectileSpeed)) + (secondsLeft * LeadPerSecondLeft));

@@ -86,6 +86,12 @@ public readonly record struct AttackProfile
     /// <summary>Optional minion spawn count triggered on active tick (ADR-048).</summary>
     public byte SummonCount { get; init; }
 
+    /// <summary>
+    /// Gets whether this is a slam (ADR-158): a blow of the body that strikes all around the attacker, which has no side to
+    /// turn to.
+    /// </summary>
+    public bool StrikesAllRound => this.Kind == AttackKind.Melee && this.HalfAngleRadians >= MathF.PI - 0.01f;
+
     /// <summary>Gets the total timeline length in ticks (windup + travel + active + recovery).</summary>
     public uint TotalTicks => this.WindupTicks + this.TravelTicks + this.ActiveTicks + this.RecoveryTicks;
 

@@ -13,6 +13,10 @@ internal abstract class AttackKindRule
     /// <summary>Gets whether the attack still follows its target on the given tick of its wind-up.</summary>
     public virtual bool Follows(in AttackProfile profile, uint windupTick) => false;
 
+    /// <summary>Gets whether <paramref name="windupTick"/> lies in the first <paramref name="tenths"/> tenths of the wind-up.</summary>
+    protected static bool FollowsFor(in AttackProfile profile, uint windupTick, uint tenths) =>
+        profile.WindupTicks <= 1U || windupTick * 10U <= profile.WindupTicks * tenths;
+
     /// <summary>Gets how many seconds of the target's movement the aim is ahead of it, for a perfect attacker.</summary>
     public abstract float LeadSeconds(in AttackProfile profile, float distance, float secondsLeft);
 
@@ -24,6 +28,9 @@ internal abstract class AttackKindRule
 
     /// <summary>Gets the area the attack warns of and strikes.</summary>
     public virtual AttackAreaShape AreaShape(in AttackProfile profile) => profile.Shape;
+
+    /// <summary>Gets how far to each side of its aim the attack reaches, in radians.</summary>
+    public virtual float HalfAngle(in AttackProfile profile) => profile.HalfAngleRadians;
 
     /// <summary>Carries out one active tick and returns the state with whom it struck.</summary>
     public abstract AttackStateComponent Strike(

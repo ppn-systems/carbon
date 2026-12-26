@@ -7,8 +7,9 @@ using Carbon.Simulation.ECS;
 namespace Carbon.Combat.Attacks;
 
 /// <summary>
-/// Published by <see cref="AttackSystem"/> on the first tick of every attack phase (and with
-/// <see cref="AttackPhase.None"/> when an attack finishes or is interrupted). This is the animation contract for
+/// Published by <see cref="AttackSystem"/> on the first tick of every attack phase, with
+/// <see cref="AttackPhase.None"/> when an attack finishes or is interrupted, and once more for the running wind-up on the
+/// tick an attack stops following its target (ADR-158), with its final aim. This is the animation contract for
 /// renderers: clients play the animation for (<see cref="Kind"/>, <see cref="Phase"/>) and advance it locally over
 /// <see cref="PhaseDurationTicks"/>. Damage is never resolved on the client.
 /// </summary>
@@ -20,7 +21,7 @@ namespace Carbon.Combat.Attacks;
 /// <param name="TargetPosition">Locked target point (telegraph center, landing point, or current aim point).</param>
 /// <param name="Direction">Normalized facing direction.</param>
 /// <param name="AreaRadius">Telegraph / reach radius.</param>
-/// <param name="HalfAngleRadians">Telegraph cone half-angle (melee arcs and cone spells).</param>
+/// <param name="HalfAngleRadians">Telegraph half-angle: of a swing or cone, pi for a slam, and half the fan of a volley.</param>
 /// <param name="Shape">Telegraph geometry.</param>
 /// <param name="PhaseDurationTicks">Duration of the phase that starts on this tick.</param>
 /// <param name="Progress">Normalized progress <c>[0, 1]</c> through the whole attack timeline at the phase start.</param>
