@@ -7,9 +7,6 @@ using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
-/// <summary>The mark of a tile: which drawing of the land, whether mirrored, and where in the tile it lies (0..1 on each axis).</summary>
-internal readonly record struct GroundMark(int Variant, bool Mirrored, float AlongX, float AlongY);
-
 /// <summary>
 /// Where the small marks of the ground grow: in patches of 3 to 7 of one kind, with bare ground between. A pure function of
 /// world position, so chunk borders do not show and a rebake draws the same ground.

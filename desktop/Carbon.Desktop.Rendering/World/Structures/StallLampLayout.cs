@@ -22,10 +22,10 @@ internal sealed class StallLampLayout
     private const int PairSpan = 4;
 
     /// <summary>How far below the top of its tile the glass of a lantern hangs, in tiles: under the cap of the post.</summary>
-    internal const float GlassDrop = 1f / 16f;
+    internal const float GlassDepth = 1f / 16f;
 
     /// <summary>Where the glass of the lantern on the pillar of <paramref name="tx"/>, <paramref name="ty"/> hangs.</summary>
-    public static Vector2 GlassOf(int tx, int ty, float tileSize) => new((tx + 0.5f) * tileSize, (ty + GlassDrop) * tileSize);
+    public static Vector2 GlassOf(int tx, int ty, float tileSize) => new((tx + 0.5f) * tileSize, (ty + GlassDepth) * tileSize);
 
     private readonly List<(int Tx, int Ty)> _lanterns = [];
     private readonly List<(int Tx, int Ty)> _fronts = [];

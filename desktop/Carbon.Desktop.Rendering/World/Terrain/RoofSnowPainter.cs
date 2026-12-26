@@ -8,21 +8,6 @@ using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
-/// <summary>The edges of a piece of roof that are its own rim, where the snow ends and the roof shows.</summary>
-[Flags]
-internal enum SnowEdge : byte
-{
-    None = 0,
-    Top = 1,
-    Bottom = 2,
-    Left = 4,
-    Right = 8,
-    All = Top | Bottom | Left | Right,
-}
-
-/// <summary>The two slopes of a roof: whether the ridge runs across the screen, and where it lies.</summary>
-internal readonly record struct SnowSlopes(bool RidgeAlongX, float Ridge);
-
 /// <summary>
 /// Draws the snow that lies on a roof: over most of both slopes of a sloped one, ending in broken steps with tongues over
 /// the eave, and a drift along the rim of a flat one.
