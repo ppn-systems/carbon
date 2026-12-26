@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
@@ -49,6 +50,7 @@ internal sealed class RiftOfferService
     private readonly ShutdownDoors _doors;
     private readonly Late<PartyRoster> _parties;
     private readonly ILogger? _logger;
+    private readonly ConditionalWeakTable<RiftOffer, (ulong Connection, RiftStatusSnapshot Status)[]> _sent = [];
     private ulong _riftTicks;
 
     /// <summary>Initializes the offers of one rift world.</summary>
@@ -237,30 +239,21 @@ internal sealed class RiftOfferService
             }
 
             _ledger.Hold(ids, first, second, now, TimeSpan.FromSeconds(table.HeldModifierSeconds), drawn);
-            RiftOffer offer = new(partyId, leaderId, tier, first, second, _riftTicks + ((ulong)table.OfferSeconds * _tickRate));
-            foreach ((Guid id, string name, ulong connection) in candidates)
+            RiftCandidate[] asked = new RiftCandidate[candidates.Count];
+            for (int i = 0; i < asked.Length; i++)
             {
-                RiftCandidate candidate = new(id, name) { ConnectionId = connection };
-                if (id == leaderId)
-                {
-                    candidate.AgreedOn = connectionId;
-                }
-
-                offer.Members.Add(candidate);
+                asked[i] = new RiftCandidate(candidates[i].Id, candidates[i].Name, candidates[i].Connection);
             }
 
+            RiftOffer offer = new(partyId, leaderId, tier, first, second, _riftTicks + ((ulong)table.OfferSeconds * _tickRate), asked);
+            offer.Agree(leaderId, connectionId);
             _riftOffers.Add(offer);
-            string leaderName = offer.Members.Find(m => m.CharacterId == leaderId)!.Name;
-            int self = 0;
-            for (int i = 0; i < offer.Members.Count; i++)
+            int self = offer.IndexOf(leaderId);
+            for (int i = 0; i < offer.Count; i++)
             {
-                if (offer.Members[i].CharacterId == leaderId)
+                if (i != self)
                 {
-                    self = i;
-                }
-                else
-                {
-                    _notices()?.Notify(offer.Members[i].ConnectionId, SystemNoticeKind.RiftOffered, leaderName);
+                    _notices()?.Notify(offer[i].ConnectionId, SystemNoticeKind.RiftOffered, offer[self].Name);
                 }
             }
 
@@ -327,13 +320,10 @@ internal sealed class RiftOfferService
                     continue;
                 }
 
-                for (int i = 0; i < offer.Members.Count; i++)
+                self = offer.IndexOf(characterId);
+                if (self >= 0)
                 {
-                    if (offer.Members[i].CharacterId == characterId)
-                    {
-                        self = i;
-                        return offer;
-                    }
+                    return offer;
                 }
             }
         }
@@ -354,8 +344,7 @@ internal sealed class RiftOfferService
                 return RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
             }
 
-            RiftCandidate member = offer.Members[self];
-            member.ConnectionId = connectionId;
+            offer.Seen(characterId, connectionId);
             if (agree)
             {
                 if (!ready)
@@ -368,39 +357,32 @@ internal sealed class RiftOfferService
                     return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.TierLocked);
                 }
 
-                member.AgreedOn = connectionId;
-                member.HasDeclined = false;
-            }
-            else if (characterId == offer.LeaderId)
-            {
-                this.CancelRiftOfferLocked(offer, RiftEndReason.Cancelled);
-                return Cancelled;
+                offer.Agree(characterId, connectionId);
             }
             else
             {
-                member.AgreedOn = 0UL;
-                member.HasDeclined = true;
+                offer.Decline(characterId, connectionId);
             }
 
-            int agreed = offer.AgreedCount;
-            bool allAnswered = AllAnswered(offer);
             // The reply goes out last, so it must not show an offer this answer has closed.
-            if (agreed >= RiftRules.MaxMembers || (allAnswered && agreed >= RiftRules.MinMembers))
+            RiftVerdict verdict = offer.Judge(_riftTicks);
+            switch (verdict.Decision)
             {
-                start = offer;
-                _ = _riftOffers.Remove(offer);
-                _ = _riftStarting.Add(offer.PartyId);
-                reply = new RiftStatusSnapshot { Status = OpStatus.Ok, IsReply = true };
-            }
-            else if (allAnswered)
-            {
-                this.CancelRiftOfferLocked(offer, RiftEndReason.Cancelled);
-                reply = Cancelled;
-            }
-            else
-            {
-                reply = this.RiftOfferStatusLocked(offer, self) with { IsReply = true };
-                this.PushRiftOfferLocked(offer);
+                case RiftDecision.Start:
+                    start = offer;
+                    _ = _riftOffers.Remove(offer);
+                    _ = _riftStarting.Add(offer.PartyId);
+                    reply = new RiftStatusSnapshot { Status = OpStatus.Ok, IsReply = true };
+                    break;
+                case RiftDecision.Over:
+                    this.CancelRiftOfferLocked(offer, verdict.Reason);
+                    reply = new RiftStatusSnapshot { Status = OpStatus.Ok, IsReply = true, Phase = RiftPhase.Ended, EndReason = verdict.Reason };
+                    break;
+                case RiftDecision.Wait:
+                default:
+                    reply = this.RiftOfferStatusLocked(offer, self) with { IsReply = true };
+                    this.PushRiftOfferLocked(offer);
+                    break;
             }
         }
 
@@ -411,23 +393,6 @@ internal sealed class RiftOfferService
 
         return reply;
     }
-
-    // Who is asked and gone has answered: they cannot agree until they are back.
-    private static bool AllAnswered(RiftOffer offer)
-    {
-        foreach (RiftCandidate member in offer.Members)
-        {
-            if (member.AgreedOn == 0UL && !member.HasDeclined && (member.ConnectionId != 0UL || member.CharacterId == offer.LeaderId))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private static RiftStatusSnapshot Cancelled =>
-        new() { Status = OpStatus.Ok, IsReply = true, Phase = RiftPhase.Ended, EndReason = RiftEndReason.Cancelled };
 
     /// <summary>Counts the offers down, one world tick at a time.</summary>
     public void Step()
@@ -452,75 +417,37 @@ internal sealed class RiftOfferService
                 RiftOffer offer = _riftOffers[i];
                 if (!parties.Exists(offer.PartyId))
                 {
-                    this.CancelRiftOfferLocked(offer, RiftEndReason.PartyDisbanded);
-                    continue;
+                    offer.CallOff(RiftEndReason.PartyDisbanded);
                 }
-
-                // A closing server sends no party in; one already setting out goes on.
-                if (_doors.IsClosed)
+                else if (_doors.IsClosed)
                 {
-                    this.CancelRiftOfferLocked(offer, RiftEndReason.Cancelled);
-                    continue;
+                    // A closing server sends no party in; one already setting out goes on.
+                    offer.CallOff(RiftEndReason.Cancelled);
                 }
-
-                if (!parties.TryGetPartyId(offer.LeaderId, out long leaderParty) || leaderParty != offer.PartyId)
+                else if (!parties.TryGetPartyId(offer.LeaderId, out long leaderParty) || leaderParty != offer.PartyId)
                 {
-                    this.CancelRiftOfferLocked(offer, RiftEndReason.Cancelled);
-                    continue;
-                }
-
-                // A member who reconnected, left Skyhaven or left the party has to agree again.
-                foreach (RiftCandidate member in offer.Members)
-                {
-                    ulong connection = 0UL;
-                    int count = parties.CopyMembers(member.CharacterId, members);
-                    for (int m = 0; m < count; m++)
-                    {
-                        if (members[m].CharacterId == member.CharacterId)
-                        {
-                            connection = members[m].ConnectionId;
-                        }
-                    }
-
-                    if (connection != 0UL &&
-                        (!parties.TryGetPartyId(member.CharacterId, out long partyId) || partyId != offer.PartyId ||
-                         !this.IsIn(connection, _hubWorldId)))
-                    {
-                        connection = 0UL;
-                    }
-
-                    if (member.ConnectionId != connection)
-                    {
-                        if (member.ConnectionId != 0UL && connection == 0UL)
-                        {
-                            // Still online somewhere (left the party or Skyhaven): their window must not stay open.
-                            RiftStatusSnapshot closed = new() { Status = OpStatus.Ok, Phase = RiftPhase.Ended, EndReason = RiftEndReason.Cancelled };
-                            _outbound.SendRiftStatus(member.ConnectionId, in closed);
-                        }
-
-                        member.ConnectionId = connection;
-                        member.LastSent = default;
-                    }
-
-                    if (member.AgreedOn != 0UL && member.AgreedOn != connection)
-                    {
-                        member.AgreedOn = 0UL;
-                    }
-                }
-
-                if (_riftTicks < offer.ExpiresTick && !AllAnswered(offer))
-                {
-                    this.PushRiftOfferLocked(offer);
-                }
-                else if (offer.AgreedCount >= RiftRules.MinMembers)
-                {
-                    _riftOffers.RemoveAt(i);
-                    _ = _riftStarting.Add(offer.PartyId);
-                    (starting ??= []).Add(offer);
+                    offer.CallOff(RiftEndReason.Cancelled);
                 }
                 else
                 {
-                    this.CancelRiftOfferLocked(offer, RiftEndReason.Cancelled);
+                    this.LookForMembersLocked(offer, parties, members);
+                }
+
+                RiftVerdict verdict = offer.Judge(_riftTicks);
+                switch (verdict.Decision)
+                {
+                    case RiftDecision.Start:
+                        _riftOffers.RemoveAt(i);
+                        _ = _riftStarting.Add(offer.PartyId);
+                        (starting ??= []).Add(offer);
+                        break;
+                    case RiftDecision.Over:
+                        this.CancelRiftOfferLocked(offer, verdict.Reason);
+                        break;
+                    case RiftDecision.Wait:
+                    default:
+                        this.PushRiftOfferLocked(offer);
+                        break;
                 }
             }
         }
@@ -531,6 +458,40 @@ internal sealed class RiftOfferService
         }
     }
 
+    // A member who reconnected, left Skyhaven or left the party has to agree again.
+    private void LookForMembersLocked(RiftOffer offer, PartyRoster parties, Span<PartyMemberRef> members)
+    {
+        for (int i = 0; i < offer.Count; i++)
+        {
+            RiftCandidate member = offer[i];
+            ulong connection = 0UL;
+            int count = parties.CopyMembers(member.CharacterId, members);
+            for (int m = 0; m < count; m++)
+            {
+                if (members[m].CharacterId == member.CharacterId)
+                {
+                    connection = members[m].ConnectionId;
+                }
+            }
+
+            if (connection != 0UL &&
+                (!parties.TryGetPartyId(member.CharacterId, out long partyId) || partyId != offer.PartyId ||
+                 !this.IsIn(connection, _hubWorldId)))
+            {
+                connection = 0UL;
+            }
+
+            if (member.ConnectionId != 0UL && connection == 0UL)
+            {
+                // Still online somewhere (left the party or Skyhaven): their window must not stay open.
+                RiftStatusSnapshot closed = new() { Status = OpStatus.Ok, Phase = RiftPhase.Ended, EndReason = RiftEndReason.Cancelled };
+                _outbound.SendRiftStatus(member.ConnectionId, in closed);
+            }
+
+            offer.Seen(member.CharacterId, connection);
+        }
+    }
+
     private async Task StartRiftAsync(RiftOffer offer)
     {
         List<Guid> arrived = new(RiftRules.MaxMembers);
@@ -538,10 +499,11 @@ internal sealed class RiftOfferService
         {
             List<(Guid Id, string Name)> going = new(RiftRules.MaxMembers);
             List<ulong> connections = new(RiftRules.MaxMembers);
-            foreach (RiftCandidate member in offer.Members)
+            for (int i = 0; i < offer.Count; i++)
             {
+                RiftCandidate member = offer[i];
                 if (going.Count < RiftRules.MaxMembers &&
-                    member.AgreedOn != 0UL &&
+                    member.HasAgreed &&
                     this.Parties!.TryGetPartyId(member.CharacterId, out long partyId) && partyId == offer.PartyId &&
                     this.IsIn(member.AgreedOn, _hubWorldId) &&
                     _hub.TryReadRiftPlayer(member.AgreedOn, out Guid id, out _, out bool ready) &&
@@ -612,8 +574,9 @@ internal sealed class RiftOfferService
             EndReason = reason,
             Tier = (byte)offer.Tier,
         };
-        foreach (RiftCandidate member in offer.Members)
+        for (int i = 0; i < offer.Count; i++)
         {
+            RiftCandidate member = offer[i];
             if (member.ConnectionId == 0UL || except?.Contains(member.CharacterId) == true)
             {
                 continue;
@@ -631,13 +594,13 @@ internal sealed class RiftOfferService
     {
         int agreed = 0;
         int away = 0;
-        for (int i = 0; i < offer.Members.Count; i++)
+        for (int i = 0; i < offer.Count; i++)
         {
-            agreed |= offer.Members[i].AgreedOn != 0UL ? 1 << i : 0;
-            away |= offer.Members[i].ConnectionId == 0UL || offer.Members[i].HasDeclined ? 1 << i : 0;
+            agreed |= offer[i].HasAgreed ? 1 << i : 0;
+            away |= offer[i].ConnectionId == 0UL || offer[i].HasDeclined ? 1 << i : 0;
         }
 
-        RiftProgressRecord row = _ledger.Get(offer.Members[self].CharacterId);
+        RiftProgressRecord row = _ledger.Get(offer[self].CharacterId);
         ulong left = offer.ExpiresTick > _riftTicks ? offer.ExpiresTick - _riftTicks : 0UL;
         return new RiftStatusSnapshot
         {
@@ -652,32 +615,35 @@ internal sealed class RiftOfferService
             MaxTier = (byte)RiftRules.OpenTierFor(row.BestTier),
             RewardsToday = (byte)Math.Min(row.TakenOn(RiftRules.DayOf(_draw.Now)), byte.MaxValue),
             SelfIndex = (byte)self,
-            MemberCount = (byte)offer.Members.Count,
+            MemberCount = (byte)offer.Count,
             AgreedMask = (byte)agreed,
             AwayMask = (byte)away,
-            Member0 = offer.Members[0].Name,
-            Member1 = offer.Members.Count > 1 ? offer.Members[1].Name : null,
-            Member2 = offer.Members.Count > 2 ? offer.Members[2].Name : null,
-            Member3 = offer.Members.Count > 3 ? offer.Members[3].Name : null,
-            Member4 = offer.Members.Count > 4 ? offer.Members[4].Name : null,
+            Member0 = offer[0].Name,
+            Member1 = offer.Count > 1 ? offer[1].Name : null,
+            Member2 = offer.Count > 2 ? offer[2].Name : null,
+            Member3 = offer.Count > 3 ? offer[3].Name : null,
+            Member4 = offer.Count > 4 ? offer[4].Name : null,
         };
     }
 
     private void PushRiftOfferLocked(RiftOffer offer)
     {
-        for (int i = 0; i < offer.Members.Count; i++)
+        (ulong Connection, RiftStatusSnapshot Status)[] sent =
+            _sent.GetValue(offer, static o => new (ulong, RiftStatusSnapshot)[o.Count]);
+        for (int i = 0; i < offer.Count; i++)
         {
-            RiftCandidate member = offer.Members[i];
-            if (member.ConnectionId == 0UL)
+            ulong connection = offer[i].ConnectionId;
+            if (connection == 0UL)
             {
+                sent[i] = default;
                 continue;
             }
 
             RiftStatusSnapshot status = this.RiftOfferStatusLocked(offer, i);
-            if (status != member.LastSent)
+            if (sent[i] != (connection, status))
             {
-                member.LastSent = status;
-                _outbound.SendRiftStatus(member.ConnectionId, in status);
+                sent[i] = (connection, status);
+                _outbound.SendRiftStatus(connection, in status);
             }
         }
     }
