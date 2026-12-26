@@ -24,6 +24,7 @@ public sealed class SimulationTicksRecordingTests
         new("smelting (1 to 65535)", [4f, 5f, 8f, 12f, 14f, 18f, 24f, 32f], (s, rate) => (ulong)System.Math.Clamp((int)SimulationTicks.Nearest(s, rate), 1, ushort.MaxValue)),
         new("prop regrowth and tree growth", [10f, 45f], (s, rate) => (ulong)SimulationTicks.Nearest(s, System.Math.Max(1, (int)rate))),
         new("eating (at least 1)", [1.5f, 2f, 3f, 4f, 5f, 6f], (s, rate) => (ulong)System.Math.Max(1, (int)MathF.Ceiling(SimulationTicks.Unrounded(s, rate) - 0.001f))),
+        new("wait after a consumable (at least 15)", [0.75f, 1f, 1.5f], (s, rate) => (ulong)System.Math.Max(15, (int)SimulationTicks.Nearest(s, rate))),
         new("firework pause", [3f], (s, rate) => (uint)SimulationTicks.RoundedUp(s, rate)),
         new("pet bite", [2f], (s, rate) => SimulationTicks.CutOff(s, rate)),
         new("spawn protection", [3f, 5f, 10f], (s, rate) => SimulationTicks.CutOff(s, rate)),
