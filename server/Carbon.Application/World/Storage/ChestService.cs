@@ -1,122 +1,59 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
 using System;
-using System.Collections.Generic;
-using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Construction;
-using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Items.Storage;
-using Carbon.Maps.Building;
-using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Building.Storage;
-using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Data;
-using Carbon.Maps.Settlements.Buildings;
-using Carbon.Maps.Streaming;
-using Carbon.Primitives.Random;
-using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Storage;
 
 /// <summary>
-/// Server-authoritative storage chests (ADR-072): players open a placed <see cref="StructureKind.WoodChest"/> (27 slots,
-/// or 54 slots when paired into a double chest) and move item stacks between their bag and chest slots through queued
-/// commands (ADR-017). Contents live in the chunk delta of each chest tile and persist across restarts; demolished
-/// stocked chests spill their contents as ground loot immediately on removal (with a periodic sweep fallback).
-/// Everything runs under the world lock.
+/// The chest port of the world (ADR-072, ADR-123): a request to open a window, move a stack, quick stack or watch the
+/// totals is queued and run on the tick (ADR-017).
 /// </summary>
-internal sealed class ChestService : IWorldStorageService, IChestAccess
+internal sealed class ChestService : IWorldStorageService
 {
-    /// <summary>Ticks between sweeps that spill the contents of demolished chests onto the ground.</summary>
-    public const int SweepIntervalTicks = 30;
-
     private readonly WorldCommandQueue _commands = new();
+    private readonly ChestWindows _windows;
+    private readonly ChestHand _hand;
+    private readonly ChestQuickStack _quickStack;
+    private readonly StorageWatchers _watchers;
+    private readonly BagLocks _bagLocks;
+    private readonly OutboundTickBuffer _outbound;
+    private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
+
+    /// <summary>Initializes a new instance of the <see cref="ChestService"/> class.</summary>
+    /// <param name="windows">Who watches which chest.</param>
+    /// <param name="hand">What moves stacks between bags and chests.</param>
+    /// <param name="quickStack">What stacks a bag into the chests near.</param>
+    /// <param name="watchers">Who watches the totals of the chests near.</param>
+    /// <param name="bagLocks">Which bags are frozen: an open player-to-player trade or a guild war (ADR-059).</param>
+    /// <param name="outbound">What the tick sends.</param>
+    public ChestService(
+        ChestWindows windows,
+        ChestHand hand,
+        ChestQuickStack quickStack,
+        StorageWatchers watchers,
+        BagLocks bagLocks,
+        OutboundTickBuffer outbound)
+    {
+        _windows = windows ?? throw new ArgumentNullException(nameof(windows));
+        _hand = hand ?? throw new ArgumentNullException(nameof(hand));
+        _quickStack = quickStack ?? throw new ArgumentNullException(nameof(quickStack));
+        _watchers = watchers ?? throw new ArgumentNullException(nameof(watchers));
+        _bagLocks = bagLocks ?? throw new ArgumentNullException(nameof(bagLocks));
+        _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
+        _execute = this.Execute;
+    }
 
     /// <summary>Gets what is told each command that succeeded on this queue.</summary>
     public Action<WorldCommand>? Succeeded { get; init; }
-    private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
-    private readonly PlayerRegistry _players;
-    private readonly LivingPlayers _living;
-    private readonly WorldSimulation _simulation;
-    private readonly ChunkWorld2D _chunkWorld;
-    private readonly IBuildPermissions _permissions;
-    private readonly float _tileSize;
-    private readonly WorldTables _tables;
-    private readonly OutboundTickBuffer _outbound;
-    private readonly BagReplicator _replicator;
-    private readonly GroundLootService _groundLoot;
-    private readonly Action<int, int> _markChunkDirty;
-    private readonly Action<PlayerState> _markInventoryDirty;
-    private readonly Func<ulong, bool> _isBagFrozen;
-    private readonly IGameplayEntropy _entropy;
-    private readonly IWorldClock _clock;
-    private readonly Func<int, int, bool> _isChestBossLocked;
-    private readonly string _worldId;
-    private readonly Func<int, int, ulong> _ownerOf;
-    private readonly HashSet<long> _stocked = new(64);
-    private readonly Dictionary<ulong, long> _viewers = new(16);
-    private readonly List<long> _sweepScratch = new(16);
-    private readonly List<ulong> _viewerScratch = new(8);
-    private readonly StorageWatchers _watchers;
-
-    /// <summary>Gets the chests drawn from without opening them (ADR-123).</summary>
-    public NearbyChests Nearby { get; }
-
-    /// <summary>Initializes a new instance of the <see cref="ChestService"/> class.</summary>
-    public ChestService(
-        PlayerRegistry players, LivingPlayers living,
-        WorldSimulation simulation,
-        ChunkWorld2D chunkWorld,
-        IBuildPermissions permissions,
-        float tileSize,
-        ushort tickRate,
-        WorldTables tables,
-        OutboundTickBuffer outbound,
-        BagReplicator replicator,
-        GroundLootService groundLoot,
-        Action<int, int> markChunkDirty,
-        Action<PlayerState> markInventoryDirty,
-        Func<ulong, bool>? isBagFrozen = null,
-        IGameplayEntropy? entropy = null,
-        IWorldClock? clock = null,
-        Func<int, int, bool>? isChestBossLocked = null,
-        string worldId = "")
-    {
-        _players = players ?? throw new ArgumentNullException(nameof(players));
-        _living = living;
-        _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-        _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
-        _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
-        _tileSize = tileSize;
-        _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-        _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
-        _replicator = replicator;
-        _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
-        _markChunkDirty = markChunkDirty ?? throw new ArgumentNullException(nameof(markChunkDirty));
-        _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
-        _isBagFrozen = isBagFrozen ?? (static _ => false);
-        _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
-        _isChestBossLocked = isChestBossLocked ?? (static (_, _) => false);
-        _worldId = worldId ?? throw new ArgumentNullException(nameof(worldId));
-        _ownerOf = this.OwnerOf;
-        _execute = this.Execute;
-        this.Nearby = new NearbyChests(this, living, simulation, chunkWorld, tileSize, tables, replicator, markInventoryDirty, _isBagFrozen);
-        _watchers = new StorageWatchers(this.Nearby, players, simulation, tileSize, tickRate, outbound, _clock);
-    }
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitChestOpenAsync(ulong connectionId, int tileX, int tileY, bool open) =>
@@ -154,257 +91,12 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
     /// <summary>Runs queued chest requests. Call on the tick, under the world lock.</summary>
     public void DrainLocked() => _commands.Drain(_execute);
 
-    /// <summary>Stops sending chest updates to a leaving player. Call under the world lock.</summary>
-    public void RemoveViewerLocked(ulong connectionId)
-    {
-        _ = _viewers.Remove(connectionId);
-        _watchers.RemoveLocked(connectionId);
-    }
-
-    /// <summary>
-    /// Populates a newly materialized village or shrine chest with themed random loot once (ADR-072),
-    /// subject to per-village chest caps and role probabilities. Leaves existing stocked chests untouched.
-    /// Call under the world lock.
-    /// </summary>
-    /// <returns><see langword="true"/> if loot was placed into the chest.</returns>
-    public bool SeedVillageChestLocked(int tileX, int tileY, VillageBuildingRole role, int siteX, int siteY, int alreadySeededInSite)
-    {
-        if (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) ||
-            delta is null)
-        {
-            return false;
-        }
-
-        int localX = Chunk2D.ToLocalCoord(tileX);
-        int localY = Chunk2D.ToLocalCoord(tileY);
-        if (delta.Contents.TryGetChest(localX, localY, out ChestState? existing) && existing is not null && !existing.IsEmpty)
-        {
-            return false;
-        }
-
-        if (!VillageChestLootRoller.TryRollForSite(
-                role,
-                tileX,
-                tileY,
-                siteX,
-                siteY,
-                alreadySeededInSite,
-                _tables.ItemRules,
-                _entropy.KeyAt(_clock.CurrentTick),
-                out ChestState rolled))
-        {
-            return false;
-        }
-
-        delta.Contents.SetChest(localX, localY, rolled);
-        _ = _stocked.Add(TileKey.Pack(tileX, tileY));
-        _markChunkDirty(tileX, tileY);
-        return true;
-    }
-
-    /// <summary>
-    /// Populates an empty chest at (<paramref name="tileX"/>, <paramref name="tileY"/>) with the provided
-    /// <paramref name="items"/>. Leaves already-stocked chests untouched. Call under the world lock.
-    /// </summary>
-    public void SeedLootIfEmptyLocked(int tileX, int tileY, ReadOnlySpan<StoredItemSlot> items, long filledAtUnixMs = 0L)
-    {
-        if (items.IsEmpty ||
-            !_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) ||
-            delta is null)
-        {
-            return;
-        }
-
-        int localX = Chunk2D.ToLocalCoord(tileX);
-        int localY = Chunk2D.ToLocalCoord(tileY);
-        if (delta.Contents.TryGetChest(localX, localY, out ChestState? existing) && existing is not null && !existing.IsEmpty)
-        {
-            return;
-        }
-
-        ChestState chest = new() { FilledAtUnixMs = filledAtUnixMs };
-        int count = Math.Min(items.Length, ChestState.SlotCount);
-        for (int i = 0; i < count; i++)
-        {
-            if (!items[i].IsEmpty)
-            {
-                chest.SetSlot(i, in items[i]);
-            }
-        }
-
-        if (chest.IsEmpty)
-        {
-            return;
-        }
-
-        delta.Contents.SetChest(localX, localY, chest);
-        _ = _stocked.Add(TileKey.Pack(tileX, tileY));
-        _markChunkDirty(tileX, tileY);
-        this.RefreshTileViewersLocked(tileX, tileY);
-    }
-
-    /// <summary>
-    /// Gets whether the chest on the tile holds nothing and was last filled at or before <paramref name="filledAtUnixMs"/>.
-    /// Call under the world lock.
-    /// </summary>
-    public bool IsEmptySinceLocked(int tileX, int tileY, long filledAtUnixMs)
-    {
-        if (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) || delta is null)
-        {
-            return false;
-        }
-
-        return !delta.Contents.TryGetChest(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out ChestState? chest) ||
-            (chest.IsEmpty && chest.FilledAtUnixMs <= filledAtUnixMs);
-    }
-
-    /// <summary>Rebuilds the stocked chest set from loaded chunk deltas (after boot). Call under the world lock.</summary>
-    public void RebuildLocked()
-    {
-        _stocked.Clear();
-        ReadOnlySpan<ChunkDelta> deltas = _chunkWorld.Deltas;
-        for (int d = 0; d < deltas.Length; d++)
-        {
-            ChunkDelta delta = deltas[d];
-            foreach (KeyValuePair<int, ChestState> kvp in delta.Contents.Chests)
-            {
-                if (!kvp.Value.IsEmpty)
-                {
-                    int tileX = (delta.ChunkX * Chunk2D.Size) + (kvp.Key % Chunk2D.Size);
-                    int tileY = (delta.ChunkY * Chunk2D.Size) + (kvp.Key / Chunk2D.Size);
-                    _ = _stocked.Add(TileKey.Pack(tileX, tileY));
-                }
-            }
-        }
-    }
-
-    /// <summary>Periodically spills contents of demolished chests onto the ground. Call on the tick, under the world lock.</summary>
-    public void TickLocked(ulong tick)
-    {
-        if (tick % SweepIntervalTicks == 0 && _stocked.Count > 0)
-        {
-            this.SweepDemolishedLocked();
-        }
-
-        _watchers.TickLocked();
-    }
-
-    /// <summary>
-    /// Immediately spills any items stored in a demolished/destroyed chest tile onto the ground, closes viewers of that
-    /// tile, and refreshes viewers of any orthogonal neighbor whose double-chest pairing may have changed.
-    /// Call under the world lock.
-    /// </summary>
-    public void OnStructureRemovedLocked(int tileX, int tileY)
-    {
-        this.SpillTileLocked(tileX, tileY);
-        this.RefreshAdjacentViewersLocked(tileX, tileY);
-    }
-
-    /// <summary>
-    /// Refreshes open chest windows on orthogonal neighbors when a new <see cref="StructureKind.WoodChest"/> finishes
-    /// building beside them (for example upgrading a 27-slot single chest to 54 slots). Call under the world lock.
-    /// </summary>
-    public void OnStructureCompletedLocked(int tileX, int tileY, StructureKind type)
-    {
-        if (type == StructureKind.WoodChest)
-        {
-            this.RefreshAdjacentViewersLocked(tileX, tileY);
-        }
-    }
-
-    /// <summary>Opens or closes a chest window (synchronous form for the tick and tests). Call under the world lock.</summary>
-    public OpStatus OpenLocked(ulong connectionId, int tileX, int tileY, bool open)
-    {
-        if (!open)
-        {
-            _ = _viewers.Remove(connectionId);
-            return OpStatus.Ok;
-        }
-
-        OpStatus status = this.Resolve(
-            connectionId,
-            tileX,
-            tileY,
-            out _,
-            out ChestPair pair,
-            out _,
-            out ChestState? primaryChest,
-            out _,
-            out ChestState? secondaryChest);
-        if (status != OpStatus.Ok)
-        {
-            return status;
-        }
-
-        _viewers[connectionId] = TileKey.Pack(tileX, tileY);
-        this.Queue(connectionId, OpStatus.Ok, tileX, tileY, (byte)pair.Capacity, primaryChest, secondaryChest);
-        return OpStatus.Ok;
-    }
-
-    /// <summary>Moves items between the bag and a chest slot (synchronous form for the tick and tests). Call under the world lock.</summary>
-    public OpStatus TransferLocked(
-        ulong connectionId,
-        int tileX,
-        int tileY,
-        byte chestSlot,
-        bool take,
-        ushort bagSlot,
-        ushort quantity,
-        ushort expectedItemId)
-    {
-        OpStatus status = this.Resolve(
-            connectionId,
-            tileX,
-            tileY,
-            out PlayerState? state,
-            out ChestPair pair,
-            out ChunkDelta? primaryDelta,
-            out ChestState? existingPrimary,
-            out ChunkDelta? secondaryDelta,
-            out ChestState? existingSecondary);
-        if (status != OpStatus.Ok)
-        {
-            return status;
-        }
-
-        // ADR-126 D3: nothing goes into a crypt chest, so junk cannot block its refill.
-        if (!take && _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile target) && target.Type == StructureKind.CryptChest)
-        {
-            return OpStatus.Forbidden;
-        }
-
-        ChestState workingPrimary = existingPrimary?.Clone() ?? new ChestState();
-        ChestState? workingSecondary = pair.IsDouble ? (existingSecondary?.Clone() ?? new ChestState()) : null;
-        int capacity = pair.Capacity;
-        ItemRules rules = _tables.ItemRules;
-        InventoryContainer bag = state!.Inventory;
-        ReadOnlySpan<ItemSlot> live = bag.Slots;
-        Span<ItemSlot> before = stackalloc ItemSlot[live.Length];
-        live.CopyTo(before);
-
-        status = take
-            ? ChestSlotRules.TakeInto(bag, workingPrimary, workingSecondary, capacity, chestSlot, bagSlot, quantity, expectedItemId, rules)
-            : ChestSlotRules.PutFrom(bag, workingPrimary, workingSecondary, capacity, chestSlot, bagSlot, quantity, expectedItemId, rules);
-        if (status != OpStatus.Ok)
-        {
-            return status;
-        }
-
-        _ = _replicator.Stage(state, before);
-
-        _markInventoryDirty(state);
-        _viewers[connectionId] = TileKey.Pack(tileX, tileY);
-        ChestHalves halves = new(pair, primaryDelta!, existingPrimary, secondaryDelta, existingSecondary);
-        this.Store(in halves, workingPrimary, workingSecondary);
-        return OpStatus.Ok;
-    }
-
     private WorldMutationOutcome Execute(WorldCommand command)
     {
         OpStatus status;
         if (command.Kind == WorldCommandKind.ChestOpen)
         {
-            status = this.OpenLocked(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0);
+            status = _windows.Open(command.ConnectionId, command.TileX, command.TileY, command.Arg0 != 0);
         }
         else if (command.Kind == WorldCommandKind.StorageWatch)
         {
@@ -412,13 +104,14 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         }
         else if (command.Kind == WorldCommandKind.QuickStack)
         {
-            status = this.ExecuteQuickStack(command);
+            status = this.QuickStack(command);
         }
         else
         {
-            status = _isBagFrozen(command.ConnectionId)
+            // Only the four chest kinds are ever queued here; a bag frozen by a trade moves nothing (ADR-059).
+            status = _bagLocks.IsBagLocked(command.ConnectionId)
                 ? OpStatus.Forbidden
-                : this.TransferLocked(
+                : _hand.TransferLocked(
                     command.ConnectionId,
                     command.TileX,
                     command.TileY,
@@ -437,11 +130,16 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         return new WorldMutationOutcome(status, 0);
     }
 
-    private OpStatus ExecuteQuickStack(WorldCommand command)
+    private OpStatus QuickStack(WorldCommand command)
     {
         // The command's target carries the excluded slot mask as its two tile halves.
         ulong excluded = (uint)command.TileX | ((ulong)(uint)command.TileY << 32);
-        OpStatus status = this.Nearby.QuickStackLocked(command.ConnectionId, excluded, out int moved);
+        if (_bagLocks.IsBagLocked(command.ConnectionId))
+        {
+            return OpStatus.Forbidden;
+        }
+
+        OpStatus status = _quickStack.RunLocked(command.ConnectionId, excluded, out int moved);
         if (status == OpStatus.Ok)
         {
             _outbound.Pending.QuickStacks.Add(new OutboundQuickStack(command.ConnectionId, moved));
@@ -450,375 +148,6 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         return status;
     }
 
-    private ulong OwnerOf(int tileX, int tileY) =>
-        _chunkWorld.Construction.TryGetRecord(tileX, tileY, out StructureRecord record) ? record.OwnerId : 0UL;
-
-    // A crypt chest stays shut while its warden lives (ADR-126).
-    private bool IsSealed(int tileX, int tileY, StructureKind type) => type == StructureKind.CryptChest && _isChestBossLocked(tileX, tileY);
-
-    // Whether the player may have the contents of the chest at all, wherever they stand. The guild chest holds the guild
-    // vault (ADR-085), never a shared world chest.
-    private bool MayOpenLocked(ulong actorId, int tileX, int tileY, StructureKind type) =>
-        !GuildVaultWorldService.IsGuildChest(_worldId, tileX, tileY) &&
-        !this.IsSealed(tileX, tileY, type) &&
-        StructureAccess.MayUse(_chunkWorld.Construction, _permissions, actorId, tileX, tileY);
-
-    private OpStatus Resolve(
-        ulong connectionId,
-        int tileX,
-        int tileY,
-        out PlayerState? state,
-        out ChestPair pair,
-        out ChunkDelta? primaryDelta,
-        out ChestState? primaryChest,
-        out ChunkDelta? secondaryDelta,
-        out ChestState? secondaryChest)
-    {
-        pair = default;
-        primaryDelta = null;
-        primaryChest = null;
-        secondaryDelta = null;
-        secondaryChest = null;
-        if (!_living.TryGet(connectionId, out state, out Vector2 position))
-        {
-            return OpStatus.Forbidden;
-        }
-
-        if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) ||
-            !IsChestTile(structure.Type) ||
-            structure.IsDestroyed)
-        {
-            return OpStatus.NotFound;
-        }
-
-        if (!StationReach.CanReachTile(_chunkWorld.Buildings, position, _tileSize, tileX, tileY, StationReach.StructureTiles))
-        {
-            return OpStatus.OutOfRange;
-        }
-
-        // A closed chest says why: the warden still lives, or it is not this player's.
-        if (this.IsSealed(tileX, tileY, structure.Type))
-        {
-            return OpStatus.Conflict;
-        }
-
-        if (!this.MayOpenLocked(StructureOwners.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, structure.Type))
-        {
-            return OpStatus.Forbidden;
-        }
-
-        if (!this.TryResolveHalves(tileX, tileY, structure.Type, out ChestHalves halves))
-        {
-            return OpStatus.NotFound;
-        }
-
-        (pair, primaryDelta, primaryChest, secondaryDelta, secondaryChest) = halves;
-        return OpStatus.Ok;
-    }
-
-    // The one place a chest tile becomes its halves: a double chest only while both chunks are there.
-    private bool TryResolveHalves(int tileX, int tileY, StructureKind type, out ChestHalves halves)
-    {
-        halves = default;
-        ChestPair pair = type == StructureKind.WoodChest
-            ? ChestPairing.Resolve(_chunkWorld.Buildings, tileX, tileY, _ownerOf)
-            : new ChestPair(tileX, tileY, tileX, tileY, false, ChestHalfKind.Standalone);
-        ChunkDelta? secondaryDelta = null;
-        if (pair.IsDouble &&
-            (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(pair.SecondaryX), Chunk2D.ToChunkCoord(pair.SecondaryY), out secondaryDelta) ||
-             secondaryDelta is null))
-        {
-            pair = new ChestPair(tileX, tileY, tileX, tileY, false, ChestHalfKind.Standalone);
-            secondaryDelta = null;
-        }
-
-        if (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(pair.PrimaryX), Chunk2D.ToChunkCoord(pair.PrimaryY), out ChunkDelta? primaryDelta) ||
-            primaryDelta is null)
-        {
-            return false;
-        }
-
-        _ = primaryDelta.Contents.TryGetChest(Chunk2D.ToLocalCoord(pair.PrimaryX), Chunk2D.ToLocalCoord(pair.PrimaryY), out ChestState? primary);
-        ChestState? secondary = null;
-        if (pair.IsDouble && secondaryDelta is not null)
-        {
-            _ = secondaryDelta.Contents.TryGetChest(Chunk2D.ToLocalCoord(pair.SecondaryX), Chunk2D.ToLocalCoord(pair.SecondaryY), out secondary);
-        }
-
-        halves = new ChestHalves(pair, primaryDelta, primary, secondaryDelta, secondary);
-        return true;
-    }
-
-    int IChestAccess.StockedCount => _stocked.Count;
-
-    HashSet<long>.Enumerator IChestAccess.Stocked() => _stocked.GetEnumerator();
-
-    // Never a CryptChest, a village or faction chest, the guild chest or one another player has open.
-    bool IChestAccess.MayDrawFrom(ulong connectionId, ulong actorId, int tileX, int tileY) =>
-        _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) &&
-        structure.Type == StructureKind.WoodChest &&
-        !structure.IsDestroyed &&
-        !StructureOwners.IsFaction(this.OwnerOf(tileX, tileY)) &&
-        this.MayOpenLocked(actorId, tileX, tileY, structure.Type) &&
-        !this.IsOpenByAnother(connectionId, tileX, tileY);
-
-    bool IChestAccess.TryGetHalves(int tileX, int tileY, out ChestHalves halves) =>
-        this.TryResolveHalves(tileX, tileY, StructureKind.WoodChest, out halves);
-
-    /// <inheritdoc/>
-    public void Store(in ChestHalves halves, ChestState? primary, ChestState? secondary)
-    {
-        ChestPair pair = halves.Pair;
-        if (primary is not null)
-        {
-            halves.PrimaryDelta.Contents.SetChest(Chunk2D.ToLocalCoord(pair.PrimaryX), Chunk2D.ToLocalCoord(pair.PrimaryY), primary);
-            this.UpdateStockedFlag(pair.PrimaryX, pair.PrimaryY, primary.IsEmpty);
-            _markChunkDirty(pair.PrimaryX, pair.PrimaryY);
-        }
-
-        if (secondary is not null && halves.SecondaryDelta is { } delta)
-        {
-            delta.Contents.SetChest(Chunk2D.ToLocalCoord(pair.SecondaryX), Chunk2D.ToLocalCoord(pair.SecondaryY), secondary);
-            this.UpdateStockedFlag(pair.SecondaryX, pair.SecondaryY, secondary.IsEmpty);
-            _markChunkDirty(pair.SecondaryX, pair.SecondaryY);
-        }
-
-        this.BroadcastStatus(in pair, primary ?? halves.Primary, secondary ?? halves.Secondary);
-    }
-
-    private bool IsOpenByAnother(ulong connectionId, int tileX, int tileY)
-    {
-        if (_viewers.Count == 0)
-        {
-            return false;
-        }
-
-        ChestPair pair = ChestPairing.Resolve(_chunkWorld.Buildings, tileX, tileY, _ownerOf);
-        long self = TileKey.Pack(tileX, tileY);
-        long first = pair.IsDouble ? TileKey.Pack(pair.PrimaryX, pair.PrimaryY) : self;
-        long second = pair.IsDouble ? TileKey.Pack(pair.SecondaryX, pair.SecondaryY) : self;
-        foreach (KeyValuePair<ulong, long> viewer in _viewers)
-        {
-            if (viewer.Key != connectionId && (viewer.Value == self || viewer.Value == first || viewer.Value == second))
-            {
-                (int openX, int openY) = TileKey.Unpack(viewer.Value);
-                if (this.HoldsRightLocked(viewer.Key, openX, openY))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private void UpdateStockedFlag(int tileX, int tileY, bool isEmpty)
-    {
-        long key = TileKey.Pack(tileX, tileY);
-        if (isEmpty)
-        {
-            _ = _stocked.Remove(key);
-        }
-        else
-        {
-            _ = _stocked.Add(key);
-        }
-    }
-
-    private void SweepDemolishedLocked()
-    {
-        _sweepScratch.Clear();
-        foreach (long key in _stocked)
-        {
-            (int tileX, int tileY) = TileKey.Unpack(key);
-            if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) || !IsChestTile(structure.Type))
-            {
-                _sweepScratch.Add(key);
-            }
-        }
-
-        for (int i = 0; i < _sweepScratch.Count; i++)
-        {
-            (int tileX, int tileY) = TileKey.Unpack(_sweepScratch[i]);
-            this.SpillTileLocked(tileX, tileY);
-        }
-    }
-
-    private void SpillTileLocked(int tileX, int tileY)
-    {
-        long key = TileKey.Pack(tileX, tileY);
-        _ = _stocked.Remove(key);
-        if (_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) &&
-            delta is not null)
-        {
-            int localX = Chunk2D.ToLocalCoord(tileX);
-            int localY = Chunk2D.ToLocalCoord(tileY);
-            if (delta.Contents.TryGetChest(localX, localY, out ChestState? chest) && chest is not null)
-            {
-                Vector2 center = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-                ReadOnlySpan<StoredItemSlot> slots = chest.Slots;
-                for (int s = 0; s < slots.Length; s++)
-                {
-                    if (slots[s].IsEmpty)
-                    {
-                        continue;
-                    }
-
-                    ItemSlot drop = ChestSlotRules.ToItemSlot(in slots[s]);
-                    float angle = s / (float)slots.Length * MathF.Tau;
-                    Vector2 offset = new(MathF.Cos(angle) * 6f, MathF.Sin(angle) * 6f);
-                    _groundLoot.Spawn(center + offset, in drop);
-                }
-
-                delta.Contents.SetChest(localX, localY, null);
-                _markChunkDirty(tileX, tileY);
-            }
-        }
-
-        this.CloseViewersForChest(key, tileX, tileY);
-    }
-
-    private void RefreshAdjacentViewersLocked(int tileX, int tileY)
-    {
-        if (_viewers.Count == 0)
-        {
-            return;
-        }
-
-        this.RefreshTileViewersLocked(tileX - 1, tileY);
-        this.RefreshTileViewersLocked(tileX + 1, tileY);
-        this.RefreshTileViewersLocked(tileX, tileY - 1);
-        this.RefreshTileViewersLocked(tileX, tileY + 1);
-    }
-
-    private void RefreshTileViewersLocked(int tileX, int tileY)
-    {
-        long key = TileKey.Pack(tileX, tileY);
-        if (!this.HasViewersForKey(key))
-        {
-            return;
-        }
-
-        if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) ||
-            !IsChestTile(structure.Type) ||
-            structure.IsDestroyed)
-        {
-            return;
-        }
-
-        if (!this.TryResolveHalves(tileX, tileY, structure.Type, out ChestHalves halves))
-        {
-            return;
-        }
-
-        (ChestPair pair, _, ChestState? primaryChest, _, ChestState? secondaryChest) = halves;
-        byte capacity = (byte)pair.Capacity;
-        foreach (KeyValuePair<ulong, long> viewer in _viewers)
-        {
-            if (viewer.Value == key)
-            {
-                this.PushContentsLocked(viewer.Key, tileX, tileY, capacity, primaryChest, secondaryChest);
-            }
-        }
-    }
-
-    private bool HasViewersForKey(long key)
-    {
-        foreach (KeyValuePair<ulong, long> viewer in _viewers)
-        {
-            if (viewer.Value == key)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void CloseViewersForChest(long key, int tileX, int tileY)
-    {
-        if (_viewers.Count == 0)
-        {
-            return;
-        }
-
-        _viewerScratch.Clear();
-        foreach (KeyValuePair<ulong, long> viewer in _viewers)
-        {
-            if (viewer.Value == key)
-            {
-                _viewerScratch.Add(viewer.Key);
-            }
-        }
-
-        for (int i = 0; i < _viewerScratch.Count; i++)
-        {
-            ulong connId = _viewerScratch[i];
-            _ = _viewers.Remove(connId);
-            this.Queue(connId, OpStatus.NotFound, tileX, tileY, ChestState.SlotCount, null, null);
-        }
-    }
-
-    private void BroadcastStatus(in ChestPair pair, ChestState? primary, ChestState? secondary)
-    {
-        long primaryKey = TileKey.Pack(pair.PrimaryX, pair.PrimaryY);
-        long secondaryKey = TileKey.Pack(pair.SecondaryX, pair.SecondaryY);
-        byte capacity = (byte)pair.Capacity;
-        foreach (KeyValuePair<ulong, long> viewer in _viewers)
-        {
-            if (viewer.Value == primaryKey)
-            {
-                this.PushContentsLocked(viewer.Key, pair.PrimaryX, pair.PrimaryY, capacity, primary, secondary);
-            }
-            else if (pair.IsDouble && viewer.Value == secondaryKey)
-            {
-                this.PushContentsLocked(viewer.Key, pair.SecondaryX, pair.SecondaryY, capacity, primary, secondary);
-            }
-        }
-    }
-
-    // The right is asked again at every push: a viewer who has lost it is closed and no viewer any more. Removing the
-    // current entry does not disturb the callers' walk over the viewers.
-    private void PushContentsLocked(
-        ulong connectionId,
-        int tileX,
-        int tileY,
-        byte capacity,
-        ChestState? primary,
-        ChestState? secondary)
-    {
-        if (this.HoldsRightLocked(connectionId, tileX, tileY))
-        {
-            this.Queue(connectionId, OpStatus.Ok, tileX, tileY, capacity, primary, secondary);
-            return;
-        }
-
-        _ = _viewers.Remove(connectionId);
-        this.Queue(connectionId, OpStatus.Forbidden, tileX, tileY, capacity, null, null);
-    }
-
-    private bool HoldsRightLocked(ulong connectionId, int tileX, int tileY) =>
-        _players.TryGetByConnection(connectionId, out PlayerState? state) &&
-        _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) &&
-        this.MayOpenLocked(StructureOwners.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY, structure.Type);
-
-    private void Queue(
-        ulong connectionId,
-        OpStatus status,
-        int tileX,
-        int tileY,
-        byte capacity,
-        ChestState? primary,
-        ChestState? secondary)
-    {
-        ChestState? primarySnapshot = primary is not null && !primary.IsEmpty ? primary.Clone() : null;
-        ChestState? secondarySnapshot = secondary is not null && !secondary.IsEmpty ? secondary.Clone() : null;
-        ChestStatusSnapshot snapshot = new(status, tileX, tileY, capacity, primarySnapshot, secondarySnapshot);
-        _outbound.Pending.ChestStatuses.Add(new OutboundChestStatus(connectionId, snapshot));
-    }
-
+    // The command queue carries a target as TileX in the low and TileY in the high 32 bits.
     private static ulong Target(int tileX, int tileY) => (uint)tileX | ((ulong)(uint)tileY << 32);
-
-    private static bool IsChestTile(StructureKind kind) =>
-        kind is StructureKind.WoodChest or StructureKind.CryptChest;
 }
