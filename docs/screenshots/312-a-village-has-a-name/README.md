@@ -1,6 +1,8 @@
 # A village has a name
 
 Two captures side by side, 1280x720 each. Vietnamese client unless said; `before` is master `f7cf4a26`, `after` is that master with this work.
+The pictures and figures were taken before master's later commits up to `9f7e8db3` were merged; the board, a sign and the banner
+were looked at again after that and drew the same.
 Where `before` has no such scene, the header of the picture says what it shows instead.
 
 | File | Shows |
