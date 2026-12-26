@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Progression.Rewards;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -22,8 +21,6 @@ using Carbon.Items.Containers;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Quests;
-using Carbon.Simulation.ECS;
-using Carbon.Simulation.World;
 using Carbon.Application.World.Progression;
 
 namespace Carbon.Application.World.Combat;
@@ -31,7 +28,6 @@ namespace Carbon.Application.World.Combat;
 /// <summary>What hurting and killing a monster pays: experience, loot, pet growth, bounties and credit.</summary>
 internal sealed class MonsterRewardService
 {
-    private readonly WorldSimulation _simulation;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly CharacterProgressionService _progression;
     private readonly EconomyService _commerce;
@@ -39,18 +35,16 @@ internal sealed class MonsterRewardService
     private readonly CreatureSystems _creatures;
     private readonly GameplayEntropy _entropy;
     private readonly WorldTables _tables;
-    private readonly PartyShare _partyShare;
     private readonly BountyKillCounter _bountyKills;
     private readonly CodexDiscoveries _codex;
     private readonly WorldLifecycleEventBuffer _lifecycleEvents;
     private readonly Func<bool> _isObserved;
     private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
     private readonly IWorldClock _clock;
-    private readonly PowerAwardService _power;
     private readonly PlayerDeeds _deeds;
     private readonly ICharacterChanges _changes;
     private readonly KillClaims _claims;
-    private readonly PartyRewards _parties;
+    private readonly KillPower _killPower;
     private readonly PartyNearby _nearby;
     private readonly KillSpoils _spoils;
     private readonly PetAttention _petAttention;
@@ -61,7 +55,6 @@ internal sealed class MonsterRewardService
 
     /// <summary>Initializes a new instance of the <see cref="MonsterRewardService"/> class.</summary>
     public MonsterRewardService(
-        WorldSimulation simulation,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         CharacterProgressionService progression,
         EconomyService commerce,
@@ -69,18 +62,16 @@ internal sealed class MonsterRewardService
         CreatureSystems creatures,
         GameplayEntropy entropy,
         WorldTables tables,
-        PartyShare partyShare,
         BountyKillCounter bountyKills,
         CodexDiscoveries codex,
         WorldLifecycleEventBuffer lifecycleEvents,
         Func<bool> isObserved,
         FrozenDictionary<ushort, string> monsterIdByArchetype,
         IWorldClock clock,
-        PowerAwardService power,
         PlayerDeeds deeds,
         ICharacterChanges changes,
         KillClaims claims,
-        PartyRewards parties,
+        KillPower killPower,
         PartyNearby nearby,
         KillSpoils spoils,
         PetAttention petAttention,
@@ -89,7 +80,6 @@ internal sealed class MonsterRewardService
         string worldId,
         bool isArenaWorld)
     {
-        _simulation = simulation;
         _actorsByNetworkId = actorsByNetworkId;
         _progression = progression;
         _commerce = commerce;
@@ -97,18 +87,16 @@ internal sealed class MonsterRewardService
         _creatures = creatures;
         _entropy = entropy;
         _tables = tables;
-        _partyShare = partyShare;
         _bountyKills = bountyKills;
         _codex = codex;
         _lifecycleEvents = lifecycleEvents;
         _isObserved = isObserved;
         _monsterIdByArchetype = monsterIdByArchetype;
         _clock = clock;
-        _power = power;
         _deeds = deeds;
         _changes = changes;
         _claims = claims;
-        _parties = parties;
+        _killPower = killPower;
         _nearby = nearby;
         _spoils = spoils;
         _petAttention = petAttention;
@@ -142,35 +130,7 @@ internal sealed class MonsterRewardService
 
         meta = _tameClaims.NoteDamageLocked(attacker, monsterNetworkId, meta, effectiveDamage);
 
-        // ADR-101 D4: a party splits the hit between the members near the monster; a lone player is paid as before.
-        if (_partyShare.Roster is not null &&
-            _simulation.TryGetEntityByNetworkId(monsterNetworkId, out Entity hit) &&
-            _simulation.Entities.HasTransform(hit))
-        {
-            PartyShare share = _nearby.Collect(attacker, _simulation.Entities.GetTransform(hit).Position);
-            if (share.IsShared(attacker))
-            {
-                _actorsByNetworkId[monsterNetworkId] = meta.WithExperiencePool(
-                    meta.ExperiencePool.AccrueBase(meta.MaxHealth, effectiveDamage, isKilled, out ulong basePoints));
-                _parties.GrantPartyRewardLocked(share, basePoints, meta.Level);
-                return;
-            }
-        }
-
-        KillRewardPool updated = meta.ExperiencePool.GrantHit(
-            _progression.Config,
-            meta.MaxHealth,
-            meta.Level,
-            attacker.Power,
-            effectiveDamage,
-            isKilled,
-            out ulong reward);
-        _actorsByNetworkId[monsterNetworkId] = meta.WithExperiencePool(updated);
-
-        if (reward > 0UL)
-        {
-            _power.Grant(attacker, reward);
-        }
+        _killPower.GrantHitLocked(attacker, monsterNetworkId, in meta, effectiveDamage, isKilled);
     }
 
     /// <summary>Pays the death of a monster to the player credited with it: loot, experience and credit.</summary>
@@ -219,18 +179,7 @@ internal sealed class MonsterRewardService
 
         _petGrowth.NoteKillLocked(attacker, meta.Level);
 
-        if (share.IsShared(attacker))
-        {
-            _parties.GrantPartyRewardLocked(share, meta.ExperiencePool.RemainingBase, meta.Level);
-        }
-        else
-        {
-            _ = meta.ExperiencePool.DrainRemaining(_progression.Config, meta.Level, attacker.Power, out ulong remainingReward);
-            if (remainingReward > 0UL)
-            {
-                _power.Grant(attacker, remainingReward);
-            }
-        }
+        _killPower.GrantRestLocked(attacker, share, in meta);
 
         if (_isObserved())
         {

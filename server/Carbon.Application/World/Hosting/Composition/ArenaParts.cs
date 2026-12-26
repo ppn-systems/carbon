@@ -23,7 +23,6 @@ internal sealed class ArenaParts
             built.Character.PlayerDeeds, built.Ground.Time, built.Ground.Logger, built.Ground.Notices, built.Ground.ShutdownDoors);
         this.WarReadiness = new War.WarReadiness(built.Gate, built.Ground.Players, built.Character.TradeTable, built.Field.GuildVault, built.Character.SaveHolds, built.Defence.RaidDefenders);
         this.PartyNearby = new Parties.PartyNearby(built.Ground.Players, built.Ground.Simulation, built.Ground.PartyShare, built.Dependencies.TileSize);
-        this.PartyRewards = new Parties.PartyRewards(built.Character.ProgressionService, built.Character.Power);
         this.PartyVitals = new Parties.PartyVitals(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Dependencies.WorldId);
 
         this.LootPickup = new GroundLootPickupService(
@@ -48,8 +47,6 @@ internal sealed class ArenaParts
     internal GroundLootPickupService LootPickup { get; }
 
     internal PartyNearby PartyNearby { get; }
-
-    internal PartyRewards PartyRewards { get; }
 
     internal PartyVitals PartyVitals { get; }
 

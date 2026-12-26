@@ -13,6 +13,9 @@ namespace Carbon.Application.World.Parties;
 /// <summary>Who of a party is near a spot and alive, and so shares what happens there (ADR-101 D3). Call under the world lock.</summary>
 internal sealed class PartyNearby(PlayerRegistry players, WorldSimulation simulation, PartyShare partyShare, float tileSize)
 {
+    /// <summary>Gets whether this world has parties at all.</summary>
+    public bool HasParties => partyShare.Roster is not null;
+
     /// <summary>
     /// Fills the share with the party members, <paramref name="actor"/> included, alive in this world and closer than the
     /// sharing range to <paramref name="centre"/>. When nobody qualifies the share is the actor alone, who is then

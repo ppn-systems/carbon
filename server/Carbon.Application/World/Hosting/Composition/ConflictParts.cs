@@ -33,10 +33,12 @@ internal sealed class ConflictParts
             built.Environment.BossFight, built.Environment.BossEnd, built.Treasure.TreasureGuards, built.Treasure.Crypts, built.Arena.Rift.Effects,
             built.Ground.Traits.IsArena);
         Combat.KillSpoils spoils = new(built.Treasure.MapSources, built.Settlement.Seasons);
+        Combat.KillPower killPower = new(
+            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Power, built.Arena.PartyNearby);
         this.Rewards = new Combat.MonsterRewardService(
-            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Commerce, built.Ground.Environment, built.Creature.Creatures, built.Ground.Entropy, built.Ground.Tables, built.Ground.PartyShare,
-            built.Settlement.BountyKills, built.Character.Codex, built.Ground.LifecycleEvents, () => built.Ground.Shared.LifecycleObserver.OrNull is not null, built.Creature.MonsterIdByArchetype, built.Ground.Clock, built.Character.Power, built.Character.PlayerDeeds, built.Character.Changes,
-            claims, built.Arena.PartyRewards, built.Arena.PartyNearby, spoils, built.Pet.PetAttention, built.Pet.TameClaims, built.Pet.PetGrowth, built.Dependencies.WorldId, built.Ground.Traits.IsArena);
+            built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Commerce, built.Ground.Environment, built.Creature.Creatures, built.Ground.Entropy, built.Ground.Tables,
+            built.Settlement.BountyKills, built.Character.Codex, built.Ground.LifecycleEvents, () => built.Ground.Shared.LifecycleObserver.OrNull is not null, built.Creature.MonsterIdByArchetype, built.Ground.Clock, built.Character.PlayerDeeds, built.Character.Changes,
+            claims, killPower, built.Arena.PartyNearby, spoils, built.Pet.PetAttention, built.Pet.TameClaims, built.Pet.PetGrowth, built.Dependencies.WorldId, built.Ground.Traits.IsArena);
         Combat.RecentHurters hurters = new(built.Ground.Simulation, built.Ground.Players);
         this.Hurters = hurters;
         this.Deaths = new Combat.MonsterDeath(
