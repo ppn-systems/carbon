@@ -52,7 +52,7 @@ internal sealed class CharacterParts
         this.SaveQueue = new CharacterSaveQueue(this.Records, this.SaveHolds, this.Exchanges, built.Ground.Simulation, built.Ground.CharacterWrites, built.Ground.Time);
         this.Owed = new Persistence.OwedCharacters(built.Dependencies.FarmPlots is null ? null : built.Ground.FarmBook, this.SaveHolds, this.SaveQueue, built.Ground.Players, built.Ground.Flusher);
         this.LateSaves = new();
-        this.Venues = new CraftingVenueQuery(built.Ground.ChunkWorld.Buildings, built.Dependencies.TileSize, built.Ground.NpcReach.HasCapableNpcNear);
+        this.Venues = new CraftingVenueQuery(built.Ground.ChunkWorld, built.Dependencies.TileSize, built.Ground.NpcReach.HasCapableNpcNear);
         this.Proximity = new(built.Ground.Simulation, built.Dependencies.TileSize, built.Dependencies.TickRate);
         this.Blocks = new(() => built.Ground.Shared.BlockList.OrNull);
         this.TradeTable = new PlayerTradeTable(built.Dependencies.TickRate);

@@ -9,13 +9,15 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Application.World.FastTravel;
 
 /// <summary>
-/// Where a traveller to a bed or a waystone is put down: the nearest free tile beside it that no wall or door hides
-/// (ADR-139). Call under the world lock.
+/// Where a traveller to a bed or a waystone is put down: the nearest free tile beside it in the same room and on the
+/// same level (ADR-139, ADR-174). Call under the world lock.
 /// </summary>
 internal sealed class ArrivalSpot(ChunkWorld2D chunkWorld, float tileSize)
 {
     /// <summary>The farthest a traveller is put down from the tile of the bed or waystone, on either axis.</summary>
     public const int SearchTiles = 3;
+
+    private static readonly ThingReach s_beside = new(SearchTiles, ReachMeasure.TileSquare);
 
     // Nearest first; among equals the lower row, then the lower column, so the same place answers the same way.
     private static readonly (int X, int Y)[] s_offsets = BuildOffsets();
@@ -28,7 +30,7 @@ internal sealed class ArrivalSpot(ChunkWorld2D chunkWorld, float tileSize)
         {
             int x = tileX + dx;
             int y = tileY + dy;
-            if (this.IsFree(x, y) && StationReach.CanReachTile(chunkWorld.Buildings, from, tileSize, x, y, SearchTiles))
+            if (this.IsFree(x, y) && chunkWorld.Hand.ReachesTile(from, x, y, s_beside))
             {
                 position = CentreOf(x, y);
                 return true;
@@ -49,7 +51,7 @@ internal sealed class ArrivalSpot(ChunkWorld2D chunkWorld, float tileSize)
     {
         Vector2 from = new((fromX + 0.5f) * tileSize, (fromY + 0.5f) * tileSize);
         position = new Vector2((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
-        return this.IsFree(tileX, tileY) && StationReach.CanReachTile(chunkWorld.Buildings, from, tileSize, tileX, tileY, SearchTiles);
+        return this.IsFree(tileX, tileY) && chunkWorld.Hand.ReachesTile(from, tileX, tileY, s_beside);
     }
 
     private bool IsFree(int tileX, int tileY)

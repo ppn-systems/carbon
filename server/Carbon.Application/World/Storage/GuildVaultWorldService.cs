@@ -157,7 +157,7 @@ internal sealed class GuildVaultWorldService : IPreparedStepWorld<GuildVaultTick
 
         (int x, int y) = ChestTile;
         if (!_hasChest ||
-            !StationReach.CanReachTile(_chunkWorld.Buildings, position, _tileSize, x, y, StationReach.StructureTiles))
+            !_chunkWorld.Hand.ReachesTile(position, x, y, InteractionReach.Station))
         {
             return GuildVaultResult.OutOfReach;
         }

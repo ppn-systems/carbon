@@ -24,8 +24,7 @@ internal sealed class ChestAccess(
     IBuildPermissions permissions,
     ChestHalvesReader halves,
     CryptBossLock bossLock,
-    string worldId,
-    float tileSize)
+    string worldId)
 {
     private readonly LivingPlayers _living = living ?? throw new ArgumentNullException(nameof(living));
     private readonly ChunkWorld2D _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
@@ -54,7 +53,7 @@ internal sealed class ChestAccess(
             return OpStatus.NotFound;
         }
 
-        if (!StationReach.CanReachTile(_chunkWorld.Buildings, position, tileSize, tileX, tileY, StationReach.StructureTiles))
+        if (!_chunkWorld.Hand.ReachesTile(position, tileX, tileY, InteractionReach.Station))
         {
             return OpStatus.OutOfRange;
         }

@@ -13,9 +13,7 @@ internal static class ShrineInteraction
 {
     public static bool TryGetCandidate(
         IWorldSession session,
-        BuildingGrid buildings,
         Vector2 player,
-        float tileSize,
         int tileX,
         int tileY,
         out InteractionCandidate candidate)
@@ -29,12 +27,12 @@ internal static class ShrineInteraction
         }
 
         ThingReach reach = InteractionReach.Of(MapPropKind.AncientShrine, session.BuildReachTiles);
-        if (!reach.Covers(player, tileSize, tileX, tileY) ||
-            !StationReach.CanReachTile(buildings, player, tileSize, tileX, tileY, reach.WholeTiles, allowTargetBarrier: false))
+        if (!session.ChunkWorld.Hand.ReachesTile(player, tileX, tileY, reach))
         {
             return false;
         }
 
+        float tileSize = session.ChunkWorld.TileSize;
         Vector2 centre = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
         candidate = new InteractionCandidate(
             new InteractionTarget(InteractionKind.Shrine, centre, 0UL, tileX, tileY), reach.FarthestPx(tileSize));

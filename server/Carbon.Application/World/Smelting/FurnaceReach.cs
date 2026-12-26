@@ -21,8 +21,7 @@ internal sealed class FurnaceReach(
     LivingPlayers living,
     ChunkWorld2D chunkWorld,
     IBuildPermissions permissions,
-    FurnaceTiles tiles,
-    float tileSize)
+    FurnaceTiles tiles)
 {
     private readonly ChunkWorld2D _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
     private readonly IBuildPermissions _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
@@ -51,7 +50,7 @@ internal sealed class FurnaceReach(
             return OpStatus.NotFound;
         }
 
-        if (!StationReach.CanReachTile(_chunkWorld.Buildings, position, tileSize, tileX, tileY, StationReach.StructureTiles))
+        if (!_chunkWorld.Hand.ReachesTile(position, tileX, tileY, InteractionReach.Station))
         {
             return OpStatus.OutOfRange;
         }

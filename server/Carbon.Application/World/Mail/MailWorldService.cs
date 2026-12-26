@@ -307,7 +307,7 @@ internal sealed class MailWorldService : IPreparedStepWorld<MailTicket>
         _ = characterId.TryWriteBytes(bytes);
         return System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(bytes);
     }
-    private bool IsNearMailbox(Vector2 position) => StationReach.IsNearStructure(
-        _chunkWorld.Buildings, position, _chunkWorld.TileSize, StructureKind.Mailbox, StructureKind.Mailbox, InteractionReach.Of(StructureKind.Mailbox).WholeTiles);
+    private bool IsNearMailbox(Vector2 position) => _chunkWorld.Hand.TryFindPiece(
+        position, StructureKind.Mailbox, StructureKind.Mailbox, InteractionReach.Of(StructureKind.Mailbox), out _, out _);
 
 }

@@ -739,7 +739,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink,
     public WaterView LocalWater => _locomotion.Water;
 
     /// <inheritdoc/>
-    public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => _stations.IsNearForgeStation(maxDistance);
+    public bool IsNearForgeStation(float maxDistance = InteractionReach.TalkPx) => _stations.IsNearForgeStation(maxDistance);
 
     /// <inheritdoc/>
     public int GetRepairStationTier(RepairVenue venue) => _stations.GetRepairStationTier(venue);

@@ -19,14 +19,17 @@ internal sealed class NpcReach
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly NpcCatalog _npcs;
     private readonly uint _npcLayer;
+    private readonly HandRule _hand;
 
     /// <summary>Initializes a new instance of the <see cref="NpcReach"/> class.</summary>
-    public NpcReach(WorldSimulation simulation, Dictionary<ulong, NpcActorProfile> actorsByNetworkId, NpcCatalog npcs, uint npcLayer)
+    public NpcReach(
+        WorldSimulation simulation, Dictionary<ulong, NpcActorProfile> actorsByNetworkId, NpcCatalog npcs, uint npcLayer, HandRule hand)
     {
         _simulation = simulation;
         _actorsByNetworkId = actorsByNetworkId;
         _npcs = npcs;
         _npcLayer = npcLayer;
+        _hand = hand;
     }
 
     /// <summary>Gets the NPC with that network id.</summary>
@@ -74,7 +77,7 @@ internal sealed class NpcReach
                     continue;
                 }
 
-                if (Vector2.DistanceSquared(worldPos, _simulation.Entities.GetTransform(npcEntity).Position) <= radiusSq)
+                if (_hand.ReachesPoint(worldPos, _simulation.Entities.GetTransform(npcEntity).Position, MathF.Sqrt(radiusSq)))
                 {
                     return true;
                 }
@@ -98,7 +101,7 @@ internal sealed class NpcReach
 
             if (_simulation.TryGetEntityByNetworkId(kv.Key, out Entity npcEntity) &&
                 _simulation.Entities.HasTransform(npcEntity) &&
-                Vector2.DistanceSquared(worldPos, _simulation.Entities.GetTransform(npcEntity).Position) <= radiusSq)
+                _hand.ReachesPoint(worldPos, _simulation.Entities.GetTransform(npcEntity).Position, MathF.Sqrt(radiusSq)))
             {
                 return true;
             }
@@ -123,5 +126,5 @@ internal sealed class NpcReach
     }
 
     private bool IsWithinReach(Vector2 position, Entity body) =>
-        Vector2.DistanceSquared(position, _simulation.Entities.GetTransform(body).Position) <= StationReach.NpcPx * StationReach.NpcPx;
+        _hand.ReachesPoint(position, _simulation.Entities.GetTransform(body).Position, InteractionReach.TalkPx);
 }
