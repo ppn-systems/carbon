@@ -62,32 +62,8 @@ public interface IWorldCombatView
     /// <summary>Gets the stamina bar flash after a refused action, from 1 (just refused) down to 0.</summary>
     float LocalPlayerStaminaFlash { get; }
 
-    /// <summary>Gets the local player's food level (hunger meter).</summary>
-    float LocalPlayerFood { get; }
-
-    /// <summary>Gets the local player's food capacity.</summary>
-    float LocalPlayerMaxFood { get; }
-
-    /// <summary>Gets the hunger state: <c>0</c>=Fed, <c>1</c>=Hungry, <c>2</c>=UrgentlyHungry, <c>3</c>=Starving.</summary>
-    byte LocalPlayerHungerState { get; }
-
-    /// <summary>Gets a value indicating whether the local player has food poisoning.</summary>
-    bool LocalPlayerFoodPoisoned { get; }
-
-    /// <summary>Gets the progress of the meal being eaten (<c>0..1</c>), or a negative value when not eating.</summary>
-    float LocalPlayerEatProgress { get; }
-
-    /// <summary>Gets the local player's rest level (ADR-018).</summary>
-    float LocalPlayerRest { get; }
-
-    /// <summary>Gets the local player's rest capacity.</summary>
-    float LocalPlayerMaxRest { get; }
-
-    /// <summary>Gets the rest state: <c>0</c>=Rested, <c>1</c>=Tired, <c>2</c>=VeryTired, <c>3</c>=Exhausted.</summary>
-    byte LocalPlayerRestState { get; }
-
-    /// <summary>Gets how the local player is resting.</summary>
-    RestMode LocalPlayerRestMode { get; }
+    /// <summary>Gets the local player's hunger and rest.</summary>
+    INeedsView Needs { get; }
 
     /// <summary>
     /// Gets the cosiness level (1..3) of the closed room the local player stands in; 0 outdoors, in an undecorated room
@@ -95,14 +71,8 @@ public interface IWorldCombatView
     /// </summary>
     byte LocalPlayerCosinessLevel => 0;
 
-    /// <summary>Gets remaining cooldown in seconds for active skill <paramref name="skillId"/>.</summary>
-    float GetSkillCooldown(ushort skillId);
-
-    /// <summary>Gets the remaining shared cast-lock time in seconds blocking other skills and basic attacks (ADR-048).</summary>
-    float SkillActionLockRemaining => 0f;
-
-    /// <summary>Gets the total duration of the active shared cast lock in seconds for HUD progress sweep.</summary>
-    float SkillActionLockDuration => 0f;
+    /// <summary>Gets the waits of the local player's skills and the lock they share.</summary>
+    ISkillWaitsView Waits { get; }
 
     /// <summary>Gets the character's persisted archetype class.</summary>
     HeroArchetypeClass LocalPlayerClass { get; }

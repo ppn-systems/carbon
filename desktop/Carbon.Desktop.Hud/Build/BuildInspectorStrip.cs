@@ -72,7 +72,7 @@ internal sealed class BuildInspectorStrip
         float leftEdge)
     {
         float right = strip.Right - Pad;
-        if (inventory.IsCreativeBuildMode)
+        if (snapshot.FreeBuild)
         {
             string free = GameText.Get("creative.free_build");
             spriteBatch.DrawOutlinedString(

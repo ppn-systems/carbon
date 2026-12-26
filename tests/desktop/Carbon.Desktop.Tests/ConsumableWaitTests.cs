@@ -32,7 +32,7 @@ public sealed class ConsumableWaitTests
         {
             _ = hero.Client.TryTriggerPrimaryAction(hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f), out _);
 
-            hero.Client.GetSkillCooldown(ItemUseRules.PotionWaitId).Should().Be(seconds);
+            hero.Client.Waits.Cooldown(ItemUseRules.PotionWaitId).Should().Be(seconds);
         }
     }
 }

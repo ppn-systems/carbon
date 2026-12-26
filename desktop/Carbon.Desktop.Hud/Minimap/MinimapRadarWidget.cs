@@ -125,7 +125,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         float minTy = _view.MinTileY;
         float maxTx = minTx + (_view.RadiusTiles * 2f);
         float maxTy = minTy + (_view.RadiusTiles * 2f);
-        ColorRgba tint = MinimapDaylight.Tint(world.AuthoritativeTimeHour);
+        ColorRgba tint = MinimapDaylight.Tint(world.Sky.TimeHour);
         for (int cy = range.MinY; cy <= range.MaxY; cy++)
         {
             for (int cx = range.MinX; cx <= range.MaxX; cx++)
@@ -193,7 +193,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     {
         ArgumentNullException.ThrowIfNull(world);
         RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
-        ColorRgba wash = MinimapDaylight.Wash(world.AuthoritativeTimeHour);
+        ColorRgba wash = MinimapDaylight.Wash(world.Sky.TimeHour);
         if (wash.A > 0)
         {
             batch.FillCircle(map.Center, map.Width * 0.5f, wash, WashSegments);
