@@ -51,6 +51,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly SpoilsVoice _spoils;
     private readonly ResultsVoice _results;
     private readonly DoorVoice _doors;
+    private readonly JourneyVoice _journey;
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
     private BiomeBed _bed;
@@ -67,6 +68,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _spoils = new SpoilsVoice(audio);
         _results = new ResultsVoice(audio);
         _doors = new DoorVoice(audio);
+        _journey = new JourneyVoice(audio);
         _voices = new ActorVoices(audio);
         _bossVoice = new BossEntranceVoice(audio);
         _arrows = new ArrowVoice(audio);
@@ -252,11 +254,8 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
         _doors.Update(frame.Around.DoorsMoved);
 
-        if (!string.Equals(frame.Around.WorldId, _previous.Around.WorldId, StringComparison.Ordinal))
+        if (_journey.Update(frame.Around, _previous.Around))
         {
-            bool airship = (frame.Around.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub || _previous.Around.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub) &&
-                !ArenaWorlds.Contains(frame.Around.WorldId) && !ArenaWorlds.Contains(_previous.Around.WorldId);
-            _audio.Play(WorldSoundCues.TravelCue(airship));
             _bossId = 0;
             _rememberedBossId = 0;
             this.ForgetSighted();
