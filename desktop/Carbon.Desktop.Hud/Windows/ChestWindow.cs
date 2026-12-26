@@ -23,13 +23,15 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
     private readonly ChestModalWidget _widget = new();
 
     private readonly ToastFeedWidget _toasts;
+    private readonly ChestBulkTransfer _bulk;
     private readonly ChestGestures _gestures;
 
     internal ChestWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time)
     {
         _surface = surface;
         _toasts = toasts;
-        _gestures = new ChestGestures(this, toasts, time);
+        _bulk = new ChestBulkTransfer(time);
+        _gestures = new ChestGestures(this, _bulk, toasts);
     }
 
     /// <summary>Gets or sets the bag slot being dragged in the window, or -1.</summary>
@@ -58,13 +60,13 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
         if (active is null)
         {
             _gestures.Reset();
-            _gestures.Bulk.Stop();
+            _bulk.Stop();
         }
-        else if (_gestures.Bulk.Kind != ChestBulkKind.None)
+        else if (_bulk.Kind != ChestBulkKind.None)
         {
             Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
             session.CopyInventorySlots(bag);
-            if (_gestures.Bulk.Step(active, bag, session.Storage, session.Items.Rules, _surface.State.Marks.Favorites) is { } reason)
+            if (_bulk.Step(active, bag, session.Storage, session.Items.Rules, _surface.State.Marks.Favorites) is { } reason)
             {
                 _toasts.Push(GameText.Get(reason), NoticeTone.Warning);
             }

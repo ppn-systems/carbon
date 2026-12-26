@@ -87,7 +87,7 @@ internal sealed class MailAutomation(IWorldSession session, MailWindow window, D
         {
             case "send":
                 this.Fill(name);
-                window.Post(session);
+                _ = session.Mail.TrySend(LetterDraft.Of(window.View, session));
                 _autoDone = true;
                 break;
             case "write":

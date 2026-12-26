@@ -392,7 +392,7 @@ internal sealed class ClassSkillsModalWidget
         }
 
         SkillRankCheck next = NextRank(world, skill, rank);
-        if (next.Verdict == SkillRankVerdict.NeedsPower)
+        if (LacksPower(world, skill, rank))
         {
             return (_notes[row].Get((Power: next.RequiredPower, GameText.Current.Version), static k => GameText.Format("hud.skills.req_power", TextArg.Compact("power", k.Power))), UiPalette.DangerText);
         }

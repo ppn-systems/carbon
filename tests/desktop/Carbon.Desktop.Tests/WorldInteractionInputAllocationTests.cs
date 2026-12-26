@@ -84,8 +84,8 @@ public sealed class WorldInteractionInputAllocationTests : IDisposable
         RecordingWorldSession session = new() { World = world };
         ManualClock clock = new();
         WorldInteractionInput input = new(session, _hud, new InventoryInputController(session), new InteractionController(session),
-            new TradeInteraction(session, _hud, new DesktopOptions(), static (in _) => false, static () => false, static () => { }, clock),
-            new InteractionWindows(session, _hud, static () => false));
+            new TraderSearch(session),
+            new WindowOpener(session, _hud, static () => false));
         return (session, input);
     }
 

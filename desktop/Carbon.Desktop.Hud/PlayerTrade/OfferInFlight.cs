@@ -6,7 +6,7 @@ using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Economy.Trading;
 using Carbon.Items.Containers;
 
-namespace Carbon.Desktop.Gameplay.PlayerTrade;
+namespace Carbon.Desktop.Hud.PlayerTrade;
 
 /// <summary>
 /// The offer on its way: sent and not yet pushed back. The next change builds on it, not on what the window still shows,
