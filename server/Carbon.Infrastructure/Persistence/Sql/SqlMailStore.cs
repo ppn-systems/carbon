@@ -8,6 +8,7 @@ using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
+using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
 using Carbon.Infrastructure.Persistence.Caching;
 
@@ -172,68 +173,76 @@ public sealed class SqlMailStore : SqlCommitStore, IMailStore
     }
 
     /// <inheritdoc/>
-    public async Task<MailResultCode> CommitAsync(MailCommit commit, CancellationToken ct = default)
+    public Task<MailResultCode> SendAsync(MailSendCommit send, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(commit);
-        MailRecord mail = commit.Mail;
-        using CharacterRowCommit row = new(this.Database, _characters, [commit.Character]);
+        ArgumentNullException.ThrowIfNull(send);
+        return this.CommitAsync(send.OperationId, send.Sender, send.NowUnixMs, (conn, tx) => this.PostAsync(conn, tx, send, ct), ct);
+    }
+
+    /// <inheritdoc/>
+    public Task<MailResultCode> ClaimAsync(MailClaimCommit claim, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(claim);
+        return this.CommitAsync(claim.OperationId, claim.Claimer, claim.NowUnixMs, (conn, tx) => this.EmptyAsync(conn, tx, claim, ct), ct);
+    }
+
+    // The operation, the letter and the character in one transaction; a write that refuses rolls all of it back.
+    private async Task<MailResultCode> CommitAsync(
+        Guid operationId, CharacterRecord character, long nowUnixMs, Func<DbConnection, DbTransaction, Task<MailResultCode>> write, CancellationToken ct)
+    {
+        using CharacterRowCommit row = new(this.Database, _characters, [character]);
         DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
         // Leaving without CommitAsync rolls everything back.
-        await this.LockOperationAsync(conn, tx, commit.OperationId, ct).ConfigureAwait(false);
-        _ = await SqlStatements.ExecuteAsync(conn, tx, OperationSql, ct, ("@op", this.Database.IdValue(commit.OperationId)), ("@now", commit.NowUnixMs))
+        await this.LockOperationAsync(conn, tx, operationId, ct).ConfigureAwait(false);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, OperationSql, ct, ("@op", this.Database.IdValue(operationId)), ("@now", nowUnixMs))
             .ConfigureAwait(false);
-        switch (commit.Kind)
+        MailResultCode written = await write(conn, tx).ConfigureAwait(false);
+        if (written != MailResultCode.Ok)
         {
-            case MailRequestKind.Send:
-                if (await SqlStatements.NumberAsync(
-                    conn, tx, _countSendSql, ct, ("@sender", this.Database.IdValue(commit.ActorId)), ("@day", commit.NowUnixMs / DayMs))
-                    .ConfigureAwait(false) > commit.SendsPerDay)
-                {
-                    return MailResultCode.DailyLimit;
-                }
-
-                object owner = this.Database.IdValue(mail.RecipientId);
-                _ = await SqlStatements.ExecuteAsync(conn, tx, LockBoxSql, ct, ("@owner", owner)).ConfigureAwait(false);
-                if (await SqlStatements.NumberAsync(conn, tx, CountSql, ct, ("@owner", owner), ("@now", commit.NowUnixMs)).ConfigureAwait(false) >= commit.InboxSize)
-                {
-                    return MailResultCode.InboxFull;
-                }
-
-                await this.InsertAsync(conn, tx, mail, commit.NowUnixMs, ct).ConfigureAwait(false);
-                break;
-
-            case MailRequestKind.Claim:
-                if (await SqlStatements.ExecuteAsync(
-                    conn,
-                    tx,
-                    ClaimSql,
-                    ct,
-                    ("@items", MailItemsBlob.Pack([])),
-                    ("@id", mail.MailId),
-                    ("@owner", this.Database.IdValue(commit.ActorId)),
-                    ("@now", commit.NowUnixMs)).ConfigureAwait(false) != 1)
-                {
-                    return MailResultCode.MailGone;
-                }
-
-                break;
-
-            case MailRequestKind.Query:
-            case MailRequestKind.Delete:
-            case MailRequestKind.Read:
-            case MailRequestKind.Arrived:
-            default:
-                return MailResultCode.Invalid;
+            return written;
         }
 
         await row.WriteAsync(conn, tx, ct).ConfigureAwait(false);
         await row.CommitAsync(tx, ct).ConfigureAwait(false);
         return MailResultCode.Ok;
     }
+
+    private async Task<MailResultCode> PostAsync(DbConnection conn, DbTransaction tx, MailSendCommit send, CancellationToken ct)
+    {
+        if (await SqlStatements.NumberAsync(
+            conn, tx, _countSendSql, ct, ("@sender", this.Database.IdValue(send.Sender.Id)), ("@day", send.NowUnixMs / DayMs))
+            .ConfigureAwait(false) > send.SendsPerDay)
+        {
+            return MailResultCode.DailyLimit;
+        }
+
+        object owner = this.Database.IdValue(send.Mail.RecipientId);
+        _ = await SqlStatements.ExecuteAsync(conn, tx, LockBoxSql, ct, ("@owner", owner)).ConfigureAwait(false);
+        if (await SqlStatements.NumberAsync(conn, tx, CountSql, ct, ("@owner", owner), ("@now", send.NowUnixMs)).ConfigureAwait(false) >= send.InboxSize)
+        {
+            return MailResultCode.InboxFull;
+        }
+
+        await this.InsertAsync(conn, tx, send.Mail, send.NowUnixMs, ct).ConfigureAwait(false);
+        return MailResultCode.Ok;
+    }
+
+    private async Task<MailResultCode> EmptyAsync(DbConnection conn, DbTransaction tx, MailClaimCommit claim, CancellationToken ct) =>
+        await SqlStatements.ExecuteAsync(
+            conn,
+            tx,
+            ClaimSql,
+            ct,
+            ("@items", MailItemsBlob.Pack([])),
+            ("@id", claim.MailId),
+            ("@owner", this.Database.IdValue(claim.Claimer.Id)),
+            ("@now", claim.NowUnixMs)).ConfigureAwait(false) == 1
+            ? MailResultCode.Ok
+            : MailResultCode.MailGone;
 
     private async Task InsertAsync(DbConnection conn, DbTransaction tx, MailRecord mail, long nowUnixMs, CancellationToken ct) =>
         _ = await SqlStatements.ExecuteAsync(

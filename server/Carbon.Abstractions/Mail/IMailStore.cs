@@ -41,9 +41,13 @@ public interface IMailStore
     /// </summary>
     Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default);
 
-    /// <summary>Writes the letter and the character in one transaction: all or nothing.</summary>
+    /// <summary>Writes a new letter and its sender in one transaction: all or nothing.</summary>
     /// <returns><see cref="MailResultCode.Ok"/> when committed, else why nothing was written.</returns>
-    Task<MailResultCode> CommitAsync(MailCommit commit, CancellationToken ct = default);
+    Task<MailResultCode> SendAsync(MailSendCommit send, CancellationToken ct = default);
+
+    /// <summary>Empties a letter and writes its claimer in one transaction: all or nothing.</summary>
+    /// <returns><see cref="MailResultCode.Ok"/> when committed, else why nothing was written.</returns>
+    Task<MailResultCode> ClaimAsync(MailClaimCommit claim, CancellationToken ct = default);
 
     /// <summary>Gets whether the operation's transaction committed.</summary>
     Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default);

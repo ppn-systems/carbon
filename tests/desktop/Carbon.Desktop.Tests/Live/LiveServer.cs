@@ -214,13 +214,13 @@ internal sealed class LiveServer : IAsyncDisposable
         MailService mail = new(
             _stores.Mail,
             this.Worlds.MailSteps,
-            new MailOutboundSink(sender),
-            chat.Moderation,
-            chatRules.MaskedWords,
+            new MailPost(
+                new MailOutboundSink(sender),
+                name => chat.Roster.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL),
+            new MailChatRules(chat.Moderation, chatRules.MaskedWords),
             () => this.Worlds.DefaultWorld.Features.Tables.MailTerms,
-            name => chat.Roster.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
             NullLogger.Instance);
-        this.Worlds.Shared.SystemMail.Set(mail);
+        this.Worlds.Shared.SystemMail.Set(mail.Letters);
         this.Worlds.Shared.Notices.Set(chat.Notices);
         this.Worlds.Shared.BlockList.Set(chat.BlockLists);
         ChatRouter chatRouter = chat.Router(this.Worlds.SendersChat, _social.GuildChannel, party.Roster);
