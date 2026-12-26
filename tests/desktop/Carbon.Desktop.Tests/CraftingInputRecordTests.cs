@@ -106,7 +106,7 @@ public sealed class CraftingInputRecordTests : CraftingRecordTestBase
 
         this.Press(CraftingModalLayout.GetCraftButtonRect(in layout), 1280, 720);
 
-        _ = this.Stage.World.Bag.Received(1).TryCraftRecipe((ushort)hand.Id, 3);
+        _ = this.Stage.World.Inner.Bag.Received(1).TryCraftRecipe((ushort)hand.Id, 3);
     }
 
     private List<RectangleF> Stops()
