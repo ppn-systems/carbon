@@ -7,7 +7,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Props;
 using Carbon.Desktop.Abstractions.Audio;
 
 namespace Carbon.Desktop.Audio;
@@ -47,6 +46,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly JourneyVoice _journey;
     private readonly HeartbeatVoice _heart;
     private readonly HearthVoice _hearth;
+    private readonly WreckVoice _wreck;
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
     private BiomeBed _bed;
@@ -64,6 +64,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _journey = new JourneyVoice(audio);
         _heart = new HeartbeatVoice(audio);
         _hearth = new HearthVoice(audio);
+        _wreck = new WreckVoice(audio);
         _voices = new ActorVoices(audio);
         _bossVoice = new BossEntranceVoice(audio);
         _arrows = new ArrowVoice(audio);
@@ -175,44 +176,13 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     }
 
     /// <inheritdoc />
-    public void OnPropImpact(in PropImpactEvent impact, bool isLocalStrike)
-    {
-        if (impact.WasTierBlocked)
-        {
-            if (isLocalStrike)
-            {
-                this.OnRefused();
-            }
-
-            return;
-        }
-
-        if (impact.Category == PropCategory.Structure && impact.IsDestroyed)
-        {
-            _audio.PlayAt(AudioCueIds.BuildBreak, impact.WorldPosition);
-            return;
-        }
-
-        if (impact.Category == PropCategory.Structure && !isLocalStrike)
-        {
-            _audio.PlayAt(AudioCueIds.StructureSiegeHit, impact.WorldPosition);
-            return;
-        }
-
-        _audio.PlayAt(WorldSoundCues.HarvestCue(impact.Category, impact.PropType, impact.Material), impact.WorldPosition);
-
-        // A felled tree is heard to break when it meets the ground.
-        if (impact.IsDestroyed && !(MapProp.IsTree(impact.PropType) && impact.Previous.IsFullStage))
-        {
-            _audio.PlayAt(AudioCueIds.HarvestBreak, impact.WorldPosition);
-        }
-    }
+    public void OnPropImpact(in PropImpactEvent impact, bool isLocalStrike) => _wreck.Impact(in impact, isLocalStrike);
 
     /// <inheritdoc />
-    public void OnTreeLanded(Vector2 position) => _audio.PlayAt(AudioCueIds.HarvestBreak, position);
+    public void OnTreeLanded(Vector2 position) => _wreck.TreeLanded(position);
 
     /// <inheritdoc />
-    public void OnItemBreak(in ItemBreakEvent itemBreak) => _audio.PlayAt(AudioCueIds.ForgeCrack, itemBreak.WorldPosition);
+    public void OnItemBreak(in ItemBreakEvent itemBreak) => _wreck.ItemBroke(in itemBreak);
 
     /// <inheritdoc />
     public void OnWorldVfx(in WorldVfxEvent vfx)

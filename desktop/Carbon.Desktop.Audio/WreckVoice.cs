@@ -1,0 +1,51 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Events;
+using Carbon.Maps.Props;
+
+namespace Carbon.Desktop.Audio;
+
+/// <summary>What is struck and breaks: ore, trees, bushes, structures and items.</summary>
+internal sealed class WreckVoice(GameAudio audio)
+{
+    /// <summary>Voices a hit on a prop or a structure.</summary>
+    public void Impact(in PropImpactEvent impact, bool isLocalStrike)
+    {
+        if (impact.WasTierBlocked)
+        {
+            if (isLocalStrike)
+            {
+                audio.Play(AudioCueIds.UiError);
+            }
+
+            return;
+        }
+
+        if (impact.Category == PropCategory.Structure && impact.IsDestroyed)
+        {
+            audio.PlayAt(AudioCueIds.BuildBreak, impact.WorldPosition);
+            return;
+        }
+
+        if (impact.Category == PropCategory.Structure && !isLocalStrike)
+        {
+            audio.PlayAt(AudioCueIds.StructureSiegeHit, impact.WorldPosition);
+            return;
+        }
+
+        audio.PlayAt(WorldSoundCues.HarvestCue(impact.Category, impact.PropType, impact.Material), impact.WorldPosition);
+
+        // A felled tree is heard to break when it meets the ground.
+        if (impact.IsDestroyed && !(MapProp.IsTree(impact.PropType) && impact.Previous.IsFullStage))
+        {
+            audio.PlayAt(AudioCueIds.HarvestBreak, impact.WorldPosition);
+        }
+    }
+
+    /// <summary>Voices a felled tree that met the ground.</summary>
+    public void TreeLanded(Vector2 position) => audio.PlayAt(AudioCueIds.HarvestBreak, position);
+
+    /// <summary>Voices an item that broke.</summary>
+    public void ItemBroke(in ItemBreakEvent itemBreak) => audio.PlayAt(AudioCueIds.ForgeCrack, itemBreak.WorldPosition);
+}
