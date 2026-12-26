@@ -426,7 +426,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         _playerTrade = new PlayerTradeService(_players, _clock, trades, tradePair, new PlayerTradeRequestRule(trades, blocks, tradePair, this.TickRate),
             new PlayerTradeWindow(trades, _players, _clock, tradePair, swap, tradeAnnouncer), _invitations, tradeAnnouncer);
         _bagLocks = new BagLocks(_players, _tradeTable, _persistence);
-        _commerce = new EconomyService(_entropy, this.TickRate, _tables, _clock, _groundLoot, _outbound);
+        _commerce = new EconomyService(_entropy, this.TickRate, _tables, _clock, _groundLoot, _outbound, _chunkWorld.NavGrid);
         _progressionService = new CharacterProgressionService(_simulation, dependencies.Progression, _creatureCatalog, _tables,
             _clock, state => _changes!.MarkDirty(state, inventoryChanged: false), _commerce.QueueWalletSync, _entropy);
         _enchantHooks = new EnchantStrikeHooks(_simulation, _statusEffects, _entropy, _clock, this.ResolveMonsterArchetypeLocked);

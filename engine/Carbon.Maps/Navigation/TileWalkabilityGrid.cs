@@ -140,6 +140,19 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         this.CanTraverse(fromX, fromY, toX, toY, uint.MaxValue);
 
     /// <summary>
+    /// <see cref="CanTraverse(int, int, int, int, uint)"/> between the tiles of two world positions no further apart than
+    /// the next tile.
+    /// </summary>
+    /// <param name="from">Where the collider stands.</param>
+    /// <param name="to">Where it would step.</param>
+    /// <param name="terrainMask">The mover's collision mask.</param>
+    /// <returns><c>true</c> when the move is allowed.</returns>
+    public bool CanStep(Vector2 from, Vector2 to, uint terrainMask) =>
+        this.CanTraverse(this.TileAt(from.X), this.TileAt(from.Y), this.TileAt(to.X), this.TileAt(to.Y), terrainMask);
+
+    private int TileAt(float coordinate) => (int)MathF.Floor(coordinate / _world.TileSize);
+
+    /// <summary>
     /// Evaluates whether a collider with <paramref name="terrainMask"/> (see <see cref="TerrainMask"/>) may move
     /// between two tiles: a walker as before, a swimmer through deep water too, and a water creature only through the
     /// depth tiers it lives in (ADR-032 D14). Height steps and cliffs apply to all of them, except onto or off a deck.

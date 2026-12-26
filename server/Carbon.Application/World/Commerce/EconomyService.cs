@@ -16,6 +16,8 @@ using Carbon.Economy.Loot;
 using Carbon.Economy;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Navigation;
+using Carbon.Physics.Obstacles;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;
 
@@ -34,12 +36,16 @@ internal sealed class EconomyService
     /// <summary>Squared reach to a trader NPC for trading.</summary>
     public const float VendorRangeSq = 175f * 175f;
 
+    // The fallen swam or walked: deep water is open to them, a cliff is not.
+    private const uint SwimmerOnTheGround = uint.MaxValue & ~TerrainMask.DeepWater;
+
     private readonly IGameplayEntropy _entropy;
     private readonly ushort _tickRate;
     private readonly WorldTables _tables;
     private readonly IWorldClock _clock;
     private readonly GroundLootService _groundLoot;
     private readonly OutboundTickBuffer _outbound;
+    private readonly TileWalkabilityGrid _ground;
 
     /// <summary>Initializes a new instance of the <see cref="EconomyService"/> class.</summary>
     public EconomyService(
@@ -48,7 +54,8 @@ internal sealed class EconomyService
         WorldTables tables,
         IWorldClock clock,
         GroundLootService groundLoot,
-        OutboundTickBuffer outbound)
+        OutboundTickBuffer outbound,
+        TileWalkabilityGrid ground)
     {
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
         _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
@@ -56,6 +63,7 @@ internal sealed class EconomyService
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));
         _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
+        _ground = ground ?? throw new ArgumentNullException(nameof(ground));
     }
 
     /// <summary>Maps a <see cref="WorldActorCatalog"/> monster archetype to its <c>loot.json</c> table id.</summary>
@@ -179,7 +187,8 @@ internal sealed class EconomyService
 
     /// <summary>
     /// Takes the death penalty from a player who just died (ADR-031): debits <c>economy.json → deathPenalty</c>'s share of
-    /// their carried gold and drops exactly that amount as one to <c>maxPiles</c> gold piles around <paramref name="position"/>.
+    /// their carried gold and drops exactly that amount as one to <c>maxPiles</c> gold piles around <paramref name="position"/>; a pile
+    /// thrown where the body could not have stepped lies at <paramref name="position"/> itself.
     /// The piles are reserved for the dead player for <c>ownerProtectionSeconds</c>, then anyone may take them. Sizes and
     /// scatter come from the secret gameplay entropy (ADR-026). Diamonds are never taken.
     /// </summary>
@@ -219,7 +228,10 @@ internal sealed class EconomyService
         for (int i = 0; i < count; i++)
         {
             Vector2 offset = random.NextUnitVector2() * random.NextFloat(10f, 30f);
-            _groundLoot.SpawnCurrency(position + offset, CurrencyKind.Gold, piles[i], in claim, CurrencyReason.DeathDrop);
+            Vector2 thrown = position + offset;
+            // Never where the fallen could not have stepped: in rock, behind a wall or a closed corner, below a cliff.
+            Vector2 lies = _ground.CanStep(position, thrown, SwimmerOnTheGround) ? thrown : position;
+            _groundLoot.SpawnCurrency(lies, CurrencyKind.Gold, piles[i], in claim, CurrencyReason.DeathDrop);
         }
 
         this.QueueWalletSync(victim);
