@@ -91,6 +91,8 @@ public sealed class MailRecordedRunTests
         await s.QueryAsync(Cat, open: true).ConfigureAwait(true);
         await s.SendAsync(Cat, "Bob", 1L).ConfigureAwait(true);
         await s.QueryAsync(Cat, open: false).ConfigureAwait(true);
+        await s.CommandAsync(Cat, MailRequestKind.Read, 5L).ConfigureAwait(true);
+        await s.CommandAsync(Cat, MailRequestKind.Delete, 5L).ConfigureAwait(true);
         await s.QueryAsync(99UL, open: false).ConfigureAwait(true);
     }
 
@@ -136,6 +138,7 @@ public sealed class MailRecordedRunTests
         await f.SqlAsync("ALTER TABLE mails RENAME TO mails_away").ConfigureAwait(true);
         await s.QueryAsync(Bob, open: true).ConfigureAwait(true);
         await s.CommandAsync(Bob, MailRequestKind.Read, s.Letter(4)).ConfigureAwait(true);
+        await s.CommandAsync(Bob, MailRequestKind.Delete, s.Letter(4)).ConfigureAwait(true);
         await s.SendAsync(Ann, "Bob", 1L).ConfigureAwait(true);
         await f.SqlAsync("ALTER TABLE mails_away RENAME TO mails").ConfigureAwait(true);
     }

@@ -178,6 +178,20 @@ query closed page 0 by Cat
    Cat 100g [] 0
    Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
    Rich 2000000000g [] 0
+Read 5 by Cat
+ > Cat: Read OutOfReach 5 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Delete 5 by Cat
+ > Cat: Delete OutOfReach 5 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
 query closed page 0 by #99
  > #99: Query Unavailable 0 unread 0
    Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
@@ -336,6 +350,13 @@ query open page 0 by Bob
    Rich 2000000000g [] 0
 Read L4 by Bob
  > Bob: Read StorageFailed L4 unread 0
+   Ann 4768g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Delete L4 by Bob
+ > Bob: Delete StorageFailed L4 unread 0
    Ann 4768g [3:121x2/0/0/0] 1
    Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
    Cat 100g [] 0
