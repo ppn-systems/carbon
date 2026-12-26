@@ -18,9 +18,10 @@ public sealed class SimulatedPlayerTests
 
     [Theory]
     // Species that go on into the far lands share the kills with the harpies and salamanders, whose parts the scrolls
-    // are scribed from: storm feathers and ember shards fall by about half.
+    // are scribed from: storm feathers and ember shards fall by about half. Casters' bolts are magical, as in the game,
+    // which moves where the character hunts: still past the first held unit, by one.
     [InlineData("enchant_scroll_greater", 36L)]
-    [InlineData("enchant_scroll_ancient", 3L)]
+    [InlineData("enchant_scroll_ancient", 2L)]
     [InlineData("blessed_forge_scroll", 32L)]
     public void Run_StocksScrolls_PastTheFirstHeldUnit(string code, long atLeast)
     {

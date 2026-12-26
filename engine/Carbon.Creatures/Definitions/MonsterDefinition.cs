@@ -100,6 +100,24 @@ public sealed class MonsterDefinition : IDataDefinition<string>
     /// <summary>Gets the attack profiles in priority order.</summary>
     public IReadOnlyList<AttackProfileDefinition> Attacks { get; set; } = [];
 
+    /// <summary>Gets a value indicating whether the monster casts: one of its attacks is a spell.</summary>
+    [JsonIgnore]
+    public bool Casts
+    {
+        get
+        {
+            for (int i = 0; i < this.Attacks.Count; i++)
+            {
+                if (this.Attacks[i].Kind == AttackKind.Spell)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
     /// <summary>Whether a boss is enraged at <paramref name="healthFraction"/>: it moves faster and hits harder.</summary>
     /// <param name="healthFraction">Share of its health left.</param>
     public bool IsEnragedAt(float healthFraction) => this.IsBoss && healthFraction <= BossEnrage.HealthFraction;
