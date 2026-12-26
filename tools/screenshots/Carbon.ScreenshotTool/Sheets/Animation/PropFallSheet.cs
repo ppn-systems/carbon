@@ -2,8 +2,6 @@
 
 using System.Globalization;
 using System.Numerics;
-using Silk.NET.OpenGL;
-using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.VectorArt;
@@ -12,18 +10,16 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 
-namespace Carbon.ScreenshotTool;
+namespace Carbon.ScreenshotTool.Sheets.Animation;
 
 /// <summary>
 /// The page <c>anim_fall.bmp</c> of <c>--showcase</c>: a tree, a young tree, a bush and an ore from their last blow to the
 /// end, then a tree with Reduce Motion and on Low. The hero stands to the left.
 /// </summary>
-internal static class PropFallFilmstrip
+internal sealed class PropFallSheet : IShowcaseSheet
 {
     private const float Zoom = 1.5f;
     private const float LabelWidth = 110f;
@@ -45,13 +41,14 @@ internal static class PropFallFilmstrip
         (MapPropKind.OakTree, TreeGrowthStage.Mature, "Oak\nLow", false, true),
     ];
 
-    /// <summary>Renders the page.</summary>
-    public static void Render(IGameWindow window, GeometryBatch geom, SpriteBatch sprites, BitmapFont font, VectorArtLibrary art, Matrix4x4 ortho, string path)
+    public void Draw(SheetSurface surface)
     {
-        window.Device.SetClearColor(new Vector4(0.07f, 0.09f, 0.12f, 1.0f));
-        window.Device.Clear(ClearBufferMask.ColorBufferBit);
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        VectorArtLibrary art = surface.Art;
+        surface.Clear(SheetColours.Page);
         PropChipColors colors = new(art);
-        Matrix4x4 sheet = Matrix4x4.CreateScale(Zoom, Zoom, 1f) * ortho;
+        Matrix4x4 sheet = Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen;
         geom.Begin(sheet);
         for (int row = 0; row < s_rows.Length; row++)
         {
@@ -77,22 +74,21 @@ internal static class PropFallFilmstrip
             }
         }
 
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-        ColorRgba black = new(0, 0, 0, 255);
-        sprites.DrawOutlinedString(font, "LAST BLOW AT 0 MS, FROM THE LEFT", new Vector2(12f, 8f), new ColorRgba(250, 204, 21, 255), black, 1, 1.1f);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+        surface.Label("LAST BLOW AT 0 MS, FROM THE LEFT", new Vector2(12f, 8f), SheetColours.Gold, 1.1f);
         for (int col = 0; col < s_ages.Length; col++)
         {
             string label = string.Create(CultureInfo.InvariantCulture, $"{s_ages[col] * 1000f:0} ms");
-            sprites.DrawOutlinedString(font, label, new Vector2(LabelWidth + (col * ColWidth) + 8f, FirstRowY - 16f), new ColorRgba(125, 211, 252, 255), black, 1, 0.8f);
+            surface.Label(label, new Vector2(LabelWidth + (col * ColWidth) + 8f, FirstRowY - 16f), SheetColours.Cyan, 0.8f);
         }
 
         for (int row = 0; row < s_rows.Length; row++)
         {
-            sprites.DrawOutlinedString(font, s_rows[row].Label, new Vector2(8f, FirstRowY + (row * RowHeight) + 48f), new ColorRgba(241, 245, 249, 255), black, 1, 0.8f);
+            surface.Label(s_rows[row].Label, new Vector2(8f, FirstRowY + (row * RowHeight) + 48f), SheetColours.White, 0.8f);
         }
 
         sprites.End();
-        ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, path);
+        surface.Save("anim_fall.bmp");
     }
 
     private static void Cell(GeometryBatch geom, VectorArtLibrary art, PropChipColors colors, Vector2 at, MapPropKind kind, TreeGrowthStage stage, float t, bool reduceMotion, bool low)

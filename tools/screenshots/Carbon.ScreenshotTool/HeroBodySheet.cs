@@ -20,6 +20,8 @@ using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Progression.Races;
 using Carbon.Desktop.VectorArt.Rendering;
 
+using Carbon.ScreenshotTool.Sheets;
+
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
@@ -41,7 +43,6 @@ internal static class HeroBodySheet
     private const uint IronSword = 3U;
     private const ushort LeatherCap = 13;
     private const ushort LeatherBoots = 16;
-    internal const ushort IronChestplate = 18;
 
     // (label, clip or null for an attack, attack kind, held item, direction, normalized progress or loop time)
     private static readonly (string Label, string? Clip, ActionAnimationKind Kind, uint ItemId, Direction8 Dir, float T)[] s_columns =
@@ -97,7 +98,7 @@ internal static class HeroBodySheet
         window.Device.Clear(ClearBufferMask.ColorBufferBit);
         VisualEquipmentLoadout gear = new(
             LeatherCap,
-            IronChestplate,
+            ShippedItems.IronChestplate,
             0,
             LeatherBoots,
             0,
