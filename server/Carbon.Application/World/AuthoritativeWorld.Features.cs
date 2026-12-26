@@ -146,8 +146,6 @@ public sealed partial class AuthoritativeWorld :
     public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, SeasonKind? season) =>
         _parts.SeasonRequests.SubmitSeasonSwitchAsync(connectionId, season);
 
-    // Treasure maps.
-
     /// <summary>Tests: the item of every stack on the ground.</summary>
     internal IEnumerable<uint> GroundLootItemIds
     {
@@ -181,8 +179,6 @@ public sealed partial class AuthoritativeWorld :
     }
 
     internal float DetectionScaleAt(Vector2 position) => _parts.Weather.DetectionScaleAt(position);
-
-    // Lucky wheel.
 
     // Fast travel.
 
@@ -255,8 +251,6 @@ public sealed partial class AuthoritativeWorld :
                 : OpStatus.NotFound;
         }
     }
-
-    // Shrines (ADR-126).
 
     // Replication: forwards for the partials that still call the world.
 
@@ -559,8 +553,6 @@ public sealed partial class AuthoritativeWorld :
             return _parts.Flusher.CountUnsavedChunksLocked();
         }
     }
-
-    // Pets.
 
     // Prop regrowth.
 
