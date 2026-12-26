@@ -53,6 +53,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
     private AuthoritativeWorld? _towerWorld;
     private AuthoritativeWorld? _riftWorld;
     private RiftOfferService? _riftOffers;
+    private RiftOfferSteps? _riftOfferSteps;
     private TowerEntryService? _towerEntry;
     private AuthoritativeWorld? _warWorld;
     private readonly IReadOnlyList<string> _worldIds;
@@ -195,8 +196,8 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
                 attendance, offers, rift.Features.RiftAdmission!, rift.Features.RiftLedger, loads, rift.Features.RiftDraw!, telling);
             RiftReplies replies = new(offers, attendance, rift.Features.RiftLedger, telling, setOut, rift.Features.RiftTicks!);
             _riftOffers = new RiftOfferService(
-                offers, setOut, attendance, rift.Features.RiftAdmission!, this.DefaultWorld.Features.RiftDesk, replies,
-                opening, loads, telling, rift.Features.RiftTicks!, _shutdownDoors);
+                attendance, rift.Features.RiftAdmission!, this.DefaultWorld.Features.RiftDesk, _shutdownDoors, loads, opening, replies);
+            _riftOfferSteps = new RiftOfferSteps(offers, attendance, telling, setOut, _shutdownDoors, rift.Features.RiftTicks!);
         }
     }
 
@@ -490,7 +491,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
         }
 
         _partyPulse.Step(this.TickRate);
-        _riftOffers?.Step();
+        _riftOfferSteps?.Step();
         _onTick.Drain();
     }
 
