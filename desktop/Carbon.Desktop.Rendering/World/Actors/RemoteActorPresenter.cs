@@ -22,6 +22,7 @@ using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Maps.Hydrology;
 
@@ -44,11 +45,12 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         List<PointLight> lights,
         float animTime,
         bool plain,
-        bool isNight)
+        bool isNight,
+        BodySigns signs)
     {
         if (remote.Kind == EntityKind.Projectile)
         {
-            ProjectileRenderer.Draw(batch, in remote, lights, animTime);
+            ProjectileRenderer.Draw(batch, in remote, lights, animTime, new ShotSettings(plain, feel.ReduceFlashes, feel.ReduceMotion));
             return;
         }
 
@@ -326,9 +328,10 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 ActorMotion.DrawBehindFigure(batch, remote.Position, in remoteAction);
                 float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
                 float figureHeight = drawnHeight * spawnScale;
+                SignLevels levels = remoteDead || arriving ? default : signs.Of(remote.NetworkId, vfx);
                 if (!remoteDead && !arriving)
                 {
-                    ActorStatusPainter.DrawBehind(batch, stand + jumpOffset, r, figureHeight, vfx, glyphTime, remote.NetworkId);
+                    ActorStatusPainter.DrawBehind(batch, stand + jumpOffset, r, figureHeight, in levels, glyphTime, remote.NetworkId);
                 }
 
                 Vector2 figureFoot = (mounted.Mount is not null ? mounted.RiderFoot : stand + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink)) + hurtOffset + new Vector2(trembleX, 0f) + (remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero);
@@ -414,7 +417,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
 
                 if (!remoteDead && !arriving)
                 {
-                    ActorStatusPainter.Draw(batch, stand + jumpOffset, r, figureHeight, vfx, glyphTime, remote.NetworkId);
+                    ActorStatusPainter.Draw(batch, stand + jumpOffset, r, figureHeight, in levels, glyphTime, remote.NetworkId);
                 }
 
                 // What is held up sinks with a wader and rises with a jump.
@@ -425,8 +428,9 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         }
 
         batch.FillCircle(remote.Position + jumpOffset, r, new ColorRgba(250, 204, 21, 255));
-        ActorStatusPainter.DrawBehind(batch, footPos + jumpOffset, r, r * 2f, vfx, animTime, remote.NetworkId);
-        ActorStatusPainter.Draw(batch, footPos + jumpOffset, r, r * 2f, vfx, animTime, remote.NetworkId);
+        SignLevels plainLevels = signs.Of(remote.NetworkId, vfx);
+        ActorStatusPainter.DrawBehind(batch, footPos + jumpOffset, r, r * 2f, in plainLevels, animTime, remote.NetworkId);
+        ActorStatusPainter.Draw(batch, footPos + jumpOffset, r, r * 2f, in plainLevels, animTime, remote.NetworkId);
     }
 
     // A dead player lies where they fell until they respawn (ADR-031).

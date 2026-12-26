@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Testing;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Configuration;
 using System.Threading.Tasks;
 using System.Reflection;
 using System.Collections.Generic;
@@ -23,7 +23,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
 {
     private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 
-    private readonly MultiplayerSession _client = new(new DesktopOptions());
+    private readonly MultiplayerSession _client = new(new ServerOptions(), new PathOptions());
 
     public async ValueTask DisposeAsync() => await _client.DisposeAsync().ConfigureAwait(false);
 

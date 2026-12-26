@@ -202,8 +202,8 @@ public sealed class ActorsAndLootTests
         IReadOnlyList<VertexColor> Glyphs(ActorVisualEffectMask effects) => capture.Draw(batch =>
         {
             batch.MinLineThickness = Pixel;
-            ActorStatusPainter.DrawBehind(batch, new Vector2(100f, 100f), 7f, 35f, effects, 1.3f, 5);
-            ActorStatusPainter.Draw(batch, new Vector2(100f, 100f), 7f, 35f, effects, 1.3f, 5);
+            ActorStatusPainter.DrawBehind(batch, new Vector2(100f, 100f), 7f, 35f, SignLevels.Whole(effects), 1.3f, 5);
+            ActorStatusPainter.Draw(batch, new Vector2(100f, 100f), 7f, 35f, SignLevels.Whole(effects), 1.3f, 5);
         });
 
         (Glyphs(ActorStatusPainter.Glyphs).Count / 4).Should().BeLessThanOrEqualTo(30);

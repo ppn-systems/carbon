@@ -61,9 +61,9 @@ internal sealed class MenuFlowBuilder
         try
         {
             ui = new UiScaleState(this.ReadUiScaleChoice);
-            mods = new EffectiveModAssets(this.Session, this.Options, this.ModAssets, ui, this.Audio, this.Files.Settings.Settings, this.CompileArt);
+            mods = new EffectiveModAssets(this.Session, this.Options.Paths, this.ModAssets, ui, this.Audio, this.Files.Settings.Settings, this.CompileArt);
             MenuNotice notice = new();
-            PlayTarget target = new(this.Options, this.Servers);
+            PlayTarget target = new(this.Options.Server, this.Servers);
             MenuFlow flow = new(
                 this.Session,
                 this.Options,
@@ -71,7 +71,7 @@ internal sealed class MenuFlowBuilder
                 this.Accounts,
                 this.Servers,
                 this.Probe ?? new TcpServerProbe(),
-                this.Worlds ?? new FileLocalWorldStore(this.Options.WorldsDirectory),
+                this.Worlds ?? new FileLocalWorldStore(this.Options.Paths.WorldsDirectory),
                 this.LocalWorld ?? Substitute.For<ILocalWorld>(),
                 ui,
                 this.Audio,

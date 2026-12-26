@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
@@ -135,7 +135,7 @@ public sealed class MenuBrowsingTests
     {
         IUserServerStore store = Substitute.For<IUserServerStore>();
         ServerDirectory servers = ServerDirectory.FromIni(null, "10.0.0.1", 57206, [], store);
-        PlayTarget target = new(new DesktopOptions { ServerHost = "10.0.0.1", ServerTcpPort = 57206 }, servers);
+        PlayTarget target = new(new ServerOptions { ServerHost = "10.0.0.1", ServerTcpPort = 57206 }, servers);
         using ServerBrowser browser = new(servers, target, Substitute.For<IServerProbe>());
         ServerEntry entry = new();
         int listed = browser.Version;

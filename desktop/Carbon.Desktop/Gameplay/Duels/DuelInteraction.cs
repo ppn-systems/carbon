@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -26,8 +26,8 @@ namespace Carbon.Desktop.Gameplay.Duels;
 /// </summary>
 /// <param name="session">World session.</param>
 /// <param name="hud">HUD that draws the duel.</param>
-/// <param name="options">Desktop options (the screenshot tool's <c>CARBON_DUEL</c>).</param>
-internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options)
+/// <param name="options">What the client does by itself (the screenshot tool's <c>CARBON_DUEL</c>).</param>
+internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer hud, AutomationOptions options)
 {
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));

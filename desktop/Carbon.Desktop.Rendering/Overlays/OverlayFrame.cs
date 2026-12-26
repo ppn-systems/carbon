@@ -62,8 +62,8 @@ internal readonly record struct OverlayFrame
     /// <summary>Gets the house the hero is in, or -1.</summary>
     public int ActiveBuilding { get; init; }
 
-    /// <summary>Gets the box of the world over the hero that no plate may be laid on.</summary>
-    public RectangleF HeroBadge { get; init; }
+    /// <summary>Gets the box of the world the plate of a fresh catch takes, which no name plate may be laid on.</summary>
+    public RectangleF CatchPlate { get; init; }
 
     public ImpactFeelOptions Feel { get; init; }
 

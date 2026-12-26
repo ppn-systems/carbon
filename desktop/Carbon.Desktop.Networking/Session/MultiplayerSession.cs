@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Abstractions.World.Towers;
 using Carbon.Desktop.Abstractions.World.Rifts;
@@ -24,7 +25,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -84,9 +84,9 @@ namespace Carbon.Desktop.Networking.Session;
 /// low-latency movement/combat state over Authenticated UDP (<see cref="DatagramSession"/>),
 /// with automatic TCP fallback, background UDP auto-reconnect, prediction reconciliation, and snapshot interpolation.
 /// </summary>
-public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
+public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink, IFigureForgetting
 {
-    private readonly DesktopOptions _options;
+    private readonly ServerOptions _server;
     private readonly GameConfigSession _gameData;
     private readonly SessionFeedback _feedback;
     private readonly RefusalNotices _refusals;
@@ -253,20 +253,22 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     /// <summary>
     /// Initializes a new instance of the <see cref="MultiplayerSession"/> class.
     /// </summary>
-    /// <param name="options">Client runtime options.</param>
+    /// <param name="server">The server to reach and the sign-in.</param>
+    /// <param name="paths">Where the client keeps its caches.</param>
     /// <param name="time">The clock of the connection's waits and deadlines; the machine's when omitted.</param>
-    public MultiplayerSession(DesktopOptions options, TimeProvider? time = null)
+    public MultiplayerSession(ServerOptions server, PathOptions paths, TimeProvider? time = null)
     {
-        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _server = server ?? throw new ArgumentNullException(nameof(server));
+        ArgumentNullException.ThrowIfNull(paths);
         _connection = new ServerConnection(
-            options.ServerPublicKeyHex,
+            server.ServerPublicKeyHex,
             (tcp, subscriptions) => _features!.Subscribe(tcp, subscriptions),
             (udp, subscriptions) => _features!.SubscribeDatagrams(udp, subscriptions),
             notice => _feedback!.Notify(notice),
             time ?? TimeProvider.System,
             _disposeCts.Token);
         _onConnectionLost = this.OnConnectionLost;
-        _gameData = new GameConfigSession(options, _connection, catalog => _features!.OnConfigApplied(catalog));
+        _gameData = new GameConfigSession(paths, _connection, catalog => _features!.OnConfigApplied(catalog));
         _local = new LocalPlayerState(_world.Gate);
         _feedback = new SessionFeedback(_world.Gate);
         _refusals = new RefusalNotices(_feedback.Notify, static () => Environment.TickCount64);
@@ -274,7 +276,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _signInAttempt = new SignInAttempt(_connection, this.ClearWorldState);
         _nameCheck = new ProfileNameCheck(_connection, this.ClearWorldState);
         _tokens = new RememberTokens(_connection, this.ClearWorldState);
-        _roster = new CharacterRoster(_connection, look => _local.Growth.Look = look, options.CharacterName);
+        _roster = new CharacterRoster(_connection, look => _local.Growth.Look = look, server.CharacterName);
         PacketOutbox outbox = new(() => _connection.Tcp, () => this.IsReady);
         _trading = new TraderSession(outbox, text => { _feedback.Notify(HudNotice.Info(text)); });
         TcpSession? Tcp() => _connection.Tcp;
@@ -345,7 +347,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 _ = _bounties.TryQuery();
             }
         });
-        CombatHitSession blows = new(_world, _avatar, _clock, _pictures, _statusEffects, _feedback, ownBlows);
+        CombatHitSession blows = new(_world, _avatar, _clock, _pictures, _feedback, ownBlows);
         _construction = new ConstructionSession(_world, _avatar, _gameData.Structures, () => _pictures.Views);
         _zone = new ZoneWorldSession(
             _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _bag, _locomotion, _construction, _connection, _feedback,
@@ -515,6 +517,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
     /// <inheritdoc/>
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _pictures.Views;
+
+    /// <inheritdoc/>
+    int IFigureForgetting.TimesForgotten => _world.Entities.TimesForgotten;
 
     /// <inheritdoc/>
     public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _pictures.CopyDyingMonstersTo(destination);

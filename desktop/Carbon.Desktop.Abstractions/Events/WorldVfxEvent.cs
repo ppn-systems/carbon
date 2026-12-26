@@ -15,8 +15,6 @@ namespace Carbon.Desktop.Abstractions.Events;
 /// <param name="TintRgba">RGBA tint packed as <c>0xAABBGGRR</c> or <see cref="ColorWhite"/>.</param>
 /// <param name="Additive">Optional override for additive blending (<see langword="null"/> uses manifest default).</param>
 /// <param name="DelaySeconds">Optional delay before playback starts (for staggered multi-burst ultimates).</param>
-/// <param name="FollowEntityId">Optional network/local entity ID to track while playing (<c>0</c> = static world anchor).</param>
-/// <param name="FollowLocalPlayer">If <see langword="true"/>, anchors to the local player's interpolated position.</param>
 /// <param name="DurationOverrideSeconds">Optional explicit duration (&gt; 0 loops or stretches clip to fit).</param>
 /// <param name="Silent">The sheet is drawn and not heard: what it shows is heard from its cause (a skill's cast).</param>
 /// <param name="CasterEntityId">The entity the effect belongs to: it goes when that entity is gone or dead (<c>0</c> = nobody's).</param>
@@ -28,8 +26,6 @@ public readonly record struct WorldVfxEvent(
     uint TintRgba = WorldVfxEvent.ColorWhite,
     bool? Additive = null,
     float DelaySeconds = 0f,
-    ulong FollowEntityId = 0UL,
-    bool FollowLocalPlayer = false,
     float DurationOverrideSeconds = 0f,
     ulong CasterEntityId = 0UL,
     bool Silent = false)

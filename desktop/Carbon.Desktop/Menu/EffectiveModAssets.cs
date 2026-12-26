@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -20,7 +21,7 @@ namespace Carbon.Desktop.Menu;
 internal sealed class EffectiveModAssets : IDisposable
 {
     private readonly IWorldSession _session;
-    private readonly DesktopOptions _options;
+    private readonly PathOptions _options;
     private readonly UiScaleState _ui;
     private readonly GameAudio? _audio;
     private readonly UiSettings _settings;
@@ -37,7 +38,7 @@ internal sealed class EffectiveModAssets : IDisposable
     /// <param name="compileArt">Compiles the vector art; <see cref="VectorArtLibrary"/> when <see langword="null"/>.</param>
     public EffectiveModAssets(
         IWorldSession session,
-        DesktopOptions options,
+        PathOptions options,
         ModAssetRoots localPacks,
         UiScaleState ui,
         GameAudio? audio,

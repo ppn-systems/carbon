@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -23,7 +23,7 @@ public sealed class WorldSceneRendererHeadlessTests
     {
         IGraphicsDevice device = Substitute.For<IGraphicsDevice>();
 
-        using WorldSceneRenderer renderer = new(device, new DesktopOptions(), Substitute.For<IVectorArtLibrary>());
+        using WorldSceneRenderer renderer = new(device, new ViewOptions(), Substitute.For<IVectorArtLibrary>());
 
         device.ReceivedCalls().Should().BeEmpty("nothing is created on the GPU until the first draw");
     }
@@ -32,7 +32,7 @@ public sealed class WorldSceneRendererHeadlessTests
     public void TerrainInvalidation_BeforeAnyDraw_IsANoOp()
     {
         IGraphicsDevice device = Substitute.For<IGraphicsDevice>();
-        using WorldSceneRenderer renderer = new(device, new DesktopOptions(), Substitute.For<IVectorArtLibrary>());
+        using WorldSceneRenderer renderer = new(device, new ViewOptions(), Substitute.For<IVectorArtLibrary>());
 
         Action invalidate = () =>
         {
@@ -49,7 +49,7 @@ public sealed class WorldSceneRendererHeadlessTests
     public void Dispose_BeforeAnyDraw_DisposesCleanlyAndOnlyOnce()
     {
         IGraphicsDevice device = Substitute.For<IGraphicsDevice>();
-        using WorldSceneRenderer renderer = new(device, new DesktopOptions(), Substitute.For<IVectorArtLibrary>());
+        using WorldSceneRenderer renderer = new(device, new ViewOptions(), Substitute.For<IVectorArtLibrary>());
 
         Action dispose = () =>
         {

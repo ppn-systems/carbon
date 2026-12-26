@@ -55,5 +55,6 @@ internal static class SheetList
         new GearIconSheet(),
         new ItemCellSheet(),
         new HeldGearSheet(),
+        new ShotSheet(),
     ];
 }

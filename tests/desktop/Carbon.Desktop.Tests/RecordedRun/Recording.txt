@@ -1781,7 +1781,7 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
-impact {AttackerNetworkId=801 DefenderNetworkId=700 WorldPosition=(100 40) Damage=4 DefenderMaxHealth=150 }
+impact {AttackerNetworkId=801 DefenderNetworkId=700 WorldPosition=(100 40) Damage=4 DefenderMaxHealth=150 IsPulse=True }
 number {WorldPosition=(100 40) Amount=4 StatusEffectId=1 StatusEffectLevel=2 TargetNetworkId=700 AttackerNetworkId=801 }
 firework 2 (5 0)
 == blow 801 on 700 for 40
@@ -1798,8 +1798,7 @@ view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 Curren
 view {NetworkId=901 Kind=Pet Name=pet Position=(10 30) Radius=7 CurrentHealth=30 MaxHealth=30 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity Posture={Act=Sits Seconds=1.9 } }
 view {NetworkId=902 Kind=LootDrop Name=loot Position=(40 -20) Radius=5 FacingDirection=(0 1) AttackAnimDuration=0.3 Level=1 LootCount=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=5.9 Power=100 ArrivalSeconds=Infinity }
 target 802 hp 77/130 flash 0 vignette 0
-vfx {ClipId=StunnedStars Position=(100 18) Scale=0.95 TintRgba=4294967295 DurationOverrideSeconds=0.5 }
-impact {AttackerNetworkId=801 DefenderNetworkId=700 WorldPosition=(100 40) Damage=40 DefenderMaxHealth=150 }
+impact {AttackerNetworkId=801 DefenderNetworkId=700 WorldPosition=(100 40) Damage=40 DefenderMaxHealth=150 IsPulse=True }
 number {WorldPosition=(100 40) Amount=40 StatusEffectId=4 StatusEffectLevel=1 TargetNetworkId=700 AttackerNetworkId=801 }
 firework 2 (5 0)
 == blow 901 on 800 for 3

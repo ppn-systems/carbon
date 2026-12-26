@@ -132,23 +132,23 @@ public sealed class LocalizerTests
     }
 
     [Fact]
-    public void SelectLanguage_EnvironmentVariable_WinsOverSavedSetting()
+    public void SelectLanguage_ForcedLanguage_WinsOverSavedSetting()
     {
         Localizer localizer = CreateLocalizer(out _);
 
-        string language = GameText.SelectLanguage(localizer, savedLanguage: "en", readEnv: name => name == GameText.LanguageEnvironmentVariable ? "vi" : null);
+        string language = GameText.SelectLanguage(localizer, savedLanguage: "en", forcedLanguage: "vi");
 
         language.Should().Be("vi");
     }
 
     [Fact]
-    public void SelectLanguage_WithoutEnvironment_UsesSavedSettingThenDefault()
+    public void SelectLanguage_WithoutAForcedLanguage_UsesSavedSettingThenDefault()
     {
         Localizer saved = CreateLocalizer(out _);
         Localizer fresh = CreateLocalizer(out _);
 
-        GameText.SelectLanguage(saved, "vi", static _ => null).Should().Be("vi");
-        GameText.SelectLanguage(fresh, null, static _ => null).Should().Be("en");
+        GameText.SelectLanguage(saved, "vi").Should().Be("vi");
+        GameText.SelectLanguage(fresh, null).Should().Be("en");
     }
 
     [Theory]

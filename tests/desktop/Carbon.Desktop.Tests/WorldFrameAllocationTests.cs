@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Social;
@@ -104,7 +105,7 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
 
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
-        using WorldSceneRenderer renderer = new(device, new DesktopOptions { WeatherPast = past }, VectorArtLibrary.LoadOrDefault())
+        using WorldSceneRenderer renderer = new(device, new ViewOptions { WeatherPast = past }, VectorArtLibrary.LoadOrDefault())
         {
             QualityChoice = quality,
         };

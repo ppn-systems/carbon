@@ -74,19 +74,19 @@ public sealed partial class MultiplayerSession
     public async Task InitializeAsync(CancellationToken ct = default)
     {
         AuthenticationOutcome loginOutcome = await this.LoginAsync(
-            _options.ServerHost,
-            _options.ServerTcpPort,
-            _options.Username,
-            _options.Password,
+            _server.ServerHost,
+            _server.ServerTcpPort,
+            _server.Username,
+            _server.Password,
             ct).ConfigureAwait(false);
 
         if (!loginOutcome.Succeeded)
         {
             AuthenticationOutcome regOutcome = await this.RegisterAsync(
-                _options.ServerHost,
-                _options.ServerTcpPort,
-                _options.Username,
-                _options.Password,
+                _server.ServerHost,
+                _server.ServerTcpPort,
+                _server.Username,
+                _server.Password,
                 ct).ConfigureAwait(false);
 
             if (!regOutcome.Succeeded)
@@ -105,8 +105,8 @@ public sealed partial class MultiplayerSession
         {
             // The starter look is the creator's default from the server's races.json (ADR-042).
             _ = _gameData.Races.Apply(await this.WaitForGameConfigAsync(ct).ConfigureAwait(false));
-            CharacterLook starterLook = CharacterRoster.StarterLook(_gameData.Races.Current, _options.CharacterBodyCode);
-            CharacterCreationOutcome created = await this.CreateCharacterAsync(_options.CharacterName, starterLook, ct: ct).ConfigureAwait(false);
+            CharacterLook starterLook = CharacterRoster.StarterLook(_gameData.Races.Current, _server.CharacterBodyCode);
+            CharacterCreationOutcome created = await this.CreateCharacterAsync(_server.CharacterName, starterLook, ct: ct).ConfigureAwait(false);
             if (!created.Succeeded)
             {
                 throw new InvalidOperationException($"Failed to create starter character: {created.Status} {created.Reason}");
