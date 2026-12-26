@@ -1,17 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Loot;
 using Carbon.Application.World.Replication;
 using Carbon.Simulation.World;
 using System;
 using System.Globalization;
-using System.Numerics;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
@@ -26,9 +23,9 @@ namespace Carbon.Application.World.Admin;
 internal sealed class WorldAdminInventoryService
 {
     private readonly WorldSimulation _simulation;
+    private readonly AdminBagChanges _changes;
     private readonly BagReplicator _replicator;
     private readonly WorldTables _tables;
-    private readonly GroundLootService _groundLoot;
     private readonly AdminTargets _targets;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
@@ -39,8 +36,8 @@ internal sealed class WorldAdminInventoryService
     public WorldAdminInventoryService(
         WorldSimulation simulation,
         BagReplicator replicator,
+        AdminBagChanges changes,
         WorldTables tables,
-        GroundLootService groundLoot,
         AdminTargets targets,
         IWorldClock clock,
         ICharacterChanges characters,
@@ -50,84 +47,14 @@ internal sealed class WorldAdminInventoryService
     {
         _simulation = simulation;
         _replicator = replicator;
+        _changes = changes;
         _tables = tables;
-        _groundLoot = groundLoot;
         _targets = targets;
         _clock = clock;
         _characters = characters;
         _gear = gear;
         _power = power;
         _updates = updates;
-    }
-
-    public WorldAdminOutcome GiveItemLocked(WorldAdminRequest req)
-    {
-        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
-        if (target is null)
-        {
-            return WorldAdminOutcome.Failed(OpStatus.NotFound);
-        }
-
-        if (!this.TryResolveItemEntryLocked(req.StringArg0, out ItemCatalogEntry? item) || item is null)
-        {
-            return WorldAdminOutcome.Failed(OpStatus.Invalid, req.StringArg0);
-        }
-
-        int totalCount = (int)Math.Clamp(req.IntArg0, 1L, 9999L);
-        int maxStack = Math.Max(1, item.MaxStack);
-        int remaining = totalCount;
-
-        InventoryContainer inv = target.Inventory;
-        Span<ItemSlot> before = stackalloc ItemSlot[inv.Slots.Length];
-        inv.Slots.CopyTo(before);
-
-        while (remaining > 0)
-        {
-            int batch = Math.Min(remaining, maxStack);
-            ItemSlot incoming = _tables.ItemRules.FreshStack(item.Id, batch);
-            int overflow = PlayerInventoryLayout.TryAddBagItem(inv, in incoming, maxStack);
-            remaining -= batch;
-            if (overflow > 0)
-            {
-                Vector2 pos = _simulation.Entities.GetTransform(target.Entity).Position;
-                ItemSlot drop = _tables.ItemRules.FreshStack(item.Id, overflow + Math.Max(0, remaining));
-                _groundLoot.Spawn(pos, in drop);
-                break;
-            }
-        }
-
-        this.StageAdminSlotDiffsLocked(target, before);
-        return new WorldAdminOutcome(
-            OpStatus.Ok,
-            target.SourceCharacter.Name,
-            item.Code,
-            totalCount.ToString(CultureInfo.InvariantCulture));
-    }
-
-    public WorldAdminOutcome ClearInventoryLocked(WorldAdminRequest req)
-    {
-        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
-        if (target is null)
-        {
-            return WorldAdminOutcome.Failed(OpStatus.NotFound);
-        }
-
-        InventoryContainer inv = target.Inventory;
-        Span<ItemSlot> before = stackalloc ItemSlot[inv.Slots.Length];
-        inv.Slots.CopyTo(before);
-
-        int clearedSlots = 0;
-        for (int i = 0; i < PlayerInventoryLayout.BagLimit && i < inv.Capacity; i++)
-        {
-            if (!inv.GetSlot(i).IsEmpty)
-            {
-                inv.SetSlot(i, ItemSlot.Empty);
-                clearedSlots++;
-            }
-        }
-
-        this.StageAdminSlotDiffsLocked(target, before);
-        return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, clearedSlots.ToString(CultureInfo.InvariantCulture));
     }
 
     public WorldAdminOutcome ModifyCurrencyLocked(WorldAdminRequest req, CurrencyKind kind)
@@ -189,7 +116,7 @@ internal sealed class WorldAdminInventoryService
 
         if (repairedCount > 0)
         {
-            this.StageAdminSlotDiffsLocked(target, before);
+            _changes.StageLocked(target, before);
             _gear.RecomputeDerivedStats(target);
             _updates.StageStats(target, leveledUp: false);
         }
@@ -254,7 +181,7 @@ internal sealed class WorldAdminInventoryService
         inv.Slots.CopyTo(before);
         inv.SetSlot(slotIdx, held with { Enchantments = updatedEnchants });
 
-        this.StageAdminSlotDiffsLocked(target, before);
+        _changes.StageLocked(target, before);
         _gear.RecomputeDerivedStats(target);
         _updates.StageStats(target, leveledUp: false);
         _gear.BroadcastEquipment(target);
@@ -302,46 +229,5 @@ internal sealed class WorldAdminInventoryService
         _gear.BroadcastEquipment(target);
 
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, desired.ToString(CultureInfo.InvariantCulture));
-    }
-
-    private bool TryResolveItemEntryLocked(string query, out ItemCatalogEntry? entry)
-    {
-        entry = null;
-        if (string.IsNullOrWhiteSpace(query))
-        {
-            return false;
-        }
-
-        string trimmed = query.Trim();
-        if (uint.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out uint numericId) &&
-            _tables.ItemRules.ItemCatalog.TryGet(numericId, out entry))
-        {
-            return true;
-        }
-
-        if (_tables.ItemRules.ItemCatalog.TryGetByCode(trimmed, out entry))
-        {
-            return true;
-        }
-
-        ReadOnlySpan<ItemCatalogEntry> all = _tables.ItemRules.ItemCatalog.All;
-        for (int i = 0; i < all.Length; i++)
-        {
-            if (string.Equals(all[i].Code, trimmed, StringComparison.OrdinalIgnoreCase))
-            {
-                entry = all[i];
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private void StageAdminSlotDiffsLocked(PlayerState state, ReadOnlySpan<ItemSlot> before)
-    {
-        if (_replicator.Stage(state, before) > 0)
-        {
-            _characters.MarkDirty(state, inventoryChanged: true);
-        }
     }
 }

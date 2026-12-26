@@ -35,6 +35,7 @@ internal sealed class WorldAdminService
     private readonly AdminTargets _targets;
     private readonly WorldAdminNavigationService _navigation;
     private readonly WorldAdminInventoryService _inventory;
+    private readonly AdminBag _bag;
     private readonly AdminSummons _summons;
     private readonly AdminKills _kills;
     private readonly AdminVitals _vitals;
@@ -56,6 +57,7 @@ internal sealed class WorldAdminService
         AdminTargets targets,
         WorldAdminNavigationService navigation,
         WorldAdminInventoryService inventory,
+        AdminBag bag,
         AdminSummons summons,
         AdminKills kills,
         AdminVitals vitals,
@@ -76,6 +78,7 @@ internal sealed class WorldAdminService
         _targets = targets;
         _navigation = navigation;
         _inventory = inventory;
+        _bag = bag;
         _summons = summons;
         _kills = kills;
         _vitals = vitals;
@@ -176,8 +179,8 @@ internal sealed class WorldAdminService
             WorldAdminActionKind.TeleportToPlayer => _navigation.TeleportPlayerLocked(req),
             WorldAdminActionKind.TeleportToSpawn => _navigation.TeleportSpawnLocked(req),
             WorldAdminActionKind.ResolvePlayerSelector => _navigation.ResolvePlayerSelectorLocked(req),
-            WorldAdminActionKind.GiveItem => _inventory.GiveItemLocked(req),
-            WorldAdminActionKind.ClearInventory => _inventory.ClearInventoryLocked(req),
+            WorldAdminActionKind.GiveItem => _bag.GiveItemLocked(req),
+            WorldAdminActionKind.ClearInventory => _bag.ClearInventoryLocked(req),
             WorldAdminActionKind.ModifyGold => _inventory.ModifyCurrencyLocked(req, CurrencyKind.Gold),
             WorldAdminActionKind.ModifyDiamond => _inventory.ModifyCurrencyLocked(req, CurrencyKind.Diamond),
             WorldAdminActionKind.RepairAll => _inventory.RepairAllLocked(req),

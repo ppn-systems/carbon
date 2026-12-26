@@ -26,10 +26,12 @@ internal sealed class CommandParts
         Admin.AdminTargets adminTargets = new(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld);
         Admin.WorldSelectorEvaluator selectors = new(
             built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.Players, built.Ground.ActorsByNetworkId, built.Creature.CreatureCatalog, adminTargets);
+        Admin.AdminBagChanges bagChanges = new(built.Ground.BagReplicator, built.Character.Changes);
         this.Admin = new Admin.WorldAdminService(
             built.Gate, built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Generator, built.Ground.Environment, built.Character.ProgressionService, built.Ground.Clock, adminTargets,
             new Admin.WorldAdminNavigationService(built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.ChunkWorld, adminTargets, selectors, built.Settlement.Population, built.Character.Changes, built.Defence.Duels),
-            new Admin.WorldAdminInventoryService(built.Ground.Simulation, built.Ground.BagReplicator, built.Ground.Tables, built.Creature.GroundLoot, adminTargets, built.Ground.Clock, built.Character.Changes, built.Hand.Gear, built.Character.Power, built.Character.Updates),
+            new Admin.WorldAdminInventoryService(built.Ground.Simulation, built.Ground.BagReplicator, bagChanges, built.Ground.Tables, adminTargets, built.Ground.Clock, built.Character.Changes, built.Hand.Gear, built.Character.Power, built.Character.Updates),
+            new Admin.AdminBag(adminTargets, built.Ground.Tables, built.Ground.Simulation, built.Creature.GroundLoot, bagChanges),
             new Admin.AdminSummons(adminTargets, built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.CreatureCatalog, built.Creature.Creatures, built.Dependencies.TileSize),
             new Admin.AdminKills(
                 adminTargets, new Admin.AdminSlayer(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.Combat, built.Conflict.Death),
