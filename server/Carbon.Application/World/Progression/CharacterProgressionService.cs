@@ -110,8 +110,21 @@ internal sealed class CharacterProgressionService
     public void RecomputeDerivedStats(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
+        this.RecomputeDerivedStats(state, state.Session.SelectedHotbarSlot);
+    }
+
+    /// <summary>
+    /// Takes <paramref name="hotbarSlot"/> into the hand (<see cref="TakeIntoHand"/>) and recomputes.
+    /// </summary>
+    /// <param name="state">Player.</param>
+    /// <param name="hotbarSlot">The selected slot.</param>
+    public void RecomputeDerivedStats(PlayerState state, byte hotbarSlot)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        this.TakeIntoHand(state, hotbarSlot);
+        ItemRules itemRules = _tables.ItemRules;
         DerivedCharacterStats stats = CharacterStatCalculator.Compute(
-            _tables.ItemRules,
+            itemRules,
             this.Config,
             state.Inventory,
             state.Session.SelectedHotbarSlot,
@@ -119,22 +132,11 @@ internal sealed class CharacterProgressionService
             state.RaceModifiers);
         state.Stats = stats;
         state.StatsGear = GearSignature.Of(state);
-        ItemRules itemRules = _tables.ItemRules;
         state.SetEnchants(EnchantProfile.Sum(itemRules, state.Inventory, state.Session.SelectedHotbarSlot));
         state.BlindnessWard = StatusEffects.StatusDurationWard.ResolveBlindnessReduction(
             state.Inventory,
             state.Session.SelectedHotbarSlot,
             itemRules.Items);
-        byte heldTier = state.Session.SelectedHotbarSlot < state.Inventory.Capacity &&
-            state.Inventory.GetSlot(state.Session.SelectedHotbarSlot) is { IsEmpty: false } held &&
-            itemRules.Items.TryGet(held.ItemId, out ItemArchetype? heldDef)
-            ? heldDef.HarvestTier
-            : (byte)0;
-        if (state.Session.SelectedHarvestTier != heldTier)
-        {
-            state.Session = state.Session with { SelectedHarvestTier = heldTier };
-        }
-
         if (_simulation.Entities.HasHealth(state.Entity))
         {
             HealthComponent hp = _simulation.Entities.GetHealth(state.Entity);
@@ -145,6 +147,26 @@ internal sealed class CharacterProgressionService
         }
 
         state.ClampVitalsToStats();
+    }
+
+    /// <summary>
+    /// Takes <paramref name="hotbarSlot"/> into the hand with the tier of the tool it holds (0 for an empty slot or no
+    /// tool), and computes no stats: for a change that the next tick's gear check recomputes for.
+    /// </summary>
+    /// <param name="state">Player.</param>
+    /// <param name="hotbarSlot">The selected slot.</param>
+    public void TakeIntoHand(PlayerState state, byte hotbarSlot)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        byte heldTier = hotbarSlot < state.Inventory.Capacity &&
+            state.Inventory.GetSlot(hotbarSlot) is { IsEmpty: false } held &&
+            _tables.ItemRules.Items.TryGet(held.ItemId, out ItemArchetype? heldDef)
+            ? heldDef.HarvestTier
+            : (byte)0;
+        if (state.Session.SelectedHotbarSlot != hotbarSlot || state.Session.SelectedHarvestTier != heldTier)
+        {
+            state.Session = state.Session with { SelectedHotbarSlot = hotbarSlot, SelectedHarvestTier = heldTier };
+        }
     }
 
     /// <summary>

@@ -10,6 +10,9 @@ internal interface IWornGear
     /// <summary>Recomputes the player's derived stats from level, gear and progression.</summary>
     void RecomputeDerivedStats(PlayerState state);
 
+    /// <summary>Takes <paramref name="hotbarSlot"/> into the hand and recomputes for what it holds.</summary>
+    void RecomputeDerivedStats(PlayerState state, byte hotbarSlot);
+
     /// <summary>Broadcasts the player's visible armor and held weapon to nearby players (after an item broke, ADR-035).</summary>
     void BroadcastEquipment(PlayerState state);
 }

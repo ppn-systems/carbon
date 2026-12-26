@@ -5,7 +5,6 @@ using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Progression;
@@ -36,7 +35,6 @@ internal sealed class PlayerEntryService
     private readonly CharacterProgressionService _progression;
     private readonly NeedsService _needs;
     private readonly StatusEffectService _statusEffects;
-    private readonly InventoryService _inventory;
     private readonly BagReplicator _replicator;
 
     /// <summary>Initializes a new instance of the <see cref="PlayerEntryService"/> class.</summary>
@@ -45,7 +43,6 @@ internal sealed class PlayerEntryService
     /// <param name="progression">Character progression (level cap, budget refunds, tuning).</param>
     /// <param name="needs">Survival needs.</param>
     /// <param name="statusEffects">Status effects (ADR-029).</param>
-    /// <param name="inventory">Inventory rules (harvest tier).</param>
     /// <param name="replicator">Tells the arriving player their purse.</param>
     public PlayerEntryService(
         WorldSimulation simulation,
@@ -53,7 +50,6 @@ internal sealed class PlayerEntryService
         CharacterProgressionService progression,
         NeedsService needs,
         StatusEffectService statusEffects,
-        InventoryService inventory,
         BagReplicator replicator)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -61,7 +57,6 @@ internal sealed class PlayerEntryService
         _progression = progression ?? throw new ArgumentNullException(nameof(progression));
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
-        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
         _replicator = replicator ?? throw new ArgumentNullException(nameof(replicator));
     }
 
@@ -125,8 +120,6 @@ internal sealed class PlayerEntryService
             _needs.ResetAfterDeath(entity);
         }
 
-        byte harvestTier = _inventory.ResolveHarvestTier(inventory, selectedSlot);
-
         ConnectedPlayerSession session = new(
             connectionId,
             character.AccountId,
@@ -134,7 +127,7 @@ internal sealed class PlayerEntryService
             character.Name,
             networkId,
             selectedSlot,
-            harvestTier);
+            SelectedHarvestTier: 0);
 
         float startMana = diedBeforeLogout ? stats.MaxMana : Math.Clamp(character.CurrentMana, 0f, stats.MaxMana);
         float startStamina = diedBeforeLogout ? stats.MaxStamina : Math.Clamp(character.CurrentStamina, 0f, stats.MaxStamina);
@@ -164,6 +157,7 @@ internal sealed class PlayerEntryService
         startProg.CopyTo(playerState.Progression);
         // Those nearby get the look with the spawn; the first tick derives the stats and enchants from the same gear.
         playerState.LookGear = GearSignature.Of(playerState);
+        _progression.TakeIntoHand(playerState, selectedSlot);
         return playerState;
     }
 }
