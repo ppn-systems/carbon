@@ -86,6 +86,15 @@ public class WorldCollisionBenchmarks
         return _village.RaycastWay(in ray, uint.MaxValue, out _);
     }
 
+    /// <summary>Asks for a line of sight over the same ray, as a shot and a blow do.</summary>
+    [Benchmark]
+    public bool SightThroughVillage()
+    {
+        int i = this.Next();
+        Ray2D ray = new(_inVillage[i], _directions[i], 400f);
+        return _village.RaycastSight(in ray, out _);
+    }
+
     // Twenty-five closed houses of five tiles by five, a lane of two tiles between them, built around the spawn.
     private void BuildVillage(Random random)
     {

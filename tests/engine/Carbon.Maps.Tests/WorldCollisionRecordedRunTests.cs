@@ -75,6 +75,7 @@ public sealed class WorldCollisionRecordedRunTests
             _ = world.ResolveCircleCollision(ref position, s_radii[i % s_radii.Length], s_masks[i % s_masks.Length], out _);
             Ray2D ray = new(sites[i % sites.Count], i % 2 == 0 ? direction : -direction, 200f);
             _ = world.RaycastWay(in ray, uint.MaxValue, out _);
+            _ = world.RaycastSight(in ray, out _);
         });
 
         result.Bytes.Should().Be(0, result.ToString());
