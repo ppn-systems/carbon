@@ -186,6 +186,22 @@ which lists every sheet in drawing order. It gets a `SheetSurface` (batches, fon
 
 The runner (`ArtShowcaseRunner`) only opens the window, loads and checks the art and walks the list.
 
+### Adding a preview
+
+A `CARBON_UI_PREVIEW` value is one class in `Carbon.ScreenshotTool/Previews/` that extends `UiPreview`, plus one line in
+`Previews/PreviewList.cs`; a name that ends with a colon takes an argument (`inventory-tooltip:N`). The class keeps its own
+state and overrides only what it has: `Apply` (what it shows each frame, and where the pointer goes), `Update`,
+`IsCaptureWaiting`, `PinInput` and `Failure`. Extend `OncePreview` for a state staged once, `SamplePreview` for one pushed
+into the session as the server would. A preview that shows nothing says so in `Failure`, and no picture is saved. A name the
+list does not know fails the scenario.
+
+### Adding a driver
+
+Something that plays the player or holds the capture is one class in `Carbon.ScreenshotTool/Drivers/` that extends
+`CaptureDriver`, plus one line in `Drivers/DriverList.cs`. It overrides only what it has: `Update`, `AfterRender`, `Steer`,
+`Mouse`, `IsCaptureWaiting` and `Failure`. Updates and steering run down the list and the wait is asked up it, so the order of
+the lines matters. A word only this tool reads is read in `ToolWords`; the client's own are `DesktopOptions`.
+
 ## Smoke test
 
 `tools/screenshots/smoke.sh [out_dir]` captures the scenes of `smoke_scenes.txt` (a plain and a village at night at High,
