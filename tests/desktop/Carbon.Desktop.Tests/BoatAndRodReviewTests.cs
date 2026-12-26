@@ -15,6 +15,7 @@ using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Data;
@@ -186,6 +187,27 @@ public sealed class BoatAndRodReviewTests
         float grounded = HeldAt(jump: 0f);
 
         HeldAt(jump: 14f).Should().BeApproximately(grounded - 14f, 0.1f);
+    }
+
+    [Fact]
+    public void AHeldCatch_IsKeptClear_TogetherWithTheStatusBadge()
+    {
+        StillWorld world = new();
+        CameraRig2D camera = new(new Camera2D(1280, 720), false);
+        camera.SnapTo(s_land);
+        using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Carbon.Desktop.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
+        CatchPlateRenderer plate = new();
+        CatchCard card = new(374U, s_land - new Vector2(0f, 57f), 1f);
+        RectangleF badge = new(s_land.X + 40f, s_land.Y - 40f, 10f, 10f);
+
+        RectangleF alone = plate.Layout(card, world, camera, font, reduceMotion: true, default);
+        RectangleF both = plate.Layout(card, world, camera, font, reduceMotion: true, badge);
+
+        both.X.Should().Be(MathF.Min(alone.X, badge.X));
+        both.Y.Should().Be(MathF.Min(alone.Y, badge.Y));
+        both.Right.Should().Be(MathF.Max(alone.Right, badge.Right));
+        both.Bottom.Should().Be(MathF.Max(alone.Bottom, badge.Bottom));
+        plate.Layout(null, world, camera, font, reduceMotion: true, badge).Should().Be(badge);
     }
 
     // The own figure with a line out, drawn after the rest it was told to take.
