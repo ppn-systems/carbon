@@ -50,6 +50,7 @@ public sealed class SavedToolCompatibilityTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);

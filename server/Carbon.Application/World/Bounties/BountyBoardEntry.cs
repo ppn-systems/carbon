@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Players;
 using Carbon.Economy.Bounties;
 
 namespace Carbon.Application.World.Bounties;
@@ -17,10 +18,30 @@ internal sealed class BountyBoardEntry
     public object? Holder { get; set; }
 
     /// <summary>
-    /// The world whose save has to write this board together with the pay of a claim, or <see langword="null"/> (ADR-175 D7).
+    /// The players of the world whose save has to write this board together with the pay of a claim, or
+    /// <see langword="null"/> (ADR-175 D7).
     /// </summary>
-    public object? PaidBy { get; set; }
+    public PlayerRegistry? PaidBy { get; private set; }
 
     /// <summary>How many claims this board has paid since it came into memory.</summary>
-    public int Claims { get; set; }
+    public int Claims { get; private set; }
+
+    /// <summary>A claim was paid in the world of <paramref name="players"/>, whose save now has to write the board.</summary>
+    public void RecordPayment(PlayerRegistry players)
+    {
+        this.PaidBy = players;
+        this.Claims++;
+    }
+
+    /// <summary>
+    /// The board is saved with its pay, as it was after <paramref name="claims"/> claims. One that has paid again since stays
+    /// owed.
+    /// </summary>
+    public void RecordPaymentSaved(int claims)
+    {
+        if (this.Claims == claims)
+        {
+            this.PaidBy = null;
+        }
+    }
 }

@@ -40,6 +40,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -101,6 +102,7 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);

@@ -810,6 +810,7 @@ public sealed class TreasureWorldTests
                 WorldKind = worldKind,
                 TickRate = TickRate,
                 CharacterStore = characters ?? Substitute.For<ICharacterStore>(),
+                WorldRows = new InMemoryWorldRowsStore(characters: characters ?? Substitute.For<ICharacterStore>()),
                 Economy = economy,
                 Creatures = creatures,
                 TreasureStore = this.Store,

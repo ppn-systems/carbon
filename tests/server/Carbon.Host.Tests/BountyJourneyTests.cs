@@ -67,7 +67,9 @@ public sealed class BountyJourneyTests
         j.Gold(j.Home).Should().Be(gold + paid);
 
         j.Store.Failing = false;
-        await j.Home.BountyBook.Writer.FlushAsync().ConfigureAwait(true);
+
+        // The world that paid writes the claimed board, with the record that holds the pay (ADR-175 D7).
+        await j.Away.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         (await j.SavedBoardAsync().ConfigureAwait(true)).Held.Should().BeNull();
     }
 

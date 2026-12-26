@@ -71,12 +71,12 @@ internal sealed class GroundParts
         this.FarmBook = new();
         this.BuildRights = this.Shared.BuildRights;
         this.CharacterWrites = this.Shared.CharacterWrites;
-        this.Flusher = new WorldPersistenceFlusher(this.ChunkWorld, this.ChunkDeltaStore, built.Dependencies.CharacterStore, built.Dependencies.BuildPermissions, built.Dependencies.WorldId, this.FarmBook,
-            built.Dependencies.WorldRows is { } worldRows
-                ? new Persistence.WorldRowsSaver(
-                    worldRows, this.CharacterWrites, built.Dependencies.WorldId, this.Shared.Bounties?.Progress.Paid, this.Players)
-                : null,
-            this.BuildRights, this.CharacterWrites);
+        this.Flusher = new WorldPersistenceFlusher(this.ChunkWorld, this.ChunkDeltaStore, built.Dependencies.CharacterStore, built.Dependencies.BuildPermissions,
+            built.Dependencies.WorldId,
+            new Persistence.WorldRowsSaver(
+                built.Dependencies.WorldRows, this.CharacterWrites, built.Dependencies.WorldId, this.Shared.Bounties?.Progress.Paid,
+                this.Players),
+            this.FarmBook, this.BuildRights, this.CharacterWrites);
 
         this.Simulation = new WorldSimulation(built.Dependencies.TickRate, built.Dependencies.TileSize)
         {

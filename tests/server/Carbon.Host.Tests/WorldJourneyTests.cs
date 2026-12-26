@@ -151,6 +151,7 @@ public sealed class WorldJourneyTests
         {
             ChunkDeltaStore = chunks,
             CharacterStore = characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
             Time = template.WorldId == "overworld" && overworldTime is not null ? overworldTime : new ManualClock(),
         });
     }

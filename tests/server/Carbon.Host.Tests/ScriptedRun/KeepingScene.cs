@@ -51,6 +51,7 @@ internal sealed class KeepingScene(TranscriptSink text, ManualClock clock, GameE
         {
             RiftStore = new InMemoryRiftStore(),
             CharacterStore = characters.Store,
+            WorldRows = new InMemoryWorldRowsStore(characters: characters.Store),
             Economy = economy,
             NameMask = new ChatProfanityMask(["bad"]),
             Creatures = TestCreatures.WithoutWanderers(),

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
@@ -72,7 +72,11 @@ public sealed class BountyPayAtomicityTests
         long reward = Hero(f).Wallet.Gold - before;
         reward.Should().BePositive().And.NotBe(ListingFee).And.NotBe(Postage);
 
-        await WriteTheRowAsync(f, way).ConfigureAwait(true);
+        bool wentThrough = await WriteTheRowAsync(f, way).ConfigureAwait(true);
+        // The deal and the letter write twice, the world first and then their own commit, and are refused without both. A
+        // journey is answered Ok whether or not its save went through (ADR-138).
+        bool storeWorks = way is not (Way.Deal or Way.Letter) || writes >= 2;
+        wentThrough.Should().Be(storeWorks, "a step that was refused would prove nothing");
         long fee = way == Way.Deal ? ListingFee : way == Way.Letter ? Postage : 0L;
         _ = await PaidAndClaimedAreOneAsync(f, alda.Id, reward, fee).ConfigureAwait(true);
 
@@ -131,35 +135,27 @@ public sealed class BountyPayAtomicityTests
         (await f.SavedRecordAsync(alda.Id).ConfigureAwait(true)).Gold.Should().Be(StartGold);
     }
 
-    private static async Task WriteTheRowAsync(F f, Way way)
+    private static async Task<bool> WriteTheRowAsync(F f, Way way)
     {
         switch (way)
         {
             case Way.Save:
                 await f.TryFlushAsync().ConfigureAwait(true);
-                break;
+                return true;
             case Way.Deal:
                 await f.PumpAsync(f.NewAuction().CreateAsync(ConnA, 1, (ushort)f.Sword, 1, 50L).AsTask()).ConfigureAwait(true);
-                break;
+                return f.AuctionSink.Last(ConnA).Result == AuctionResultCode.Ok;
             case Way.Letter:
-                await f.SendLetterAsync(ConnA, "Bren").ConfigureAwait(true);
-                break;
+                return await f.SendLetterAsync(ConnA, "Bren").ConfigureAwait(true) == MailResultCode.Ok;
             case Way.Journey:
-                try
-                {
-                    Task journey = f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, "overworld").AsTask();
-                    await f.PumpAsync(journey).ConfigureAwait(true);
-                }
-                catch (Exception ex) when (ex is IOException or AggregateException)
-                {
-                }
-
-                break;
+                Task<WorldTransferOutcome> journey = f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, "overworld").AsTask();
+                await f.PumpAsync(journey).ConfigureAwait(true);
+                return (await journey.ConfigureAwait(true)).Status == OpStatus.Ok;
             case Way.Departure:
                 f.World.LeaveWorld(ConnA).Should().BeTrue();
                 f.Step(1);
                 await f.TryFlushAsync().ConfigureAwait(true);
-                break;
+                return true;
             default:
                 throw new ArgumentOutOfRangeException(nameof(way));
         }

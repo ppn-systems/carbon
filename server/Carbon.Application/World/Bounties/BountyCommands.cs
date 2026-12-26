@@ -14,11 +14,10 @@ namespace Carbon.Application.World.Bounties;
 
 /// <summary>
 /// Accept, give up and claim: commands of the world that run on its tick, like kills. The command carries the day it was
-/// asked on. With <c>paidWithSave</c> the world's save writes a claimed board together with the pay (ADR-175 D7).
+/// asked on.
 /// </summary>
 internal sealed class BountyCommands(
-    Lock gate, PlayerRegistry players, BountyProgressBook? book, BountyBoardReach reach, BountyPayment payment, WorldChatService chat,
-    bool paidWithSave)
+    Lock gate, PlayerRegistry players, BountyProgressBook? book, BountyBoardReach reach, BountyPayment payment, WorldChatService chat)
     : IWorldCommandHandler
 {
     public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.BountyAccept, WorldCommandKind.BountyAbandon, WorldCommandKind.BountyClaim];
@@ -65,7 +64,7 @@ internal sealed class BountyCommands(
         return command.Kind == WorldCommandKind.BountyAbandon
             ? book.GiveUp(characterId, players, command.Arg2, slot)
             : book.Claim(
-                characterId, players, command.Arg2, slot, paidWithSave, (payment, state),
+                characterId, players, command.Arg2, slot, (payment, state),
                 static (claim, contract) => claim.payment.PayLocked(claim.state, in contract));
     }
 }

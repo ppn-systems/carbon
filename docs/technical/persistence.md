@@ -17,7 +17,7 @@ A chunk delta also carries the generator version of its world. When that number 
 
 The world is saved every few seconds, at shutdown, and before a commit that depends on it. One transaction carries the rows that belong to each other: farm plots, the chunks holding chests and plots, the characters that exchanged something with them ([ADR-103](../adr/ADR-103-farming.md) D9), and the bounty board of a hero who claimed a reward ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md) D7). A server that stops before it loses the claim and the reward together, and the contract can be claimed again.
 
-Finished auctions and mail operations are deleted 7 days after they ended ([auction house](../social/auction-house.md), [mail](../social/mail.md)). A failed sweep is one warning and is tried again 6 hours later.
+Finished auctions are deleted 7 days after they ended ([auction house](../social/auction-house.md)), and mail operations 7 days after they were made ([mail](../social/mail.md)). A failed sweep is one warning and is tried again 6 hours later.
 
 ## The terrain of a world
 

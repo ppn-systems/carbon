@@ -313,7 +313,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
             new CrashingRows(_stores.WorldRows, this.Power));
 
     /// <summary>A letter from a player, sent from the mailbox placed beside them.</summary>
-    public async Task SendLetterAsync(ulong connection, string to)
+    public async Task<MailResultCode> SendLetterAsync(ulong connection, string to)
     {
         MailFixture.MailSink sink = new();
         MailFixture.LogLines log = new();
@@ -324,6 +324,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
             new MailChatRules(chat.Moderation, []), () => this.Economy.Config.Mail, log, time);
         this.TownWorld.Chunks.Buildings.ForcePlaceStructure(this.ChestX - 1, this.ChestY - 1, StructureKind.Mailbox);
         await this.PumpAsync(mail.SendAsync(connection, to, "hello", 0L, []).AsTask()).ConfigureAwait(true);
+        return sink.Last(connection).Result;
     }
 
     private WorldDirectory NewWorld(PersistenceStores stores, ICharacterStore characters, IChunkDeltaStore chunks, IWorldRowsStore rows)

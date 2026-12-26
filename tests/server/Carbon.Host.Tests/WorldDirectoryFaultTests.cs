@@ -209,7 +209,7 @@ public sealed class WorldDirectoryFaultTests
             Farming = farming ? FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(config, "farming.json"))) : null,
             FarmingOdds = farming ? FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(config, "farming_odds.json"))) : null,
             FarmPlots = farming ? new MemoryFarmPlotStore() : null,
-            WorldRows = farming ? rows ?? new MemoryFarmPlotStore() : null,
+            WorldRows = farming ? rows ?? new MemoryFarmPlotStore() : new InMemoryWorldRowsStore(characters, chunks),
         });
     }
 }

@@ -290,6 +290,7 @@ public sealed partial class WorldMessageStreamTests
             AuthoritativeWorld world = TestWorld.Create(this.Sink, d => d with
             {
                 CharacterStore = _characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: _characters),
                 Economy = s_economy.Value,
                 Creatures = creatures,
                 Weather = weather,
@@ -531,6 +532,7 @@ public sealed partial class WorldMessageStreamTests
             WorldDirectory directory = TestWorld.CreateDirectory(this.Sink, d => d with
             {
                 CharacterStore = _characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: _characters),
                 Economy = s_economy.Value,
                 Entropy = TestGameplayEntropy.Create(111UL),
                 RiftStore = rifts,

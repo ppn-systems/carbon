@@ -635,7 +635,8 @@ public sealed partial class TraderWorldTests
     public async Task FlushDirtyPersistence_OneStoreFails_OthersStillSaveThisCycleAndTheFailedOneRetriesNext(FailingStore failing)
     {
         // A broken store must never stop the others: a trader-table outage that skipped character saves would roll
-        // every player back on the next crash.
+        // every player back on the next crash. Chunks and characters are one commit (ADR-103 D9), so neither of the two
+        // is saved without the other.
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-flush-isolation-{Guid.NewGuid():N}.db");
         try
         {
@@ -667,7 +668,9 @@ public sealed partial class TraderWorldTests
             await flush.Should().ThrowAsync<IOException>("the failure is still surfaced for the host to log");
 
             (traders.Saves > 0).Should().Be(failing != FailingStore.Trader, "trader sales save unless their own store failed");
-            characters.SavedIds.Contains(buyer.Id).Should().Be(failing != FailingStore.Characters, "characters save unless their own store failed");
+            characters.SavedIds.Contains(buyer.Id).Should().Be(failing == FailingStore.Trader, "characters save with the chunks");
+
+            // The store in memory writes the chunks first and is no transaction: only a database takes them back.
             (chunks.Saves > 0).Should().Be(failing != FailingStore.Chunks, "chunk deltas save unless their own store failed");
 
             await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
@@ -876,6 +879,7 @@ public sealed partial class TraderWorldTests
             WorldSeed = Seed,
             ChunkDeltaStore = chunks,
             CharacterStore = characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
             Time = time,
             Economy = economy,
             TraderStock = traderStock,

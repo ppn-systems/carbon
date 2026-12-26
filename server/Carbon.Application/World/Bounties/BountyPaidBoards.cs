@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Bounties;
 
@@ -15,17 +16,17 @@ namespace Carbon.Application.World.Bounties;
 internal sealed class BountyPaidBoards(BountyBoardMemory memory, BountyBoardWriter writer)
 {
     /// <summary>
-    /// Takes the boards <paramref name="world"/> paid these characters from, as they are now. Call under the world lock
-    /// that took their records.
+    /// Takes the boards the world of <paramref name="players"/> paid these characters from, as they are now. Call under the
+    /// world lock that took their records.
     /// </summary>
-    public void TakeLocked(object world, List<CharacterRecord> characters, int first, List<PaidBoard> into)
+    public void TakeLocked(PlayerRegistry players, List<CharacterRecord> characters, int first, List<PaidBoard> into)
     {
         lock (memory.Gate)
         {
             for (int i = first; i < characters.Count; i++)
             {
                 Guid characterId = characters[i].Id;
-                if (memory.TryGetLocked(characterId, out BountyBoardEntry? entry) && ReferenceEquals(entry.PaidBy, world))
+                if (memory.TryGetLocked(characterId, out BountyBoardEntry? entry) && ReferenceEquals(entry.PaidBy, players))
                 {
                     into.Add(new PaidBoard(new BountyBoardRecord(characterId, entry.Day.TakeState()), entry.Claims));
                 }
@@ -44,9 +45,9 @@ internal sealed class BountyPaidBoards(BountyBoardMemory memory, BountyBoardWrit
             for (int i = 0; i < boards.Count; i++)
             {
                 Guid characterId = boards[i].Row.CharacterId;
-                if (memory.TryGetLocked(characterId, out BountyBoardEntry? entry) && entry.Claims == boards[i].Claims)
+                if (memory.TryGetLocked(characterId, out BountyBoardEntry? entry))
                 {
-                    entry.PaidBy = null;
+                    entry.RecordPaymentSaved(boards[i].Claims);
                     memory.DropIfSavedLocked(characterId);
                 }
             }

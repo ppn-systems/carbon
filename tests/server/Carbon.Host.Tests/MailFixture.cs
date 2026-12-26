@@ -92,6 +92,7 @@ internal sealed class MailFixture : IDisposable
         {
             ChunkDeltaStore = f.Stores.ChunkDeltas,
             CharacterStore = f.Stores.Characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: f.Stores.Characters, chunks: f.Stores.ChunkDeltas),
             Economy = f.Economy,
             FoodCatalog = LoadFood(),
             Logger = f.Log,

@@ -92,7 +92,7 @@ internal static class TestWorld
             Farming = null,
             FarmingOdds = null,
             FarmPlots = null,
-            WorldRows = null,
+            WorldRows = new InMemoryWorldRowsStore(),
             RiftStore = new InMemoryRiftStore(),
             Weather = null,
             ClosedArrivalGround = false,
@@ -123,7 +123,11 @@ internal static class TestWorld
             bounties.Service.UpdatePolicy(policy);
         }
 
-        return dependencies with { Shared = new SharedWorldState(new InMemoryTowerStore(), bounties) };
+        return dependencies with
+        {
+            Shared = new SharedWorldState(new InMemoryTowerStore(), bounties),
+            WorldRows = new InMemoryWorldRowsStore(dependencies.CharacterStore, dependencies.ChunkDeltaStore, store),
+        };
     }
 
     /// <summary>One world.</summary>

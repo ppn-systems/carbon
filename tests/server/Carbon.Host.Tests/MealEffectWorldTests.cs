@@ -43,6 +43,7 @@ public sealed class MealEffectWorldTests
         {
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = database.Characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: database.Characters, chunks: stores.ChunkDeltas),
             Economy = EconomyWhereTheMealCleansesADebuff(food),
             NeedsConfig = needs,
             FoodCatalog = foods,
