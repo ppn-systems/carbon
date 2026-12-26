@@ -27,6 +27,8 @@ using Carbon.Handlers.Treasure;
 using Carbon.Handlers.Commands;
 using Carbon.Handlers.Configuration;
 using Carbon.Handlers.Entities;
+using Carbon.Handlers.Progression;
+using Carbon.Handlers.Survival;
 using Carbon.Handlers.Identity;
 using Carbon.Handlers.Items;
 using Carbon.Handlers.Creative;
@@ -80,7 +82,9 @@ internal static class HostStartupBindings
             .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: loopbackOnly, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, passwords: passwords, sessionSuperseded: new SupersededSessionCloser(transportRegistry, logger).Dismiss))
             .MapHandlers(() => new ConfigHandlers(configStore))
             .MapHandlers(() => new MapHandlers(world, transportRegistry, ports.Farming, world, visibility: world))
-            .MapHandlers(() => new EntityHandlers(world, transportRegistry))
+            .MapHandlers(() => new MovementHandlers(ports.Input, transportRegistry))
+            .MapHandlers(() => new ProgressionHandlers(ports.Progression, transportRegistry))
+            .MapHandlers(() => new SurvivalHandlers(ports.Survival, transportRegistry))
             .MapHandlers(() => new InventoryHandlers(ports.Inventory, transportRegistry))
             .MapHandlers(() => new ForgeHandlers(ports.Forge, transportRegistry))
             .MapHandlers(() => new CreativeHandlers(ports.Creative, transportRegistry))

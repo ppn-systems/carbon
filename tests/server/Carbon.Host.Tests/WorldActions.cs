@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
+using System.Numerics;
 using Carbon.Items.Containers;
 using System.Collections.Generic;
 using Carbon.Abstractions.World.Snapshots;
@@ -202,6 +203,54 @@ internal static class WorldActions
 
     public static ValueTask<TowerStatusSnapshot> SubmitTowerCommandAsync(this WorldDirectory worlds, ulong connectionId, TowerAction action, ulong npcNetworkId, byte floor) =>
         worlds.TowerRequests.SubmitTowerCommandAsync(connectionId, action, npcNetworkId, floor);
+
+    public static void EnqueueMoveInput(this AuthoritativeWorld world, ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false) =>
+        world.Features.InputRequests.EnqueueMoveInput(connectionId, clientTick, direction, sprint, jump);
+
+    public static OpStatus EnqueueAttackInput(this AuthoritativeWorld world, ulong connectionId, ulong targetNetworkId, Vector2 aimWorldPosition, byte abilitySlot) =>
+        world.Features.InputRequests.EnqueueAttackInput(connectionId, targetNetworkId, aimWorldPosition, abilitySlot);
+
+    public static ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(this AuthoritativeWorld world, ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
+        world.Features.ProgressionRequests.SubmitAllocateCharacterPointAsync(connectionId, kind, targetId, amount);
+
+    public static ValueTask<WorldMutationOutcome> SubmitSkillTrainingAsync(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) =>
+        world.Features.ProgressionRequests.SubmitSkillTrainingAsync(connectionId, npcNetworkId, skillId, operation);
+
+    public static ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(this AuthoritativeWorld world, ulong connectionId, byte slotIndex, ushort skillId) =>
+        world.Features.ProgressionRequests.SubmitEquipSkillAsync(connectionId, slotIndex, skillId);
+
+    public static ValueTask<WorldMutationOutcome> SubmitCharacterRespecAsync(this AuthoritativeWorld world, ulong connectionId) =>
+        world.Features.ProgressionRequests.SubmitCharacterRespecAsync(connectionId);
+
+    public static ValueTask<WorldMutationOutcome> SubmitSetRestingAsync(this AuthoritativeWorld world, ulong connectionId, bool rest) =>
+        world.Features.SurvivalRequests.SubmitSetRestingAsync(connectionId, rest);
+
+    public static ValueTask<WorldMutationOutcome> SubmitRespawnAsync(this AuthoritativeWorld world, ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) =>
+        world.Features.SurvivalRequests.SubmitRespawnAsync(connectionId, mode);
+
+    public static OpStatus TryAllocateCharacterPoint(this AuthoritativeWorld world, ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
+        world.Features.ProgressionRequests.TryAllocateCharacterPoint(connectionId, kind, targetId, amount);
+
+    public static OpStatus TrySkillTraining(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, ushort skillId, SkillTrainingOp operation) =>
+        world.Features.ProgressionRequests.TrySkillTraining(connectionId, npcNetworkId, skillId, operation);
+
+    public static OpStatus TryEquipSkillSlot(this AuthoritativeWorld world, ulong connectionId, byte slotIndex, ushort skillId) =>
+        world.Features.ProgressionRequests.TryEquipSkillSlot(connectionId, slotIndex, skillId);
+
+    public static OpStatus TryCharacterRespec(this AuthoritativeWorld world, ulong connectionId) =>
+        world.Features.ProgressionRequests.TryCharacterRespec(connectionId);
+
+    public static OpStatus TrySetResting(this AuthoritativeWorld world, ulong connectionId, bool rest) =>
+        world.Features.Survival.TrySetResting(connectionId, rest);
+
+    public static OpStatus TryRespawn(this AuthoritativeWorld world, ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) =>
+        world.Features.Death.TryRespawn(connectionId, mode);
+
+    public static OpStatus EnqueueAttackInput(this WorldDirectory worlds, ulong connectionId, ulong targetNetworkId, Vector2 aimWorldPosition, byte abilitySlot) =>
+        worlds.ResolveForConnection(connectionId).EnqueueAttackInput(connectionId, targetNetworkId, aimWorldPosition, abilitySlot);
+
+    public static ValueTask<WorldMutationOutcome> SubmitRespawnAsync(this WorldDirectory worlds, ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) =>
+        worlds.SurvivalRequests.SubmitRespawnAsync(connectionId, mode);
 
     extension(AuthoritativeWorld world)
     {

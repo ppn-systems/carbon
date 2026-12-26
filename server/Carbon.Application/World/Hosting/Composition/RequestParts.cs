@@ -16,6 +16,29 @@ internal sealed class RequestParts
         this.InventoryRequests = new(built.Command.Bag, built.Ground.Commands);
         this.ForgeRequests = new(built.Command.Enhancement, built.Command.Wallets, built.Command.Enchanting, built.Command.Sockets, built.Ground.Commands);
         this.CreativeRequests = new(built.Command.CreativeHand, built.Command.CreativeFlight, built.Ground.Commands);
+        this.InputRequests = new(built.Gate, built.Ground.Players, built.Ground.Traits, built.Settlement.Seasons, built.Lifecycle.MoveInputs);
+        this.ProgressionRequests = new(
+            built.Gate,
+            built.Ground.Players,
+            built.Ground.Simulation,
+            built.Character.ProgressionService,
+            built.Character.Updates,
+            built.Ground.Time,
+            built.Ground.ActorsByNetworkId,
+            built.Ground.Npcs,
+            new(
+                built.Gate,
+                built.Ground.Players,
+                built.Ground.Simulation,
+                built.Character.ProgressionService,
+                built.Character.Updates,
+                built.Character.Combat,
+                built.Ground.Tables,
+                built.Character.Codex,
+                built.Character.Changes,
+                built.Ground.Outbound),
+            built.Ground.Commands);
+        this.SurvivalRequests = new(built.Environment.Survival, built.Conflict.Death, built.Ground.Commands);
         this.CommandExecutor = new(
             new PlayerCommandGates(built.Conflict.Death, built.Character.BagLocks, built.Ground.Players),
             built.Hand.Acts,
@@ -23,6 +46,8 @@ internal sealed class RequestParts
             this.InventoryRequests,
             this.ForgeRequests,
             this.CreativeRequests,
+            this.ProgressionRequests,
+            this.SurvivalRequests,
             this.FishingRequests,
             built.Treasure.TreasureRequests,
             built.Character.QuestRequests,
@@ -42,6 +67,12 @@ internal sealed class RequestParts
     internal Inventory.ForgeRequests ForgeRequests { get; }
 
     internal Creative.CreativeRequests CreativeRequests { get; }
+
+    internal Players.PlayerInputs InputRequests { get; }
+
+    internal Progression.ProgressionRequests ProgressionRequests { get; }
+
+    internal Death.SurvivalRequests SurvivalRequests { get; }
 
     internal Seasons.SeasonRequests SeasonRequests { get; }
 

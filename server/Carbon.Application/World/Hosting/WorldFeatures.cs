@@ -179,6 +179,12 @@ internal sealed class WorldFeatures
     public required Inventory.ForgeRequests ForgeRequests { get; init; }
 
     public required Creative.CreativeRequests CreativeRequests { get; init; }
+
+    public required Players.PlayerInputs InputRequests { get; init; }
+
+    public required Progression.ProgressionRequests ProgressionRequests { get; init; }
+
+    public required Death.SurvivalRequests SurvivalRequests { get; init; }
     public required Persistence.CharacterChanges Changes { get; init; }
     public required CharacterWriteLedger CharacterWrites { get; init; }
     public required IChunkDeltaStore ChunkDeltaStore { get; init; }

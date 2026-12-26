@@ -47,6 +47,13 @@ internal sealed class WorldPorts(WorldDirectory worlds)
 
     public IConnectionPort<IWorldCreativeService> Creative { get; } = Port<IWorldCreativeService>(worlds, static world => world.CreativeRequests);
 
+    public IConnectionPort<IWorldInputService> Input { get; } = Port<IWorldInputService>(worlds, static world => world.InputRequests);
+
+    public IConnectionPort<IWorldProgressionService> Progression { get; } = Port<IWorldProgressionService>(worlds, static world => world.ProgressionRequests);
+
+    /// <summary>Gets survival, which takes a player who wakes out of a dungeon to another world.</summary>
+    public IWorldSurvivalService Survival { get; } = worlds.SurvivalRequests;
+
     /// <summary>Gets the party rift, which is one for the server.</summary>
     public IWorldRiftService Rift { get; } = worlds.RiftRequests;
 

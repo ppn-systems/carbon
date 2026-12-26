@@ -23,7 +23,6 @@ using Carbon.Application.World.Duels;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
-using Carbon.Application.World.Needs;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
@@ -33,7 +32,6 @@ using Carbon.Application.World.Treasure;
 using Carbon.Application.World.War;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Maps;
@@ -663,21 +661,7 @@ public sealed partial class AuthoritativeWorld :
 
     // Survival.
 
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSetRestingAsync(ulong connectionId, bool rest) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.SetResting, connectionId, rest ? (ushort)1 : (ushort)0);
-
-    /// <inheritdoc cref="SurvivalService.TrySetResting"/>
-    public OpStatus TrySetResting(ulong connectionId, bool rest) => _parts.Survival.TrySetResting(connectionId, rest);
-
     // Death and respawn.
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.Respawn, connectionId, (ushort)mode);
-
-    /// <inheritdoc cref="PlayerDeathService.TryRespawn"/>
-    public OpStatus TryRespawn(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary) => _parts.Death.TryRespawn(connectionId, mode);
 
     /// <inheritdoc cref="PlayerDeathService.IsPlayerDead"/>
     public bool IsPlayerDead(ulong connectionId) => _parts.Death.IsPlayerDead(connectionId);

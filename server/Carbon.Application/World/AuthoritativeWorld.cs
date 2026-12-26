@@ -17,18 +17,15 @@ using Carbon.Application.World.Commerce;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Storage;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Entities;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Furnaces;
@@ -37,12 +34,8 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
-using Carbon.Progression.Actors;
-using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
 using Carbon.Progression.Races;
-using Carbon.Progression.Skills;
-using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
@@ -624,266 +617,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         {
             return _parts.Persistence.TryGetPending(_parts.Players.Values, characterId, out character);
         }
-    }
-
-    /// <inheritdoc/>
-    public void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false)
-    {
-        if (!float.IsFinite(direction.X) || !float.IsFinite(direction.Y))
-        {
-            return;
-        }
-
-        _parts.MoveInputs.Enqueue(connectionId, clientTick, direction, sprint, jump);
-    }
-
-    /// <inheritdoc/>
-    public OpStatus EnqueueAttackInput(ulong connectionId, ulong targetNetworkId, Vector2 aimWorldPosition, byte abilitySlot)
-    {
-        if (!float.IsFinite(aimWorldPosition.X) || !float.IsFinite(aimWorldPosition.Y))
-        {
-            return OpStatus.Invalid;
-        }
-
-        // The battlefield is closed to building and harvesting like a town, and open to the war's own blows (ADR-097).
-        bool safeZone = _parts.Traits.IsSafeZone && !_parts.Traits.IsWar;
-        lock (_gate)
-        {
-            if (!_parts.Players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead ||
-                (safeZone && !_parts.Seasons.IsHoldingFireworkLocked(state, abilitySlot)))
-            {
-                return OpStatus.Forbidden;
-            }
-
-            state.PendingAttackFireworkOnly = safeZone;
-            state.HasPendingAttack = true;
-            state.HeldAttackSlot = -1;
-            state.PendingAttackTargetId = targetNetworkId;
-            state.PendingAttackAim = aimWorldPosition;
-            state.PendingAttackAbility = abilitySlot;
-            return OpStatus.Ok;
-        }
-    }
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.AllocateCharacterPoint, connectionId, (ushort)kind, targetId, amount);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSkillTrainingAsync(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation) =>
-        _parts.Commands.SubmitEntityCommandAsync(WorldCommandKind.SkillTraining, connectionId, npcNetworkId, skillId, (ushort)operation);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(ulong connectionId, byte slotIndex, ushort skillId) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.EquipSkillSlot, connectionId, slotIndex, skillId, 0);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitCharacterRespecAsync(ulong connectionId) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.CharacterRespec, connectionId, 0);
-
-    /// <summary>
-    /// Allocates potential points to an attribute. Synchronous form used by the tick and tests; handlers use
-    /// <see cref="SubmitAllocateCharacterPointAsync"/> (ADR-017).
-    /// </summary>
-    public OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1)
-    {
-        int requested = Math.Clamp((int)amount, 1, 1000);
-
-        lock (_gate)
-        {
-            if (!_parts.Players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !_parts.Simulation.Entities.IsAlive(state.Entity))
-            {
-                return OpStatus.Forbidden;
-            }
-
-            OpStatus allocStatus = kind switch
-            {
-                PointAllocationKind.Attribute => _parts.ProgressionService.TryAllocateAttribute(state, (PrimaryAttributeId)targetId, (ushort)requested),
-                PointAllocationKind.Skill => _parts.ProgressionService.TryAllocateSkill(state, targetId, requested),
-                _ => OpStatus.Invalid,
-            };
-            if (allocStatus != OpStatus.Ok)
-            {
-                return allocStatus;
-            }
-
-            _parts.Updates.StageStats(state, leveledUp: false);
-        }
-
-        return OpStatus.Ok;
-    }
-
-    /// <summary>
-    /// Resets all 9 allocated primary attributes to <c>0</c> and refunds 100% of spent Potential (<c>TN</c>) by
-    /// consuming one <c>ResetsAttributes</c> consumable from the backpack (free in Creative Mode; ADR-081).
-    /// Synchronous form used by the tick and tests; handlers use <see cref="SubmitCharacterRespecAsync"/>.
-    /// </summary>
-    public OpStatus TryCharacterRespec(ulong connectionId)
-    {
-        lock (_gate)
-        {
-            if (!_parts.Players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !_parts.Simulation.Entities.IsAlive(state.Entity))
-            {
-                return OpStatus.Forbidden;
-            }
-
-            if (state.Progression.GetTotalSpentAttributePoints() == 0)
-            {
-                return OpStatus.Conflict;
-            }
-
-            ushort elixirSlot = ushort.MaxValue;
-            uint elixirItemId = 0U;
-            if (!state.IsCreative)
-            {
-                int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
-                ushort held = state.Session.SelectedHotbarSlot;
-                if (held < bagLimit && IsRespecElixirSlot(state.Inventory.GetSlot(held), out uint heldItemId))
-                {
-                    elixirSlot = held;
-                    elixirItemId = heldItemId;
-                }
-                else
-                {
-                    for (ushort i = 0; i < bagLimit; i++)
-                    {
-                        if (IsRespecElixirSlot(state.Inventory.GetSlot(i), out uint candidateId))
-                        {
-                            elixirSlot = i;
-                            elixirItemId = candidateId;
-                            break;
-                        }
-                    }
-                }
-
-                if (elixirSlot == ushort.MaxValue)
-                {
-                    return OpStatus.NotFound;
-                }
-            }
-
-            OpStatus resetStatus = _parts.ProgressionService.TryResetAttributes(state, out _);
-            if (resetStatus != OpStatus.Ok)
-            {
-                return resetStatus;
-            }
-
-            if (!state.IsCreative)
-            {
-                _ = state.Inventory.TryConsumeOne(elixirSlot, out ItemSlot updatedSlot);
-                _parts.Codex.RecordItemDiscoveredLocked(state, elixirItemId);
-                _parts.Changes.MarkDirty(state, inventoryChanged: true);
-                _parts.Outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, elixirSlot, updatedSlot));
-            }
-
-            if (_parts.Simulation.Entities.HasTransform(state.Entity))
-            {
-                Vector2 pos = _parts.Simulation.Entities.GetTransform(state.Entity).Position;
-                _parts.Updates.StageEquipment(state, pos);
-                _parts.Combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
-            }
-
-            _parts.Updates.StageStats(state, leveledUp: false);
-        }
-
-        return OpStatus.Ok;
-
-        bool IsRespecElixirSlot(in ItemSlot slot, out uint itemId)
-        {
-            itemId = slot.ItemId;
-            return !slot.IsEmpty &&
-                   slot.Quantity > 0 &&
-                   _parts.Tables.ItemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def) &&
-                   def.ResetsAttributes;
-        }
-    }
-
-    /// <summary>
-    /// Starts, skips with Diamonds, or cancels timed skill training at a Skill Master NPC (ADR-080).
-    /// </summary>
-    public OpStatus TrySkillTraining(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation)
-    {
-        lock (_gate)
-        {
-            if (!_parts.Players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !_parts.Simulation.Entities.IsAlive(state.Entity))
-            {
-                return OpStatus.Forbidden;
-            }
-
-            if (operation == Carbon.Contracts.Entities.SkillTrainingOp.Start || npcNetworkId != 0UL)
-            {
-                if (!_parts.ActorsByNetworkId.TryGetValue(npcNetworkId, out NpcActorProfile npcMeta) ||
-                    npcMeta.Kind != EntityKind.Npc ||
-                    (_parts.Npcs.GetSpec(npcMeta.ArchetypeId).Capabilities & NpcCapabilities.SkillMaster) == 0)
-                {
-                    return OpStatus.Invalid;
-                }
-
-                if (!_parts.Simulation.TryGetEntityByNetworkId(npcNetworkId, out Entity npcEntity) ||
-                    !_parts.Simulation.Entities.HasTransform(state.Entity) ||
-                    !_parts.Simulation.Entities.HasTransform(npcEntity) ||
-                    Vector2.DistanceSquared(
-                        _parts.Simulation.Entities.GetTransform(state.Entity).Position,
-                        _parts.Simulation.Entities.GetTransform(npcEntity).Position) > EconomyService.VendorRangeSq)
-                {
-                    return OpStatus.Forbidden;
-                }
-            }
-
-            long utcNowMs = _parts.Time.GetUtcNow().ToUnixTimeMilliseconds();
-            OpStatus opStatus = operation switch
-            {
-                Carbon.Contracts.Entities.SkillTrainingOp.Start => _parts.ProgressionService.TryStartSkillTraining(state, skillId, utcNowMs),
-                Carbon.Contracts.Entities.SkillTrainingOp.SkipWithDiamonds => _parts.ProgressionService.TrySkipSkillTraining(state, utcNowMs),
-                Carbon.Contracts.Entities.SkillTrainingOp.Cancel => _parts.ProgressionService.TryCancelSkillTraining(state),
-                _ => OpStatus.Invalid,
-            };
-            if (opStatus != OpStatus.Ok)
-            {
-                return opStatus;
-            }
-
-            _parts.Updates.StageStats(state, leveledUp: false);
-        }
-
-        return OpStatus.Ok;
-    }
-
-    /// <summary>
-    /// Assigns or clears an active skill bar slot (<c>0..8</c>); runs on the world tick (ADR-048).
-    /// </summary>
-    public OpStatus TryEquipSkillSlot(ulong connectionId, byte slotIndex, ushort skillId)
-    {
-        if (slotIndex >= CharacterProgressionState.MaxEquippedSkillSlots)
-        {
-            return OpStatus.Invalid;
-        }
-
-        lock (_gate)
-        {
-            if (!_parts.Players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !_parts.Simulation.Entities.IsAlive(state.Entity))
-            {
-                return OpStatus.Forbidden;
-            }
-
-            OpStatus equipStatus = _parts.ProgressionService.TryEquipSkill(state, slotIndex, skillId);
-            if (equipStatus != OpStatus.Ok)
-            {
-                return equipStatus;
-            }
-
-            _parts.Updates.StageStats(state, leveledUp: false);
-        }
-
-        return OpStatus.Ok;
     }
 
     /// <summary>Captures a fresh character snapshot, removes the player from this world, and reports their departure coordinates (ADR-050).</summary>

@@ -22,7 +22,6 @@ using Carbon.Application.World.War;
 using Microsoft.Extensions.Logging;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Maps.Building.Structures;
@@ -500,54 +499,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         this.ResolveForConnection(connectionId).TryChargeGoldAsync(connectionId, gold);
 
     /// <inheritdoc/>
-    public void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false) =>
-        this.ResolveForConnection(connectionId).EnqueueMoveInput(connectionId, clientTick, direction, sprint, jump);
-
-    /// <inheritdoc/>
-    public OpStatus EnqueueAttackInput(ulong connectionId, ulong targetNetworkId, Vector2 aimWorldPosition, byte abilitySlot) =>
-        this.ResolveForConnection(connectionId).EnqueueAttackInput(connectionId, targetNetworkId, aimWorldPosition, abilitySlot);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
-        this.ResolveForConnection(connectionId).SubmitAllocateCharacterPointAsync(connectionId, kind, targetId, amount);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSkillTrainingAsync(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation) =>
-        this.ResolveForConnection(connectionId).SubmitSkillTrainingAsync(connectionId, npcNetworkId, skillId, operation);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(ulong connectionId, byte slotIndex, ushort skillId) =>
-        this.ResolveForConnection(connectionId).SubmitEquipSkillAsync(connectionId, slotIndex, skillId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitCharacterRespecAsync(ulong connectionId) =>
-        this.ResolveForConnection(connectionId).SubmitCharacterRespecAsync(connectionId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSetRestingAsync(ulong connectionId, bool rest) =>
-        this.ResolveForConnection(connectionId).SubmitSetRestingAsync(connectionId, rest);
-
-    /// <inheritdoc/>
-    public async ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary)
-    {
-        AuthoritativeWorld current = this.ResolveForConnection(connectionId);
-        WorldMutationOutcome outcome = await current.SubmitRespawnAsync(connectionId, mode).ConfigureAwait(false);
-        if (outcome.Status == OpStatus.Ok &&
-            mode == RespawnMode.Sanctuary &&
-            current.WorldKind == WorldKind.Dungeon &&
-            !ReferenceEquals(current, this.DefaultWorld))
-        {
-            _ = await _transfers.TravelAsync(
-                new WorldJourney(connectionId, this.DefaultWorld.WorldId, WorldTransferPurpose.Recall)
-                {
-                    Destination = this.DefaultWorld.DefaultSpawnWorldPosition,
-                }).ConfigureAwait(false);
-        }
-
-        return outcome;
-    }
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitGuildWarCommandAsync(ulong connectionId, GuildWarAction action, string targetTag) =>
         _warWorld?.War is { } war
             ? war.Inbox.SubmitAsync(connectionId, action, targetTag)
@@ -672,6 +623,9 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
 
     /// <summary>Gets what players ask of the party rift.</summary>
     internal Rift.RiftRequests RiftRequests => new(_riftOffers);
+
+    /// <summary>Gets what players ask about their own bodies, in whichever world they are.</summary>
+    internal DungeonRecall SurvivalRequests => new(_sessions, _transfers, this.DefaultWorld);
 
     /// <summary>Gets what players ask of the challenge tower.</summary>
     internal Tower.TowerRequests TowerRequests => new(_towerEntry);

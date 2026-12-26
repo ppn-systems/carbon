@@ -2,7 +2,6 @@
 
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Maps.Building.Structures;
 
@@ -26,19 +25,6 @@ internal interface IWorldCommandTarget
     WorldMutationOutcome TryToggleNoRoof(ulong connectionId, int tileX, int tileY, bool noRoof);
 
     OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow);
-
-    OpStatus TrySetResting(ulong connectionId, bool rest);
-
-    OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount);
-
-    OpStatus TrySkillTraining(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation);
-
-    OpStatus TryEquipSkillSlot(ulong connectionId, byte slotIndex, ushort skillId);
-
-    OpStatus TryRespawn(ulong connectionId, Carbon.Contracts.Entities.RespawnMode mode = Carbon.Contracts.Entities.RespawnMode.Sanctuary);
-
-    /// <summary>Consumes one attribute-reset consumable from the backpack and refunds 100% of spent Potential (ADR-081).</summary>
-    OpStatus TryCharacterRespec(ulong connectionId);
 
     /// <summary>Accepts, gives up or claims a bounty contract of <paramref name="dayNumber"/> (ADR-077).</summary>
     OpStatus TryBountyAction(ulong connectionId, BountyActionKind action, byte slotIndex, int tileX, int tileY, int dayNumber);

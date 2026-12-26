@@ -4,7 +4,6 @@ using System;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Entities;
 
 namespace Carbon.Application.World.Commands;
 
@@ -29,12 +28,6 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
         WorldCommandKind.ToggleDoor,
         WorldCommandKind.ToggleNoRoof,
         WorldCommandKind.UpdateBuildPermission,
-        WorldCommandKind.SetResting,
-        WorldCommandKind.AllocateCharacterPoint,
-        WorldCommandKind.SkillTraining,
-        WorldCommandKind.EquipSkillSlot,
-        WorldCommandKind.Respawn,
-        WorldCommandKind.CharacterRespec,
     ];
 
     /// <inheritdoc/>
@@ -58,25 +51,10 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
         WorldCommandKind.UpdateBuildPermission => command.Payload is string targetCharacterName
             ? new WorldMutationOutcome(target.TryUpdateBuildPermission(command.ConnectionId, targetCharacterName, command.Arg0 != 0), 0)
             : new WorldMutationOutcome(OpStatus.Invalid, 0),
-        WorldCommandKind.SetResting => new(target.TrySetResting(command.ConnectionId, command.Arg0 != 0), 0),
-        WorldCommandKind.AllocateCharacterPoint => new(
-            target.TryAllocateCharacterPoint(command.ConnectionId, (PointAllocationKind)command.Arg0, command.Arg1, (ushort)Math.Clamp(command.Arg2, 1, ushort.MaxValue)),
-            0),
-        WorldCommandKind.SkillTraining => new(
-            target.TrySkillTraining(
-                command.ConnectionId,
-                ((ulong)(uint)command.TileY << 32) | (uint)command.TileX,
-                command.Arg0,
-                (Carbon.Contracts.Entities.SkillTrainingOp)command.Arg1),
-            0),
-        WorldCommandKind.EquipSkillSlot => new(
-            target.TryEquipSkillSlot(command.ConnectionId, (byte)command.Arg0, command.Arg1),
-            0),
-        WorldCommandKind.Respawn => new(target.TryRespawn(command.ConnectionId, (Carbon.Contracts.Entities.RespawnMode)command.Arg0), 0),
-        WorldCommandKind.CharacterRespec => new(target.TryCharacterRespec(command.ConnectionId), 0),
 
 
         // Run by the request class of their feature, or queued on a feature's own queue.
+        WorldCommandKind.AllocateCharacterPoint or WorldCommandKind.SkillTraining or WorldCommandKind.EquipSkillSlot or WorldCommandKind.CharacterRespec or WorldCommandKind.SetResting or WorldCommandKind.Respawn or
         WorldCommandKind.SelectHotbarSlot or WorldCommandKind.CraftRecipe or WorldCommandKind.MoveInventorySlot or WorldCommandKind.SplitInventorySlot or
         WorldCommandKind.SortInventory or WorldCommandKind.DestroyInventoryItem or WorldCommandKind.DropInventoryItem or WorldCommandKind.UpgradeInventoryItem or
         WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or WorldCommandKind.SocketItem or WorldCommandKind.CreativeSpawnItem or
