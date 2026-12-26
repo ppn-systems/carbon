@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Ui.Controls;
@@ -35,15 +35,26 @@ internal sealed class CraftPaneView
         bool pointerDown)
     {
         UiSurface.DrawCard(spriteBatch, skin, GetRightPaneRect(in layout));
-        CraftHeadView.DrawSkin(spriteBatch, skin, world, in layout, pane, recipe, mouse, pointerDown);
+        CraftHeadView.DrawSkin(spriteBatch, skin, in layout);
         _ingredients.DrawSkin(spriteBatch, skin, world, in layout, recipe, mouse);
-        CraftFootView.DrawSkin(spriteBatch, skin, in layout, pane, mouse, pointerDown);
+        CraftFootView.DrawSkin(spriteBatch, skin, in layout, pane, recipe, mouse, pointerDown);
     }
 
-    public void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtLibrary? art, in PlayerModalLayout layout, CraftingRecipe recipe, float time, GraphicsQuality quality)
+    /// <summary>Forgets what was made: the window was opened.</summary>
+    public void Forget() => _head.Forget();
+
+    public void DrawGeometry(
+        GeometryBatch batch,
+        IWorldReadModel world,
+        IVectorArtLibrary? art,
+        in PlayerModalLayout layout,
+        CraftingRecipe recipe,
+        ReadOnlySpan<ItemSlot> slots,
+        float time,
+        in ThingStageStyle style)
     {
-        CraftHeadView.DrawGeometry(batch, world, art, in layout, recipe, time, quality);
-        _ingredients.DrawGeometry(batch, world, art, in layout, recipe, time, quality);
+        _head.DrawGeometry(batch, world, art, in layout, recipe, slots, time, in style);
+        _ingredients.DrawGeometry(batch, world, art, in layout, recipe, time, style.Sheen);
     }
 
     public void DrawText(
@@ -59,7 +70,7 @@ internal sealed class CraftPaneView
         Vector2? mouse,
         bool pointerDown)
     {
-        _head.DrawText(spriteBatch, fonts.Ui, world, slots, in layout, pane, recipe, mouse, pointerDown);
+        _head.DrawText(spriteBatch, fonts.Ui, world, slots, in layout, recipe, pane.Outlook.InReach);
         _ingredients.DrawText(spriteBatch, signs, skin, fonts, world, slots, in layout, pane, recipe);
         _foot.DrawText(spriteBatch, signs, skin, fonts.Ui, world, in layout, pane, recipe, mouse, pointerDown);
     }

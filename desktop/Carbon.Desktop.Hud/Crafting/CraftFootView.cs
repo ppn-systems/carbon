@@ -21,8 +21,15 @@ internal sealed class CraftFootView
     private readonly CraftingText _text = new();
     private readonly CachedLabel<int> _quantity = new();
 
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in PlayerModalLayout layout, CraftRecipePane pane, Vector2? mouse, bool pointerDown)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in PlayerModalLayout layout, CraftRecipePane pane, CraftingRecipe recipe, Vector2? mouse, bool pointerDown)
     {
+        RectangleF pin = GetPinRect(in layout);
+        UiButton.Draw(spriteBatch, skin, in pin, UiButtonKind.Secondary, UiButton.Resolve(in pin, mouse, pointerDown, pane.CanPin(recipe.Id)));
+        if (pane.Marks.IsPinned(recipe.Id))
+        {
+            skin.DrawEdge(spriteBatch, in pin, UiSide.Bottom, 3f, UiPalette.Ember);
+        }
+
         RectangleF stepper = GetStepperRect(in layout);
         UiStepper.Draw(spriteBatch, skin, in stepper, pane.Quantity, 1, pane.Outlook.Plan.Max, hasMax: true, mouse, pointerDown);
         RectangleF craft = GetCraftButtonRect(in layout);
@@ -43,6 +50,8 @@ internal sealed class CraftFootView
     {
         RectangleF stepper = GetStepperRect(in layout);
         UiStepper.DrawText(spriteBatch, font, in stepper, _quantity.Get(pane.Quantity, static q => $"{q}"), GameText.Get("craft.max"));
+        RectangleF pin = GetPinRect(in layout);
+        UiButton.DrawLabel(spriteBatch, font, GameText.Get(pane.Marks.IsPinned(recipe.Id) ? "craft.unpin" : "craft.pin"), in pin, UiButton.Resolve(in pin, mouse, pointerDown, pane.CanPin(recipe.Id)));
         if (pane.Outlook.FeeKnown && pane.Outlook.Fee > 0)
         {
             RectangleF fee = GetFeeRect(in layout);

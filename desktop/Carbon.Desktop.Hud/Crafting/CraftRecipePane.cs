@@ -121,24 +121,39 @@ internal sealed class CraftRecipePane
     {
         ArgumentNullException.ThrowIfNull(targets);
         ArgumentNullException.ThrowIfNull(recipe);
-        targets.Add(GetPinRect(in layout));
         for (int i = 0; i < Math.Min(recipe.Ingredients.Count, MaxIngredientRows); i++)
         {
             targets.Add(GetIngredientRect(in layout, i));
         }
 
         RectangleF stepper = GetStepperRect(in layout);
-        targets.Add(UiStepper.MinusRect(in stepper));
-        targets.Add(UiStepper.PlusRect(in stepper, hasMax: true));
-        targets.Add(UiStepper.MaxRect(in stepper));
-        targets.Add(GetCraftButtonRect(in layout));
+        if (_quantity > 1)
+        {
+            targets.Add(UiStepper.MinusRect(in stepper));
+        }
+
+        if (_quantity < _outlook.Plan.Max)
+        {
+            targets.Add(UiStepper.PlusRect(in stepper, hasMax: true));
+            targets.Add(UiStepper.MaxRect(in stepper));
+        }
+
+        if (this.CanPin(recipe.Id))
+        {
+            targets.Add(GetPinRect(in layout));
+        }
+
+        if (_outlook.CanCraft)
+        {
+            targets.Add(GetCraftButtonRect(in layout));
+        }
     }
 
     /// <summary>Gets the item under <paramref name="mouse"/>, for its card.</summary>
     public bool TryGetHovered(Vector2 mouse, in PlayerModalLayout layout, CraftingRecipe recipe, out uint itemId, out int quantity, out RectangleF anchor)
     {
         ArgumentNullException.ThrowIfNull(recipe);
-        anchor = GetOutputIconRect(in layout);
+        anchor = GetStageRect(in layout);
         if (anchor.Contains(mouse))
         {
             (itemId, quantity) = (recipe.Output.ItemId, recipe.Output.Quantity);

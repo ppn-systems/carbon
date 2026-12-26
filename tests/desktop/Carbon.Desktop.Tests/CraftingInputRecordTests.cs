@@ -4,12 +4,15 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Text;
+using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Crafting;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -22,7 +25,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class CraftingInputRecordTests : CraftingRecordTestBase
 {
     private const int Raster = 9;
-    private const string RecordedRings = "26 04E2F0FF6BC8F2A2";
+    private const string RecordedRings = "25 FCAAC8F069DBFC1B";
 
     [Fact]
     public void AClick_SendsAndChoosesWhatWasRecorded()
@@ -56,6 +59,39 @@ public sealed class CraftingInputRecordTests : CraftingRecordTestBase
         }
 
         $"{targets.Count} {WindowRecordStage.Digest(rings)}".Should().Be(RecordedRings);
+    }
+
+    [Fact]
+    public void Tab_StopsOnlyOnWhatCanBePressed()
+    {
+        CraftingRecipe hand = this.First(static r => r.Station == CraftingStation.None && r.Ingredients.Count > 1);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+        RectangleF stepper = CraftingModalLayout.GetStepperRect(in layout);
+        RectangleF craft = CraftingModalLayout.GetCraftButtonRect(in layout);
+        this.Choose(hand);
+
+        List<RectangleF> without = this.Stops();
+        this.Give(hand);
+        this.Stage.World.Inner.StorageRevision.Returns(1);
+        List<RectangleF> able = this.Stops();
+
+        without.Should().NotContain([craft, UiStepper.PlusRect(in stepper, hasMax: true), UiStepper.MaxRect(in stepper), UiStepper.MinusRect(in stepper)]);
+        able.Should().Contain([craft, UiStepper.PlusRect(in stepper, hasMax: true), UiStepper.MaxRect(in stepper)])
+            .And.NotContain(UiStepper.MinusRect(in stepper), "one craft cannot go lower");
+    }
+
+    private List<RectangleF> Stops()
+    {
+        _ = this.Stage.Picture(this.Tab, 1280, 720, null);
+        HudFocusTargets targets = new();
+        this.Tab.CollectFocus(targets, this.Stage.World, 1280, 720);
+        List<RectangleF> stops = [];
+        for (int i = 0; i < targets.Count; i++)
+        {
+            stops.Add(targets[i]);
+        }
+
+        return stops;
     }
 
     // What a click at every place of a raster does to a window just opened on the same bag.
@@ -97,7 +133,7 @@ public sealed class CraftingInputRecordTests : CraftingRecordTestBase
 
     private static readonly Dictionary<string, string> s_clicks = new(StringComparer.Ordinal)
     {
-        ["clicks"] = "A2FE4849CB4EF718",
-        ["clicks small"] = "FD3D4A0D0A9567FE",
+        ["clicks"] = "DA13C33254CE2AF6",
+        ["clicks small"] = "6D852BCCD6B35306",
     };
 }

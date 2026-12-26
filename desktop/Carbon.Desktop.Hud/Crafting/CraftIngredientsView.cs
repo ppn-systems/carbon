@@ -88,6 +88,7 @@ internal sealed class CraftIngredientsView
             world.Items.GetDisplayName(ingredient.ItemId),
             _text.IngredientCount(index, have, stored, need),
             enough,
-            enough ? string.Empty : _sources.Of(world.Items, index, ingredient.ItemId));
+            enough ? string.Empty : _sources.Of(world.Items, index, ingredient.ItemId),
+            quiet: true);
     }
 }
