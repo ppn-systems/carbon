@@ -27,6 +27,7 @@ internal sealed class PinnedTrackerElement : HudElementView
 
     internal override void Step(in HudStep step)
     {
+        _cards.Fade(step.FrameDt);
         _cards.Step(step.World, _feed);
         Span<float> heights = stackalloc float[CharacterMarks.MaxPins];
         for (int i = 0; i < _cards.Count; i++)
@@ -38,7 +39,7 @@ internal sealed class PinnedTrackerElement : HudElementView
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        _widget.DrawSkin(spriteBatch, f.Skin, f.Font, _column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight), f.BackgroundMouse, f.ViewportWidth, _column.PinnedTrackerTop(f.World, f.ViewportWidth));
+        _widget.DrawSkin(spriteBatch, f.Skin, f.Font, _column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight), f.BackgroundMouse, f.ViewportWidth, _column.PinnedTrackerTop(f.World, f.ViewportWidth), _surface.Settings.Display.ReduceFlashes);
 
     internal override void DrawGeometry(in HudFrame f) =>
         _widget.DrawGeometry(f.Geometry, f.Art, _column.Arrange(f.World, f.ViewportWidth, f.ViewportHeight), f.ViewportWidth, _column.PinnedTrackerTop(f.World, f.ViewportWidth), f.AnimTime, _surface.QualityInUse);

@@ -31,6 +31,8 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
 
     private const float LineHeight = 17f;
     private const float Side = 10f;
+    private const float LitPeak = 90f;
+    private const float FlashShare = 0.35f;
 
     /// <summary>The side of an ingredient's icon.</summary>
     internal const float IconSize = 20f;
@@ -69,7 +71,7 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
     /// <summary>Gets the height of the recipe <paramref name="index"/> when it shows in full.</summary>
     internal float FullHeight(int index) => HeightOf(cards[index]);
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, HudColumnFit fit, Vector2? mouse, int viewportWidth, float top)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, HudColumnFit fit, Vector2? mouse, int viewportWidth, float top, bool reduceFlashes = false)
     {
         _hover = (-1, -1);
         if (cards.Count == 0 || fit.PinnedHeight <= 0f)
@@ -83,6 +85,11 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
         for (int i = 0; i < cards.Count && fit.Pin(i) != HudPinShape.Hidden; i++)
         {
             float height = fit.Pin(i) == HudPinShape.Full ? HeightOf(cards[i]) : TitleHeight;
+            if (cards[i].Lit > 0f)
+            {
+                skin.DrawFill(spriteBatch, new RectangleF(card.X, y, card.Width, LineHeight), HudCardColors.Good.WithAlpha(LitAlpha(cards[i].Lit, reduceFlashes)));
+            }
+
             skin.DrawFill(spriteBatch, new RectangleF(card.X, y, HudPlate.EdgeWidth, height - 4f), cards[i].Ready ? HudCardColors.Good : HudCardColors.Brass);
             if (fit.Pin(i) == HudPinShape.Full && mouse is { } at)
             {
@@ -178,6 +185,9 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
             y += HeightOf(card);
         }
     }
+
+    /// <summary>Gets how strong the light of a line is with <paramref name="lit"/> seconds left.</summary>
+    internal static byte LitAlpha(float lit, bool reduceFlashes) => (byte)(LitPeak * (lit / PinnedCards.LitSeconds) * (reduceFlashes ? FlashShare : 1f));
 
     private static void DrawCount(SpriteBatch spriteBatch, BitmapFont font, string count, in RectangleF cell, float down, ColorRgba color)
     {

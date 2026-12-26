@@ -150,7 +150,16 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         toasts.Count.Should().Be(1);
         toasts.DisplayText(0).Should().NotContain("×", "a repeat would be counted on the toast");
         title.Should().NotBeEmpty();
+        tracker[0].Lit.Should().Be(PinnedCards.LitSeconds, "the line is lit with its notice");
+        tracker.Fade(PinnedCards.LitSeconds);
+        tracker.Step(_world, toasts);
+        tracker[0].Lit.Should().Be(0f, "it is lit once");
     }
+
+    [Fact]
+    public void Reduce_flashes_dims_the_light_of_a_ready_line() =>
+        PinnedTrackerWidget.LitAlpha(PinnedCards.LitSeconds, reduceFlashes: true).Should()
+            .BeLessThan((byte)(PinnedTrackerWidget.LitAlpha(PinnedCards.LitSeconds, reduceFlashes: false) / 2));
 
     [Fact]
     public void Tracker_DoesNotAnnounceWhatWasCraftableWhenPinned()

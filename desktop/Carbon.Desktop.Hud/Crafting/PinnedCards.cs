@@ -21,6 +21,9 @@ internal sealed class PinnedCards(CharacterMarks marks)
     /// <summary>The most cells a recipe's row has.</summary>
     internal const int MaxCells = 6;
 
+    /// <summary>How long a line is lit when its recipe became ready.</summary>
+    internal const float LitSeconds = 0.3f;
+
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private readonly PinnedCard[] _cards = CreateCards();
     private (long Gold, int Marks, ItemRules? Rules, int Language, bool Synced) _key;
@@ -38,6 +41,15 @@ internal sealed class PinnedCards(CharacterMarks marks)
 
     /// <summary>Gets the card of the shown recipe <paramref name="index"/>.</summary>
     internal PinnedCard this[int index] => _cards[index];
+
+    /// <summary>Lets the lit lines fade.</summary>
+    public void Fade(float seconds)
+    {
+        for (int i = 0; i < _count; i++)
+        {
+            _cards[i].Lit = MathF.Max(0f, _cards[i].Lit - seconds);
+        }
+    }
 
     /// <summary>
     /// Takes this frame's bag and gold. <paramref name="announce"/> receives one notice for each recipe that became
@@ -107,6 +119,11 @@ internal sealed class PinnedCards(CharacterMarks marks)
             PinnedCard card = _cards[_count++];
             bool feeKnown = world.Items.TryGetCraftingFee(recipe, out long fee);
             string name = world.Items.GetDisplayName(recipe.Output.ItemId);
+            if (card.RecipeId != recipe.Id)
+            {
+                card.Lit = 0f;
+            }
+
             card.RecipeId = recipe.Id;
             card.Seen = synced;
             card.Ready = CraftStock.CanCraft(storage: null, slots, recipe) && world.LocalPlayerGold >= fee;
@@ -119,6 +136,7 @@ internal sealed class PinnedCards(CharacterMarks marks)
             {
                 if (before[i].Recipe == recipe.Id && !before[i].Ready)
                 {
+                    card.Lit = LitSeconds;
                     announce?.Push(GameText.Format("craft.pinned_ready", new TextArg("item", name)), NoticeTone.Success);
                 }
             }
