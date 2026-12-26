@@ -9,6 +9,7 @@ using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Maps.Data;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -74,7 +75,7 @@ internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int,
         }
     }
 
-    internal void ExpectTileResponse(int tileX, int tileY) => Volatile.Write(ref _requested, Pack(tileX, tileY));
+    internal void ExpectTileResponse(int tileX, int tileY) => Volatile.Write(ref _requested, TileKey.Pack(tileX, tileY));
 
     /// <summary>Takes a pushed furnace state (network thread).</summary>
     /// <param name="pkt">The packet.</param>
@@ -83,7 +84,7 @@ internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int,
         ArgumentNullException.ThrowIfNull(pkt);
 
         // Only the furnace the player asked for opens (a late push after closing the window is ignored).
-        if (Pack(pkt.TileX, pkt.TileY) != Volatile.Read(ref _requested))
+        if (TileKey.Pack(pkt.TileX, pkt.TileY) != Volatile.Read(ref _requested))
         {
             return;
         }
@@ -135,8 +136,6 @@ internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int,
     }
 
     private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
-
-    private static long Pack(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FurnaceStatus>(this.OnStatus));

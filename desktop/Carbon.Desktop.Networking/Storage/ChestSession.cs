@@ -10,6 +10,7 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
+using Carbon.Maps.Data;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -128,7 +129,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
             return false;
         }
 
-        Volatile.Write(ref _requested, Pack(tileX, tileY));
+        Volatile.Write(ref _requested, TileKey.Pack(tileX, tileY));
         Volatile.Write(ref _accessLost, 0);
         _reached(PlayerAct.Reach, tileX, tileY);
         _ = PacketOutbox.SendAsync<ChestOpenRequest>(session, p =>
@@ -186,14 +187,14 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
     /// <inheritdoc/>
     public bool TryTakeAccessLost() => Interlocked.Exchange(ref _accessLost, 0) != 0;
 
-    internal void ExpectTileResponse(int tileX, int tileY) => Volatile.Write(ref _requested, Pack(tileX, tileY));
+    internal void ExpectTileResponse(int tileX, int tileY) => Volatile.Write(ref _requested, TileKey.Pack(tileX, tileY));
 
     /// <summary>Takes a pushed chest state (network thread).</summary>
     public void OnStatus(ChestStatus pkt)
     {
         ArgumentNullException.ThrowIfNull(pkt);
 
-        if (Pack(pkt.TileX, pkt.TileY) != Volatile.Read(ref _requested))
+        if (TileKey.Pack(pkt.TileX, pkt.TileY) != Volatile.Read(ref _requested))
         {
             return;
         }
@@ -262,8 +263,6 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
     private void ForgetTotals() => Volatile.Write(ref _totals, new StorageTotals([], [], this.StorageRevision + 1));
 
     private TcpSession? Connected() => _outbox.Ready is { IsConnected: true } session ? session : null;
-
-    private static long Pack(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
 
     private sealed record StorageTotals(ushort[] ItemIds, int[] Totals, int Revision);
 

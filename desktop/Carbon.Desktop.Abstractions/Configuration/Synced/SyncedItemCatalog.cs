@@ -164,10 +164,4 @@ public sealed class SyncedItemCatalog
             ? (item.Code.Length > 0 ? GameText.ItemName(item.Code, item.Name) : item.Name)
             : GameText.Format("item.unknown", TextArg.Ungrouped("id", itemId));
     }
-
-    /// <summary>Returns the maximum stack size of an item (1 when unknown).</summary>
-    /// <param name="itemId">Item id.</param>
-    /// <returns>The maximum stack size.</returns>
-    public int GetMaxStackSize(uint itemId) =>
-        this.TryGet(itemId, out ItemCatalogEntry? item) ? Math.Max(1, item.MaxStack) : 1;
 }
