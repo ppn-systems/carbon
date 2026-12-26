@@ -24,9 +24,6 @@ internal sealed class ClassSkillsModalWidget
     private readonly RankMoments _moments = new();
     private readonly ushort[] _equipped = new ushort[HudBarLayout.SkillBarSlotCount];
 
-    /// <summary>Gets the skill whose page is open.</summary>
-    internal SkillDefinition? Chosen => _book.Chosen;
-
     /// <summary>Forgets what the window showed, for when it opens again.</summary>
     public void Open()
     {

@@ -23,7 +23,7 @@ public sealed class SkillTooltipTests
         SkillDefinition skill = SkillBookCatalog.Embedded.All.ToArray().First(static s => !s.IsPassive && s.ProcEffectKey is { Length: > 0 });
         SkillTooltipBuilder tooltip = new();
 
-        tooltip.Update(skill, 1, 200f, 100f, progression).Should().BeTrue();
+        tooltip.Update(skill, 1, 200f, 100f, SkillNeeds.Of(skill, 1, progression)).Should().BeTrue();
 
         tooltip.Lines.Should().HaveCount(11, "name, kind, six facts, two of the next rank and the summary");
         tooltip.Lines[0].Text.Should().Be(GameText.Get("skill." + skill.Code + ".name"));
@@ -41,9 +41,9 @@ public sealed class SkillTooltipTests
         ProgressionConfig progression = ProgressionConfig.LoadShippedDefaults();
         SkillDefinition skill = SkillBookCatalog.Embedded.All[0];
         SkillTooltipBuilder tooltip = new();
-        _ = tooltip.Update(skill, 1, 200f, 100f, progression);
+        _ = tooltip.Update(skill, 1, 200f, 100f, SkillNeeds.Of(skill, 1, progression));
 
-        tooltip.Update(skill, 1, 200f, 100f, progression).Should().BeFalse("an unchanged hover builds no string");
-        tooltip.Update(skill, 2, 200f, 100f, progression).Should().BeTrue();
+        tooltip.Update(skill, 1, 200f, 100f, SkillNeeds.Of(skill, 1, progression)).Should().BeFalse("an unchanged hover builds no string");
+        tooltip.Update(skill, 2, 200f, 100f, SkillNeeds.Of(skill, 2, progression)).Should().BeTrue();
     }
 }

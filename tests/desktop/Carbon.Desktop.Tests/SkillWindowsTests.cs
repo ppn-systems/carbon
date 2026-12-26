@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
@@ -12,7 +13,6 @@ using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Progression.Config;
 using Carbon.Progression.Skills;
 using FluentAssertions;
 using NSubstitute;
@@ -26,8 +26,6 @@ public sealed class SkillWindowsTests
 {
     private const int Width = 1280;
     private const int Height = 720;
-
-    private static readonly ProgressionConfig s_progression = ProgressionConfig.LoadShippedDefaults();
 
     private readonly IWorldSession _world = QuietWorld.For<IWorldSession>();
 
@@ -145,7 +143,8 @@ public sealed class SkillWindowsTests
             byte at = (byte)Math.Min(rank, skill.MaxRank);
 
             _ = page.Update(skill, at, 200f, 100f);
-            _ = tip.Update(skill, at, 200f, 100f, s_progression);
+            SkillNeed need = SkillNeed.Of(_world, skill, at);
+            _ = tip.Update(skill, at, 200f, 100f, need);
 
             foreach (SkillFact fact in page.Lines)
             {
@@ -153,6 +152,22 @@ public sealed class SkillWindowsTests
                     line => line.Text.StartsWith(GameText.Get(fact.Label), StringComparison.Ordinal) &&
                         line.Text.Contains(fact.Now, StringComparison.Ordinal) && line.Text.EndsWith(fact.Next.Length > 0 ? fact.Next : fact.Now, StringComparison.Ordinal),
                     "{0} at rank {1}", skill.Code, at);
+            }
+
+            // The need: the page and the tip ask the same rule, and write the time with the same words.
+            string[] said = [.. tip.Lines.Select(line => line.Text)];
+            if (at == skill.MaxRank)
+            {
+                need.Next.Verdict.Should().Be(SkillRankVerdict.HighestRank);
+                said.Should().Contain(GameText.Get("hud.skills.highest"), "{0}", skill.Code);
+            }
+            else
+            {
+                need.Listed.Should().BeTrue("the shipped table lists rank {0}", at + 1);
+                said.Should().Contain(need.TimeLine(), "{0}", skill.Code).And.Contain(GameText.Format(
+                    "hud.skills.tip_need",
+                    TextArg.Compact("power", need.Next.RequiredPower),
+                    TextArg.Compact("tn", need.Next.PotentialCost)));
             }
         }
     }
@@ -176,6 +191,35 @@ public sealed class SkillWindowsTests
         moments.RingStrength(SkillCatalog.WhirlwindId, 2f, reduceFlashes).Should().BeApproximately(ring, 0.001f);
         moments.PipSwell(SkillCatalog.WhirlwindId, 3f, reduceMotion).Should().Be(1f);
         moments.RingStrength(SkillCatalog.WhirlwindId, 3f, reduceFlashes).Should().Be(0f);
+    }
+
+    [Fact]
+    public void TheSkillsTab_KeepsItsPageAcrossAStall_AndOpensAnewWhenItIsMadeActive()
+    {
+        using WindowRecordStage stage = new();
+        stage.World.Inner.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
+        PlayerWindow window = stage.Hud.PlayerWindow;
+        window.ActiveTab = PlayerModalTab.Skills;
+        SkillWindowLayout layout = SkillWindowLayout.For(Width, Height, strip: true);
+        RectangleF passive = layout.SkillCell(passive: true, 0);
+        bool StripReached()
+        {
+            HudFocusTargets targets = new();
+            stage.Hud.SkillsTab.CollectFocus(targets, stage.World, Width, Height);
+            return Enumerable.Range(0, targets.Count).Any(i => targets[i].Equals(layout.BarSlot(0)));
+        }
+
+        stage.Picture(stage.Hud.SkillsTab, Width, Height, null);
+        HudWindowInput press = new(new Vector2(passive.X + 1f, passive.Y + 1f), Width, Height, LeftPressed: true, LeftHeld: true);
+        _ = stage.Hud.SkillsTab.HandlePointer(stage.World, in press);
+        stage.Picture(stage.Hud.SkillsTab, Width, Height, null); // ten seconds after the last frame
+
+        StripReached().Should().BeFalse("the page of a passive skill stays open, and it cannot go on the bar");
+
+        window.ActiveTab = PlayerModalTab.Inventory;
+        window.ActiveTab = PlayerModalTab.Skills;
+
+        StripReached().Should().BeTrue("the tab opens on the learned skill again");
     }
 
     private static SkillDefinition Skill(ushort id) => SkillBookCatalog.Embedded.All.ToArray().Single(s => s.Id == id);

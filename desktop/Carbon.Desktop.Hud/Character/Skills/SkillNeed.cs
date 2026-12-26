@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Progression.Skills;
 
@@ -22,7 +23,14 @@ internal readonly record struct SkillNeed(SkillRankCheck Next, ulong Power, ulon
 
     public bool Met => this.Listed && !this.LacksPower && !this.LacksPotential;
 
-    public static SkillNeed Of(IWorldReadModel world, SkillDefinition skill, byte rank) => new(
+    /// <summary>Gets the line of the time the next rank takes, or the scrolls in its place.</summary>
+    public string TimeLine() => GameText.Plural(
+        "hud.skills.tip_train_time",
+        this.Next.ScrollCount,
+        new TextArg("time", DurationTextFormatter.Format(this.Next.DurationSeconds)),
+        new TextArg("scrolls", this.Next.ScrollCount));
+
+    public static SkillNeed Of(IWorldCombatView world, SkillDefinition skill, byte rank) => new(
         SkillRankRequirement.Check(
             world.Progression?.Current?.SkillTraining, skill, rank, world.LocalPlayerPower, world.IsLocalPlayerCreative),
         world.LocalPlayerPower,

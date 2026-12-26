@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -205,8 +205,6 @@ internal sealed class SkillBarWidget
         }
     }
 
-    internal static int CountVisibleSlots(IWorldCombatView world, Span<ushort> buffer) => SkillBarSlots.CountShown(world, buffer);
-
     private static SkillSlotReading Read(IWorldCombatView world, ushort skillId, in SkillSpec spec) => SkillSlotReading.Of(
         in spec,
         world.Waits.Cooldown(skillId),
@@ -245,6 +243,9 @@ internal sealed class SkillBarWidget
     // The hovered slot's column over the whole bar, so the tooltip goes above the bar and covers no other slot.
     private static RectangleF TooltipAnchor(in RectangleF frame, float slotX) => new(slotX, frame.Y, SlotSize, frame.Height);
 
-    private void UpdateTooltip(IWorldCombatView world, SkillDefinition skill) =>
-        _ = _tooltip.Update(skill, world.GetSkillRank(skill.Id), world.LocalPlayerMaxMana, world.LocalPlayerMaxStamina, world.Progression?.Current);
+    private void UpdateTooltip(IWorldCombatView world, SkillDefinition skill)
+    {
+        byte rank = world.GetSkillRank(skill.Id);
+        _ = _tooltip.Update(skill, rank, world.LocalPlayerMaxMana, world.LocalPlayerMaxStamina, SkillNeed.Of(world, skill, rank));
+    }
 }

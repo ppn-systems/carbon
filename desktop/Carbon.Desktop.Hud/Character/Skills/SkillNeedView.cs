@@ -18,8 +18,9 @@ internal sealed class SkillNeedView
     private readonly CachedText _title = new();
     private readonly CachedLabel<(ulong Have, ulong Need, int Language)> _power = new();
     private readonly CachedLabel<(ulong Have, ulong Need, int Language)> _potential = new();
-    private readonly CachedLabel<(int Seconds, int Scrolls, int Language)> _time = new();
     private readonly CachedLabel<(byte Rank, int Seconds, int Language)> _drill = new();
+    private (int Seconds, int Scrolls, int Language) _timeKey;
+    private string _time = string.Empty;
 
     /// <summary>Writes what the next rank asks for, and keeps the crosses of what is short in <paramref name="signs"/>.</summary>
     public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, byte rank, UiGlyphQueue signs)
@@ -39,13 +40,13 @@ internal sealed class SkillNeedView
         this.Left(in f, layout.Need(0), _title.Format("hud.skills.need_rank", new TextArg("rank", rank + 1)), UiPalette.TextWarm);
         this.Pair(in f, layout.Need(1), "hud.skills.need_power", this.Power(in need), need.LacksPower, signs);
         this.Pair(in f, layout.Need(2), "hud.skills.need_potential", this.Potential(in need), need.LacksPotential, signs);
-        this.Left(
-            in f,
-            layout.Need(3),
-            _time.Get(
-                (need.Next.DurationSeconds, need.Next.ScrollCount, GameText.Current.Version),
-                static k => GameText.Plural("hud.skills.tip_train_time", k.Scrolls, new TextArg("time", DurationTextFormatter.Format(k.Seconds)), new TextArg("scrolls", k.Scrolls))),
-            UiPalette.TextMuted);
+        if (_timeKey != (need.Next.DurationSeconds, need.Next.ScrollCount, GameText.Current.Version))
+        {
+            _timeKey = (need.Next.DurationSeconds, need.Next.ScrollCount, GameText.Current.Version);
+            _time = need.TimeLine();
+        }
+
+        this.Left(in f, layout.Need(3), _time, UiPalette.TextMuted);
     }
 
     public void DrawDrill(in HudWindowFrame f, in SkillWindowLayout layout, in SkillDrill drill) =>

@@ -43,7 +43,7 @@ public sealed class SkillCardNumbersTests
             int shown = SkillFacts.MasteryBonusPercent(skill, rank);
             shown.Should().Be(ServerBonusPercent(economy.ItemRules, held, skillId, rank), "rank {0}", rank);
 
-            _ = tooltip.Update(skill, rank, 200f, 100f, s_progression);
+            _ = tooltip.Update(skill, rank, 200f, 100f, SkillNeeds.Of(skill, rank, s_progression));
             string line = tooltip.Lines.Select(l => l.Text).First(l => l.StartsWith(GameText.Get("hud.skills.fact_damage"), StringComparison.Ordinal));
             line.Should().Contain($"+{shown}%");
             if (rank < skill.MaxRank)
@@ -63,7 +63,7 @@ public sealed class SkillCardNumbersTests
         SkillDefinition skill = SkillBookCatalog.Embedded.All.ToArray().Single(s => s.Code == "whirlwind");
         SkillTooltipBuilder tooltip = new();
 
-        _ = tooltip.Update(skill, rank, 200f, 100f, s_progression);
+        _ = tooltip.Update(skill, rank, 200f, 100f, SkillNeeds.Of(skill, rank, s_progression));
 
         SkillSpec spec = skill.EvaluateRank(rank);
         string effect = GameText.Format(

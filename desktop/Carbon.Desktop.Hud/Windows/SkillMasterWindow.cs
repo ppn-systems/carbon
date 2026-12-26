@@ -4,7 +4,6 @@ using System;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Elements;
@@ -51,7 +50,7 @@ public sealed class SkillMasterWindow : HudWindow
         f.DrawScrim(138);
         Vector2? mouse = _confirm.IsOpen ? null : f.Mouse;
         HudWindowFrame behind = f with { Mouse = mouse };
-        SkillMomentStyle style = new(f.ReduceMotion, _surface.Settings.Display.ReduceFlashes, _surface.QualityInUse != GraphicsQuality.Low);
+        SkillMomentStyle style = SkillMomentStyle.Of(_surface, f.ReduceMotion);
         _widget.Render(in behind, _surface.State.PointerDown, in style);
         _confirm.Draw(in f, _surface.State.PointerDown);
     }

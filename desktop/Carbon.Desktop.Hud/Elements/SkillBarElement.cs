@@ -46,7 +46,7 @@ public sealed class SkillBarElement : HudElementView
         }
 
         Span<ushort> equipped = stackalloc ushort[HudBarLayout.SkillBarSlotCount];
-        int shown = SkillBarWidget.CountVisibleSlots(world, equipped);
+        int shown = SkillBarSlots.CountShown(world, equipped);
         return shown > 0 && HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, shown).Contains(mousePos);
     }
 
