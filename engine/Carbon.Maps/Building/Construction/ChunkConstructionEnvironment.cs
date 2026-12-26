@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Maps.Data;
+using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Maps.Building.Construction;
@@ -35,6 +36,10 @@ public sealed class ChunkConstructionEnvironment : IConstructionEnvironment
     public bool HasSolidProp(int worldTileX, int worldTileY) =>
         _world.HasActivePropAt(worldTileX, worldTileY) ||
         _world.HasGrowingTreeAt(worldTileX, worldTileY);
+
+    /// <inheritdoc/>
+    public bool IsKeptClear(int worldTileX, int worldTileY) =>
+        _world.Generator is IWildBalloonSites { Balloons: { } balloons } && balloons.IsCampGround(worldTileX, worldTileY);
 
     /// <inheritdoc/>
     public bool IsOccupiedByEntity(int worldTileX, int worldTileY) => _isEntityAt?.Invoke(worldTileX, worldTileY) ?? false;

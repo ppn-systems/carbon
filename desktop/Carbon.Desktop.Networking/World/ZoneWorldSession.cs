@@ -45,9 +45,9 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
     private readonly HeroBlowNotices _blows;
     private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
     private readonly HashSet<long> _structureChunks = [];
-    private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
+    private readonly HashSet<long> _touchedSiteChunksScratch = new(4);
     private readonly ChunkRingStreamer _ring = new();
-    private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
+    private Carbon.Maps.Landmarks.GeneratedSiteStreamer? _sites;
 
     // ADR-045 D7: a generator caches its own world's river regions, so the session keeps one per seed and catalog.
     // Re-entries into the same world share it: none rebuilds regions an earlier one already built.
@@ -168,7 +168,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         }
 
         _construction.ClearLocked();
-        _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_world.ChunkWorld);
+        _sites = new Carbon.Maps.Landmarks.GeneratedSiteStreamer(_world.ChunkWorld);
         this.RecentreLocked(initialPos);
         _world.Simulation = new WorldSimulation(_clock.TickRate, _avatar.TileSize)
         {
@@ -185,7 +185,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
     {
         if (_ring.Follow(_world.ChunkWorld!, pos))
         {
-            this.MaterializeCavePortalsLocked();
+            this.MaterializeSitesLocked();
         }
 
         _construction.FollowLocked(
@@ -198,7 +198,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
     {
         _construction.ForgetDeconstructionsLocked();
         _ring.Recentre(_world.ChunkWorld!, pos);
-        this.MaterializeCavePortalsLocked();
+        this.MaterializeSitesLocked();
     }
 
     /// <summary>Forgets the chunk requests: the world they were for is being left.</summary>
@@ -208,7 +208,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
     public void ResetLocked()
     {
         this.ChunkRequests.Reset();
-        _cavePortals = null;
+        _sites = null;
         _ring.Reset();
     }
 
@@ -236,16 +236,16 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         _structureChunks.Clear();
     }
 
-    private void MaterializeCavePortalsLocked()
+    private void MaterializeSitesLocked()
     {
-        _touchedCaveChunksScratch.Clear();
-        int placed = _cavePortals?.EnsureAroundChunkRadius(_ring.CentreX, _ring.CentreY, ChunkRingStreamer.LoadRadius, _touchedCaveChunksScratch) ?? 0;
+        _touchedSiteChunksScratch.Clear();
+        int placed = _sites?.EnsureAround(_ring.CentreX, _ring.CentreY, ChunkRingStreamer.LoadRadius, _touchedSiteChunksScratch) ?? 0;
         if (placed <= 0)
         {
             return;
         }
 
-        foreach (long packedKey in _touchedCaveChunksScratch)
+        foreach (long packedKey in _touchedSiteChunksScratch)
         {
             (int dirtyCx, int dirtyCy) = Chunk2D.UnpackKey(packedKey);
             _world.Changed.AddWhole(dirtyCx, dirtyCy);
