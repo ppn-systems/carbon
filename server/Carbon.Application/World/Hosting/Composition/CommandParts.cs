@@ -31,8 +31,9 @@ internal sealed class CommandParts
             new Admin.WorldAdminNavigationService(built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.ChunkWorld, adminTargets, selectors, built.Settlement.Population, built.Character.Changes, built.Defence.Duels),
             new Admin.WorldAdminInventoryService(built.Ground.Simulation, built.Ground.BagReplicator, built.Ground.Tables, built.Creature.GroundLoot, adminTargets, built.Ground.Clock, built.Character.Changes, built.Hand.Gear, built.Character.Power, built.Character.Updates),
             new Admin.WorldAdminCombatService(
-                built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Players, built.Ground.ActorsByNetworkId, built.Creature.CreatureCatalog, built.Creature.Creatures,
+                built.Ground.Simulation, built.Ground.Players, built.Ground.ActorsByNetworkId,
                 built.Character.StatusEffects, adminTargets, selectors, built.Character.Combat, boutExits, built.Conflict.Death, built.Environment.Revival, built.Character.Changes, this.CreativeModes),
+            new Admin.AdminSummons(adminTargets, built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.CreatureCatalog, built.Creature.Creatures, built.Dependencies.TileSize),
             new Admin.WorldAdminEnvironmentService(built.Dependencies.TickRate, built.Ground.Environment, built.Ground.Players, built.Ground.Outbound, built.Ground.Clock));
 
         this.Enchanting = new Enchanting.EnchantingService(

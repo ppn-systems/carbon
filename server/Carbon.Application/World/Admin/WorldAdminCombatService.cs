@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Death;
-using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Creatures;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -19,10 +17,6 @@ using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
-using Carbon.Creatures.Components;
-using Carbon.Creatures.Definitions;
-using Carbon.Creatures.Scaling;
-using Carbon.Creatures.Spawning;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
@@ -40,15 +34,9 @@ internal sealed class WorldAdminCombatService
     private readonly List<ulong> _killScratch = new(64);
     private readonly List<PlayerState> _playerKillScratch = new(16);
     private readonly List<(ulong ConnectionId, string Name, float DistSq)> _selectorScratch = new(32);
-    private readonly float _tileSize;
-    private readonly uint _monsterLayer;
-    private readonly uint _playerLayer;
     private readonly WorldSimulation _simulation;
-    private readonly ChunkWorld2D _chunkWorld;
     private readonly PlayerRegistry _players;
     private readonly Dictionary<ulong, NpcActorProfile> _actors;
-    private readonly MonsterCatalog _creatureCatalog;
-    private readonly CreatureSystems _creatures;
     private readonly StatusEffectService _statusEffects;
     private readonly AdminTargets _targets;
     private readonly WorldSelectorEvaluator _selectors;
@@ -60,15 +48,9 @@ internal sealed class WorldAdminCombatService
     private readonly CreativeModes _gameModes;
 
     public WorldAdminCombatService(
-        float tileSize,
-        uint monsterLayer,
-        uint playerLayer,
         WorldSimulation simulation,
-        ChunkWorld2D chunkWorld,
         PlayerRegistry players,
         Dictionary<ulong, NpcActorProfile> actors,
-        MonsterCatalog creatureCatalog,
-        CreatureSystems creatures,
         StatusEffectService statusEffects,
         AdminTargets targets,
         WorldSelectorEvaluator selectors,
@@ -79,15 +61,9 @@ internal sealed class WorldAdminCombatService
         ICharacterChanges characters,
         CreativeModes gameModes)
     {
-        _tileSize = tileSize;
-        _monsterLayer = monsterLayer;
-        _playerLayer = playerLayer;
         _simulation = simulation;
-        _chunkWorld = chunkWorld;
         _players = players;
         _actors = actors;
-        _creatureCatalog = creatureCatalog;
-        _creatures = creatures;
         _statusEffects = statusEffects;
         _targets = targets;
         _selectors = selectors;
@@ -97,81 +73,6 @@ internal sealed class WorldAdminCombatService
         _revival = revival;
         _characters = characters;
         _gameModes = gameModes;
-    }
-
-    public WorldAdminOutcome SummonCreatureLocked(WorldAdminRequest req)
-    {
-        string monsterId = req.StringArg0.Trim();
-        if (string.IsNullOrEmpty(monsterId))
-        {
-            return WorldAdminOutcome.Failed(OpStatus.Invalid);
-        }
-
-        if (!_creatureCatalog.TryGetIndex(monsterId, out ushort monsterIdx))
-        {
-            bool found = false;
-            ReadOnlySpan<MonsterDefinition> defs = _creatureCatalog.Definitions;
-            for (int i = 0; i < defs.Length; i++)
-            {
-                if (string.Equals(defs[i].Id, monsterId, StringComparison.OrdinalIgnoreCase))
-                {
-                    monsterIdx = (ushort)i;
-                    found = true;
-                    break;
-                }
-            }
-
-            if (!found)
-            {
-                return WorldAdminOutcome.Failed(OpStatus.Invalid, monsterId);
-            }
-        }
-
-        int count = (int)Math.Clamp(req.IntArg0 <= 0L ? 1L : req.IntArg0, 1L, 20L);
-        Vector2 origin = _targets.OriginLocked(req.ActorConnectionId);
-        Vector2 center = origin;
-        if ((req.IntArg1 & 1L) != 0)
-        {
-            float tileX = (req.IntArg1 & 2L) != 0
-                ? MathF.Floor(origin.X / _tileSize) + req.FloatArg0
-                : req.FloatArg0;
-            float tileY = (req.IntArg1 & 4L) != 0
-                ? MathF.Floor(origin.Y / _tileSize) + req.FloatArg1
-                : req.FloatArg1;
-            if (AdminTileLimits.Refuse(tileX, tileY) is { } refused)
-            {
-                return refused;
-            }
-
-            center = new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-        }
-
-        MonsterDefinition def = _creatureCatalog.GetDefinition(monsterIdx);
-        float originDist = Vector2.Distance(center, _chunkWorld.SpawnWorldPosition);
-        bool isNight = _creatures.Spawner.IsNight;
-        ScaledMonsterStats baseStats = _creatures.Spawner.Scaling.Compute(originDist, isNight, def);
-        MonsterRank rank = def.IsBoss ? MonsterRank.Boss : (def.IsElite ? MonsterRank.Elite : MonsterRank.Normal);
-        ScaledMonsterStats stats = MonsterRankPolicy.ApplyRank(_creatures.Spawner.Ranks, in baseStats, rank);
-
-        float spread = _tileSize * 2f;
-        for (int i = 0; i < count; i++)
-        {
-            float angle = MathF.Tau * i / Math.Max(1, count);
-            Vector2 pos = count == 1 ? center + new Vector2(_tileSize, 0f) : center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * spread);
-            MonsterBirth birth = new(monsterIdx, pos, stats, _monsterLayer, _playerLayer)
-            {
-                Rank = rank,
-                Traits = MonsterTraits.Summoned,
-                IsSeen = true,
-            };
-            _ = MonsterFactory.Spawn(_simulation, _creatureCatalog, in birth);
-        }
-
-        return new WorldAdminOutcome(
-            OpStatus.Ok,
-            count.ToString(CultureInfo.InvariantCulture),
-            def.Id,
-            stats.Level.ToString(CultureInfo.InvariantCulture));
     }
 
     public WorldAdminOutcome KillTargetLocked(WorldAdminRequest req)
