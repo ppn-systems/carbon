@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Graphics.Batching.Common;
@@ -46,10 +47,7 @@ internal sealed class AirshipBalloonRenderer
         ReadOnlySpan<(int Tx, int Ty)> balloons,
         List<PointLight> lights,
         float tileSize,
-        float minX,
-        float maxX,
-        float minY,
-        float maxY,
+        in ViewBounds view,
         float animTime,
         float night,
         float rain,
@@ -65,11 +63,11 @@ internal sealed class AirshipBalloonRenderer
             return;
         }
 
-        int minTx = (int)MathF.Floor(minX / tileSize) - 2;
-        int maxTx = (int)MathF.Ceiling(maxX / tileSize) + 2;
-        int minTy = (int)MathF.Floor(minY / tileSize) - 2;
+        int minTx = (int)MathF.Floor(view.MinX / tileSize) - 2;
+        int maxTx = (int)MathF.Ceiling(view.MaxX / tileSize) + 2;
+        int minTy = (int)MathF.Floor(view.MinY / tileSize) - 2;
         float art = batch.MinLineThickness > 0f ? batch.MinLineThickness : FallbackCell;
-        int maxTy = (int)MathF.Ceiling((maxY + (RowsAboveGround * CellFor(art))) / tileSize);
+        int maxTy = (int)MathF.Ceiling((view.MaxY + (RowsAboveGround * CellFor(art))) / tileSize);
         for (int i = 0; i < balloons.Length; i++)
         {
             (int tx, int ty) = balloons[i];

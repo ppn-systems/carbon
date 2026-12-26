@@ -75,6 +75,12 @@ internal static class WorldMapMarkPainter
             case MapMarkKind.CaveExit:
                 LandmarkGlyphs.DrawCaveExit(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
+            case MapMarkKind.Waystone:
+                LandmarkGlyphs.DrawWaystone(batch, at, LandmarkGlyphs.WorldMapCell);
+                break;
+            case MapMarkKind.HomeBed:
+                LandmarkGlyphs.DrawHomeBed(batch, at, LandmarkGlyphs.WorldMapCell);
+                break;
             case MapMarkKind.Airship:
                 LandmarkGlyphs.DrawAirship(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;

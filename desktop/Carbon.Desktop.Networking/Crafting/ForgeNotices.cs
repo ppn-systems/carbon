@@ -15,11 +15,11 @@ using Carbon.Items.Enchanting;
 namespace Carbon.Desktop.Networking.Crafting;
 
 /// <summary>What the player is told about the anvil's replies: the notice and the label that floats over them.</summary>
-internal sealed class ForgeNotices(LocalAvatar avatar, SyncedItemCatalog items, InventorySession inventory, SessionFeedback feedback)
+internal sealed class ForgeNotices(LocalAvatar avatar, SyncedItemCatalog items, InventoryGainTracker news, SessionFeedback feedback)
 {
     private readonly LocalAvatar _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
     private readonly SyncedItemCatalog _items = items ?? throw new ArgumentNullException(nameof(items));
-    private readonly InventorySession _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+    private readonly InventoryGainTracker _news = news ?? throw new ArgumentNullException(nameof(news));
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
 
     /// <summary>Shows a server forge result on the HUD (notification, floating label); runs under the world lock.</summary>
@@ -37,7 +37,7 @@ internal sealed class ForgeNotices(LocalAvatar avatar, SyncedItemCatalog items, 
 
         if (outcome is EnhancementOutcome.Success or EnhancementOutcome.Downgrade)
         {
-            _inventory.NoteForgeLocked(itemId, newLevel, rose: outcome == EnhancementOutcome.Success);
+            _news.NoteForgeLocked(itemId, newLevel, rose: outcome == EnhancementOutcome.Success);
         }
 
         string name = _items.GetDisplayName(itemId);

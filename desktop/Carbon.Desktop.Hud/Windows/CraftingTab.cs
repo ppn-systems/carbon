@@ -88,7 +88,7 @@ public sealed class CraftingTab : HudPlayerTab
         else if (_widget.TryHandleClick(p.Mouse, p.World, p.ViewportWidth, p.ViewportHeight, out ushort recipe, out ushort quantity, p.Shift) &&
                  recipe != 0 && quantity != 0)
         {
-            _ = p.Controller.TryCraftRecipe(recipe, quantity);
+            _ = p.Controller.Bag.TryCraftRecipe(recipe, quantity);
         }
 
         return true;

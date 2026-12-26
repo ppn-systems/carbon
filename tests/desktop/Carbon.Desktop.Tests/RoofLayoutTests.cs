@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Tests.Fakes;
@@ -73,7 +74,7 @@ public sealed class RoofLayoutTests
 
         Walls(grid, [(34, 10), (38, 10), (38, 16), (30, 16), (30, 13), (34, 13), (34, 10)]);
         Houses houses = new(Tile, new Tundra());
-        houses.Survey.Refresh(grid, 0f, 0f, 48f * Tile, 30f * Tile);
+        houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, 48f * Tile, 30f * Tile));
         houses.InView.RoomCount.Should().Be(2);
         using GeometryCapture capture = new();
 

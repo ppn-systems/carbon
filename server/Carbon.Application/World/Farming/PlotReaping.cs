@@ -4,12 +4,10 @@ using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Items.Definitions;
 using Carbon.Application.World.Hosting;
-using System;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Farming;
 using Carbon.Progression.Quests;
@@ -22,16 +20,24 @@ internal sealed class PlotReaping
     private readonly FieldClimate _climate;
     private readonly HarvestRoll _roll;
     private readonly WorldTables _tables;
+    private readonly RewardDelivery _delivery;
     private readonly CodexDiscoveries _codex;
     private readonly PlayerDeeds _deeds;
     private readonly ConstructionLedger _ledger;
 
     public PlotReaping(
-        FieldClimate climate, HarvestRoll roll, WorldTables tables, CodexDiscoveries codex, PlayerDeeds deeds, ConstructionLedger ledger)
+        FieldClimate climate,
+        HarvestRoll roll,
+        WorldTables tables,
+        RewardDelivery delivery,
+        CodexDiscoveries codex,
+        PlayerDeeds deeds,
+        ConstructionLedger ledger)
     {
         _climate = climate;
         _roll = roll;
         _tables = tables;
+        _delivery = delivery;
         _codex = codex;
         _deeds = deeds;
         _ledger = ledger;
@@ -54,16 +60,12 @@ internal sealed class PlotReaping
         (ItemSlot crops, ItemSlot seeds) = _roll.Roll(state.Session.PlayerNetworkId, produce.Id, seed.Id);
 
         // Both stacks or nothing: a full bag leaves the crop standing.
-        int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
-        Span<ItemSlot> buffer = stackalloc ItemSlot[bagLimit];
-        InventoryDraft draft = InventoryDraft.Begin(state.Inventory, buffer, bagLimit);
-        if (draft.Add(in crops, _tables.ItemRules.GetMaxStackSize(crops.ItemId)) != 0 ||
-            draft.Add(in seeds, _tables.ItemRules.GetMaxStackSize(seeds.ItemId)) != 0)
+        // The hand that harvests tells the bag, with whatever else its work changed.
+        if (!_delivery.TryPutAll(state, [crops, seeds]))
         {
             return OpStatus.InventoryFull;
         }
 
-        draft.CommitTo(state.Inventory);
         _codex.RecordItemDiscoveredLocked(state, crops.ItemId);
         // ADR-121 D2: a guest harvesting somebody else's plot is not the goal.
         if (_ledger.IsOwnedBy(plot.TileX, plot.TileY, StructureOwners.OwnerIdOf(state.SourceCharacter.Id)))

@@ -111,6 +111,10 @@ internal readonly struct WorldInboxEvent
             IsStructureRefresh = isStructureRefresh,
         };
 
+    /// <summary>The server has answered for a chunk; queued after whatever delta the answer carried.</summary>
+    public static WorldInboxEvent ForChunkAnswered(int chunkX, int chunkY, int worldGeneration = 0) =>
+        new() { Kind = WorldInboxEventKind.ChunkAnswered, TileX = chunkX, TileY = chunkY, WorldGeneration = worldGeneration };
+
     public static WorldInboxEvent ForPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage growthStage) =>
         new()
         {

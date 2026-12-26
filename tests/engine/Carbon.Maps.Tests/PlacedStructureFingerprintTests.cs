@@ -69,7 +69,7 @@ public sealed class PlacedStructureFingerprintTests
         SkyhavenLayout.MaterializeOverworldSpawnBalloon(spawn, structures, spawn.SpawnTile);
         Append(text, "balloon", spawn);
 
-        Fnv1a64.Hash(Encoding.UTF8.GetBytes(text.ToString())).Should().Be(17377981682705963418UL);
+        Fnv1a64.Hash(Encoding.UTF8.GetBytes(text.ToString())).Should().Be(12356115355766696730UL);
     }
 
     private static void Append(StringBuilder text, string name, ChunkWorld2D world)

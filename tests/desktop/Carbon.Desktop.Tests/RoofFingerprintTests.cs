@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
@@ -282,10 +283,10 @@ public sealed class RoofFingerprintTests
         public void Draw(GeometryBatch batch, BuildingGrid grid, Vector2 player, float night, in SunShadow.State sun)
         {
             float blend = sun.Length > 0f ? 1f : 0.5f;
-            _houses.Survey.Refresh(grid, 0f, 0f, View, View);
+            _houses.Survey.Refresh(grid, new ViewBounds(0f, 0f, View, View));
             _houses.Place.Follow(grid, player, blend);
             _houses.Opacity.Follow(new RectangleF(player.X - 11f, player.Y - 29f, 22f, 36f), 0f, reduceMotion: true);
-            _houses.Renderer.DrawShadows(batch, 0f, 0f, View, View, in sun);
+            _houses.Renderer.DrawShadows(batch, new ViewBounds(0f, 0f, View, View), in sun);
             RoofDrawing.DrawAll(_houses, batch, grid, View, View, 1.3f, night, in sun);
             _houses.Mask.Draw(batch, grid, blend, new RectangleF(0f, 0f, View, View), stepped: sun.Length > 0f);
         }
@@ -293,7 +294,7 @@ public sealed class RoofFingerprintTests
         public List<PointLight> Lights(float night)
         {
             List<PointLight> lights = [];
-            _houses.Lights.Collect(lights, 0f, 0f, View, View, 1.3f, night, steady: false);
+            _houses.Lights.Collect(lights, new ViewBounds(0f, 0f, View, View), 1.3f, night, steady: false);
             return lights;
         }
     }

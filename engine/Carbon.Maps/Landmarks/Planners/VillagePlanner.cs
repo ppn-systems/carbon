@@ -52,7 +52,8 @@ internal sealed class VillagePlanner(VillageStyle style) : ILandmarkPlanner
             c.Add(path);
         }
 
-        VillagePaver.Pave(c, terrain, best, paths);
+        IReadOnlySet<(int X, int Y)> paved = VillagePaver.Pave(c, terrain, best, paths);
+        VillageSigns.Place(c, terrain, best, paths, paved);
 
         foreach (VillagePlot plot in best.Plots)
         {

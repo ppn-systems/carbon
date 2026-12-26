@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Villages;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -15,7 +16,7 @@ namespace Carbon.Desktop.Hud.Chat;
 
 /// <summary>
 /// The chat log (ADR-058): the wrapped rows of the tab on screen, where they sit and how they are drawn and hit. Rows are
-/// rebuilt only when the log, tab, width, font or language change, so a steady frame draws without allocating.
+/// rebuilt only when the log, tab, width, font, language or known villages change, so a steady frame draws without allocating.
 /// </summary>
 internal sealed class ChatLogPainter
 {
@@ -34,6 +35,7 @@ internal sealed class ChatLogPainter
     private BitmapFont? _builtFont;
     private int _builtRevision = -1;
     private ILocalizer? _builtLocalizer;
+    private (ulong, int, int) _builtVillages;
     private float _rowHeight = 14f;
 
     internal ChatLogPainter(ChatPanelState state)
@@ -41,6 +43,9 @@ internal sealed class ChatLogPainter
         _state = state;
         _measure = this.Measure;
     }
+
+    /// <summary>Gets or sets the villages notices may name; the rows are built again when the hero learns of another.</summary>
+    internal KnownVillages? Villages { get; set; }
 
     /// <summary>Gets the drawn rows.</summary>
     internal IReadOnlyList<ChatRow> Rows => _rows;
@@ -69,7 +74,8 @@ internal sealed class ChatLogPainter
         ChatLog log = _state.Log;
         bool onlyNewLines = _builtTab == _state.View.Tab && Math.Abs(_builtWidth - width) < 0.01f && _builtRevision == _state.Offers.Revision &&
             ReferenceEquals(_builtFont, fontKey) && ReferenceEquals(_builtLocalizer, GameText.Current);
-        if (onlyNewLines && _builtVersion == log.Version)
+        (ulong, int, int) villages = this.Villages?.Revision ?? default;
+        if (onlyNewLines && _builtVersion == log.Version && _builtVillages == villages)
         {
             return;
         }
@@ -88,7 +94,7 @@ internal sealed class ChatLogPainter
                 continue;
             }
 
-            string display = ChatLineFormatter.Format(line, out int nameStart, out int nameLength);
+            string display = ChatLineFormatter.Format(line, out int nameStart, out int nameLength, this.Villages);
             ColorRgba color = ChatLineFormatter.ColorOf(line);
             _wrap.Clear();
             _ = ChatTextWrapper.Wrap(display, width, measure, _wrap);
@@ -115,6 +121,7 @@ internal sealed class ChatLogPainter
             _state.View.Scroll(newRows);
         }
 
+        _builtVillages = villages;
         _builtVersion = log.Version;
         _builtTab = _state.View.Tab;
         _builtWidth = width;
