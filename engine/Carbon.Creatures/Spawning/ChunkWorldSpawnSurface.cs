@@ -47,7 +47,7 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     {
         int tx = (int)MathF.Floor(worldPosition.X / _world.TileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _world.TileSize);
-        MapTile tile = _world.PeekTileAtWorld(tx, ty);
+        MapTile tile = _world.Ground.PeekTile(tx, ty);
         biome = tile.Biome;
         return tile.IsDryGround &&
                !_world.HasSolidPropAt(tx, ty) &&

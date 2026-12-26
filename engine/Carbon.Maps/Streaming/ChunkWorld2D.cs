@@ -43,7 +43,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly PropStateReceiver _propStates;
     private readonly TreeTending _trees;
     private readonly PropRegrowth _regrowth;
-    private readonly TileGround _ground;
     private readonly ChunkWorldWaterQueries _waterQueries;
     private readonly RayTerrain _rayTerrain;
     private readonly TileWalkabilityGrid _navGrid;
@@ -51,6 +50,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly WorldCollision _collision;
     private readonly WorldRaycast _ray;
     private readonly Lazy<(int X, int Y)> _spawn;
+
+    /// <summary>Gets the ground, tile by tile; reading it loads nothing.</summary>
+    public TileGround Ground { get; }
 
     /// <summary>
     /// Gets the spatial building grid managing constructed structures, connected walls, and doors.
@@ -173,13 +175,13 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
                 : SpawnLocator.Locate((ProceduralWorldGenerator)genRef, freqCopy),
             LazyThreadSafetyMode.ExecutionAndPublication);
 
-        _ground = new TileGround(_streamer, generator, _frequency, _tileSize);
-        _surface = new CliffSurface(_ground);
-        _navGrid = new TileWalkabilityGrid(_ground, _buildings, _propLookup, _surface);
-        _waterQueries = new ChunkWorldWaterQueries(_ground, _buildings);
-        _collision = new WorldCollision(_ground, _buildings, _navGrid, _surface, _streamer);
+        this.Ground = new TileGround(_streamer, generator, _frequency, _tileSize);
+        _surface = new CliffSurface(this.Ground);
+        _navGrid = new TileWalkabilityGrid(this.Ground, _buildings, _propLookup, _surface);
+        _waterQueries = new ChunkWorldWaterQueries(this.Ground, _buildings);
+        _collision = new WorldCollision(this.Ground, _buildings, _navGrid, _surface, _streamer);
         _ray = new WorldRaycast(_streamer, _tileSize);
-        _rayTerrain = new RayTerrain(_ground, _buildings, _propLookup, _surface, _navGrid);
+        _rayTerrain = new RayTerrain(this.Ground, _buildings, _propLookup, _surface, _navGrid);
     }
 
     /// <summary>
@@ -378,16 +380,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// <returns><see langword="true"/> for a standing stump or sapling.</returns>
     public bool HasGrowingTreeAt(int worldTileX, int worldTileY) =>
         _propLookup.HasGrowingTreeAt(worldTileX, worldTileY);
-
-    /// <summary>
-    /// Reads the terrain tile at a world tile coordinate WITHOUT loading or generating a chunk.
-    /// Resident chunks are read directly; otherwise the pure seed sample is used.
-    /// Allocation-free, intended for collision and navigation hot paths.
-    /// </summary>
-    /// <param name="worldTileX">World tile X.</param>
-    /// <param name="worldTileY">World tile Y.</param>
-    /// <returns>The tile.</returns>
-    public MapTile PeekTileAtWorld(int worldTileX, int worldTileY) => _ground.PeekTile(worldTileX, worldTileY);
 
     /// <summary>
     /// Attempts to retrieve a loaded chunk without generating it if absent.

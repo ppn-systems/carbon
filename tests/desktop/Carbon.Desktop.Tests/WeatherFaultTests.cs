@@ -180,8 +180,8 @@ public sealed class WeatherFaultTests
                 world.UpdateAroundPosition(new Vector2(tx * Tile, ty * Tile), chunkRadius: 1, evictionRadius: 2);
                 for (int i = 0; i < 16; i++)
                 {
-                    BiomeKind here = world.PeekTileAtWorld(tx + i, ty).Biome;
-                    BiomeKind east = world.PeekTileAtWorld(tx + i + 1, ty).Biome;
+                    BiomeKind here = world.Ground.PeekTile(tx + i, ty).Biome;
+                    BiomeKind east = world.Ground.PeekTile(tx + i + 1, ty).Biome;
                     bool wet = WaterWading.IsWater(here);
                     bool dryEast = !WaterWading.IsWater(east) && east != BiomeKind.Cavern;
                     if (water ? wet && dryEast : here == BiomeKind.LushPlains && east == BiomeKind.LushPlains)

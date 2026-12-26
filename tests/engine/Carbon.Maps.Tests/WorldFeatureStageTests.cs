@@ -83,7 +83,7 @@ public sealed class WorldFeatureStageTests
                         continue;
                     }
 
-                    MapTile tile = world.PeekTileAtWorld(wx, wy);
+                    MapTile tile = world.Ground.PeekTile(wx, wy);
                     if (!tile.IsSolid &&
                         tile.Biome is not (BiomeKind.ShallowWater or BiomeKind.DeepOcean))
                     {

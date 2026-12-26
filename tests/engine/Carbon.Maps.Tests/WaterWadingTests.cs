@@ -82,7 +82,7 @@ public sealed class WaterWadingTests
         // Deep water stays solid to walkers; swimmers pass through it (SwimmingTests). Its speed is the diving speed.
         ChunkWorld2D world = CreateLakeWorld();
 
-        Assert.True(world.PeekTileAtWorld(DeepStartX, 8).IsSolid);
+        Assert.True(world.Ground.PeekTile(DeepStartX, 8).IsSolid);
         Assert.Equal(0f, world.GetWaterDepth(Centre(DeepStartX, 8)));
     }
 

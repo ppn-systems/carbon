@@ -66,7 +66,7 @@ public class WorldCollisionBenchmarks
     public bool PeekTile()
     {
         Vector2 point = _points[this.Next()];
-        return _world.PeekTileAtWorld((int)MathF.Floor(point.X / 32f), (int)MathF.Floor(point.Y / 32f)).IsSolid;
+        return _world.Ground.PeekTile((int)MathF.Floor(point.X / 32f), (int)MathF.Floor(point.Y / 32f)).IsSolid;
     }
 
     /// <summary>Pushes one circle that overlaps a wall of the village.</summary>
@@ -137,7 +137,7 @@ public class WorldCollisionBenchmarks
         {
             int x = spawnX - 17 + random.Next(33);
             int y = spawnY - 17 + random.Next(33);
-            if (_village.Buildings.IsSolidAt(x, y) || _village.HasSolidPropAt(x, y) || _village.PeekTileAtWorld(x, y).IsSolid)
+            if (_village.Buildings.IsSolidAt(x, y) || _village.HasSolidPropAt(x, y) || _village.Ground.PeekTile(x, y).IsSolid)
             {
                 continue;
             }

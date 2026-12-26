@@ -112,7 +112,7 @@ internal sealed class TileReach
     // Rock and the sky's void, a wall or a station, a prop one walks into. Water hides nothing.
     private bool IsSolid(int tileX, int tileY)
     {
-        MapTile tile = _chunkWorld.PeekTileAtWorld(tileX, tileY);
+        MapTile tile = _chunkWorld.Ground.PeekTile(tileX, tileY);
         return tile.IsRock ||
             _chunkWorld.Buildings.IsSolidAt(tileX, tileY) ||
             (_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) && prop.HasCollision);

@@ -50,7 +50,7 @@ public sealed class ConcurrencyTests
             }
 
             _ = world.GetTileAtWorld(sx + i, sy + (i % 5));
-            _ = world.PeekTileAtWorld(sx - i, sy - i);
+            _ = world.Ground.PeekTile(sx - i, sy - i);
             world.UpdateAroundPosition(world.SpawnWorldPosition, 2, 4);
         });
 

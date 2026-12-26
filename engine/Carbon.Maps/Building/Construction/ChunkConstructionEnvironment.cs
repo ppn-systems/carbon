@@ -8,7 +8,7 @@ namespace Carbon.Maps.Building.Construction;
 
 /// <summary>
 /// <see cref="IConstructionEnvironment"/> backed by a <see cref="ChunkWorld2D"/>. Terrain reads use
-/// <see cref="ChunkWorld2D.PeekTileAtWorld"/> so validation never generates chunks.
+/// <see cref="TileGround.PeekTile"/> so validation never generates chunks.
 /// </summary>
 public sealed class ChunkConstructionEnvironment : IConstructionEnvironment
 {
@@ -25,7 +25,7 @@ public sealed class ChunkConstructionEnvironment : IConstructionEnvironment
     }
 
     /// <inheritdoc/>
-    public MapTile GetTerrain(int worldTileX, int worldTileY) => _world.PeekTileAtWorld(worldTileX, worldTileY);
+    public MapTile GetTerrain(int worldTileX, int worldTileY) => _world.Ground.PeekTile(worldTileX, worldTileY);
 
     /// <inheritdoc/>
     /// <remarks>

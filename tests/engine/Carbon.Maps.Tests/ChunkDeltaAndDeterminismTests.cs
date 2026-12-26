@@ -52,12 +52,12 @@ public sealed class ChunkDeltaAndDeterminismTests
     }
 
     [Fact]
-    public void PeekTileAtWorld_UnloadedChunk_DoesNotGenerateChunk()
+    public void PeekTile_UnloadedChunk_DoesNotGenerateChunk()
     {
         ProceduralWorldGenerator generator = new(42UL);
         ChunkWorld2D world = new(generator);
 
-        MapTile peeked = world.PeekTileAtWorld(5000, -7000);
+        MapTile peeked = world.Ground.PeekTile(5000, -7000);
 
         Assert.Equal(0, world.LoadedChunkCount);
         Assert.Equal(generator.SampleTile(5000, -7000), peeked);

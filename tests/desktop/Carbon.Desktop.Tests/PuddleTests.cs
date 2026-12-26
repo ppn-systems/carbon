@@ -34,13 +34,13 @@ public sealed class PuddleTests
                 }
 
                 found++;
-                byte level = world.PeekTileAtWorld(TileOf(spot.Middle.X), TileOf(spot.Middle.Y)).HeightLevel;
+                byte level = world.Ground.PeekTile(TileOf(spot.Middle.X), TileOf(spot.Middle.Y)).HeightLevel;
                 Vector2 end = spot.Corner + (new Vector2(spot.Columns, spot.Rows) * PuddleSpot.Cell);
                 for (int ty = TileOf(spot.Corner.Y); ty <= TileOf(end.Y); ty++)
                 {
                     for (int tx = TileOf(spot.Corner.X); tx <= TileOf(end.X); tx++)
                     {
-                        MapTile tile = world.PeekTileAtWorld(tx, ty);
+                        MapTile tile = world.Ground.PeekTile(tx, ty);
                         tile.IsDryGround.Should().BeTrue();
                         tile.HeightLevel.Should().Be(level);
                         SnowLand.Is(tile.Biome).Should().BeFalse();

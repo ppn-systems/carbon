@@ -96,8 +96,8 @@ public sealed class WorldCollisionRecordedRunTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(seed), TileSize);
         (int sx, int sy) = world.SpawnTile;
-        (int wx, int wy) = Nearest(world, sx, sy, (x, y) => world.PeekTileAtWorld(x, y).Biome == Biomes.BiomeKind.DeepOcean);
-        (int cliffX, int cliffY) = Nearest(world, sx, sy, (x, y) => world.PeekTileAtWorld(x, y).HeightLevel > world.PeekTileAtWorld(x, y + 1).HeightLevel);
+        (int wx, int wy) = Nearest(world, sx, sy, (x, y) => world.Ground.PeekTile(x, y).Biome == Biomes.BiomeKind.DeepOcean);
+        (int cliffX, int cliffY) = Nearest(world, sx, sy, (x, y) => world.Ground.PeekTile(x, y).HeightLevel > world.Ground.PeekTile(x, y + 1).HeightLevel);
 
         List<Vector2> sites = [];
         foreach ((int cx, int cy) in new[] { (sx, sy), (wx, wy), (cliffX, cliffY) })
@@ -167,7 +167,7 @@ public sealed class WorldCollisionRecordedRunTests
             _ = world.Buildings.SetDoorState(left, top + 7, DoorState.Open, out _);
             world.Buildings.ForcePlaceStructure(left + 8, top + 2, StructureKind.RoofPillar);
 
-            (int waterX, int waterY) = Nearest(world, poi.TileX, poi.TileY, (x, y) => WaterWading.IsWater(world.PeekTileAtWorld(x, y).Biome));
+            (int waterX, int waterY) = Nearest(world, poi.TileX, poi.TileY, (x, y) => WaterWading.IsWater(world.Ground.PeekTile(x, y).Biome));
             Load(world, waterX, waterY);
             for (int i = 0; i < 8; i++)
             {
@@ -230,9 +230,9 @@ public sealed class WorldCollisionRecordedRunTests
         {
             for (int x = centreX - half; x <= centreX + half; x++)
             {
-                MapTile tile = world.PeekTileAtWorld(x, y);
-                MapTile south = world.PeekTileAtWorld(x, y + 1);
-                MapTile east = world.PeekTileAtWorld(x + 1, y);
+                MapTile tile = world.Ground.PeekTile(x, y);
+                MapTile south = world.Ground.PeekTile(x, y + 1);
+                MapTile east = world.Ground.PeekTile(x + 1, y);
                 Vector2 at = new((x + 0.5f) * TileSize, (y + 0.5f) * TileSize);
 
                 if (tile.IsSolid != south.IsSolid || tile.IsSolid != east.IsSolid)

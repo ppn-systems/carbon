@@ -29,7 +29,7 @@ internal static class FightableMonster
         {
             for (int x = centerX - 1; x <= centerX + 1; x++)
             {
-                if (world.Chunks.TryGetPropAt(x, y, out _) || WaterWading.IsWater(world.Chunks.PeekTileAtWorld(x, y).Biome))
+                if (world.Chunks.TryGetPropAt(x, y, out _) || WaterWading.IsWater(world.Chunks.Ground.PeekTile(x, y).Biome))
                 {
                     return false;
                 }

@@ -166,7 +166,7 @@ public sealed class MonsterRankAndBossTests
                     foundCount++;
                     int tx = (int)MathF.Floor(anchor.X / world.TileSize);
                     int ty = (int)MathF.Floor(anchor.Y / world.TileSize);
-                    expected.Should().Contain(world.PeekTileAtWorld(tx, ty).Biome);
+                    expected.Should().Contain(world.Ground.PeekTile(tx, ty).Biome);
                 }
             }
         }
