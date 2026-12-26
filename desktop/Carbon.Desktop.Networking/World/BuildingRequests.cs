@@ -48,7 +48,7 @@ internal sealed class BuildingRequests(
         bool hasStructure = world.Buildings.TryGetStructure(tx, ty, out StructureTile existing) && existing.Type != StructureKind.None;
 
         // A blueprint / frame (synced through chunk deltas) is cancelled by the same request.
-        if (!hasStructure && !world.Construction.IsReserved(tx, ty))
+        if (!hasStructure && !world.SiteBook.IsReserved(tx, ty))
         {
             return false;
         }

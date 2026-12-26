@@ -63,7 +63,7 @@ internal sealed class BuildingRig
         FurnaceSpill furnaces = new(new FurnaceTiles(chunks), chunks, loot.Drops, tileSize, flusher);
 
         // Nobody is in the registry, so no deed and no quest goal is ever told.
-        StructureCompletion completion = new(windows, this.Engine.Ledger, players, null!, null!);
+        StructureCompletion completion = new(windows, this.Engine.Records, players, null!, null!);
         PieceChanges changes = new(feed, chests, furnaces, completion, plots: null);
 
         this.Actors = new BuildActors(simulation, tables, tileSize, isForbidden: false);
@@ -72,7 +72,7 @@ internal sealed class BuildingRig
         PlacementGates gates = new(grounds, catalog, static (_, _, _, _) => BuildOutcomeCode.Ok);
         MaterialDrops drops = new(loot.Drops, tables, tileSize);
         this.Creative = new CreativeBuilding(this.Engine, gates, grounds, orders, changes);
-        this.Orders = new OrderPlacement(this.Engine.Sites, this.Engine.Ledger, gates, orders, feed, changes);
+        this.Orders = new OrderPlacement(this.Engine.Sites, this.Engine.SiteBook, gates, orders, feed, changes);
         this.Strikes = new StructureStrikes(this.Engine.Rights, this.Engine.Authority, new RaidGroundStrikes(grounds, chunks.Buildings, this.Engine.Raids), drops, changes);
         FrameJob frames = new(
             this.Engine, grounds, new SiteSupply(this.Engine.Sites, new BuildTools(this.Engine, tables), drops, changes), orders, new BuildPauses(this.Outbound), feed, changes);

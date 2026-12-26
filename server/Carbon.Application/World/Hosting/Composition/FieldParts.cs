@@ -23,7 +23,7 @@ internal sealed class FieldParts
         Farming.NoFarmland noFarmland = new(ownerNotices);
         if (built.Dependencies.WorldKind == WorldKind.Overworld && built.Dependencies.Farming is { } farmRules && built.Dependencies.FarmingOdds is { } farmOdds)
         {
-            Farming.FieldClimate climate = new(farmRules, built.Hand.WeatherRules, built.Ground.Entropy, built.Ground.Time);
+            Farming.FieldClimate climate = new(farmRules, built.Dependencies.Weather, built.Ground.Entropy, built.Ground.Time);
             Farming.SprinklerCoverage sprinklers = new(built.Ground.ChunkWorld, built.Ground.BuildRights.Table, built.Settlement.Defence, farmRules);
             Farming.PlotNews plotNews = new(climate, built.Ground.Outbound, built.Ground.Area.AppendTileRecipients);
             Farming.PlotFootings footings = new(built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, built.Settlement.Defence, climate, plotNews);
@@ -32,7 +32,7 @@ internal sealed class FieldParts
             Farming.HandBag handBag = new(built.Ground.BagReplicator, built.Character.Changes);
             Farming.HarvestSavePace? pace = built.Dependencies.FarmPlots is null ? null : new(built.Gate, built.Station.TreasureLedger, built.Character.LateSaves, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Logger);
             Farming.PlotReaping reaping = new(
-                climate, new Farming.HarvestRoll(farmOdds, built.Ground.Entropy, built.Ground.Clock), built.Ground.Tables, built.Ground.RewardDelivery, built.Character.Codex, built.Character.PlayerDeeds, built.Ground.ChunkWorld.Construction);
+                climate, new Farming.HarvestRoll(farmOdds, built.Ground.Entropy, built.Ground.Clock), built.Ground.Tables, built.Ground.RewardDelivery, built.Character.Codex, built.Character.PlayerDeeds, built.Ground.ChunkWorld.Records);
             Farming.PlotWork work = new(
                 built.Ground.BuildRights.Table, new Farming.PlotTending(climate), reaping, new Farming.WorkedPlot(built.Ground.FarmBook, plotNews, handBag, built.Character.Exchanges, pace));
             Farming.FarmHand hand = new(

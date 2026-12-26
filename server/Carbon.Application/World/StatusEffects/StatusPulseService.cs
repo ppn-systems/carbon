@@ -36,7 +36,7 @@ internal sealed class StatusPulseService
     private readonly PlayerDeathService _death;
     private readonly CombatService _hits;
     private readonly BoutService _bouts;
-    private readonly MonsterPulses _monsters;
+    private readonly MonsterDeath _monsters;
 
     public StatusPulseService(
         PlayerRegistry players,
@@ -51,7 +51,7 @@ internal sealed class StatusPulseService
         PlayerDeathService death,
         CombatService hits,
         BoutService bouts,
-        MonsterPulses monsters)
+        MonsterDeath monsters)
     {
         _players = players;
         _simulation = simulation;
@@ -133,7 +133,7 @@ internal sealed class StatusPulseService
                 bool killed = hp.Current <= 0f;
                 if (_players.TryGetByEntity(_simulation, pulse.Caster, out PlayerState? dotCaster))
                 {
-                    _monsters.Hurt(dotCaster, monsterNet.NetworkId, pulse.Applied, killed);
+                    _monsters.OnPulse(dotCaster, monsterNet.NetworkId, pulse.Applied, killed);
                 }
 
                 _hits.QueueCombatHit(

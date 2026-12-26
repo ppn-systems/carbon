@@ -89,9 +89,9 @@ internal sealed class PartyFixture : IDisposable
         Entity monster = world.Simulation.SpawnNetworkEntity(netId, position, 8f);
         WorldProbe.Actors(world)[netId] =
             new NpcActorProfile(EntityKind.Monster, WorldActorCatalog.WildSlime, "slime", level, position, 100f, 1f, 8f, 1f, reward);
-        world.Rewards.OnDamaged(player, netId, 40f, false);
-        world.Rewards.OnDamaged(player, netId, 60f, true);
-        world.Deaths.NoteHurt(player, netId);
+        world.HitPay.Pay(player, netId, 40f, false);
+        world.HitPay.Pay(player, netId, 60f, true);
+        world.Hurters.Note(player, netId);
         world.Deaths.Die(monster);
     }
 

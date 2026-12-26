@@ -47,7 +47,7 @@ public sealed class VillagePlacementPinTests
             }
 
             tiles++;
-            world.Construction.TryGetRecord(x, y, out StructureRecord record).Should().BeTrue("a village owns what it places");
+            world.Records.TryGetRecord(x, y, out StructureRecord record).Should().BeTrue("a village owns what it places");
             _ = text.Append(CultureInfo.InvariantCulture, $"{x},{y} {tile.Type} {record.OwnerId}\n");
         }
 

@@ -277,7 +277,9 @@ public sealed class CharacterPersistenceTests
         _ = h.Saves.Discard(player.SourceCharacter.Id);
         h.Saves.Requeue(failed);
 
-        h.Saves.PendingCount.Should().Be(0, "a record handed on is no longer this world's to write");
+        HashSet<Guid> unsaved = [];
+        h.Saves.AddUnsaved(h.Players.Values, unsaved);
+        unsaved.Should().BeEmpty("a record handed on is no longer this world's to write");
         h.Exchanges.OwesExchange(player.SourceCharacter.Id).Should().BeFalse();
         List<CharacterRecord> retry = [];
         h.Saves.CollectBatch(h.Players.Values, retry);
@@ -354,7 +356,7 @@ public sealed class CharacterPersistenceTests
         public Harness()
         {
             ItemRules rules = ItemRules.LoadShippedDefaults();
-            NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, TestTables.Of(rules), new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
+            NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped, PieceListeners.None), 32f, TestTables.Of(rules), new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
             StatusEffectService? statusEffects = null;
             StatusSaveCodec savedStatuses = new(() => statusEffects!.Catalog, 30);
             statusEffects = new StatusEffectService(this.Simulation, 30, null, savedStatuses);

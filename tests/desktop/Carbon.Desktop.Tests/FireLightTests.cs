@@ -496,9 +496,9 @@ public sealed class FireLightTests
         ChunkWorld2D village = new(generator, tileSize: TileSize);
         village.UpdateAroundPosition(new Vector2(x * TileSize, y * TileSize), chunkRadius: 1, evictionRadius: 2);
         village.Buildings.ForcePlaceStructure(x, y, StructureKind.RoofPillar);
-        village.Construction.SetRecord(x, y, new StructureRecord(StructureOwners.Village, 0, 0, default, StructureKind.None));
+        village.Records.SetRecord(x, y, new StructureRecord(StructureOwners.Village, 0, 0, default, StructureKind.None));
         village.Buildings.ForcePlaceStructure(x + 1, y, StructureKind.RoofPillar);
-        village.Construction.SetRecord(x + 1, y, new StructureRecord(StructureOwners.OwnerIdOf(Guid.Empty), 0, 0, default, StructureKind.None));
+        village.Records.SetRecord(x + 1, y, new StructureRecord(StructureOwners.OwnerIdOf(Guid.Empty), 0, 0, default, StructureKind.None));
 
         StallLampLayout lamps = Hang(village, WorldKind.Overworld);
 

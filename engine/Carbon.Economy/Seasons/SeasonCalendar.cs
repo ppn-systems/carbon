@@ -96,6 +96,13 @@ public sealed class SeasonCalendar
         return false;
     }
 
+    /// <summary>Whether a kill counts for a token: the monster is not too far below the player.</summary>
+    public bool CountsForToken(int monsterLevel, int attackerStage) => monsterLevel + this.TokenLevelGap >= attackerStage;
+
+    /// <summary>Whether a kill that counts drops a token for this draw.</summary>
+    /// <param name="draw">A uniform draw in [0, 1).</param>
+    public bool DropsToken(float draw) => draw < this.TokenDropChance;
+
     private static long Midnight(string day, int addDays) =>
         DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date)
             ? new DateTimeOffset(date.AddDays(addDays).ToDateTime(TimeOnly.MinValue), VietnamOffset).ToUnixTimeSeconds()

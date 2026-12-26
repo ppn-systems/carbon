@@ -29,9 +29,6 @@ internal sealed class CharacterSaveQueue(
     /// </summary>
     private readonly Dictionary<Guid, CharacterRecord> _inFlight = new();
 
-    /// <summary>Records queued or being written.</summary>
-    public int PendingCount => _dirty.Count + _inFlight.Count;
-
     /// <summary>
     /// A player is leaving the world: snapshots its record, inventory included, while its entity still holds the live
     /// position and health, so the next flush saves the state at leave.

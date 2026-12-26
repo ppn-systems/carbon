@@ -40,58 +40,51 @@ public sealed class ModSettingsUiTests
     private static Vector2 CenterOf(in RectangleF r) => new(r.X + (r.Width * 0.5f), r.Y + (r.Height * 0.5f));
 
     [Fact]
-    public void SettingsModState_ShouldToggleReorderAndBuildEngineLoadOrderDocument()
+    public void ModChoice_ShouldToggleReorderAndBuildEngineLoadOrderDocument()
     {
-        SettingsModState state = new();
-        state.SetForTesting(
-            "mods",
+        ModChoice choice = new();
+        choice.Take(
             [new ServerModSummary("crimson_relics", "Crimson Relics", "1.0.0")],
-            [
-                new LocalModListItem("top_pack", "Top Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false, description: "Overrides textures"),
-                new LocalModListItem("base_pack", "Base Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false),
-                new LocalModListItem("disabled_pack", "Disabled Pack", "1.0.0", isEnabled: false, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false),
-            ],
-            isConnected: true);
+            isConnected: true,
+            FoundPacks.Pack("base_pack", name: "Base Pack"),
+            FoundPacks.Pack("top_pack", name: "Top Pack", description: "Overrides textures"),
+            FoundPacks.Pack("disabled_pack", enabled: false, name: "Disabled Pack"));
 
         // Initial top-is-highest UI order ("top_pack", "base_pack") maps to engine order ("base_pack", "top_pack").
-        ModToggleDocument initialDoc = state.BuildToggleDocument();
+        ModToggleDocument initialDoc = choice.ToggleDocument();
         initialDoc.LoadOrder.Should().Equal("base_pack", "top_pack");
         initialDoc.DisabledMods.Should().Equal("disabled_pack");
 
         // Move "base_pack" up so it overrides "top_pack".
-        state.MovePriorityUp(1).Should().BeTrue();
-        state.IsDirty.Should().BeTrue();
-        state.LocalMods[0].Id.Should().Be("base_pack");
-        state.LocalMods[1].Id.Should().Be("top_pack");
+        choice.MoveUp("base_pack").Should().BeTrue();
+        choice.IsDirty.Should().BeTrue();
+        choice.Packs[0].Id.Should().Be("base_pack");
+        choice.Packs[1].Id.Should().Be("top_pack");
 
-        // Enable "disabled_pack" via ToggleLocal.
-        state.ToggleLocal(2).Should().BeTrue();
-        state.LocalMods.Should().OnlyContain(m => m.IsEnabled);
-        state.EnabledLocalCount.Should().Be(3);
+        choice.Enable("disabled_pack").Should().BeTrue();
+        choice.Packs.Should().OnlyContain(pack => pack.IsEnabled);
+        choice.EnabledCount.Should().Be(3);
 
-        ModToggleDocument editedDoc = state.BuildToggleDocument();
+        ModToggleDocument editedDoc = choice.ToggleDocument();
         editedDoc.DisabledMods.Should().BeEmpty();
         editedDoc.LoadOrder.Should().Equal("disabled_pack", "top_pack", "base_pack");
 
-        // ID-based move & disable keep state normalized.
-        state.MovePriorityDownById("base_pack").Should().BeTrue();
-        state.LocalMods[0].Id.Should().Be("top_pack");
-        state.DisableLocalById("disabled_pack").Should().BeTrue();
-        state.EnabledLocalCount.Should().Be(2);
+        // Moving down and disabling keep the chosen ones together.
+        choice.MoveDown("base_pack").Should().BeTrue();
+        choice.Packs[0].Id.Should().Be("top_pack");
+        choice.Disable("disabled_pack").Should().BeTrue();
+        choice.EnabledCount.Should().Be(2);
     }
 
     [Fact]
     public void SettingsModalWidget_TwoColumnModsPage_ShouldMoveBetweenAvailableAndSelectedAndIgnoreLockedRows()
     {
         SettingsModalWidget modal = new(new UiSettingsStore());
-        modal.Mods.State.SetForTesting(
-            "mods",
+        modal.Mods.Choice.Take(
             [new ServerModSummary("crimson_relics", "Crimson Relics", "1.0.0")],
-            [
-                new LocalModListItem("top_pack", "Top Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false),
-                new LocalModListItem("base_pack", "Base Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: false, hasConfig: true, hasScripts: false),
-            ],
-            isConnected: true);
+            isConnected: true,
+            FoundPacks.Pack("base_pack", name: "Base Pack"),
+            FoundPacks.Pack("top_pack", name: "Top Pack"));
 
         // Click Mods... in Pause Menu -> navigates to SettingsPage.Mods.
         modal.HandleClick(CenterOf(SettingsRects.MenuMods(1280, 720)), 1280, 720, default)
@@ -104,15 +97,15 @@ public sealed class ModSettingsUiTests
         RectangleF selSlot1Emblem = SettingsModsPage.GetSelectedEmblemRect(ox, oy, 1);
         Vector2 moveUpPos = new(selSlot1Emblem.X + (selSlot1Emblem.Width * 0.75f), selSlot1Emblem.Y + (selSlot1Emblem.Height * 0.25f));
         modal.HandleClick(moveUpPos, 1280, 720, default).Should().Be(SettingsModalAction.SettingChanged);
-        modal.Mods.State.LocalMods[0].Id.Should().Be("base_pack");
+        modal.Mods.Choice.Packs[0].Id.Should().Be("base_pack");
 
         // Click left half (◀) on Selected slot 0 ("base_pack") -> moves to Available column.
         RectangleF selSlot0Emblem = SettingsModsPage.GetSelectedEmblemRect(ox, oy, 0);
         Vector2 moveLeftPos = new(selSlot0Emblem.X + (selSlot0Emblem.Width * 0.25f), selSlot0Emblem.Y + (selSlot0Emblem.Height * 0.5f));
         modal.HandleClick(moveLeftPos, 1280, 720, default).Should().Be(SettingsModalAction.SettingChanged);
-        modal.Mods.State.EnabledLocalCount.Should().Be(1);
-        modal.Mods.State.LocalMods[1].Id.Should().Be("base_pack");
-        modal.Mods.State.LocalMods[1].IsEnabled.Should().BeFalse();
+        modal.Mods.Choice.EnabledCount.Should().Be(1);
+        modal.Mods.Choice.Packs[1].Id.Should().Be("base_pack");
+        modal.Mods.Choice.Packs[1].IsEnabled.Should().BeFalse();
 
         // Clicking locked Server Synced (slot 1 now) or Carbon Default (slot 2) does nothing.
         RectangleF lockedServerEmblem = SettingsModsPage.GetSelectedEmblemRect(ox, oy, 1);
@@ -122,13 +115,13 @@ public sealed class ModSettingsUiTests
         // Click Available slot 0 ("base_pack") -> moves back to Selected.
         modal.HandleClick(CenterOf(SettingsModsPage.GetAvailableEmblemRect(ox, oy, 0)), 1280, 720, default)
             .Should().Be(SettingsModalAction.SettingChanged);
-        modal.Mods.State.EnabledLocalCount.Should().Be(2);
+        modal.Mods.Choice.EnabledCount.Should().Be(2);
 
         // Done goes back to the menu; the choices stay dirty for whoever writes them on leaving the page.
         modal.HandleClick(CenterOf(SettingsRects.Done(1280, 720, SettingsPage.Mods)), 1280, 720, default)
             .Should().Be(SettingsModalAction.SettingChanged);
         modal.CurrentPage.Should().Be(SettingsPage.Menu);
-        modal.Mods.State.IsDirty.Should().BeTrue();
+        modal.Mods.Choice.IsDirty.Should().BeTrue();
     }
 
     [Fact]
@@ -248,43 +241,21 @@ public sealed class ModSettingsUiTests
     }
 
     [Fact]
-    public void SettingsModState_ShouldFlagApiMismatchAndMissingDependenciesUntilSatisfied()
+    public void ModChoice_ShouldFlagApiMismatchAndMissingDependenciesUntilSatisfied()
     {
-        SettingsModState state = new();
-        state.SetForTesting(
-            "mods",
+        ModChoice choice = new();
+        choice.Take(
             [new ServerModSummary("server_core", "Server Core", "1.0.0")],
-            [
-                new LocalModListItem(
-                    "addon_pack",
-                    "Addon Pack",
-                    "1.0.0",
-                    isEnabled: true,
-                    manifestEnabled: true,
-                    hasAssets: true,
-                    hasConfig: false,
-                    hasScripts: false,
-                    carbonApiVersion: "2.0",
-                    dependencies: ["base_lib", "server_core"]),
-                new LocalModListItem(
-                    "base_lib",
-                    "Base Lib",
-                    "1.0.0",
-                    isEnabled: false,
-                    manifestEnabled: true,
-                    hasAssets: false,
-                    hasConfig: true,
-                    hasScripts: false,
-                    carbonApiVersion: "1.0"),
-            ],
-            isConnected: true);
+            isConnected: true,
+            FoundPacks.Pack("addon_pack", api: "2.0", needs: ["base_lib", "server_core"]),
+            FoundPacks.Pack("base_lib", enabled: false));
 
-        LocalModListItem addon = state.LocalMods[0];
+        ModChoiceEntry addon = choice.Packs[0];
         addon.IsApiCompatible.Should().BeFalse();
         addon.MissingDependencies.Should().Equal("base_lib");
 
         // Enabling base_lib clears missing dependency warning while keeping incompatible API warning.
-        state.EnableLocalById("base_lib").Should().BeTrue();
+        choice.Enable("base_lib").Should().BeTrue();
         addon.MissingDependencies.Should().BeEmpty();
         addon.IsApiCompatible.Should().BeFalse();
     }
@@ -292,20 +263,13 @@ public sealed class ModSettingsUiTests
     [Fact]
     public void ModRowTexts_AfterAMissingDependencyIsEnabled_DropTheWarning()
     {
-        SettingsModState state = new();
-        state.SetForTesting(
-            "mods",
-            [],
-            [
-                new LocalModListItem("addon", "Addon", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false, description: "Adds", dependencies: ["lib"]),
-                new LocalModListItem("lib", "Lib", "1.0.0", isEnabled: false, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false),
-            ],
-            isConnected: false);
-        LocalModListItem addon = state.LocalMods[0];
-        ModPackList packs = new(state);
+        ModChoice choice = new();
+        choice.Take([], isConnected: false, FoundPacks.Pack("addon", description: "Adds", needs: ["lib"]), FoundPacks.Pack("lib", enabled: false));
+        ModChoiceEntry addon = choice.Packs[0];
+        ModPackList packs = new(choice);
         Row(packs, addon.Id).IsWarning.Should().BeTrue();
 
-        state.EnableLocalById("lib").Should().BeTrue();
+        choice.Enable("lib").Should().BeTrue();
 
         Row(packs, addon.Id).Should().Match<ModPackRow>(row => row.Description == "Adds" && !row.IsWarning && row.WarnBadge == null);
     }
@@ -486,13 +450,9 @@ public sealed class ModSettingsUiTests
     [Fact]
     public void DoubleClickKey_OfAServersPackAndALocalOneWithOneId_TellsThemApart()
     {
-        SettingsModState state = new();
-        state.SetForTesting(
-            "mods",
-            [new ServerModSummary("pack", "Pack", "1.0.0")],
-            [new LocalModListItem("pack", "Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false)],
-            isConnected: true);
-        ModPackList packs = new(state);
+        ModChoice choice = new();
+        choice.Take([new ServerModSummary("pack", "Pack", "1.0.0")], isConnected: true, FoundPacks.Pack("pack"));
+        ModPackList packs = new(choice);
         packs.Sync(string.Empty);
         DoubleClickTracker<(string Id, ModPackEmblemKind Kind)> clicks = default;
 
@@ -505,13 +465,9 @@ public sealed class ModSettingsUiTests
     [Fact]
     public void ModPackCursor_WithALocalAndAServerRowOfOnePack_TellsThemApart()
     {
-        SettingsModState state = new();
-        state.SetForTesting(
-            "mods",
-            [new ServerModSummary("pack", "Pack", "1.0.0")],
-            [new LocalModListItem("pack", "Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false)],
-            isConnected: true);
-        ModPackList packs = new(state);
+        ModChoice choice = new();
+        choice.Take([new ServerModSummary("pack", "Pack", "1.0.0")], isConnected: true, FoundPacks.Pack("pack"));
+        ModPackList packs = new(choice);
         packs.Sync(string.Empty);
         ModPackCursor cursor = new(packs);
 
@@ -520,7 +476,7 @@ public sealed class ModSettingsUiTests
         cursor.IsOn(packs.Chosen[0]).Should().BeFalse("the cursor is on the server's row");
         cursor.IsOn(packs.Chosen[1]).Should().BeTrue();
         cursor.Activate().Should().BeFalse("the server's pack is locked");
-        state.LocalMods[0].IsEnabled.Should().BeTrue();
+        choice.Packs[0].IsEnabled.Should().BeTrue();
 
         cursor.Move(1);
         cursor.IsOn(packs.Chosen[2]).Should().BeTrue("Down reaches the default pack");

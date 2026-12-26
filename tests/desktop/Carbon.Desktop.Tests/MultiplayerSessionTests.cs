@@ -164,7 +164,7 @@ public sealed class MultiplayerSessionTests
             SessionTransportRegistry transportRegistry = new();
             WorldSinks outboundSink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
 
-            HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
+            HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new()
             {
                 WebSocketPort = 0,
@@ -176,8 +176,6 @@ public sealed class MultiplayerSessionTests
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with
             {
                 WorldSeed = file.WorldSeed,
-                TileSize = file.TileSize,
-                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
@@ -535,7 +533,7 @@ public sealed class MultiplayerSessionTests
                 ChunkWorld2D overworld = session.ReplicatedWorld.ChunkWorld!;
                 overworld.Buildings.TryGetStructure(site.TileX, site.TileY, out StructureTile entranceTile).Should().BeTrue();
                 entranceTile.Type.Should().Be(StructureKind.CaveEntrance);
-                overworld.Construction.TryGetRecord(site.TileX, site.TileY, out StructureRecord entranceRecord).Should().BeTrue();
+                overworld.Records.TryGetRecord(site.TileX, site.TileY, out StructureRecord entranceRecord).Should().BeTrue();
                 entranceRecord.FloorBeneath.Should().Be(StructureKind.None);
                 for (int dy = -1; dy <= 1; dy++)
                 {
@@ -575,7 +573,7 @@ public sealed class MultiplayerSessionTests
                 ChunkWorld2D caverns = session.ReplicatedWorld.ChunkWorld!;
                 caverns.Buildings.TryGetStructure(site.TileX, site.TileY, out StructureTile exitTile).Should().BeTrue();
                 exitTile.Type.Should().Be(StructureKind.CaveExit);
-                caverns.Construction.TryGetRecord(site.TileX, site.TileY, out StructureRecord exitRecord).Should().BeTrue();
+                caverns.Records.TryGetRecord(site.TileX, site.TileY, out StructureRecord exitRecord).Should().BeTrue();
                 exitRecord.FloorBeneath.Should().Be(StructureKind.None);
 
                 ChunkMeshBuilder cavernBuilder = new();

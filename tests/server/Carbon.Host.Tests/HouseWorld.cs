@@ -107,7 +107,7 @@ internal sealed class HouseWorld
 
     public StructureRecord RecordAt(int dx, int dy)
     {
-        this.World.Chunks.Construction.TryGetRecord(this.Left + dx, this.Top + dy, out StructureRecord record).Should().BeTrue();
+        this.World.Chunks.Records.TryGetRecord(this.Left + dx, this.Top + dy, out StructureRecord record).Should().BeTrue();
         return record;
     }
 
@@ -121,7 +121,7 @@ internal sealed class HouseWorld
     }
 
     /// <summary>Gets whether a frame still stands open on the tile.</summary>
-    public bool IsFrame(int dx, int dy) => this.World.Chunks.Construction.TryGetSiteAt(this.Left + dx, this.Top + dy, out _, out _, out _);
+    public bool IsFrame(int dx, int dy) => this.World.Chunks.SiteBook.TryGetSiteAt(this.Left + dx, this.Top + dy, out _, out _, out _);
 
     public bool IsBuilt(int dx, int dy, StructureKind type) => !this.IsFrame(dx, dy) && this.At(dx, dy) is { } tile && tile.Type == type;
 

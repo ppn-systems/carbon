@@ -36,14 +36,6 @@ public sealed partial class HostRuntimeOptions : ConfigurationLoader
     [IniComment("Deterministic public world generation seed.")]
     public ulong WorldSeed { get; set; } = 1337UL;
 
-    /// <summary>Gets or sets the physical tile size in world units.</summary>
-    [IniComment("Physical tile size in world units.")]
-    public float TileSize { get; set; } = 32f;
-
-    /// <summary>Gets or sets the macro terrain frequency.</summary>
-    [IniComment("Macro terrain noise frequency.")]
-    public float Frequency { get; set; } = 0.0008f;
-
     /// <summary>Gets or sets the authenticated UDP (NDP) listen port.</summary>
     [IniComment("Authenticated UDP (NDP) listen port (1-65535).")]
     public ushort UdpPort { get; set; } = 57208;

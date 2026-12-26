@@ -217,7 +217,7 @@ public sealed class RepairWorldTests
             GroundLootService loot = new GroundLootRig(simulation, tables, new NetworkIds(8_999UL), TestClock.At(50UL)).Drops;
             this.Inventory = new InventoryService(
                 simulation, this.Grid, 32f, TestGameplayEntropy.Create(1UL), tables, TestClock.At(50UL),
-                (_, _, _) => this.BlacksmithNearby, loot, _ => { });
+                (_, _, _) => this.BlacksmithNearby, loot, _ => { }, 30);
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Smith", 900UL, 0, 0);
             CharacterRecord character = new(session.CharacterId, session.AccountId, "Smith", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
             this.Player = new PlayerState(session, simulation.SpawnNetworkEntity(900UL, this.Position, 7f), character, new InventoryContainer(PlayerInventoryLayout.TotalCapacity));
@@ -227,7 +227,7 @@ public sealed class RepairWorldTests
 
         public Items.Repair.RepairTable Table => this.Rules.Repair;
 
-        public BuildingGrid Grid { get; } = new(TestStructures.Shipped);
+        public BuildingGrid Grid { get; } = new(TestStructures.Shipped, PieceListeners.None);
 
         public InventoryService Inventory { get; }
 

@@ -11,7 +11,7 @@ namespace Carbon.Application.World.FastTravel;
 /// Which bed may be a player's home (ADR-139): an intact one they built, or one of a player who trusts them with their
 /// house. A bed nobody built is nobody's home. Call under the world lock.
 /// </summary>
-internal sealed class HomeBedRule(BuildingGrid buildings, ConstructionLedger ledger, IBuildPermissions permissions)
+internal sealed class HomeBedRule(BuildingGrid buildings, RecordBook records, IBuildPermissions permissions)
 {
     /// <summary>
     /// Gets whether the bed on the tile may be the home of <paramref name="ownerId"/>, and answers the tile the bed is
@@ -24,7 +24,7 @@ internal sealed class HomeBedRule(BuildingGrid buildings, ConstructionLedger led
         if (!buildings.TryGetStructure(tileX, tileY, out StructureTile tile) ||
             tile.Type != StructureKind.WoodBed ||
             tile.IsDestroyed ||
-            !ledger.TryGetRecord(tileX, tileY, out StructureRecord record) ||
+            !records.TryGetRecord(tileX, tileY, out StructureRecord record) ||
             record.OwnerId == 0UL ||
             !permissions.CanModify(ownerId, record.OwnerId))
         {

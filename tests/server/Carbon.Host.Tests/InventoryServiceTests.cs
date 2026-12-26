@@ -247,7 +247,8 @@ public sealed class InventoryServiceTests
                 this.Clock,
                 (_, _, _) => false,
                 this.GroundLoot,
-                _ => this.DirtyMarks++);
+                _ => this.DirtyMarks++,
+                30);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,
@@ -255,7 +256,7 @@ public sealed class InventoryServiceTests
                 this.Clock,
                 static (_, _) => true,
                 new BagPickup(_tables, loot.Book, new BagReplicator(this.Outbound), new RecordingCharacterChanges(_ => this.DirtyMarks++), static _ => false, static (_, _) => { }),
-                new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(_ => this.DirtyMarks++), static (_, _, amount) => amount));
+                new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(_ => this.DirtyMarks++), LonePartyGold.Create(this.Simulation, new RecordingCharacterChanges(), new BagReplicator(this.Outbound), this.Clock)));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(
@@ -285,7 +286,7 @@ public sealed class InventoryServiceTests
 
         public WorldSimulation Simulation { get; } = new();
 
-        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped);
+        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped, PieceListeners.None);
 
         public OutboundTickBuffer Outbound { get; } = new();
 

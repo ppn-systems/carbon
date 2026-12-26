@@ -1,5 +1,4 @@
 check gameplay_secret CHECK (id = 1)
-check world_settings CHECK (id = 1)
 column accounts.created_at_ms INTEGER not null
 column accounts.id TEXT key 1
 column accounts.is_banned INTEGER not null
@@ -216,9 +215,10 @@ column world_chunk_deltas.payload BLOB not null
 column world_chunk_deltas.revision INTEGER not null
 column world_chunk_deltas.world_id TEXT not null key 1
 column world_settings.frequency REAL not null
-column world_settings.id INTEGER not null key 1
+column world_settings.generator TEXT not null
 column world_settings.seed INTEGER not null
 column world_settings.tile_size REAL not null
+column world_settings.world_id TEXT not null key 1
 foreign characters.account_id -> accounts.id on delete CASCADE on update NO ACTION
 foreign remember_tokens.account_id -> accounts.id on delete CASCADE on update NO ACTION
 index accounts (implicit) unique=1 origin=pk partial=0 (id)
@@ -263,3 +263,4 @@ index rift_progress (implicit) unique=1 origin=pk partial=0 (character_id)
 index tower_progress (implicit) unique=1 origin=pk partial=0 (character_id)
 index treasure_hunts (implicit) unique=1 origin=pk partial=0 (character_id)
 index world_chunk_deltas (implicit) unique=1 origin=pk partial=0 (world_id, chunk_x, chunk_y)
+index world_settings (implicit) unique=1 origin=pk partial=0 (world_id)

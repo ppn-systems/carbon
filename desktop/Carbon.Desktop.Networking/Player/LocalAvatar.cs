@@ -18,9 +18,11 @@ internal sealed class LocalAvatar(ReplicatedWorld world)
     private volatile bool _isWorldReady;
     private Vector2 _swungAt;
     private double _swungSeconds = double.NegativeInfinity;
+    private (int X, int Y) _harvestedAt;
+    private double _harvestedSeconds = double.NegativeInfinity;
 
-    /// <summary>How long after a swing the server's answer to it is still taken for the hero's own.</summary>
-    private const double SwingAnswerSeconds = 2.0;
+    /// <summary>How long after a blow the server's answer to it is still taken for the hero's own.</summary>
+    private const double AnswerSeconds = 2.0;
 
     /// <summary>Gets or sets the predicted entity, <see cref="Entity.Null"/> outside a world.</summary>
     public Entity Entity { get; set; } = Entity.Null;
@@ -37,12 +39,6 @@ internal sealed class LocalAvatar(ReplicatedWorld world)
     /// <summary>Gets or sets the world's tile size in pixels.</summary>
     public float TileSize { get; set; } = 32f;
 
-    /// <summary>
-    /// Gets or sets the tile the harvest key last struck. It can lie past a tool swing's reach, and a warning about that
-    /// strike is still the hero's own.
-    /// </summary>
-    public (int X, int Y)? HarvestTarget { get; set; }
-
     /// <summary>Records that the hero swung towards <paramref name="aim"/>.</summary>
     public void RecordSwing(Vector2 aim, double nowSeconds)
     {
@@ -56,7 +52,7 @@ internal sealed class LocalAvatar(ReplicatedWorld world)
     /// </summary>
     public bool TryAnswerSwing(int tileX, int tileY, float tileSize, double nowSeconds)
     {
-        if (nowSeconds - _swungSeconds > SwingAnswerSeconds ||
+        if (nowSeconds - _swungSeconds > AnswerSeconds ||
             (int)MathF.Floor(_swungAt.X / tileSize) != tileX ||
             (int)MathF.Floor(_swungAt.Y / tileSize) != tileY)
         {
@@ -66,6 +62,31 @@ internal sealed class LocalAvatar(ReplicatedWorld world)
         _swungSeconds = double.NegativeInfinity;
         return true;
     }
+
+    /// <summary>
+    /// Records that the harvest key struck a tile. It can lie past a tool swing's reach, and a warning about that strike
+    /// is still the hero's own.
+    /// </summary>
+    public void RecordHarvest(int tileX, int tileY, double nowSeconds)
+    {
+        _harvestedAt = (tileX, tileY);
+        _harvestedSeconds = nowSeconds;
+    }
+
+    /// <summary>Takes the harvest on record as answered when it struck the tile a moment ago: it has one answer.</summary>
+    public bool TryAnswerHarvest(int tileX, int tileY, double nowSeconds)
+    {
+        if (nowSeconds - _harvestedSeconds > AnswerSeconds || _harvestedAt != (tileX, tileY))
+        {
+            return false;
+        }
+
+        _harvestedSeconds = double.NegativeInfinity;
+        return true;
+    }
+
+    /// <summary>Forgets the harvest on record: the tile was one of a world that is being left.</summary>
+    public void ForgetHarvest() => _harvestedSeconds = double.NegativeInfinity;
 
     /// <summary>Gets or sets what is left of the last correction, added to the drawn position while it fades.</summary>
     public Vector2 VisualOffset { get; set; }

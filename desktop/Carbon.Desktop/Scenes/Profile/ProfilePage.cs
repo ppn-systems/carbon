@@ -28,6 +28,10 @@ namespace Carbon.Desktop.Scenes.Profile;
 /// </summary>
 internal sealed class ProfilePage : IMenuPage
 {
+    // Below the name field, in the form card: room for the line that answers for the name, then the usual space.
+    private const float HeadingY = 112f;
+    private const float LookRowsY = 134f;
+
     private readonly Func<GameScene> _returnFactory;
     private readonly SharedVectorArt _art;
     private readonly RaceCatalog _races;
@@ -66,6 +70,9 @@ internal sealed class ProfilePage : IMenuPage
 
     /// <summary>Gets the name text field (tests).</summary>
     internal MenuTextField NameField => _name.Field;
+
+    /// <summary>Gets where the heading of the look starts (tests).</summary>
+    internal float HeadingTop => _formCard.Y + HeadingY;
 
     /// <summary>Gets the stage facing step index (tests).</summary>
     internal int TurnIndex => _stage.TurnIndex;
@@ -124,7 +131,7 @@ internal sealed class ProfilePage : IMenuPage
         _buttons.Randomize.Bounds = new RectangleF(_stageCard.X + 14f, _stageCard.Bottom - 44f, _stageCard.Width - 28f, 32f);
 
         _name.Field.Bounds = new RectangleF(_formCard.X + 20f, _formCard.Y + 42f, _formCard.Width - 40f, 38f);
-        _controls.Layout(_formCard.X + 20f, _formCard.Y + 124f, _formCard.Width - 40f);
+        _controls.Layout(_formCard.X + 20f, _formCard.Y + LookRowsY, _formCard.Width - 40f);
 
         const float footerGap = 16f;
         const float footerBtnW = 220f;
@@ -244,7 +251,7 @@ internal sealed class ProfilePage : IMenuPage
         _buttons.Randomize.DrawText(spriteBatch, font);
         _name.Field.DrawText(spriteBatch, font);
 
-        spriteBatch.DrawOutlinedString(font, GameText.Get("character.appearance"), new Vector2(_formCard.X + 20f, _formCard.Y + 102f), UiPalette.TextWarm, black, 1f);
+        spriteBatch.DrawOutlinedString(font, GameText.Get("character.appearance"), new Vector2(_formCard.X + 20f, this.HeadingTop), UiPalette.TextWarm, black, 1f);
         _controls.DrawTexts(spriteBatch, font);
 
         _buttons.Save.DrawText(spriteBatch, font);

@@ -26,8 +26,8 @@ public sealed class ModScriptCommands
         IScriptContext? modScriptContext,
         ModScriptRolls? modScriptRolls,
         IWorldAdminService? world,
-        IOnlinePlayerRoster? roster = null,
-        ushort tickRate = 30)
+        IOnlinePlayerRoster? roster,
+        ushort tickRate)
     {
         _modScripts = modScripts;
         _executor = modScripts is not null && modScriptContext is not null && modScriptRolls is not null
