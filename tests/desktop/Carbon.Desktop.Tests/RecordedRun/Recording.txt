@@ -2166,7 +2166,7 @@ target 0 hp 66/130 flash 0 vignette 0
 firework 2 (5 0)
 == bo stands up where they fell
 view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.433 Power=900 ArrivalSeconds=Infinity }
-view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 HitFlashRemaining=0.093 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.433 Power=100 ArrivalSeconds=Infinity }
+view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=45 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 HitFlashRemaining=0.093 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.433 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.233 } SpawnAgeSeconds=6.433 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=6.433 Power=100 ArrivalSeconds=8.167 }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.433 Power=100 ArrivalSeconds=Infinity }
@@ -2180,7 +2180,7 @@ target 0 hp 66/130 flash 0 vignette 0
 firework 2 (5 0)
 == 2 frames
 view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=900 ArrivalSeconds=Infinity }
-view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 HitFlashRemaining=0.027 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=Infinity }
+view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=45 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 HitFlashRemaining=0.027 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.3 } SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=8.233 }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=Infinity }
@@ -2194,7 +2194,7 @@ target 0 hp 66/130 flash 0 vignette 0
 firework 2 (5 0)
 == blow 805 on 9 for 80 killing
 view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=900 ArrivalSeconds=Infinity }
-view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 HitFlashRemaining=0.027 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=Infinity }
+view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=45 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 HitFlashRemaining=0.027 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.3 } SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=8.233 }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=6.5 Power=100 ArrivalSeconds=Infinity }
@@ -2211,7 +2211,7 @@ number {Amount=80 IsLocalVictim=True TargetNetworkId=9 }
 firework 2 (5 0)
 == 20 frames
 view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=7.167 Power=900 ArrivalSeconds=Infinity }
-view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=7.167 Power=100 ArrivalSeconds=Infinity }
+view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=45 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=7.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=1.967 } SpawnAgeSeconds=7.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=7.167 Power=100 ArrivalSeconds=8.9 }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=7.167 Power=100 ArrivalSeconds=Infinity }
@@ -2225,7 +2225,7 @@ target 0 hp 0/130 flash 0 vignette 0
 firework 2 (5 0)
 == 90 frames
 view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=900 ArrivalSeconds=Infinity }
-view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=Infinity }
+view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=45 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=4.967 } SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=11.9 }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=Infinity }
@@ -2235,7 +2235,7 @@ target 0 hp 0/130 flash 0 vignette 0
 firework 2 (5 0)
 == target the boss
 view {NetworkId=700 Name=ann Position=(100 40) Radius=7 CurrentHealth=64 MaxHealth=150 FacingDirection=(0.919 0.394) AttackAnimDuration=0.48 EquippedHeadId=1 EquippedWeaponId=3 Level=3 WeaponUpgradeLevel=4 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=900 ArrivalSeconds=Infinity }
-view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=Infinity }
+view {NetworkId=701 Name=bo Position=(-60 30) Radius=7 CurrentHealth=45 MaxHealth=90 FacingDirection=(0.962 -0.275) AttackAnimDuration=0.36 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=800 Kind=Monster Name= Position=(56 0) Radius=7 CurrentHealth=40 MaxHealth=50 ArchetypeId=101 FacingDirection=(0.6 0.8) AttackAnimDuration=0.3 Level=3 Attack={Target=(30 50) Direction=(0.6 0.8) AreaRadius=96 HalfAngleRadians=0.7 Shape=Cone VisualVfxId=30 PhaseSeconds=0.4 StrikeSeconds=4.967 } SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=Infinity }
 view {NetworkId=805 Kind=Monster Name= Position=(150 150) Radius=7 CurrentHealth=900 MaxHealth=900 ArchetypeId=103 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } Rank=Boss SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=11.9 }
 view {NetworkId=900 Kind=Npc Name=Village Guard Position=(20 20) Radius=7 CurrentHealth=1 MaxHealth=1 ArchetypeId=1 FacingDirection=(-0.707 -0.707) AttackAnimDuration=0.3 Level=3 Attack={PhaseProgress=1 } SpawnAgeSeconds=10.167 Power=100 ArrivalSeconds=Infinity }

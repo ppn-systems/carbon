@@ -32,6 +32,9 @@ internal sealed record HeroSeed
 
     public long Gold { get; init; }
 
+    /// <summary>Gets the health the hero is saved with; <see langword="null"/> keeps what a new one has.</summary>
+    public float? Health { get; init; }
+
     public Action<InventoryContainer>? Bag { get; init; }
 }
 
@@ -111,6 +114,7 @@ internal sealed class LiveWorld : IAsyncDisposable
             // Strong enough that nothing wandering by can end a scenario.
             Power = 1_000_000_000UL,
             Gold = seed.Gold,
+            CurrentHealth = seed.Health ?? record.CurrentHealth,
             WorldId = seed.WorldId,
             PositionX = (seed.Tile.X + 0.5f) * TileSize,
             PositionY = (seed.Tile.Y + 0.5f) * TileSize,

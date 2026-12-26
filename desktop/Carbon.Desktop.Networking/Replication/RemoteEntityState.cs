@@ -37,8 +37,13 @@ internal sealed class RemoteEntityState
     public float CurrentHealth { get; private set; }
     public float MaxHealth { get; private set; }
 
-    /// <summary>Gets whether a lethal hit has arrived: deltas still on their way do not give the health back.</summary>
+    /// <summary>
+    /// Gets whether a lethal hit has arrived and nothing newer has shown the figure alive: a snapshot that is still on its
+    /// way from before the death does not give the health back.
+    /// </summary>
     public bool IsKilled { get; private set; }
+
+    private double _diedAt;
 
     public ulong Power { get; private set; }
     public FigureOutfit Outfit { get; private set; }
@@ -158,9 +163,9 @@ internal sealed class RemoteEntityState
         }
 
         ReadOnlySpan<float> healths = pkt.CurrentHealths.Span;
-        if (!this.IsKilled && index < healths.Length)
+        if (index < healths.Length)
         {
-            this.CurrentHealth = healths[index];
+            this.HearHealth(healths[index], snapshotTime);
         }
 
         ReadOnlySpan<float> jumpHeights = pkt.JumpHeights.Span;
@@ -210,10 +215,29 @@ internal sealed class RemoteEntityState
 
     public void Flash() => this.HitFlashTimer = HitFlash.Seconds;
 
-    public void Die()
+    /// <summary>Takes a lethal hit, which carries no tick of its own.</summary>
+    /// <param name="serverTime">The newest server time known when the hit arrived.</param>
+    public void Die(double serverTime)
     {
         this.IsKilled = true;
+        _diedAt = serverTime;
         this.CurrentHealth = 0f;
+    }
+
+    // Who was killed stands up again only by a snapshot newer than the death that shows health.
+    private void HearHealth(float health, double snapshotTime)
+    {
+        if (this.IsKilled)
+        {
+            if (snapshotTime <= _diedAt || health <= 0f)
+            {
+                return;
+            }
+
+            this.IsKilled = false;
+        }
+
+        this.CurrentHealth = health;
     }
 
     /// <summary>Takes one frame.</summary>

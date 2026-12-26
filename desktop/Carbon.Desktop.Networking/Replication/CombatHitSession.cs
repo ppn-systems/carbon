@@ -21,6 +21,7 @@ internal sealed class CombatHitSession : SessionFeature
 {
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
+    private readonly ServerClock _clock;
     private readonly FramePictures _pictures;
     private readonly StatusEffectState _statusEffects;
     private readonly SessionFeedback _feedback;
@@ -29,6 +30,7 @@ internal sealed class CombatHitSession : SessionFeature
     /// <summary>Initializes the feature.</summary>
     /// <param name="world">The replicated world.</param>
     /// <param name="avatar">The local avatar.</param>
+    /// <param name="clock">The server clock, which dates a death.</param>
     /// <param name="pictures">The pictures, for the one a killed monster dies with.</param>
     /// <param name="statusEffects">The status definitions, which say what stuns.</param>
     /// <param name="feedback">Where numbers, effects and impacts go.</param>
@@ -36,6 +38,7 @@ internal sealed class CombatHitSession : SessionFeature
     public CombatHitSession(
         ReplicatedWorld world,
         LocalAvatar avatar,
+        ServerClock clock,
         FramePictures pictures,
         StatusEffectState statusEffects,
         SessionFeedback feedback,
@@ -43,6 +46,7 @@ internal sealed class CombatHitSession : SessionFeature
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
+        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _pictures = pictures ?? throw new ArgumentNullException(nameof(pictures));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
@@ -77,7 +81,7 @@ internal sealed class CombatHitSession : SessionFeature
 
                 if (pkt.IsKilled)
                 {
-                    defenderState.Die();
+                    defenderState.Die(_clock.Time);
                     _world.Entities.Target.ReleaseIfLocked(pkt.DefenderNetworkId);
 
                     // Promote killed monsters immediately instead of waiting for TCP EntityDespawn so moving

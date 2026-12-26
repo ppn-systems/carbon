@@ -320,7 +320,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 _ = _bounties.TryQuery();
             }
         });
-        CombatHitSession blows = new(_world, _avatar, _pictures, _statusEffects, _feedback, ownBlows);
+        CombatHitSession blows = new(_world, _avatar, _clock, _pictures, _statusEffects, _feedback, ownBlows);
         ConstructionSession construction = new();
         _zone = new ZoneWorldSession(
             _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _inventory, _locomotion, construction, _connection, _feedback,
