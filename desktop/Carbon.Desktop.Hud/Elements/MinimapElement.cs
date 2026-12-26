@@ -27,8 +27,6 @@ public sealed class MinimapElement : HudElementView
         _worldMap = worldMap;
     }
 
-    internal override HudElement Element => HudElement.Minimap;
-
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
         MinimapNavigationBanner.DrawSkin(spriteBatch, f.Skin, f.ViewportWidth, _surface.Settings.Display.ShowMinimap, _exploration.Map.Way, _surface.TopStack.SideTop);
@@ -79,7 +77,7 @@ public sealed class MinimapElement : HudElementView
     {
         ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !_exploration.Map.Way.TryGetTarget(out MapNavigationTarget target))
+        if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || !_exploration.Map.Way.TryGetTarget(out MapNavigationTarget target))
         {
             return false;
         }
@@ -95,7 +93,7 @@ public sealed class MinimapElement : HudElementView
             _worldMap.OpenWorldMapModal(world);
             if (target.OtherWorldId is null)
             {
-                _surface.State.WorldMap.Camera.Place(new Vector2(target.TileX, target.TileY));
+                _worldMap.Map.Camera.Place(new Vector2(target.TileX, target.TileY));
             }
             return true;
         }
@@ -107,7 +105,7 @@ public sealed class MinimapElement : HudElementView
     public bool TryHitTestMinimap(Vector2 mousePos, int viewportWidth)
     {
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        return _surface.State.IsVisible && _surface.Settings.Display.ShowMinimap && !_surface.State.HasActiveModal && MinimapRadarWidget.ContainsPoint(mousePos, viewportWidth, _minimap.ColumnInset);
+        return _surface.State.IsVisible && _surface.Settings.Display.ShowMinimap && !_surface.State.Windows.HasOpen && MinimapRadarWidget.ContainsPoint(mousePos, viewportWidth, _minimap.ColumnInset);
     }
 
     /// <summary>Gets the tile under the cursor when it is over the radar.</summary>
@@ -132,6 +130,6 @@ public sealed class MinimapElement : HudElementView
     public bool TryZoomMinimap(Vector2 mousePos, int steps, int viewportWidth)
     {
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        return _surface.State.IsVisible && _surface.Settings.Display.ShowMinimap && !_surface.State.HasActiveModal && _minimap.TryZoom(mousePos, steps, viewportWidth);
+        return _surface.State.IsVisible && _surface.Settings.Display.ShowMinimap && !_surface.State.Windows.HasOpen && _minimap.TryZoom(mousePos, steps, viewportWidth);
     }
 }

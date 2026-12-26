@@ -419,7 +419,7 @@ public sealed partial class WorldMessageStreamTests
             await ActAsync(FarmActionKind.Plant, px, py, 1).ConfigureAwait(true);
             await ActAsync(FarmActionKind.Water, px, py, 2).ConfigureAwait(true);
             world.LoadBuildPermissions([(StructureOwners.OwnerIdOf(owner.Id), StructureOwners.OwnerIdOf(guest.Id))]);
-            this.Sink.Note("power", State(world, Owner).Power, world.Progression.GetEquivalentStage(500UL));
+            this.Sink.Note("power", State(world, Owner).Power, world.Progression.StagePower.GetEquivalentStage(500UL));
 
             Move(world, State(world, Owner).Entity, spawn);
             Blow(Owner);

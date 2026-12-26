@@ -20,7 +20,7 @@ internal static class WorldMapPaperPainter
         int step = PaperGrain.StepTiles(view.PixelsPerTile);
         float spacing = step * view.PixelsPerTile;
         Vector2 origin = view.Project(0f, 0f);
-        float reach = PaperGrain.Reach + spacing;
+        float reach = PaperGrain.Extent + spacing;
         int firstI = (int)MathF.Floor((grained.X - reach - origin.X) / spacing);
         int lastI = (int)MathF.Ceiling((grained.Right + reach - origin.X) / spacing);
         int firstJ = (int)MathF.Floor((grained.Y - reach - origin.Y) / spacing);

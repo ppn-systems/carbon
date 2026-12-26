@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Numerics;
@@ -45,7 +46,7 @@ internal sealed class WaystoneModalWidget
         Matrix4x4 screenProj,
         IWorldReadModel world,
         string currentWorldId,
-        HudUiState state,
+        WaystoneWindow window,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouse,
@@ -55,13 +56,13 @@ internal sealed class WaystoneModalWidget
         ArgumentNullException.ThrowIfNull(geometryBatch);
         ArgumentNullException.ThrowIfNull(skin);
         ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(window);
         WaystoneView view = world.Travel.Waystones;
-        bool ready = WaystoneWindowModel.IsFor(in view, state.WaystoneTile);
+        bool ready = WaystoneWindowModel.IsFor(in view, window.Tile);
         RectangleF panel = WaystoneWindowLayout.Panel(viewportWidth, viewportHeight);
         int entries = ready ? view.Entries!.Length : 0;
         int pages = WaystoneWindowModel.PageCount(entries);
-        int page = Math.Clamp(state.WaystonePage, 0, pages - 1);
+        int page = Math.Clamp(window.Page, 0, pages - 1);
         int here = ready ? WaystoneWindowModel.Here(in view, currentWorldId) : -1;
         RectangleF field = WaystoneWindowLayout.NameField(in panel);
 
@@ -88,7 +89,7 @@ internal sealed class WaystoneModalWidget
 
         if (here >= 0)
         {
-            UiTextField.Draw(spriteBatch, skin, in field, state.WaystoneName, mouse is { } m && field.Contains(m));
+            UiTextField.Draw(spriteBatch, skin, in field, window.Name, mouse is { } m && field.Contains(m));
             RectangleF rename = WaystoneWindowLayout.Rename(in panel);
             UiButton.Draw(spriteBatch, skin, in rename, UiButtonKind.Secondary, UiButton.Resolve(in rename, mouse, pointerDown));
         }
@@ -128,12 +129,12 @@ internal sealed class WaystoneModalWidget
 
         if (here >= 0)
         {
-            UiTextField.DrawText(spriteBatch, skin, font, in field, state.WaystoneName, GameText.Get("waystone.name_hint"));
+            UiTextField.DrawText(spriteBatch, skin, font, in field, window.Name, GameText.Get("waystone.name_hint"));
             RectangleF rename = WaystoneWindowLayout.Rename(in panel);
             UiButton.DrawLabel(spriteBatch, font, GameText.Get("waystone.rename"), in rename, UiButton.Resolve(in rename, mouse, pointerDown));
         }
 
-        if (view.Status != OpStatus.Ok && view.TileX == state.WaystoneTile.TileX && view.TileY == state.WaystoneTile.TileY)
+        if (view.Status != OpStatus.Ok && view.TileX == window.Tile.TileX && view.TileY == window.Tile.TileY)
         {
             RectangleF status = WaystoneWindowLayout.Status(in panel);
             string refused = GameText.Get(view.Status == OpStatus.Invalid ? "waystone.name_refused" : "waystone.refused");

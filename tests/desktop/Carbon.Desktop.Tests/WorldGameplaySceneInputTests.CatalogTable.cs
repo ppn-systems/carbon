@@ -211,9 +211,9 @@ public sealed partial class WorldGameplaySceneInputTests
         _fake.Inventory[0] = new ItemSlot(160U, 5);
         _fake.Inventory[1] = new ItemSlot(160U, 3);
         this.Press(Key.E);
-        this.Hud.ShowPlayerModal.Should().BeTrue();
+        _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
         this.Hud.IsCreativeMode = true;
-        CreativeCatalogState catalog = this.Hud.CreativeCatalog;
+        CreativeCatalogState catalog = _scene.HudRenderer!.InventoryTab.Creative;
         catalog.ActiveCategory = tab;
         PlayerModalLayout layout = InventoryModalLayout.Compute(1280, 720, showCreativeCatalog: true);
         IReadOnlyList<Items.Definitions.ItemCatalogEntry> items = catalog.GetFilteredItems(_fake.Inner.Items.Rules.ItemCatalog);
@@ -221,7 +221,7 @@ public sealed partial class WorldGameplaySceneInputTests
         if (carrying == Carrying.Bag)
         {
             this.Click(MouseButton.Left, Centre(InventoryModalLayout.GetSlotRect(in layout, 1)));
-            this.Hud.CarriedInventorySlot.Should().Be(1);
+            _scene.HudRenderer!.InventoryTab.CarriedSlot.Should().Be(1);
         }
         else if (carrying != Carrying.Nothing)
         {
@@ -278,9 +278,9 @@ public sealed partial class WorldGameplaySceneInputTests
             effects.Add(string.Create(CultureInfo.InvariantCulture, $"carry={id}x{catalog.CarriedQuantity}"));
         }
 
-        if (this.Hud.CarriedInventorySlot >= 0)
+        if (_scene.HudRenderer!.InventoryTab.CarriedSlot >= 0)
         {
-            effects.Add(string.Create(CultureInfo.InvariantCulture, $"bag={this.Hud.CarriedInventorySlot}"));
+            effects.Add(string.Create(CultureInfo.InvariantCulture, $"bag={_scene.HudRenderer!.InventoryTab.CarriedSlot}"));
         }
 
         if (catalog.ActiveCategory != tab)
@@ -298,7 +298,7 @@ public sealed partial class WorldGameplaySceneInputTests
             effects.Add("dialog");
         }
 
-        if (!this.Hud.ShowPlayerModal)
+        if (!_scene.HudRenderer!.PlayerWindow.IsOpen)
         {
             effects.Add("closed");
         }

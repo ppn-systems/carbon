@@ -197,17 +197,17 @@ public sealed class HudUiScaleTests : IDisposable
     [Fact]
     public async Task RepairWindow_AtFullHd_AClickInsideItsDrawnCornerKeepsItOpen()
     {
-        _state.Repair.Open(RepairVenue.Blacksmith);
+        _hud.RepairWindow.Open(RepairVenue.Blacksmith);
         RecordingWorldSession session = new();
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
-        RepairInteraction repair = new(session, _state, new DesktopOptions(), _ui);
+        RepairInteraction repair = new(session, _state.Windows, _hud.RepairWindow, new DesktopOptions(), _ui);
         (float ox, float oy) = RepairLayout.Origin(1280, 720);
 
         repair.HandleWindowInput(Click(new Vector2(ox + RepairLayout.PanelW - 6f, oy + RepairLayout.PanelH - 6f) * 1.5f), 1920, 1080);
-        _state.Repair.IsOpen.Should().BeTrue("the click lands inside the window's bottom-right corner as drawn at 1.5x");
+        _hud.RepairWindow.IsOpen.Should().BeTrue("the click lands inside the window's bottom-right corner as drawn at 1.5x");
 
         repair.HandleWindowInput(Click(new Vector2(6f, 6f)), 1920, 1080);
-        _state.Repair.IsOpen.Should().BeFalse("a click outside closes it");
+        _hud.RepairWindow.IsOpen.Should().BeFalse("a click outside closes it");
     }
 
     [Fact]
@@ -216,11 +216,11 @@ public sealed class HudUiScaleTests : IDisposable
         RecordingWorldSession session = new();
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
         TraderView smith = new(1, Carbon.Contracts.Items.TraderKind.Blacksmith, 0, DateTimeOffset.MaxValue, [], [], [], [], [], [], CanRepair: true);
-        _state.Trader = smith;
+        _hud.TradeWindow.Show(smith);
         Vector2? repairButton = null;
         foreach (Vector2 canvas in CanvasGrid(step: 4f))
         {
-            if (TradeModalWidget.HitTest(canvas, smith, _state.TradeBasket, session, 1280, 720).Target == TradeWindowTarget.Repair)
+            if (TradeModalWidget.HitTest(canvas, smith, _hud.TradeWindow.Basket, session, 1280, 720).Target == TradeWindowTarget.Repair)
             {
                 repairButton = canvas;
                 break;
@@ -356,19 +356,19 @@ public sealed class HudUiScaleTests : IDisposable
                 _hud.OpenSettings(SettingsPage.Menu);
                 break;
             case "inventory":
-                _ = _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Inventory);
+                _ = _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory);
                 break;
             case "character":
-                _ = _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Character);
+                _ = _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Character);
                 break;
             case "crafting":
-                _ = _state.OpenOrTogglePlayerTab(_world, PlayerModalTab.Crafting);
+                _ = _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Crafting);
                 break;
             case "forge":
-                _state.ShowForgeModal = true;
+                _hud.State.Windows.Open(_hud.ForgeWindow);
                 break;
             default:
-                _state.Repair.Open(RepairVenue.Blacksmith);
+                _hud.RepairWindow.Open(RepairVenue.Blacksmith);
                 break;
         }
     }

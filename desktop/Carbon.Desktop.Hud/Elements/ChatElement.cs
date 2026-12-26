@@ -21,8 +21,6 @@ public sealed class ChatElement : HudElementView
         _chat = chat;
     }
 
-    internal override HudElement Element => HudElement.Chat;
-
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
         if (!_surface.State.IsBuildPaletteShown)
@@ -76,7 +74,7 @@ public sealed class ChatElement : HudElementView
         ISocialSession? social)
     {
         (Vector2 mouse, int width, int height) = _surface.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
-        bool mouseOverHud = mouseWindowPos is not null && _surface.State.IsVisible && !_surface.State.HasActiveModal && !_surface.State.IsBuildPaletteShown;
+        bool mouseOverHud = mouseWindowPos is not null && _surface.State.IsVisible && !_surface.State.Windows.HasOpen && !_surface.State.IsBuildPaletteShown;
         _chat.Update(session, frameDt, mouseOverHud ? mouse : null, width, height, world, social);
     }
 
@@ -95,7 +93,7 @@ public sealed class ChatElement : HudElementView
     /// <summary>Handles a left click on the _chat panel; returns whether the panel used it (ADR-058).</summary>
     public bool HandleChatClick(IChatSession session, Vector2 mouseWindowPos, int windowWidth, int windowHeight)
     {
-        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || _surface.State.IsBuildPaletteShown)
+        if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || _surface.State.IsBuildPaletteShown)
         {
             return false;
         }
@@ -107,7 +105,7 @@ public sealed class ChatElement : HudElementView
     /// <summary>Scrolls the _chat log when the wheel turns over it; returns whether it did (ADR-058).</summary>
     public bool HandleChatScroll(int slotDelta, Vector2 mouseWindowPos, int windowWidth, int windowHeight)
     {
-        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || _surface.State.IsBuildPaletteShown)
+        if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || _surface.State.IsBuildPaletteShown)
         {
             return false;
         }

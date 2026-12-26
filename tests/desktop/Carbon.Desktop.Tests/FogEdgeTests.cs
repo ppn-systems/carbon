@@ -122,7 +122,7 @@ public sealed class FogEdgeTests
                 {
                     int lx = tx - (nx * Size);
                     int ly = ty - (ny * Size);
-                    bool near = lx >= -InkEdge.Reach && ly >= -InkEdge.Reach && lx < Size + InkEdge.Reach && ly < Size + InkEdge.Reach;
+                    bool near = lx >= -InkEdge.Band && ly >= -InkEdge.Band && lx < Size + InkEdge.Band && ly < Size + InkEdge.Band;
                     if (near && Explored(nx, ny))
                     {
                         FogEdge.IsUnder(lx, ly, nx, ny, Around(Explored, nx, ny)).Should().Be(own, $"tile {tx},{ty} seen from {nx},{ny}");

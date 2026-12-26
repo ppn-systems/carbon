@@ -78,7 +78,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         if (!_openedPanel && string.Equals(options.OpenPanel, "character", StringComparison.OrdinalIgnoreCase))
         {
             _openedPanel = true;
-            _ = hud.State.OpenOrTogglePlayerTab(session, PlayerModalTab.Character);
+            _ = hud.PlayerWindow.OpenOrToggle(session, PlayerModalTab.Character);
         }
     }
 
@@ -249,18 +249,18 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.GuildJoined, Args = ["Tuan"] });
         chat.Add(new ChatLine { Channel = ChatChannel.Guild, SenderId = 21UL, SenderName = "Bao", Text = "Tối nay đi săn boss phía bắc nhé!" });
         chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.FriendInvite, Args = ["Dax"], NoticeId = 2U });
-        hud.State.Social.Open(preview == "social" ? Carbon.Desktop.Hud.Social.SocialTab.Friends : Carbon.Desktop.Hud.Social.SocialTab.Guild);
+        hud.SocialWindow.Open(preview == "social" ? Carbon.Desktop.Hud.Social.SocialTab.Friends : Carbon.Desktop.Hud.Social.SocialTab.Guild);
         if (preview == "social")
         {
-            hud.State.Social.SelectedFriendName = "Bao";
+            hud.SocialWindow.State.SelectedFriendName = "Bao";
         }
         else if (preview == "social-guild")
         {
-            hud.State.Social.SelectedMemberName = "Cid";
+            hud.SocialWindow.State.SelectedMemberName = "Cid";
         }
         else if (preview == "guild-disband")
         {
-            hud.State.Social.OpenConfirm(Carbon.Desktop.Hud.Social.SocialConfirmKind.DisbandGuild, "Rồng Lửa");
+            hud.SocialWindow.State.OpenConfirm(Carbon.Desktop.Hud.Social.SocialConfirmKind.DisbandGuild, "Rồng Lửa");
         }
     }
 
@@ -312,12 +312,12 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             chat.Add(Offer(SystemNoticeKind.FriendInvite, 3U, "Dax"));
             chat.Add(Offer(SystemNoticeKind.PartyInvite, 4U, "Bao"));
             chat.Add(Offer(SystemNoticeKind.GuildWarChallenge, 5U, "Hắc Long", "HL"));
-            hud.State.Social.Open(Carbon.Desktop.Hud.Social.SocialTab.Invites);
+            hud.SocialWindow.Open(Carbon.Desktop.Hud.Social.SocialTab.Invites);
         }
         else if (preview == "social-answer")
         {
             this.ApplySocialPreview(hud, session, "social");
-            hud.State.Social.AddFriendInput.SetText("Tuann");
+            hud.SocialWindow.State.AddFriendInput.SetText("Tuann");
         }
         else if (preview == "war-offer" && session.GuildWars is Carbon.Desktop.Networking.GuildWars.GuildWarSession wars)
         {
@@ -361,7 +361,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         if (preview == "attribute-upgrade")
         {
             // Once the player window is up, the popup of the attribute with the largest price.
-            if (!_stackedPreviewed && hud.State.ShowPlayerModal)
+            if (!_stackedPreviewed && hud.PlayerWindow.IsOpen)
             {
                 _stackedPreviewed = true;
                 hud.CharacterTab.OpenCharacterUpgradePopup(Carbon.Contracts.Entities.PrimaryAttributeId.Agility);
@@ -402,11 +402,11 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         }
         else if (preview == "achievements")
         {
-            if (!hud.State.ShowCodexModal)
+            if (!hud.CodexWindow.IsOpen)
             {
                 hud.Input.OpenCodexModal();
-                hud.State.Codex.ActiveTab = CodexModalTab.Achievements;
-                hud.State.Codex.SelectedAchievementGroup = AchievementGroup.Challenge;
+                hud.CodexWindow.State.ActiveTab = CodexModalTab.Achievements;
+                hud.CodexWindow.State.SelectedAchievementGroup = AchievementGroup.Challenge;
             }
         }
         else if (!_titleSent && session.Achievements.View.Earned.Count > 0)
@@ -505,8 +505,8 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             return null;
         }
 
-        hud.State.ShowPlayerModal = true;
-        hud.State.ActivePlayerTab = PlayerModalTab.Inventory;
+        hud.State.Windows.Open(hud.PlayerWindow);
+        hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
         int colon = preview.IndexOf(':', StringComparison.Ordinal);
         if (colon < 0 ||
             !int.TryParse(preview.AsSpan(colon + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int slot) ||

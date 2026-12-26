@@ -5,7 +5,6 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Seasons;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Festivals;
 using Carbon.Desktop.Ui.Skin;
@@ -27,13 +26,28 @@ public sealed class FestivalWindow : HudWindow
 
     internal FestivalWindow(HudSurface surface) => _surface = surface;
 
-    internal override HudModalKind Kind => HudModalKind.Festival;
+    internal override bool TakesPointerOnly => true;
+
+    /// <summary>Gets the network id of the festival keeper whose shop is open (ADR-109).</summary>
+    public ulong KeeperNetworkId { get; private set; }
+
+    /// <summary>Gets how many times the shop has been opened.</summary>
+    public int Visit { get; private set; }
+
+    /// <summary>Closes every window and opens the shop.</summary>
+    public void Open(ulong keeperNetworkId)
+    {
+        this.Registry.CloseAll();
+        this.KeeperNetworkId = keeperNetworkId;
+        this.Visit++;
+        this.Registry.Open(this);
+    }
 
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(UiPalette.Scrim.A);
         _rows = Offers(f.World.Season.Festivals, f.World.Season.View.Season);
-        _widget.Render(in f, _surface.State.PointerDown, _surface.State.FestivalVisit);
+        _widget.Render(in f, _surface.State.PointerDown, this.Visit);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
@@ -50,14 +64,14 @@ public sealed class FestivalWindow : HudWindow
         RectangleF panel = FestivalWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight, _rows);
         if (!panel.Contains(p.Mouse) || FestivalWindowLayout.Close(in panel).Contains(p.Mouse))
         {
-            _surface.State.ShowFestivalModal = false;
+            this.Registry.Close(this);
             return true;
         }
 
         uint item = FestivalShopWidget.HitTest(p.World.Season.Festivals.Get(p.World.Season.View.Season), in panel, p.Mouse);
         if (item != 0U)
         {
-            _ = p.World.Season.TryExchange(_surface.State.FestivalKeeperNetworkId, (ushort)item, p.Shift ? BulkBuy : (ushort)1);
+            _ = p.World.Season.TryExchange(this.KeeperNetworkId, (ushort)item, p.Shift ? BulkBuy : (ushort)1);
         }
 
         return true;

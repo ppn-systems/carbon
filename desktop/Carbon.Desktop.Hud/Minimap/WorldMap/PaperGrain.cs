@@ -19,7 +19,7 @@ internal static class PaperGrain
     public const int MaxStrokes = 22;
 
     /// <summary>A group reaches this far from its middle.</summary>
-    public const float Reach = 15f * Cell;
+    public const float Extent = 15f * Cell;
 
     // A lattice step is the power of two of tiles that is this many pixels or more, and less than twice as many.
     private const float MinSpacing = 128f;

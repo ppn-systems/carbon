@@ -32,7 +32,7 @@ public abstract class CraftingRecordTestBase : IDisposable
         this.Stage.Items.Apply(CraftingExplainTests.Catalog("items", "recipes", "enhancement", "repair", "crafting_fees")).Should().BeTrue();
         this.Stage.World.Inner.LocalPlayerGold.Returns(1_000_000L);
         this.Stage.World.Inner.IsReady.Returns(false);
-        this.Stage.State.ActivePlayerTab = PlayerModalTab.Crafting;
+        this.Stage.Hud.PlayerWindow.ActiveTab = PlayerModalTab.Crafting;
     }
 
     private protected WindowRecordStage Stage { get; } = new();
@@ -74,10 +74,10 @@ public abstract class CraftingRecordTestBase : IDisposable
     private protected void Choose(CraftingRecipe recipe)
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
-        this.Stage.State.CraftingSearch.SetText(this.Stage.Items.GetDisplayName(recipe.Output.ItemId));
+        this.Stage.Hud.CraftingTab.Search.SetText(this.Stage.Items.GetDisplayName(recipe.Output.ItemId));
         _ = this.Stage.Picture(this.Tab, 1280, 720, null);
         this.Press(new RectangleF(RowPoint(in layout, 0).X, RowPoint(in layout, 0).Y, 1f, 1f), 1280, 720);
-        this.Stage.State.CraftingSearch.Clear();
+        this.Stage.Hud.CraftingTab.Search.Clear();
     }
 
     private protected CraftingRecipe First(Func<CraftingRecipe, bool> match)

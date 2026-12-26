@@ -36,7 +36,7 @@ How the windows of quests, knowledge and people use those parts. Every list is r
 
 ## Keyboard
 
-One contract for every in-world window (`HudModalKind`), held by `WindowKeyboardContractTests`: a new window without it fails there.
+One contract for every in-world window (a `HudWindow`), held by `WindowKeyboardContractTests`: a new window without it fails there.
 
 1. **Esc** closes the top layer: chat line, dialog, settings page, window, build tool, locked target, then it opens the pause menu.
 2. **A window's key** toggles it. **Another window's key** switches to it, the map and the pause menu included.

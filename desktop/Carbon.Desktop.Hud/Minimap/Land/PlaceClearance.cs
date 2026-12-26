@@ -17,7 +17,7 @@ internal static class PlaceClearance
     public const int Allowed = 4;
 
     /// <summary>How far from a place the edge can still be held back.</summary>
-    public const int Reach = Radius + EdgeWave.MaxDepth - (Allowed - 2);
+    public const int Range = Radius + EdgeWave.MaxDepth - (Allowed - 2);
 
     /// <summary>
     /// Gathers into <paramref name="near"/> the places that hold the edge of chunk <c>(chunkX, chunkY)</c> and returns how
@@ -25,9 +25,9 @@ internal static class PlaceClearance
     /// </summary>
     public static int Gather(IReadOnlyList<MapLandmark> places, int chunkX, int chunkY, Span<MapLandmark> near)
     {
-        int minX = (chunkX * Chunk2D.Size) - Reach;
-        int minY = (chunkY * Chunk2D.Size) - Reach;
-        int span = Chunk2D.Size + (2 * Reach);
+        int minX = (chunkX * Chunk2D.Size) - Range;
+        int minY = (chunkY * Chunk2D.Size) - Range;
+        int span = Chunk2D.Size + (2 * Range);
         int count = 0;
         for (int i = 0; i < places.Count && count < near.Length; i++)
         {
@@ -65,7 +65,7 @@ internal static class PlaceClearance
         {
             float dx = places[i].TileX - x;
             float dy = places[i].TileY - y;
-            if ((dx * dx) + (dy * dy) < Reach * Reach)
+            if ((dx * dx) + (dy * dy) < Range * Range)
             {
                 return true;
             }

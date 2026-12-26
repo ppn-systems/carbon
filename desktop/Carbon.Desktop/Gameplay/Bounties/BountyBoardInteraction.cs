@@ -32,18 +32,17 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
     public bool Open(int tileX, int tileY)
     {
         _ = _session.Bounties.TryQuery(tileX, tileY);
-        _hud.State.BountyBoardTile = (tileX, tileY);
-        _hud.State.ShowBountyBoardModal = true;
+        _hud.BountyBoardWindow.Open(tileX, tileY);
         return true;
     }
 
     /// <summary>
-    /// Closes the bounty board modal if another modal opened or the player walked out of reach, and follows the game day.
+    /// Closes the bounty board modal if Settings opened over it or the player walked out of reach, and follows the game day.
     /// </summary>
     public void Sync()
     {
-        _dayWatch.Update(_hud.State.ShowBountyBoardModal, _hud.State.BountyBoardTile, Stopwatch.GetElapsedTime(0).TotalSeconds);
-        if (!_hud.State.ShowBountyBoardModal)
+        _dayWatch.Update(_hud.BountyBoardWindow.IsOpen, _hud.BountyBoardWindow.BoardTile, Stopwatch.GetElapsedTime(0).TotalSeconds);
+        if (!_hud.BountyBoardWindow.IsOpen)
         {
             if (_session.Bounties.Board.PendingAbandonSlot is not null)
             {
@@ -53,27 +52,18 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
             return;
         }
 
-        (int tx, int ty) = _hud.State.BountyBoardTile;
-        if (_hud.State.ShowPlayerModal ||
-            _hud.State.ShowForgeModal ||
-            _hud.State.ShowSettingsModal ||
-            _hud.State.ShowWorldMapModal ||
-            _hud.State.ShowSocialModal ||
-            _hud.State.Trader is not null ||
-            _hud.State.Repair.IsOpen ||
-            _hud.State.Furnace is not null ||
-            _hud.State.Chest is not null ||
-            _hud.State.PlayerTrade is not null ||
+        (int tx, int ty) = _hud.BountyBoardWindow.BoardTile;
+        if (_hud.SettingsWindow.IsOpen ||
             !StationWindowReach.CanStillReach(_session, tx, ty, InteractionReach.Of(StructureKind.BountyBoard)))
         {
-            _hud.State.ShowBountyBoardModal = false;
+            _hud.State.Windows.Close(_hud.BountyBoardWindow);
         }
     }
 
     /// <summary>Handles mouse input for the open bounty board modal once per frame.</summary>
     public void HandleWindowInput(in DesktopInputFrame input, int windowWidth, int windowHeight)
     {
-        if (!_hud.State.ShowBountyBoardModal || !input.LeftClickPressed || windowWidth <= 0 || windowHeight <= 0)
+        if (!_hud.BountyBoardWindow.IsOpen || !input.LeftClickPressed || windowWidth <= 0 || windowHeight <= 0)
         {
             return;
         }
@@ -87,14 +77,14 @@ internal sealed class BountyBoardInteraction(IWorldSession session, HudOverlayRe
         BountyBoardTarget target = BountyBoardLayout.HitTest(mouse, viewportWidth, viewportHeight, contracts.Count, out byte slotIndex);
         if (target == BountyBoardTarget.Close || !BountyBoardLayout.Contains(mouse, viewportWidth, viewportHeight))
         {
-            _hud.State.ShowBountyBoardModal = false;
+            _hud.State.Windows.Close(_hud.BountyBoardWindow);
             return;
         }
 
         if (target == BountyBoardTarget.Action && slotIndex < contracts.Count)
         {
             BountyContractView c = contracts[slotIndex];
-            (int tx, int ty) = _hud.State.BountyBoardTile;
+            (int tx, int ty) = _hud.BountyBoardWindow.BoardTile;
             switch (c.State)
             {
                 case BountySlotState.Available:

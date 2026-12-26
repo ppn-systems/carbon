@@ -243,7 +243,7 @@ public sealed partial class WorldGameplaySceneInputTests
             this.Act(By.Left, s_ground, pingHeld: false);
 
             // What the press opened is shut again: the rows are about the button still held.
-            this.Hud.CloseAllModals();
+            _scene.HudRenderer!.State.Windows.CloseAll();
         }
 
         Vector2 at = this.ArrangeOver(over);
@@ -322,9 +322,9 @@ public sealed partial class WorldGameplaySceneInputTests
     private Dictionary<string, string> ReadWholeHud()
     {
         Dictionary<string, string> hud = this.ReadHud();
-        hud["codex"] = this.Hud.ShowCodexModal.ToString();
-        hud["inventory"] = this.Hud.ShowPlayerModal.ToString();
-        hud["carried"] = this.Hud.CarriedInventorySlot.ToString(CultureInfo.InvariantCulture);
+        hud["codex"] = _scene.HudRenderer!.CodexWindow.IsOpen.ToString();
+        hud["inventory"] = _scene.HudRenderer!.PlayerWindow.IsOpen.ToString();
+        hud["carried"] = _scene.HudRenderer!.InventoryTab.CarriedSlot.ToString(CultureInfo.InvariantCulture);
         hud["chat"] = this.Hud.Chat.View.Tab.ToString();
         hud["digs"] = _fake.Digs.ToString(CultureInfo.InvariantCulture);
         return hud;
@@ -464,12 +464,12 @@ public sealed partial class WorldGameplaySceneInputTests
             case Over.BesideWindow:
                 _fake.Inventory[0] = new ItemSlot(160U, 1);
                 this.Press(Key.E);
-                this.Hud.ShowPlayerModal.Should().BeTrue();
+                _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
                 Carbon.Desktop.Hud.Character.PlayerModalLayout layout = Carbon.Desktop.Hud.Character.PlayerModalTabs.ComputeCompactLayout(1280, 720);
                 return over == Over.BesideWindow ? s_beside : Centre(Carbon.Desktop.Hud.Inventory.InventoryModalLayout.GetSlotRect(in layout, 0));
             case Over.WorldMap:
                 this.Press(Key.M);
-                this.Hud.ShowWorldMapModal.Should().BeTrue();
+                _scene.HudRenderer!.WorldMapWindow.IsOpen.Should().BeTrue();
                 return new Vector2(700f, 380f);
             case Over.Npc:
                 return this.Arrange(PressOn.KitOnAuction);

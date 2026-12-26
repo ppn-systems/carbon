@@ -5,7 +5,6 @@ using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Elements;
@@ -153,7 +152,7 @@ public sealed class HudInput
     public bool TryGetDefaultConfirmPoint(int windowWidth, int windowHeight, out Vector2 point)
     {
         point = default;
-        if (_windows[_surface.State.CurrentModalKind] is not HudWindow window)
+        if (_windows.Current is not HudWindow window)
         {
             return false;
         }
@@ -171,8 +170,8 @@ public sealed class HudInput
     // Changes whenever another window, tab, page or dialog is on top, so focus never carries over to it.
     private int FocusLayer()
     {
-        HudModalKind kind = _surface.State.CurrentModalKind;
-        return ((int)kind << 8) | (_windows[kind]?.FocusPage ?? 0);
+        HudWindow? window = _windows.Current;
+        return window is null ? 0 : (window.Ordinal << 8) | window.FocusPage;
     }
 
     /// <summary>Fills the focus list for the top window (or the death screen) and returns how many controls it holds.</summary>
@@ -195,7 +194,7 @@ public sealed class HudInput
         }
         else
         {
-            _windows[_surface.State.CurrentModalKind]?.CollectFocus(_focusTargets, world, width, height);
+            _windows.Current?.CollectFocus(_focusTargets, world, width, height);
         }
 
         return _focusTargets.Count;
@@ -210,7 +209,7 @@ public sealed class HudInput
             return false;
         }
 
-        HudWindow? window = _windows[_surface.State.FirstOpen(HudComposition.WindowClosePriority)];
+        HudWindow? window = _windows.Current;
         return window is not null && window.HitCloseButton(mousePos, viewportWidth, viewportHeight);
     }
 
@@ -223,12 +222,12 @@ public sealed class HudInput
             return false;
         }
 
-        HudWindow? window = _windows[_surface.State.FirstOpen(HudComposition.WindowContainsPriority)];
+        HudWindow? window = _windows.Current;
         return window is not null && window.Contains(mousePos, viewportWidth, viewportHeight);
     }
 
     /// <summary>
-    /// Offers this frame's click to the open pointer-only window (<see cref="HudComposition.WindowClickPriority"/>). Returns
+    /// Offers this frame's click to the open window if the pointer is all it takes. Returns
     /// whether such a window is open: the world gets no input then, clicked or not.
     /// </summary>
     public bool RouteWindowClick(
@@ -246,13 +245,13 @@ public sealed class HudInput
         ArgumentNullException.ThrowIfNull(controller);
         ArgumentNullException.ThrowIfNull(trading);
         ArgumentNullException.ThrowIfNull(social);
-        HudModalKind kind = _surface.State.FirstOpen(HudComposition.WindowClickPriority);
-        if (kind == HudModalKind.None)
+        HudWindow? window = _windows.Current;
+        if (window is not { TakesPointerOnly: true })
         {
             return false;
         }
 
-        if (leftClickPressed && _surface.State.IsVisible && viewportWidth > 0 && viewportHeight > 0 && _windows[kind] is HudWindow window)
+        if (leftClickPressed && _surface.State.IsVisible && viewportWidth > 0 && viewportHeight > 0)
         {
             (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
             HudPointer pointer = new(world, controller, trading, social, mousePos, viewportWidth, viewportHeight, shiftHeld);
@@ -294,7 +293,7 @@ public sealed class HudInput
         }
     }
 
-    private HudWindow? Top => _surface.State.IsVisible ? _windows[_surface.State.CurrentModalKind] : null;
+    private HudWindow? Top => _surface.State.IsVisible ? _windows.Current : null;
 
     private bool TryToCanvas(in HudPointer pointer, out HudPointer canvas)
     {

@@ -34,8 +34,7 @@ internal sealed class InteractionWindows(
             case InteractionKind.BountyBoard:
                 return openBountyBoard is not null && openBountyBoard(target.TileX, target.TileY);
             case InteractionKind.SkillMaster:
-                _hud.State.SkillMasterNpcNetworkId = target.NetworkId;
-                _hud.State.ShowSkillMasterModal = true;
+                _hud.SkillMasterWindow.Open(target.NetworkId);
                 return true;
             case InteractionKind.LuckyWheel:
                 _hud.LuckyWheelWindow.Open(_session, target.NetworkId);
@@ -44,10 +43,10 @@ internal sealed class InteractionWindows(
                 _hud.TowerWindow.Open(_session, target.NetworkId);
                 return true;
             case InteractionKind.Quest:
-                _hud.State.OpenQuests(target.NetworkId);
+                _hud.QuestWindow.Open(target.NetworkId);
                 return true;
             case InteractionKind.Festival:
-                _hud.State.OpenFestival(target.NetworkId);
+                _hud.FestivalWindow.Open(target.NetworkId);
                 return true;
             case InteractionKind.Rift:
                 _hud.RiftWindow.Open(_session, target.NetworkId);

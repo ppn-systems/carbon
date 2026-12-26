@@ -46,8 +46,8 @@ public sealed class PaperGrainTests
             for (int s = 0; s < count; s++)
             {
                 (int column, int row, int length) = strokes[s];
-                (Math.Max(Math.Abs(column), Math.Abs(column + length)) * PaperGrain.Cell).Should().BeLessThanOrEqualTo(PaperGrain.Reach);
-                (Math.Abs(row) * PaperGrain.Cell).Should().BeLessThanOrEqualTo(PaperGrain.Reach);
+                (Math.Max(Math.Abs(column), Math.Abs(column + length)) * PaperGrain.Cell).Should().BeLessThanOrEqualTo(PaperGrain.Extent);
+                (Math.Abs(row) * PaperGrain.Cell).Should().BeLessThanOrEqualTo(PaperGrain.Extent);
             }
         }
     }

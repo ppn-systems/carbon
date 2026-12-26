@@ -23,6 +23,6 @@ internal readonly record struct ProgressionDamageMitigation(ProgressionConfig Co
     public float Mitigate(WorldSimulation world, Entity target, float rawDamage)
     {
         DerivedCharacterStats stats = this.Stats;
-        return this.Config.Mitigate(rawDamage, this.Kind, in stats, this.AttackerLevel);
+        return this.Config.Mitigation.Mitigate(rawDamage, this.Kind, in stats, this.AttackerLevel);
     }
 }

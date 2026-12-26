@@ -35,7 +35,7 @@ internal sealed class PowerAwardService
         }
 
         ulong oldPower = state.Power;
-        int oldStage = _progression.Config.GetEquivalentStage(oldPower);
+        int oldStage = _progression.Config.StagePower.GetEquivalentStage(oldPower);
         state.Power = state.Power <= ulong.MaxValue - amount ? state.Power + amount : ulong.MaxValue;
         state.Potential = state.Potential <= ulong.MaxValue - amount ? state.Potential + amount : ulong.MaxValue;
 
@@ -45,7 +45,7 @@ internal sealed class PowerAwardService
             state.HasLeveledUpPending = true;
         }
 
-        int newStage = _progression.Config.GetEquivalentStage(state.Power);
+        int newStage = _progression.Config.StagePower.GetEquivalentStage(state.Power);
         if (brokeThrough || newStage > oldStage)
         {
             this.StageLevelChange(state);

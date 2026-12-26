@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Desktop.VectorArt;
 using System;
 using System.IO;
 using System.Numerics;
@@ -26,7 +28,9 @@ public sealed class UiSkinLayoutArchitectureTests
     [Fact]
     public void StandalonePlayerModals_ShouldCenterWithoutTabsOrCloseButtonsAndStayWithinViewport()
     {
-        InventoryModalWidget bag = new(new HudUiState());
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        InventoryModalWidget bag = hud.InventoryTab.Widget;
         CraftingModalWidget crafting = new();
         ClassSkillsModalWidget skills = new();
 

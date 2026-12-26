@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Application.World.Players;
+using Carbon.Creatures.Pets;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -95,6 +96,8 @@ public sealed class PetTickTests(ITestOutputHelper output)
             {
                 players[i].Pets.TryAdd(s_species[i % s_species.Length]).Should().BeTrue();
                 players[i].Pets.TryChoose(0).Should().BeTrue();
+                // One sent home knocked out, its wait not over within the run.
+                players[i].Pets.TryAdd(new PetRecord(101, health: 0f, knockedOutUntilMs: long.MaxValue)).Should().BeTrue();
                 players[i].Companion.News.Stir();
             }
         }

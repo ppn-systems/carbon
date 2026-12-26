@@ -7,20 +7,21 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 
 namespace Carbon.Desktop.Gameplay;
 
 /// <summary>Sends what the settings' Account page asks for and tells the player what came of it (ADR-127).</summary>
-internal sealed class AccountPasswordInteraction(HudUiState state, Func<string, string, Task<PasswordChangeCode?>> send, Action<string, bool> notify)
+internal sealed class AccountPasswordInteraction(SettingsWindow window, Func<string, string, Task<PasswordChangeCode?>> send, Action<string, bool> notify)
 {
     private Task<PasswordChangeCode?>? _pending;
     private bool _signOutOnly;
 
-    public AccountPasswordInteraction(HudOverlayRenderer hud, HudUiState state, MenuFlow flow)
+    public AccountPasswordInteraction(HudOverlayRenderer hud, MenuFlow flow)
         : this(
-            state,
+            hud.SettingsWindow,
             flow.SignIns.ChangePasswordAsync,
             (text, isError) => hud.PushNotification(text, isError ? NoticeTone.Warning : NoticeTone.Info))
     {
@@ -29,8 +30,8 @@ internal sealed class AccountPasswordInteraction(HudUiState state, Func<string, 
     /// <summary>Runs once per frame: the keys of the form, a new request and the answer of the last one.</summary>
     public void Update(in DesktopInputFrame input, float dt)
     {
-        SettingsAccountForm form = state.AccountForm;
-        if (state.IsAccountInputCapturingText)
+        SettingsAccountForm form = window.AccountForm;
+        if (window.IsCapturingText)
         {
             form.Tick(dt);
             if (input.ChatTabPressed)
@@ -50,7 +51,7 @@ internal sealed class AccountPasswordInteraction(HudUiState state, Func<string, 
     /// <summary>Sends a waiting request and reports a finished one.</summary>
     public void Sync()
     {
-        SettingsAccountForm form = state.AccountForm;
+        SettingsAccountForm form = window.AccountForm;
         if (form.TryTakeRequest(out SettingsAccountRequest request))
         {
             _signOutOnly = request.NewPassword.Length == 0;
@@ -67,7 +68,7 @@ internal sealed class AccountPasswordInteraction(HudUiState state, Func<string, 
         string key = StatusKey(code, _signOutOnly);
         bool isError = code != PasswordChangeCode.Ok;
         form.Complete(key, isError);
-        if (!state.ShowSettingsModal)
+        if (!window.IsOpen)
         {
             notify(GameText.Get(key), isError);
         }

@@ -52,9 +52,11 @@ internal sealed class ClassSkillsModalWidget
 
     /// <summary>Whether the next rank of <paramref name="skill"/> asks for more power than the character has.</summary>
     internal static bool LacksPower(IWorldCombatView world, SkillDefinition skill, byte rank) =>
-        !world.IsLocalPlayerCreative && rank < skill.MaxRank && world.Progression?.Current is { } cfg &&
-        cfg.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out ulong power, out _, out _, out _, out _) &&
-        world.LocalPlayerPower < power;
+        NextRank(world, skill, rank).Verdict == SkillRankVerdict.NeedsPower;
+
+    private static SkillRankCheck NextRank(IWorldCombatView world, SkillDefinition skill, byte rank) =>
+        SkillRankRequirement.Check(
+            world.Progression?.Current?.SkillTraining, skill, rank, world.LocalPlayerPower, world.IsLocalPlayerCreative);
 
     public bool TryHitTestBackToInventoryButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -390,11 +392,10 @@ internal sealed class ClassSkillsModalWidget
             return (GameText.Get("hud.skills.max"), UiPalette.TextWarm);
         }
 
-        ulong power = 0UL;
-        _ = world.Progression?.Current?.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out power, out _, out _, out _, out _);
-        if (LacksPower(world, skill, rank))
+        SkillRankCheck next = NextRank(world, skill, rank);
+        if (next.Verdict == SkillRankVerdict.NeedsPower)
         {
-            return (_notes[row].Get((power, GameText.Current.Version), static k => GameText.Format("hud.skills.req_power", TextArg.Compact("power", k.Power))), UiPalette.DangerText);
+            return (_notes[row].Get((Power: next.RequiredPower, GameText.Current.Version), static k => GameText.Format("hud.skills.req_power", TextArg.Compact("power", k.Power))), UiPalette.DangerText);
         }
 
         return rank == 0 ? (GameText.Get("hud.skills.need_master"), UiPalette.TextMuted) : (string.Empty, UiPalette.TextMuted);

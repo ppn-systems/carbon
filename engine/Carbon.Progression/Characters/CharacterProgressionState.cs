@@ -71,6 +71,9 @@ public sealed class CharacterProgressionState
         return copy;
     }
 
+    /// <summary>Gets the allocated steps of every attribute, indexed by <see cref="PrimaryAttributeId"/>.</summary>
+    public ReadOnlySpan<uint> AttributePoints => _attributePoints;
+
     /// <summary>Returns allocated upgrade steps for <paramref name="attr"/>.</summary>
     public uint GetAttribute(PrimaryAttributeId attr)
     {

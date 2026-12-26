@@ -13,10 +13,10 @@ namespace Carbon.Desktop.Hud.Minimap.Land;
 internal static class InkEdge
 {
     /// <summary>Tiles around the chunk that the fog mask has to know.</summary>
-    public const int Reach = 3;
+    public const int Band = 3;
 
     /// <summary>The side of the fog mask.</summary>
-    public const int Padded = Chunk2D.Size + (2 * Reach);
+    public const int Padded = Chunk2D.Size + (2 * Band);
 
     private const float NearWash = 0.35f;
     private const float FarWash = 0.15f;
@@ -36,7 +36,7 @@ internal static class InkEdge
             steps[i] = fog[i] ? (byte)0 : byte.MaxValue;
         }
 
-        for (byte step = 1; step <= Reach; step++)
+        for (byte step = 1; step <= Band; step++)
         {
             for (int y = 1; y < Padded - 1; y++)
             {
@@ -57,7 +57,7 @@ internal static class InkEdge
             for (int lx = 0; lx < Chunk2D.Size; lx++)
             {
                 Span<byte> pixel = picture.Slice(((ly * Chunk2D.Size) + lx) * 4, 4);
-                switch (steps[((ly + Reach) * Padded) + lx + Reach])
+                switch (steps[((ly + Band) * Padded) + lx + Band])
                 {
                     case 0:
                         pixel.Clear();
@@ -65,7 +65,7 @@ internal static class InkEdge
                     case 1:
                         Set(pixel, MapColors.Ink);
                         break;
-                    case byte step when step <= Reach:
+                    case byte step when step <= Band:
                         Wash(pixel, step, TileHash.At((chunkX * Chunk2D.Size) + lx, (chunkY * Chunk2D.Size) + ly, WashSalt));
                         break;
                     default:

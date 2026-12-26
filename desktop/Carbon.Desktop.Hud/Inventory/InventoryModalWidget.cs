@@ -23,19 +23,21 @@ namespace Carbon.Desktop.Hud.Inventory;
 internal sealed class InventoryModalWidget
 {
     private readonly HudUiState _state;
+    private readonly InventoryTab _tab;
     private readonly InventoryCells _cells;
     private readonly InventoryButtons _buttons = new();
     private readonly InventoryHeroCard _hero = new();
     private readonly CarriedStack _carried;
 
-    public InventoryModalWidget(HudUiState state)
+    public InventoryModalWidget(HudUiState state, InventoryTab tab)
     {
         ArgumentNullException.ThrowIfNull(state);
         _state = state;
+        _tab = tab;
         _cells = new InventoryCells(state.Marks);
-        _carried = new CarriedStack(state.CreativeCatalog);
+        _carried = new CarriedStack(tab.Creative);
         this.Question = new InventoryQuestion(state.Marks);
-        this.CreativePanel = new CreativeCatalogPanel(state.CreativeCatalog);
+        this.CreativePanel = new CreativeCatalogPanel(tab.Creative);
         this.PointerCards = new InventoryPointerCards(state.Marks, this.CreativePanel);
     }
 
@@ -50,14 +52,14 @@ internal sealed class InventoryModalWidget
 
     /// <summary>Gets what of the window is on the screen.</summary>
     internal InventoryPage PageAt(int viewportWidth, int viewportHeight) =>
-        InventoryPage.For(_state.IsCreativeMode, _state.CreativeCatalog, viewportWidth, viewportHeight);
+        InventoryPage.For(_state.IsCreativeMode, _tab.Creative, viewportWidth, viewportHeight);
 
     public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         InventoryPage page = this.PageAt(viewportWidth, viewportHeight);
         PlayerModalLayout layout = page.Layout;
         return page.Creative
-            ? CreativeCatalogLayout.ContainsCreativeModal(in layout, mousePos, (int)_state.CreativeCatalog.ActiveCategory)
+            ? CreativeCatalogLayout.ContainsCreativeModal(in layout, mousePos, (int)_tab.Creative.ActiveCategory)
             : PlayerModalTabs.ContainsWindow(in layout, mousePos);
     }
 
@@ -104,7 +106,7 @@ internal sealed class InventoryModalWidget
             _hero.Draw(spriteBatch, skin, world, in heroCard);
         }
 
-        _cells.DrawSkin(spriteBatch, skin, world, in page, _state.CarriedInventorySlot, mouseScreenPos);
+        _cells.DrawSkin(spriteBatch, skin, world, in page, _tab.CarriedSlot, mouseScreenPos);
         _buttons.DrawSkin(spriteBatch, skin, world, in page, mouseScreenPos, _state.PointerDown);
     }
 
@@ -129,7 +131,7 @@ internal sealed class InventoryModalWidget
 
         RectangleF window = page.Window;
         UiWindowFrame.DrawCloseGlyph(batch, in window, layout.Scale);
-        int hovered = _cells.DrawIcons(batch, art, world, in page, _state.CarriedInventorySlot, mouseScreenPos, animTime, quality);
+        int hovered = _cells.DrawIcons(batch, art, world, in page, _tab.CarriedSlot, mouseScreenPos, animTime, quality);
         if (page.Creative)
         {
             this.CreativePanel.DrawGeometry(batch, world, art, in layout, animTime, quality);
@@ -150,7 +152,7 @@ internal sealed class InventoryModalWidget
         InventoryPage page = this.PageAt(viewportWidth, viewportHeight);
         PlayerModalLayout layout = page.Layout;
         string title = page.Creative
-            ? GameText.Get(CatalogTabs.CategoryKey(_state.CreativeCatalog.ActiveCategory))
+            ? GameText.Get(CatalogTabs.CategoryKey(_tab.Creative.ActiveCategory))
             : GameText.Get("hud.window.inventory");
         UiWindowFrame.DrawTitle(spriteBatch, fonts.Ui, title, layout.ContentX, layout.Oy, layout.ContentW * 0.5f, layout.Scale);
         if (page.Creative)
@@ -167,7 +169,7 @@ internal sealed class InventoryModalWidget
             _hero.DrawNumbers(spriteBatch, skin, fonts, world, in heroCard);
         }
 
-        _cells.DrawText(spriteBatch, skin, fonts, world, in page, _state.CarriedInventorySlot, mouseScreenPos);
+        _cells.DrawText(spriteBatch, skin, fonts, world, in page, _tab.CarriedSlot, mouseScreenPos);
     }
 
     public void DrawTopOverlayGeometry(
@@ -183,7 +185,7 @@ internal sealed class InventoryModalWidget
         if (!this.Question.State.IsOpen && mouseScreenPos is { } pointer)
         {
             InventoryPage page = this.PageAt(viewportWidth, viewportHeight);
-            _carried.DrawIcon(batch, art, world, in page, _state.CarriedInventorySlot, pointer, time, quality);
+            _carried.DrawIcon(batch, art, world, in page, _tab.CarriedSlot, pointer, time, quality);
         }
     }
 
@@ -198,7 +200,7 @@ internal sealed class InventoryModalWidget
         if (!this.Question.State.IsOpen && mouseScreenPos is { } pointer)
         {
             InventoryPage page = this.PageAt(viewportWidth, viewportHeight);
-            _carried.DrawText(spriteBatch, fonts, world, in page, _state.CarriedInventorySlot, pointer);
+            _carried.DrawText(spriteBatch, fonts, world, in page, _tab.CarriedSlot, pointer);
         }
     }
 
@@ -206,7 +208,7 @@ internal sealed class InventoryModalWidget
     internal void DrawCard(in HudWindowFrame frame, int hoveredSlot)
     {
         InventoryPage page = this.PageAt(frame.ViewportWidth, frame.ViewportHeight);
-        bool carrying = _state.CarriedInventorySlot >= 0 || (page.Creative && _state.CreativeCatalog.CarriedItemId != 0);
+        bool carrying = _tab.CarriedSlot >= 0 || (page.Creative && _tab.Creative.CarriedItemId != 0);
         if (this.Question.State.IsOpen || carrying)
         {
             this.PointerCards.Hide();

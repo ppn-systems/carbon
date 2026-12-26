@@ -37,7 +37,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
     private bool _shown;
     private bool _listening;
 
-    private MailViewState View => _hud.State.MailView;
+    private MailViewState View => _hud.MailWindow.View;
 
     /// <summary>Once per frame: keeps the envelope current, shows what the server pushed, or closes.</summary>
     /// <param name="dt">Frame seconds.</param>
@@ -64,13 +64,13 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
         this.LetGoOfChangedAttachments();
         MailContents? active = mail.Active;
         if (active is not null &&
-            ((_shown && _hud.State.Mail is null) ||
-             _hud.State.ShowPlayerModal ||
-             _hud.State.ShowForgeModal ||
-             _hud.State.Trader is not null ||
-             _hud.State.Repair.IsOpen ||
-             _hud.State.Furnace is not null ||
-             _hud.State.Chest is not null ||
+            ((_shown && _hud.MailWindow.Content is null) ||
+             _hud.PlayerWindow.IsOpen ||
+             _hud.ForgeWindow.IsOpen ||
+             _hud.TradeWindow.Content is not null ||
+             _hud.RepairWindow.IsOpen ||
+             _hud.FurnaceWindow.Content is not null ||
+             _hud.ChestWindow.Content is not null ||
              !this.IsNear()))
         {
             mail.Close();
@@ -87,7 +87,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
             this.View.Blur();
         }
 
-        _hud.State.Mail = active;
+        _hud.MailWindow.Show(active);
         _shown = active is not null;
     }
 
@@ -109,7 +109,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
     /// <param name="height">Viewport height.</param>
     public void HandleWindowInput(in DesktopInputFrame input, int width, int height)
     {
-        if (_hud.State.Mail is not { } contents)
+        if (_hud.MailWindow.Content is not { } contents)
         {
             return;
         }
@@ -129,7 +129,7 @@ internal sealed partial class MailInteraction(IWorldSession session, HudOverlayR
         MailTarget target = layout.HitTest(canvas.Mouse, this.View.Tab, out int index);
         if (target == MailTarget.Close || !layout.Window.Contains(canvas.Mouse))
         {
-            _hud.State.Mail = null;
+            _hud.MailWindow.Show(null);
             return;
         }
 

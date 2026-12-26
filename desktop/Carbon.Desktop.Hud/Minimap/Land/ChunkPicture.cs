@@ -34,7 +34,7 @@ internal static class ChunkPicture
             for (int x = 0; x < InkEdge.Padded; x++)
             {
                 fog[(y * InkEdge.Padded) + x] = FogEdge.IsUnder(
-                    x - InkEdge.Reach, y - InkEdge.Reach, ground.ChunkX, ground.ChunkY, ground.Explored, ground.Places);
+                    x - InkEdge.Band, y - InkEdge.Band, ground.ChunkX, ground.ChunkY, ground.Explored, ground.Places);
             }
         }
     }
