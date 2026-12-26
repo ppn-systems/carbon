@@ -18,11 +18,15 @@ public sealed class PlayerTradeWindow : HudWindow
 
     internal PlayerTradeWindow(HudSurface surface) => _surface = surface;
 
+    /// <summary>Gets the open trade as it was last drawn: what a press in the window was aimed at.</summary>
+    public PlayerTradeView? Drawn { get; private set; }
+
     internal override HudModalKind Kind => HudModalKind.PlayerTrade;
 
     internal override void Render(in HudWindowFrame f)
     {
         HudUiState state = _surface.State;
+        this.Drawn = state.PlayerTrade;
         if (state.DisplayedPlayerTrade is PlayerTradeView trade)
         {
             _widget.Render(in f, trade, state.FrameTime, state.PointerDown);

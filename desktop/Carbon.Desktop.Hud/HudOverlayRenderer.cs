@@ -191,7 +191,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = _windows.Register(new AuctionWindow(_surface));
         _ = _windows.Register(new MailWindow(_surface));
         _ = _windows.Register(new BountyBoardWindow(_surface));
-        _ = _windows.Register(new PlayerTradeWindow(_surface));
+        this.PlayerTradeWindow = _windows.Register(new PlayerTradeWindow(_surface));
 
         this.Input = new HudInput(_surface, _windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.StatusStrip);
     }
@@ -246,6 +246,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
     /// <summary>Gets the trader window.</summary>
     public TradeWindow TradeWindow { get; }
+
+    /// <summary>Gets the player-to-player trade window.</summary>
+    public PlayerTradeWindow PlayerTradeWindow { get; }
 
     /// <summary>Gets the forge window.</summary>
     public ForgeWindow ForgeWindow { get; }

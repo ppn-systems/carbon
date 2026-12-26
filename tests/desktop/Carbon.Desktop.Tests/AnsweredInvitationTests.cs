@@ -171,7 +171,7 @@ public sealed class AnsweredInvitationTests : IDisposable
         }
 
         _session.Duels.Received(1).TrySend(DuelAction.Forfeit, 7UL);
-        _session.PlayerTrade.Received(1).TrySend(PlayerTradeAction.Cancel);
+        _session.PlayerTrade.Received(1).TrySend(Arg.Is<PlayerTradeView>(v => v.SessionId == 3U), PlayerTradeAction.Cancel);
     }
 
     [Fact]

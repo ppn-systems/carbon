@@ -83,7 +83,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
         "they locked: ",
         "lock again: Send(Lock); sfx Button",
         "both locked: ",
-        "confirm in the countdown: Send(Confirm); sfx Button",
+        "confirm in the countdown: ",
         "countdown over: ",
         "confirm: Send(Confirm); sfx Button",
         "confirmed: ",
@@ -301,7 +301,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
     private static PlayerTradeView View(uint session, PlayerTradePhase phase) =>
         new(session, phase, 2UL, "Cara", 1U, default, false, false, false, false, 0L, 0L, [], []);
 
-    private static PlayerTradeLineView Line(ushort slot, uint item, int units) => new(slot, new ItemSlot(item, units));
+    private static PlayerTradeLine Line(ushort slot, uint item, int units) => new(slot, new ItemSlot(item, units));
 
     private static RemoteEntityView Player(ulong id, string name) =>
         new(id, EntityKind.Player, name, Vector2.Zero, Vector2.Zero, 8f, 50f, 50f);
@@ -409,18 +409,18 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
             return this.Sent($"Respond({requesterNetworkId},{accept})");
         }
 
-        public bool TrySetOffer(long gold, ReadOnlySpan<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines)
+        public bool TrySetOffer(PlayerTradeView shown, long gold, ReadOnlySpan<PlayerTradeLine> lines)
         {
             string offer = string.Empty;
-            foreach ((ushort slot, ushort item, ushort units) in lines)
+            foreach ((ushort slot, ItemSlot item) in lines)
             {
-                offer += $" {slot}:{item}x{units}";
+                offer += $" {slot}:{item.ItemId}x{item.Quantity}";
             }
 
             return this.Sent($"Offer({gold}g{offer})");
         }
 
-        public bool TrySend(PlayerTradeAction action) => this.Sent($"Send({action})");
+        public bool TrySend(PlayerTradeView shown, PlayerTradeAction action) => this.Sent($"Send({action})");
 
         private bool Sent(string call)
         {

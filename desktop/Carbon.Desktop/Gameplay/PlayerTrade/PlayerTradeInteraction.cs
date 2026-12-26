@@ -16,6 +16,7 @@ using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Hud.PlayerTrade;
+using Carbon.Economy.Trading;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Desktop.Abstractions.Audio;
@@ -50,13 +51,16 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
     private uint _autoOfferedSession;
     private int _nextAutoFrame;
 
+    private readonly LockPause _lockPause = new(clock ?? TimeProvider.System);
+
     // The offer sent and not yet pushed back: the next click builds on it, not on what the window still shows.
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
-    private readonly (ushort BagSlot, ushort ItemId, ushort Quantity)[] _sentLines = new (ushort, ushort, ushort)[9];
+    private readonly PlayerTradeLine[] _sentLines = new PlayerTradeLine[TradeAgreement.MaxLines];
     private int _sentCount;
     private long _sentGold;
     private long _sentAt;
     private PlayerTradeView? _sentOver;
+    private PlayerTradeView? _ownRequest;
     private uint _requestSeen;
     private DateTimeOffset _requestSince;
 
@@ -92,7 +96,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         PlayerTradeView? active = trade.Active;
         if (_shown && state.PlayerTrade is null && active is { IsWindowOpen: true })
         {
-            _ = trade.TrySend(PlayerTradeAction.Cancel);
+            _ = trade.TrySend(active, PlayerTradeAction.Cancel);
             active = null;
         }
 
@@ -104,6 +108,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             }
 
             state.PlayerTrade = active;
+            _lockPause.Watch(active);
         }
         else
         {
@@ -235,10 +240,13 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
     /// <param name="height">Window height.</param>
     public void HandleWindowInput(in DesktopInputFrame input, int width, int height)
     {
-        if (_hud.State.PlayerTrade is not PlayerTradeView trade || !(input.LeftClickPressed || input.RightClickPressed))
+        if (_hud.State.PlayerTrade is not PlayerTradeView current || !(input.LeftClickPressed || input.RightClickPressed))
         {
             return;
         }
+
+        // A press is aimed at the picture: it names the trade the window drew, not one that came in since.
+        PlayerTradeView trade = _hud.PlayerTradeWindow.Drawn is { } drawn && drawn.SessionId == current.SessionId ? drawn : current;
 
         bool right = input.RightClickPressed && !input.LeftClickPressed;
         (Vector2 mouse, int canvasWidth, int canvasHeight) = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
@@ -247,16 +255,16 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         switch (target)
         {
             case PlayerTradeTarget.Cancel when !right:
-                _ = session.TrySend(PlayerTradeAction.Cancel);
+                _ = session.TrySend(trade, PlayerTradeAction.Cancel);
                 _hud.State.PlayerTrade = null;
                 _shown = false;
                 return;
-            case PlayerTradeTarget.Lock when !right:
-                _ = session.TrySend(trade.MyLocked ? PlayerTradeAction.Unlock : PlayerTradeAction.Lock);
+            case PlayerTradeTarget.Lock when !right && _lockPause.TakesPress():
+                _ = session.TrySend(trade, trade.MyLocked ? PlayerTradeAction.Unlock : PlayerTradeAction.Lock);
                 this.SfxCue?.Invoke(PlayerTradeSfxCue.Button);
                 return;
-            case PlayerTradeTarget.Confirm when !right && trade.CanConfirm(DateTimeOffset.UtcNow):
-                _ = session.TrySend(PlayerTradeAction.Confirm);
+            case PlayerTradeTarget.Confirm when !right && trade.CanConfirm(_hud.State.FrameTime):
+                _ = session.TrySend(trade, PlayerTradeAction.Confirm);
                 this.SfxCue?.Invoke(PlayerTradeSfxCue.Button);
                 return;
             case PlayerTradeTarget.Bag when !trade.MyLocked:
@@ -291,9 +299,9 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             return;
         }
 
-        Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines = stackalloc (ushort, ushort, ushort)[9];
+        PlayerTradeLine[] lines = new PlayerTradeLine[TradeAgreement.MaxLines];
         int count = this.CopyOffer(trade, lines, out long gold);
-        int at = IndexOf(lines[..count], bagSlot);
+        int at = IndexOf(lines.AsSpan(0, count), bagSlot);
         if (at < 0)
         {
             if (count >= lines.Length)
@@ -302,36 +310,37 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             }
 
             at = count++;
-            lines[at] = ((ushort)bagSlot, (ushort)bag[bagSlot].ItemId, 0);
+            lines[at] = new PlayerTradeLine((ushort)bagSlot, new ItemSlot(bag[bagSlot].ItemId, 0));
         }
 
-        int quantity = (int)Math.Min((long)lines[at].Quantity + units, bag[bagSlot].Quantity);
-        if (quantity == lines[at].Quantity)
+        int held = lines[at].Item.Quantity;
+        int quantity = (int)Math.Min((long)held + units, bag[bagSlot].Quantity);
+        if (quantity == held)
         {
             return;
         }
 
-        lines[at].Quantity = (ushort)Math.Min(quantity, ushort.MaxValue);
-        this.Offer(trade, gold, lines[..count]);
+        lines[at] = lines[at] with { Item = lines[at].Item with { Quantity = Math.Min(quantity, ushort.MaxValue) } };
+        this.Offer(trade, gold, lines.AsSpan(0, count));
     }
 
     /// <summary>Takes <paramref name="units"/> of offer line <paramref name="line"/> back (the whole line when it empties).</summary>
     private void TakeBack(PlayerTradeView trade, int line, int units)
     {
-        Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines = stackalloc (ushort, ushort, ushort)[9];
+        PlayerTradeLine[] lines = new PlayerTradeLine[TradeAgreement.MaxLines];
         int count = this.CopyOffer(trade, lines, out long gold);
 
         // The click names a line of the window; the offer on its way may already have moved or dropped it.
-        line = IndexOf(lines[..count], trade.MyLines[line].BagSlot);
+        line = IndexOf(lines.AsSpan(0, count), trade.MyLines[line].BagSlot);
         if (line < 0)
         {
             return;
         }
 
-        int left = lines[line].Quantity - Math.Min(units, lines[line].Quantity);
+        int left = lines[line].Item.Quantity - Math.Min(units, lines[line].Item.Quantity);
         if (left > 0)
         {
-            lines[line].Quantity = (ushort)left;
+            lines[line] = lines[line] with { Item = lines[line].Item with { Quantity = left } };
         }
         else
         {
@@ -343,24 +352,24 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             count--;
         }
 
-        this.Offer(trade, gold, lines[..count]);
+        this.Offer(trade, gold, lines.AsSpan(0, count));
     }
 
     private void ChangeGold(PlayerTradeView trade, int chip, bool subtract)
     {
-        Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines = stackalloc (ushort, ushort, ushort)[9];
+        PlayerTradeLine[] lines = new PlayerTradeLine[TradeAgreement.MaxLines];
         int count = this.CopyOffer(trade, lines, out long offered);
         ReadOnlySpan<long> steps = PlayerTradeLayout.GoldSteps;
         long gold = chip >= steps.Length ? 0L : offered + (subtract ? -steps[chip] : steps[chip]);
         gold = Math.Clamp(gold, 0L, Math.Max(0L, _session.LocalPlayerGold));
         if (gold != offered)
         {
-            this.Offer(trade, gold, lines[..count]);
+            this.Offer(trade, gold, lines.AsSpan(0, count));
         }
     }
 
     // The offer as it will be once the server has taken everything sent so far.
-    private int CopyOffer(PlayerTradeView trade, Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines, out long gold)
+    private int CopyOffer(PlayerTradeView trade, Span<PlayerTradeLine> lines, out long gold)
     {
         if (_sentOver is not null && this.IsSentSettled(trade))
         {
@@ -396,14 +405,28 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             return true;
         }
 
-        Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines = stackalloc (ushort, ushort, ushort)[9];
-        int count = CopyLines(trade, lines);
-        return trade.MyGold == _sentGold && lines[..count].SequenceEqual(_sentLines.AsSpan(0, _sentCount));
+        if (trade.MyGold != _sentGold || trade.MyLines.Count != _sentCount)
+        {
+            return false;
+        }
+
+        // Slot, item and units: the pushed item lacks the instance id and freshness of the one in the bag.
+        for (int i = 0; i < _sentCount; i++)
+        {
+            PlayerTradeLine pushed = trade.MyLines[i];
+            PlayerTradeLine sent = _sentLines[i];
+            if (pushed.BagSlot != sent.BagSlot || pushed.Item.ItemId != sent.Item.ItemId || pushed.Item.Quantity != sent.Item.Quantity)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
-    private void Offer(PlayerTradeView trade, long gold, ReadOnlySpan<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines)
+    private void Offer(PlayerTradeView trade, long gold, ReadOnlySpan<PlayerTradeLine> lines)
     {
-        if (!_session.PlayerTrade.TrySetOffer(gold, lines))
+        if (!_session.PlayerTrade.TrySetOffer(trade, gold, lines))
         {
             return;
         }
@@ -415,19 +438,18 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         _sentOver = trade;
     }
 
-    private static int CopyLines(PlayerTradeView trade, Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines)
+    private static int CopyLines(PlayerTradeView trade, Span<PlayerTradeLine> lines)
     {
         int count = Math.Min(trade.MyLines.Count, lines.Length);
         for (int i = 0; i < count; i++)
         {
-            ItemSlot item = trade.MyLines[i].Item;
-            lines[i] = (trade.MyLines[i].BagSlot, (ushort)item.ItemId, (ushort)Math.Clamp(item.Quantity, 0, ushort.MaxValue));
+            lines[i] = trade.MyLines[i];
         }
 
         return count;
     }
 
-    private static int IndexOf(ReadOnlySpan<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines, int bagSlot)
+    private static int IndexOf(ReadOnlySpan<PlayerTradeLine> lines, int bagSlot)
     {
         for (int i = 0; i < lines.Length; i++)
         {
@@ -555,21 +577,21 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
                 _autoOfferedSession = open.SessionId;
                 Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
                 _session.CopyInventorySlots(bag);
-                Span<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines = stackalloc (ushort, ushort, ushort)[3];
+                PlayerTradeLine[] lines = new PlayerTradeLine[3];
                 int count = 0;
                 for (int i = 0; i < PlayerInventoryLayout.BagLimit && count < lines.Length; i++)
                 {
                     if (!bag[i].IsEmpty)
                     {
-                        lines[count++] = ((ushort)i, (ushort)bag[i].ItemId, (ushort)Math.Min(bag[i].Quantity, ushort.MaxValue));
+                        lines[count++] = new PlayerTradeLine((ushort)i, bag[i] with { Quantity = Math.Min(bag[i].Quantity, ushort.MaxValue) });
                     }
                 }
 
-                _ = _session.PlayerTrade.TrySetOffer(Math.Min(250L, _session.LocalPlayerGold), lines[..count]);
+                _ = _session.PlayerTrade.TrySetOffer(open, Math.Min(250L, _session.LocalPlayerGold), lines.AsSpan(0, count));
             }
             else if (!open.MyLocked && (open.MyLines.Count > 0 || open.MyGold > 0))
             {
-                _ = _session.PlayerTrade.TrySend(PlayerTradeAction.Lock);
+                _ = _session.PlayerTrade.TrySend(open, PlayerTradeAction.Lock);
             }
 
             return;
@@ -594,7 +616,9 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         }
         else if (hit == InvitationHit.Dismiss)
         {
-            _ = invitation.IsOwn ? trade.TrySend(PlayerTradeAction.Cancel) : trade.TryRespond(invitation.Key, accept: false);
+            _ = invitation.IsOwn && _ownRequest is { } asked
+                ? trade.TrySend(asked, PlayerTradeAction.Cancel)
+                : trade.TryRespond(invitation.Key, accept: false);
         }
     }
 
@@ -604,6 +628,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
         if (active is not { Phase: PlayerTradePhase.Requested })
         {
             _requestSeen = 0U;
+            _ownRequest = null;
             return null;
         }
 
@@ -613,6 +638,7 @@ internal sealed class PlayerTradeInteraction(IWorldSession session, HudOverlayRe
             _requestSince = now;
         }
 
+        _ownRequest = active;
         return new Invitation(
             InvitationKind.Trade,
             active.PartnerNetworkId,

@@ -507,7 +507,7 @@ public sealed class WindowAllocationTests : IDisposable
         ItemSlot item = new(StarterGameCatalog.IronSword, 1, UpgradeLevel: 4);
         PlayerTradeView trade = new(
             1U, PlayerTradePhase.Locked, 2UL, "Ann", 1U, DateTimeOffset.UnixEpoch.AddSeconds(3), true, true, false, false, 250L, 1_000_000L,
-            [new PlayerTradeLineView(0, item)], [new PlayerTradeLineView(0, item)]);
+            [new PlayerTradeLine(0, item)], [new PlayerTradeLine(0, item)]);
         PlayerTradeModalWidget widget = new();
         using GameFontSet fonts = new(_font);
         Vector2 pointer = PlayerTradeLayout.For(Width, Height).Offer(mine: false).SlotRect(0).Center;
