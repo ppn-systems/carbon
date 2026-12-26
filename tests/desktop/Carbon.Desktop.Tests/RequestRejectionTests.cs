@@ -216,7 +216,7 @@ public sealed class RequestRejectionTests
     {
         T Part<T>(string field) => (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client)!;
         return new ForgeSession(
-            tcp,
+            new PacketOutbox(tcp, static () => false),
             Part<ReplicatedWorld>("_world"),
             Part<LocalAvatar>("_avatar"),
             Part<LocalPlayerState>("_local"),

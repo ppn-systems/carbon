@@ -8,7 +8,6 @@ using Carbon.Contracts.Entities.C2S;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Progression.Characters;
 using Nalix.Codec.Pooling;
@@ -21,41 +20,36 @@ internal sealed class GrowthSession
     private static readonly Func<MutationResult, bool> s_trainingReply = static r => r.RequestOpCode == EntityOpCode.SkillTrainingRequest;
 
     private readonly ReplicatedWorld _world;
-    private readonly LocalAvatar _avatar;
     private readonly LocalPlayerState _local;
     private readonly SyncedProgressionConfig _progression;
     private readonly InventorySession _inventory;
-    private readonly ServerConnection _connection;
+    private readonly PacketOutbox _outbox;
     private readonly GameplayCommandSender _commands;
     private readonly SessionFeedback _feedback;
 
     /// <summary>Initializes the session.</summary>
     public GrowthSession(
         ReplicatedWorld world,
-        LocalAvatar avatar,
         LocalPlayerState local,
         SyncedProgressionConfig progression,
         InventorySession inventory,
-        ServerConnection connection,
+        PacketOutbox outbox,
         GameplayCommandSender commands,
         SessionFeedback feedback)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
-        _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _progression = progression ?? throw new ArgumentNullException(nameof(progression));
         _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
-        _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
     }
 
-    private bool CanSend => _avatar.IsReady && _connection.Tcp is { IsConnected: true };
-
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1)
     {
-        if (!this.CanSend || amount == 0)
+        if (!_outbox.CanSend || amount == 0)
         {
             return false;
         }
@@ -67,7 +61,7 @@ internal sealed class GrowthSession
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryRespecAttributes()
     {
-        if (!this.CanSend)
+        if (!_outbox.CanSend)
         {
             return false;
         }
@@ -101,7 +95,7 @@ internal sealed class GrowthSession
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation)
     {
-        if (!this.CanSend)
+        if (!_outbox.CanSend)
         {
             return false;
         }
@@ -117,7 +111,7 @@ internal sealed class GrowthSession
         lease.Value.NpcNetworkId = npcNetworkId;
         lease.Value.SkillId = skillId;
         lease.Value.Operation = operation;
-        OpStatus status = await MutationRequests.SendAsync(_connection.Tcp, lease.Value, s_trainingReply).ConfigureAwait(false);
+        OpStatus status = await MutationRequests.SendAsync(_outbox.Current, lease.Value, s_trainingReply).ConfigureAwait(false);
         if (status != OpStatus.Ok)
         {
             _feedback.Notify(HudNotice.Warning(GameText.Get(RefusalKey(operation, status))));
@@ -140,7 +134,7 @@ internal sealed class GrowthSession
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryEquipSkillSlot(byte slotIndex, ushort skillId)
     {
-        if (!this.CanSend ||
+        if (!_outbox.CanSend ||
             slotIndex >= CharacterProgressionState.MaxEquippedSkillSlots)
         {
             return false;
@@ -163,7 +157,7 @@ internal sealed class GrowthSession
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryToggleRest()
     {
-        if (!this.CanSend)
+        if (!_outbox.CanSend)
         {
             return false;
         }

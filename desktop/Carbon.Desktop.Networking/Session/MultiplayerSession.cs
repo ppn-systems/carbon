@@ -304,7 +304,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _achievements = new AchievementSession(outbox, _gameData.Achievements);
         _social = new SocialSession(outbox, () => ActHere(PlayerAct.Reach), _achievements.GetTitle);
         _commands = new GameplayCommandSender(_connection.Sender);
-        _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback, _gameData.Foods);
+        _inventory = new InventorySession(_world, _avatar, _local, _gameData.Items, _connection, _commands, _feedback, _gameData.Foods, outbox);
         _ownActs = new OwnActs(_world, _avatar, _action, _inventory, _gameData.Items, _gameData.Foods);
         _locomotion = new LocomotionSession(
             _world, _avatar, _local, _gameData.Items, _inventory, _statusEffects, _feedback,
@@ -332,16 +332,16 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _inventory, _locomotion, construction, _connection, _feedback,
             _farming.Plots, _disposeCts.Token);
         _building = new BuildingSession(
-            _world, _avatar, _local, _gameData.Structures, _gameData.Items, _inventory, construction, _connection, _commands, _ownActs, _feedback,
+            _world, _avatar, _local, _gameData.Structures, _gameData.Items, _inventory, construction, outbox, _commands, _ownActs, _feedback,
             () => _pictures.Views, () => _worldBoss.View);
         _sky = new EnvironmentSession(_clock, _world.Gate, _farming, () => this.IsReady && _connection.IsConnected);
         _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _inventory, _locomotion, _feedback);
         _actions = new ActionSession(
             _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _inventory, _locomotion, _statusEffects, _world.Entities.Target, _action, _ownActs, _fishing,
-            _connection, _commands, _feedback, () => this.BuildReachTiles);
-        _growth = new GrowthSession(_world, _avatar, _local, _gameData.Progression, _inventory, _connection, _commands, _feedback);
+            outbox, _commands, _feedback, () => this.BuildReachTiles);
+        _growth = new GrowthSession(_world, _local, _gameData.Progression, _inventory, outbox, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
-        _forge = new ForgeSession(() => _connection.Tcp, _world, _avatar, _local, _gameData.Items, _inventory, _feedback, ActHere);
+        _forge = new ForgeSession(outbox, _world, _avatar, _local, _gameData.Items, _inventory, _feedback, ActHere);
         _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world, _avatar, _gameData.Items, _inventory);
         _tower = new TowerSession(() => outbox.Ready, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => outbox.Ready);

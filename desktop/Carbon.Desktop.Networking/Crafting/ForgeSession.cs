@@ -33,9 +33,8 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
 {
     private const float FeedbackSeconds = 1.25f;
 
-    private readonly Func<TcpSession?> _tcp;
+    private readonly PacketOutbox _outbox;
     private readonly ReplicatedWorld _world;
-    private readonly LocalAvatar _avatar;
     private readonly LocalPlayerState _local;
     private readonly SyncedItemCatalog _items;
     private readonly InventorySession _inventory;
@@ -47,7 +46,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
     private EnchantOutcomeView _lastEnchantResult;
 
     /// <summary>Initializes the session.</summary>
-    /// <param name="tcp">Gets the current TCP session, or <see langword="null"/>.</param>
+    /// <param name="outbox">Where requests are sent from.</param>
     /// <param name="world">The replicated world; results are recorded under its lock.</param>
     /// <param name="avatar">The player's own character.</param>
     /// <param name="local">The player's gold.</param>
@@ -56,7 +55,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
     /// <param name="feedback">Where notices go.</param>
     /// <param name="began">Starts the player's own act where they stand.</param>
     public ForgeSession(
-        Func<TcpSession?> tcp,
+        PacketOutbox outbox,
         ReplicatedWorld world,
         LocalAvatar avatar,
         LocalPlayerState local,
@@ -65,9 +64,8 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
         SessionFeedback feedback,
         Action<PlayerAct> began)
     {
-        _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
+        _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
         _world = world ?? throw new ArgumentNullException(nameof(world));
-        _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _items = items ?? throw new ArgumentNullException(nameof(items));
         _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
@@ -107,12 +105,10 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
         }
     }
 
-    private bool CanSend => _avatar.IsReady && _tcp() is { IsConnected: true };
-
     /// <inheritdoc/>
     public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0)
     {
-        if (!this.CanSend ||
+        if (!_outbox.CanSend ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
@@ -154,7 +150,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
     /// <inheritdoc/>
     public bool TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex)
     {
-        if (!this.CanSend ||
+        if (!_outbox.CanSend ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity ||
             scrollItemId == 0)
         {
@@ -193,7 +189,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
     public bool TrySocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
     {
         // The socket tab only offers actions it could check; the server re-checks everything and rolls the cut (ADR-093).
-        if (!this.CanSend ||
+        if (!_outbox.CanSend ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
@@ -283,7 +279,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
 
     private async Task ExecuteUpgradeRequestAsync(ushort slotIndex, ushort protectionItemId, ushort seq)
     {
-        TcpSession? tcp = _tcp();
+        TcpSession? tcp = _outbox.Current;
         if (tcp is null || !tcp.IsConnected)
         {
             return;
@@ -316,7 +312,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
 
     private async Task ExecuteEnchantRequestAsync(ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex, ushort seq)
     {
-        TcpSession? tcp = _tcp();
+        TcpSession? tcp = _outbox.Current;
         if (tcp is null || !tcp.IsConnected)
         {
             return;
@@ -367,7 +363,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
         ushort seq,
         Action<OpStatus> onRefused)
     {
-        TcpSession? tcp = _tcp();
+        TcpSession? tcp = _outbox.Current;
         if (tcp is null || !tcp.IsConnected)
         {
             return;

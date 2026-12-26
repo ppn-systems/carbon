@@ -16,9 +16,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Enhancement;
-using Carbon.Items.Sockets;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
@@ -41,6 +38,7 @@ internal sealed class InventorySession : SessionFeature
     private readonly LocalPlayerState _local;
     private readonly SyncedItemCatalog _items;
     private readonly ServerConnection _connection;
+    private readonly PacketOutbox _outbox;
     private readonly GameplayCommandSender _commands;
     private readonly SessionFeedback _feedback;
     private readonly SyncedFoodCatalog _foods;
@@ -60,7 +58,8 @@ internal sealed class InventorySession : SessionFeature
         ServerConnection connection,
         GameplayCommandSender commands,
         SessionFeedback feedback,
-        SyncedFoodCatalog foods)
+        SyncedFoodCatalog foods,
+        PacketOutbox outbox)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
@@ -70,6 +69,7 @@ internal sealed class InventorySession : SessionFeature
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _foods = foods ?? throw new ArgumentNullException(nameof(foods));
+        _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
     }
 
     /// <summary>Gets the slots, written under the world lock.</summary>
@@ -88,8 +88,6 @@ internal sealed class InventorySession : SessionFeature
             _gains.Rebase(this.Container); // what is in the bag at either edge of a sync is not news
         }
     }
-
-    private bool CanSend => _avatar.IsReady && _connection.Tcp is { IsConnected: true };
 
     /// <summary>Gets the sequence id of the next item request.</summary>
     public ushort NextSequence() => ++_itemSeqId;
@@ -121,7 +119,7 @@ internal sealed class InventorySession : SessionFeature
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryMoveInventorySlot(ushort fromSlot, ushort toSlot)
     {
-        if (!this.CanSend ||
+        if (!_outbox.CanSend ||
             fromSlot >= PlayerInventoryLayout.TotalCapacity ||
             toSlot >= PlayerInventoryLayout.TotalCapacity ||
             fromSlot == toSlot)
@@ -152,7 +150,7 @@ internal sealed class InventorySession : SessionFeature
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryQuickMoveInventorySlot(ushort slotIndex)
     {
-        if (!this.CanSend ||
+        if (!_outbox.CanSend ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
@@ -176,7 +174,7 @@ internal sealed class InventorySession : SessionFeature
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryDropInventoryItem(ushort slotIndex, int quantity)
     {
-        if (!this.CanSend ||
+        if (!_outbox.CanSend ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
@@ -202,7 +200,7 @@ internal sealed class InventorySession : SessionFeature
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TrySplitInventorySlot(ushort fromSlot, int quantity)
     {
-        if (!this.CanSend || fromSlot >= PlayerInventoryLayout.BagLimit)
+        if (!_outbox.CanSend || fromSlot >= PlayerInventoryLayout.BagLimit)
         {
             return false;
         }
@@ -236,7 +234,7 @@ internal sealed class InventorySession : SessionFeature
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TrySortInventory()
     {
-        if (!this.CanSend)
+        if (!_outbox.CanSend)
         {
             return false;
         }
@@ -249,7 +247,7 @@ internal sealed class InventorySession : SessionFeature
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryDestroyInventoryItem(ushort slotIndex, int quantity)
     {
-        if (!this.CanSend || slotIndex >= PlayerInventoryLayout.TotalCapacity)
+        if (!_outbox.CanSend || slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
         }
@@ -278,7 +276,7 @@ internal sealed class InventorySession : SessionFeature
         ushort targetSlot,
         Carbon.Contracts.Items.CreativeInventoryOp operation)
     {
-        if (!this.CanSend)
+        if (!_outbox.CanSend)
         {
             return false;
         }
@@ -295,7 +293,7 @@ internal sealed class InventorySession : SessionFeature
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1)
     {
-        if (!this.CanSend ||
+        if (!_outbox.CanSend ||
             quantity == 0 ||
             quantity > CraftingLimits.MaxPerRequest ||
             !_items.Rules.Recipes.TryGet(recipeId, out _))
@@ -394,15 +392,9 @@ internal sealed class InventorySession : SessionFeature
                 continue;
             }
 
-            ItemSlot rawSlot = new(
-                item.ItemId,
-                item.Count,
-                0UL,
-                item.Durability,
-                FreshnessSeconds: item.FreshnessSeconds,
-                Enchantments: new ItemEnchantments(item.EnchantLines, item.EnchantCount),
-                Sockets: new ItemSockets(item.Sockets));
-            ItemSlot hydrated = ItemEnhancementPolicy.WithUpgradeLevel(in rawSlot, item.UpgradeLevel);
+            ItemSlot hydrated = new WireItem(
+                item.Durability, item.UpgradeLevel, item.EnchantLines, item.EnchantCount, item.Sockets, item.FreshnessSeconds)
+                .Read(item.ItemId, item.Count);
             lock (_world.Gate)
             {
                 incoming.Take(item.SlotIndex, in hydrated);

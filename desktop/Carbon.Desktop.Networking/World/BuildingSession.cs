@@ -16,7 +16,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
@@ -50,7 +49,7 @@ internal sealed class BuildingSession : SessionFeature
     private readonly SyncedItemCatalog _items;
     private readonly InventorySession _inventory;
     private readonly ConstructionSession _construction;
-    private readonly ServerConnection _connection;
+    private readonly PacketOutbox _outbox;
     private readonly GameplayCommandSender _commands;
     private readonly OwnActs _acts;
     private readonly SessionFeedback _feedback;
@@ -66,7 +65,7 @@ internal sealed class BuildingSession : SessionFeature
         SyncedItemCatalog items,
         InventorySession inventory,
         ConstructionSession construction,
-        ServerConnection connection,
+        PacketOutbox outbox,
         GameplayCommandSender commands,
         OwnActs acts,
         SessionFeedback feedback,
@@ -80,7 +79,7 @@ internal sealed class BuildingSession : SessionFeature
         _items = items ?? throw new ArgumentNullException(nameof(items));
         _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
         _construction = construction ?? throw new ArgumentNullException(nameof(construction));
-        _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
         _acts = acts ?? throw new ArgumentNullException(nameof(acts));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
@@ -90,8 +89,6 @@ internal sealed class BuildingSession : SessionFeature
 
     /// <summary>Forgets every marker.</summary>
     public void ClearLocked() => _construction.ClearLocked();
-
-    private bool CanSend => _avatar.IsReady && _connection.Tcp is { IsConnected: true };
 
     /// <inheritdoc/>
     public void CopyConstructionMarkers(List<ConstructionMarker> destination)
@@ -178,7 +175,7 @@ internal sealed class BuildingSession : SessionFeature
         }
 
         modifiedChunk = (Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
-        if (_connection.IsConnected)
+        if (_outbox.IsUp)
         {
             _acts.BeginAtTile(PlayerAct.Fell, tx, ty);
             _ = _commands.SendStructureDemolishAsync(tx, ty);
@@ -200,7 +197,7 @@ internal sealed class BuildingSession : SessionFeature
     /// <inheritdoc/>
     public bool TryPlaceStructure(int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North)
     {
-        if (!this.CanSend || structureType == StructureKind.None)
+        if (!_outbox.CanSend || structureType == StructureKind.None)
         {
             return false;
         }
@@ -229,7 +226,7 @@ internal sealed class BuildingSession : SessionFeature
     /// <inheritdoc/>
     public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North)
     {
-        if (!this.CanSend || structureType == StructureKind.None ||
+        if (!_outbox.CanSend || structureType == StructureKind.None ||
             tiles.IsEmpty || tiles.Length > MapStructurePlaceBatch.MaxTiles)
         {
             return false;
@@ -267,7 +264,7 @@ internal sealed class BuildingSession : SessionFeature
     /// <inheritdoc/>
     public bool TryToggleDoor(int tileX, int tileY)
     {
-        if (!this.CanSend ||
+        if (!_outbox.CanSend ||
             !_world.ChunkWorld!.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || st.Category != StructureCategory.Door)
         {
             return false;
@@ -281,7 +278,7 @@ internal sealed class BuildingSession : SessionFeature
     /// <inheritdoc/>
     public bool TryRepairStructure(int tileX, int tileY)
     {
-        if (!this.CanSend || _world.ChunkWorld is null ||
+        if (!_outbox.CanSend || _world.ChunkWorld is null ||
             !_world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
         {
             return false;
@@ -295,7 +292,7 @@ internal sealed class BuildingSession : SessionFeature
     /// <inheritdoc/>
     public bool TryUninstallStructure(int tileX, int tileY)
     {
-        if (!this.CanSend || _world.ChunkWorld is null ||
+        if (!_outbox.CanSend || _world.ChunkWorld is null ||
             !_world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile st) || !st.IsOccupied)
         {
             return false;
@@ -309,7 +306,7 @@ internal sealed class BuildingSession : SessionFeature
     /// <inheritdoc/>
     public bool TryToggleNoRoof(int tileX, int tileY, bool noRoof)
     {
-        if (!this.CanSend || _world.ChunkWorld is null)
+        if (!_outbox.CanSend || _world.ChunkWorld is null)
         {
             return false;
         }
@@ -321,12 +318,12 @@ internal sealed class BuildingSession : SessionFeature
     /// <inheritdoc/>
     public bool TryUpdateBuildPermission(string targetCharacterName, bool allow)
     {
-        if (!this.CanSend || string.IsNullOrWhiteSpace(targetCharacterName))
+        if (!_outbox.CanSend || string.IsNullOrWhiteSpace(targetCharacterName))
         {
             return false;
         }
 
-        _ = this.UpdateBuildPermissionAsync(_connection.Tcp!, targetCharacterName, allow);
+        _ = this.UpdateBuildPermissionAsync(_outbox.Current!, targetCharacterName, allow);
         return true;
     }
 

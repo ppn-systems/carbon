@@ -22,6 +22,15 @@ internal sealed class PacketOutbox(Func<TcpSession?> connection, Func<bool> read
     /// <summary>Gets the TCP session while the world session is ready, else <see langword="null"/>.</summary>
     public TcpSession? Ready => _isReady() ? _connection() : null;
 
+    /// <summary>Gets the TCP session whether or not the character is in the world, else <see langword="null"/>.</summary>
+    public TcpSession? Current => _connection();
+
+    /// <summary>Gets whether the link is up.</summary>
+    public bool IsUp => _connection() is { IsConnected: true };
+
+    /// <summary>Gets whether a request can go: the character is in the world and the link is up.</summary>
+    public bool CanSend => _isReady() && this.IsUp;
+
     /// <summary>
     /// Leases a packet, fills it and sends it. A failure is dropped: a lost connection is handled by the session's own
     /// fault path, and the request is simply not sent.

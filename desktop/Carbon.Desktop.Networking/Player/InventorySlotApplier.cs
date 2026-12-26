@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Items.S2C;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
-using Carbon.Items.Enhancement;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -23,19 +21,9 @@ internal static class InventorySlotApplier
         }
 
         ItemSlot previous = inventory.GetSlot(pkt.SlotIndex);
-        ItemSlot rawNext = pkt.ItemId == 0 || pkt.Count <= 0
-            ? ItemSlot.Empty
-            : new ItemSlot(
-                pkt.ItemId,
-                pkt.Count,
-                0UL,
-                pkt.Durability,
-                FreshnessSeconds: pkt.FreshnessSeconds,
-                Enchantments: new ItemEnchantments(pkt.EnchantLines, pkt.EnchantCount),
-                Sockets: new ItemSockets(pkt.Sockets));
-        ItemSlot next = rawNext.IsEmpty
-            ? ItemSlot.Empty
-            : ItemEnhancementPolicy.WithUpgradeLevel(in rawNext, pkt.UpgradeLevel);
+        ItemSlot next = new WireItem(
+            pkt.Durability, pkt.UpgradeLevel, pkt.EnchantLines, pkt.EnchantCount, pkt.Sockets, pkt.FreshnessSeconds)
+            .Read(pkt.ItemId, pkt.Count);
         inventory.SetSlot(pkt.SlotIndex, in next);
 
         return previous.ItemId != next.ItemId || previous.Quantity != next.Quantity || previous.UpgradeLevel != next.UpgradeLevel;

@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
@@ -43,7 +42,7 @@ internal sealed class ActionSession : SessionFeature
     private readonly LocalActionState _action;
     private readonly OwnActs _acts;
     private readonly FishingSession _fishing;
-    private readonly ServerConnection _connection;
+    private readonly PacketOutbox _outbox;
     private readonly GameplayCommandSender _commands;
     private readonly SessionFeedback _feedback;
     private readonly Func<float> _buildReachTiles;
@@ -63,7 +62,7 @@ internal sealed class ActionSession : SessionFeature
         LocalActionState action,
         OwnActs acts,
         FishingSession fishing,
-        ServerConnection connection,
+        PacketOutbox outbox,
         GameplayCommandSender commands,
         SessionFeedback feedback,
         Func<float> buildReachTiles)
@@ -81,19 +80,17 @@ internal sealed class ActionSession : SessionFeature
         _action = action ?? throw new ArgumentNullException(nameof(action));
         _acts = acts ?? throw new ArgumentNullException(nameof(acts));
         _fishing = fishing ?? throw new ArgumentNullException(nameof(fishing));
-        _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _buildReachTiles = buildReachTiles ?? throw new ArgumentNullException(nameof(buildReachTiles));
     }
 
-    private bool CanSend => _avatar.IsReady && _connection.Tcp is { IsConnected: true };
-
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
     {
         invalidatedChunk = default;
-        if (!this.CanSend || _locomotion.IsAboardNow() || _locomotion.IsRidingNow())
+        if (!_outbox.CanSend || _locomotion.IsAboardNow() || _locomotion.IsRidingNow())
         {
             return false;
         }
@@ -240,7 +237,7 @@ internal sealed class ActionSession : SessionFeature
     {
         byte abilityCode = AbilityInputEncoding.EncodeSkill(skillId);
         if (abilityCode == 0 || // the code of hotbar slot 1: sending it would use that item
-            !this.CanSend ||
+            !_outbox.CanSend ||
             !_skills.Current.TryGet(skillId, out SkillDefinition? skillDef) ||
             skillDef is null)
         {
@@ -346,7 +343,7 @@ internal sealed class ActionSession : SessionFeature
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk)
     {
         modifiedChunk = default;
-        if (!this.CanSend || _locomotion.IsRidingNow())
+        if (!_outbox.CanSend || _locomotion.IsRidingNow())
         {
             return false;
         }
@@ -409,7 +406,7 @@ internal sealed class ActionSession : SessionFeature
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryPickupLoot(ulong lootNetworkId)
     {
-        if (lootNetworkId == 0UL || !this.CanSend)
+        if (lootNetworkId == 0UL || !_outbox.CanSend)
         {
             return false;
         }
