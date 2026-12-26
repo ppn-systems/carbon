@@ -160,7 +160,7 @@ public sealed class MmorpgWorldGenV12Tests
         Assert.Equal(1, world.ProcessPropRespawns(120UL, s_regrowth, 30, null, null, null));
 
         Chunk2D rebuilt = world.GetOrCreateChunk(targetChunkX, targetChunkY);
-        int idx = rebuilt.FindPropIndexAt(targetLocalX, targetLocalY);
+        int idx = rebuilt.Props.FindIndexAt(targetLocalX, targetLocalY);
         Assert.True(idx >= 0);
         Assert.False(rebuilt.Props[idx].Destructibility.IsDestroyed);
     }
@@ -190,7 +190,7 @@ public sealed class MmorpgWorldGenV12Tests
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
 
         Chunk2D chunk = world.GetOrCreateChunk(0, 0);
-        _ = chunk.RemoveProps(static p => p.LocalTileX == 10 && p.LocalTileY == 10);
+        _ = chunk.Props.RemoveAll(static p => p.LocalTileX == 10 && p.LocalTileY == 10);
         chunk.SetTile(10, 10, new MapTile(BiomeKind.ShallowWater, 0.10f, 0.5f, 0.5f, false, 0));
         StructureTile bridge = TestStructures.Blueprint(StructureKind.WoodBridge);
         world.Buildings.PlaceStructure(10, 10, in bridge);

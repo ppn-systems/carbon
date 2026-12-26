@@ -23,16 +23,13 @@ internal sealed class PropLookup
 
     public bool TryGetPropAt(int worldTileX, int worldTileY, out MapProp prop)
     {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
 
         lock (_gate)
         {
             // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
             Chunk2D chunk = _streamer.GetOrCreate(cx, cy);
-            int index = chunk.FindPropIndexAt(lx, ly);
+            int index = chunk.Props.FindIndexAt(lx, ly);
             if (index < 0)
             {
                 prop = default;
@@ -52,10 +49,7 @@ internal sealed class PropLookup
             return false;
         }
 
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
 
         lock (_gate)
         {
@@ -65,7 +59,7 @@ internal sealed class PropLookup
                 return false;
             }
 
-            int idx = chunk.FindPropIndexAt(lx, ly);
+            int idx = chunk.Props.FindIndexAt(lx, ly);
             if (idx < 0)
             {
                 prop = default;
@@ -91,25 +85,23 @@ internal sealed class PropLookup
 
     public bool HasSolidPropAt(int worldTileX, int worldTileY)
     {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        if (!_streamer.TryGet(cx, cy, out Chunk2D? chunk) || chunk is null)
+        ChunkTile at = ChunkTile.Of(worldTileX, worldTileY);
+        if (!_streamer.TryGet(at.ChunkX, at.ChunkY, out Chunk2D? chunk) || chunk is null)
         {
             return false;
         }
 
-        return chunk.HasSolidPropAt(Chunk2D.ToLocalCoord(worldTileX), Chunk2D.ToLocalCoord(worldTileY));
+        return chunk.Props.HasSolidAt(at.LocalX, at.LocalY);
     }
 
     public bool HasActivePropAt(int worldTileX, int worldTileY)
     {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        if (!_streamer.TryGet(cx, cy, out Chunk2D? chunk) || chunk is null)
+        ChunkTile at = ChunkTile.Of(worldTileX, worldTileY);
+        if (!_streamer.TryGet(at.ChunkX, at.ChunkY, out Chunk2D? chunk) || chunk is null)
         {
             return false;
         }
 
-        return chunk.HasActivePropAt(Chunk2D.ToLocalCoord(worldTileX), Chunk2D.ToLocalCoord(worldTileY));
+        return chunk.Props.HasActiveAt(at.LocalX, at.LocalY);
     }
 }
