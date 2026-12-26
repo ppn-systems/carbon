@@ -192,6 +192,7 @@ public sealed class LunarAndBloodMoonTests
         startBlood.Args[1].Should().Be(CommandFeedbackTokens.Active);
         world.Features.AdminReads.GetEnvironmentSnapshot().ActiveNightEvent.Should().Be(NightEventKind.BloodMoon);
         world.Features.AdminReads.GetEnvironmentSnapshot().NightEventPhase.Should().Be(NightEventPhase.Active);
+        world.Features.AdminReads.GetEnvironmentSnapshot().IsBloodMoon.Should().BeTrue();
         sink.EnvironmentSyncs.Should().Contain(e =>
             e.ConnectionId == connId &&
             e.Environment.ActiveNightEvent == NightEventKind.BloodMoon &&
@@ -200,6 +201,13 @@ public sealed class LunarAndBloodMoonTests
         CommandOutcome clearBlood = await RunCommandAsync("/event clear").ConfigureAwait(true);
         clearBlood.IsError.Should().BeFalse();
         world.Features.AdminReads.GetEnvironmentSnapshot().ActiveNightEvent.Should().Be(NightEventKind.None);
+        world.Features.AdminReads.GetEnvironmentSnapshot().IsBloodMoon.Should().BeFalse();
+
+        _ = await RunCommandAsync("/time set 12").ConfigureAwait(true);
+        CommandOutcome warned = await RunCommandAsync("/event bloodmoon").ConfigureAwait(true);
+        warned.Args[1].Should().Be(CommandFeedbackTokens.Warning);
+        world.Features.AdminReads.GetEnvironmentSnapshot().IsBloodMoon.Should().BeFalse("a blood moon only warned of is not one yet");
+        _ = await RunCommandAsync("/event clear").ConfigureAwait(true);
 
         CommandOutcome autoMoon = await RunCommandAsync("/moon auto").ConfigureAwait(true);
         autoMoon.IsError.Should().BeFalse();

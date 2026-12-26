@@ -17,7 +17,6 @@ using Carbon.Application.World.Parties;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Maps;
 using Carbon.Creatures;
 using Carbon.Items.Containers;
 using Carbon.Primitives.Random;
@@ -183,7 +182,7 @@ internal sealed class MonsterRewardService
         {
             // ADR-048 / ADR-068: Elite, Champion, Mythic, and Blood Moon monsters grant bonus loot table rolls.
             int bonusRolls = Carbon.Creatures.Scaling.MonsterRankPolicy.GetBonusLootRolls(_creatures.Spawner.Ranks, meta.Rank);
-            if (_environment.ActiveNightEvent == NightEventKind.BloodMoon && _environment.NightEventPhase == NightEventPhase.Active)
+            if (_environment.IsBloodMoon)
             {
                 bonusRolls += _creatures.Spawner.BloodMoon.BonusLootRolls;
             }
@@ -233,13 +232,11 @@ internal sealed class MonsterRewardService
         if (_isObserved())
         {
             string monsterId = this.ResolveMonsterId(meta.ArchetypeId);
-            bool isBloodMoon = _environment.ActiveNightEvent == NightEventKind.BloodMoon
-                && _environment.NightEventPhase == NightEventPhase.Active;
             _lifecycleEvents.Enqueue(new Carbon.Abstractions.World.WorldLifecycleEvent(
                 Carbon.Abstractions.World.WorldLifecycleEventKind.MonsterKilled,
                 _worldId,
                 IsNight: _creatures.Spawner.IsNight,
-                IsBloodMoon: isBloodMoon,
+                IsBloodMoon: _environment.IsBloodMoon,
                 PlayerConnectionId: attacker.Session.ConnectionId,
                 PlayerName: attacker.SourceCharacter.Name,
                 PlayerLevel: (ushort)_progression.Config.StagePower.GetEquivalentStage(attacker.Power),
