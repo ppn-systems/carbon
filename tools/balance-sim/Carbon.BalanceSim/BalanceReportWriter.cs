@@ -75,7 +75,7 @@ internal static class BalanceReportWriter
         Line(md, $"");
         Line(md, $"## Dark Fantasy Power Realms (12 Tiers, ADR-080)");
         Line(md, $"");
-        Line(md, $"Tiers 1–{run.FinalRealmTier} are measured directly from the kill-by-kill run; higher tiers integrate endgame stage combat and SM/h with a maxed Tier {run.GearTiers.Count} kit.");
+        Line(md, $"Tiers 1–{run.FinalRealmTier} are measured directly from the kill-by-kill run; the hours of the higher tiers are counted stage by stage: a hero with a maxed Tier {run.GearTiers.Count} kit and that stage's Power hunts the monsters of the stage, with the ranks the run rolls.");
         Line(md, $"");
         Line(md, $"| Tier | Realm | Min SM | Stage | Caps (Core / Spec) | Hours | Source | Steps (Core / Spec) | Max Skill | Max HP | DPS vs 0 armor | Normal TTK (s) | Normal TTD (s) |");
         Line(md, $"| ---: | --- | ---: | ---: | --- | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |");

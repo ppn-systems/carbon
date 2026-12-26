@@ -11,34 +11,68 @@ using Xunit;
 
 namespace Carbon.BalanceSim.Tests;
 
-/// <summary>The hours above the kill-by-kill run pay a kill what the server pays for it.</summary>
+/// <summary>The hours above the kill-by-kill run: counted stage by stage, each kill paid what the server pays for it.</summary>
 public sealed class EndgamePaceTests
 {
     private static readonly Lazy<BalanceContent> s_content = new(() => BalanceContent.LoadFromDirectory(RepositoryPaths.ConfigDirectory));
 
     [Theory]
-    [InlineData(250_000_000UL, 1_500_000_000UL)]
-    [InlineData(50_000_000_000UL, 200_000_000_000UL)]
-    public void Encounters_AboveTheRun_PayEachKillWhatTheServerPays(ulong fromPower, ulong toPower)
+    [InlineData(156)]
+    [InlineData(240)]
+    public void Kills_AboveTheRun_PayWhatTheServerPaysAHeroOfThatStage(int stage)
     {
         BalanceContent content = s_content.Value;
-        BalanceProfile profile = BalanceProfile.Fast;
-        ProgressionSimulator simulator = new(content, profile);
-        BuildSearch search = new(content, profile, simulator.Combat, simulator.Ladder);
-        EndgamePace pace = new(content, profile, simulator.Combat, search, new KillPower(content.Creatures.Spawning.Ranks, content.Progression), simulator.Ladder.TierCount);
+        EndgamePace pace = Pace(content, BalanceProfile.Fast, out _);
 
-        IReadOnlyList<EndgameEncounter> encounters = pace.Encounters(fromPower, toPower);
+        IReadOnlyList<EndgameKill> kills = pace.Kills(stage);
 
-        int heroStage = content.Progression.StagePower.GetEquivalentStage(fromPower + ((toPower - fromPower) / 2UL));
-        encounters.Should().NotBeEmpty();
-        encounters.Should().OnlyContain(e => e.Day.Rank == MonsterRank.Normal && !e.Day.IsNight && e.Night.Rank == MonsterRank.Elite && e.Night.IsNight);
-        foreach (EndgameKill kill in encounters.SelectMany(e => new[] { e.Day, e.Night }))
+        kills.Should().Contain(k => k.Rank == MonsterRank.Champion, "the ranks are rolled as in the run");
+        kills.Where(k => !k.IsNight).Sum(k => k.Chance).Should().BeApproximately(1d, 1e-6);
+        kills.Where(k => k.IsNight).Sum(k => k.Chance).Should().BeApproximately(1d, 1e-6);
+        foreach (EndgameKill kill in kills)
         {
-            // As MonsterWorth prices the monster's pool and a killing blow takes all of it.
+            // As MonsterWorth prices the monster's pool and a killing blow takes all of it, from a hero of the stage.
             ScaledMonsterStats monster = kill.Monster;
             float rankExperience = MonsterRankPolicy.GetExperienceMultiplier(content.Creatures.Spawning.Ranks, kill.Rank);
             ulong pool = content.Progression.KillReward.ComputeRankedKillReward(monster.MaxHealth, monster.Level, rankExperience, kill.IsNight);
-            kill.Power.Should().Be(content.Progression.KillReward.ScaleKillReward(pool, monster.Level, heroStage), "{0} at stage {1}", kill.Rank, monster.Level);
+            monster.Level.Should().Be(stage);
+            kill.Power.Should().Be(content.Progression.KillReward.ScaleKillReward(pool, monster.Level, stage), "{0} at stage {1}", kill.Rank, stage);
         }
+    }
+
+    [Fact]
+    public void Hours_OfTheFirstStageAboveTheRun_AreCloseToTheLastStageInIt()
+    {
+        BalanceContent content = s_content.Value;
+        BalanceProfile profile = BalanceProfile.Fast;
+        SimulationResult run = new ProgressionSimulator(content, profile).Run();
+        EndgamePace pace = Pace(content, profile, out _);
+        Carbon.Progression.Characters.PowerStageCurve curve = content.Progression.StagePower;
+
+        double above = pace.Hours(curve.GetStagePowerThreshold(profile.TargetLevel), curve.GetStagePowerThreshold(profile.TargetLevel + 1));
+
+        double last = run.Levels.Last(l => l.Level == profile.TargetLevel - 1).HoursInLevel;
+        above.Should().BeInRange(last * 0.75d, last * 1.25d);
+    }
+
+    [Fact]
+    public void Hours_OverTwoStages_AreTheSumOfEach()
+    {
+        BalanceContent content = s_content.Value;
+        EndgamePace pace = Pace(content, BalanceProfile.Fast, out _);
+        Carbon.Progression.Characters.PowerStageCurve curve = content.Progression.StagePower;
+        ulong from = curve.GetStagePowerThreshold(200);
+        ulong middle = curve.GetStagePowerThreshold(201);
+        ulong to = curve.GetStagePowerThreshold(202);
+
+        pace.Hours(from, to).Should().BeApproximately(pace.Hours(from, middle) + pace.Hours(middle, to), 1e-6);
+    }
+
+    private static EndgamePace Pace(BalanceContent content, BalanceProfile profile, out ProgressionSimulator simulator)
+    {
+        simulator = new ProgressionSimulator(content, profile);
+        BuildSearch search = new(content, profile, simulator.Combat, simulator.Ladder);
+        KillPower killPower = new(content.Creatures.Spawning.Ranks, content.Progression);
+        return new EndgamePace(content, profile, simulator.Combat, search, killPower, simulator.Ladder.TierCount);
     }
 }

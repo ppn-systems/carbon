@@ -1,11 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
-using Carbon.Creatures.Spawning.Config;
 using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Death;
@@ -28,8 +26,8 @@ internal sealed class Hunting(
     Gathering gathering,
     Spoils spoils)
 {
+    private readonly LandSpawns _spawns = new(content, combat);
     private readonly GameEconomy _economy = content.Economy;
-    private readonly List<SpawnTable> _landTables = [.. content.Creatures.Spawning.SpawnTables];
     private DeterministicRandom _random = new(profile.RunKey ^ 0x9E3779B97F4A7C15UL);
     private double _hourDanger;
     private int _hourKills;
@@ -64,7 +62,9 @@ internal sealed class Hunting(
         }
 
         int level = farming ? target.Level : state.Hero.Level;
-        (MonsterDefinition def, MonsterRank rank) = farming ? this.Ranked(target.Index, level, isNight) : this.PickMonster(level, isNight);
+        (MonsterDefinition def, MonsterRank rank) = farming
+            ? _spawns.Ranked(target.Index, level, isNight, ref _random)
+            : _spawns.Pick(level, isNight, ref _random);
         ScaledMonsterStats monster = combat.Monster(def, level, isNight, rank);
         double ttk = combat.TimeToKill(state.Hero, in state.Stats, def, in monster);
         double ttd = combat.TimeToDie(def, in monster, rank, in state.Stats);
@@ -132,11 +132,6 @@ internal sealed class Hunting(
         _hourDanger = 0d;
     }
 
-    private static bool Eligible(MonsterCatalog catalog, SpawnTableEntry entry, int level) =>
-        catalog.TryGetIndex(entry.Monster, out ushort index) && catalog.GetDefinition(index).IsSpawnableAt(level);
-
-    private static float Weight(SpawnTableEntry entry, bool isNight) => isNight ? entry.NightWeight ?? entry.Weight : entry.Weight;
-
     private MonsterDefinition PickBoss(int level)
     {
         if (farmPlan.WantedBossDrop != 0U)
@@ -151,61 +146,5 @@ internal sealed class Hunting(
         }
 
         return farmPlan.LandBosses[_random.NextInt(0, farmPlan.LandBosses.Count)];
-    }
-
-    private (MonsterDefinition Def, MonsterRank Rank) PickMonster(int level, bool isNight)
-    {
-        MonsterCatalog catalog = content.Creatures.Catalog;
-        for (int attempt = 0; attempt < 64; attempt++)
-        {
-            SpawnTable table = _landTables[_random.NextInt(0, _landTables.Count)];
-            float total = 0f;
-            foreach (SpawnTableEntry entry in table.Entries)
-            {
-                total += Eligible(catalog, entry, level) ? Weight(entry, isNight) : 0f;
-            }
-
-            if (total <= 0f)
-            {
-                continue;
-            }
-
-            float roll = _random.NextFloat() * total;
-            ushort index = 0;
-            foreach (SpawnTableEntry entry in table.Entries)
-            {
-                if (!Eligible(catalog, entry, level))
-                {
-                    continue;
-                }
-
-                index = catalog.GetIndex(entry.Monster);
-                roll -= Weight(entry, isNight);
-                if (roll < 0f)
-                {
-                    break;
-                }
-            }
-
-            return this.Ranked(index, level, isNight);
-        }
-
-        throw new InvalidOperationException($"No land monster spawns at level {level}.");
-    }
-
-    // The spawner's elite-variant swap and rank roll for a picked species.
-    private (MonsterDefinition Def, MonsterRank Rank) Ranked(ushort index, int level, bool isNight)
-    {
-        MonsterCatalog catalog = content.Creatures.Catalog;
-        SpawningConfig spawning = content.Creatures.Spawning;
-        float eliteChance = isNight ? spawning.Night.EliteChance : spawning.DayEliteChance;
-        if (_random.NextFloat() < eliteChance && catalog.TryGetEliteVariant(index, out ushort eliteIndex) && catalog.GetDefinition(eliteIndex).IsSpawnableAt(level))
-        {
-            index = eliteIndex;
-        }
-
-        MonsterDefinition def = catalog.GetDefinition(index);
-        MonsterRank rank = MonsterRankPolicy.RollRank(content.Creatures.Spawning.Ranks, def.IsBoss, def.IsElite, combat.DistanceFor(level), isNight, _random.NextFloat());
-        return (def, rank);
     }
 }
