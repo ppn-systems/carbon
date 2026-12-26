@@ -164,9 +164,6 @@
   play combat_bow_shot 0.23 0.00
 ## act StaffCast
   play combat_staff_cast 0.16 0.00
-## act MonsterBowShot
-## act MonsterSpellCast
-## act MonsterHeavySlam
 ## act Punch
   play combat_swing_punch 0.20 0.00
 ## act EarthSlam

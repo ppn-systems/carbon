@@ -6,7 +6,6 @@
   "impactMaterial": "flesh",
   "arrival": "leap",
   "windupTremble": 0.8,
-  "meleeClip": "attack_slam",
   "deathStyle": "topple",
   "secondary": {
     "cape": {

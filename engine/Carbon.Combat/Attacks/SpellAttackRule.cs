@@ -7,14 +7,11 @@ using Carbon.Simulation.World;
 namespace Carbon.Combat.Attacks;
 
 /// <summary>
-/// A spell: the caster stands still and it goes off once. A cone is aimed like a blow; a ground circle is marked where the
-/// cast starts and stays there.
+/// A spell: the caster stands still and it goes off once. It is marked where the cast starts, circle or cone, and never
+/// follows.
 /// </summary>
 internal sealed class SpellAttackRule(AttackStrikes strikes) : AttackKindRule
 {
-    public override bool Follows(in AttackProfile profile, uint windupTick) =>
-        profile.Shape == AttackAreaShape.Cone && MeleeAttackRule.SweepFollows(in profile, windupTick);
-
     public override float LeadSeconds(in AttackProfile profile, float distance, float secondsLeft) =>
         profile.Shape == AttackAreaShape.Cone
             ? MeleeAttackRule.SweepLeadSeconds(secondsLeft)
