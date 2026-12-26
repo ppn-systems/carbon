@@ -1,0 +1,301 @@
+use 1
+uniform1i uScene 0
+uniform1i uLight 1
+# noon, no lights
+activeTexture 33984
+bindTexture 2
+texParameter 10241 9729
+texParameter 10240 9729
+texParameter 10242 33071
+texParameter 10243 33071
+texImage 1280 720
+bindFramebuffer 36160 3
+bindFramebuffer 36160 0
+bindTexture 4
+texParameter 10241 9729
+texParameter 10240 9729
+texParameter 10242 33071
+texParameter 10243 33071
+texImage 640 360
+bindFramebuffer 36160 5
+bindFramebuffer 36160 0
+bindFramebuffer 36160 3
+viewport 0 0 1280 720
+clearColor 0.1 0.2 0.3 1
+clear 16384
+bindFramebuffer 36160 0
+uniform2f uViewport 1280 720
+uniform2f uLightTexel 0.0015625 0.002777778
+uniform3f uLift 0.004 0.008 0.016
+uniform3f uGain 0.97 0.98 0.98
+uniform3f uAmbient 1 1 1
+uniform1f uContrast 1.1
+uniform1f uSaturation 0.88
+uniform1f uVignette 0.3
+uniform1f uBloom 0
+uniform1f uAmbientLuma 1
+uniform1f uPixelSize 1
+uniform1i uHasLightMap 0
+bindTexture 2
+bindVertexArray 1
+drawArrays 4 0 3
+# the same again
+bindFramebuffer 36160 3
+clear 16384
+bindFramebuffer 36160 0
+drawArrays 4 0 3
+# night with lights
+bindFramebuffer 36160 3
+clear 16384
+bindFramebuffer 36160 5
+viewport 0 0 640 360
+clearColor 0.105 0.12 0.21 1
+clear 16384
+bindFramebuffer 36160 0
+viewport 0 0 1280 720
+uniform3f uLift 0.012 0.02 0.055
+uniform3f uGain 0.88 0.95 1.08
+uniform3f uAmbient 0.21 0.24 0.42
+uniform1f uContrast 1.08
+uniform1f uSaturation 0.66
+uniform1f uVignette 0.55
+uniform1f uBloom 0.3
+uniform1f uAmbientLuma 0.246618
+uniform1i uHasLightMap 1
+activeTexture 33985
+bindTexture 4
+drawArrays 4 0 3
+# the same again
+bindFramebuffer 36160 3
+clearColor 0.1 0.2 0.3 1
+clear 16384
+bindFramebuffer 36160 5
+viewport 0 0 640 360
+clearColor 0.105 0.12 0.21 1
+clear 16384
+bindFramebuffer 36160 0
+viewport 0 0 1280 720
+activeTexture 33984
+activeTexture 33985
+drawArrays 4 0 3
+# resized
+deleteFramebuffer 3
+deleteTexture 2
+activeTexture 33984
+bindTexture 6
+texParameter 10241 9729
+texParameter 10240 9729
+texParameter 10242 33071
+texParameter 10243 33071
+texImage 800 600
+bindFramebuffer 36160 7
+bindFramebuffer 36160 0
+deleteFramebuffer 5
+deleteTexture 4
+bindTexture 8
+texParameter 10241 9729
+texParameter 10240 9729
+texParameter 10242 33071
+texParameter 10243 33071
+texImage 400 300
+bindFramebuffer 36160 9
+bindFramebuffer 36160 0
+bindFramebuffer 36160 7
+viewport 0 0 800 600
+clearColor 0.1 0.2 0.3 1
+clear 16384
+bindFramebuffer 36160 9
+viewport 0 0 400 300
+clearColor 0.105 0.12 0.21 1
+clear 16384
+bindFramebuffer 36160 0
+viewport 0 0 800 600
+uniform2f uViewport 800 600
+uniform2f uLightTexel 0.0025 0.003333333
+bindTexture 6
+activeTexture 33985
+bindTexture 8
+drawArrays 4 0 3
+# pixel art
+deleteFramebuffer 7
+deleteTexture 6
+activeTexture 33984
+bindTexture 10
+texParameter 10241 9728
+texParameter 10240 9728
+texParameter 10242 33071
+texParameter 10243 33071
+texImage 266 200
+bindFramebuffer 36160 11
+bindFramebuffer 36160 0
+bindTexture 12
+texParameter 10241 9728
+texParameter 10240 9728
+texParameter 10242 33071
+texParameter 10243 33071
+texImage 266 200
+bindFramebuffer 36160 13
+bindFramebuffer 36160 0
+deleteFramebuffer 9
+deleteTexture 8
+bindTexture 14
+texParameter 10241 9729
+texParameter 10240 9729
+texParameter 10242 33071
+texParameter 10243 33071
+texImage 133 100
+bindFramebuffer 36160 15
+bindFramebuffer 36160 0
+bindFramebuffer 36160 11
+viewport 0 0 266 200
+clearColor 0.1 0.2 0.3 1
+clear 16384
+bindFramebuffer 36160 15
+viewport 0 0 133 100
+clearColor 0.105 0.12 0.21 1
+clear 16384
+bindFramebuffer 36160 13
+viewport 0 0 266 200
+uniform2f uViewport 266 200
+uniform2f uLightTexel 0.007518797 0.01
+bindTexture 10
+activeTexture 33985
+bindTexture 14
+drawArrays 4 0 3
+bindFramebuffer 36008 13
+bindFramebuffer 36009 0
+blit 0 0 266 200 0 0 800 600 16384 9728
+bindFramebuffer 36160 0
+viewport 0 0 800 600
+# pixel art again
+bindFramebuffer 36160 11
+viewport 0 0 266 200
+clearColor 0.1 0.2 0.3 1
+clear 16384
+bindFramebuffer 36160 15
+viewport 0 0 133 100
+clearColor 0.105 0.12 0.21 1
+clear 16384
+bindFramebuffer 36160 13
+viewport 0 0 266 200
+activeTexture 33984
+activeTexture 33985
+drawArrays 4 0 3
+bindFramebuffer 36008 13
+bindFramebuffer 36009 0
+blit 0 0 266 200 0 0 800 600 16384 9728
+bindFramebuffer 36160 0
+viewport 0 0 800 600
+# pixel art, no lights
+bindFramebuffer 36160 11
+viewport 0 0 266 200
+clearColor 0.1 0.2 0.3 1
+clear 16384
+bindFramebuffer 36160 13
+uniform3f uLift 0.004 0.008 0.016
+uniform3f uGain 0.97 0.98 0.98
+uniform3f uAmbient 1 1 1
+uniform1f uContrast 1.1
+uniform1f uSaturation 0.88
+uniform1f uVignette 0.3
+uniform1f uBloom 0
+uniform1f uAmbientLuma 1
+uniform1i uHasLightMap 0
+activeTexture 33984
+drawArrays 4 0 3
+bindFramebuffer 36008 13
+bindFramebuffer 36009 0
+blit 0 0 266 200 0 0 800 600 16384 9728
+bindFramebuffer 36160 0
+viewport 0 0 800 600
+# full resolution after pixel art
+deleteFramebuffer 11
+deleteTexture 10
+bindTexture 16
+texParameter 10241 9729
+texParameter 10240 9729
+texParameter 10242 33071
+texParameter 10243 33071
+texImage 800 600
+bindFramebuffer 36160 17
+bindFramebuffer 36160 0
+deleteFramebuffer 15
+deleteTexture 14
+bindTexture 18
+texParameter 10241 9729
+texParameter 10240 9729
+texParameter 10242 33071
+texParameter 10243 33071
+texImage 400 300
+bindFramebuffer 36160 19
+bindFramebuffer 36160 0
+bindFramebuffer 36160 17
+clear 16384
+bindFramebuffer 36160 0
+uniform2f uViewport 800 600
+uniform2f uLightTexel 0.0025 0.003333333
+bindTexture 16
+drawArrays 4 0 3
+# medium
+bindFramebuffer 36160 17
+clear 16384
+bindFramebuffer 36160 19
+viewport 0 0 400 300
+clearColor 0.105 0.12 0.21 1
+clear 16384
+bindFramebuffer 36160 0
+viewport 0 0 800 600
+uniform3f uLift 0.012 0.02 0.055
+uniform3f uGain 0.88 0.95 1.08
+uniform3f uAmbient 0.21 0.24 0.42
+uniform1f uContrast 1.08
+uniform1f uSaturation 0.66
+uniform1f uVignette 0.55
+uniform1f uAmbientLuma 0.246618
+uniform1i uHasLightMap 1
+activeTexture 33985
+bindTexture 18
+drawArrays 4 0 3
+# no viewport
+deleteFramebuffer 17
+deleteTexture 16
+activeTexture 33984
+bindTexture 20
+texParameter 10241 9729
+texParameter 10240 9729
+texParameter 10242 33071
+texParameter 10243 33071
+texImage 1 1
+bindFramebuffer 36160 21
+bindFramebuffer 36160 0
+deleteFramebuffer 19
+deleteTexture 18
+bindTexture 22
+texParameter 10241 9729
+texParameter 10240 9729
+texParameter 10242 33071
+texParameter 10243 33071
+texImage 1 1
+bindFramebuffer 36160 23
+bindFramebuffer 36160 0
+bindFramebuffer 36160 21
+viewport 0 0 1 1
+clearColor 0.1 0.2 0.3 1
+clear 16384
+bindFramebuffer 36160 23
+clearColor 0.105 0.12 0.21 1
+clear 16384
+bindFramebuffer 36160 0
+uniform2f uViewport 1 1
+uniform2f uLightTexel 1 1
+bindTexture 20
+activeTexture 33985
+bindTexture 22
+drawArrays 4 0 3
+# dispose
+deleteFramebuffer 21
+deleteTexture 20
+deleteFramebuffer 13
+deleteTexture 12
+deleteFramebuffer 23
+deleteTexture 22
