@@ -4,7 +4,11 @@ using System.Linq;
 using System.Text;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Menu.ModPacks;
+using NSubstitute;
 
 namespace Carbon.Desktop.Tests;
 
@@ -12,38 +16,42 @@ namespace Carbon.Desktop.Tests;
 /// The only part of <see cref="ModChoiceRecordTests"/> that knows how the choice of packs is built. What the test expects
 /// does not depend on it.
 /// </summary>
-internal sealed class ModChoiceStage(string mods)
+internal sealed class ModChoiceStage
 {
-    private readonly SettingsModState _state = new();
+    private readonly ModChoice _choice = new();
+    private readonly IWorldSession _session = Substitute.For<IWorldSession>();
+    private readonly ModChoiceStore _store;
     private ModPackList? _packs;
-    private ServerModSummary[] _server = [];
 
-    public void Serve(string? id) => _server = id is null ? [] : [new ServerModSummary(id, "Realm Pack", "2.0.0")];
+    public ModChoiceStage(string mods) => _store = new ModChoiceStore(new DesktopOptions { ModsDirectory = mods }, _session, static () => { });
 
-    public void Load() => _state.Load(mods, _server, _server.Length > 0);
-
-    public void Refresh() => _state.Refresh(mods, _server, _server.Length > 0);
-
-    public void On(string id) => _ = _state.EnableLocalById(id);
-
-    public void Off(string id) => _ = _state.DisableLocalById(id);
-
-    public void Up(string id) => _ = _state.MovePriorityUpById(id);
-
-    public void Down(string id) => _ = _state.MovePriorityDownById(id);
-
-    public void Save()
+    public void Serve(string? id)
     {
-        ModToggleStore.Save(mods, _state.BuildToggleDocument());
-        _state.MarkSaved();
+        _session.IsConnected.Returns(id is not null);
+        _session.ServerModAssets.Returns(
+            id is null ? null : new SyncedServerModAssets(1, [new ServerModSummary(id, "Realm Pack", "2.0.0")], null, [], [], [], []));
     }
+
+    public void Load() => _store.Load(_choice);
+
+    public void Refresh() => _store.Refresh(_choice);
+
+    public void On(string id) => _ = _choice.Enable(id);
+
+    public void Off(string id) => _ = _choice.Disable(id);
+
+    public void Up(string id) => _ = _choice.MoveUp(id);
+
+    public void Down(string id) => _ = _choice.MoveDown(id);
+
+    public void Save() => _ = _store.TrySave(_choice);
 
     /// <summary>The two columns, what was left out and the document a save would write.</summary>
     public string Describe()
     {
-        _packs ??= new ModPackList(_state);
+        _packs ??= new ModPackList(_choice);
         _packs.Sync(string.Empty);
-        ModToggleDocument document = _state.BuildToggleDocument();
+        ModToggleDocument document = _choice.ToggleDocument();
         StringBuilder text = new();
         foreach (ModPackRow row in _packs.Available)
         {
@@ -56,8 +64,8 @@ internal sealed class ModChoiceStage(string mods)
         }
 
         return text
-            .Append("left out ").Append(string.Join(',', _state.LeftOut.Select(one => $"{one.Pack}:{one.Reason}"))).Append('\n')
-            .Append("dirty ").Append(_state.IsDirty).Append('\n')
+            .Append("left out ").Append(string.Join(',', _choice.LeftOut.Select(one => $"{one.Pack}:{one.Reason}"))).Append('\n')
+            .Append("dirty ").Append(_choice.IsDirty).Append('\n')
             .Append("order ").Append(string.Join(',', document.LoadOrder)).Append('\n')
             .Append("disabled ").Append(string.Join(',', document.DisabledMods)).Append('\n')
             .ToString();

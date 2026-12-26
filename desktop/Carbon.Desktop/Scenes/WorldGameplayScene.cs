@@ -16,6 +16,7 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Menu.ModPacks;
 using Carbon.Desktop.Scenes.InWorld;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Capture;
@@ -55,7 +56,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private GameplayHotkeyRouter? _hotkeys;
     private WorldInteractionInput? _worldInput;
     private PauseMenu? _pauseMenu;
-    private ModPackChoices? _modChoices;
+    private ModChoiceOnLeave? _modChoices;
     private WheelInput? _wheel;
     private HotbarKeys? _hotbarKeys;
     private ChatInput? _chatInput;
@@ -162,7 +163,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             new WindowOpener(_session, _hudRenderer));
         LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow);
         _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow, localWorld, this.ApplyZoomPreset, _exit.Begin);
-        _modChoices = new ModPackChoices(_session, _hudRenderer, _options, _flow);
+        _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options, _session, _flow.Mods.ReloadLocalModAssets));
         _wheel = new WheelInput(_session, _hudRenderer);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState);
         _chatInput = new ChatInput(_session, _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _players.Duels, _players.GuildWars, _players.Party);
@@ -297,10 +298,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hudRenderer.SettingsWindow.HoldSlider(context.Input, context.WindowWidth, context.WindowHeight);
         if (!wasSettingsOpen && _hudRenderer.SettingsWindow.IsOpen)
         {
-            _hudRenderer.SettingsWindow.Widget.Mods.State.Load(
-                _options.ResolveEffectiveModsDirectory(),
-                _session.ServerModAssets?.ServerMods ?? [],
-                _session.IsConnected);
+            _modChoices.Load();
         }
 
         _sync!.Step(_frameCount, (float)dt);

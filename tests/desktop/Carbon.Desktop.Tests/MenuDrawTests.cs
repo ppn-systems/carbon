@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Numerics;
 using Carbon.Configuration.Ini;
+using Carbon.Desktop.Menu.ModPacks;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
@@ -185,7 +186,7 @@ public sealed class MenuDrawTests : IDisposable
         using BitmapFont font = this.Font(1f);
         using ModPackIconCache icons = new();
         SettingsModalWidget widget = new(new UiSettingsStore());
-        widget.Mods.State.Load(Path.Combine(_dir, "mods"), [], isConnected: false);
+        new ModChoiceStore(new DesktopOptions { ModsDirectory = Path.Combine(_dir, "mods") }, Substitute.For<IWorldSession>(), static () => { }).Load(widget.Mods.Choice);
         widget.SelectTab(SettingsPage.Mods);
         SettingsModalContext context = new(InWorld: true);
         Vector2 mouse = new(400f, 260f);

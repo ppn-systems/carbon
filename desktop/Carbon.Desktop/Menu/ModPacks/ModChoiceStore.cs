@@ -1,0 +1,64 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Carbon.Configuration.Modding;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.VectorArt;
+
+namespace Carbon.Desktop.Menu.ModPacks;
+
+/// <summary>
+/// Reads the packs of the folder and the server into a <see cref="ModChoice"/> and writes the choice back (ADR-071).
+/// </summary>
+/// <param name="options">Names the mods folder.</param>
+/// <param name="session">Tells the server's packs.</param>
+/// <param name="reload">Loads again what a written choice dresses.</param>
+internal sealed class ModChoiceStore(DesktopOptions options, IWorldSession session, Action reload)
+{
+    /// <summary>Reads the packs with the choice saved.</summary>
+    public void Load(ModChoice choice) => choice.Load(this.Scan());
+
+    /// <summary>Reads the packs again, keeping the choice made.</summary>
+    public void Refresh(ModChoice choice) => choice.Refresh(this.Scan());
+
+    /// <summary>
+    /// Saves a changed choice and reloads what it dresses. A choice that cannot be written is logged, the packs are read
+    /// again as really saved, and the result is <see langword="false"/>.
+    /// </summary>
+    public bool TrySave(ModChoice choice)
+    {
+        if (!choice.IsDirty)
+        {
+            return true;
+        }
+
+        if (options.ResolveEffectiveModsDirectory() is { Length: > 0 } modsDir)
+        {
+            try
+            {
+                ModToggleStore.Save(modsDir, choice.ToggleDocument());
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Console.Error.WriteLine($"[Mods] Could not write the pack choices: {ex.Message}");
+                this.Load(choice);
+                return false;
+            }
+        }
+
+        choice.MarkSaved();
+        reload();
+        return true;
+    }
+
+    private ModPackScan Scan()
+    {
+        List<ModLeftOut> leftOut = [];
+        DiscoveredModEntry[] packs = ModDiscovery.DiscoverAll(options.ResolveEffectiveModsDirectory(), leftOut: leftOut, check: ClientModPacks.Check);
+        return new ModPackScan(packs, leftOut, session.ServerModAssets?.ServerMods ?? [], session.IsConnected);
+    }
+}
