@@ -7,6 +7,7 @@ using Carbon.Host.Networking;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
 using Xunit;
@@ -69,8 +70,7 @@ public sealed class RealOutboundSinkTests(ITestOutputHelper output)
             PacketRegistry.Configure(_pool);
             SessionTransportRegistry registry = new();
             registry.AttachHub(_hub);
-            WorldOutboundSink sink = new(registry, this.Logger);
-            sink.AttachHub(_hub);
+            WorldOutboundSink sink = new(registry, new StreamSender(registry, this.Logger), NullLogger<WorldOutboundSink>.Instance);
             for (int i = 0; i < Players; i++)
             {
                 SynchronousConnection connection = new(1_000UL + (ulong)i);
@@ -107,7 +107,7 @@ public sealed class RealOutboundSinkTests(ITestOutputHelper output)
         }
     }
 
-    private sealed class FailureLogger : ILogger<WorldOutboundSink>
+    private sealed class FailureLogger : ILogger<StreamSender>
     {
         public List<string> Failures { get; } = [];
 

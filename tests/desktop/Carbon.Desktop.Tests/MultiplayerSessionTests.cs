@@ -161,7 +161,7 @@ public sealed class MultiplayerSessionTests
             Pbkdf2PasswordHasher hasher = new();
             using AuthService authService = new(accounts, characters, hasher);
             SessionTransportRegistry transportRegistry = new();
-            WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
+            WorldOutboundSink outboundSink = new(transportRegistry, new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger<WorldOutboundSink>.Instance);
 
             HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
             ListenerSettings listeners = new()

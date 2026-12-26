@@ -4,7 +4,6 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Maps.Building.Furnaces;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Carbon.Abstractions.World.Snapshots;
@@ -17,13 +16,13 @@ internal sealed partial class WorldOutboundSink
     /// <inheritdoc/>
     public void SendFurnaceStatus(ulong connectionId, in FurnaceStatusSnapshot status)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchFurnaceStatusAsync(conn, status, _logger);
+            _ = DispatchFurnaceStatusAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchFurnaceStatusAsync(IConnection connection, FurnaceStatusSnapshot status, ILogger logger)
+    private static async Task DispatchFurnaceStatusAsync(IConnection connection, FurnaceStatusSnapshot status, StreamSender sender)
     {
         try
         {
@@ -45,11 +44,11 @@ internal sealed partial class WorldOutboundSink
             pkt.SmeltSeconds = status.SmeltSeconds;
             pkt.IsLit = status.IsLit;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(FurnaceStatus), ex);
+            sender.Report(nameof(FurnaceStatus), ex);
         }
     }
 }

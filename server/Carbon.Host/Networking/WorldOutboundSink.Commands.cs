@@ -6,7 +6,6 @@ using Carbon.Abstractions.World;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Carbon.Abstractions.World.Snapshots;
@@ -18,42 +17,42 @@ internal sealed partial class WorldOutboundSink : ICommandAnswerPort
     /// <inheritdoc/>
     public void SendCommandTree(ulong connectionId, string[] entries)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            Observe(DispatchCommandTreeAsync(conn, entries ?? [], _logger));
+            Observe(DispatchCommandTreeAsync(conn, entries ?? [], _sender));
         }
     }
 
     /// <inheritdoc/>
     public void SendCommandFeedback(ulong connectionId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            Observe(DispatchCommandFeedbackAsync(conn, code, isError, args ?? [], serverTick, _logger));
+            Observe(DispatchCommandFeedbackAsync(conn, code, isError, args ?? [], serverTick, _sender));
         }
     }
 
     /// <inheritdoc/>
     public ValueTask AnswerAsync(ulong connectionId, ushort sequenceId, CommandFeedbackCode code, bool isError, string[] args, ulong serverTick) =>
-        this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null
-            ? DispatchCommandFeedbackAsync(conn, code, isError, args ?? [], serverTick, _logger, sequenceId)
+        _sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null
+            ? DispatchCommandFeedbackAsync(conn, code, isError, args ?? [], serverTick, _sender, sequenceId)
             : ValueTask.CompletedTask;
 
     /// <inheritdoc/>
     public void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            Observe(DispatchWorldEnvironmentAsync(conn, environment, _logger));
+            Observe(DispatchWorldEnvironmentAsync(conn, environment, _sender));
         }
     }
 
     /// <inheritdoc/>
     public void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            Observe(DispatchWorldZoneTransferAsync(conn, transfer, _logger));
+            Observe(DispatchWorldZoneTransferAsync(conn, transfer, _sender));
         }
     }
 
@@ -69,14 +68,14 @@ internal sealed partial class WorldOutboundSink : ICommandAnswerPort
         }
     }
 
-    private static async ValueTask DispatchCommandTreeAsync(IConnection connection, string[] entries, ILogger logger)
+    private static async ValueTask DispatchCommandTreeAsync(IConnection connection, string[] entries, StreamSender sender)
     {
         using PacketScope<CommandTreeSync> lease = PacketFactory<CommandTreeSync>.Acquire();
         CommandTreeSync pkt = lease.Value;
         pkt.Entries = entries;
         try
         {
-            await SendSingleStreamAsync(connection, pkt, nameof(CommandTreeSync), logger).ConfigureAwait(false);
+            await sender.SendAsync(connection, pkt, nameof(CommandTreeSync)).ConfigureAwait(false);
         }
         finally
         {
@@ -90,7 +89,7 @@ internal sealed partial class WorldOutboundSink : ICommandAnswerPort
         bool isError,
         string[] args,
         ulong serverTick,
-        ILogger logger,
+        StreamSender sender,
         ushort sequenceId = 0)
     {
         using PacketScope<CommandFeedback> lease = PacketFactory<CommandFeedback>.Acquire();
@@ -102,7 +101,7 @@ internal sealed partial class WorldOutboundSink : ICommandAnswerPort
         pkt.SequenceId = sequenceId;
         try
         {
-            await SendSingleStreamAsync(connection, pkt, nameof(CommandFeedback), logger).ConfigureAwait(false);
+            await sender.SendAsync(connection, pkt, nameof(CommandFeedback)).ConfigureAwait(false);
         }
         finally
         {
@@ -113,7 +112,7 @@ internal sealed partial class WorldOutboundSink : ICommandAnswerPort
     private static async ValueTask DispatchWorldEnvironmentAsync(
         IConnection connection,
         WorldEnvironmentSnapshot environment,
-        ILogger logger)
+        StreamSender sender)
     {
         using PacketScope<WorldEnvironmentSync> lease = PacketFactory<WorldEnvironmentSync>.Acquire();
         WorldEnvironmentSync pkt = lease.Value;
@@ -127,13 +126,13 @@ internal sealed partial class WorldOutboundSink : ICommandAnswerPort
         pkt.NightEventPhase = environment.NightEventPhase;
         pkt.MoonPhaseOverride = environment.MoonPhaseOverride;
         pkt.ScheduleRains = environment.ScheduleRains;
-        await SendSingleStreamAsync(connection, pkt, nameof(WorldEnvironmentSync), logger).ConfigureAwait(false);
+        await sender.SendAsync(connection, pkt, nameof(WorldEnvironmentSync)).ConfigureAwait(false);
     }
 
     private static async ValueTask DispatchWorldZoneTransferAsync(
         IConnection connection,
         WorldTransferOutcome transfer,
-        ILogger logger)
+        StreamSender sender)
     {
         using PacketScope<WorldZoneTransfer> lease = PacketFactory<WorldZoneTransfer>.Acquire();
         WorldZoneTransfer pkt = lease.Value;
@@ -149,7 +148,7 @@ internal sealed partial class WorldOutboundSink : ICommandAnswerPort
         pkt.ServerTick = transfer.ServerTick;
         try
         {
-            await SendSingleStreamAsync(connection, pkt, nameof(WorldZoneTransfer), logger).ConfigureAwait(false);
+            await sender.SendAsync(connection, pkt, nameof(WorldZoneTransfer)).ConfigureAwait(false);
         }
         finally
         {

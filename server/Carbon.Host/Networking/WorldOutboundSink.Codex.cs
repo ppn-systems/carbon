@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World.Codex;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
@@ -16,9 +15,9 @@ internal sealed partial class WorldOutboundSink
     /// <inheritdoc/>
     public void SendCodexStatus(ulong connectionId, in WorldCodexOutcome snapshot)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchCodexStatusAsync(conn, snapshot, _logger);
+            _ = DispatchCodexStatusAsync(conn, snapshot, _sender);
         }
     }
 
@@ -30,13 +29,13 @@ internal sealed partial class WorldOutboundSink
         uint newCount,
         ushort[] unlockedDropItemIds)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchCodexProgressAsync(conn, kind, targetId, newCount, unlockedDropItemIds, _logger);
+            _ = DispatchCodexProgressAsync(conn, kind, targetId, newCount, unlockedDropItemIds, _sender);
         }
     }
 
-    private static async Task DispatchCodexStatusAsync(IConnection connection, WorldCodexOutcome snapshot, ILogger logger)
+    private static async Task DispatchCodexStatusAsync(IConnection connection, WorldCodexOutcome snapshot, StreamSender sender)
     {
         try
         {
@@ -51,7 +50,7 @@ internal sealed partial class WorldOutboundSink
 
             try
             {
-                await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+                await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
             }
             finally
             {
@@ -64,7 +63,7 @@ internal sealed partial class WorldOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(CodexStatusSync), ex);
+            sender.Report(nameof(CodexStatusSync), ex);
         }
     }
 
@@ -74,7 +73,7 @@ internal sealed partial class WorldOutboundSink
         ushort targetId,
         uint newCount,
         ushort[] unlockedDropItemIds,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -87,7 +86,7 @@ internal sealed partial class WorldOutboundSink
 
             try
             {
-                await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+                await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
             }
             finally
             {
@@ -96,7 +95,7 @@ internal sealed partial class WorldOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(CodexProgressSync), ex);
+            sender.Report(nameof(CodexProgressSync), ex);
         }
     }
 }

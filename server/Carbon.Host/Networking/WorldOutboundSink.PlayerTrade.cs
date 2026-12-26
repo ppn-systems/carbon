@@ -4,7 +4,6 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Items.Containers;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Carbon.Abstractions.World.Commerce;
@@ -18,22 +17,22 @@ internal sealed partial class WorldOutboundSink
     /// <inheritdoc/>
     public void SendPlayerTradeInvite(ulong connectionId, in PlayerTradeInviteSnapshot invite)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchPlayerTradeInviteAsync(conn, invite, _logger);
+            _ = DispatchPlayerTradeInviteAsync(conn, invite, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendPlayerTradeStatus(ulong connectionId, in PlayerTradeStatusSnapshot status)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchPlayerTradeStatusAsync(conn, status, _logger);
+            _ = DispatchPlayerTradeStatusAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchPlayerTradeInviteAsync(IConnection connection, PlayerTradeInviteSnapshot invite, ILogger logger)
+    private static async Task DispatchPlayerTradeInviteAsync(IConnection connection, PlayerTradeInviteSnapshot invite, StreamSender sender)
     {
         try
         {
@@ -42,15 +41,15 @@ internal sealed partial class WorldOutboundSink
             pkt.RequesterNetworkId = invite.RequesterNetworkId;
             pkt.RequesterName = invite.RequesterName;
             pkt.ExpiresInSeconds = invite.ExpiresInSeconds;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(PlayerTradeInvite), ex);
+            sender.Report(nameof(PlayerTradeInvite), ex);
         }
     }
 
-    private static async Task DispatchPlayerTradeStatusAsync(IConnection connection, PlayerTradeStatusSnapshot status, ILogger logger)
+    private static async Task DispatchPlayerTradeStatusAsync(IConnection connection, PlayerTradeStatusSnapshot status, StreamSender sender)
     {
         try
         {
@@ -99,11 +98,11 @@ internal sealed partial class WorldOutboundSink
             pkt.EnchantLines = enchantLines;
             pkt.EnchantCounts = enchantCounts;
             pkt.Sockets = sockets;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(PlayerTradeStatus), ex);
+            sender.Report(nameof(PlayerTradeStatus), ex);
         }
     }
 }

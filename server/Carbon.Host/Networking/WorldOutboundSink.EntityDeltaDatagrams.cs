@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Host.Networking.Columns;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Codec.Pooling;
@@ -20,7 +19,7 @@ namespace Carbon.Host.Networking;
 internal sealed partial class WorldOutboundSink
 {
     private static async Task DispatchEntityDeltaBatchDatagramAsync(
-        DatagramSender sender,
+        DatagramSender datagrams,
         IDatagramTransport transport,
         ulong serverTick,
         uint lastProcessedClientTick,
@@ -29,15 +28,15 @@ internal sealed partial class WorldOutboundSink
         DeltaColumns columns,
         TypedObjectPool<DeltaColumns> pool,
         IBufferPoolManager? bufferPool,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
-            await SendEntityDeltaSlicesAsync(sender, transport, serverTick, lastProcessedClientTick, selfX, selfY, columns, bufferPool).ConfigureAwait(false);
+            await SendEntityDeltaSlicesAsync(datagrams, transport, serverTick, lastProcessedClientTick, selfX, selfY, columns, bufferPool).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(EntityDeltaBatch), ex);
+            sender.Report(nameof(EntityDeltaBatch), ex);
         }
         finally
         {
@@ -75,7 +74,7 @@ internal sealed partial class WorldOutboundSink
             }
 
             List<Task>? pending = null;
-            byte[] buffer = RentBuffer(bufferPool, bufferLength);
+            byte[] buffer = StreamSender.RentBuffer(bufferPool, bufferLength);
             try
             {
                 int start = 0;
@@ -101,10 +100,10 @@ internal sealed partial class WorldOutboundSink
             }
             finally
             {
-                ReturnBuffer(bufferPool, buffer);
+                StreamSender.ReturnBuffer(bufferPool, buffer);
             }
 
-            return pending is null ? ValueTask.CompletedTask : AwaitPendingAsync(pending);
+            return pending is null ? ValueTask.CompletedTask : StreamSender.AwaitAllAsync(pending);
         }
         finally
         {

@@ -4,7 +4,6 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Social.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
@@ -16,13 +15,13 @@ internal sealed partial class WorldOutboundSink
     /// <inheritdoc/>
     public void SendGuildWarStatus(ulong connectionId, in GuildWarStatusSnapshot status)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchGuildWarStatusAsync(conn, status, _logger);
+            _ = DispatchGuildWarStatusAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchGuildWarStatusAsync(IConnection connection, GuildWarStatusSnapshot status, ILogger logger)
+    private static async Task DispatchGuildWarStatusAsync(IConnection connection, GuildWarStatusSnapshot status, StreamSender sender)
     {
         try
         {
@@ -46,11 +45,11 @@ internal sealed partial class WorldOutboundSink
             pkt.TimeLeftMs = status.TimeLeftMs;
             pkt.RespawnMs = status.RespawnMs;
             pkt.Renown = status.Renown;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(GuildWarStatus), ex);
+            sender.Report(nameof(GuildWarStatus), ex);
         }
     }
 }

@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Pools;
@@ -18,27 +17,27 @@ internal sealed partial class WorldOutboundSink
     /// <inheritdoc/>
     public void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage)
     {
-        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchPropChangedAsync(targets!, tileX, tileY, durability, isDestroyed, growthStage, _logger);
+            _ = DispatchPropChangedAsync(targets!, tileX, tileY, durability, isDestroyed, growthStage, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendStructureChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof)
     {
-        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchStructureChangedAsync(targets!, tileX, tileY, structureType, doorState, isDamaged, noRoof, _logger);
+            _ = DispatchStructureChangedAsync(targets!, tileX, tileY, structureType, doorState, isDamaged, noRoof, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendBuildRefusal(ulong connectionId, OpStatus status)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? connection) && connection is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? connection) && connection is not null)
         {
-            _ = DispatchBuildRefusalAsync(connection, status, _logger);
+            _ = DispatchBuildRefusalAsync(connection, status, _sender);
         }
     }
 
@@ -54,9 +53,9 @@ internal sealed partial class WorldOutboundSink
         float progress,
         bool isDeconstruction)
     {
-        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchConstructionChangedAsync(targets!, tileX, tileY, structureType, rotation, stage, size, progress, isDeconstruction, _logger);
+            _ = DispatchConstructionChangedAsync(targets!, tileX, tileY, structureType, rotation, stage, size, progress, isDeconstruction, _sender);
         }
     }
 
@@ -67,7 +66,7 @@ internal sealed partial class WorldOutboundSink
         float durability,
         bool isDestroyed,
         byte growthStage,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -78,11 +77,11 @@ internal sealed partial class WorldOutboundSink
             pkt.Durability = durability;
             pkt.IsDestroyed = isDestroyed;
             pkt.GrowthStage = growthStage;
-            await BroadcastToTargetsAsync(targets, pkt, nameof(MapPropChanged), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(MapPropChanged)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(MapPropChanged), ex);
+            sender.Report(nameof(MapPropChanged), ex);
         }
         finally
         {
@@ -91,7 +90,7 @@ internal sealed partial class WorldOutboundSink
     }
 
     // The answer of a placement nobody waits for: the client says it as it says any refused placement.
-    private static async Task DispatchBuildRefusalAsync(IConnection connection, OpStatus status, ILogger logger)
+    private static async Task DispatchBuildRefusalAsync(IConnection connection, OpStatus status, StreamSender sender)
     {
         try
         {
@@ -99,11 +98,11 @@ internal sealed partial class WorldOutboundSink
             MutationResult pkt = lease.Value;
             pkt.Status = status;
             pkt.RequestOpCode = MapOpCode.StructurePlace;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(MutationResult), ex);
+            sender.Report(nameof(MutationResult), ex);
         }
     }
 
@@ -115,7 +114,7 @@ internal sealed partial class WorldOutboundSink
         byte doorState,
         bool isDamaged,
         bool noRoof,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -127,11 +126,11 @@ internal sealed partial class WorldOutboundSink
             pkt.DoorState = doorState;
             pkt.IsDamaged = isDamaged;
             pkt.NoRoof = noRoof;
-            await BroadcastToTargetsAsync(targets, pkt, nameof(MapStructureChanged), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(MapStructureChanged)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(MapStructureChanged), ex);
+            sender.Report(nameof(MapStructureChanged), ex);
         }
         finally
         {
@@ -149,7 +148,7 @@ internal sealed partial class WorldOutboundSink
         byte size,
         float progress,
         bool isDeconstruction,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -163,11 +162,11 @@ internal sealed partial class WorldOutboundSink
             pkt.Size = size;
             pkt.Progress = progress;
             pkt.IsDeconstruction = isDeconstruction;
-            await BroadcastToTargetsAsync(targets, pkt, nameof(MapConstructionChanged), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(MapConstructionChanged)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(MapConstructionChanged), ex);
+            sender.Report(nameof(MapConstructionChanged), ex);
         }
         finally
         {

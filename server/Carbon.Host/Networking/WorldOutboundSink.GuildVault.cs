@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Items.Containers;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
@@ -19,9 +18,9 @@ internal sealed partial class WorldOutboundSink
     public void SendGuildVaultStatus(ulong connectionId, GuildVaultView view)
     {
         ArgumentNullException.ThrowIfNull(view);
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchGuildVaultStatusAsync(conn, view, _logger);
+            _ = DispatchGuildVaultStatusAsync(conn, view, _sender);
         }
     }
 
@@ -29,9 +28,9 @@ internal sealed partial class WorldOutboundSink
     public void SendGuildVaultLog(ulong connectionId, IReadOnlyList<GuildVaultLogEntry> lines)
     {
         ArgumentNullException.ThrowIfNull(lines);
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchGuildVaultLogAsync(conn, lines, _logger);
+            _ = DispatchGuildVaultLogAsync(conn, lines, _sender);
         }
     }
 
@@ -106,31 +105,31 @@ internal sealed partial class WorldOutboundSink
         pkt.UnixSeconds = times;
     }
 
-    private static async Task DispatchGuildVaultStatusAsync(IConnection connection, GuildVaultView view, ILogger logger)
+    private static async Task DispatchGuildVaultStatusAsync(IConnection connection, GuildVaultView view, StreamSender sender)
     {
         try
         {
             using PacketScope<GuildVaultStatus> lease = PacketFactory<GuildVaultStatus>.Acquire();
             PopulateGuildVaultStatus(lease.Value, view);
-            await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(GuildVaultStatus), ex);
+            sender.Report(nameof(GuildVaultStatus), ex);
         }
     }
 
-    private static async Task DispatchGuildVaultLogAsync(IConnection connection, IReadOnlyList<GuildVaultLogEntry> lines, ILogger logger)
+    private static async Task DispatchGuildVaultLogAsync(IConnection connection, IReadOnlyList<GuildVaultLogEntry> lines, StreamSender sender)
     {
         try
         {
             using PacketScope<GuildVaultLog> lease = PacketFactory<GuildVaultLog>.Acquire();
             PopulateGuildVaultLog(lease.Value, lines);
-            await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(GuildVaultLog), ex);
+            sender.Report(nameof(GuildVaultLog), ex);
         }
     }
 }

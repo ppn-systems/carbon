@@ -63,7 +63,7 @@ public sealed class ConfigSyncLiveTests
             SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             using AuthService authService = new(accounts, characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry transportRegistry = new();
-            WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
+            WorldOutboundSink outboundSink = new(transportRegistry, new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger<WorldOutboundSink>.Instance);
             HostRuntimeOptions file = new();
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             AuthoritativeWorld world = TestWorld.Create(outboundSink, d => d with

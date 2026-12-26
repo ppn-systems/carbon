@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Maps.Building.Storage;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
@@ -17,13 +16,13 @@ internal sealed partial class WorldOutboundSink
     /// <inheritdoc/>
     public void SendChestStatus(ulong connectionId, in ChestStatusSnapshot status)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchChestStatusAsync(conn, status, _logger);
+            _ = DispatchChestStatusAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchChestStatusAsync(IConnection connection, ChestStatusSnapshot status, ILogger logger)
+    private static async Task DispatchChestStatusAsync(IConnection connection, ChestStatusSnapshot status, StreamSender sender)
     {
         try
         {
@@ -32,7 +31,7 @@ internal sealed partial class WorldOutboundSink
             try
             {
                 PopulateChestPacket(pkt, in status);
-                await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+                await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
             }
             finally
             {
@@ -41,7 +40,7 @@ internal sealed partial class WorldOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(ChestStatus), ex);
+            sender.Report(nameof(ChestStatus), ex);
         }
     }
 

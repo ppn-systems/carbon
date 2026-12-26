@@ -149,7 +149,8 @@ public static class Program
 
         Pbkdf2PasswordHasher hasher = new();
         SessionTransportRegistry transportRegistry = new();
-        WorldOutboundSink outboundSink = new(transportRegistry, loggerFactory.CreateLogger<WorldOutboundSink>());
+        StreamSender streamSender = new(transportRegistry, loggerFactory.CreateLogger<StreamSender>());
+        WorldOutboundSink outboundSink = new(transportRegistry, streamSender, loggerFactory.CreateLogger<WorldOutboundSink>());
 
         // Gameplay config is server-authoritative (ADR-014): the server builds its domains from the same snapshot it
         // serves to clients, so both sides always run on identical bytes. Community mods (ADR-069) overlay cleanly on top.

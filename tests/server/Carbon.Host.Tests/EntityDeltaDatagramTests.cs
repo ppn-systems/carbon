@@ -136,7 +136,7 @@ public sealed class EntityDeltaDatagramTests
             entries[i] = new EntityDeltaEntry(id, id, 2f, 3f, 4f, 5f, 6f, (ushort)id);
         }
 
-        WorldOutboundSink sink = new(registry, NullLogger<WorldOutboundSink>.Instance);
+        WorldOutboundSink sink = new(registry, new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger<WorldOutboundSink>.Instance);
         sink.SendEntityDeltaBatch(sessionId, Tick, Ack, SelfX, SelfY, entries);
 
         _ = await Task.WhenAny(complete.Task, Task.Delay(s_timeout)).ConfigureAwait(true);

@@ -4,7 +4,6 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Entities.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
@@ -16,13 +15,13 @@ internal sealed partial class WorldOutboundSink
     /// <inheritdoc/>
     public void SendDuelStatus(ulong connectionId, in DuelStatusSnapshot status)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchDuelStatusAsync(conn, status, _logger);
+            _ = DispatchDuelStatusAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchDuelStatusAsync(IConnection connection, DuelStatusSnapshot status, ILogger logger)
+    private static async Task DispatchDuelStatusAsync(IConnection connection, DuelStatusSnapshot status, StreamSender sender)
     {
         try
         {
@@ -37,11 +36,11 @@ internal sealed partial class WorldOutboundSink
             pkt.Radius = status.Radius;
             pkt.TimeLeftMs = status.TimeLeftMs;
             pkt.ReturnMs = status.ReturnMs;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(DuelStatus), ex);
+            sender.Report(nameof(DuelStatus), ex);
         }
     }
 }

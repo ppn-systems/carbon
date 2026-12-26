@@ -4,7 +4,6 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Entities.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
@@ -16,24 +15,24 @@ internal sealed partial class WorldOutboundSink
     /// <inheritdoc/>
     public void SendPetStatus(ulong connectionId, in PetStatusSnapshot status)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchPetStatusAsync(conn, status, _logger);
+            _ = DispatchPetStatusAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchPetStatusAsync(IConnection connection, PetStatusSnapshot status, ILogger logger)
+    private static async Task DispatchPetStatusAsync(IConnection connection, PetStatusSnapshot status, StreamSender sender)
     {
         try
         {
             using PacketScope<PetStatus> lease = PacketFactory<PetStatus>.Acquire();
             PetStatus pkt = lease.Value;
             PopulatePetStatus(pkt, in status);
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(PetStatus), ex);
+            sender.Report(nameof(PetStatus), ex);
         }
     }
 

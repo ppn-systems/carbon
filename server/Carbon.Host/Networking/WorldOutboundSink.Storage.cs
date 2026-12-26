@@ -3,7 +3,6 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Contracts.Items.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
@@ -15,37 +14,37 @@ internal sealed partial class WorldOutboundSink
     /// <inheritdoc/>
     public void SendQuickStack(ulong connectionId, int moved)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchQuickStackAsync(conn, moved, _logger);
+            _ = DispatchQuickStackAsync(conn, moved, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendNearbyStorage(ulong connectionId, ushort[] itemIds, int[] totals)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchNearbyStorageAsync(conn, itemIds, totals, _logger);
+            _ = DispatchNearbyStorageAsync(conn, itemIds, totals, _sender);
         }
     }
 
-    private static async Task DispatchQuickStackAsync(IConnection connection, int moved, ILogger logger)
+    private static async Task DispatchQuickStackAsync(IConnection connection, int moved, StreamSender sender)
     {
         try
         {
             using PacketScope<QuickStackResult> lease = PacketFactory<QuickStackResult>.Acquire();
             QuickStackResult pkt = lease.Value;
             pkt.Moved = moved;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(QuickStackResult), ex);
+            sender.Report(nameof(QuickStackResult), ex);
         }
     }
 
-    private static async Task DispatchNearbyStorageAsync(IConnection connection, ushort[] itemIds, int[] totals, ILogger logger)
+    private static async Task DispatchNearbyStorageAsync(IConnection connection, ushort[] itemIds, int[] totals, StreamSender sender)
     {
         try
         {
@@ -55,7 +54,7 @@ internal sealed partial class WorldOutboundSink
             {
                 pkt.ItemIds = itemIds;
                 pkt.Totals = totals;
-                await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+                await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
             }
             finally
             {
@@ -65,7 +64,7 @@ internal sealed partial class WorldOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(NearbyStorage), ex);
+            sender.Report(nameof(NearbyStorage), ex);
         }
     }
 }

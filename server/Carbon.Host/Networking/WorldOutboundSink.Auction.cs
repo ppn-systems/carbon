@@ -7,7 +7,6 @@ using Carbon.Abstractions.Auction;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Items.Containers;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
@@ -20,9 +19,9 @@ internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
     public void SendAuctionPage(ulong connectionId, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs)
     {
         ArgumentNullException.ThrowIfNull(result);
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchAuctionPageAsync(conn, page, result, viewerAccount, nowUnixMs, _logger);
+            _ = DispatchAuctionPageAsync(conn, page, result, viewerAccount, nowUnixMs, _sender);
         }
     }
 
@@ -30,18 +29,18 @@ internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
     public void SendAuctionOwnStatus(ulong connectionId, AuctionOwnView view)
     {
         ArgumentNullException.ThrowIfNull(view);
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchAuctionOwnStatusAsync(conn, view, _logger);
+            _ = DispatchAuctionOwnStatusAsync(conn, view, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendAuctionResult(ulong connectionId, AuctionRequestKind request, AuctionResultCode result, long id)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchAuctionResultAsync(conn, request, result, id, _logger);
+            _ = DispatchAuctionResultAsync(conn, request, result, id, _sender);
         }
     }
 
@@ -121,36 +120,36 @@ internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
         (int)Math.Clamp((expiresAtUnixMs - nowUnixMs) / 1000L, 0L, int.MaxValue);
 
     private static async Task DispatchAuctionPageAsync(
-        IConnection connection, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs, ILogger logger)
+        IConnection connection, int page, AuctionSearchResult result, Guid viewerAccount, long nowUnixMs, StreamSender sender)
     {
         try
         {
             using PacketScope<AuctionPage> lease = PacketFactory<AuctionPage>.Acquire();
             PopulateAuctionPage(lease.Value, page, result, viewerAccount, nowUnixMs);
-            await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(AuctionPage), ex);
+            sender.Report(nameof(AuctionPage), ex);
         }
     }
 
-    private static async Task DispatchAuctionOwnStatusAsync(IConnection connection, AuctionOwnView view, ILogger logger)
+    private static async Task DispatchAuctionOwnStatusAsync(IConnection connection, AuctionOwnView view, StreamSender sender)
     {
         try
         {
             using PacketScope<AuctionOwnStatus> lease = PacketFactory<AuctionOwnStatus>.Acquire();
             PopulateAuctionOwnStatus(lease.Value, view);
-            await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(AuctionOwnStatus), ex);
+            sender.Report(nameof(AuctionOwnStatus), ex);
         }
     }
 
     private static async Task DispatchAuctionResultAsync(
-        IConnection connection, AuctionRequestKind request, AuctionResultCode result, long id, ILogger logger)
+        IConnection connection, AuctionRequestKind request, AuctionResultCode result, long id, StreamSender sender)
     {
         try
         {
@@ -159,11 +158,11 @@ internal sealed partial class WorldOutboundSink : IAuctionOutboundSink
             pkt.Request = request;
             pkt.Result = result;
             pkt.Id = unchecked((ulong)id);
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(AuctionResult), ex);
+            sender.Report(nameof(AuctionResult), ex);
         }
     }
 

@@ -9,7 +9,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
@@ -24,16 +23,16 @@ internal sealed partial class WorldOutboundSink
     /// <inheritdoc/>
     public void SendInventorySlotChanged(ulong connectionId, ushort slotIndex, uint itemId, int quantity, float durability, byte upgradeLevel = 0, float freshnessSeconds = 0f, ulong enchantLines = 0UL, byte enchantCount = 0, ushort sockets = 0)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchInventorySlotChangedAsync(conn, slotIndex, itemId, quantity, durability, upgradeLevel, freshnessSeconds, enchantLines, enchantCount, sockets, _logger);
+            _ = DispatchInventorySlotChangedAsync(conn, slotIndex, itemId, quantity, durability, upgradeLevel, freshnessSeconds, enchantLines, enchantCount, sockets, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendPlayerStatsSync(ulong connectionId, in PlayerStatsSnapshot snapshot, ReadOnlySpan<CooldownEntry> cooldowns = default)
     {
-        if (!this.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
+        if (!_sender.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
         {
             return;
         }
@@ -49,38 +48,38 @@ internal sealed partial class WorldOutboundSink
             columns.CopyFrom(cooldowns);
         }
 
-        _ = DispatchPlayerStatsSyncAsync(conn, snapshot, columns, _cooldownColumns, _logger);
+        _ = DispatchPlayerStatsSyncAsync(conn, snapshot, columns, _cooldownColumns, _sender);
     }
 
     /// <inheritdoc/>
     public void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchItemDurabilityAlertAsync(conn, kind, itemId, upgradeLevel, _logger);
+            _ = DispatchItemDurabilityAlertAsync(conn, kind, itemId, upgradeLevel, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchFishingStatusAsync(conn, phase, tileX, tileY, itemId, _logger);
+            _ = DispatchFishingStatusAsync(conn, phase, tileX, tileY, itemId, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendShrineStatus(ulong connectionId, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchShrineStatusAsync(conn, phase, blessingId, tileXs, tileYs, _logger);
+            _ = DispatchShrineStatusAsync(conn, phase, blessingId, tileXs, tileYs, _sender);
         }
     }
 
     private static async Task DispatchShrineStatusAsync(
-        IConnection connection, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs, ILogger logger)
+        IConnection connection, ShrinePhase phase, ushort blessingId, int[] tileXs, int[] tileYs, StreamSender sender)
     {
         try
         {
@@ -90,140 +89,140 @@ internal sealed partial class WorldOutboundSink
             packet.BlessingId = blessingId;
             packet.TileXs = tileXs;
             packet.TileYs = tileYs;
-            await SendStreamAsync(connection, packet).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, packet).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(ShrineStatus), ex);
+            sender.Report(nameof(ShrineStatus), ex);
         }
     }
 
     /// <inheritdoc/>
     public void SendQuestStatus(ulong connectionId, CharacterQuest quest)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchQuestStatusAsync(conn, quest, _logger);
+            _ = DispatchQuestStatusAsync(conn, quest, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendTreasureStatus(ulong connectionId, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchTreasureStatusAsync(conn, treasureEvent, tier, centreX, centreY, radiusTiles, _logger);
+            _ = DispatchTreasureStatusAsync(conn, treasureEvent, tier, centreX, centreY, radiusTiles, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendDefenceStatus(ulong connectionId, in DefenceSnapshot status)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchDefenceStatusAsync(conn, status, _logger);
+            _ = DispatchDefenceStatusAsync(conn, status, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchTowerStatusAsync(conn, status, _logger);
+            _ = DispatchTowerStatusAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchTowerStatusAsync(IConnection connection, TowerStatusSnapshot status, ILogger logger)
+    private static async Task DispatchTowerStatusAsync(IConnection connection, TowerStatusSnapshot status, StreamSender sender)
     {
         try
         {
             using PacketScope<TowerStatus> lease = PacketFactory<TowerStatus>.Acquire();
             TowerStatus packet = lease.Value;
             TowerStatusPackets.Populate(packet, in status);
-            await SendStreamAsync(connection, packet).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, packet).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(TowerStatus), ex);
+            sender.Report(nameof(TowerStatus), ex);
         }
     }
 
     /// <inheritdoc/>
     public void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchRiftStatusAsync(conn, status, _logger);
+            _ = DispatchRiftStatusAsync(conn, status, _sender);
         }
     }
 
-    private static async Task DispatchRiftStatusAsync(IConnection connection, RiftStatusSnapshot status, ILogger logger)
+    private static async Task DispatchRiftStatusAsync(IConnection connection, RiftStatusSnapshot status, StreamSender sender)
     {
         try
         {
             using PacketScope<RiftStatus> lease = PacketFactory<RiftStatus>.Acquire();
             RiftStatus packet = lease.Value;
             RiftStatusPackets.Populate(packet, in status);
-            await SendStreamAsync(connection, packet).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, packet).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(RiftStatus), ex);
+            sender.Report(nameof(RiftStatus), ex);
         }
     }
 
     /// <inheritdoc/>
     public void SendLightningWarning(ulong connectionId, float x, float y, ulong strikeTick)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchLightningWarningAsync(conn, x, y, strikeTick, _logger);
+            _ = DispatchLightningWarningAsync(conn, x, y, strikeTick, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchSeasonStatusAsync(conn, season, endsAtUnixSeconds, _logger);
+            _ = DispatchSeasonStatusAsync(conn, season, endsAtUnixSeconds, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchStaminaStatusAsync(conn, exhausted, refusalCount, _logger);
+            _ = DispatchStaminaStatusAsync(conn, exhausted, refusalCount, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchActionRefusedAsync(conn, requestOpCode, status, _logger);
+            _ = DispatchActionRefusedAsync(conn, requestOpCode, status, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchPlayerDeathAsync(conn, death, _logger);
+            _ = DispatchPlayerDeathAsync(conn, death, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchPlayerOxygenAsync(conn, oxygen, _logger);
+            _ = DispatchPlayerOxygenAsync(conn, oxygen, _sender);
         }
     }
 
@@ -238,7 +237,7 @@ internal sealed partial class WorldOutboundSink
         ulong enchantLines,
         byte enchantCount,
         ushort sockets,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -254,11 +253,11 @@ internal sealed partial class WorldOutboundSink
             pkt.EnchantCount = enchantCount;
             pkt.Sockets = sockets;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(InventorySlotChanged), ex);
+            sender.Report(nameof(InventorySlotChanged), ex);
         }
     }
 
@@ -267,7 +266,7 @@ internal sealed partial class WorldOutboundSink
         PlayerStatsSnapshot snapshot,
         CooldownColumns cooldowns,
         TypedObjectPool<CooldownColumns> pool,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -277,7 +276,7 @@ internal sealed partial class WorldOutboundSink
 
             try
             {
-                await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+                await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
             }
             finally
             {
@@ -286,7 +285,7 @@ internal sealed partial class WorldOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(PlayerStatsSync), ex);
+            sender.Report(nameof(PlayerStatsSync), ex);
         }
         finally
         {
@@ -341,7 +340,7 @@ internal sealed partial class WorldOutboundSink
         pkt.EquippedSkillIds = ReadOnlyMemory<ushort>.Empty;
     }
 
-    private static async Task DispatchItemDurabilityAlertAsync(IConnection connection, DurabilityAlertKind kind, uint itemId, byte upgradeLevel, ILogger logger)
+    private static async Task DispatchItemDurabilityAlertAsync(IConnection connection, DurabilityAlertKind kind, uint itemId, byte upgradeLevel, StreamSender sender)
     {
         try
         {
@@ -351,15 +350,15 @@ internal sealed partial class WorldOutboundSink
             pkt.ItemId = (ushort)itemId;
             pkt.UpgradeLevel = upgradeLevel;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(ItemDurabilityAlert), ex);
+            sender.Report(nameof(ItemDurabilityAlert), ex);
         }
     }
 
-    private static async Task DispatchDefenceStatusAsync(IConnection connection, DefenceSnapshot status, ILogger logger)
+    private static async Task DispatchDefenceStatusAsync(IConnection connection, DefenceSnapshot status, StreamSender sender)
     {
         try
         {
@@ -373,15 +372,15 @@ internal sealed partial class WorldOutboundSink
             pkt.MonstersLeft = status.MonstersLeft;
             pkt.PostDurability = status.PostDurability;
             pkt.Seconds = status.Seconds;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(DefenceStatus), ex);
+            sender.Report(nameof(DefenceStatus), ex);
         }
     }
 
-    private static async Task DispatchQuestStatusAsync(IConnection connection, CharacterQuest quest, ILogger logger)
+    private static async Task DispatchQuestStatusAsync(IConnection connection, CharacterQuest quest, StreamSender sender)
     {
         try
         {
@@ -392,15 +391,15 @@ internal sealed partial class WorldOutboundSink
             pkt.Progress = (uint)Math.Clamp(quest.Progress, 0L, uint.MaxValue);
             pkt.Tracked = !quest.Hidden;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(QuestStatus), ex);
+            sender.Report(nameof(QuestStatus), ex);
         }
     }
 
-    private static async Task DispatchFishingStatusAsync(IConnection connection, FishingPhase phase, int tileX, int tileY, uint itemId, ILogger logger)
+    private static async Task DispatchFishingStatusAsync(IConnection connection, FishingPhase phase, int tileX, int tileY, uint itemId, StreamSender sender)
     {
         try
         {
@@ -411,16 +410,16 @@ internal sealed partial class WorldOutboundSink
             pkt.TileY = tileY;
             pkt.ItemId = (ushort)itemId;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(FishingStatus), ex);
+            sender.Report(nameof(FishingStatus), ex);
         }
     }
 
     private static async Task DispatchTreasureStatusAsync(
-        IConnection connection, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles, ILogger logger)
+        IConnection connection, TreasureEvent treasureEvent, byte tier, int centreX, int centreY, ushort radiusTiles, StreamSender sender)
     {
         try
         {
@@ -432,15 +431,15 @@ internal sealed partial class WorldOutboundSink
             pkt.CentreY = centreY;
             pkt.RadiusTiles = radiusTiles;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(TreasureStatus), ex);
+            sender.Report(nameof(TreasureStatus), ex);
         }
     }
 
-    private static async Task DispatchLightningWarningAsync(IConnection connection, float x, float y, ulong strikeTick, ILogger logger)
+    private static async Task DispatchLightningWarningAsync(IConnection connection, float x, float y, ulong strikeTick, StreamSender sender)
     {
         try
         {
@@ -450,15 +449,15 @@ internal sealed partial class WorldOutboundSink
             pkt.Y = y;
             pkt.StrikeTick = strikeTick;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(LightningWarning), ex);
+            sender.Report(nameof(LightningWarning), ex);
         }
     }
 
-    private static async Task DispatchSeasonStatusAsync(IConnection connection, SeasonKind season, long endsAtUnixSeconds, ILogger logger)
+    private static async Task DispatchSeasonStatusAsync(IConnection connection, SeasonKind season, long endsAtUnixSeconds, StreamSender sender)
     {
         try
         {
@@ -467,15 +466,15 @@ internal sealed partial class WorldOutboundSink
             pkt.Season = season;
             pkt.EndsAtUnixSeconds = endsAtUnixSeconds;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(SeasonStatus), ex);
+            sender.Report(nameof(SeasonStatus), ex);
         }
     }
 
-    private static async Task DispatchStaminaStatusAsync(IConnection connection, bool exhausted, uint refusalCount, ILogger logger)
+    private static async Task DispatchStaminaStatusAsync(IConnection connection, bool exhausted, uint refusalCount, StreamSender sender)
     {
         try
         {
@@ -484,15 +483,15 @@ internal sealed partial class WorldOutboundSink
             pkt.Exhausted = exhausted;
             pkt.RefusalCount = refusalCount;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(StaminaStatusSync), ex);
+            sender.Report(nameof(StaminaStatusSync), ex);
         }
     }
 
-    private static async Task DispatchActionRefusedAsync(IConnection connection, ushort requestOpCode, OpStatus status, ILogger logger)
+    private static async Task DispatchActionRefusedAsync(IConnection connection, ushort requestOpCode, OpStatus status, StreamSender sender)
     {
         try
         {
@@ -501,15 +500,15 @@ internal sealed partial class WorldOutboundSink
             pkt.RequestOpCode = requestOpCode;
             pkt.Status = status;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(MutationResult), ex);
+            sender.Report(nameof(MutationResult), ex);
         }
     }
 
-    private static async Task DispatchPlayerDeathAsync(IConnection connection, PlayerDeathSnapshot death, ILogger logger)
+    private static async Task DispatchPlayerDeathAsync(IConnection connection, PlayerDeathSnapshot death, StreamSender sender)
     {
         try
         {
@@ -521,15 +520,15 @@ internal sealed partial class WorldOutboundSink
             pkt.LootLifetimeSeconds = death.LootLifetimeSeconds;
             pkt.ReviveDiamonds = death.ReviveDiamonds;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(PlayerDeath), ex);
+            sender.Report(nameof(PlayerDeath), ex);
         }
     }
 
-    private static async Task DispatchPlayerOxygenAsync(IConnection connection, PlayerOxygenSnapshot oxygen, ILogger logger)
+    private static async Task DispatchPlayerOxygenAsync(IConnection connection, PlayerOxygenSnapshot oxygen, StreamSender sender)
     {
         try
         {
@@ -538,11 +537,11 @@ internal sealed partial class WorldOutboundSink
             pkt.OxygenMs = oxygen.OxygenMs;
             pkt.MaxOxygenMs = oxygen.MaxOxygenMs;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(PlayerOxygenSync), ex);
+            sender.Report(nameof(PlayerOxygenSync), ex);
         }
     }
 
@@ -551,14 +550,14 @@ internal sealed partial class WorldOutboundSink
     {
         for (int i = 0; i < recipientConnectionIds.Length; i++)
         {
-            if (this.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
+            if (_sender.TryResolveConnection(recipientConnectionIds[i], out IConnection? conn) && conn is not null)
             {
-                _ = DispatchFarmPlotAsync(conn, plot, _logger);
+                _ = DispatchFarmPlotAsync(conn, plot, _sender);
             }
         }
     }
 
-    private static async Task DispatchFarmPlotAsync(IConnection connection, FarmPlotSnapshot plot, ILogger logger)
+    private static async Task DispatchFarmPlotAsync(IConnection connection, FarmPlotSnapshot plot, StreamSender sender)
     {
         try
         {
@@ -570,11 +569,11 @@ internal sealed partial class WorldOutboundSink
             pkt.PlotFlags = [plot.Flags];
             pkt.GrownSeconds = [plot.GrownSeconds];
             pkt.WateredSeconds = [plot.WateredSeconds];
-            await SendSingleStreamAsync(connection, pkt, nameof(FarmPlotSync), logger).ConfigureAwait(false);
+            await sender.SendAsync(connection, pkt, nameof(FarmPlotSync)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(FarmPlotSync), ex);
+            sender.Report(nameof(FarmPlotSync), ex);
         }
     }
 }

@@ -7,7 +7,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
@@ -22,16 +21,16 @@ internal sealed partial class WorldOutboundSink
     /// <inheritdoc/>
     public void SendWalletSync(ulong connectionId, long gold, long diamonds, ulong sequence)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchWalletSyncAsync(conn, gold, diamonds, sequence, _logger);
+            _ = DispatchWalletSyncAsync(conn, gold, diamonds, sequence, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendTraderStock(ulong connectionId, in TraderStockSnapshot stock)
     {
-        if (!this.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
+        if (!_sender.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
         {
             return;
         }
@@ -57,7 +56,7 @@ internal sealed partial class WorldOutboundSink
             stock.Currency,
             columns,
             _traderStockColumns,
-            _logger);
+            _sender);
     }
 
     /// <inheritdoc/>
@@ -68,13 +67,13 @@ internal sealed partial class WorldOutboundSink
         EnhancementOutcome outcome,
         byte level)
     {
-        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchEnhancementAnnouncementAsync(targets!, playerName, itemId, outcome, level, _logger);
+            _ = DispatchEnhancementAnnouncementAsync(targets!, playerName, itemId, outcome, level, _sender);
         }
     }
 
-    private static async Task DispatchWalletSyncAsync(IConnection connection, long gold, long diamonds, ulong sequence, ILogger logger)
+    private static async Task DispatchWalletSyncAsync(IConnection connection, long gold, long diamonds, ulong sequence, StreamSender sender)
     {
         try
         {
@@ -84,11 +83,11 @@ internal sealed partial class WorldOutboundSink
             pkt.Diamonds = diamonds;
             pkt.Sequence = sequence;
 
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(WalletSync), ex);
+            sender.Report(nameof(WalletSync), ex);
         }
     }
 
@@ -102,7 +101,7 @@ internal sealed partial class WorldOutboundSink
         byte currency,
         TraderStockColumns columns,
         TypedObjectPool<TraderStockColumns> pool,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -110,7 +109,7 @@ internal sealed partial class WorldOutboundSink
             PopulateTraderStock(lease.Value, traderNetworkId, kind, epoch, secondsUntilRestock, canRepair, currency, columns);
             try
             {
-                await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
+                await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
             }
             finally
             {
@@ -119,7 +118,7 @@ internal sealed partial class WorldOutboundSink
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(TraderStock), ex);
+            sender.Report(nameof(TraderStock), ex);
         }
         finally
         {
@@ -170,7 +169,7 @@ internal sealed partial class WorldOutboundSink
         ushort itemId,
         EnhancementOutcome outcome,
         byte level,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -180,11 +179,11 @@ internal sealed partial class WorldOutboundSink
             pkt.ItemId = itemId;
             pkt.Outcome = outcome;
             pkt.Level = level;
-            await BroadcastToTargetsAsync(targets, pkt, nameof(EnhancementAnnouncement), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(EnhancementAnnouncement)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(EnhancementAnnouncement), ex);
+            sender.Report(nameof(EnhancementAnnouncement), ex);
         }
         finally
         {

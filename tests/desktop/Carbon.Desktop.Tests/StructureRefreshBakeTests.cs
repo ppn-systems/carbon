@@ -50,7 +50,7 @@ public sealed class StructureRefreshBakeTests
             SqlCharacterStore characters = new(new SqliteDatabase(database));
             using AuthService auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry registry = new();
-            WorldOutboundSink sink = new(registry, NullLogger<WorldOutboundSink>.Instance);
+            WorldOutboundSink sink = new(registry, new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger<WorldOutboundSink>.Instance);
             ushort tcpPort = FreeTcpPort();
             HostRuntimeOptions file = new();
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };

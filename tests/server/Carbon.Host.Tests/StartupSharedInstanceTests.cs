@@ -60,7 +60,7 @@ public sealed class StartupSharedInstanceTests
                 hub!.RegisterConnection(connection);
                 try
                 {
-                    WorldOutboundSink sink = new(secondRegistry, NullLogger<WorldOutboundSink>.Instance);
+                    WorldOutboundSink sink = new(secondRegistry, new StreamSender(secondRegistry, NullLogger<StreamSender>.Instance), NullLogger<WorldOutboundSink>.Instance);
                     sink.SendInventorySlotChanged(connection.ConnectionId, 0, 1U, 1, 100f);
 
                     connection.Frames.Should().Be(1);

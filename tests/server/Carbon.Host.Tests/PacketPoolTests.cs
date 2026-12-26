@@ -9,6 +9,7 @@ using Carbon.Host.Networking;
 using Carbon.Host.Tests.Fakes;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 using Xunit;
@@ -129,8 +130,7 @@ public sealed class PacketPoolTests
             PacketRegistry.Configure(this.Manager);
             SessionTransportRegistry registry = new();
             registry.AttachHub(_hub);
-            this.Sink = new WorldOutboundSink(registry, this.Logger);
-            this.Sink.AttachHub(_hub);
+            this.Sink = new WorldOutboundSink(registry, new StreamSender(registry, this.Logger), NullLogger<WorldOutboundSink>.Instance);
             _hub.RegisterConnection(this.Connection);
         }
 
@@ -160,7 +160,7 @@ public sealed class PacketPoolTests
         }
     }
 
-    private sealed class FailureLogger : ILogger<WorldOutboundSink>
+    private sealed class FailureLogger : ILogger<StreamSender>
     {
         private readonly List<string> _failures = [];
 

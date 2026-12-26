@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Pools;
@@ -19,9 +18,9 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
     public void SendFriendList(ulong connectionId, FriendListView view)
     {
         ArgumentNullException.ThrowIfNull(view);
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchFriendListAsync(conn, view, _logger);
+            _ = DispatchFriendListAsync(conn, view, _sender);
         }
     }
 
@@ -34,9 +33,9 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
         byte classId,
         long lastOnlineUnixSeconds)
     {
-        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchFriendPresenceAsync(targets!, name, online, power, classId, lastOnlineUnixSeconds, _logger);
+            _ = DispatchFriendPresenceAsync(targets!, name, online, power, classId, lastOnlineUnixSeconds, _sender);
         }
     }
 
@@ -44,18 +43,18 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
     public void SendGuildInfo(ulong connectionId, GuildInfoView info)
     {
         ArgumentNullException.ThrowIfNull(info);
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchGuildInfoAsync(conn, info, _logger);
+            _ = DispatchGuildInfoAsync(conn, info, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendGuildTags(ReadOnlySpan<ulong> recipientConnectionIds, bool replace, string[] names, string[] tags)
     {
-        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchGuildTagsAsync(targets!, replace, names, tags, _logger);
+            _ = DispatchGuildTagsAsync(targets!, replace, names, tags, _sender);
         }
     }
 
@@ -63,9 +62,9 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
     public void SendGuildDirectory(ulong connectionId, GuildDirectoryView view)
     {
         ArgumentNullException.ThrowIfNull(view);
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchGuildDirectoryAsync(conn, view, _logger);
+            _ = DispatchGuildDirectoryAsync(conn, view, _sender);
         }
     }
 
@@ -73,13 +72,13 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
     public void SendGuildApplications(ReadOnlySpan<ulong> recipientConnectionIds, GuildApplicationsView view)
     {
         ArgumentNullException.ThrowIfNull(view);
-        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchGuildApplicationsAsync(targets!, view, _logger);
+            _ = DispatchGuildApplicationsAsync(targets!, view, _sender);
         }
     }
 
-    private static async Task DispatchFriendListAsync(IConnection connection, FriendListView view, ILogger logger)
+    private static async Task DispatchFriendListAsync(IConnection connection, FriendListView view, StreamSender sender)
     {
         try
         {
@@ -90,11 +89,11 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
             pkt.Powers = view.Powers ?? [];
             pkt.ClassIds = view.ClassIds ?? [];
             pkt.LastOnlineUnixSeconds = view.LastOnlineUnixSeconds ?? [];
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(FriendList), ex);
+            sender.Report(nameof(FriendList), ex);
         }
     }
 
@@ -105,7 +104,7 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
         ulong power,
         byte classId,
         long lastOnlineUnixSeconds,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -116,11 +115,11 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
             pkt.Power = power;
             pkt.ClassId = classId;
             pkt.LastOnlineUnixSeconds = lastOnlineUnixSeconds;
-            await BroadcastToTargetsAsync(targets, pkt, nameof(FriendPresence), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(FriendPresence)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(FriendPresence), ex);
+            sender.Report(nameof(FriendPresence), ex);
         }
         finally
         {
@@ -128,7 +127,7 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
         }
     }
 
-    private static async Task DispatchGuildInfoAsync(IConnection connection, GuildInfoView info, ILogger logger)
+    private static async Task DispatchGuildInfoAsync(IConnection connection, GuildInfoView info, StreamSender sender)
     {
         try
         {
@@ -148,15 +147,15 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
             pkt.Notice = info.Notice;
             pkt.LeaderboardRank = info.LeaderboardRank;
             pkt.TotalPower = info.TotalPower;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(GuildInfo), ex);
+            sender.Report(nameof(GuildInfo), ex);
         }
     }
 
-    private static async Task DispatchGuildDirectoryAsync(IConnection connection, GuildDirectoryView view, ILogger logger)
+    private static async Task DispatchGuildDirectoryAsync(IConnection connection, GuildDirectoryView view, StreamSender sender)
     {
         try
         {
@@ -179,15 +178,15 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
             pkt.Notices = view.Notices;
             pkt.AppliedGuildTags = view.AppliedGuildTags;
             pkt.Renowns = view.Renowns;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(GuildDirectorySync), ex);
+            sender.Report(nameof(GuildDirectorySync), ex);
         }
     }
 
-    private static async Task DispatchGuildApplicationsAsync(List<IConnection> targets, GuildApplicationsView view, ILogger logger)
+    private static async Task DispatchGuildApplicationsAsync(List<IConnection> targets, GuildApplicationsView view, StreamSender sender)
     {
         try
         {
@@ -198,11 +197,11 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
             pkt.ApplicantClassIds = view.ApplicantClassIds;
             pkt.ApplicantOnline = view.ApplicantOnline;
             pkt.AppliedUnixSeconds = view.AppliedUnixSeconds;
-            await BroadcastToTargetsAsync(targets, pkt, nameof(GuildApplicationsSync), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(GuildApplicationsSync)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(GuildApplicationsSync), ex);
+            sender.Report(nameof(GuildApplicationsSync), ex);
         }
         finally
         {
@@ -210,7 +209,7 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
         }
     }
 
-    private static async Task DispatchGuildTagsAsync(List<IConnection> targets, bool replace, string[] names, string[] tags, ILogger logger)
+    private static async Task DispatchGuildTagsAsync(List<IConnection> targets, bool replace, string[] names, string[] tags, StreamSender sender)
     {
         try
         {
@@ -218,11 +217,11 @@ internal sealed partial class WorldOutboundSink : ISocialOutboundSink
             lease.Value.Replace = replace;
             lease.Value.Names = names ?? [];
             lease.Value.Tags = tags ?? [];
-            await BroadcastToTargetsAsync(targets, lease.Value, nameof(GuildTagSync), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, lease.Value, nameof(GuildTagSync)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(GuildTagSync), ex);
+            sender.Report(nameof(GuildTagSync), ex);
         }
         finally
         {

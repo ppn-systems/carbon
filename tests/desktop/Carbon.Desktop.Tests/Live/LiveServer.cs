@@ -140,7 +140,7 @@ internal sealed class LiveServer : IAsyncDisposable
         await _stores.Schema.EnsureAsync().ConfigureAwait(true);
         _characters = characters?.Invoke(_stores.Characters) ?? _stores.Characters;
         SessionTransportRegistry transports = _transports;
-        WorldOutboundSink sink = new(transports, NullLogger<WorldOutboundSink>.Instance);
+        WorldOutboundSink sink = new(transports, new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger<WorldOutboundSink>.Instance);
         this.TcpPort = FreeTcpPort();
         ListenerSettings listeners = new()
         {
