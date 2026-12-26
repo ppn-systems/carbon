@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Death;
-using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
@@ -42,6 +41,7 @@ using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
 using Microsoft.Extensions.Logging;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World;
 
@@ -406,18 +406,6 @@ public sealed class AuthoritativeWorld
     /// <summary>Gets the doors a stopping server closes.</summary>
     internal ShutdownDoors Doors => _parts.ShutdownDoors;
 
-    /// <summary>Gets how many character saves are queued and not yet written.</summary>
-    internal int PendingSaveCount
-    {
-        get
-        {
-            lock (_gate)
-            {
-                return _parts.SaveQueue.PendingCount;
-            }
-        }
-    }
-
     /// <summary>Test seam: the order of this world's tick.</summary>
     internal Hosting.WorldTickOrder TickOrder => _tick;
 
@@ -604,7 +592,7 @@ public sealed class AuthoritativeWorld
                 if (!state.KnowsWorld)
                 {
                     state.KnowsWorld = true;
-                    _parts.Seasons.ShowLocked(state, _parts.Clock.CurrentTick);
+                    _parts.SeasonNews.ShowLocked(state, _parts.Clock.CurrentTick);
                     _parts.RunningHunts.ShowLocked(state);
                 }
             }
@@ -815,7 +803,7 @@ public sealed class AuthoritativeWorld
                 // The clock is a pure function of the tick (WorldProgression), so the start hour is a tick offset.
                 float hoursAhead = (((hour - WorldProgression.DefaultStartHour) % 24f) + 24f) % 24f;
                 double seconds = hoursAhead / 24.0 * WorldProgression.DefaultDayLengthSeconds;
-                _parts.Clock.WindTo((ulong)Math.Round(seconds * this.TickRate));
+                _parts.Clock.WindTo((ulong)SimulationTicks.Nearest(seconds, this.TickRate));
             }
 
             int staged = (overrides.UseTreeStages ? _parts.PropRegrowth.StageTreesAroundLocked(spawnX, spawnY) : 0) +
@@ -837,7 +825,7 @@ public sealed class AuthoritativeWorld
 
             if (Carbon.Economy.Seasons.SeasonCodes.TryParse(overrides.Season, out Carbon.Contracts.Common.SeasonKind forced))
             {
-                _parts.Seasons.Switch.Force(forced);
+                _parts.Shared.SeasonSwitch.Force(forced);
             }
 
             string spawnText = movesSpawn ? $"{spawnX},{spawnY}" : "default";
@@ -891,22 +879,11 @@ public sealed class AuthoritativeWorld
         (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.X / this.TileSize),
         (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.Y / this.TileSize));
 
-    /// <summary>Asks <see cref="FastTravel.TravelRules"/> for the connection's player.</summary>
-    internal OpStatus CheckTravel(ulong connectionId, WorldTransferPurpose purpose)
-    {
-        lock (_gate)
-        {
-            return _parts.Players.TryGetByConnection(connectionId, out PlayerState? state)
-                ? _parts.Travel.Check(state, purpose)
-                : OpStatus.NotFound;
-        }
-    }
-
     /// <inheritdoc cref="Construction.BuildRightsRequests.Load"/>
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _parts.BuildRightsRequests.Load(grants);
 
     /// <summary>Writes dirty chunk changes and player state to the stores.</summary>
-    public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _parts.Saves.FlushAsync(ct);
+    public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _parts.Flush.FlushAsync(ct);
 
     /// <summary>Counts what a flush still has to write, one running now included.</summary>
     public UnsavedWorldRows CountUnsaved()

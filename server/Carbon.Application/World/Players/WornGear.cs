@@ -14,6 +14,9 @@ internal sealed class WornGear(CharacterProgressionService progression, WorldSim
     /// <summary>Recomputes the player's derived stats from level, gear and progression.</summary>
     public void RecomputeDerivedStats(PlayerState state) => progression.RecomputeDerivedStats(state);
 
+    /// <inheritdoc/>
+    public void RecomputeDerivedStats(PlayerState state, byte hotbarSlot) => progression.RecomputeDerivedStats(state, hotbarSlot);
+
     /// <summary>Chests, shops, letters, crafting and pickups move items without saying so: compare what is held and worn.</summary>
     public void SyncLocked(PlayerState state)
     {

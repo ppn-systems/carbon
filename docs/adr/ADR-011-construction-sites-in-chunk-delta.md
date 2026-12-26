@@ -20,3 +20,5 @@ Xây dựng theo blueprint/frame (`docs/world/building.md`) cần lưu blueprint
 ## Wire & Config
 
 - **D3b — Push `MapConstructionChanged` (S2C `0x1133`, AoI broadcast):** `TileX`, `TileY`, `StructureType`, `Rotation`, `Stage` (`ConstructionStage` 1 Blueprint, 2 Frame, 3 Complete, 4 Removed), `Size` (`width | (height << 4)`), `Progress` (`[0, 1]`), `IsDeconstruction`. Server gửi khi đặt blueprint, đổi stage, mỗi bước 10% tiến độ, và khi xóa/hoàn thành; client lưu tạm vào `ConstructionMarkerBook` + `ConstructionLedger` để preview đặt công trình.
+
+> 2026-12-26: `ConstructionLedger` tách thành `SiteBook` và `RecordBook` (`engine/Carbon.Maps/Building/Construction/`), `ImportDelta` gọi `ChunkBuildingImport`; đọc D3 và D3b theo tên mới.

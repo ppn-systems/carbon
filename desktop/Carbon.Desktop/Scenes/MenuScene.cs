@@ -39,7 +39,7 @@ internal abstract class MenuScene : GameScene
     {
         this.Flow = flow ?? throw new ArgumentNullException(nameof(flow));
         _capture = flow.Capture?.CreateMenuCapture(captureName);
-        _transition = new MenuTransition(flow.Options.MenuMotion);
+        _transition = new MenuTransition(flow.Options.View.MenuMotion);
         this.Typing = new MenuTypedInput(this.OnCharacter, this.OnEditingKey, this.OnBackspace);
         this.Screen = new MenuScreenScale(flow.Ui);
         _scenery = new MenuScenery(flow.Backdrop, flow.RefreshBackdrop, flow.PlayMenuMusic);
@@ -100,7 +100,7 @@ internal abstract class MenuScene : GameScene
         DisplaySettings display = this.Flow.Files.Settings.Settings.Display;
         this.ReducedMotion = display.ReduceMotion;
         _transition.ReduceMotion = display.ReduceMotion;
-        this.Skin?.Requests.SoftShadows = display.GraphicsQuality != GraphicsQuality.Low;
+        this.Skin?.Requests.SoftShadows = this.Flow.QualityInUse != GraphicsQuality.Low;
         if (this.Flow.Notice.Take() is { } notice)
         {
             this.Status.Set(notice, isError: true);
@@ -185,6 +185,8 @@ internal abstract class MenuScene : GameScene
         this.Status.DrawPlate(spriteBatch, skin, in plate);
         spriteBatch.End();
 
+        DisplaySettings display = this.Flow.Files.Settings.Settings.Display;
+        geometry.ArtPixelSize = InterfaceArtPixels.For(display, display.GraphicsQuality ?? GraphicsQuality.High, width, height);
         geometry.Begin(panel);
         string? header = this.Header;
         if (header is not null)

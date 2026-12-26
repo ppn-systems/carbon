@@ -44,18 +44,11 @@ public sealed partial class FarmingWorldTests
     private static readonly string s_configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
     private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(s_configDir);
 
-    private static readonly GameEconomy s_treasureEconomy = GameEconomy.Load(
-        File.ReadAllText(Path.Combine(s_configDir, "items.json")),
-        File.ReadAllText(Path.Combine(s_configDir, "recipes.json")),
-        File.ReadAllText(Path.Combine(s_configDir, "economy.json")),
-        File.ReadAllText(Path.Combine(s_configDir, "crafting_fees.json")),
-        File.ReadAllText(Path.Combine(s_configDir, "loot.json")),
-        File.ReadAllText(Path.Combine(s_configDir, "enhancement.json")),
-        File.ReadAllText(Path.Combine(s_configDir, "repair.json")),
+    private static readonly GameEconomy s_treasureEconomy = GameEconomy.Load(ShippedDocuments.With(
         // Short distances keep the search for a site quick.
-        treasureJson: File.ReadAllText(Path.Combine(s_configDir, "treasure.json"))
+        ("treasure.json", File.ReadAllText(Path.Combine(s_configDir, "treasure.json"))
             .Replace("\"minDistanceTiles\": 300", "\"minDistanceTiles\": 30", StringComparison.Ordinal)
-            .Replace("\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60", StringComparison.Ordinal));
+            .Replace("\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60", StringComparison.Ordinal))));
 
     [Fact]
     public async Task Growth_WithNobodyInTheWorld_CountsTheWateredTimeOnly()
@@ -460,6 +453,56 @@ public sealed partial class FarmingWorldTests
 
         repeated.Result.Should().Be(MailResultCode.Ok);
         f.Store.Rows[plots[1]].Crop.Should().Be((byte)CropKind.None);
+    }
+
+    // Prompt 343 D10: one save does for a harvest and a commit that both ask before it has collected.
+    [Fact]
+    public async Task HarvestAndCommit_AskingWhileTheSaveWaitsItsTurn_ShareOneSave()
+    {
+        HeldHuntStore hunts = new();
+        Fixture f = new(hunts: hunts);
+        (int x, int y) = f.RipeWheat();
+        await f.Flush().ConfigureAwait(true);
+        await f.StartHuntAsync().ConfigureAwait(true);
+        TaskCompletionSource hold = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        hunts.Hold = hold;
+        Task holding = WorldProbe.Parts(f.World).HuntFlush.FlushAsync(CancellationToken.None);
+        await Eventually.CompletesAsync(hunts.Held.Task, "the flush of the hunts takes the world's save turn").ConfigureAwait(true);
+
+        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
+        Guid owner = f.State(Owner).SourceCharacter.Id;
+        Task? commit;
+        lock (WorldProbe.Gate(f.World))
+        {
+            f.World.Exchanges.MarkTraded(owner);
+            commit = WorldProbe.Parts(f.World).Settlement.SaveExchangesFirstAsync(owner);
+        }
+
+        commit.Should().BeSameAs(f.World.HarvestSave, "neither has collected yet");
+        hold.SetResult();
+        await holding.ConfigureAwait(true);
+        await commit!.ConfigureAwait(true);
+    }
+
+    private sealed class HeldHuntStore : ITreasureHuntStore
+    {
+        public TaskCompletionSource? Hold { get; set; }
+
+        public TaskCompletionSource Held { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => Task.FromResult<TreasureHuntRecord?>(null);
+
+        public async Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default)
+        {
+            if (this.Hold is { } hold)
+            {
+                this.Hold = null;
+                this.Held.SetResult();
+                await hold.Task.ConfigureAwait(false);
+            }
+        }
+
+        public Task DeleteAsync(Guid characterId, CancellationToken ct = default) => Task.CompletedTask;
     }
 
     [Fact]
@@ -920,6 +963,7 @@ public sealed partial class FarmingWorldTests
                 ChunkDeltaStore = _stores?.ChunkDeltas ?? this.Chunks,
                 CharacterStore = _stores?.Characters ?? this.Characters,
                 FarmPlots = _stores?.FarmPlots ?? this.Store,
+                WorldRows = _stores?.WorldRows ?? this.Store,
                 Farming = _fields ? rules : null,
                 FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(s_configDir, "farming_odds.json"))),
                 Weather = _weatherOn ? this.Weather : null,

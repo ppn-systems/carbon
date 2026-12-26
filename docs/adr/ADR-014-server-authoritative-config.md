@@ -29,7 +29,7 @@ Gameplay tables (`items`, `monsters`, `loot`, `recipes`, `needs`, `structures`, 
 | `0x0220` | `ConfigDocument` (S2C stream) | `Name`, `ContentHash`, `Version`, `TotalLength`, `Offset`, <= 16 KiB `Payload` + terminator |
 
 - **Limits (`ConfigProtocolLimits`):** Max 64 documents, 64-character names, 4 MiB per document.
-- **Client Cache Override:** `DesktopOptions.ConfigCacheDirectory` (`CARBON_CONFIG_CACHE`); writes use unique temp files.
+- **Client Cache Override:** `PathOptions.ConfigCacheDirectory` (`CARBON_CONFIG_CACHE`); writes use unique temp files.
 
 ## Note (prompt 229)
 

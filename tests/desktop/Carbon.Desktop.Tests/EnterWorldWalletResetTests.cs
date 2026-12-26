@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Simulation.Clock;
 using System;
 using System.IO;
@@ -11,7 +12,6 @@ using System.Threading.Tasks;
 using Carbon.Application.World;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Economy;
@@ -69,11 +69,10 @@ public sealed class EnterWorldWalletResetTests
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
             {
                 WorldSeed = file.WorldSeed,
-                TileSize = file.TileSize,
-                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(dbFactory))),
                 Economy = GameEconomy.LoadFromDirectory(configDirectory),
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
@@ -81,7 +80,7 @@ public sealed class EnterWorldWalletResetTests
 
             NetworkApplication app = new TestHostNetwork(listeners, authService.Services, worlds, transports) { Config = GameConfigStore.Load(configDirectory) }.Build();
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
-            MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort });
+            MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort }, new PathOptions());
 
             try
             {

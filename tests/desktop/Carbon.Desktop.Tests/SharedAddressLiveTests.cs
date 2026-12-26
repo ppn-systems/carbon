@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
@@ -17,7 +18,6 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Creatures;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
@@ -154,7 +154,7 @@ public sealed class SharedAddressLiveTests
             }
 
             host.Port = FreeTcpPort();
-            HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
+            HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new()
             {
                 WebSocketPort = 0,
@@ -168,11 +168,10 @@ public sealed class SharedAddressLiveTests
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
             {
                 WorldSeed = file.WorldSeed,
-                TileSize = file.TileSize,
-                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(host._database)),
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(host._database))),
                 Economy = GameEconomy.LoadFromDirectory(config),
                 Creatures = creatures,
                 // Moves with the ticks, from 12:30: no world event falls into an hour of them.
@@ -188,15 +187,7 @@ public sealed class SharedAddressLiveTests
         public MultiplayerSession NewClient()
         {
             string directory = Path.Combine(_directory, _clients.Count.ToString(CultureInfo.InvariantCulture));
-            MultiplayerSession client = new(new DesktopOptions
-            {
-                ServerHost = "127.0.0.1",
-                ServerTcpPort = this.Port,
-                CharacterName = "hero",
-                AccountFile = Path.Combine(directory, "account.ini"),
-                ConfigCacheDirectory = Path.Combine(directory, "config"),
-                ServerAssetCacheDirectory = Path.Combine(directory, "assets"),
-            });
+            MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = this.Port, CharacterName = "hero" }, new PathOptions { AccountFile = Path.Combine(directory, "account.ini"), ConfigCacheDirectory = Path.Combine(directory, "config"), ServerAssetCacheDirectory = Path.Combine(directory, "assets") });
             _clients.Add(client);
             return client;
         }
@@ -254,7 +245,7 @@ public sealed class SharedAddressLiveTests
                     client.Update(1.0 / 30.0, heading, sprint: false);
                     if (frame % 3 == 0)
                     {
-                        _ = client.TryTriggerPrimaryAction(client.LocalPlayerInterpolatedPosition + (heading * 24f), out _);
+                        _ = client.TryTriggerPrimaryAction(client.LocalPlayerInterpolatedPosition + (heading * 24f));
                         client.Bag.SelectHotbarSlot((byte)(frame / 3 % 9));
                     }
                 }

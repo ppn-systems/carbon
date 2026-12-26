@@ -14,6 +14,7 @@ using Carbon.Configuration.Modding.Assets;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Scenes.Mods;
 using Carbon.Desktop.Scenes.Profile;
 using Carbon.Desktop.Tests.Fakes;
@@ -43,7 +44,7 @@ internal sealed partial class MenuRecordStage
     // The version line follows each release, so the record holds one that does not.
     private static StartScene Versioned(StartScene scene)
     {
-        typeof(StartScene).GetField("_versionText", Hidden)!.SetValue(scene, "Carbon 1.2.3");
+        typeof(TitlePainter).GetField("_versionText", Hidden)!.SetValue(Read(scene, "_title"), "Carbon 1.2.3");
         return scene;
     }
 
@@ -53,6 +54,9 @@ internal sealed partial class MenuRecordStage
         this.Host.StartAsync(default!, default).ReturnsForAnyArgs(new TaskCompletionSource<LocalWorldEndpoint>().Task);
         return new WorldLoadingScene(this.Flow, this.Worlds.List()[0]);
     }
+
+    /// <summary>Gets the folder the stage keeps its packs in.</summary>
+    public string ModsDirectory => Path.Combine(_dir, "mods");
 
     /// <summary>Writes <paramref name="count"/> packs into the mods folder, the first half enabled.</summary>
     public void Packs(int count)
@@ -175,7 +179,7 @@ internal sealed partial class MenuRecordStage
         string focus = search.IsFocused ? "search"
             : mods.Page.Board.Cursor.Column != ModPackColumn.None ? Cursor(mods)
             : button switch { ModsStop.OpenFolder => "open-folder", ModsStop.Refresh => "refresh", ModsStop.Done => "done", ModsStop.None or ModsStop.Search or ModsStop.Available or ModsStop.Chosen or _ => "-" };
-        string toggles = Path.Combine(_dir, "mods", ModDiscovery.ToggleFileName);
+        string toggles = Path.Combine(_dir, "mods", ModPackFormat.ToggleFileName);
         _ = state.Append("focus=").Append(focus)
             .Append(" search='").Append(search.Text).Append('\'')
             .Append(" available=[").Append(Ids(mods.Page.Board.Packs.Available)).Append(']')

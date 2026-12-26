@@ -19,11 +19,11 @@ internal sealed class ArenaParts
         this.Rift = new RiftParts(built, this.Arenas);
         this.Warfield = new War.WarfieldService(
             built.Gate,
-            new War.WarGround(built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Hand.Protection, built.Ground.Outbound, new War.WarTicks(built.Ground.Clock, built.Dependencies.TickRate), built.Dependencies.TileSize),
+            new War.WarGround(built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Hand.Protection, built.Ground.Outbound, new WorldTicks(built.Ground.Clock, built.Dependencies.TickRate), built.Dependencies.TileSize),
             built.Character.PlayerDeeds, built.Ground.Time, built.Ground.Logger, built.Ground.Notices, built.Ground.ShutdownDoors);
         this.WarReadiness = new War.WarReadiness(built.Gate, built.Ground.Players, built.Character.TradeTable, built.Field.GuildVault, built.Character.SaveHolds, built.Defence.RaidDefenders);
-        this.PartyRewards = new Parties.PartyRewards(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.BagReplicator, built.Ground.PartyShare, built.Character.ProgressionService, built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Clock, built.Character.Changes, built.Character.Power);
+        this.PartyNearby = new Parties.PartyNearby(built.Ground.Players, built.Ground.Simulation, built.Ground.PartyShare, built.Dependencies.TileSize);
+        this.PartyVitals = new Parties.PartyVitals(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Dependencies.WorldId);
 
         this.LootPickup = new GroundLootPickupService(
             built.Ground.Simulation,
@@ -34,7 +34,9 @@ internal sealed class ArenaParts
             new BagPickup(
                 built.Ground.Tables, built.Creature.LyingLoot, built.Ground.BagReplicator, built.Character.Changes,
                 state => built.Character.BagLocks.IsBagLocked(state.Session.ConnectionId), built.Character.Codex.RecordItemDiscoveredLocked),
-            new WalletPickup(built.Creature.LyingLoot, built.Ground.BagReplicator, built.Ground.Clock, built.Character.Changes, this.PartyRewards.ShareGoldLocked));
+            new WalletPickup(
+                built.Creature.LyingLoot, built.Ground.BagReplicator, built.Ground.Clock, built.Character.Changes,
+                new Parties.PartyGold(this.PartyNearby, built.Character.Changes, built.Ground.BagReplicator, built.Ground.Clock)));
         this.LivingMonsters = new(built.Ground.Simulation);
     }
 
@@ -44,7 +46,9 @@ internal sealed class ArenaParts
 
     internal GroundLootPickupService LootPickup { get; }
 
-    internal PartyRewards PartyRewards { get; }
+    internal PartyNearby PartyNearby { get; }
+
+    internal PartyVitals PartyVitals { get; }
 
     internal RiftParts Rift { get; }
 

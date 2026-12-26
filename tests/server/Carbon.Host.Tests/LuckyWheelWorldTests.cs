@@ -138,7 +138,7 @@ public sealed class LuckyWheelWorldTests
             }
         }
 
-        f.World.Wallets.TryGetWalletBalances(HeroConn, out long gold, out long diamonds).Should().BeTrue();
+        f.World.TryGetPurse(HeroConn, out long gold, out long diamonds).Should().BeTrue();
         gold.Should().Be(expectedGold);
         diamonds.Should().Be(expectedDiamonds);
     }

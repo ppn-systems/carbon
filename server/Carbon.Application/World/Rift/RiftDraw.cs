@@ -2,7 +2,6 @@
 
 using System;
 using System.Threading;
-using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Items;
@@ -12,7 +11,7 @@ using Carbon.Primitives.Random;
 namespace Carbon.Application.World.Rift;
 
 /// <summary>What an offer is made from: the rift world's table, the time of day and the two rules of the server's key.</summary>
-internal sealed class RiftDraw(GameplayEntropy entropy, ArenaTicks ticks, TimeProvider time, WorldTables tables)
+internal sealed class RiftDraw(GameplayEntropy entropy, WorldTicks ticks, TimeProvider time, WorldTables tables)
 {
     private long _ordinal;
 
@@ -21,7 +20,7 @@ internal sealed class RiftDraw(GameplayEntropy entropy, ArenaTicks ticks, TimePr
     public DateTimeOffset Now => time.GetUtcNow();
 
     /// <summary>Gets the rift world's tick on which an offer made now runs out.</summary>
-    public ulong OfferDeadline => ticks.Now + ticks.In(this.Table!.OfferSeconds);
+    public ulong OfferDeadline => ticks.Now + ticks.Of(this.Table!.OfferSeconds);
 
     /// <summary>Two different rules from the server's secret key (ADR-106 D5).</summary>
     public (RiftModifier First, RiftModifier Second) Roll()

@@ -95,6 +95,7 @@ internal sealed class TickAllocationHarness : IDisposable
         {
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             CharacterStore = characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1337UL),
             Logger = logger ?? d.Logger,

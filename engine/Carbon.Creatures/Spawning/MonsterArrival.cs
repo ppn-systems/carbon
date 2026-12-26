@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Contracts.Entities;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Creatures.Spawning;
 
@@ -18,5 +18,5 @@ public static class MonsterArrival
     public static float SecondsOf(MonsterRank rank) => rank == MonsterRank.Boss ? BossSeconds : Seconds;
 
     /// <summary>Gets the ticks a newcomer of <paramref name="rank"/> takes at <paramref name="tickRate"/> ticks a second.</summary>
-    public static uint TicksOf(MonsterRank rank, int tickRate) => (uint)MathF.Round(SecondsOf(rank) * tickRate);
+    public static uint TicksOf(MonsterRank rank, int tickRate) => (uint)SimulationTicks.Nearest(SecondsOf(rank), tickRate);
 }

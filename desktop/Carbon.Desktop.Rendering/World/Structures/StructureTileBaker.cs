@@ -38,7 +38,7 @@ internal static class StructureTileBaker
         {
             FloorBaker.Bake(builder, wtx, wty, x, y, structure.Type, world, tileSize);
         }
-        else if (world.Construction.TryGetRecord(wtx, wty, out StructureRecord record) && record.FloorBeneath != StructureKind.None)
+        else if (world.Records.TryGetRecord(wtx, wty, out StructureRecord record) && record.FloorBeneath != StructureKind.None)
         {
             FloorBaker.Bake(builder, wtx, wty, x, y, record.FloorBeneath, world, tileSize);
         }
@@ -68,7 +68,7 @@ internal static class StructureTileBaker
             }
 
             if (beside.Category is not (StructureCategory.Wall or StructureCategory.Door)
-                && world.Construction.TryGetRecord(tx, ty, out StructureRecord record) && record.FloorBeneath != StructureKind.None)
+                && world.Records.TryGetRecord(tx, ty, out StructureRecord record) && record.FloorBeneath != StructureKind.None)
             {
                 floor = record.FloorBeneath;
                 return true;
@@ -96,7 +96,7 @@ internal static class StructureTileBaker
         }
 
         float s = tileSize;
-        bool hasRecord = world.Construction.TryGetRecord(wtx, wty, out StructureRecord record);
+        bool hasRecord = world.Records.TryGetRecord(wtx, wty, out StructureRecord record);
 
         if (structure.Type == StructureKind.AirshipBalloon)
         {

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Settings;
@@ -30,7 +30,8 @@ namespace Carbon.Desktop.Scenes.Mods;
 internal sealed class ModsPage : IMenuPage, IDisposable
 {
     private readonly Func<GameScene> _back;
-    private readonly ModPackChoice _choice;
+    private readonly ModChoice _choice = new();
+    private readonly ModChoiceStore _store;
     private readonly PackFolder _folder;
     private readonly ModPackBoard _board;
     private readonly IUiSoundSink? _sounds;
@@ -48,24 +49,25 @@ internal sealed class ModsPage : IMenuPage, IDisposable
     private Vector2 _lastMousePos = new(-1000f, -1000f);
 
     public ModsPage(
-        DesktopOptions options,
+        PathOptions options,
         IWorldSession session,
         EffectiveModAssets assets,
         IUiSoundSink? sounds,
         Action<MenuStatus> status,
         Func<GameScene> back)
     {
-        _choice = new ModPackChoice(options, session, assets, status);
+        ArgumentNullException.ThrowIfNull(assets);
+        _store = new ModChoiceStore(options, session, assets.ReloadLocalModAssets);
         _folder = new PackFolder(options);
         _sounds = sounds;
         _status = status ?? throw new ArgumentNullException(nameof(status));
         _back = back ?? throw new ArgumentNullException(nameof(back));
         _searchField.IsFocused = true;
-        _board = new ModPackBoard(_choice.State, this.PlayClickSound);
+        _board = new ModPackBoard(_choice, this.PlayClickSound);
         _controls = new ModsControls(_searchField, _board.Packs, _board.Cursor, sounds);
-        _choice.Load();
+        _store.Load(_choice);
         _board.Relist(_searchField.Text);
-        _choice.SayLeftOut();
+        this.SayLeftOut();
     }
 
     /// <summary>Gets or sets the device pack icons are loaded on.</summary>
@@ -112,15 +114,12 @@ internal sealed class ModsPage : IMenuPage, IDisposable
     /// <inheritdoc/>
     public MenuStep Update(in MenuFrame frame)
     {
-        float dt = frame.Dt;
-        _elapsed += dt;
+        _elapsed += frame.Dt;
         KeyboardSnapshot kb = frame.Keys;
         Vector2 mousePos = frame.Pointer;
         _lastMousePos = mousePos;
-        bool leftDown = frame.LeftDown;
         bool leftPressed = frame.LeftPressed;
-
-        _searchField.Update(dt, mousePos, leftPressed);
+        _searchField.Update(frame.Dt, mousePos, leftPressed);
         if (leftPressed)
         {
             _searchField.IsFocused = _searchField.Bounds.Contains(mousePos);
@@ -171,7 +170,7 @@ internal sealed class ModsPage : IMenuPage, IDisposable
             return this.PersistAndReturn();
         }
 
-        _board.Point(mousePos, leftPressed, leftDown, _elapsed);
+        _board.Point(mousePos, leftPressed, frame.LeftDown, _elapsed);
         return default;
     }
 
@@ -216,7 +215,6 @@ internal sealed class ModsPage : IMenuPage, IDisposable
     {
         _searchField.DrawText(spriteBatch, font);
         _board.DrawTexts(spriteBatch, font);
-
         _controls.DrawTexts(spriteBatch, font);
     }
 
@@ -225,20 +223,25 @@ internal sealed class ModsPage : IMenuPage, IDisposable
     internal void RefreshMods()
     {
         _board.ForgetIcons();
-        _choice.Refresh();
+        _store.Refresh(_choice);
         _board.Relist(_searchField.Text);
-        _choice.SayLeftOut();
+        this.SayLeftOut();
     }
 
     public void Dispose() => _board.Dispose();
 
+    // Names the packs that were left out, or clears the status when none were.
+    private void SayLeftOut() =>
+        _status(_choice.LeftOut.Count == 0 ? MenuStatus.None : new MenuStatus(LeftOutWording.Describe(_choice.LeftOut), IsError: true));
+
     private MenuStep PersistAndReturn()
     {
-        if (_choice.TrySave())
+        if (_store.TrySave(_choice))
         {
             return MenuStep.To(_back);
         }
 
+        _status(MenuStatus.Failed("settings.mods_save_failed"));
         // Stays here with what is really saved; Done again leaves.
         _board.ForgetIcons();
         _board.Relist(_searchField.Text);

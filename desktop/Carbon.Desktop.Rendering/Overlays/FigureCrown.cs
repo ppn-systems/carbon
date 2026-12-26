@@ -1,0 +1,98 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Items;
+using System;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Boats;
+using Carbon.Desktop.Rendering.World.Festivals;
+using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Graphics.Animation.Directions;
+
+namespace Carbon.Desktop.Rendering.Overlays;
+
+/// <summary>
+/// How tall a remote figure is drawn and where its head stands: the one rule that plates, numbers and tests ask.
+/// </summary>
+internal static class FigureCrown
+{
+    /// <summary>World units between the top of a figure and what hangs over it.</summary>
+    public const float Clearance = 4f;
+
+    // The radius of a figure that was sent none.
+    private const float DefaultRadius = 7f;
+
+    /// <summary>
+    /// Gets the height the figure is drawn with: its rig's, at its rank and pet scale, and the hat of a festival on it.
+    /// </summary>
+    public static float Height(in RemoteEntityView remote, IVectorArtLibrary? art, IWorldReadModel world) =>
+        FestivalHat.Top(RigHeight(in remote, art, world), FestivalHat.WornBy(world, in remote));
+
+    private static float RigHeight(in RemoteEntityView remote, IVectorArtLibrary? art, IWorldReadModel world)
+    {
+        if (art is not null)
+        {
+            if (remote.Kind is EntityKind.Monster or EntityKind.Pet && art.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? monster))
+            {
+                return ActorClipResolver.DrawnHeight(monster, in remote);
+            }
+
+            if (remote.Kind == EntityKind.Npc && art.TryGetNpc(remote.ArchetypeId, out CompiledVectorRig? villager))
+            {
+                return villager.WorldHeight;
+            }
+
+            if (remote.Kind == EntityKind.Player &&
+                CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out CompiledVectorRig? person, out _) && person is not null)
+            {
+                return HeroOutline.Height(art, person, remote.EquippedHeadId);
+            }
+        }
+
+        return MathF.Max(28f, RadiusOf(in remote) * 3.8f);
+    }
+
+    /// <summary>Gets the y of a figure's feet in the world.</summary>
+    public static float FootY(in RemoteEntityView remote) => remote.Position.Y + RadiusOf(in remote);
+
+    /// <summary>
+    /// Gets the point above a figure's head that its health bar, name and title hang from: raised by the saddle when it
+    /// rides, and moved with the deck of a boat.
+    /// </summary>
+    public static Vector2 Over(in RemoteEntityView remote, IVectorArtLibrary? art, IWorldReadModel world)
+    {
+        // A dead player lies on the ground, not in the saddle.
+        float lift = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f) &&
+            MountRiding.ArtUnder(art, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position) is { } mount
+                ? RiderSeat.Lift(mount)
+                : 0f;
+        Vector2 sailing = BoatAboard.Is(world, in remote) && BoatAboard.ArtOf(art, remote.EquippedWeaponId) is { } boat
+            ? BoatSeat.Of(boat, DirectionExtensions.FromVector(ActorClipResolver.Facing(in remote), Direction8.South))
+            : Vector2.Zero;
+        return new Vector2(remote.Position.X, FootY(in remote) - Height(in remote, art, world) - lift - Clearance) + sailing;
+    }
+
+    /// <summary>
+    /// Where a plate must stay so as not to cover the fish an angler holds up, jumping or not; no limit without one
+    /// (ADR-153 D10).
+    /// </summary>
+    public static float AboveCatch(IWorldReadModel world, IVectorArtLibrary? art, in RemoteEntityView remote, bool reduceMotion)
+    {
+        if (remote.Cast.Cast != SeenCast.Landed)
+        {
+            return float.PositiveInfinity;
+        }
+
+        ActorFooting footing = ActorFooting.Remote(world, in remote, art);
+        return SeenAngler.HoldsUpCatch(world, in remote, in footing, reduceMotion)
+            ? remote.Position.Y - footing.Jump - FishingCatchPainter.HeldTop - Clearance
+            : float.PositiveInfinity;
+    }
+
+    private static float RadiusOf(in RemoteEntityView remote) => remote.Radius > 0f ? remote.Radius : DefaultRadius;
+}

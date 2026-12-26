@@ -8,6 +8,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Application.World.FastTravel;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
@@ -51,6 +52,7 @@ internal sealed class KeepingScene(TranscriptSink text, ManualClock clock, GameE
         {
             RiftStore = new InMemoryRiftStore(),
             CharacterStore = characters.Store,
+            WorldRows = new InMemoryWorldRowsStore(characters: characters.Store),
             Economy = economy,
             NameMask = new ChatProfanityMask(["bad"]),
             Creatures = TestCreatures.WithoutWanderers(),
@@ -152,7 +154,8 @@ internal sealed class KeepingScene(TranscriptSink text, ManualClock clock, GameE
     private async Task HeldAsync(WorldDirectory directory, AuthoritativeWorld wild, ScriptStage stage, CharacterRecord bo)
     {
         wild.HoldSaves(bo.Id, hold: true);
-        text.Note("held", wild.IsBagLocked(Bo), wild.CheckTravel(Bo, Application.World.Hosting.WorldTransferPurpose.Waystone));
+        JourneyPlan stone = new(JourneyKind.Waystone, JourneyGoal.Home, 0UL, string.Empty, null);
+        text.Note("held", wild.IsBagLocked(Bo), wild.Features.Journeys.Begin(Bo, in stone), ScriptStage.State(wild, Bo).Journey is null);
         WorldProbe.Kill(wild, ScriptStage.State(wild, Bo));
         stage.Step(2);
         text.Note("held death", ScriptStage.State(wild, Bo).Wallet.Gold);
@@ -214,7 +217,7 @@ internal sealed class KeepingScene(TranscriptSink text, ManualClock clock, GameE
         characters.RefuseNext();
         text.Note("select", wild.TrySelectHotbarSlot(Cy, 0));
         text.Note("recall", wild.EnqueueAttackInput(Cy, 0UL, ScriptStage.Position(wild, Cy), 0));
-        stage.Step(2 * TestWorld.TickRate);
+        stage.Step(JourneySteps.LongestTicks);
         AuthoritativeWorld now = directory.ResolveForConnection(Cy);
         text.Note("recalled to", now.WorldId);
         this.NoteBag(now, Cy);
@@ -241,7 +244,7 @@ internal sealed class KeepingScene(TranscriptSink text, ManualClock clock, GameE
         });
         text.Note("select", wild.TrySelectHotbarSlot(Ann, 0));
         text.Note("recall", wild.EnqueueAttackInput(Ann, 0UL, ScriptStage.Position(wild, Ann), 0));
-        stage.Step(2 * TestWorld.TickRate);
+        stage.Step(JourneySteps.LongestTicks);
         text.Note("full bag scroll", wild.LyingLoot.Entries.Count(e => e.Item.ItemId == _cast.Id("home_recall_scroll")));
         this.NoteBag(wild, Ann);
         await this.FlushAsync(directory, "refused recall").ConfigureAwait(false);

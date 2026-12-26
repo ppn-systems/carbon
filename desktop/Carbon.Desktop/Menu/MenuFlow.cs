@@ -66,7 +66,7 @@ internal sealed class MenuFlow : IDisposable
         this.Mods = mods ?? throw new ArgumentNullException(nameof(mods));
         this.SignIns = signIns ?? throw new ArgumentNullException(nameof(signIns));
         this.Hero = hero ?? throw new ArgumentNullException(nameof(hero));
-        this.Backdrop = new MenuBackdrop(options.MenuMotion, mods.VectorArt);
+        this.Backdrop = new MenuBackdrop(options.View.MenuMotion, mods.VectorArt);
         _effects = new SettingsEffects(files.Settings, ui, audio, this.RefreshBackdrop);
     }
 
@@ -125,6 +125,13 @@ internal sealed class MenuFlow : IDisposable
     /// <summary>Gets or sets whether the title screen has been shown once; its entrance plays only the first time.</summary>
     public bool TitleShown { get; set; }
 
+    /// <summary>Gets or sets the name of the graphics chip, known once the window is loaded; auto judges by it.</summary>
+    public string? GraphicsChip { get; set; }
+
+    /// <summary>Gets the quality the menus are drawn in: the forced one, the chosen one, or the one judged for the chip.</summary>
+    public GraphicsQuality QualityInUse => GraphicsQualityPolicy.Resolve(
+        this.Options.View.GraphicsQualityOverride, this.Files.Settings.Settings.Display.GraphicsQuality, this.GraphicsChip);
+
     /// <summary>Gets or sets the game window the display settings act on; <see langword="null"/> in tests and tools.</summary>
     public IGameWindow? Window { get; set; }
 
@@ -174,7 +181,7 @@ internal sealed class MenuFlow : IDisposable
             this.Session.Races?.Current ?? (_shippedRaces ??= RaceCatalog.LoadShippedDefaults()),
             display.ReduceMotion,
             display.ReduceFlashes,
-            display.GraphicsQuality == GraphicsQuality.Low);
+            this.QualityInUse == GraphicsQuality.Low);
     }
 
     /// <summary>Disconnects the active game session cleanly, stopping the local sidecar if running in singleplayer.</summary>

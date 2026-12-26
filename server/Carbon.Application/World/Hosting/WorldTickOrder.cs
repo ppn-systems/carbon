@@ -33,7 +33,7 @@ internal sealed class WorldTickOrder
             new("commands", () => world.CommandExecutor.Drain(world.Commands)),
             new("trade", world.Trade.DrainLocked),
             new("wandering-trader", () => { if (IsNewSecond()) { world.Wanderer.UpdateLocked(Tick()); } }),
-            new("seasons", () => { if (IsNewSecond()) { world.Seasons.UpdateLocked(Tick()); } }),
+            new("seasons", () => { if (IsNewSecond()) { world.SeasonStep.StepLocked(Tick()); } }),
             new("wheel-spins", world.LuckyWheel.DrainLocked),
             new("furnace-commands", world.Furnaces.DrainLocked),
             new("furnaces", () => world.FurnaceRound.TickLocked(Tick())),
@@ -54,9 +54,9 @@ internal sealed class WorldTickOrder
             new("admin", world.Admin.DrainLocked),
             new("player-preparation", () => world.Preparation.StepLocked(dt)),
             new("lunar-events", world.LunarEvents.StepLocked),
-            new("weather", world.Weather.StepWeatherLocked),
+            new("weather", world.WeatherSchedule.StepLocked),
             new("night", world.Night.StepLocked),
-            new("rain", world.Weather.ExtinguishInRainLocked),
+            new("rain", world.RainOnFire.ExtinguishLocked),
             new("monster-watch", world.MonsterWatch.StepLocked),
             new("villager-rest", world.VillagerRest.RestUnloaded),
             new("simulation", () => world.Simulation.Tick(new FixedTickArgs(Tick(), dt, Tick() * dt))),
@@ -83,12 +83,14 @@ internal sealed class WorldTickOrder
             new("spawned-monsters", world.MonsterBirths.BindSpawned),
             new("monster-attack-phases", world.AttackAnnouncements.QueueAttackPhases),
             new("projectiles", () => world.Projectiles.Step(world.ProjectileImpacts)),
+            // Before the attacks are taken: an attack breaks a journey being prepared (ADR-187 D2).
+            new("journey-acts", world.JourneyWatch.NoticeActsLocked),
             new("player-attacks", world.PlayerAttacks.StepLocked),
             new("pets", () => world.Pets.StepLocked(dt)),
             new("building-jobs", () => world.BuildJobs.Step(dt)),
             new("auto-doors", world.DoorRound.Step),
             new("siege", world.Siege.Step),
-            new("lightning", () => world.Weather.StepLightningLocked(world.Blows)),
+            new("lightning", world.Lightning.StepLocked),
             new("despawns", world.Despawns.StepLocked),
             new("fishing", world.Fishing.StepLocked),
             new("harvest-saves", () => world.HarvestSaves?.Step()),
@@ -100,13 +102,14 @@ internal sealed class WorldTickOrder
             new("player-observation", world.Observation.StepLocked),
             // After the observation, which regenerates health.
             new("shrines", world.Shrines.StepLocked),
+            new("journeys", world.JourneyWatch.StepLocked),
             new("linger", world.Linger.StepLocked),
             new("clear-dirty", world.TickChanges.ClearDirtyFlags),
             new("swap-outbound", () =>
             {
                 world.Outbound.Swap();
                 world.Power.SwapLocked();
-                world.HomeRecalls.SwapLocked();
+                world.JourneyDepartures.SwapLocked();
                 world.LifecycleEvents.SwapBuffers();
                 world.Arenas.SwapLocked();
             }),
@@ -119,7 +122,7 @@ internal sealed class WorldTickOrder
             new("guild-war", world.Warfield.DispatchGuildWar),
             new("world-boss", world.WorldBossAnnouncements.Dispatch),
             new("level-changes", () => world.Power.DispatchLevelChanges(world.Presence())),
-            new("fast-travel", world.HomeRecalls.Dispatch),
+            new("fast-travel", world.JourneyDepartures.Dispatch),
             new("arenas", world.ArenaDispatch.Dispatch),
             new("lifecycle-events", () => world.LifecycleEvents.DrainAndDispatch(world.LifecycleObserver())),
         ];

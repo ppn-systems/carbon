@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -86,18 +87,13 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         _servers = ServerDirectory.FromIni(shipped, "127.0.0.1", 57207, userStore.Load(), userStore);
         _worlds = new FileLocalWorldStore(Path.Combine(_dir, "worlds"));
 
-        DesktopOptions options = new()
-        {
-            WorldsDirectory = _worlds.RootDirectory,
-            UserServersFile = Path.Combine(_dir, "user_servers.ini"),
-            AccountFile = Path.Combine(_dir, "account.ini"),
-        };
+        DesktopOptions options = new() { Paths = new() { WorldsDirectory = _worlds.RootDirectory, UserServersFile = Path.Combine(_dir, "user_servers.ini"), AccountFile = Path.Combine(_dir, "account.ini") } };
         _flow = new MenuFlowBuilder
         {
             Session = _session,
             Options = options,
             Camera = new Camera2D(1280f, 720f),
-            Accounts = new FileRememberedAccountStore(options.AccountFile),
+            Accounts = new FileRememberedAccountStore(options.Paths.AccountFile),
             Servers = _servers,
             Probe = _probe,
             Worlds = _worlds,
@@ -187,27 +183,27 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
             language.Enter(_context);
             language.Update(_context, 0.016);
 
-            language.FilteredLocales.Count.Should().BeGreaterThanOrEqualTo(2);
+            language.Page.Selection.Listed.Count.Should().BeGreaterThanOrEqualTo(2);
             LocaleInfo? vi = null;
-            for (int i = 0; i < language.FilteredLocales.Count; i++)
+            for (int i = 0; i < language.Page.Selection.Listed.Count; i++)
             {
-                if (string.Equals(language.FilteredLocales[i].Code, "vi", StringComparison.Ordinal))
+                if (string.Equals(language.Page.Selection.Listed[i].Code, "vi", StringComparison.Ordinal))
                 {
-                    vi = language.FilteredLocales[i];
+                    vi = language.Page.Selection.Listed[i];
                     break;
                 }
             }
 
             vi.Should().NotBeNull();
-            language.SelectLocale(vi!);
+            language.Page.SelectLocale(vi!);
             GameText.Current.Language.Should().Be("vi");
-            language.SearchField.Placeholder.Should().Be(GameText.Get("menu.language.search_hint"));
+            language.Page.SearchField.Placeholder.Should().Be(GameText.Get("menu.language.search_hint"));
 
-            language.SearchField.Text = "English";
+            language.Page.SearchField.Text = "English";
             language.Update(_context, 0.016);
-            language.FilteredLocales.Should().ContainSingle().Which.Code.Should().Be("en");
+            language.Page.Selection.Listed.Should().ContainSingle().Which.Code.Should().Be("en");
 
-            this.Click(CenterOf(language.DoneButtonBounds));
+            this.Click(CenterOf(language.Page.DoneButtonBounds));
             language.Update(_context, 0.016);
             _changes.Should().ContainSingle().Which.Should().BeOfType<StartScene>();
         }
@@ -592,7 +588,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public async Task LocalWorld_DisposeAsync_IsIdempotentAndClearsIsRunning()
     {
-        using Carbon.Desktop.Networking.Singleplayer.LocalWorld host = new(new DesktopOptions());
+        using Carbon.Desktop.Networking.Singleplayer.LocalWorld host = new(new PathOptions());
         await host.DisposeAsync().ConfigureAwait(true);
         await host.DisposeAsync().ConfigureAwait(true);
 
@@ -604,7 +600,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     [Fact]
     public void LocalWorld_SyncDispose_IsIdempotent()
     {
-        using Carbon.Desktop.Networking.Singleplayer.LocalWorld host = new(new DesktopOptions());
+        using Carbon.Desktop.Networking.Singleplayer.LocalWorld host = new(new PathOptions());
         host.Dispose();
         host.Dispose();
 

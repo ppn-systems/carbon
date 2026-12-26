@@ -112,7 +112,7 @@ internal sealed class LiveServer : IAsyncDisposable
     {
         await _app.DeactivateAsync(CancellationToken.None).ConfigureAwait(true);
         await _app.DisposeAsync().ConfigureAwait(true);
-        await _social.Flushing.FlushAllAsync().ConfigureAwait(true);
+        await _social.Flushing.FlushAllAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
         _social.Dispose();
         _auth.Dispose();
         _stores.Dispose();
@@ -170,6 +170,7 @@ internal sealed class LiveServer : IAsyncDisposable
             TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = _stores.ChunkDeltas,
             CharacterStore = _characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: _characters, chunks: _stores.ChunkDeltas),
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,
             Economy = data.Economy,

@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.Numerics;
 using Carbon.Configuration.Ini;
+using Carbon.Desktop.Menu.ModPacks;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
@@ -156,10 +158,10 @@ public sealed class MenuDrawTests : IDisposable
         using LanguageScene scene = new(flow);
         this.Show(scene);
 
-        scene.SearchField.Text = search;
+        scene.Page.SearchField.Text = search;
         this.Frame(scene);
 
-        scene.FilteredLocales.Count.Should().Be(search.Length == 0 ? GameText.Current.Locales.Count : 0);
+        scene.Page.Selection.Listed.Count.Should().Be(search.Length == 0 ? GameText.Current.Locales.Count : 0);
     }
 
     [Theory]
@@ -185,7 +187,7 @@ public sealed class MenuDrawTests : IDisposable
         using BitmapFont font = this.Font(1f);
         using ModPackIconCache icons = new();
         SettingsModalWidget widget = new(new UiSettingsStore());
-        widget.Mods.State.Load(Path.Combine(_dir, "mods"), [], isConnected: false);
+        new ModChoiceStore(new PathOptions { ModsDirectory = Path.Combine(_dir, "mods") }, Substitute.For<IWorldSession>(), static () => { }).Load(widget.Mods.Choice);
         widget.SelectTab(SettingsPage.Mods);
         SettingsModalContext context = new(InWorld: true);
         Vector2 mouse = new(400f, 260f);
@@ -229,7 +231,7 @@ public sealed class MenuDrawTests : IDisposable
         return new MenuFlowBuilder
         {
             Session = QuietWorld.For<IWorldSession>(),
-            Options = new DesktopOptions { ModsDirectory = Path.Combine(_dir, "mods"), MenuMotion = false },
+            Options = new DesktopOptions { Paths = new() { ModsDirectory = Path.Combine(_dir, "mods") }, View = new() { MenuMotion = false } },
             Camera = new Camera2D(Width, Height),
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = directory,

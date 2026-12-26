@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
+using Carbon.Contracts.Common;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World;
 using Carbon.Application.Parties;
@@ -35,7 +36,7 @@ public sealed class WorldJourneyRiftFaultTests
         Late<ISystemNoticeService> notices = new();
         notices.Set(f.Notices);
         RiftAttendance attendance = new(new Journeys(f), f.Town.Features.RiftDesk, f.Town.WorldId, roster);
-        RiftTelling telling = new(f.Sink, notices, f.Rift.RiftLedger, f.Time, new ArenaTicks(f.Rift.Features.Clock, RiftWorldFixture.TickRate));
+        RiftTelling telling = new(f.Sink, notices, f.Rift.RiftLedger, f.Time, new WorldTicks(f.Rift.Features.Clock, RiftWorldFixture.TickRate));
         RiftSetOut setOut = new(
             offers, attendance, new FailingSeats(), new ArenaEntry(new Journeys(f), f.Rift.WorldId, WorldTransferPurpose.Rift, log), telling, log);
         Assert.True(attendance.TryGetLedParty(party[0].Record.Id, out long partyId));
@@ -92,6 +93,9 @@ public sealed class WorldJourneyRiftFaultTests
         public string WorldIdOf(ulong connectionId) => fixture.Directory.ResolveForConnection(connectionId).WorldId;
 
         public ValueTask<WorldTransferOutcome> TravelAsync(WorldJourney journey, CancellationToken ct = default) =>
+            throw new NotSupportedException();
+
+        public OpStatus CheckBalloon(ulong connectionId, string targetWorldId, int tileX, int tileY) =>
             throw new NotSupportedException();
     }
 

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Simulation.Clock;
 using System;
@@ -87,7 +88,7 @@ public sealed class MultiplayerSessionTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-zone-transfer-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
@@ -164,7 +165,7 @@ public sealed class MultiplayerSessionTests
             SessionTransportRegistry transportRegistry = new();
             WorldSinks outboundSink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
 
-            HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
+            HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new()
             {
                 WebSocketPort = 0,
@@ -176,11 +177,10 @@ public sealed class MultiplayerSessionTests
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with
             {
                 WorldSeed = file.WorldSeed,
-                TileSize = file.TileSize,
-                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
                 Economy = GameEconomy.LoadFromDirectory(configDirectory),
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
@@ -191,18 +191,11 @@ public sealed class MultiplayerSessionTests
 
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
-            DesktopOptions clientOptions = new()
-            {
-                ServerHost = "127.0.0.1",
-                ServerTcpPort = tcpPort,
-                Username = "playerA",
-                Password = "password123",
-                CharacterName = "heroa",
-            };
+            DesktopOptions clientOptions = new() { Server = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, Username = "playerA", Password = "password123", CharacterName = "heroa" } };
 
             ManualClock clockA = new();
-            MultiplayerSession clientA = new(clientOptions, clockA);
-            MultiplayerSession clientB = new(clientOptions);
+            MultiplayerSession clientA = new(clientOptions.Server, clientOptions.Paths, clockA);
+            MultiplayerSession clientB = new(clientOptions.Server, clientOptions.Paths);
 
             try
             {
@@ -304,7 +297,7 @@ public sealed class MultiplayerSessionTests
                 clientB.CopyInventorySlots(copiedSlots);
                 copiedSlots[2].ItemId.Should().Be(StarterGameCatalog.ArcaneStaff);
                 clientB.Bag.SelectHotbarSlot(2);
-                _ = clientB.TryTriggerPrimaryAction(clientB.LocalPlayerInterpolatedPosition + new Vector2(64f, 0f), out _);
+                _ = clientB.TryTriggerPrimaryAction(clientB.LocalPlayerInterpolatedPosition + new Vector2(64f, 0f));
                 clientB.CurrentAction.Kind.Should().Be(ActionAnimationKind.StaffCast);
 
                 // 4. Drive UDP movement + fixed server ticks until peer spawns and moves over AoI.
@@ -334,17 +327,17 @@ public sealed class MultiplayerSessionTests
                 // 4b. Verify hotbar slots classify distinct client animations for Axe, Pickaxe, and Sword.
                 Vector2 swingAim = clientA.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f);
                 clientA.Bag.SelectHotbarSlot(0);
-                _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
+                _ = clientA.TryTriggerPrimaryAction(swingAim);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.AxeChop);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 
                 clientA.Bag.SelectHotbarSlot(1);
-                _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
+                _ = clientA.TryTriggerPrimaryAction(swingAim);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.PickaxeMine);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 
                 clientA.Bag.SelectHotbarSlot(2);
-                _ = clientA.TryTriggerPrimaryAction(swingAim, out _);
+                _ = clientA.TryTriggerPrimaryAction(swingAim);
                 clientA.CurrentAction.Kind.Should().Be(ActionAnimationKind.SwordSlash);
                 clientA.AttackSwingTimer.Should().BeGreaterThan(0f);
 
@@ -514,7 +507,7 @@ public sealed class MultiplayerSessionTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-cave-portal-render-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
@@ -535,7 +528,7 @@ public sealed class MultiplayerSessionTests
                 ChunkWorld2D overworld = session.ReplicatedWorld.ChunkWorld!;
                 overworld.Buildings.TryGetStructure(site.TileX, site.TileY, out StructureTile entranceTile).Should().BeTrue();
                 entranceTile.Type.Should().Be(StructureKind.CaveEntrance);
-                overworld.Construction.TryGetRecord(site.TileX, site.TileY, out StructureRecord entranceRecord).Should().BeTrue();
+                overworld.Records.TryGetRecord(site.TileX, site.TileY, out StructureRecord entranceRecord).Should().BeTrue();
                 entranceRecord.FloorBeneath.Should().Be(StructureKind.None);
                 for (int dy = -1; dy <= 1; dy++)
                 {
@@ -575,7 +568,7 @@ public sealed class MultiplayerSessionTests
                 ChunkWorld2D caverns = session.ReplicatedWorld.ChunkWorld!;
                 caverns.Buildings.TryGetStructure(site.TileX, site.TileY, out StructureTile exitTile).Should().BeTrue();
                 exitTile.Type.Should().Be(StructureKind.CaveExit);
-                caverns.Construction.TryGetRecord(site.TileX, site.TileY, out StructureRecord exitRecord).Should().BeTrue();
+                caverns.Records.TryGetRecord(site.TileX, site.TileY, out StructureRecord exitRecord).Should().BeTrue();
                 exitRecord.FloorBeneath.Should().Be(StructureKind.None);
 
                 ChunkMeshBuilder cavernBuilder = new();
@@ -596,7 +589,7 @@ public sealed class MultiplayerSessionTests
     public async Task ZoneTransfer_OutOfTheTower_ClearsTheRunDisplay()
     {
         string cacheDir = Path.Combine(Path.GetTempPath(), "carbon-tower-" + Guid.NewGuid().ToString("N"));
-        MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
         await using (session.ConfigureAwait(true))
         {
             using Contracts.Items.S2C.TowerStatus push = new() { Phase = Contracts.Items.TowerPhase.Fighting, Floor = 3, SecondsLeft = 100 };
@@ -624,7 +617,7 @@ public sealed class MultiplayerSessionTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-spawn-race-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new DesktopOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));

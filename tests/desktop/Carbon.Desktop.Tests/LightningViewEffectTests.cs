@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Tests.Fakes;
 using System.Numerics;
 using Carbon.Contracts.Maps;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Feedback;
@@ -135,5 +135,5 @@ public sealed class LightningViewEffectTests
     }
 
     private static WorldSceneRenderer Renderer() =>
-        new(Substitute.For<IGraphicsDevice>(), new DesktopOptions(), Substitute.For<IVectorArtLibrary>());
+        new(Substitute.For<IGraphicsDevice>(), new ViewOptions(), Substitute.For<IVectorArtLibrary>());
 }

@@ -54,6 +54,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         {
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(_db)),
             CharacterStore = new SqlCharacterStore(new SqliteDatabase(_db)),
+            WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(_db)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(_db))),
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,
             Economy = data.Economy,

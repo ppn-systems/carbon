@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Carbon.Abstractions.Social;
 using Carbon.Combat.War;
 using Carbon.Maps.War;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -12,7 +13,7 @@ namespace Carbon.Application.World.War;
 /// The wars this world hosts, ended ones with fighters still on the field included. Only used under the war world's lock.
 /// </summary>
 /// <param name="ticks">A declared war starts its deadline here.</param>
-internal sealed class GuildWarMatches(WarTicks ticks)
+internal sealed class GuildWarMatches(WorldTicks ticks)
 {
     private readonly List<GuildWarMatch> _matches = new(WarfieldLayout.ArenaCount);
     private uint _nextId;

@@ -408,6 +408,8 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
                 return;
             }
 
+            // Taken at the first news of the tile, whether or not it can be shown.
+            bool answersHarvest = _avatar.TryAnswerHarvest(tileX, tileY, NowSeconds());
             if (!_world.ChunkWorld.TryGetPropAt(tileX, tileY, out _))
             {
                 // A prop the client does not have yet: a tree a player just planted (ADR-040). Its chunk delta carries it.
@@ -416,7 +418,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
             }
 
             // Props change for players far off too; a warning about the held item is only the hero's for a tile in reach.
-            bool heroCouldStrike = _avatar.HarvestTarget == (tileX, tileY) ||
+            bool heroCouldStrike = answersHarvest ||
                 ToolReach.IsWithin(_avatar.PositionLocked, tileX, tileY, _world.ChunkWorld.TileSize);
             if (_props.ApplyLocked(in news) is { } impact && heroCouldStrike)
             {

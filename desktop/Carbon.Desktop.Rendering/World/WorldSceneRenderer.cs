@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -85,17 +86,18 @@ public sealed class WorldSceneRenderer : IDisposable
     /// <see cref="Render"/>, so construction needs no GL context.
     /// </summary>
     /// <param name="device">Graphics device the world renders with.</param>
-    /// <param name="options">Client rendering/atmosphere options.</param>
+    /// <param name="view">The start of the world and the forced quality.</param>
     /// <param name="artRepository">Optional injected declarative vector-art repository (DIP).</param>
     /// <param name="modAssets">Optional pre-discovered client mod asset directories from composition root (DIP).</param>
     public WorldSceneRenderer(
-        IGraphicsDevice device, DesktopOptions options, IVectorArtLibrary? artRepository = null, ModAssetRoots? modAssets = null)
+        IGraphicsDevice device, ViewOptions view, IVectorArtLibrary? artRepository = null, ModAssetRoots? modAssets = null)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
-        ArgumentNullException.ThrowIfNull(options);
-        ModAssetRoots mods = modAssets ?? ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
-        _preset = new WorldPreset(options.GraphicsQualityOverride);
-        _sky = new WorldSky(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride, options.WeatherPast);
+        ArgumentNullException.ThrowIfNull(view);
+        ModAssetRoots mods = modAssets ?? ClientModPacks.Discover(new PathOptions().ResolveEffectiveModsDirectory());
+        this.TimeScale = view.TimeScale;
+        _preset = new WorldPreset(view.GraphicsQualityOverride);
+        _sky = new WorldSky(view.StartHour, view.DayLengthSeconds, view.WeatherRainOverride, view.WeatherPast);
         _art = new LoadedArt(artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: mods.Art), _loot);
         _propImpacts = new PropImpactPresenter(_feedback, _impact, _art.Library, _loot);
         _vfx = new SpriteVfxPass(device);
@@ -110,7 +112,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _land = new LandPass(_sky, _townSky, _impact, _bound, _marks);
         _shadows = new ShadowPass(_props, _art, _marks);
         _aim = new AimPass(_art);
-        _effects = new WorldEffectsPass(_feedback, _townSky, sight);
+        _effects = new WorldEffectsPass(_feedback, _townSky, sight, _art);
         _groundEffects = new GroundEffectsPass(this.DuelRing, this.WarFlags, _effects);
         _ground = new GroundPass(_loot, _art);
         _houses = new HousesPass(_bound, _art);
@@ -131,6 +133,9 @@ public sealed class WorldSceneRenderer : IDisposable
         get => _preset.Choice;
         set => _preset.Choice = value;
     }
+
+    /// <summary>Gets how fast the sky of this run moves.</summary>
+    public float TimeScale { get; }
 
     /// <summary>Gets the graphics quality preset in effect.</summary>
     public GraphicsQuality Quality => _preset.Quality;
@@ -295,10 +300,9 @@ public sealed class WorldSceneRenderer : IDisposable
     }
 
     /// <summary>
-    /// Gets the screen y of the top of the text the last frame drew over the entity <paramref name="networkId"/>; positive
-    /// infinity when there was none.
+    /// Gets the box on screen of the text over an entity, its plate or loot name, as last placed; empty without one.
     /// </summary>
-    public float TextTopOf(ulong networkId) => _overlays.TextTopOf(networkId);
+    public RectangleF TextBoxOf(ulong networkId) => _overlays.TextBoxOf(networkId);
 
     /// <summary>Gets the box of the hero's own plate as the last frame drew it; empty when there was none.</summary>
     public RectangleF HeroPlateBox => _overlays.HeroPlateBox;
@@ -359,7 +363,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _vfx.DrawOver(sprites, in frame);
         _houses.DrawMask(in frame, _geometryBatch);
         StrikePass.Draw(in frame, _geometryBatch);
-        _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights, _vfx.HeroBadgeBox);
+        _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights);
     }
 
     /// <inheritdoc/>

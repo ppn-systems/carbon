@@ -156,7 +156,7 @@ internal sealed class UpkeepScene(TranscriptSink text, ManualClock clock, GameEc
         text.Note("upkeep monster", _yard.World.DamageStructureFromMonster(x - 1, y, 120f));
         text.Note("upkeep monster", _yard.World.DamageStructureFromMonster(x + 1, y + 1, 20f));
         _yard.Pass(1);
-        for (int i = 0; i < 12 && _yard.World.Chunks.Construction.TryGetRecord(x + 1, y, out StructureRecord record) && record.FloorBeneath != StructureKind.None; i++)
+        for (int i = 0; i < 12 && _yard.World.Chunks.Records.TryGetRecord(x + 1, y, out StructureRecord record) && record.FloorBeneath != StructureKind.None; i++)
         {
             _yard.Swing(Owner, 1, x + 1, y);
         }

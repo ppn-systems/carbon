@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.IO;
@@ -106,7 +107,7 @@ public sealed class GraphicsQualityTests
     [Fact]
     public void QualityChoice_TurnedDown_SwitchesThePassesOff()
     {
-        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), new DesktopOptions(), Substitute.For<IVectorArtLibrary>());
+        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), new ViewOptions(), Substitute.For<IVectorArtLibrary>());
 
         renderer.QualityChoice = GraphicsQuality.High;
         renderer.Plan.Bloom.Should().BeTrue();
@@ -122,8 +123,8 @@ public sealed class GraphicsQualityTests
     [Fact]
     public void QualityChoice_WithOverride_KeepsTheOverride()
     {
-        DesktopOptions options = new() { GraphicsQualityOverride = "medium" };
-        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), options, Substitute.For<IVectorArtLibrary>());
+        DesktopOptions options = new() { View = new() { GraphicsQualityOverride = "medium" } };
+        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), options.View, Substitute.For<IVectorArtLibrary>());
 
         renderer.QualityChoice = GraphicsQuality.High;
 
@@ -133,7 +134,7 @@ public sealed class GraphicsQualityTests
     [Fact]
     public void QualityChoice_SetEveryFrameToTheSameValue_AllocatesNothing()
     {
-        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), new DesktopOptions(), Substitute.For<IVectorArtLibrary>());
+        using WorldSceneRenderer renderer = new(Substitute.For<IGraphicsDevice>(), new ViewOptions(), Substitute.For<IVectorArtLibrary>());
         AllocationResult window = AllocationProbe.Measure(1000, warmupIterations: 1000, i =>
         {
             renderer.QualityChoice = GraphicsQuality.High;
@@ -154,7 +155,7 @@ public sealed class GraphicsQualityTests
         {
             SettingsFiles.Write(path, s => s.Display.GraphicsQuality = quality);
 
-            File.ReadAllText(path).Should().Contain($"graphics_quality = {written}");
+            File.ReadAllText(path).Should().Contain($"display.quality = {written}");
             SettingsFiles.Load(path).Display.GraphicsQuality.Should().Be(quality);
         }
         finally
@@ -169,7 +170,7 @@ public sealed class GraphicsQualityTests
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
         {
-            File.WriteAllText(path, "display.graphics_quality = ultra\n");
+            File.WriteAllText(path, "display.quality = ultra\n");
 
             SettingsFiles.Load(path).Display.GraphicsQuality.Should().BeNull("an unknown preset falls back to the GPU default");
         }
@@ -184,6 +185,6 @@ public sealed class GraphicsQualityTests
     {
         DesktopOptions options = DesktopOptions.FromEnvironment(name => name == "CARBON_GRAPHICS_QUALITY" ? "high" : null);
 
-        options.GraphicsQualityOverride.Should().Be("high");
+        options.View.GraphicsQualityOverride.Should().Be("high");
     }
 }

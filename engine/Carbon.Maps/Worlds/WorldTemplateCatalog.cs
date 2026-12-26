@@ -6,6 +6,7 @@ using System.IO;
 using System.Reflection;
 using System.Text.Json;
 using Carbon.Contracts.Common;
+using Carbon.Maps.Travel;
 
 namespace Carbon.Maps.Worlds;
 
@@ -48,7 +49,27 @@ public sealed class WorldTemplateCatalog
             }
         }
 
+        RequireCavernsOnTheSurfaceSeed(all);
         this.StarterDefault = starter ?? all[0];
+    }
+
+    // A cavern grows its own copy of the surface from its seed: with another seed the entrances of the two do not meet.
+    private static void RequireCavernsOnTheSurfaceSeed(List<WorldTemplate> all)
+    {
+        WorldTemplate? surface = all.Find(world => world.IsSurface);
+        if (surface is null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < all.Count; i++)
+        {
+            if (all[i].IsCavern && all[i].OwnSeed != surface.OwnSeed)
+            {
+                throw new InvalidDataException(
+                    $"World '{all[i].WorldId}' must have the worldSeed of '{surface.WorldId}', or neither has one: its entrances lie above.");
+            }
+        }
     }
 
     /// <summary>All configured world templates in catalog order.</summary>
@@ -126,10 +147,20 @@ public sealed class WorldTemplateCatalog
         }
     }
 
+    private static JourneyTimings ParseJourneys(JsonElement root) =>
+        root.TryGetProperty("journeys", out JsonElement j)
+            ? new JourneyTimings(
+                j.GetProperty("waystoneSeconds").GetSingle(),
+                j.GetProperty("recallSeconds").GetSingle(),
+                j.GetProperty("balloonSeconds").GetSingle(),
+                j.GetProperty("breakDistance").GetSingle()).Validated()
+            : throw new InvalidDataException("worlds.json must name the times of the journeys.");
+
     private static WorldTemplateCatalog ParseDocument(JsonDocument doc)
     {
         JsonElement worldsArray = doc.RootElement.GetProperty("worlds");
         List<WorldTemplate> templates = new(worldsArray.GetArrayLength());
+        JourneyTimings journeys = ParseJourneys(doc.RootElement);
 
         foreach (JsonElement w in worldsArray.EnumerateArray())
         {
@@ -138,12 +169,10 @@ public sealed class WorldTemplateCatalog
             string rawKind = w.GetProperty("worldKind").GetString() ?? "Overworld";
             WorldKind worldKind = Enum.Parse<WorldKind>(rawKind, ignoreCase: true);
             string generatorKind = w.GetProperty("generatorKind").GetString() ?? "procedural";
-            ulong worldSeed = w.GetProperty("worldSeed").GetUInt64();
+            ulong? ownSeed = w.TryGetProperty("worldSeed", out JsonElement seedEl) ? seedEl.GetUInt64() : null;
             float tileSize = w.GetProperty("tileSize").GetSingle();
             float frequency = w.GetProperty("frequency").GetSingle();
             bool isStarterDefault = w.TryGetProperty("isStarterDefault", out JsonElement starterEl) && starterEl.GetBoolean();
-            int spawnX = w.TryGetProperty("spawnX", out JsonElement sxEl) ? sxEl.GetInt32() : 0;
-            int spawnY = w.TryGetProperty("spawnY", out JsonElement syEl) ? syEl.GetInt32() : 0;
 
             List<WorldPortalLink> portals = [];
             if (w.TryGetProperty("portals", out JsonElement portalsEl))
@@ -164,13 +193,14 @@ public sealed class WorldTemplateCatalog
                 worldId,
                 worldKind,
                 generatorKind,
-                worldSeed,
+                ownSeed,
                 tileSize,
                 frequency,
                 isStarterDefault,
-                spawnX,
-                spawnY,
-                portals));
+                portals)
+            {
+                Journeys = journeys,
+            });
         }
 
         return new WorldTemplateCatalog(templates);

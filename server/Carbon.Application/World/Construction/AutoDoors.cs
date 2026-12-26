@@ -16,7 +16,7 @@ namespace Carbon.Application.World.Construction;
 /// </summary>
 internal sealed class AutoDoors(
     BuildingGrid grid,
-    ConstructionLedger ledger,
+    RecordBook records,
     IBuildPermissions permissions,
     StructureCatalog catalog,
     float tileSize)
@@ -95,7 +95,7 @@ internal sealed class AutoDoors(
                         continue;
                     }
 
-                    if (!CanActorPassDoor(ledger, permissions, actor.OwnerId, tx, ty))
+                    if (!CanActorPassDoor(records, permissions, actor.OwnerId, tx, ty))
                     {
                         continue;
                     }
@@ -145,7 +145,7 @@ internal sealed class AutoDoors(
                 continue;
             }
 
-            if (isTileBlocked(tx, ty) || IsAnyAuthorizedActorNear(ledger, permissions, actors, tx, ty, invTile, maxDistSq))
+            if (isTileBlocked(tx, ty) || IsAnyAuthorizedActorNear(records, permissions, actors, tx, ty, invTile, maxDistSq))
             {
                 _openTimers[(tx, ty)] = ResolveHoldTicks(catalog, door.Type);
                 continue;
@@ -171,9 +171,9 @@ internal sealed class AutoDoors(
             ? Math.Max(MinAutoCloseTicks, def.DoorOpenTicks * 4)
             : MinAutoCloseTicks;
 
-    private static bool CanActorPassDoor(ConstructionLedger ledger, IBuildPermissions permissions, ulong actorOwnerId, int tx, int ty)
+    private static bool CanActorPassDoor(RecordBook records, IBuildPermissions permissions, ulong actorOwnerId, int tx, int ty)
     {
-        if (!ledger.TryGetRecord(tx, ty, out StructureRecord record) ||
+        if (!records.TryGetRecord(tx, ty, out StructureRecord record) ||
             record.OwnerId == 0UL ||
             StructureOwners.IsFaction(record.OwnerId))
         {
@@ -184,7 +184,7 @@ internal sealed class AutoDoors(
     }
 
     private static bool IsAnyAuthorizedActorNear(
-        ConstructionLedger ledger,
+        RecordBook records,
         IBuildPermissions permissions,
         ReadOnlySpan<DoorActor> actors,
         int tx,
@@ -199,7 +199,7 @@ internal sealed class AutoDoors(
             ref readonly DoorActor actor = ref actors[i];
             float dx = cx - (actor.WorldX * invTile);
             float dy = cy - (actor.WorldY * invTile);
-            if ((dx * dx) + (dy * dy) <= maxDistSq && CanActorPassDoor(ledger, permissions, actor.OwnerId, tx, ty))
+            if ((dx * dx) + (dy * dy) <= maxDistSq && CanActorPassDoor(records, permissions, actor.OwnerId, tx, ty))
             {
                 return true;
             }

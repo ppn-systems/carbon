@@ -188,14 +188,14 @@ public sealed partial class WorldMessageStreamTests
         // ---- farming and base defence -----------------------------------------------------------------------------------
 
         // One SQLite store across a restart, and a plot store that writes each commit and can refuse one.
-        private sealed class RecordingPlotStore(IFarmPlotStore inner, TranscriptSink sink) : IFarmPlotStore
+        private sealed class RecordingPlotStore(IFarmPlotStore inner, IWorldRowsStore rows, TranscriptSink sink) : IFarmPlotStore, IWorldRowsStore
         {
             public bool FailNext { get; set; }
 
             public Task<IReadOnlyList<FarmPlotRecord>> LoadAsync(string worldId, CancellationToken ct = default) =>
                 inner.LoadAsync(worldId, ct);
 
-            public Task CommitAsync(FarmCommit commit, CancellationToken ct = default)
+            public Task CommitAsync(WorldRowsCommit commit, CancellationToken ct = default)
             {
                 foreach (FarmPlotRecord plot in commit.Plots.OrderBy(p => p.TileY).ThenBy(p => p.TileX))
                 {
@@ -224,7 +224,7 @@ public sealed partial class WorldMessageStreamTests
                     return Task.FromException(new IOException("refused by the script"));
                 }
 
-                return inner.CommitAsync(commit, ct);
+                return rows.CommitAsync(commit, ct);
             }
         }
 
@@ -235,7 +235,7 @@ public sealed partial class WorldMessageStreamTests
             string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
             using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
             using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-            RecordingPlotStore plots = new(stores.FarmPlots, this.Sink);
+            RecordingPlotStore plots = new(stores.FarmPlots, stores.WorldRows, this.Sink);
             CreatureContent creatures = TestCreatures.WithoutWanderers();
             WeatherRules weather = WeatherRules.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(config, "weather.json")).ConfigureAwait(true));
             string farmingJson = await File.ReadAllTextAsync(Path.Combine(config, "farming.json")).ConfigureAwait(true);
@@ -252,6 +252,7 @@ public sealed partial class WorldMessageStreamTests
                     Creatures = creatures,
                     Weather = weather,
                     FarmPlots = plots,
+                    WorldRows = plots,
                     Farming = FarmingRules.LoadFromJson(farmingJson),
                     FarmingOdds = FarmingRules.LoadOdds(oddsJson),
                     Entropy = TestGameplayEntropy.Create(103UL),

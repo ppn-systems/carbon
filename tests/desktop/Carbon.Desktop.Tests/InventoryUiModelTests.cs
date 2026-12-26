@@ -216,7 +216,7 @@ public sealed class InventoryUiModelTests
     [InlineData(1280, 720)]
     [InlineData(1920, 1080)]
     [InlineData(1024, 600)]
-    public void InventoryLayout_AllSlotsDollSummaryAndDetailsButton_FitThePanelWithoutOverlapping(int width, int height)
+    public void InventoryLayout_AllSlotsDollSummaryAndSigns_FitThePanelWithoutOverlapping(int width, int height)
     {
         PlayerModalLayout layout = InventoryModalLayout.Compute(width, height, showCreativeCatalog: false);
         RectangleF panel = new(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH);
@@ -237,11 +237,14 @@ public sealed class InventoryUiModelTests
 
         rects.Add(InventoryModalLayout.GetPaperDollRect(in layout));
         RectangleF summary = InventoryModalLayout.GetSummaryCardRect(in layout);
-        RectangleF detailsBtn = InventoryModalLayout.GetCharacterDetailsButtonRect(in layout);
         rects.Add(summary);
 
-        (detailsBtn.X >= summary.X && detailsBtn.Y >= summary.Y && detailsBtn.Right <= summary.Right && detailsBtn.Bottom <= summary.Bottom)
-            .Should().BeTrue("details button sits inside the summary card");
+        // The bag's signs stand in the title row, clear of the cross and of everything under it.
+        rects.Add(InventoryModalLayout.GetCharacterDetailsButtonRect(in layout));
+        rects.Add(InventoryModalLayout.GetSkillsButtonRect(in layout));
+        rects.Add(InventoryModalLayout.GetQuickStackButtonRect(in layout));
+        rects.Add(InventoryModalLayout.GetSortButtonRect(in layout));
+        rects.Add(UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout), layout.Scale));
 
         for (int i = 0; i < rects.Count; i++)
         {

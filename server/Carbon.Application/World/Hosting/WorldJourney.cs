@@ -16,6 +16,12 @@ internal readonly record struct WorldJourney(ulong ConnectionId, string TargetWo
     /// <summary>Gets the tile of the exit they use, which the source world checks.</summary>
     public (int X, int Y)? PortalTile { get; init; }
 
+    /// <summary>Gets the tile of the stone a journey is made from, which the way back leads to (ADR-187 D7).</summary>
+    public (int X, int Y)? Landmark { get; init; }
+
+    /// <summary>Gets whether the traveller is weary of the road on arrival (ADR-187 D4).</summary>
+    public bool Wearies { get; init; }
+
     /// <summary>Gets the war a fighter enters.</summary>
     public uint WarMatchId { get; init; }
 }

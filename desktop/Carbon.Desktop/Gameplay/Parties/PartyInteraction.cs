@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Social;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -22,9 +22,9 @@ namespace Carbon.Desktop.Gameplay.Parties;
 /// </summary>
 /// <param name="session">World session.</param>
 /// <param name="hud">HUD that draws the party frame.</param>
-/// <param name="options">Desktop options (the screenshot tool's <c>CARBON_PARTY</c>).</param>
+/// <param name="options">What the client does by itself (the screenshot tool's <c>CARBON_PARTY</c>).</param>
 /// <param name="time">The clock a second click is waited for by.</param>
-internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options, TimeProvider? time = null)
+internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer hud, AutomationOptions options, TimeProvider? time = null)
 {
     /// <summary>How long a frame button waits for its second click.</summary>
     public static readonly TimeSpan ConfirmWindow = TimeSpan.FromSeconds(3);
@@ -33,7 +33,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
 
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
-    private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly AutomationOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly AskFirst<(PartyAction Action, string Name)> _ask = new(ConfirmWindow.TotalSeconds);
     private int _nextAutoFrame;

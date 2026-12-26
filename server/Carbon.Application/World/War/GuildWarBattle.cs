@@ -2,6 +2,7 @@
 
 using Carbon.Combat.War;
 using Carbon.Contracts.Social;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -12,7 +13,7 @@ namespace Carbon.Application.World.War;
 /// <param name="ending">Ends the war.</param>
 /// <param name="ticks">The current tick.</param>
 internal sealed class GuildWarBattle(
-    GuildWarFighters fighters, GuildWarFlags flags, GuildWarMuster muster, GuildWarEnding ending, WarTicks ticks)
+    GuildWarFighters fighters, GuildWarFlags flags, GuildWarMuster muster, GuildWarEnding ending, WorldTicks ticks)
 {
     /// <summary>Fights one tick.</summary>
     public void Fight(GuildWarMatch match)

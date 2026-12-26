@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Duels;
 
@@ -40,7 +41,7 @@ internal sealed class ActiveDuel(uint id, ulong challenger, ulong invited, ulong
     public DuelPhase Phase { get; private set; } = DuelPhase.Invited;
 
     /// <summary>Gets the tick the current phase ends.</summary>
-    public ulong PhaseEndTick { get; private set; } = now + ((ulong)InviteSeconds * tickRate);
+    public ulong PhaseEndTick { get; private set; } = now + SimulationTicks.Whole(InviteSeconds, tickRate);
 
     /// <summary>Gets the centre of the ring.</summary>
     public Vector2 Center { get; private set; }
@@ -59,14 +60,14 @@ internal sealed class ActiveDuel(uint id, ulong challenger, ulong invited, ulong
     {
         this.Center = center;
         this.Phase = DuelPhase.Countdown;
-        this.PhaseEndTick = tick + ((ulong)CountdownSeconds * tickRate);
+        this.PhaseEndTick = tick + SimulationTicks.Whole(CountdownSeconds, tickRate);
     }
 
     /// <summary>The countdown ran out: the fight starts.</summary>
     public void StartFight(ulong tick)
     {
         this.Phase = DuelPhase.Fighting;
-        this.PhaseEndTick = tick + ((ulong)FightSeconds * tickRate);
+        this.PhaseEndTick = tick + SimulationTicks.Whole(FightSeconds, tickRate);
     }
 
     /// <summary>Ends the duel.</summary>
@@ -96,7 +97,7 @@ internal sealed class ActiveDuel(uint id, ulong challenger, ulong invited, ulong
     }
 
     /// <summary>Gets whether <paramref name="side"/> has been outside the ring long enough to lose.</summary>
-    public bool HasStayedOut(int side, ulong tick) => _outSince[side] != 0UL && tick - _outSince[side] >= (ulong)ReturnSeconds * tickRate;
+    public bool HasStayedOut(int side, ulong tick) => _outSince[side] != 0UL && tick - _outSince[side] >= SimulationTicks.Whole(ReturnSeconds, tickRate);
 
     /// <summary>Gets the ticks left in the current phase; 0 once it ended.</summary>
     public ulong TicksLeft(ulong tick) => this.Phase == DuelPhase.Ended || this.PhaseEndTick <= tick ? 0UL : this.PhaseEndTick - tick;
@@ -105,5 +106,5 @@ internal sealed class ActiveDuel(uint id, ulong challenger, ulong invited, ulong
     public ulong ReturnTicksLeft(int side, ulong tick) =>
         _outSince[side] == 0UL || this.Phase == DuelPhase.Ended
             ? 0UL
-            : Math.Max(1UL, _outSince[side] + ((ulong)ReturnSeconds * tickRate) - tick);
+            : Math.Max(1UL, _outSince[side] + SimulationTicks.Whole(ReturnSeconds, tickRate) - tick);
 }

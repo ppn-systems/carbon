@@ -23,6 +23,7 @@ using Carbon.Progression.Config;
 using Carbon.Progression.Races;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
+using Carbon.Maps.Travel;
 
 namespace Carbon.Application.World;
 
@@ -51,6 +52,15 @@ public sealed record AuthoritativeWorldDependencies
 
     /// <summary>Gets the fixed simulation tick rate in Hz.</summary>
     public required ushort TickRate { get; init; }
+
+    private readonly JourneyTimings? _journeys;
+
+    /// <summary>Gets the times of the journeys by hand, from the world's template (ADR-187).</summary>
+    public JourneyTimings Journeys
+    {
+        get => _journeys ?? throw new InvalidOperationException("The world was given no times for its journeys.");
+        init => _journeys = value;
+    }
 
     /// <summary>Gets the chunk delta persistence store.</summary>
     public required IChunkDeltaStore ChunkDeltaStore { get; init; }
@@ -138,6 +148,9 @@ public sealed record AuthoritativeWorldDependencies
 
     /// <summary>Gets the farm plot store.</summary>
     public required IFarmPlotStore? FarmPlots { get; init; }
+
+    /// <summary>Writes the rows of a save that belong together.</summary>
+    public required IWorldRowsStore WorldRows { get; init; }
 
     /// <summary>Where rift progress is kept (ADR-106): the best tier of a character and the rewards of the day.</summary>
     public required IRiftStore RiftStore { get; init; }

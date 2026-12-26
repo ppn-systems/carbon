@@ -9,6 +9,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
+using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
@@ -194,6 +195,7 @@ public sealed class HomeBedTests
             {
                 ChunkDeltaStore = stores?.ChunkDeltas ?? NSubstitute.Substitute.For<IChunkDeltaStore>(),
                 CharacterStore = stores?.Characters ?? NSubstitute.Substitute.For<ICharacterStore>(),
+                WorldRows = new InMemoryWorldRowsStore(characters: stores?.Characters ?? NSubstitute.Substitute.For<ICharacterStore>(), chunks: stores?.ChunkDeltas ?? NSubstitute.Substitute.For<IChunkDeltaStore>()),
             });
             this.World = this.Directory.Worlds.Single(w => w.WorldId == "overworld");
             this.SpawnX = (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.X / Tile);
@@ -266,7 +268,8 @@ public sealed class HomeBedTests
             }
 
             this.MoveTo(connectionId, (s_stone.X, s_stone.Y + 1));
-            WorldTransferOutcome outcome = await this.Directory.SubmitPortalInteractAsync(
+            this.Rest(connectionId);
+            WorldTransferOutcome outcome = await this.Directory.JourneyAsync(
                 connectionId, WorldPortalTargets.WaystoneHome, this.SpawnX + s_stone.X, this.SpawnY + s_stone.Y).ConfigureAwait(true);
             outcome.Status.Should().Be(OpStatus.Ok);
             return outcome;
@@ -279,6 +282,12 @@ public sealed class HomeBedTests
             outcome.WorldId.Should().Be("overworld");
             return ((int)MathF.Floor(outcome.PositionX / Tile) - this.SpawnX, (int)MathF.Floor(outcome.PositionY / Tile) - this.SpawnY);
         }
+
+        // These tests ask where home is, not how soon the road may be taken again (ADR-187 D4).
+        private void Rest(ulong connectionId) =>
+            this.World.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>()
+                .GetOrAdd(this.Player(connectionId).Entity, static () => new StatusEffectBuffer())
+                .ResetForReuse();
 
         public void ShouldBeBeside((int X, int Y) tile, (int X, int Y) bed)
         {

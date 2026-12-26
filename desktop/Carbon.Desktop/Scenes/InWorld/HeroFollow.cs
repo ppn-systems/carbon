@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Rendering.Camera;
@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Scenes.InWorld;
 internal sealed class HeroFollow
 {
     private readonly IWorldSession _session;
-    private readonly DesktopOptions _options;
+    private readonly AutomationOptions _options;
     private readonly CameraRig2D _rig;
     private readonly WorldSceneRenderer _world;
     private readonly HudMap _map;
@@ -24,7 +24,7 @@ internal sealed class HeroFollow
     private readonly BossEntranceLean _bossLean = new();
     private readonly Action<int, int> _evictDistantMeshes;
 
-    public HeroFollow(IWorldSession session, DesktopOptions options, CameraRig2D rig, WorldSceneRenderer world, HudMap map)
+    public HeroFollow(IWorldSession session, AutomationOptions options, CameraRig2D rig, WorldSceneRenderer world, HudMap map)
     {
         _session = session;
         _options = options;

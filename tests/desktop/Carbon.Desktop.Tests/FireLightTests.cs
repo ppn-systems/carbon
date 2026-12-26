@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,7 +14,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Maps;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -193,7 +193,7 @@ public sealed class FireLightTests
     public async Task HeldTorch_FlickersUnlessFlashesAreReduced(bool reduceFlashes, bool steady)
     {
         const uint HandTorch = 353;
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(true);
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         session.ReplicatedWorld.ChunkWorld = Loaded();
@@ -303,7 +303,7 @@ public sealed class FireLightTests
     [Fact]
     public async Task Flames_LieInTheGroundPass_WhichTheHubDrawsBeforeTheFigures()
     {
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(true);
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         ChunkWorld2D world = Loaded();
@@ -496,9 +496,9 @@ public sealed class FireLightTests
         ChunkWorld2D village = new(generator, tileSize: TileSize);
         village.UpdateAroundPosition(new Vector2(x * TileSize, y * TileSize), chunkRadius: 1, evictionRadius: 2);
         village.Buildings.ForcePlaceStructure(x, y, StructureKind.RoofPillar);
-        village.Construction.SetRecord(x, y, new StructureRecord(StructureOwners.Village, 0, 0, default, StructureKind.None));
+        village.Records.SetRecord(x, y, new StructureRecord(StructureOwners.Village, 0, 0, default, StructureKind.None));
         village.Buildings.ForcePlaceStructure(x + 1, y, StructureKind.RoofPillar);
-        village.Construction.SetRecord(x + 1, y, new StructureRecord(StructureOwners.OwnerIdOf(Guid.Empty), 0, 0, default, StructureKind.None));
+        village.Records.SetRecord(x + 1, y, new StructureRecord(StructureOwners.OwnerIdOf(Guid.Empty), 0, 0, default, StructureKind.None));
 
         StallLampLayout lamps = Hang(village, WorldKind.Overworld);
 

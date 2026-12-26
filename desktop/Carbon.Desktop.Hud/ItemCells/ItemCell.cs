@@ -14,6 +14,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.ItemCells;
 
@@ -146,7 +147,7 @@ internal static class ItemCell
 
         if (!state.Empty && art is not null && art.TryGetItem(state.ItemId, out CompiledItemVectorArt? item))
         {
-            GearIcon.Draw(
+            InterfaceArt.Gear(
                 batch, item, IconCenter(in cell), IconSide(cell.Width) * iconScale, state.Level, state.Glow, time, quality, state.Refused ? RefusedAlpha : (byte)255);
         }
     }

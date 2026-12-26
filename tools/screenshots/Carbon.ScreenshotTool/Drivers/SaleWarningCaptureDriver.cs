@@ -11,7 +11,7 @@ namespace Carbon.ScreenshotTool.Drivers;
 
 /// <summary><c>sale_warning</c> stages the bag in the open trader window, so an enhanced piece shows its warning; nothing is sold.</summary>
 /// <param name="setup">What the drivers are built from.</param>
-internal sealed class SaleWarningCaptureDriver(CaptureSetup setup) : StagedWindowDriver(setup.Options.CaptureModal == "sale_warning")
+internal sealed class SaleWarningCaptureDriver(CaptureSetup setup) : StagedWindowDriver(setup.Automation.CaptureModal == "sale_warning")
 {
     private readonly IWorldSession _session = setup.Session;
     private readonly HudOverlayRenderer _hud = setup.Hud;

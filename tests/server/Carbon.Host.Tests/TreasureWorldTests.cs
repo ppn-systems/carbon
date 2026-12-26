@@ -189,8 +189,11 @@ public sealed class TreasureWorldTests
             .Should().NotBeEmpty().And.AllBeEquivalentTo(false);
     }
 
-    [Fact]
-    public async Task Lightning_LeavesAGuardOneHealth_SoTheFightIsNotTakenForLeft()
+    [Theory]
+    [InlineData(1.5f, 1f)]
+    [InlineData(1f, 1f)]
+    [InlineData(0.5f, 0.5f)]
+    public async Task Lightning_LeavesAGuardOneHealth_SoTheFightIsNotTakenForLeft(float before, float left)
     {
         WeatherRules storm = WeatherRules.LoadFromJson("""
             {
@@ -211,7 +214,7 @@ public sealed class TreasureWorldTests
 
         (ulong _, float x, float y, ulong _) = f.Sink.LightningWarnings[0];
         float max = f.World.Simulation.Entities.GetHealth(guards[0]).Max;
-        f.World.Simulation.Entities.SetHealth(guards[0], new HealthComponent(1.5f, max));
+        f.World.Simulation.Entities.SetHealth(guards[0], new HealthComponent(before, max));
         for (int i = 0; i < 45; i++)
         {
             // Held in the ring: a guard walks.
@@ -222,7 +225,7 @@ public sealed class TreasureWorldTests
         }
 
         f.World.Simulation.Entities.IsAlive(guards[0]).Should().BeTrue();
-        f.World.Simulation.Entities.GetHealth(guards[0]).Current.Should().Be(1f);
+        f.World.Simulation.Entities.GetHealth(guards[0]).Current.Should().Be(left);
         f.Hunt!.Guards.Should().BeEquivalentTo(guards);
     }
 
@@ -787,15 +790,7 @@ public sealed class TreasureWorldTests
                     .Replace("\"cryptChestMapChance\": 0.12", "\"cryptChestMapChance\": 1", StringComparison.Ordinal);
             }
 
-            GameEconomy economy = GameEconomy.Load(
-                Read("items.json"),
-                Read("recipes.json"),
-                Read("economy.json"),
-                Read("crafting_fees.json"),
-                Read("loot.json"),
-                Read("enhancement.json"),
-                Read("repair.json"),
-                treasureJson: treasure);
+            GameEconomy economy = GameEconomy.Load(ShippedDocuments.With(("treasure.json", treasure)));
             CreatureContent creatures = TestCreatures.WithoutWanderers(); // only guards: a wandering monster must not break a dig
             _creatures = creatures;
             this.Store = store ?? new InMemoryTreasureHuntStore();
@@ -807,6 +802,7 @@ public sealed class TreasureWorldTests
                 WorldKind = worldKind,
                 TickRate = TickRate,
                 CharacterStore = characters ?? Substitute.For<ICharacterStore>(),
+                WorldRows = new InMemoryWorldRowsStore(characters: characters ?? Substitute.For<ICharacterStore>()),
                 Economy = economy,
                 Creatures = creatures,
                 TreasureStore = this.Store,

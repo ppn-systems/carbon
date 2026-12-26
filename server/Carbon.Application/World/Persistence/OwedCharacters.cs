@@ -124,7 +124,9 @@ internal sealed class OwedCharacters
         }
 
         _flusher.HoldBackPlotsLocked(batch, waiting);
+        int first = batch.Characters.Count;
         batch.Characters.AddRange(added);
+        _flusher.TakeBoardsLocked(batch, first);
         return added;
     }
 
@@ -134,7 +136,7 @@ internal sealed class OwedCharacters
     /// </summary>
     public void Settle(WorldPersistenceFlusher.FlushBatch batch)
     {
-        if (batch.HasCharacterFailure || batch.HasFarmFailure)
+        if (batch.CharactersUnsaved || batch.FarmUnsaved)
         {
             return;
         }

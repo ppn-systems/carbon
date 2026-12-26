@@ -24,7 +24,7 @@ public sealed class SkillBarElement : HudElementView
     private ushort _hoveredSkill; // found by the geometry pass, described by the text pass
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        _skillBar.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, f.AnimTime, _surface.Settings.Display.ReduceMotion, hideBar: _surface.State.IsBuildPaletteShown);
+        _skillBar.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, f.AnimTime, _surface.Settings.Display.ReduceMotion, hideBar: _surface.State.IsBuildPaletteShown, reduceFlashes: _surface.Settings.Display.ReduceFlashes);
 
     internal override void DrawGeometry(in HudFrame f) =>
         _hoveredSkill = _skillBar.DrawGeometry(f.Geometry, f.World, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, hideBar: _surface.State.IsBuildPaletteShown, rings: _surface.QualityInUse != GraphicsQuality.Low);
@@ -46,7 +46,7 @@ public sealed class SkillBarElement : HudElementView
         }
 
         Span<ushort> equipped = stackalloc ushort[HudBarLayout.SkillBarSlotCount];
-        int shown = SkillBarWidget.CountVisibleSlots(world, equipped);
+        int shown = SkillBarSlots.CountShown(world, equipped);
         return shown > 0 && HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, shown).Contains(mousePos);
     }
 

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Networking.Session;
@@ -26,7 +26,7 @@ public sealed class OwnPlaceMarkTests : IDisposable
     private static readonly RectangleF s_viewport = new(0f, 0f, 640f, 360f);
     private static readonly WorldMapPlot s_plot = new(s_viewport, default, default);
 
-    private readonly MultiplayerSession _world = new(new DesktopOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
     private readonly ExploredMap _archive = new(string.Empty);
 
     public OwnPlaceMarkTests()

@@ -87,61 +87,61 @@ joining: draws=27 vertices=9744 F2DE63764A65BA60
 options downloading: draws=29 vertices=10210 9E86F2041A82DFB2
 loading: draws=26 vertices=8950 B7011E40CD6B58E8
 == pictures profile vi 1280
-opened: draws=27 vertices=11576 B77D2D562AB074D7
-focus 1: draws=27 vertices=11584 E0D20EAA3AEB867D
-focus 2: draws=27 vertices=11584 F5244F8259B4CC1C
-focus 3: draws=27 vertices=11584 2BA7949C888F5406
-focus 4: draws=27 vertices=11584 4FDC1CACA2499925
-focus 5: draws=27 vertices=11584 88A236F52F538018
-focus 6: draws=27 vertices=11584 1CC2FF567A22DE05
-focus 7: draws=27 vertices=11584 AFDD09E879B09EF9
-name refused: draws=27 vertices=11555 8E7B774D1B6092CF
-character refused: draws=27 vertices=11731 045321C00AA29D74
-six options scrolled: draws=27 vertices=11558 40572BBB6F899D6E
-three bodies: draws=27 vertices=11558 1CBFF9B26A4DEBE9
-hover save: draws=27 vertices=11576 C3AE1AB93CDD5DFA
+opened: draws=29 vertices=11580 09A2B96E7AEC6B95
+focus 1: draws=29 vertices=11588 3F0FEE4989ACC48B
+focus 2: draws=29 vertices=11588 DB1F576B2F28D7DF
+focus 3: draws=29 vertices=11588 651676AF92ACA16E
+focus 4: draws=29 vertices=11588 D4E5C369E18F4CF8
+focus 5: draws=29 vertices=11588 92F3645D4067C985
+focus 6: draws=29 vertices=11588 695F1AD91E886E20
+focus 7: draws=29 vertices=11588 2C2834AA86B30123
+name refused: draws=29 vertices=11559 0A72A31821015510
+character refused: draws=29 vertices=11735 B7F6B3D421A99BF5
+six options scrolled: draws=29 vertices=11562 2092F2CC72B357EF
+three bodies: draws=29 vertices=11562 64FC9B032E819C3E
+hover save: draws=29 vertices=11580 4D61D009EDCC1295
 == pictures profile en 1280
-opened: draws=27 vertices=11648 2A5506D8A44CC72C
-focus 1: draws=27 vertices=11656 D584B6D3BE7300EB
-focus 2: draws=27 vertices=11656 1B548AF56A68013C
-focus 3: draws=27 vertices=11656 B3C05A1A35BA6822
-focus 4: draws=27 vertices=11656 DE22AFD0DEF12C35
-focus 5: draws=27 vertices=11656 D9E2BF6A93D66A4B
-focus 6: draws=27 vertices=11656 958094043750219A
-focus 7: draws=27 vertices=11656 669BB05BF3590568
-name refused: draws=27 vertices=11619 6A67087A9B2EF9B2
-character refused: draws=27 vertices=11787 4BC23D29DF851346
-six options scrolled: draws=27 vertices=11566 80611D094FA50036
-three bodies: draws=27 vertices=11566 767FF5BDEABCE669
-hover save: draws=27 vertices=11648 88E210C0E6277A62
+opened: draws=29 vertices=11652 0C1CBCECAB7BF029
+focus 1: draws=29 vertices=11660 F64FDC2007663138
+focus 2: draws=29 vertices=11660 287A61AEB1486B8E
+focus 3: draws=29 vertices=11660 EE7964D9722014D6
+focus 4: draws=29 vertices=11660 C9F1CE5DA5328C21
+focus 5: draws=29 vertices=11660 5DA4C2B21DD2E555
+focus 6: draws=29 vertices=11660 98E09897BE8276FF
+focus 7: draws=29 vertices=11660 D13F825F346BE5AA
+name refused: draws=29 vertices=11623 8303699706348A6C
+character refused: draws=29 vertices=11791 8D9DC377F4BA6764
+six options scrolled: draws=29 vertices=11570 393DE1C4E16B85C1
+three bodies: draws=29 vertices=11570 2B334979F1FBAF37
+hover save: draws=29 vertices=11652 CA5EB6E9B38494B7
 == pictures profile en 1920
-opened: draws=27 vertices=11704 409D2D48074BBEC0
-focus 1: draws=27 vertices=11712 3D5F78541668339C
-focus 2: draws=27 vertices=11712 EDC5E78BB90B2DF5
-focus 3: draws=27 vertices=11712 6B3D40E360C606DB
-focus 4: draws=27 vertices=11712 0916D1B9979BCADD
-focus 5: draws=27 vertices=11712 2F390A4612735C87
-focus 6: draws=27 vertices=11712 DED0CA8BCA503FC0
-focus 7: draws=27 vertices=11712 31D62EE149E6E105
-name refused: draws=27 vertices=11675 E785FE835BAE83FF
-character refused: draws=27 vertices=11843 88F1D41C5326CBCF
-six options scrolled: draws=27 vertices=11622 8FFB18703C050771
-three bodies: draws=27 vertices=11622 DD103B43C65E76FB
-hover save: draws=27 vertices=11704 FACC17AF0836A617
+opened: draws=29 vertices=11708 F8C14B178394FB79
+focus 1: draws=29 vertices=11716 9C64313CEEC17C22
+focus 2: draws=29 vertices=11716 0D76059BC3844956
+focus 3: draws=29 vertices=11716 4B47E448FB5215C7
+focus 4: draws=29 vertices=11716 4CDE6D30346B2A2B
+focus 5: draws=29 vertices=11716 C1F9A11099CBCC84
+focus 6: draws=29 vertices=11716 3547B3FF9769683A
+focus 7: draws=29 vertices=11716 E06695699EE5A45B
+name refused: draws=29 vertices=11679 2265B71866C5CBB2
+character refused: draws=29 vertices=11847 4307FE95A0128257
+six options scrolled: draws=29 vertices=11626 1667E7CBE7790F18
+three bodies: draws=29 vertices=11626 9B37863C4DC6A5C7
+hover save: draws=29 vertices=11708 485B5A06C4B7CBE9
 == pictures profile vi 1920
-opened: draws=27 vertices=11632 2E506B692B40D100
-focus 1: draws=27 vertices=11640 D7898350D67D9612
-focus 2: draws=27 vertices=11640 E51024364C628E55
-focus 3: draws=27 vertices=11640 174EE93D41223F3C
-focus 4: draws=27 vertices=11640 B943F3FD2C7D691C
-focus 5: draws=27 vertices=11640 152743FCD92644F0
-focus 6: draws=27 vertices=11640 DCFB24689B6EB910
-focus 7: draws=27 vertices=11640 4257570ADF3F2147
-name refused: draws=27 vertices=11611 BA09758A8B1636F3
-character refused: draws=27 vertices=11787 299BF5489478BCDE
-six options scrolled: draws=27 vertices=11614 0E595424C430EC5C
-three bodies: draws=27 vertices=11614 7189974BBCD73C1A
-hover save: draws=27 vertices=11632 991CBEC889D9E63B
+opened: draws=29 vertices=11636 204D34B6BE7BAB80
+focus 1: draws=29 vertices=11644 24BDF0A6BD8BCE0F
+focus 2: draws=29 vertices=11644 301ED27454464D53
+focus 3: draws=29 vertices=11644 B6AE02F8D8F890BD
+focus 4: draws=29 vertices=11644 01F36707CB3D79AE
+focus 5: draws=29 vertices=11644 CDDF376E48FFEC7C
+focus 6: draws=29 vertices=11644 691960CCC0CD5BED
+focus 7: draws=29 vertices=11644 A3BC0A604E1B63CA
+name refused: draws=29 vertices=11615 9DD553C7C2E4ADD4
+character refused: draws=29 vertices=11791 A0D13D89EA9F0D1D
+six options scrolled: draws=29 vertices=11618 BB7CA34619309EE0
+three bodies: draws=29 vertices=11618 703EBED2D1DB752D
+hover save: draws=29 vertices=11636 15DED6A89432493C
 == profile
 -- keys
 opened name='adventurer' note=Success:'The server will accept this name.' look=1/0/0000 focus=- turn=0 scroll=0 saved='adventurer'/1/0/0000 status='' sounds=- scene=-

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.Linq;
@@ -58,16 +59,17 @@ public sealed class PlayerDataFolderTests : IDisposable
             Assembly abstractions = client.LoadFromAssemblyName(typeof(DesktopOptions).Assembly.GetName());
             Type optionsType = abstractions.GetType(typeof(DesktopOptions).FullName!, throwOnError: true)!;
             object options = optionsType.GetMethod(nameof(DesktopOptions.FromEnvironment))!.Invoke(null, [null])!;
-            string Value(string property) => (string)optionsType.GetProperty(property)!.GetValue(options)!;
+            object files = optionsType.GetProperty(nameof(DesktopOptions.Paths))!.GetValue(options)!;
+            string Value(string property) => (string)files.GetType().GetProperty(property)!.GetValue(files)!;
 
             string[] paths =
             [
-                Value(nameof(DesktopOptions.AccountFile)),
-                Value(nameof(DesktopOptions.ConfigCacheDirectory)),
-                Value(nameof(DesktopOptions.ServerAssetCacheDirectory)),
-                Value(nameof(DesktopOptions.WorldsDirectory)),
-                Value(nameof(DesktopOptions.UserServersFile)),
-                Value(nameof(DesktopOptions.MapsDirectory)),
+                Value(nameof(PathOptions.AccountFile)),
+                Value(nameof(PathOptions.ConfigCacheDirectory)),
+                Value(nameof(PathOptions.ServerAssetCacheDirectory)),
+                Value(nameof(PathOptions.WorldsDirectory)),
+                Value(nameof(PathOptions.UserServersFile)),
+                Value(nameof(PathOptions.MapsDirectory)),
             ];
 
             new FileRememberedAccountStore(paths[0]).Save(

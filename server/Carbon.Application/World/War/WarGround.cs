@@ -4,6 +4,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Simulation.World;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -14,5 +15,5 @@ internal sealed record WarGround(
     StatusEffectService StatusEffects,
     PlayerProtection Protection,
     OutboundTickBuffer Outbound,
-    WarTicks Ticks,
+    WorldTicks Ticks,
     float TileSize);

@@ -16,15 +16,6 @@ namespace Carbon.Desktop.Hud.Character;
 /// <summary>Shared fixed frame chrome and responsive layout across standalone player modals (Inventory, Character, Crafting, Skills).</summary>
 internal static class PlayerModalTabs
 {
-    private const float BaseSlotSize = 76f;
-    private const float BaseSlotGap = 8f;
-    private const float BaseSidePad = 24f;
-    private const float BaseHeaderBandH = 40f;
-    private const float BaseDollStageH = 228f;
-    private const float BaseSectionGap = 12f;
-    private const float BaseHotbarGap = 18f;
-    private const float BaseBottomPad = 20f;
-
     private const float CharacterPanelW = 568f;
     private const float CharacterPanelH = 516f;
 
@@ -34,7 +25,7 @@ internal static class PlayerModalTabs
     private const float SkillsPanelW = 760f;
     private const float SkillsPanelH = 500f;
 
-    /// <summary>Computes the compact Crafting Workshop window layout (~25% smaller than <see cref="ComputeLayout"/>).</summary>
+    /// <summary>Computes the compact Crafting Workshop window layout.</summary>
     public static PlayerModalLayout ComputeCraftingLayout(int viewportWidth, int viewportHeight) =>
         ComputeFixedPanelLayout(viewportWidth, viewportHeight, CraftingPanelW, CraftingPanelH, UiMetrics.WindowInset, UiMetrics.WindowContentTop, UiMetrics.WindowInset);
 
@@ -55,7 +46,6 @@ internal static class PlayerModalTabs
         float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / basePanelH) : 1f;
         float scale = Math.Clamp(MathF.Min(fitW, fitH), UiMetrics.CaptionScale, 1.0f);
         const float textScale = 1.0f;
-        const float titleScale = 1.15f;
 
         float panelW = MathF.Round(basePanelW * scale);
         float panelH = MathF.Round(basePanelH * scale);
@@ -71,7 +61,6 @@ internal static class PlayerModalTabs
         return new PlayerModalLayout(
             scale,
             textScale,
-            titleScale,
             ox,
             oy,
             panelW,
@@ -85,52 +74,6 @@ internal static class PlayerModalTabs
     /// <summary>Computes the character window layout.</summary>
     public static PlayerModalLayout ComputeCompactLayout(int viewportWidth, int viewportHeight) =>
         ComputeFixedPanelLayout(viewportWidth, viewportHeight, CharacterPanelW, CharacterPanelH, UiMetrics.WindowInset, UiMetrics.WindowContentTop, UiMetrics.WindowInset);
-
-    internal static PlayerModalLayout ComputeLayout(int viewportWidth, int viewportHeight)
-    {
-        const float unscaledContentW = (9f * BaseSlotSize) + (8f * BaseSlotGap); // 748
-        const float unscaledPanelW = unscaledContentW + (BaseSidePad * 2f); // 796
-        const float unscaledBagH = (3f * BaseSlotSize) + (2f * BaseSlotGap); // 244
-        const float unscaledContentH = BaseDollStageH + BaseSectionGap + unscaledBagH + BaseHotbarGap + BaseSlotSize; // 578
-        const float unscaledPanelH = BaseHeaderBandH + unscaledContentH + BaseBottomPad; // 638
-
-        float fitW = viewportWidth > 0 ? MathF.Max(0.5f, (viewportWidth - 32f) / unscaledPanelW) : 1f;
-        float fitH = viewportHeight > 0 ? MathF.Max(0.5f, (viewportHeight - 32f) / unscaledPanelH) : 1f;
-        float scale = Math.Clamp(MathF.Min(fitW, fitH), UiMetrics.CaptionScale, 1.35f);
-        float textScale = scale >= 1.18f ? 1.25f : 1.0f;
-        float titleScale = textScale * 1.25f;
-
-        float slotSize = MathF.Round(BaseSlotSize * scale);
-        float slotGap = MathF.Round(BaseSlotGap * scale);
-        float contentW = (9f * slotSize) + (8f * slotGap);
-        float sidePad = MathF.Round(BaseSidePad * scale);
-        float panelW = contentW + (sidePad * 2f);
-
-        float headerBandH = MathF.Round(BaseHeaderBandH * scale);
-        float dollH = MathF.Round(BaseDollStageH * scale);
-        float sectionGap = MathF.Round(BaseSectionGap * scale);
-        float bagH = (3f * slotSize) + (2f * slotGap);
-        float hotbarGap = MathF.Round(BaseHotbarGap * scale);
-        float contentH = dollH + sectionGap + bagH + hotbarGap + slotSize;
-        float bottomPad = MathF.Round(BaseBottomPad * scale);
-        float panelH = headerBandH + contentH + bottomPad;
-
-        float ox = MathF.Floor((viewportWidth - panelW) * 0.5f);
-        float oy = MathF.Max(8f, MathF.Floor((viewportHeight - panelH) * 0.5f));
-
-        return new PlayerModalLayout(
-            scale,
-            textScale,
-            titleScale,
-            ox,
-            oy,
-            panelW,
-            panelH,
-            ox + sidePad,
-            oy + headerBandH,
-            contentW,
-            contentH);
-    }
 
     public static bool HasClassSkills(IWorldCombatView world, List<SkillDefinition> scratch)
     {

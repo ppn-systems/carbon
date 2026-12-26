@@ -96,7 +96,7 @@ internal sealed class AttackPhaseSheet(string[] ids, string title, string file, 
                 : foot + new Vector2(MathF.Min(46f, radius + 10f), 0f);
             float seconds = phase == AttackPhase.Windup ? 0.6f : 0.3f; // typical phase lengths, so the strike flash and the warning rim show
             AttackPhaseView view = new(attack.Kind, phase, progress, target, Vector2.UnitX, radius, attack.HalfAngle,
-                attack.Shape, PhaseSeconds: seconds, StrikeSeconds: phase == AttackPhase.Active ? progress * seconds : null);
+                attack.Shape, (byte)(attack.Impact ?? default), PhaseSeconds: seconds, StrikeSeconds: phase == AttackPhase.Active ? progress * seconds : null);
             AttackTelegraphRenderer.Draw(surface.Geometry, foot, view, 0.2f + (col * 0.37f), ink ? SheetColours.White : null);
             if (!ink)
             {

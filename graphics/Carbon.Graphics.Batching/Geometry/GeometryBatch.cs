@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Graphics.Batching.ArtPixels;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Shaders;
 using Carbon.Graphics.Batching.Vertices;
@@ -29,7 +30,7 @@ public sealed class GeometryBatch : IDisposable
     private readonly VertexArray _vao;
     private readonly GlShader _colorShader;
 
-    private readonly ShapeBuffer _shapes = new();
+    private readonly ShapeBuffer _sharp = new();
     private readonly UnitCircle _circle = new();
 
     private bool _hasBegun;
@@ -37,6 +38,16 @@ public sealed class GeometryBatch : IDisposable
     private Matrix4x4 _transformMatrix;
     private readonly int _uViewProjLocation;
     private bool _disposed;
+
+    // The buffer drawn into now: the sharp one, or the art pass's while a scope lives.
+    private ShapeBuffer _shapes;
+    private readonly ArtPixelPass _art;
+
+    /// <summary>
+    /// Gets or sets the side of one art pixel in screen pixels; below 2 what <see cref="ArtPixels"/> takes is drawn like
+    /// everything else.
+    /// </summary>
+    public int ArtPixelSize { get; set; }
 
     /// <summary>
     /// Gets or sets the minimum line thickness in world units (zero = no minimum). <see cref="DrawLine"/>,
@@ -70,6 +81,8 @@ public sealed class GeometryBatch : IDisposable
         _vao.AttachVertexBuffer(_vbo, VertexColor.Layout);
         _vao.AttachIndexBuffer(_ebo);
         _stateCache.BindVertexArray(0);
+        _shapes = _sharp;
+        _art = new ArtPixelPass(device);
     }
 
     /// <summary>
@@ -86,11 +99,47 @@ public sealed class GeometryBatch : IDisposable
             throw new InvalidOperationException("GeometryBatch.Begin cannot be called again before End is called.");
         }
 
-        _shapes.Clear();
+        _sharp.Clear();
+        _art.Reset();
+        _shapes = _sharp;
         _transformMatrix = transformMatrix ?? Matrix4x4.Identity;
         _blendState = blendState ?? BlendState.NonPremultiplied;
 
         _hasBegun = true;
+    }
+
+    /// <summary>
+    /// Takes what is drawn until the scope ends onto the art-pixel grid: painted into a low-resolution picture, one texel
+    /// a square of <see cref="ArtPixelSize"/> screen pixels, which <see cref="End"/> lays over the sharp shapes of the pass.
+    /// Lines are at least one art pixel wide inside. Scopes nest; nothing changes while the size is below 2. A pass costs at
+    /// most two draws more, whatever the number of scopes.
+    /// </summary>
+    public ArtPixelScope ArtPixels()
+    {
+        this.EnsureActive();
+        (_, _, uint width, uint height) = _stateCache.Viewport;
+        float minLine = this.MinLineThickness;
+        if (!_art.TryEnter(((int)width, (int)height), this.ArtPixelSize, in _transformMatrix, ref minLine))
+        {
+            return default;
+        }
+
+        this.MinLineThickness = minLine;
+        _shapes = _art.Shapes;
+        return new ArtPixelScope(this);
+    }
+
+    /// <summary>Returns <paramref name="point"/> moved onto the art-pixel grid, so what stands there does not swim.</summary>
+    public Vector2 SnapToArtPixel(Vector2 point) => _art.Snap(point, in _transformMatrix);
+
+    internal void EndArtPixels()
+    {
+        float minLine = this.MinLineThickness;
+        if (_art.Leave(ref minLine))
+        {
+            this.MinLineThickness = minLine;
+            _shapes = _sharp;
+        }
     }
 
     /// <summary>
@@ -214,6 +263,15 @@ public sealed class GeometryBatch : IDisposable
     /// <returns>Where the solid shapes meet the line; left above right when none does.</returns>
     public (float Left, float Right) TintBelow(int mark, float line, ColorRgba colour, float mix) =>
         _shapes.TintBelow(mark, line, colour.PackedValue, mix);
+
+    /// <summary>
+    /// Gets the box around what was drawn since <paramref name="mark"/>, which <see cref="BeginVeil"/> returned; empty when
+    /// nothing was.
+    /// </summary>
+    public RectangleF BoundsSince(int mark) => _shapes.BoundsSince(mark);
+
+    /// <summary>Takes back what was drawn since <paramref name="mark"/>, which <see cref="BeginVeil"/> returned.</summary>
+    public void DiscardSince(int mark) => _shapes.DiscardSince(mark);
 
     /// <summary>
     /// Draws a solid filled triangle.
@@ -408,24 +466,42 @@ public sealed class GeometryBatch : IDisposable
     public void Flush()
     {
         this.EnsureActive();
+        if (_art.Inside)
+        {
+            this.PaintArt();
+            return;
+        }
 
         if (_shapes.Indices.IsEmpty)
         {
             return;
         }
 
-        _colorShader.Bind();
-        _colorShader.SetUniform(_uViewProjLocation, in _transformMatrix);
+        this.Submit(_shapes, in _transformMatrix, in _blendState);
+        _shapes.Clear();
+    }
 
-        _stateCache.SetBlendState(in _blendState);
+    private void PaintArt()
+    {
+        if (_art.TryBeginPaint(in _transformMatrix, out Matrix4x4 projection))
+        {
+            this.Submit(_art.Shapes, in projection, in ArtPixelSurface.PaintBlend);
+            _art.EndPaint();
+        }
+    }
+
+    private void Submit(ShapeBuffer shapes, in Matrix4x4 projection, in BlendState blend)
+    {
+        _colorShader.Bind();
+        _colorShader.SetUniform(_uViewProjLocation, in projection);
+
+        _stateCache.SetBlendState(in blend);
         _vao.Bind();
 
-        _vbo.ReplaceData(_shapes.Vertices);
-        _ebo.ReplaceData(_shapes.Indices);
+        _vbo.ReplaceData(shapes.Vertices);
+        _ebo.ReplaceData(shapes.Indices);
 
-        _device.DrawElements(PrimitiveType.Triangles, (uint)_shapes.Indices.Length, DrawElementsType.UnsignedShort);
-
-        _shapes.Clear();
+        _device.DrawElements(PrimitiveType.Triangles, (uint)shapes.Indices.Length, DrawElementsType.UnsignedShort);
     }
 
     /// <summary>
@@ -440,7 +516,15 @@ public sealed class GeometryBatch : IDisposable
             throw new InvalidOperationException("GeometryBatch.End called without matching Begin.");
         }
 
+        if (_art.Inside)
+        {
+            throw new InvalidOperationException("GeometryBatch.End called inside an art-pixel scope.");
+        }
+
         this.Flush();
+        this.PaintArt();
+        _art.Lay();
+
         _hasBegun = false;
     }
 
@@ -502,7 +586,8 @@ public sealed class GeometryBatch : IDisposable
     {
         if (!_disposed)
         {
-            _shapes.Clear();
+            _sharp.Clear();
+            _art.Dispose();
             _hasBegun = false;
             _vbo.Dispose();
             _ebo.Dispose();

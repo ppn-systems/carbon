@@ -165,7 +165,7 @@ public sealed class EnchanterTests
         {
             int minLevel = GearGrindModel.TierLevels[tier - 1];
             int maxLevel = tier < EnchantmentCatalog.TierCount ? GearGrindModel.TierLevels[tier] - 1 : s_economy.Config.MaxLevel;
-            double goldPerHour = s_economy.EstimateBandKillGoldPerHour(minLevel, maxLevel);
+            double goldPerHour = s_economy.HunterIncome.GoldPerHour(minLevel, maxLevel);
             goldPerHour.Should().BePositive($"some monsters drop gold in stages {minLevel}..{maxLevel}");
 
             // The cheapest scroll that reaches the tier, valued at its base price.

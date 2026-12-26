@@ -3,7 +3,6 @@
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Caverns;
-using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 
@@ -17,7 +16,7 @@ internal sealed class TickParts
         this.Bounds = new(built.Ground.Players, built.Ground.Simulation, built.Dependencies.TileSize);
         this.LunarEvents = new(
             built.Ground.Environment, built.Ground.Clock, built.Dependencies.TickRate, built.Dependencies.WorldKind == WorldKind.Overworld, built.Creature.Creatures, built.Ground.Entropy,
-            new Weather.EnvironmentBroadcast(built.Ground.Players, built.Ground.Outbound));
+            built.Ground.EnvironmentBroadcast);
         this.PlayerAttacks = new(built.Ground.Players, built.Character.StatusEffects, built.Action.Actions);
         this.RiftPayoutStep = new(built.Ground.Traits, built.Arena.Rift.Payouts, built.Ground.Players, built.Character.BagLocks, built.Character.Changes, built.Character.Chat, built.Ground.RewardDelivery);
         this.ArenaDispatch = new(built.Arena.Arenas, built.Ground.Shared.TowerLedger, built.Arena.Rift.Saves, built.Ground.Logger);
@@ -33,16 +32,17 @@ internal sealed class TickParts
         CavernHazardStep cavernHazards = new(
             built.Ground.Traits, built.Ground.Clock, built.Dependencies.TileSize, built.Ground.ChunkWorld, built.Ground.Simulation,
             new CavernHazardStrike(built.Defence.Duels, built.Ground.Simulation, built.Environment.Interruption, built.Character.StatusEffects, built.Character.Combat, built.Conflict.Death, built.Ground.Clock));
+        this.Pickups = new(built.Arena.LootPickup, built.Hand.Acts, built.Ground.Simulation, built.Gate, built.Ground.Players);
         this.Preparation = new(
             built.Ground.Players, built.Hand.Protection, built.Hand.Gear,
             new PlayerMovementStep(built.Ground.Simulation, built.Character.StatusEffects, built.Environment.Rest, built.Hand.Boats, built.Hand.Mounts, built.Hand.Stamina, built.Character.Needs),
             new PlayerRecovery(
-                built.Command.Enchanting, built.Ground.Simulation, built.Environment.Rest,
+                built.Command.Mending, built.Ground.Simulation, built.Environment.Rest,
                 new Needs.NeedsActivityReport(built.Ground.Simulation, built.Character.Needs, built.Ground.Clock, built.Dependencies.TickRate),
                 built.Character.StatusEffects,
                 new Needs.RoomComfort(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Character.Needs, built.Dependencies.TileSize),
                 built.Environment.Meals),
-            cavernHazards, new QueuedPickupStep(built.Arena.LootPickup, built.Hand.Acts, built.Ground.Simulation));
+            cavernHazards, this.Pickups);
     }
 
     internal Arenas.ArenaDispatch ArenaDispatch { get; }
@@ -56,6 +56,8 @@ internal sealed class TickParts
     internal Monsters.MonsterWatch MonsterWatch { get; }
 
     internal PlayerObservationStep Observation { get; }
+
+    internal Loot.QueuedPickupStep Pickups { get; }
 
     internal PlayerAttackStep PlayerAttacks { get; }
 

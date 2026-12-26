@@ -132,7 +132,7 @@ public static class SkyhavenLayout
                         : StructureKind.None);
                 world.Buildings.PlaceStructure(px, py, in tile);
                 // ADR-136 D6: a piece without a record belongs to nobody, and nobody's pieces are everybody's to change.
-                world.Construction.SetRecord(px, py, new StructureRecord(
+                world.Records.SetRecord(px, py, new StructureRecord(
                     StructureOwners.Village,
                     (byte)dx,
                     (byte)dy,

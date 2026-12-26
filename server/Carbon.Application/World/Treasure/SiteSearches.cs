@@ -7,6 +7,7 @@ using Carbon.Economy.Treasure;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Treasure;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Treasure;
 
@@ -31,7 +32,7 @@ internal sealed class SiteSearches(
         Tier = map.Tier,
         PlayerX = from.X,
         PlayerY = from.Y,
-        ReadyTick = clock.CurrentTick + (ulong)(StudySeconds * tickRate),
+        ReadyTick = clock.CurrentTick + SimulationTicks.CutOff(StudySeconds, tickRate),
         Site = this.SearchAsync(table, ownerId, from.X, from.Y),
     };
 

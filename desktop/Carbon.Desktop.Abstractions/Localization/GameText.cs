@@ -14,14 +14,11 @@ namespace Carbon.Desktop.Abstractions.Localization;
 /// <summary>
 /// Process-wide access to the client <see cref="ILocalizer"/> (ADR-023 D3), so widgets created with <c>new()</c>
 /// can localize without constructor changes. The localizer loads <c>resources/localization</c> on first use;
-/// the composition root picks the language with <see cref="Initialize(string?, Func{string, string?}?)"/>.
+/// the composition root picks the language with <see cref="Initialize(string?, string?)"/>.
 /// </summary>
 public static class GameText
 {
     private static readonly KeyBindings s_defaultKeys = new();
-
-    /// <summary>Environment variable that forces the client language (e.g. <c>CARBON_LANG=vi</c>).</summary>
-    public const string LanguageEnvironmentVariable = "CARBON_LANG";
 
     private static readonly Lock s_gate = new();
     private static readonly string[] s_structureKeys = BuildStructureKeys();
@@ -57,14 +54,14 @@ public static class GameText
     public static NumberText Numbers => Current.Locale.Numbers;
 
     /// <summary>
-    /// Selects the startup language: <c>CARBON_LANG</c> wins, then <paramref name="savedLanguage"/>, then the manifest default (<c>en</c>).
-    /// Unknown codes are ignored.
+    /// Selects the language: <paramref name="forcedLanguage"/> wins, then <paramref name="savedLanguage"/>, then the manifest
+    /// default (<c>en</c>). Unknown codes are ignored.
     /// </summary>
-    /// <param name="savedLanguage">The language saved in the player's settings, if any.</param>
-    /// <param name="readEnv">Optional environment reader (defaults to <see cref="Environment.GetEnvironmentVariable(string)"/>).</param>
+    /// <param name="savedLanguage">The language saved in the player's settings, or the one in use.</param>
+    /// <param name="forcedLanguage">The language the start of the client forces, if any.</param>
     /// <returns>The active locale code.</returns>
-    public static string Initialize(string? savedLanguage, Func<string, string?>? readEnv = null) =>
-        SelectLanguage(Current, savedLanguage, readEnv);
+    public static string Initialize(string? savedLanguage, string? forcedLanguage = null) =>
+        SelectLanguage(Current, savedLanguage, forcedLanguage);
 
     /// <summary>
     /// Builds the startup localizer with <paramref name="overlayDirectories"/> applied in a single pass before
@@ -73,11 +70,11 @@ public static class GameText
     public static string Initialize(
         string? savedLanguage,
         IReadOnlyList<string>? overlayDirectories,
-        Func<string, string?>? readEnv = null)
+        string? forcedLanguage = null)
     {
         if (overlayDirectories is not { Count: > 0 })
         {
-            return Initialize(savedLanguage, readEnv);
+            return Initialize(savedLanguage, forcedLanguage);
         }
 
         lock (s_gate)
@@ -85,24 +82,23 @@ public static class GameText
             if (s_current is null)
             {
                 s_current = CreateDefault(overlayDirectories);
-                return SelectLanguage(s_current, savedLanguage, readEnv);
+                return SelectLanguage(s_current, savedLanguage, forcedLanguage);
             }
         }
 
         _ = ApplyModOverlays(overlayDirectories);
-        return SelectLanguage(Current, savedLanguage, readEnv);
+        return SelectLanguage(Current, savedLanguage, forcedLanguage);
     }
 
-    /// <summary>Applies the startup language precedence of <see cref="Initialize(string?, Func{string, string?}?)"/> to <paramref name="localizer"/>.</summary>
+    /// <summary>Applies the language precedence of <see cref="Initialize(string?, string?)"/> to <paramref name="localizer"/>.</summary>
     /// <param name="localizer">The localizer to configure.</param>
     /// <param name="savedLanguage">The language saved in the player's settings, if any.</param>
-    /// <param name="readEnv">Optional environment reader.</param>
+    /// <param name="forcedLanguage">The language the start of the client forces, if any.</param>
     /// <returns>The active locale code.</returns>
-    public static string SelectLanguage(ILocalizer localizer, string? savedLanguage, Func<string, string?>? readEnv = null)
+    public static string SelectLanguage(ILocalizer localizer, string? savedLanguage, string? forcedLanguage = null)
     {
         ArgumentNullException.ThrowIfNull(localizer);
-        Func<string, string?> get = readEnv ?? Environment.GetEnvironmentVariable;
-        if (get(LanguageEnvironmentVariable) is { Length: > 0 } forced && localizer.SetLanguage(forced))
+        if (forcedLanguage is { Length: > 0 } forced && localizer.SetLanguage(forced))
         {
             return localizer.Language;
         }

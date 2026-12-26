@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Social;
@@ -104,7 +105,7 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
 
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
-        using WorldSceneRenderer renderer = new(device, new DesktopOptions { WeatherPast = past }, VectorArtLibrary.LoadOrDefault())
+        using WorldSceneRenderer renderer = new(device, new ViewOptions { WeatherPast = past }, VectorArtLibrary.LoadOrDefault())
         {
             QualityChoice = quality,
         };
@@ -123,7 +124,7 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
 
             renderer.Render(
                 world, camera, new FrameStep(width, height, Step, 1f), sprites,
-                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.WorldFontSet));
+                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.Fonts, hud.NumberFonts));
         }
 
         if (arenas)
@@ -134,7 +135,7 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
             renderer.WarFlags.Show(0, GuildWarFlagOwner.Own, GuildWarFlagOwner.Enemy, GuildWarFlagOwner.Neutral);
             renderer.Render(
                 world, camera, new FrameStep(width, height, Step, 1f), sprites,
-                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.WorldFontSet));
+                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.Fonts, hud.NumberFonts));
             _ = renderer.DuelRing.IsShown.Should().BeTrue();
         }
 
@@ -145,7 +146,7 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
         {
             renderer.Render(
                 world, camera, new FrameStep(width, height, Step, 1f), sprites,
-                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.WorldFontSet));
+                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.Fonts, hud.NumberFonts));
         }
 
         AllocationResult result = window.Stop(Frames);

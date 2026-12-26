@@ -8,21 +8,23 @@ using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle;
 
-/// <summary>Once a second, beside the tick: the stop countdown, the status reports, the heartbeat and the scheduled backup.</summary>
+/// <summary>Once a second, beside the tick: the stop countdown, the status reports, the heartbeat, the scheduled backup and the sweep.</summary>
 internal static class OperationsLoop
 {
-    /// <summary>Runs until <paramref name="ct"/> is cancelled, then waits for a scheduled backup.</summary>
+    /// <summary>Runs until <paramref name="ct"/> is cancelled. A backup or a sweep that still runs then is the stop's to wait for.</summary>
     public static async Task RunAsync(
         StopCountdown countdown,
         ServerStatusReporter status,
         HeartbeatFile? heartbeat,
         DatabaseBackupService backups,
+        FinishedBusinessSweep sweep,
         ILogger logger,
         CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(countdown);
         ArgumentNullException.ThrowIfNull(status);
         ArgumentNullException.ThrowIfNull(backups);
+        ArgumentNullException.ThrowIfNull(sweep);
         ArgumentNullException.ThrowIfNull(logger);
 
         using PeriodicTimer timer = new(TimeSpan.FromSeconds(1));
@@ -36,6 +38,7 @@ internal static class OperationsLoop
                     status.Step();
                     heartbeat?.Step();
                     backups.Step();
+                    sweep.Step();
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
@@ -47,7 +50,5 @@ internal static class OperationsLoop
         {
             // Orderly shutdown.
         }
-
-        await backups.Scheduled.ConfigureAwait(false);
     }
 }

@@ -35,7 +35,7 @@ public sealed class RiftRuleOrderTests
 
         (Entity entity, ulong networkId, _, _) = f.Monsters()[0];
         f.SimulationOf(hero).Entities.SetTransform(entity, f.SimulationOf(hero).Entities.GetTransform(entity) with { Position = f.Position(hero) });
-        f.Rift.Rewards.OnDamaged(f.State(hero), networkId, 1000f, true);
+        f.Rift.HitPay.Pay(f.State(hero), networkId, 1000f, true);
         f.Rift.Deaths.Die(entity);
         f.RemoveMonsters();
         f.SetHealth(hero, before + Heal);
@@ -79,7 +79,7 @@ public sealed class RiftRuleOrderTests
         Vector2 pool = Pool(f);
         f.Move(hero, pool);
         f.SimulationOf(hero).Entities.SetTransform(entity, f.SimulationOf(hero).Entities.GetTransform(entity) with { Position = pool });
-        f.Rift.Rewards.OnDamaged(f.State(hero), networkId, 1000f, true);
+        f.Rift.HitPay.Pay(f.State(hero), networkId, 1000f, true);
         f.Rift.Deaths.Die(entity);
         Give(f, hero, Plenty / 2f);
         f.Step(1);

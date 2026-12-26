@@ -92,11 +92,11 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
         RemoteEntityView jumping = holding with { JumpHeight = 12f };
         RemoteEntityView emptyHanded = holding with { EquippedWeaponId = 0 };
 
-        float standing = NameplateLayout.AboveCatch(world, art, in holding, reduceMotion: false);
+        float standing = FigureCrown.AboveCatch(world, art, in holding, reduceMotion: false);
 
         standing.Should().BeLessThan(holding.Position.Y);
-        NameplateLayout.AboveCatch(world, art, in jumping, reduceMotion: false).Should().BeApproximately(standing - 12f, 1e-3f);
-        NameplateLayout.AboveCatch(world, art, in emptyHanded, reduceMotion: false).Should().Be(float.PositiveInfinity, "no fish shows without the rod");
+        FigureCrown.AboveCatch(world, art, in jumping, reduceMotion: false).Should().BeApproximately(standing - 12f, 1e-3f);
+        FigureCrown.AboveCatch(world, art, in emptyHanded, reduceMotion: false).Should().Be(float.PositiveInfinity, "no fish shows without the rod");
     }
 
     private static long Vertices(Vector2 angler, Vector2? water)
@@ -142,7 +142,7 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
             _world = world;
             this.Device = new GraphicsDevice(_gl);
             DesktopOptions options = new();
-            _renderer = new WorldSceneRenderer(this.Device, options, VectorArtLibrary.LoadOrDefault())
+            _renderer = new WorldSceneRenderer(this.Device, options.View, VectorArtLibrary.LoadOrDefault())
             {
                 QualityChoice = quality,
                 Feel = new ImpactFeelOptions(ReduceFlashes: reduced, ReduceMotion: reduced),
@@ -161,7 +161,7 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
             {
                 _renderer.Render(
                     _world, _camera, new FrameStep(Width, Height, Step, 1f), _sprites,
-                    new AimInput(_world.LocalPlayerInterpolatedPosition), new OverlayText(_hud.WorldFontSet));
+                    new AimInput(_world.LocalPlayerInterpolatedPosition), new OverlayText(_hud.Fonts, _hud.NumberFonts));
             }
         }
 

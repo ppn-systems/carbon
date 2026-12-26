@@ -67,7 +67,7 @@ internal sealed class ConstructionFeed(
     /// <summary>Pushes the site's stage and progress when the stage changed or progress crossed a 10% step.</summary>
     public void SiteProgress(BuildJob job, int tileX, int tileY, bool force)
     {
-        if (!building.Ledger.TryGetSiteAt(tileX, tileY, out int ax, out int ay, out ConstructionSite site) ||
+        if (!building.SiteBook.TryGetSiteAt(tileX, tileY, out int ax, out int ay, out ConstructionSite site) ||
             !building.Catalog.TryGet(site.Type, out StructureDefinition definition))
         {
             return;
@@ -88,7 +88,7 @@ internal sealed class ConstructionFeed(
     /// <summary>Pushes the stage and progress of a site nobody works on.</summary>
     public void SiteState(int tileX, int tileY)
     {
-        if (building.Ledger.TryGetSiteAt(tileX, tileY, out int ax, out int ay, out ConstructionSite site) &&
+        if (building.SiteBook.TryGetSiteAt(tileX, tileY, out int ax, out int ay, out ConstructionSite site) &&
             building.Catalog.TryGet(site.Type, out StructureDefinition definition))
         {
             float progress = definition.WorkAmount > 0f ? site.WorkDone / definition.WorkAmount : 0f;
@@ -107,7 +107,7 @@ internal sealed class ConstructionFeed(
 
         job.LastPushedBucket = bucket;
         job.LastPushedStage = ConstructionStage.Complete;
-        StructureRotation rotation = building.Ledger.TryGetRecord(result.Footprint.AnchorX, result.Footprint.AnchorY, out StructureRecord record)
+        StructureRotation rotation = building.Records.TryGetRecord(result.Footprint.AnchorX, result.Footprint.AnchorY, out StructureRecord record)
             ? record.Rotation
             : StructureRotation.North;
         this.Change(result.Footprint.AnchorX, result.Footprint.AnchorY, type, rotation, ConstructionStage.Complete, result.Footprint.Width, result.Footprint.Height, result.Progress, isDeconstruction: true);

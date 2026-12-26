@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Duels;
@@ -49,9 +49,9 @@ public sealed class AnsweredInvitationTests : IDisposable
         _session = _world.Inner;
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state);
-        _duels = new DuelInteraction(_world, _hud, new DesktopOptions());
+        _duels = new DuelInteraction(_world, _hud, new AutomationOptions());
         _trade = new PlayerTradeDriver(_world, _hud, TimeProvider.System);
-        _party = new PartyInteraction(_world, _hud, new DesktopOptions());
+        _party = new PartyInteraction(_world, _hud, new AutomationOptions());
         _session.RemoteEntities.Returns([]);
         _session.Duels.Current.Returns((DuelView?)null);
         _session.PlayerTrade.Invites.Returns([]);

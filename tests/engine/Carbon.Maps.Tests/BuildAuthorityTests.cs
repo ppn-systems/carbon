@@ -36,7 +36,7 @@ public sealed class BuildAuthorityTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1UL));
         BuildPermissionTable permissions = new();
         permissions.Grant(Truster, Asker);
-        BuildAuthority authority = new(world.Buildings, world.Construction, permissions);
+        BuildAuthority authority = new(world.Buildings, world.Records, permissions);
 
         authority.Judge(new BuildActor(Asker, 0, 0, 0, isOperator), owner, floorOwner).Should().Be(expected);
     }
@@ -45,7 +45,7 @@ public sealed class BuildAuthorityTests
     public void Judge_AFactionAskingForItsOwnPiece_IsAllowed()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1UL));
-        BuildAuthority authority = new(world.Buildings, world.Construction, new BuildPermissionTable());
+        BuildAuthority authority = new(world.Buildings, world.Records, new BuildPermissionTable());
 
         authority.Judge(new BuildActor(Village, 0, 0, 0), Village, 0UL).Should().Be(BuildOutcomeCode.Ok);
     }

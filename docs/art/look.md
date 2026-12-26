@@ -4,7 +4,7 @@ A crisp pixel world under one upper-left light; calm dark glass with one ember a
 
 ## Rules
 
-1. **Two layers, never mixed.** The world is square art pixels on one grid (one art pixel is `GeometryBatch.MinLineThickness`, about 1.5 world units at 900p): figures, items, plants, tiles, shadows on the ground, hit effects. The smooth layer is panels, text, light map, fog and vignette. No smooth circle or thin vector line on a figure or on the ground; build it from cells, or from an ellipse with a hard edge.
+1. **Two layers, never mixed.** The world is square art pixels on one grid (one art pixel is `GeometryBatch.MinLineThickness`, about 1.5 world units at 900p): figures, items, plants, tiles, shadows on the ground, hit effects. The smooth layer is panels, text, light map, fog and vignette. No smooth circle or thin vector line on a figure or on the ground; build it from cells, or from an ellipse with a hard edge. The same holds in the interface: every figure and item icon is drawn through `InterfaceArt` on an art pixel of its own, of a size that follows the window and the UI scale ([ADR-188](../adr/ADR-188-figures-on-the-art-pixel-grid.md)); panels, frames, gauges and text stay sharp.
 2. **Light comes from the upper left.** Highlight on top and left, shade on bottom and right, also when a figure is mirrored. The ground shadow is blue-violet `#121628`, never pure black.
 3. **Shade by hue.** Light bands turn to warm yellow, dark bands to blue-violet. A material has at most 3 values plus outline.
 4. **Outline.** Figures, items and props have a one-pixel near-black outline (`#0F172A` or `#141824`). Rarity, forge and element colour never replace it; they sit outside it or in the highlights.
@@ -141,9 +141,13 @@ A line in the water is read from across the screen, moment by moment ([fishing](
 - **The catch is the fish's picture**, held above the head large enough to tell the species, with its name; rarity is said by the word and a 3 px bar, never by colour alone.
 - A cast is at most 700 vertices besides the figure, the rod and the plate, adds no draw call and allocates nothing in a frame; its line is one quad for each straight run of cells.
 
+## Shots and spells
+
+A shot is told apart from another in solid black by its form, and by whose it is: a hero's has a dark outline and a whole tail, a monster's a red leading edge and a broken one. Its element's colour says what it does, the same colour its danger zone and burst have. The table is in [combat-animation.md §3.12](combat-animation.md#312-shots).
+
 ## Nothing on the hero
 
-The player's own head and chest, the badge or cast arc over them, the head of their target and the mast and sail of their boat are kept clear (`OverlayReserve`). A name plate takes the first free of: its own place, one step up, two up, half a width left, half a width right, below the feet; a plate with no free place is not drawn, except the target's and the player's own. It keeps its place until that is taken or a better one has been free for 0.4 s, and moves there in 120 ms (`ReduceMotion` jumps). A loot name has its rarity's colour and starts above the icon, or above the pieces behind a stack; the names of a heap stack, at most four and then `+n`. Numbers that start together on one target stand in a column, each a line over the last; damage the player takes stands beside their head, never over it. A prompt goes under the thing it names, or over it when that would cover the player, and then over the thing's plate or loot name and the player's own. Loot names are not held out of the reserve, so the name of a thing at the player's feet can touch their hair. A tree crown or a balloon drawn over the player's figure, and a trunk in front of their feet, fade to about a third, a crown's blobs a little further (`HeroSight`).
+The player's whole figure, the catch plate or cast arc over them, the head of their target and the mast and sail of their boat are kept clear (`OverlayReserve`) by plates and loot names alike, and in a fight the player's own name leaves. A heap on the player's figure is named below their feet. A heap's names stack, at most four and then `+n`, in their rarity's colour. Numbers that start together on one target stand in a column, each a line over the last; damage the player takes stands beside their head, never over it. A prompt goes under the thing it names, or over it when that would cover the player, their name or the thing's, in canvas units at every UI scale. Who says what and where it goes is in [combat-animation.md §3.9](combat-animation.md#39-combat-numbers-and-plates). A tree crown or a balloon drawn over the player's figure, and a trunk in front of their feet, fade to about a third, a crown's blobs a little further (`HeroSight`).
 
 ## Titles
 

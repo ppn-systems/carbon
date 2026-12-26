@@ -4,6 +4,7 @@
 - **Status**: Accepted
 - **Amends**: [ADR-039](ADR-039-no-save-compatibility-before-release.md) (`WireProtocol.Version = 12`)
 - **Scope**: `contracts/`, `engine/Carbon.Maps`, `resources/`, `server/`, `desktop/`, `tests/`
+- **Update 2026-12-26:** [ADR-187](ADR-187-a-journey-takes-time.md): a journey by waystone, recall scroll or balloon takes its time, and leads back where it began.
 
 ## Context
 

@@ -3,6 +3,7 @@
 using System;
 using System.Threading;
 using Carbon.Abstractions.World;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Host.Lifecycle;
 
@@ -32,10 +33,9 @@ internal sealed class TickStatistics : IFlushObserver
     public TickStatistics(int tickRate, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(time);
-        int rate = Math.Max(1, tickRate);
         _time = time;
-        _interval = Math.Max(1L, time.TimestampFrequency / rate);
-        _starts = new long[rate * 60];
+        _interval = Math.Max(1L, time.TimestampFrequency / tickRate);
+        _starts = new long[SimulationTicks.Whole(60UL, (ulong)tickRate)];
         _durations = new long[_starts.Length];
         _sorted = new long[_starts.Length];
     }

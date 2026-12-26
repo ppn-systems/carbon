@@ -33,7 +33,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using Nalix.Hosting;
 using Xunit;
-using Carbon.Desktop.Ui.Menu;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Configuration.Ini;
 using Carbon.Testing;
@@ -56,20 +55,6 @@ public sealed class LoginFlowTests : IDisposable
         {
             Directory.Delete(_dir, recursive: true);
         }
-    }
-
-    [Fact]
-    public void StartMenu_ListsTitleScreenHierarchy()
-    {
-        StartMenuModel model = new();
-
-        model.Actions.Should().Equal([
-            StartMenuAction.Singleplayer,
-            StartMenuAction.Multiplayer,
-            StartMenuAction.Language,
-            StartMenuAction.Options,
-            StartMenuAction.Quit,
-            StartMenuAction.Profile]);
     }
 
     [Fact]
@@ -257,16 +242,15 @@ public sealed class LoginFlowTests : IDisposable
                 rememberTokens: new SqlRememberTokenStore(new SqliteDatabase(dbFactory)));
             SessionTransportRegistry transportRegistry = new();
             WorldSinks outboundSink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
-            HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
+            HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with
             {
                 WorldSeed = file.WorldSeed,
-                TileSize = file.TileSize,
-                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(dbFactory))),
                 Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
@@ -274,9 +258,9 @@ public sealed class LoginFlowTests : IDisposable
             NetworkApplication app = new TestHostNetwork(listeners, authService.Services, worlds, transportRegistry).Build();
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
-            DesktopOptions options = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, AccountFile = this.AccountFile };
-            MultiplayerSession first = new(options);
-            MultiplayerSession second = new(options);
+            DesktopOptions options = new() { Server = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort }, Paths = new() { AccountFile = this.AccountFile } };
+            MultiplayerSession first = new(options.Server, options.Paths);
+            MultiplayerSession second = new(options.Server, options.Paths);
             try
             {
                 using MenuFlow flow = new MenuFlowBuilder

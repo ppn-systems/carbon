@@ -16,23 +16,26 @@ public sealed class PlacementRule
 {
     private readonly BuildingGrid _grid;
     private readonly GroundRule _ground;
-    private readonly ConstructionLedger _ledger;
+    private readonly SiteBook _sites;
+    private readonly RecordBook _records;
     private readonly StructureCatalog _catalog;
     private readonly IConstructionEnvironment _environment;
     private readonly BuildAuthority _authority;
 
     internal PlacementRule(
         BuildingGrid grid,
-        ConstructionLedger ledger,
+        SiteBook sites,
+        RecordBook records,
         StructureCatalog catalog,
         IConstructionEnvironment environment,
         BuildAuthority authority)
     {
         _grid = grid;
-        _ledger = ledger;
+        _sites = sites;
+        _records = records;
         _catalog = catalog;
         _environment = environment;
-        _ground = new GroundRule(grid, ledger, environment);
+        _ground = new GroundRule(grid, records, environment);
         _authority = authority;
     }
 
@@ -53,10 +56,11 @@ public sealed class PlacementRule
         ArgumentNullException.ThrowIfNull(permissions);
         return new PlacementRule(
             world.Buildings,
-            world.Construction,
+            world.SiteBook,
+            world.Records,
             catalog,
             new ChunkConstructionEnvironment(world, isEntityAt),
-            new BuildAuthority(world.Buildings, world.Construction, permissions));
+            new BuildAuthority(world.Buildings, world.Records, permissions));
     }
 
     /// <summary>Judges a placement without changing anything.</summary>
@@ -164,7 +168,7 @@ public sealed class PlacementRule
             return ground;
         }
 
-        if (_ledger.IsReserved(x, y))
+        if (_sites.IsReserved(x, y))
         {
             return BuildOutcomeCode.BlockedByConstructionSite;
         }
@@ -240,7 +244,7 @@ public sealed class PlacementRule
             return false;
         }
 
-        if (actor is { } changer && _ledger.TryGetRecord(x, y, out StructureRecord rec))
+        if (actor is { } changer && _records.TryGetRecord(x, y, out StructureRecord rec))
         {
             denyCode = _authority.Judge(changer, rec.OwnerId, Footprint.Tile(x, y));
         }
@@ -277,7 +281,7 @@ public sealed class PlacementRule
             return WallAutotiler.CanConnectToWall(structure.Category);
         }
 
-        return _ledger.TryGetSiteAt(x, y, out _, out _, out ConstructionSite site) &&
+        return _sites.TryGetSiteAt(x, y, out _, out _, out ConstructionSite site) &&
             _catalog.TryGet(site.Type, out StructureDefinition definition) &&
             WallAutotiler.CanConnectToWall(definition.Category);
     }

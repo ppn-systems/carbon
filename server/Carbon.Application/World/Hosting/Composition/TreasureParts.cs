@@ -15,7 +15,7 @@ internal sealed class TreasureParts
         Treasure.TreasureRolls treasureRolls = new(built.Ground.Entropy, built.Ground.Clock);
         this.TreasureGuards = new Treasure.TreasureGuards(built.Ground.Simulation, built.Ground.ActorsByNetworkId);
         this.Hunts = new Treasure.RunningHunts(this.TreasureGuards, treasureStatuses, built.Station.TreasureLedger, huntingGround, treasureRolls);
-        this.HuntFlush = new Treasure.HuntFlush(built.Gate, built.Station.TreasureLedger, built.Ground.Logger);
+        this.HuntFlush = new Treasure.HuntFlush(built.Gate, built.Station.SaveTurns, built.Station.TreasureLedger, built.Ground.Logger);
         this.HuntLoads = new Treasure.HuntLoads(built.Gate, built.Ground.Players, built.Station.TreasureLedger, this.Hunts, treasureStatuses, huntingGround, built.Ground.Logger);
         this.MapStudy = new Treasure.MapStudy(
             built.Ground.Players, built.Character.BagLocks, built.Ground.Tables, new Treasure.SiteSearches(built.Ground.ChunkWorld, built.Creature.Creatures, treasureRolls, built.Ground.Clock, built.Dependencies.Frequency, built.Dependencies.TickRate),

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
@@ -178,7 +178,7 @@ public sealed class ItemCardTests
     [InlineData("scroll_blade_mastery", "tooltip.stat.max_rank", "7")]
     public async Task ScrollCard_ShowsItsNumberAsAStat(string code, string label, string value)
     {
-        MultiplayerSession world = new(new DesktopOptions());
+        MultiplayerSession world = new(new ServerOptions(), new PathOptions());
         try
         {
             world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "enhancement", "enchantments", "skills"));

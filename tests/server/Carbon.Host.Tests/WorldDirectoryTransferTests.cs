@@ -73,6 +73,7 @@ public sealed class WorldDirectoryTransferTests
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
             });
 
             await directory.InitializeAllFromStoreAsync();
@@ -84,17 +85,17 @@ public sealed class WorldDirectoryTransferTests
             entered.GeneratorKind.Should().Be("skyhaven");
 
             // Out of range from plaza (0,0) to dock (0,41) must be rejected.
-            WorldTransferOutcome tooFar = await directory.SubmitPortalInteractAsync(42UL, "overworld", 0, 41);
+            WorldTransferOutcome tooFar = await directory.JourneyAsync(42UL, "overworld", 0, 41);
             tooFar.Status.Should().Be(OpStatus.OutOfRange);
 
             // Re-enter at dock (0, 41) to simulate walking up to the Skyhaven Airship Dock.
-            CharacterRecord atDock = starter with { PositionX = 16f, PositionY = 41f * 32f };
+            CharacterRecord atDock = starter with { PositionX = 16f, PositionY = 40.5f * 32f };
             // A live character wins over the record offered, so the move is made between two sessions.
             _ = directory.LeaveWorld(42UL);
             await directory.FlushDirtyPersistenceAsync();
             _ = directory.TryEnterWorld(42UL, atDock);
 
-            WorldTransferOutcome toOverworld = await directory.SubmitPortalInteractAsync(42UL, "overworld", 0, 41);
+            WorldTransferOutcome toOverworld = await directory.JourneyAsync(42UL, "overworld", 0, 41);
             toOverworld.Status.Should().Be(OpStatus.Ok);
             toOverworld.WorldId.Should().Be("overworld");
             toOverworld.WorldKind.Should().Be(WorldKind.Overworld);
@@ -102,7 +103,7 @@ public sealed class WorldDirectoryTransferTests
 
             // Now return from Overworld spawn balloon back to Skyhaven.
             (int bx, int by) = OverworldBalloon.WalkTo(directory.ResolveForConnection(42UL), 42UL);
-            WorldTransferOutcome backToSkyhaven = await directory.SubmitPortalInteractAsync(42UL, "skyhaven", bx, by);
+            WorldTransferOutcome backToSkyhaven = await directory.JourneyAsync(42UL, "skyhaven", bx, by);
             backToSkyhaven.Status.Should().Be(OpStatus.Ok);
             backToSkyhaven.WorldId.Should().Be("skyhaven");
             backToSkyhaven.WorldKind.Should().Be(WorldKind.TownHub);
@@ -129,9 +130,10 @@ public sealed class WorldDirectoryTransferTests
             // Mirrors WorldStep: CARBON_WORLD_SEED replaces the overworld template seed.
             WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()) with
             {
-                WorldSeed = template.WorldId == "overworld" ? 42UL : template.WorldSeed,
+                WorldSeed = template.WorldId == "overworld" ? 42UL : template.SeedOn(1337UL),
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
             });
 
             directory.TryGetWorld("overworld", out AuthoritativeWorld? overworld).Should().BeTrue();
@@ -192,6 +194,7 @@ public sealed class WorldDirectoryTransferTests
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
             });
 
             await directory.InitializeAllFromStoreAsync();
@@ -217,19 +220,19 @@ public sealed class WorldDirectoryTransferTests
             await directory.FlushDirtyPersistenceAsync();
             _ = directory.TryEnterWorld(88UL, atEntrance).Status.Should().Be(OpStatus.Ok);
 
-            WorldTransferOutcome toCaverns = await directory.SubmitPortalInteractAsync(88UL, "caverns", site.TileX, site.TileY);
+            WorldTransferOutcome toCaverns = await directory.JourneyAsync(88UL, "caverns", site.TileX, site.TileY);
             toCaverns.Status.Should().Be(OpStatus.Ok);
             toCaverns.WorldId.Should().Be("caverns");
             toCaverns.WorldKind.Should().Be(WorldKind.Dungeon);
             toCaverns.GeneratorKind.Should().Be("cavern");
 
-            WorldTransferOutcome backToOverworld = await directory.SubmitPortalInteractAsync(88UL, "overworld", site.TileX, site.TileY);
+            WorldTransferOutcome backToOverworld = await directory.JourneyAsync(88UL, "overworld", site.TileX, site.TileY);
             backToOverworld.Status.Should().Be(OpStatus.Ok);
             backToOverworld.WorldId.Should().Be("overworld");
             backToOverworld.WorldKind.Should().Be(WorldKind.Overworld);
 
             // Re-enter caverns, die to a summoned monster, and verify Sanctuary respawn returns to Skyhaven.
-            WorldTransferOutcome reenterCaverns = await directory.SubmitPortalInteractAsync(88UL, "caverns", site.TileX, site.TileY);
+            WorldTransferOutcome reenterCaverns = await directory.JourneyAsync(88UL, "caverns", site.TileX, site.TileY);
             reenterCaverns.Status.Should().Be(OpStatus.Ok);
 
             AuthoritativeWorld cavernWorld = directory.ResolveForConnection(88UL);
@@ -266,8 +269,8 @@ public sealed class WorldDirectoryTransferTests
 
             _ = directory.LeaveWorld(88UL);
             await directory.FlushDirtyPersistenceAsync();
-            _ = directory.TryEnterWorld(88UL, revived with { PositionX = 16f, PositionY = 41f * 32f });
-            WorldTransferOutcome descend = await directory.SubmitPortalInteractAsync(88UL, "overworld", 0, 41);
+            _ = directory.TryEnterWorld(88UL, revived with { PositionX = 16f, PositionY = 40.5f * 32f });
+            WorldTransferOutcome descend = await directory.JourneyAsync(88UL, "overworld", 0, 41);
             descend.Status.Should().Be(OpStatus.Ok);
             descend.WorldId.Should().Be("overworld");
 
@@ -342,6 +345,7 @@ public sealed class WorldDirectoryTransferTests
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
             });
 
             await directory.InitializeAllFromStoreAsync();

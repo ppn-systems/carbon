@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Composition;
 
-/// <summary>Builds the countdown, the status reports, the heartbeat and the backups.</summary>
+/// <summary>Builds the countdown, the status reports, the heartbeat, the backups and the sweep.</summary>
 internal static class MonitoringStep
 {
     /// <summary>Creates them.</summary>
@@ -35,7 +35,8 @@ internal static class MonitoringStep
             Statistics = statistics,
             Heartbeat = heartbeat,
             Status = Status(statistics, worlds, community, logger),
-            Backups = Backups(settings.Operations, stores, worlds.Directory, community.Social, texts, logger),
+            Backups = Backups(settings.Operations, stores, worlds.Directory, community.Social, texts, stop, logger),
+            Sweep = new FinishedBusinessSweep(stores.Stores.Auction, stores.Stores.Mail, logger, TimeProvider.System, stop.Token),
         };
     }
 
@@ -62,17 +63,24 @@ internal static class MonitoringStep
                 return players.Count;
             },
             () => worlds.Wire.Transports.ResolveHub()?.Count ?? 0,
-            () => worlds.Directory.Saves.PendingCount + community.Social.Flushing.QueuedSaveCount,
+            worlds.Directory.Saves.CountUnsaved,
+            () => community.Social.Flushing.QueuedSaveCount,
             logger,
             TimeProvider.System);
 
     private static DatabaseBackupService Backups(
-        OperationsOptions operations, HostStores stores, WorldDirectory world, SocialParts social, ServerTexts texts, ILogger logger)
+        OperationsOptions operations,
+        HostStores stores,
+        WorldDirectory world,
+        SocialParts social,
+        ServerTexts texts,
+        StopRequest stop,
+        ILogger logger)
     {
         SqliteBackup? backup = stores.Stores.CreateSqliteBackup(operations.BackupDirectory, operations.BackupKeep, TimeProvider.System);
         if (backup is null && operations.BackupInterval > TimeSpan.Zero)
         {
-            logger.LogWarning("CARBON_BACKUP_INTERVAL_MINUTES does nothing with PostgreSQL; schedule pg_dump instead (docs/persistence.md).");
+            logger.LogWarning("CARBON_BACKUP_INTERVAL_MINUTES does nothing with PostgreSQL; schedule pg_dump instead (docs/technical/persistence.md).");
         }
 
         return new DatabaseBackupService(
@@ -85,6 +93,7 @@ internal static class MonitoringStep
             texts,
             logger,
             operations.BackupInterval,
-            TimeProvider.System);
+            TimeProvider.System,
+            stop.Token);
     }
 }

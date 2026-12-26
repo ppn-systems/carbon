@@ -7,7 +7,6 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
@@ -25,7 +24,7 @@ internal sealed class RiftTelling(
     Late<ISystemNoticeService> notices,
     RiftLedger ledger,
     TimeProvider time,
-    ArenaTicks ticks)
+    WorldTicks ticks)
 {
     // What each member of a waiting offer was last sent, and on which connection.
     private readonly ConditionalWeakTable<RiftOffer, (ulong Connection, RiftStatusSnapshot Status)[]> _sent = [];

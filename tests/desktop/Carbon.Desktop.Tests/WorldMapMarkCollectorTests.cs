@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
@@ -29,7 +29,7 @@ public sealed class WorldMapMarkCollectorTests : IDisposable
     private static readonly RectangleF s_viewport = new(0f, 0f, 640f, 360f);
     private static readonly WorldMapPlot s_plot = new(s_viewport, default, default);
 
-    private readonly MultiplayerSession _world = new(new DesktopOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
     private readonly ExploredMap _archive = new(string.Empty);
 
     public WorldMapMarkCollectorTests()

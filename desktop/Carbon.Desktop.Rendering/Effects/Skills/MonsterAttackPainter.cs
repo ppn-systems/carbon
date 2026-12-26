@@ -12,6 +12,10 @@ internal static class MonsterAttackPainter
     private const int Claws = 3;
     private const int Debris = 6;
 
+    private static readonly ElementInks s_spell = new(new(88, 28, 135), new(168, 85, 247), new(250, 232, 255));
+    private static readonly ElementInks s_slam = new(new(124, 45, 18), new(249, 115, 22), new(254, 240, 138));
+    private static readonly ColorRgba s_spellRing = new(244, 63, 94);
+
     /// <summary>Paints the three claw marks of a monster's strike.</summary>
     public static void Strike(ref PixelSurface surface, in CastFrame frame)
     {
@@ -35,12 +39,16 @@ internal static class MonsterAttackPainter
         shapes.Flush(ref surface, inks, frame.Opacity);
     }
 
-    /// <summary>Paints a monster's spell leaving its hands, which are at the frame's origin.</summary>
-    public static void SpellCast(ref PixelSurface surface, in CastFrame frame)
+    /// <summary>
+    /// Paints a monster's spell leaving its hands, which are at the frame's origin, in the three values of
+    /// <paramref name="element"/> or, without one, in the purple of spells.
+    /// </summary>
+    public static void SpellCast(ref PixelSurface surface, in CastFrame frame, Element? element)
     {
         float progress = frame.Progress;
-        ColorRgba middle = new(168, 85, 247);
-        Span<ColorRgba> inks = [new ColorRgba(88, 28, 135), middle, surface.IsLow ? middle : new ColorRgba(250, 232, 255), new ColorRgba(244, 63, 94)];
+        ElementInks values = element is { } its ? ElementInks.Of(its) : s_spell;
+        ColorRgba ring = element is null ? s_spellRing : values.Core;
+        Span<ColorRgba> inks = [values.Rim, values.Middle, surface.IsLow ? values.Middle : values.Core, ring];
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
         Vector2 focus = frame.Origin;
         PixelShapes shapes = new(grid, surface.Cell, focus, new Vector2(30f, 30f));
@@ -60,13 +68,14 @@ internal static class MonsterAttackPainter
 
     /// <summary>
     /// Paints the ring and debris of a slam round the feet at the frame's origin; it runs out to the frame's
-    /// <see cref="CastFrame.ImpactDistance"/>, the reach of the slam.
+    /// <see cref="CastFrame.ImpactDistance"/>, the reach of the slam. It takes the three values of <paramref name="element"/>
+    /// or, without one, the orange of slams.
     /// </summary>
-    public static void Slam(ref PixelSurface surface, in CastFrame frame)
+    public static void Slam(ref PixelSurface surface, in CastFrame frame, Element? element)
     {
         float progress = frame.Progress;
-        ColorRgba middle = new(249, 115, 22);
-        Span<ColorRgba> inks = [new ColorRgba(124, 45, 18), middle, surface.IsLow ? middle : new ColorRgba(254, 240, 138)];
+        ElementInks values = element is { } its ? ElementInks.Of(its) : s_slam;
+        Span<ColorRgba> inks = [values.Rim, values.Middle, surface.IsLow ? values.Middle : values.Core];
         Span<byte> grid = stackalloc byte[PixelShapes.GridBytes];
         float reach = frame.ImpactDistance;
         PixelShapes shapes = new(grid, surface.Cell, frame.Origin, new Vector2(reach + 10f, reach + 14f));

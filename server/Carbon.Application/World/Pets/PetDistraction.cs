@@ -6,6 +6,7 @@ using Carbon.Application.World.WorldBoss;
 using Carbon.Creatures.Pets;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Pets;
 
@@ -40,8 +41,8 @@ internal sealed class PetDistraction
             return;
         }
 
-        ulong until = now + (_tickRate * PetHabits.DistractionSeconds);
-        companion.Hold.Take(monster, until, now + (_tickRate * PetHabits.DistractionCooldownSeconds));
+        ulong until = now + SimulationTicks.Whole(PetHabits.DistractionSeconds, _tickRate);
+        companion.Hold.Take(monster, until, now + SimulationTicks.Whole(PetHabits.DistractionCooldownSeconds, _tickRate));
         _simulation.Entities.GetAttachmentStore<ThreatTable>()
             .GetOrAdd(monster, static () => new ThreatTable())
             .Taunt(companion.Body.Entity, until);

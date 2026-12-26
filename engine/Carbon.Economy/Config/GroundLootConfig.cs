@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Economy.Config;
 
@@ -19,5 +20,5 @@ public sealed record GroundLootConfig
     /// <summary>Returns <see cref="KillLootLifetimeSeconds"/> in ticks at <paramref name="tickRate"/> (at least one second).</summary>
     /// <param name="tickRate">Simulation ticks per second.</param>
     /// <returns>The ground lifetime in ticks.</returns>
-    public ulong LifetimeTicks(int tickRate) => (ulong)Math.Max(1, this.KillLootLifetimeSeconds) * (ulong)Math.Max(1, tickRate);
+    public ulong LifetimeTicks(int tickRate) => SimulationTicks.Whole((ulong)Math.Max(1, this.KillLootLifetimeSeconds), (ulong)Math.Max(1, tickRate));
 }

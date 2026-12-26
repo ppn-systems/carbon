@@ -3,6 +3,7 @@
 - **Date**: 2026-12-24
 - **Status**: Accepted
 - **Scope**: `server/`, `deploy/`, `.github/workflows/ci.yml`
+- **Amended**: 2026-12-26, [ADR-175](ADR-175-what-a-server-keeps-and-how-it-ends.md) D1: D1 and D2 are one row for each stored world, from `worlds.json`.
 
 ## Context
 

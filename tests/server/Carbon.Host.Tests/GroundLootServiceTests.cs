@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Testing;
 using System.Text.Json.Nodes;
 using System.Text.Json;
 using System.IO;
@@ -185,7 +186,7 @@ public sealed class GroundLootServiceTests
         JsonNode economy = JsonNode.Parse(Read("economy.json"), documentOptions: new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!;
         economy["groundLoot"]!["killLootLifetimeSeconds"] = seconds;
         economy["groundLoot"]!["ownerProtectionSeconds"] = 0;
-        return GameEconomy.Load(Read("items.json"), Read("recipes.json"), economy.ToJsonString(), Read("crafting_fees.json"), Read("loot.json"));
+        return GameEconomy.Load(ShippedDocuments.With(("economy.json", economy.ToJsonString())));
     }
 
     private sealed class Harness

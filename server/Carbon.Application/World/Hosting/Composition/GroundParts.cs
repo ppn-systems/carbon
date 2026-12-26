@@ -12,6 +12,7 @@ using Carbon.Application.World.Parties;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
+using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -65,10 +66,17 @@ internal sealed class GroundParts
         this.Generator = WorldTerrain.Generator(built.Dependencies, this.Traits.IsCavern ? this.Shared.CaveEntrances.Find(built.Dependencies.WorldSeed, built.Dependencies.Frequency, built.Dependencies.TileSize) : null);
         this.ChunkWorld = WorldTerrain.Ground(this.Generator, built.Dependencies);
         this.ChunkWorld.WaterRules = built.Dependencies.Water;
+        this.Rain = new(built.Dependencies.Weather, this.Environment, this.ChunkWorld, built.Dependencies.WorldKind == WorldKind.Overworld);
+        this.EnvironmentBroadcast = new(this.Players, this.Outbound);
         this.FarmBook = new();
         this.BuildRights = this.Shared.BuildRights;
         this.CharacterWrites = this.Shared.CharacterWrites;
-        this.Flusher = new WorldPersistenceFlusher(this.ChunkWorld, this.ChunkDeltaStore, built.Dependencies.CharacterStore, built.Dependencies.BuildPermissions, built.Dependencies.WorldId, this.FarmBook, built.Dependencies.FarmPlots, this.BuildRights, this.CharacterWrites);
+        this.Flusher = new WorldPersistenceFlusher(this.ChunkWorld, this.ChunkDeltaStore, built.Dependencies.CharacterStore, built.Dependencies.BuildPermissions,
+            built.Dependencies.WorldId,
+            new Persistence.WorldRowsSaver(
+                built.Dependencies.WorldRows, this.CharacterWrites, built.Dependencies.WorldId, this.Shared.Bounties?.Progress.Paid,
+                this.Players),
+            this.FarmBook, this.BuildRights, this.CharacterWrites);
 
         this.Simulation = new WorldSimulation(built.Dependencies.TickRate, built.Dependencies.TileSize)
         {
@@ -150,6 +158,10 @@ internal sealed class GroundParts
     internal WorldSinks Sinks { get; }
 
     internal PartyShare PartyShare { get; }
+
+    internal Weather.EnvironmentBroadcast EnvironmentBroadcast { get; }
+
+    internal Weather.Rain Rain { get; }
 
     internal PlayerRegistry Players { get; }
 

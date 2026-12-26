@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Social;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -21,12 +21,12 @@ namespace Carbon.Desktop.Gameplay.GuildWars;
 /// </summary>
 /// <param name="session">World session.</param>
 /// <param name="hud">HUD that draws the war panel.</param>
-/// <param name="options">Desktop options (the screenshot tool's <c>CARBON_WAR</c>).</param>
-internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options)
+/// <param name="options">What the client does by itself (the screenshot tool's <c>CARBON_WAR</c>).</param>
+internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRenderer hud, AutomationOptions options)
 {
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
-    private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly AutomationOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private DateTimeOffset _lastNoticeSeen;
     private int _phaseFrame;
     private GuildWarPhase _phase;

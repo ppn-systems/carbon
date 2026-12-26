@@ -60,7 +60,8 @@ public sealed class WaystoneTravelWorldTests
 
         f.World.StepFixedTick();
         f.Hero.LastCombatDamageTick = f.World.CurrentTick;
-        (await f.TravelAsync(far).ConfigureAwait(true)).Should().Be(OpStatus.Forbidden);
+        WorldTransferOutcome fighting = await f.AskAsync(far, f.NearX, f.Y).ConfigureAwait(true);
+        fighting.Told.Should().BeTrue("a fight refuses the journey as news of it");
         f.Hero.LastCombatDamageTick = 0UL;
 
         f.World.Chunks.Buildings.TryDemolishStructure(f.FarX, f.Y).Should().BeTrue();
@@ -76,9 +77,9 @@ public sealed class WaystoneTravelWorldTests
         ulong far = list.Entries.Single(e => e.TileX == f.FarX && e.Kind == WaystoneDestinationKind.Waystone).Id;
         await f.KillAsync().ConfigureAwait(true);
 
-        OpStatus status = await f.TravelAsync(far).ConfigureAwait(true);
+        WorldTransferOutcome outcome = await f.AskAsync(far, f.NearX, f.Y).ConfigureAwait(true);
 
-        status.Should().NotBe(OpStatus.Ok);
+        outcome.Told.Should().BeTrue("death refuses the journey as news of it");
         f.World.IsPlayerDead(Conn).Should().BeTrue("a journey would have revived them");
     }
 
@@ -186,11 +187,14 @@ public sealed class WaystoneTravelWorldTests
 
         public Task<OpStatus> TravelAsync(ulong id) => this.TravelAsync(id, this.NearX, this.Y);
 
-        public async Task<OpStatus> TravelAsync(ulong id, int stoneX, int stoneY)
+        public async Task<OpStatus> TravelAsync(ulong id, int stoneX, int stoneY) =>
+            (await this.AskAsync(id, stoneX, stoneY).ConfigureAwait(true)).Status;
+
+        public async Task<WorldTransferOutcome> AskAsync(ulong id, int stoneX, int stoneY)
         {
             string target = WorldPortalTargets.WaystoneTravelPrefix + id.ToString(CultureInfo.InvariantCulture);
-            WorldTransferOutcome outcome = await _directory.SubmitPortalInteractAsync(Conn, target, stoneX, stoneY).ConfigureAwait(true);
-            return outcome.Status;
+            WorldTransferOutcome outcome = await _directory.JourneyAsync(Conn, target, stoneX, stoneY).ConfigureAwait(true);
+            return outcome;
         }
 
         private ChunkDelta Delta(int x, int y)

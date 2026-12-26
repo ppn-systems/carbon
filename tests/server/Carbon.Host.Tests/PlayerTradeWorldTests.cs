@@ -581,6 +581,7 @@ public sealed class PlayerTradeWorldTests
                 TickRate = TickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = this.Characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });

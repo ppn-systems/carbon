@@ -80,4 +80,7 @@ internal static class PlayerSends
         WorldCodexOutcome snapshot = m.Snapshot;
         sinks.Codex.SendCodexStatus(m.ConnectionId, in snapshot);
     }
+
+    public static void Journey(in OutboundJourneyStatus m, OutboundBatch _, WorldSinks sinks) =>
+        sinks.Players.SendJourneyStatus(m.ConnectionId, m.Phase, m.Kind, m.Stop, m.Goal, m.GoalId, m.Milliseconds);
 }

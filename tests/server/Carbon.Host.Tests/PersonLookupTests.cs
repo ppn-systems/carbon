@@ -127,12 +127,12 @@ public sealed class PersonLookupTests
     {
         Fixture f = new(town: true);
         f.World.TrySeasonSwitch((ushort)SeasonKind.Christmas).Should().Be(OpStatus.Ok);
-        for (int tick = 0; tick < 600 && f.World.Features.Seasons.KeeperNetworkId == 0UL; tick++)
+        for (int tick = 0; tick < 600 && f.World.Seasons.KeeperNetworkId == 0UL; tick++)
         {
             f.World.StepFixedTick();
         }
 
-        ulong keeper = f.World.Features.Seasons.KeeperNetworkId;
+        ulong keeper = f.World.Seasons.KeeperNetworkId;
         uint offer = Fixture.Economy.Festivals!.Get(SeasonKind.Christmas)!.Offers[0].ItemId;
         f.World.Simulation.TryGetEntityByNetworkId(keeper, out Entity body).Should().BeTrue();
         f.MoveHero(f.World.Simulation.Entities.GetTransform(body).Position);
@@ -281,7 +281,7 @@ public sealed class PersonLookupTests
         Fixture f = new();
         ushort recipe = (ushort)Fixture.Economy.ItemRules.Recipes.All[0].Id;
 
-        f.World.Features.Bag.TryCraftRecipe(f.Arrange(who), recipe, 1).ToString().Should().Be(expected);
+        f.World.TryCraftRecipe(f.Arrange(who), recipe, 1).ToString().Should().Be(expected);
     }
 
     [Fact]

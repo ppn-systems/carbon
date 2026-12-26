@@ -11,10 +11,10 @@ using Carbon.Desktop.Ui.Menu.Widgets;
 namespace Carbon.Desktop.Hud.Settings;
 
 /// <summary>
-/// The two columns of a mod picker over a <see cref="SettingsModState"/>: the packs that can be chosen, and the chosen
+/// The two columns of a mod picker over a <see cref="ModChoice"/>: the packs that can be chosen, and the chosen
 /// ones in priority order followed by those the server and the game lock in. Filtered by a search, and scrolled.
 /// </summary>
-internal sealed class ModPackList(SettingsModState state)
+internal sealed class ModPackList(ModChoice choice)
 {
     /// <summary>The rows a column shows at once.</summary>
     public const int VisibleRows = 5;
@@ -28,7 +28,7 @@ internal sealed class ModPackList(SettingsModState state)
     private int _localeVersion = -1;
 
     /// <summary>Gets the choices the columns show.</summary>
-    public SettingsModState State => state;
+    public ModChoice Choice => choice;
 
     /// <summary>Gets the Available column.</summary>
     public IReadOnlyList<ModPackRow> Available => _available;
@@ -53,13 +53,13 @@ internal sealed class ModPackList(SettingsModState state)
     {
         ArgumentNullException.ThrowIfNull(query);
         bool searched = !string.Equals(_query, query, StringComparison.Ordinal);
-        if (!searched && _stateVersion == state.Version && _localeVersion == GameText.Current.Version)
+        if (!searched && _stateVersion == choice.Version && _localeVersion == GameText.Current.Version)
         {
             return;
         }
 
         _query = query;
-        _stateVersion = state.Version;
+        _stateVersion = choice.Version;
         _localeVersion = GameText.Current.Version;
         this.Rebuild();
         if (searched)
@@ -76,16 +76,16 @@ internal sealed class ModPackList(SettingsModState state)
     }
 
     /// <summary>Chooses the pack <paramref name="id"/>; returns whether it moved.</summary>
-    public bool Enable(string id) => this.Listing(state.EnableLocalById(id));
+    public bool Enable(string id) => this.Listing(choice.Enable(id));
 
     /// <summary>Puts the pack <paramref name="id"/> back to Available; returns whether it moved.</summary>
-    public bool Disable(string id) => this.Listing(state.DisableLocalById(id));
+    public bool Disable(string id) => this.Listing(choice.Disable(id));
 
     /// <summary>Raises the priority of the chosen pack <paramref name="id"/>; returns whether it moved.</summary>
-    public bool MoveUp(string id) => this.Listing(state.MovePriorityUpById(id));
+    public bool MoveUp(string id) => this.Listing(choice.MoveUp(id));
 
     /// <summary>Lowers the priority of the chosen pack <paramref name="id"/>; returns whether it moved.</summary>
-    public bool MoveDown(string id) => this.Listing(state.MovePriorityDownById(id));
+    public bool MoveDown(string id) => this.Listing(choice.MoveDown(id));
 
     /// <summary>Does what the arrow <paramref name="arrow"/> of the chosen pack <paramref name="id"/> says.</summary>
     public bool Press(string id, SelectedEmblemAction arrow) => arrow switch
@@ -97,10 +97,10 @@ internal sealed class ModPackList(SettingsModState state)
     };
 
     /// <summary>Gets whether the pack <paramref name="id"/> has one above it to pass.</summary>
-    public bool CanMoveUp(string id) => state.IndexOfLocal(id) > 0;
+    public bool CanMoveUp(string id) => choice.IndexOf(id) > 0;
 
     /// <summary>Gets whether the pack <paramref name="id"/> has a chosen one below it to pass.</summary>
-    public bool CanMoveDown(string id) => state.IndexOfLocal(id) is >= 0 and int index && index + 1 < state.EnabledLocalCount;
+    public bool CanMoveDown(string id) => choice.IndexOf(id) is >= 0 and int index && index + 1 < choice.EnabledCount;
 
     private bool Listing(bool changed)
     {
@@ -114,21 +114,21 @@ internal sealed class ModPackList(SettingsModState state)
         _chosen.Clear();
         string query = _query.Trim();
 
-        for (int i = 0; i < state.LocalMods.Count; i++)
+        for (int i = 0; i < choice.Packs.Count; i++)
         {
-            LocalModListItem item = state.LocalMods[i];
-            if (Matches(query, item.Name, item.Id, item.Description))
+            ModChoiceEntry item = choice.Packs[i];
+            if (Matches(query, item.Found.Manifest.Name, item.Id, item.Found.Manifest.Description))
             {
                 (item.IsEnabled ? _chosen : _available).Add(Local(item));
             }
         }
 
-        if (state.IsConnectedToServer)
+        if (choice.IsConnectedToServer)
         {
             string description = GameText.Get("settings.mods_server_desc");
-            for (int i = 0; i < state.ServerMods.Count; i++)
+            for (int i = 0; i < choice.ServerMods.Count; i++)
             {
-                ServerModSummary server = state.ServerMods[i];
+                ServerModSummary server = choice.ServerMods[i];
                 if (Matches(query, server.Name, server.Id, description))
                 {
                     _chosen.Add(new ModPackRow(
@@ -150,8 +150,9 @@ internal sealed class ModPackList(SettingsModState state)
         this.AvailableEmptyText = query.Length == 0 ? GameText.Get("settings.mods_available_empty") : this.ChosenEmptyText;
     }
 
-    private static ModPackRow Local(LocalModListItem item)
+    private static ModPackRow Local(ModChoiceEntry item)
     {
+        ModManifest manifest = item.Found.Manifest;
         string description;
         string? badge = null;
         if (!item.IsApiCompatible)
@@ -159,7 +160,7 @@ internal sealed class ModPackList(SettingsModState state)
             description = GameText.Format(
                 "settings.mods_warn_api",
                 new TextArg("expected", ModManifest.CurrentCarbonApiVersion),
-                new TextArg("actual", item.CarbonApiVersion));
+                new TextArg("actual", manifest.CarbonApiVersion));
             badge = GameText.Get("settings.mods_badge_warn_api");
         }
         else if (item.MissingDependencies.Count > 0)
@@ -169,21 +170,21 @@ internal sealed class ModPackList(SettingsModState state)
         }
         else
         {
-            description = string.IsNullOrWhiteSpace(item.Description) ? item.Id : item.Description;
+            description = string.IsNullOrWhiteSpace(manifest.Description) ? item.Id : manifest.Description;
         }
 
         return new ModPackRow(
             item.Id,
-            item.Name,
-            VersionText(item.Version),
+            manifest.Name,
+            VersionText(manifest.Version),
             description,
             badge,
             ModPackEmblemKind.Local,
             item.IsEnabled,
-            item.HasAssets,
-            item.HasConfig,
-            item.HasScripts,
-            item.IconPath);
+            item.Found.HasAssets,
+            item.Found.HasConfig,
+            item.Found.HasScripts,
+            item.Found.PackIconPath);
     }
 
     private static string VersionText(string version) =>

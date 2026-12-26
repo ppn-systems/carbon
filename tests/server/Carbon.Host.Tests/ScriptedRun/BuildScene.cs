@@ -123,16 +123,16 @@ internal sealed class BuildScene(TranscriptSink text, ManualClock clock, GameEco
         this.One(Mason, x + 2, y, StructureKind.WoodDoor);
         this.One(Guest, x, y, StructureKind.WoodWall);
         this.One(Mason, x, y, StructureKind.WoodWall);
-        _yard.World.Chunks.Construction.TryGetSiteAt(x + 1, y + 1, out _, out _, out _);
+        _yard.World.Chunks.SiteBook.TryGetSiteAt(x + 1, y + 1, out _, out _, out _);
         _yard.Own(_passer, x - 1, y, StructureKind.WoodWall);
         this.One(Mason, x - 1, y, StructureKind.WoodWall);
         this.One(Mason, x - 1, y, StructureKind.StoneWall);
         _yard.Own(_passer, x - 1, y + 1, StructureKind.WoodFloor);
         this.One(Mason, x - 1, y + 1, StructureKind.WoodWall);
-        _yard.World.Chunks.Construction.TryGetRecord(x - 1, y, out StructureRecord passers);
-        _yard.World.Chunks.Construction.SetRecord(x - 1, y, passers with { OwnerId = StructureOwners.Village });
+        _yard.World.Chunks.Records.TryGetRecord(x - 1, y, out StructureRecord passers);
+        _yard.World.Chunks.Records.SetRecord(x - 1, y, passers with { OwnerId = StructureOwners.Village });
         this.One(Mason, x - 1, y, StructureKind.StoneWall);
-        _yard.World.Chunks.Construction.SetRecord(x - 1, y, passers);
+        _yard.World.Chunks.Records.SetRecord(x - 1, y, passers);
         this.One(Mason, x + 1, y + 1, StructureKind.WoodFloor);
         this.One(Mason, x + 1, y + 1, StructureKind.WoodWall);
 

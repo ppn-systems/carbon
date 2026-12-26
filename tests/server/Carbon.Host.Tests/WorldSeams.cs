@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Application.World.Actors;
 using Carbon.Application.World;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Creative;
@@ -39,9 +40,13 @@ internal static class WorldSeams
 
         internal Application.World.Combat.CombatService Combat => world.Features.Combat;
 
-        internal Application.World.Combat.MonsterRewardService Rewards => world.Features.Rewards;
+        internal Application.World.Combat.HitPay HitPay => world.Features.HitPay;
 
-        internal Application.World.Combat.MonsterDeathService Deaths => world.Features.Deaths;
+        internal Application.World.Combat.KillPay KillPay => world.Features.KillPay;
+
+        internal Application.World.Combat.MonsterDeath Deaths => world.Features.Deaths;
+
+        internal Application.World.Combat.RecentHurters Hurters => world.Features.Hurters;
 
         internal WorldBossFight BossFight => world.Features.BossFight;
 
@@ -78,7 +83,17 @@ internal static class WorldSeams
             }
         }
 
-        internal Application.World.Commerce.PlayerWalletService Wallets => world.Features.Wallets;
+        /// <summary>Reads the purse of the player on <paramref name="connectionId"/>; false when they are not here.</summary>
+        internal bool TryGetPurse(ulong connectionId, out long gold, out long diamonds)
+        {
+            lock (world.Gate)
+            {
+                bool here = world.Features.Players.TryGetByConnection(connectionId, out PlayerState? state);
+                gold = here ? state!.Wallet.Gold : 0L;
+                diamonds = here ? state!.Wallet.Diamonds : 0L;
+                return here;
+            }
+        }
 
         internal Application.World.Replication.ChunkDeltaServer ChunkDeltas => world.Features.ChunkDeltas;
 
@@ -104,7 +119,7 @@ internal static class WorldSeams
 
         internal RiftLedger RiftLedger => world.Features.RiftLedger;
 
-        internal Application.World.Seasons.SeasonService Seasons => world.Features.Seasons;
+        internal SeasonSeam Seasons => new(world);
 
         internal Application.World.Persistence.CharacterExchanges Exchanges => world.Features.Exchanges;
 
@@ -176,8 +191,19 @@ internal static class WorldSeams
         }
     }
 
+    /// <summary>What the tests of the seasons ask of one world.</summary>
+    internal readonly struct SeasonSeam(AuthoritativeWorld world)
+    {
+        internal ulong KeeperNetworkId => world.Features.FestivalKeeper?.NetworkId ?? 0UL;
+
+        internal Application.World.Seasons.SeasonSwitch Switch => world.Features.Shared.SeasonSwitch;
+
+        internal void TryDropTokenLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
+            world.Features.TokenDrop.TryDropLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+    }
+
     internal static void SetHomeRecallCallback(this AuthoritativeWorld world, Func<ulong, Task<Carbon.Abstractions.World.WorldTransferOutcome>> callback) =>
-        world.Features.HomeRecalls.SetCallback(callback);
+        world.Features.JourneyDepartures.SetCallback(departure => callback(departure.ConnectionId));
 
     internal static bool IsBagFrozen(this AuthoritativeWorld world, ulong connectionId) => world.Features.BagLocks.IsBagFrozen(connectionId);
 
@@ -186,7 +212,7 @@ internal static class WorldSeams
     internal static bool IsDueling(this AuthoritativeWorld world, ulong connectionId) =>
         world.Features.Players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
 
-    internal static float DetectionScaleAt(this AuthoritativeWorld world, Vector2 position) => world.Features.Weather.DetectionScaleAt(position);
+    internal static float DetectionScaleAt(this AuthoritativeWorld world, Vector2 position) => world.Features.Rain.DetectionScaleAt(position);
 
     internal static void BeginRift(this AuthoritativeWorld world, int zone, long partyId, IReadOnlyList<Guid> arrived) =>
         world.Features.RiftAdmission!.BeginRift(zone, partyId, arrived);
@@ -197,7 +223,7 @@ internal static class WorldSeams
         world.Features.Saplings.TryPlantSapling(connectionId, tileX, tileY);
 
     internal static bool TryReadPartyVitals(this AuthoritativeWorld world, ulong connectionId, out PartyVitalsSnapshot vitals) =>
-        world.Features.PartyRewards.TryReadPartyVitals(connectionId, out vitals);
+        world.Features.PartyVitals.TryRead(connectionId, out vitals);
 
     internal static async Task WaitForTreasureWorkAsync(this AuthoritativeWorld world)
     {
@@ -248,8 +274,8 @@ internal static class WorldSeams
             HealthComponent hp = parts.Simulation.Entities.GetHealth(target);
             float left = MathF.Max(0f, hp.Current - damage);
             parts.Simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
-            parts.Deaths.NoteHurt(state, boss.NetworkId);
-            parts.Rewards.OnDamaged(state, boss.NetworkId, hp.Current - left, left <= 0f);
+            parts.Hurters.Note(state, boss.NetworkId);
+            parts.HitPay.Pay(state, boss.NetworkId, hp.Current - left, left <= 0f);
             if (left <= 0f)
             {
                 parts.Deaths.Die(target);
@@ -329,7 +355,7 @@ internal static class WorldSeams
                         continue;
                     }
 
-                    parts.Deaths.NoteHurt(player, identity.NetworkId);
+                    parts.Hurters.Note(player, identity.NetworkId);
                     parts.Deaths.Die(monster);
                 }
             }

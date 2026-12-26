@@ -65,6 +65,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -108,6 +109,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
 
@@ -251,6 +253,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -467,6 +470,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -507,12 +511,12 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.TryGetInventorySnapshot(701UL, refunded).Should().BeTrue();
             refunded.Where(s => s.Slot.ItemId == TestItemIds.StoneChunk).Sum(s => s.Slot.Quantity).Should().Be(50);
 
-            // +3 -> +4 is a safe level (enhancement.json): a failed roll spends the costs but keeps +3. Fixed seeds keep it deterministic.
+            // +3 -> +4 is a safe level (enhancement.json): a failed roll spends the costs but keeps +3. A fixed secret keeps it deterministic.
             List<(ushort SlotIndex, ItemSlot Slot)> postFailInv = [];
             OpStatus attempt = OpStatus.EnhancementFailed;
-            for (uint seed = 1U; seed < 64U && attempt == OpStatus.EnhancementFailed; seed++)
+            for (int roll = 0; roll < 63 && attempt == OpStatus.EnhancementFailed; roll++)
             {
-                attempt = world.TryUpgradeInventoryItem(701UL, slotIndex: 0, deterministicRollSeed: seed);
+                attempt = world.TryUpgradeInventoryItem(701UL, slotIndex: 0);
                 if (attempt == OpStatus.EnhancementFailed)
                 {
                     postFailInv.Clear();
@@ -521,7 +525,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 }
             }
 
-            attempt.Should().Be(OpStatus.Ok, "an 80% roll succeeds within a few fixed seeds");
+            attempt.Should().Be(OpStatus.Ok, "an 80% roll succeeds within a few rolls");
             postFailInv.Clear();
             world.TryGetInventorySnapshot(701UL, postFailInv).Should().BeTrue();
             postFailInv.Should().Contain(s => s.SlotIndex == 0 && ItemEnhancementPolicy.GetUpgradeLevel(in s.Slot) == 4);
@@ -561,6 +565,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -589,9 +594,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             int before = sink.ArmorFxChanges.Count;
             OpStatus attempt = OpStatus.EnhancementFailed;
-            for (uint seed = 1U; seed < 64U && attempt == OpStatus.EnhancementFailed; seed++)
+            for (int roll = 0; roll < 63 && attempt == OpStatus.EnhancementFailed; roll++)
             {
-                attempt = world.TryUpgradeInventoryItem(801UL, PlayerInventoryLayout.ChestSlot, deterministicRollSeed: seed);
+                attempt = world.TryUpgradeInventoryItem(801UL, PlayerInventoryLayout.ChestSlot);
             }
 
             attempt.Should().Be(OpStatus.Ok);
@@ -626,6 +631,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -698,6 +704,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -804,7 +811,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 world.StepFixedTick();
             }
 
-            world.TryUpgradeInventoryItem(hunterConn, slotIndex: 2, deterministicRollSeed: 2U).Should().Be(OpStatus.Ok);
+            world.TryUpgradeInventoryItem(hunterConn, slotIndex: 2).Should().Be(OpStatus.Ok);
             _ = anvilTx;
             _ = anvilTy;
         }
@@ -844,6 +851,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 WorldSeed = seed,
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -939,6 +947,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1014,6 +1023,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1133,6 +1143,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -1191,7 +1202,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 item!.Tags.Should().Contain(t => t == table!.Theme || t == "generic", $"{table!.Id} dropped '{item.Code}'");
             }
 
-            world.Wallets.TryGetWalletBalances(slayerConn, out long gold, out long diamonds).Should().BeTrue();
+            world.TryGetPurse(slayerConn, out long gold, out long diamonds).Should().BeTrue();
             gold.Should().Be(0L, "kill gold drops on the ground instead of being credited (ADR-019)");
             diamonds.Should().Be(0L);
         }
@@ -1219,6 +1230,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Creatures = creatures,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -1301,6 +1313,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1557,6 +1570,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 NeedsConfig = needs,
                 FoodCatalog = food,
                 Economy = economy,
@@ -1798,6 +1812,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         {
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+            WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
             NeedsConfig = needs,
             FoodCatalog = loadedFood,
             Economy = loadedEconomy,
@@ -1836,6 +1851,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -1871,7 +1887,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             RepairReceipt.Unpack(whole.Revision).Error.Should().Be(RepairError.NotDamaged, "a full-durability item needs no repair");
 
             world.TryRepairItem(conn, 0, (ushort)StarterGameCatalog.WoodAxe, 1, RepairVenue.Blacksmith).Status.Should().Be(OpStatus.Ok);
-            world.Wallets.TryGetWalletBalances(conn, out long afterSale, out _).Should().BeTrue();
+            world.TryGetPurse(conn, out long afterSale, out _).Should().BeTrue();
             afterSale.Should().BeLessThan(500, "the blacksmith fee is paid in gold");
             world.StepFixedTick(); // wallet syncs are staged and flushed with the tick's outbound batch
             sink.WalletSyncs[^1].Should().Be((conn, afterSale, 2L, 8UL), "the fee is pushed to the client with the next wallet sequence");
@@ -1906,6 +1922,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1999,6 +2016,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -2026,7 +2044,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
             long fee = economy.Prices.GetCraftingFee(copper);
             fee.Should().BePositive();
-            world.Wallets.TryGetWalletBalances(990UL, out long gold, out _).Should().BeTrue();
+            world.TryGetPurse(990UL, out long gold, out _).Should().BeTrue();
             gold.Should().Be(100 - fee, "the forge fee is a gold sink");
             world.StepFixedTick();
             sink.WalletSyncs.Should().Contain(w => w.ConnectionId == 990UL && w.Gold == gold);

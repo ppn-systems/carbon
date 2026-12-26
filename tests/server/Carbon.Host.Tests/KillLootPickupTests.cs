@@ -9,7 +9,6 @@ using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commerce;
-using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -246,12 +245,7 @@ public sealed class KillLootPickupTests
         string dir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         string economyJson = File.ReadAllText(Path.Combine(dir, GameEconomy.EconomyFile));
         patchEconomy(economyJson).Should().NotBe(economyJson, "the patch must apply to the shipped economy.json");
-        return GameEconomy.Load(
-            File.ReadAllText(Path.Combine(dir, GameEconomy.ItemsFile)),
-            File.ReadAllText(Path.Combine(dir, GameEconomy.RecipesFile)),
-            patchEconomy(economyJson),
-            File.ReadAllText(Path.Combine(dir, GameEconomy.CraftingFeesFile)),
-            File.ReadAllText(Path.Combine(dir, GameEconomy.LootFile)));
+        return GameEconomy.Load(ShippedDocuments.With((GameEconomy.EconomyFile, patchEconomy(economyJson))));
     }
 
     private sealed class Harness
@@ -267,16 +261,7 @@ public sealed class KillLootPickupTests
             this.Book = loot.Book;
             this.Identity = new LootSpawnIdentity(
                 loot.Book, tables, this.Clock, characterId => this.OnlineNetworkIds.GetValueOrDefault(characterId), TickRate);
-            this.Inventory = new InventoryService(
-                this.Simulation,
-                new BuildingGrid(TestStructures.Shipped),
-                32f,
-                TestGameplayEntropy.Create(1UL),
-                tables,
-                this.Clock,
-                (_, _, _) => false,
-                this.GroundLoot,
-                state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
+            this.Bag = new BagRig(new BuildingGrid(TestStructures.Shipped, PieceListeners.None), tables, this.Clock, this.GroundLoot);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,
@@ -284,7 +269,7 @@ public sealed class KillLootPickupTests
                 this.Clock,
                 static (_, _) => true,
                 new BagPickup(tables, loot.Book, new BagReplicator(this.Outbound), new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static _ => false, static (_, _) => { }),
-                new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static (_, _, amount) => amount));
+                new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), LonePartyGold.Create(this.Simulation, new RecordingCharacterChanges(), new BagReplicator(this.Outbound), this.Clock)));
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, new BagReplicator(this.Outbound));
             this.Killer = this.CreatePlayer(1UL, 900UL, "Killer");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
@@ -308,7 +293,7 @@ public sealed class KillLootPickupTests
 
         public LootSpawnIdentity Identity { get; }
 
-        public InventoryService Inventory { get; }
+        public BagRig Bag { get; }
 
         public GroundLootPickupService Pickup { get; }
 

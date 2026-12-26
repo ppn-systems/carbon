@@ -15,15 +15,17 @@ public sealed class ConstructionUpkeepTests
 {
     private const ulong OwnerId = 10UL;
 
-    private readonly BuildingGrid _grid = new(ConstructionFixtures.Catalog);
-    private readonly ConstructionLedger _ledger;
+    private readonly BuildingGrid _grid = new(ConstructionFixtures.Catalog, PieceListeners.None);
+    private readonly SiteBook _sites;
+    private readonly RecordBook _records;
     private readonly FakeConstructionEnvironment _environment = new();
     private readonly ConstructionEngine _engine;
 
     public ConstructionUpkeepTests()
     {
-        _ledger = new ConstructionLedger((_, _, _) => { }, (_, _, _) => { }, _grid.Bridges.NoteBeneath);
-        _engine = new ConstructionEngine(_grid, _ledger, ConstructionFixtures.Catalog, _environment, new BuildPermissionTable());
+        _sites = new SiteBook((_, _, _) => { });
+        _records = new RecordBook((_, _, _) => { }, _grid.Bridges.NoteBeneath);
+        _engine = new ConstructionEngine(_grid, _sites, _records, ConstructionFixtures.Catalog, _environment, new BuildPermissionTable());
     }
 
     [Fact]
@@ -67,7 +69,7 @@ public sealed class ConstructionUpkeepTests
     public void SettleSite_ADeliveryTheCostNoLongerNames_IsLaidBesideAndTheRestCounts()
     {
         _engine.Sites.PlaceBlueprint(Actor(), 1, 0, StructureKind.WoodWall, StructureRotation.North).IsSuccess.Should().BeTrue();
-        _ledger.TryGetSiteAt(1, 0, out _, out _, out ConstructionSite site).Should().BeTrue();
+        _sites.TryGetSiteAt(1, 0, out _, out _, out ConstructionSite site).Should().BeTrue();
         site.SetDelivered("coal", 4);
         site.SetDelivered("wood_log", 3);
         FakeInventory ground = new();

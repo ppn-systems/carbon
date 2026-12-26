@@ -29,7 +29,7 @@ public static class StrikeBurstRenderer
 
         PixelSurface surface = new(batch);
         CastFrame frame = Frame(feet, in attack, reduceMotion);
-        MonsterAttackPainter.Slam(ref surface, in frame);
+        MonsterAttackPainter.Slam(ref surface, in frame, SheetElements.Of(attack.VisualVfxId));
     }
 
     /// <summary>Draws what leaves the hands or the bow of a figure that stands on <paramref name="feet"/>.</summary>
@@ -48,7 +48,7 @@ public static class StrikeBurstRenderer
             PixelSurface surface = new(batch);
             Vector2 aim = attack.Direction.LengthSquared() > 1e-4f ? Vector2.Normalize(attack.Direction) : Vector2.UnitY;
             CastFrame frame = Frame(feet + new Vector2(0f, -height * HandHeight) + (aim * (height * HandForward)), in attack, reduceMotion);
-            MonsterAttackPainter.SpellCast(ref surface, in frame);
+            MonsterAttackPainter.SpellCast(ref surface, in frame, SheetElements.Of(attack.VisualVfxId));
         }
         else if (burst == StrikeBurst.Bow)
         {

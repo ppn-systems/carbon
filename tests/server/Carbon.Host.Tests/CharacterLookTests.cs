@@ -246,6 +246,7 @@ public sealed class CharacterLookTests : IDisposable
         {
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(_factory)),
             CharacterStore = _characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: _characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(_factory))),
             Entropy = TestGameplayEntropy.Create(1337UL),
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);

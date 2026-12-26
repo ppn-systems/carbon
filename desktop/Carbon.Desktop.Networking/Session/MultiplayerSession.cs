@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Abstractions.World.Towers;
 using Carbon.Desktop.Abstractions.World.Rifts;
@@ -20,11 +21,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -84,9 +85,9 @@ namespace Carbon.Desktop.Networking.Session;
 /// low-latency movement/combat state over Authenticated UDP (<see cref="DatagramSession"/>),
 /// with automatic TCP fallback, background UDP auto-reconnect, prediction reconciliation, and snapshot interpolation.
 /// </summary>
-public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
+public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink, IFigureForgetting
 {
-    private readonly DesktopOptions _options;
+    private readonly ServerOptions _server;
     private readonly GameConfigSession _gameData;
     private readonly SessionFeedback _feedback;
     private readonly RefusalNotices _refusals;
@@ -127,7 +128,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly RiftSession _rift;
     private readonly TravelSession _travel;
     private readonly LocalPlayerState _local;
-    private readonly ActionSession _actions;
+    private readonly HandAction _hand;
+    private readonly SkillCast _skillCast;
+    private readonly Gathering _gathering;
     private readonly GrowthSession _growth;
     private readonly EnvironmentSession _sky;
     private readonly LocalStatsSession _stats;
@@ -251,20 +254,22 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     /// <summary>
     /// Initializes a new instance of the <see cref="MultiplayerSession"/> class.
     /// </summary>
-    /// <param name="options">Client runtime options.</param>
+    /// <param name="server">The server to reach and the sign-in.</param>
+    /// <param name="paths">Where the client keeps its caches.</param>
     /// <param name="time">The clock of the connection's waits and deadlines; the machine's when omitted.</param>
-    public MultiplayerSession(DesktopOptions options, TimeProvider? time = null)
+    public MultiplayerSession(ServerOptions server, PathOptions paths, TimeProvider? time = null)
     {
-        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _server = server ?? throw new ArgumentNullException(nameof(server));
+        ArgumentNullException.ThrowIfNull(paths);
         _connection = new ServerConnection(
-            options.ServerPublicKeyHex,
+            server.ServerPublicKeyHex,
             (tcp, subscriptions) => _features!.Subscribe(tcp, subscriptions),
             (udp, subscriptions) => _features!.SubscribeDatagrams(udp, subscriptions),
             notice => _feedback!.Notify(notice),
             time ?? TimeProvider.System,
             _disposeCts.Token);
         _onConnectionLost = this.OnConnectionLost;
-        _gameData = new GameConfigSession(options, _connection, catalog => _features!.OnConfigApplied(catalog));
+        _gameData = new GameConfigSession(paths, _connection, catalog => _features!.OnConfigApplied(catalog));
         _local = new LocalPlayerState(_world.Gate);
         _feedback = new SessionFeedback(_world.Gate);
         _refusals = new RefusalNotices(_feedback.Notify, static () => Environment.TickCount64);
@@ -272,7 +277,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _signInAttempt = new SignInAttempt(_connection, this.ClearWorldState);
         _nameCheck = new ProfileNameCheck(_connection, this.ClearWorldState);
         _tokens = new RememberTokens(_connection, this.ClearWorldState);
-        _roster = new CharacterRoster(_connection, look => _local.Growth.Look = look, options.CharacterName);
+        _roster = new CharacterRoster(_connection, look => _local.Growth.Look = look, server.CharacterName);
         PacketOutbox outbox = new(() => _connection.Tcp, () => this.IsReady);
         _trading = new TraderSession(outbox, text => { _feedback.Notify(HudNotice.Info(text)); });
         TcpSession? Tcp() => _connection.Tcp;
@@ -325,9 +330,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _world, _avatar, _local, _gameData.Items, _bag, _statusEffects, _feedback,
             () => _death.View is not null,
             () => _duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting });
+        CorrectionReplay replay = new(_world, _avatar, _local, _correction, _statusEffects, _locomotion);
         _movement = new MovementSession(
-            _world, _avatar, _local, _action, _correction, _statusEffects, _locomotion, _bag, _gameData, _commands,
-            () => _connection.IsConnected);
+            _world, _avatar, _action, replay,
+            new PaceForecast(_local, _statusEffects, _locomotion, _bag, _gameData),
+            new MovementInput(_commands, () => _connection.IsConnected));
         _pictures = new FramePictures(_world, _clock, _avatar);
         RemoteEntitySession remotes = new(_world, _avatar, _local, _clock, _correction, _pictures, new SpawnedFigures(_gameData.EntityNames, _gameData.Npcs));
         _remoteFrames = new RemoteFrameSession(_world, _avatar, _action);
@@ -341,7 +348,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 _ = _bounties.TryQuery();
             }
         });
-        CombatHitSession blows = new(_world, _avatar, _clock, _pictures, _statusEffects, _feedback, ownBlows);
+        CombatHitSession blows = new(_world, _avatar, _clock, _pictures, _feedback, ownBlows);
         _construction = new ConstructionSession(_world, _avatar, _gameData.Structures, () => _pictures.Views);
         _zone = new ZoneWorldSession(
             _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _bag, _locomotion, _construction, _connection, _feedback,
@@ -353,9 +360,12 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _world, placementChecks, outbox, _commands, _ownActs, _feedback, new BuildPermissionRequest(_feedback));
         _sky = new EnvironmentSession(_clock, _world.Gate, _farming, () => this.IsReady && _connection.IsConnected);
         _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _bag, _locomotion, _feedback);
-        _actions = new ActionSession(
-            _world, _avatar, _local, _gameData.Items, _gameData.Foods, _gameData.Skills, _bag, _locomotion, _statusEffects, _world.Entities.Target, _action, _ownActs, _fishing,
-            outbox, _commands, _feedback, () => this.BuildReachTiles);
+        HeldItemRules held = new(_world, _local, _bag, _gameData.Items, _gameData.Foods, _gameData.Skills, _feedback);
+        AimedAttack attack = new(_world, _avatar, _world.Entities.Target, _commands);
+        _hand = new HandAction(outbox, _locomotion, held, _fishing, _world, _ownActs, attack);
+        _skillCast = new SkillCast(
+            outbox, _locomotion, new SkillCastRules(_world, _local, _statusEffects, _gameData.Skills, _feedback), _ownActs, attack, _feedback);
+        _gathering = new Gathering(outbox, _locomotion, held, _world, _avatar, _ownActs, _commands);
         _growth = new GrowthSession(_world, _local, _gameData.Progression, _bag, _gameData.Items, outbox, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
         ForgeNotices forgeNotices = new(_avatar, _gameData.Items, _gains, _feedback);
@@ -369,7 +379,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _tower = new TowerSession(() => outbox.Ready, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => outbox.Ready);
         _travel = new TravelSession(() => outbox.Ready, () => _world.Id, _feedback.Notify, ActAtTile);
-        StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
+        StatusEffectSession statusEffects = new(_statusEffects, replay, _world.Gate);
         _partings = new SessionPartings(_world.Gate);
         _arrival = new WorldArrival(_world, _avatar, _local, _clock, _zone, _movement, _bag);
         _journey = new WorldJourney(_world, _avatar, _clock, _zone, _partings);
@@ -381,12 +391,20 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         // Every feature once. Where two take the same packet the earlier one is called first: chat, achievements,
         // bounties and then the entry elsewhere all take SystemNotice. The config and mod assets come before everything.
         _features = new SessionFeatures(
-            _gameData, _refusals, remotes, _remoteFrames, otherActs, blows, _inventory, _stats, statusEffects, _locomotion, _actions, _forge,
+            _gameData, _refusals, remotes, _remoteFrames, otherActs, blows, _inventory, _stats, statusEffects, _locomotion, _forge,
             _luckyWheel, _zone, _construction, _journey, _sky,
             _chat, _achievements, _bounties, new EnteredElsewhereSession(_connection), _social, _mail, _auction, _trading, _furnace, _chest, _codex, _playerTrade, _duels,
             _guildWars, _party, _pets, _death, _fishing, _farming, _quests, _treasure, _worldBoss, _season, _tower, _rift, _travel,
             _defence, _lightning);
         this.ListPartings(statusEffects);
+    }
+
+    private void ForgetActs()
+    {
+        lock (_world.Gate)
+        {
+            _action.Forget();
+        }
     }
 
     // Who forgets when: one line each, the features in their order and then what no feature keeps. SessionPartings says
@@ -400,7 +418,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Free(nameof(GameConfigSession), Partings.SignOut, _gameData.ModAssets.ClearSessionAssets)
             .Free(nameof(StatusEffectSession), Gone | Partings.Entry, statusEffects.Clear)
             .Free(nameof(LocomotionSession), Gone, _locomotion.ForgetOxygen)
-            .Free(nameof(ActionSession), Gone | Partings.Entry, _actions.Forget)
+            .Free(nameof(LocalActionState), Gone | Partings.Entry, this.ForgetActs)
             .Free(nameof(ForgeSession), Gone | Partings.Entry, _forgeResults.Forget)
             .Free(nameof(LuckyWheelSession), Gone | Partings.Entry, _luckyWheel.Forget)
             .Free(nameof(EnvironmentSession), Gone, _sky.Forget)
@@ -458,7 +476,16 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 _avatar.VisualOffset = Vector2.Zero;
             })
             .Locked("correction", Partings.SignOut | Partings.Arrival | Partings.Entry | Partings.Return, _correction.Discard)
+            .Locked("harvest", Partings.SignOut | Partings.Journey, _avatar.ForgetHarvest)
             .Locked("facing", Partings.Entry, () => _action.Facing = new Vector2(0f, 1f))
+            .Locked("townFacing", Partings.Arrival, (in to) =>
+            {
+                // ADR-187 D8: whoever comes up to the town looks at it, north of the dock.
+                if (string.Equals(to.WorldId, WorldPortalTargets.Skyhaven, StringComparison.OrdinalIgnoreCase))
+                {
+                    _action.Facing = new Vector2(0f, -1f);
+                }
+            })
             .Locked("waits", Partings.Entry | Partings.Return, _local.Waits.Forget)
             .Locked("stamina", Partings.SignOut, () => _locomotion.Stamina.Reset(100f))
             .Locked("hero", Partings.SignOut, _local.Reset)
@@ -499,6 +526,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
     /// <inheritdoc/>
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _pictures.Views;
+
+    /// <inheritdoc/>
+    int IFigureForgetting.TimesForgotten => _world.Entities.TimesForgotten;
 
     /// <inheritdoc/>
     public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _pictures.CopyDyingMonstersTo(destination);

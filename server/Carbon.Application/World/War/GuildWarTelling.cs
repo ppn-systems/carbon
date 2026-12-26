@@ -9,6 +9,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -20,7 +21,7 @@ namespace Carbon.Application.World.War;
 /// <param name="roster">Who of the two guilds is online.</param>
 /// <param name="players">The players standing in this world.</param>
 /// <param name="ticks">Time left is counted from here.</param>
-internal sealed class GuildWarTelling(OutboundTickBuffer outbound, IGuildWarRoster roster, PlayerRegistry players, WarTicks ticks)
+internal sealed class GuildWarTelling(OutboundTickBuffer outbound, IGuildWarRoster roster, PlayerRegistry players, WorldTicks ticks)
 {
     private readonly List<GuildWarMember> _online = new(64);
 

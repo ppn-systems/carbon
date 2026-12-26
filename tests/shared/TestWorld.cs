@@ -14,6 +14,7 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
+using Carbon.Maps.Travel;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Worlds;
@@ -41,6 +42,8 @@ internal static class TestWorld
     /// <summary>The time one tick of such a world takes.</summary>
     public static readonly TimeSpan TickStep = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / TickRate);
 
+    private static readonly JourneyTimings s_journeys = WorldTemplateCatalog.LoadEmbedded().All[0].Journeys;
+
     /// <summary>
     /// The overworld of the shipped catalog at 30 Hz, with the shipped rules, stores that keep nothing and no log.
     /// A test changes what it cares about with a <c>with</c> expression. No economy and no optional store means that
@@ -58,6 +61,7 @@ internal static class TestWorld
             TileSize = 32f,
             Frequency = 0.0008f,
             TickRate = TickRate,
+            Journeys = s_journeys,
             ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
             CharacterStore = Substitute.For<ICharacterStore>(),
             Sinks = sinks,
@@ -92,6 +96,7 @@ internal static class TestWorld
             Farming = null,
             FarmingOdds = null,
             FarmPlots = null,
+            WorldRows = new InMemoryWorldRowsStore(),
             RiftStore = new InMemoryRiftStore(),
             Weather = null,
             ClosedArrivalGround = false,
@@ -106,7 +111,7 @@ internal static class TestWorld
             WorldId = template.WorldId,
             WorldKind = template.WorldKind,
             GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
+            WorldSeed = template.SeedOn(1337UL),
             TileSize = template.TileSize,
             Frequency = template.Frequency,
         };
@@ -122,7 +127,11 @@ internal static class TestWorld
             bounties.Service.UpdatePolicy(policy);
         }
 
-        return dependencies with { Shared = new SharedWorldState(new InMemoryTowerStore(), bounties) };
+        return dependencies with
+        {
+            Shared = new SharedWorldState(new InMemoryTowerStore(), bounties),
+            WorldRows = new InMemoryWorldRowsStore(dependencies.CharacterStore, dependencies.ChunkDeltaStore, store),
+        };
     }
 
     /// <summary>One world.</summary>
@@ -141,6 +150,13 @@ internal static class TestWorld
         dependencies = configure?.Invoke(dependencies) ?? dependencies;
         string template = JsonSerializer.Serialize(new
         {
+            journeys = new
+            {
+                waystoneSeconds = s_journeys.WaystoneSeconds,
+                recallSeconds = s_journeys.RecallSeconds,
+                balloonSeconds = s_journeys.BalloonSeconds,
+                breakDistance = s_journeys.BreakDistance,
+            },
             worlds = new[]
             {
                 new

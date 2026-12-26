@@ -11,7 +11,7 @@ using Carbon.Configuration.Ini;
 namespace Carbon.Desktop.Abstractions.Configuration.Servers;
 
 /// <summary>
-/// Stores player-added multiplayer servers as an INI document at <see cref="DesktopOptions.UserServersFile"/> (ADR-064).
+/// Stores player-added multiplayer servers as an INI document at <see cref="Configuration.Launch.PathOptions.UserServersFile"/> (ADR-064).
 /// </summary>
 public sealed class FileUserServerStore : IUserServerStore
 {

@@ -160,15 +160,7 @@ public sealed class CryptChestRefillTests
         public Fixture()
         {
             static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
-            GameEconomy economy = GameEconomy.Load(
-                Read("items.json"),
-                Read("recipes.json"),
-                Read("economy.json"),
-                Read("crafting_fees.json"),
-                Read("loot.json"),
-                Read("enhancement.json"),
-                Read("repair.json"),
-                treasureJson: Read("treasure.json"));
+            GameEconomy economy = GameEconomy.Load(ShippedDocuments.With(("treasure.json", Read("treasure.json"))));
             this.Sink = new RecordingOutboundSink();
             this.World = TestWorld.Create(this.Sink, d => d with
             {

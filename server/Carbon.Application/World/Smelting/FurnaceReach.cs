@@ -67,5 +67,5 @@ internal sealed class FurnaceReach(
 
     /// <summary>Gets whether the player may use the furnace on the tile, near or far.</summary>
     public bool MayUse(PlayerState state, int tileX, int tileY) =>
-        StructureAccess.MayUse(_chunkWorld.Construction, _permissions, StructureOwners.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY);
+        StructureAccess.MayUse(_chunkWorld.Records, _permissions, StructureOwners.OwnerIdOf(state.SourceCharacter.Id), tileX, tileY);
 }

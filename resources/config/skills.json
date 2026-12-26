@@ -272,7 +272,7 @@
       "baseProjectileCount": 3,
       "projectilesPerTier": 2,
       "projectileSpeed": 410,
-      "projectileVisual": 3,
+      "projectileVisual": 4,
       "procEffectKey": "poisoned",
       "procChance": 0.6,
       "procBaseLevel": 1,

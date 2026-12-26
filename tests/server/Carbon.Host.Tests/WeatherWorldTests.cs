@@ -205,6 +205,53 @@ public sealed class WeatherWorldTests
     }
 
     [Fact]
+    public void Storm_EndingWithAStrikeOnItsWay_StillLandsIt()
+    {
+        Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
+        (float _, float _, ulong strikeTick) = f.StepToWarning();
+        float full = f.Health;
+
+        f.AdminWeather(WeatherKind.Clear);
+        f.Step((int)(strikeTick - f.World.CurrentTick) - 1);
+        f.Health.Should().Be(full, "the strike has not landed");
+        f.Step(1);
+
+        f.Health.Should().Be(full - (f.MaxHealth * 0.15f));
+    }
+
+    [Fact]
+    public void Strike_DueInTheTickANewOneIsWarned_LandsAndTheNewOneIsOnItsWay()
+    {
+        Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
+        const ulong warningTicks = 45UL;
+        HashSet<ulong> due = [];
+        int seen = 0;
+        for (int i = 0; i < 120 * TickRate; i++)
+        {
+            f.SetHealth(f.MaxHealth);
+            f.Step(1);
+            ulong now = f.World.CurrentTick;
+            bool lands = due.Contains(now);
+            bool warns = false;
+            for (; seen < f.Sink.LightningWarnings.Count; seen++)
+            {
+                ulong strikeTick = f.Sink.LightningWarnings[seen].StrikeTick;
+                (strikeTick - now).Should().Be(warningTicks);
+                due.Add(strikeTick);
+                warns = true;
+            }
+
+            f.Health.Should().Be(lands ? f.MaxHealth - (f.MaxHealth * 0.15f) : f.MaxHealth, "a strike lands on its tick and on no other");
+            if (lands && warns)
+            {
+                return;
+            }
+        }
+
+        throw new InvalidOperationException("no tick had a strike that landed and a warning of the next");
+    }
+
+    [Fact]
     public void Strike_MissesWhoLeavesTheRing()
     {
         Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
@@ -312,6 +359,22 @@ public sealed class WeatherWorldTests
     }
 
     [Fact]
+    public void Strike_PassesOverTheEventBoss()
+    {
+        Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
+        (float x, float y, ulong _) = f.StepToWarning();
+        Entity monster = f.SummonMonsterAt(new Vector2(x, y));
+        WorldProbe.BossFight(f.World).Raise(monster, 20, 100f, 100f, 60);
+        f.World.Simulation.Entities.SetHealth(monster, new HealthComponent(1f, 100f));
+        f.MoveHero(new Vector2(x + (10f * 32f), y));
+
+        f.Step(45);
+
+        f.World.Simulation.Entities.IsAlive(monster).Should().BeTrue();
+        f.World.Simulation.Entities.GetHealth(monster).Current.Should().Be(1f);
+    }
+
+    [Fact]
     public void Storm_NeverStrikesSomeoneUnderARoof()
     {
         Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
@@ -397,9 +460,7 @@ public sealed class WeatherWorldTests
             // One rod that always waits six seconds.
             string fishing = File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, "fishing.json"))
                 .Replace("\"minWaitSeconds\": 6, \"maxWaitSeconds\": 12", "\"minWaitSeconds\": 6, \"maxWaitSeconds\": 6", StringComparison.Ordinal);
-            static string Read(string file) => File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, file));
-            GameEconomy economy = GameEconomy.Load(
-                Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"), fishingJson: fishing);
+            GameEconomy economy = GameEconomy.Load(ShippedDocuments.With(("fishing.json", fishing)));
 
             this.World = TestWorld.Create(this.Sink, d => d with
             {

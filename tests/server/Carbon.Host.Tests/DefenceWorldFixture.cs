@@ -213,7 +213,7 @@ internal sealed class DefenceWorldFixture : IDisposable
 
     public StructureRecord Record(int x, int y)
     {
-        this.World.Chunks.Construction.TryGetRecord(x, y, out StructureRecord record).Should().BeTrue($"({x},{y}) has an owner");
+        this.World.Chunks.Records.TryGetRecord(x, y, out StructureRecord record).Should().BeTrue($"({x},{y}) has an owner");
         return record;
     }
 
@@ -337,6 +337,7 @@ internal sealed class DefenceWorldFixture : IDisposable
         Time = this.Clock,
         Creatures = TestCreatures.WithoutWanderers(),
         FarmPlots = _stores.FarmPlots,
+        WorldRows = _stores.WorldRows,
         Farming = FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(s_configDir, "farming.json"))),
         FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(s_configDir, "farming_odds.json"))),
     });

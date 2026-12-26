@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -10,7 +11,6 @@ using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
@@ -34,10 +34,10 @@ public sealed class ClientPredictionParityTests
     [Fact]
     public async Task ComputePredictedMovementAndMana_UsesSyncedProgressionAndAllocations()
     {
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable sessionScope = session.ConfigureAwait(false);
 
-        Movement(session).ComputePredictedMovementAndMana(out float baselineMove, out float baselineMana);
+        Forecast(session).FromStats(out float baselineMove, out float baselineMana);
         baselineMove.Should().Be(1f);
         baselineMana.Should().Be(0f, "before the server syncs progression there is no number to predict with");
 
@@ -49,7 +49,7 @@ public sealed class ClientPredictionParityTests
         local.Growth.Progression.AddAttribute(PrimaryAttributeId.MaxHealth, 10);
         local.Growth.Progression.AddAttribute(PrimaryAttributeId.MaxMana, 10);
 
-        Movement(session).ComputePredictedMovementAndMana(out float scaledMove, out float scaledMana);
+        Forecast(session).FromStats(out float scaledMove, out float scaledMana);
         scaledMove.Should().BeGreaterThanOrEqualTo(1f, "client move speed prediction matches server");
         scaledMana.Should().BeGreaterThan(6f, "client mana regen prediction matches server");
     }
@@ -57,7 +57,7 @@ public sealed class ClientPredictionParityTests
     [Fact]
     public async Task GetLocalStatusMoveScale_AppliesSlowAndStunFromSyncedEffects()
     {
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable sessionScope = session.ConfigureAwait(false);
 
         string json = await File.ReadAllTextAsync(RepositoryPaths.ConfigFile("status_effects.json")).ConfigureAwait(true);
@@ -106,7 +106,7 @@ public sealed class ClientPredictionParityTests
     [Fact]
     public async Task MultiplayerSession_UpdateAt60Hz_PreservesPendingJumpAcrossZeroTickFrames()
     {
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable sessionScope = session.ConfigureAwait(false);
 
         WorldSimulation sim = new(tickRate: 30);
@@ -122,7 +122,7 @@ public sealed class ClientPredictionParityTests
 
         // Frame 1 (60 Hz = 16.67ms): accumulator hasn't reached 33.3ms (0 ticks), so jump must stay latched.
         session.Update(1.0 / 60.0, System.Numerics.Vector2.UnitX, sprint: false, jump: true);
-        PredictionReconciler reconciler = Movement(session).Reconciler;
+        PredictionReconciler reconciler = Part<CorrectionReplay>(Movement(session), "_replay").Reconciler;
         reconciler.BufferedTickCount.Should().Be(0);
         TerrainMask.IsJumping(sim.Entities.GetCollider(player).Mask).Should().BeFalse();
 
@@ -133,8 +133,11 @@ public sealed class ClientPredictionParityTests
         sim.Entities.GetComponent<JumpComponent>(player).IsAirborne.Should().BeTrue();
     }
 
-    private static MovementSession Movement(MultiplayerSession session) =>
-        (MovementSession)typeof(MultiplayerSession).GetField("_movement", Private)!.GetValue(session)!;
+    private static MovementSession Movement(MultiplayerSession session) => Part<MovementSession>(session, "_movement");
+
+    private static PaceForecast Forecast(MultiplayerSession session) => Part<PaceForecast>(Movement(session), "_forecast");
+
+    private static T Part<T>(object of, string field) => (T)of.GetType().GetField(field, Private)!.GetValue(of)!;
 
     private static float MoveScale(MultiplayerSession session) =>
         ((StatusEffectState)typeof(MultiplayerSession).GetField("_statusEffects", Private)!.GetValue(session)!).MoveScale();

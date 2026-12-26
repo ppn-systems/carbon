@@ -511,7 +511,7 @@ public sealed class RiftWorldTests
         for (int tier = 1; tier <= RiftRules.MaxTier; tier++)
         {
             int level = RiftRules.LevelOf(tier);
-            double hunting = RiftWorldFixture.Economy.EstimateBandKillGoldPerHour(level, level) / 3d;
+            double hunting = RiftWorldFixture.Economy.HunterIncome.GoldPerHour(level, level) / 3d;
             ((double)table.GetGold(tier, 0)).Should().BeInRange(hunting * 0.85d, hunting * 1.15d, $"tier {tier}");
         }
     }
@@ -809,7 +809,7 @@ public sealed class RiftWorldTests
 
     private static void KillByHand(RiftWorldFixture f, Hero hero, ulong networkId, Entity monster)
     {
-        f.Rift.Rewards.OnDamaged(f.State(hero), networkId, 1000f, true);
+        f.Rift.HitPay.Pay(f.State(hero), networkId, 1000f, true);
         f.Rift.Deaths.Die(monster);
     }
 

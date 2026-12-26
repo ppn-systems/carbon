@@ -88,13 +88,16 @@ public sealed class PersistenceStores : IDisposable
     /// <summary>Gets the farm plot store (ADR-103).</summary>
     public required IFarmPlotStore FarmPlots { get; init; }
 
+    /// <summary>Gets the writer of the rows of a world save that belong together.</summary>
+    public required IWorldRowsStore WorldRows { get; init; }
+
     /// <summary>Gets the mail store (ADR-110).</summary>
     public required IMailStore Mail { get; init; }
 
     /// <summary>Gets the achievement progress store (ADR-108).</summary>
     public required IAchievementStore Achievements { get; init; }
 
-    /// <summary>Gets the store of the world's terrain settings (ADR-128).</summary>
+    /// <summary>Gets the store of what the stored worlds grow from (ADR-175 D1).</summary>
     public required IWorldSettingsStore WorldSettings { get; init; }
 
     /// <summary>

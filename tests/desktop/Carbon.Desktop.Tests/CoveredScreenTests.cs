@@ -91,7 +91,7 @@ public sealed class CoveredScreenTests : IDisposable
         {
             Files = PlayerFiles.InMemory(),
             Session = _fake,
-            Options = new DesktopOptions { MapsDirectory = string.Empty },
+            Options = new DesktopOptions { Paths = new() { MapsDirectory = string.Empty } },
             Camera = new Camera2D(Width, Height),
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
@@ -202,7 +202,7 @@ public sealed class CoveredScreenTests : IDisposable
         this.Renderer.State.Windows.HasOpen.Should().BeFalse("Escape opens no menu");
 
         _session.Bag.DidNotReceiveWithAnyArgs().SelectHotbarSlot(default);
-        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default);
         _session.GuildWars.DidNotReceiveWithAnyArgs().TrySend(default, default!);
         _session.Received(6).Update(Arg.Any<double>(), Vector2.Zero, false, false);
     }
@@ -214,7 +214,7 @@ public sealed class CoveredScreenTests : IDisposable
         this.Click(s_ground);
         this.HoldAttack(Key.W, wasDown: false);
         this.Fly(26);
-        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default);
         _session.ClearReceivedCalls();
         this.HoldAttack(Key.W);
         _session.Received().Update(Arg.Any<double>(), Vector2.Zero, false, false);
@@ -225,7 +225,7 @@ public sealed class CoveredScreenTests : IDisposable
         this.HoldAttack(Key.W);
 
         _session.Received(2).Update(Arg.Any<double>(), Arg.Is<Vector2>(move => move.Y < 0f), false, false);
-        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default);
     }
 
     [Fact]

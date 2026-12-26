@@ -1,5 +1,11 @@
 {
   "schemaVersion": 1,
+  "journeys": {
+    "waystoneSeconds": 5,
+    "recallSeconds": 5,
+    "balloonSeconds": 2,
+    "breakDistance": 4
+  },
   "worlds": [
     {
       "worldId": "skyhaven",
@@ -9,8 +15,6 @@
       "tileSize": 32,
       "frequency": 0.02,
       "isStarterDefault": true,
-      "spawnX": 0,
-      "spawnY": 0,
       "portals": [
         {
           "portalId": "skyhaven_airship_dock",
@@ -25,12 +29,9 @@
       "worldId": "overworld",
       "worldKind": "Overworld",
       "generatorKind": "procedural",
-      "worldSeed": 1337,
       "tileSize": 32,
       "frequency": 0.0008,
       "isStarterDefault": false,
-      "spawnX": 0,
-      "spawnY": 0,
       "portals": [
         {
           "portalId": "overworld_spawn_balloon",
@@ -46,36 +47,27 @@
       "worldId": "caverns",
       "worldKind": "Dungeon",
       "generatorKind": "cavern",
-      "worldSeed": 1337,
       "tileSize": 32,
       "frequency": 0.0008,
       "isStarterDefault": false,
-      "spawnX": 0,
-      "spawnY": 0,
       "portals": []
     },
     {
       "worldId": "tower",
       "worldKind": "Dungeon",
       "generatorKind": "tower",
-      "worldSeed": 1337,
       "tileSize": 32,
       "frequency": 0.0008,
       "isStarterDefault": false,
-      "spawnX": 0,
-      "spawnY": 0,
       "portals": []
     },
     {
       "worldId": "rift",
       "worldKind": "Dungeon",
       "generatorKind": "rift",
-      "worldSeed": 1337,
       "tileSize": 32,
       "frequency": 0.0008,
       "isStarterDefault": false,
-      "spawnX": 0,
-      "spawnY": 0,
       "portals": []
     },
     {
@@ -86,8 +78,6 @@
       "tileSize": 32,
       "frequency": 0.0008,
       "isStarterDefault": false,
-      "spawnX": 0,
-      "spawnY": 0,
       "portals": []
     }
   ]

@@ -428,6 +428,7 @@ public sealed class BountyAndWaystoneTests
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
             }).WithBounties(bountyStore));
 
             await directory.InitializeAllFromStoreAsync();
@@ -440,6 +441,10 @@ public sealed class BountyAndWaystoneTests
             directory.EnqueueAttackInput(connId, 0UL, Vector2.Zero, 0);
             Action stepAction = directory.StepFixedTick;
             stepAction.Should().NotThrow();
+            for (int tick = 0; tick < JourneySteps.LongestTicks; tick++)
+            {
+                directory.StepFixedTick();
+            }
 
             List<(ushort SlotIndex, ItemSlot Slot)> bagAfter = [];
             directory.TryGetInventorySnapshot(connId, bagAfter).Should().BeTrue();

@@ -98,5 +98,5 @@ internal sealed class ChestAccess(
     private bool MayOpen(ulong actorId, int tileX, int tileY, StructureKind kind) =>
         !GuildVaultWorldService.IsGuildChest(_worldId, tileX, tileY) &&
         !this.IsSealed(tileX, tileY, kind) &&
-        StructureAccess.MayUse(_chunkWorld.Construction, _permissions, actorId, tileX, tileY);
+        StructureAccess.MayUse(_chunkWorld.Records, _permissions, actorId, tileX, tileY);
 }

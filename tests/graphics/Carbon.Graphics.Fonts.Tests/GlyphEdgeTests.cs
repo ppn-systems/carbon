@@ -23,7 +23,7 @@ public sealed class GlyphEdgeTests
         byte[] middle = GlyphEdge.Bake(s_face, Size, Size, between);
         byte[] high = GlyphEdge.Bake(s_face, Size, Size, wide);
 
-        int cell = Size + (GlyphEdge.Margin(between) * 2);
+        int cell = GlyphEdge.CellSize(Size, GlyphEdge.Margin(between));
         for (int y = 0; y < cell; y++)
         {
             for (int x = 0; x < cell; x++)
@@ -38,7 +38,7 @@ public sealed class GlyphEdgeTests
     public void Bake_LeavesAnEmptyTexelAroundTheEdge()
     {
         byte[] edge = GlyphEdge.Bake(s_face, Size, Size, 2f);
-        int cell = Size + (GlyphEdge.Margin(2f) * 2);
+        int cell = GlyphEdge.CellSize(Size, GlyphEdge.Margin(2f));
 
         for (int i = 0; i < cell; i++)
         {
@@ -50,7 +50,7 @@ public sealed class GlyphEdgeTests
     private static float At(byte[] edge, float width, float asked, int x, int y)
     {
         int shift = GlyphEdge.Margin(asked) - GlyphEdge.Margin(width);
-        int cell = Size + (GlyphEdge.Margin(width) * 2);
+        int cell = GlyphEdge.CellSize(Size, GlyphEdge.Margin(width));
         int column = x - shift;
         int row = y - shift;
         return column < 0 || row < 0 || column >= cell || row >= cell ? 0f : edge[(row * cell) + column];
