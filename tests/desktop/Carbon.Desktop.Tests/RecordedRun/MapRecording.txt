@@ -81,7 +81,7 @@ marker 44 8 Campfire Blueprint 0
 tile 40 5: bare
 tile 48 16: WoodDoor Open open to sky
 cosiness 0
-maps 1,0 1,0
+maps 1,0
 meshes 1,0
 tiles 1,0
 == the door gone in the middle, the mark stays
@@ -97,7 +97,7 @@ marker 44 8 Campfire Blueprint 0
 tile 40 5: bare
 tile 48 16: bare
 cosiness 0
-maps 1,0 1,0
+maps 1,0
 meshes 1,0
 tiles 1,0
 == a door placed at an edge
@@ -106,7 +106,7 @@ tile 40 5: bare
 tile 48 16: bare
 tile 64 16: WoodDoor Closed
 cosiness 0
-maps 2,0 1,0
+maps 1,0 2,0
 meshes 1,0 2,0
 tiles 2,0
 == the door hit at an edge
@@ -122,14 +122,14 @@ tile 40 5: bare
 tile 48 16: bare
 tile 64 16: WoodDoor Closed
 cosiness 0
-maps 2,0 1,0
+maps 1,0 2,0
 == the door opened at an edge
 marker 44 8 Campfire Blueprint 0
 tile 40 5: bare
 tile 48 16: bare
 tile 64 16: WoodDoor Open
 cosiness 0
-maps 2,0 1,0
+maps 1,0 2,0
 meshes 1,0 2,0
 tiles 2,0
 == the tile marked open to the sky at an edge
@@ -138,7 +138,7 @@ tile 40 5: bare
 tile 48 16: bare
 tile 64 16: WoodDoor Open open to sky
 cosiness 0
-maps 1,0 2,0 2,0 1,0
+maps 1,0 2,0
 meshes 1,0 2,0
 tiles 2,0
 == the door gone at an edge, the mark stays
@@ -147,7 +147,7 @@ tile 40 5: bare
 tile 48 16: bare
 tile 64 16: bare open to sky
 cosiness 0
-maps 2,0 1,0
+maps 1,0 2,0
 meshes 1,0 2,0
 tiles 2,0
 == the mark gone at an edge
@@ -156,7 +156,7 @@ tile 40 5: bare
 tile 48 16: bare
 tile 64 16: bare
 cosiness 0
-maps 1,0 2,0 2,0 1,0
+maps 1,0 2,0
 meshes 1,0 2,0
 tiles 2,0
 == a door placed at a corner
@@ -166,7 +166,7 @@ tile 48 16: bare
 tile 64 16: bare
 tile 95 31: WoodDoor Closed
 cosiness 0
-maps 2,0 3,0 2,1
+maps 2,0 3,0 2,1 3,1
 meshes 2,0 3,0 2,1 3,1
 tiles 2,0
 == the door hit at a corner
@@ -184,7 +184,7 @@ tile 48 16: bare
 tile 64 16: bare
 tile 95 31: WoodDoor Closed
 cosiness 0
-maps 2,0 3,0 2,1
+maps 2,0 3,0 2,1 3,1
 == the door opened at a corner
 marker 44 8 Campfire Blueprint 0
 tile 40 5: bare
@@ -192,7 +192,7 @@ tile 48 16: bare
 tile 64 16: bare
 tile 95 31: WoodDoor Open
 cosiness 0
-maps 2,0 3,0 2,1
+maps 2,0 3,0 2,1 3,1
 meshes 2,0 3,0 2,1 3,1
 tiles 2,0
 == the tile marked open to the sky at a corner
@@ -202,7 +202,7 @@ tile 48 16: bare
 tile 64 16: bare
 tile 95 31: WoodDoor Open open to sky
 cosiness 0
-maps 2,0 3,0 2,1 3,1 2,0 3,0 2,1
+maps 2,0 3,0 2,1 3,1
 meshes 2,0 3,0 2,1 3,1
 tiles 2,0
 == the door gone at a corner, the mark stays
@@ -212,7 +212,7 @@ tile 48 16: bare
 tile 64 16: bare
 tile 95 31: bare open to sky
 cosiness 0
-maps 2,0 3,0 2,1
+maps 2,0 3,0 2,1 3,1
 meshes 2,0 3,0 2,1 3,1
 tiles 2,0
 == the mark gone at a corner
@@ -222,7 +222,7 @@ tile 48 16: bare
 tile 64 16: bare
 tile 95 31: bare
 cosiness 0
-maps 2,0 3,0 2,1 3,1 2,0 3,0 2,1
+maps 2,0 3,0 2,1 3,1
 meshes 2,0 3,0 2,1 3,1
 tiles 2,0
 == a support of a roof

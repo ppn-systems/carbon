@@ -387,7 +387,7 @@ internal sealed class BuildingSession : SessionFeature
             _construction.ApplyMarkerLocked(in marker, world, _structures.Current);
             if (world is not null && had != MapMutationApplier.HasWallLikeSiteAt(world, marker.AnchorX, marker.AnchorY))
             {
-                MapMutationApplier.QueueChunksAround(_world.ChangedMeshChunks, marker.AnchorX, marker.AnchorY, 1);
+                _world.Changed.QueueMeshesAround(marker.AnchorX, marker.AnchorY, 1);
             }
         }
     }

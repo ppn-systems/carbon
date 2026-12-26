@@ -88,12 +88,7 @@ public sealed partial class MultiplayerSession
         ArgumentNullException.ThrowIfNull(tiles);
         lock (_world.Gate)
         {
-            maps.AddRange(_world.ChangedMapChunks);
-            meshes.AddRange(_world.ChangedMeshChunks);
-            tiles.AddRange(_world.ChangedTileChunks);
-            _world.ChangedMapChunks.Clear();
-            _world.ChangedMeshChunks.Clear();
-            _world.ChangedTileChunks.Clear();
+            _world.Changed.DrainLiveInto(maps, meshes, tiles);
         }
     }
 
@@ -103,12 +98,7 @@ public sealed partial class MultiplayerSession
         ArgumentNullException.ThrowIfNull(destination);
         lock (_world.Gate)
         {
-            for (int i = 0; i < _world.DirtyChunks.Count; i++)
-            {
-                destination.Add(_world.DirtyChunks[i]);
-            }
-
-            _world.DirtyChunks.Clear();
+            _world.Changed.DrainWholeInto(destination);
         }
     }
 

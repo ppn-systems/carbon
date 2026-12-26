@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Rooms;
@@ -28,9 +29,7 @@ namespace Carbon.Desktop.Networking.World;
 /// </summary>
 internal sealed class MapMutationApplier
 {
-    private readonly List<(int ChunkX, int ChunkY)> _dirtyChunks;
-    private readonly List<(int ChunkX, int ChunkY)> _meshChunks;
-    private readonly List<(int ChunkX, int ChunkY)> _tileChunks;
+    private readonly ChangedChunks _changed;
     private readonly List<(int X, int Y)> _roomTiles = new(64);
     private readonly List<(int X, int Y)> _roomTilesAfter = new(64);
     private readonly List<TileChange> _changes = new(32);
@@ -40,23 +39,17 @@ internal sealed class MapMutationApplier
     private readonly RefusedBlowNotice _refusedBlows = new();
 
     /// <summary>Initializes a new instance of the <see cref="MapMutationApplier"/> class.</summary>
-    /// <param name="dirtyChunks">Receives the chunks whose map picture a change alters.</param>
-    /// <param name="meshChunks">Receives the chunks whose baked terrain mesh a change alters, each exactly.</param>
-    /// <param name="tileChunks">Receives those of <paramref name="meshChunks"/> in which a drawn tile itself changed.</param>
+    /// <param name="changed">Receives the chunks a change alters.</param>
     /// <param name="propImpactEvents">Receives one impact event per prop state change.</param>
     /// <param name="combatEvents">Receives the floating tool warnings; the number of a blow is written when the blow is shown.</param>
     /// <param name="hudNotifications">Receives tool-tier and tool-misuse warnings.</param>
     public MapMutationApplier(
-        List<(int ChunkX, int ChunkY)> dirtyChunks,
-        List<(int ChunkX, int ChunkY)> meshChunks,
-        List<(int ChunkX, int ChunkY)> tileChunks,
+        ChangedChunks changed,
         List<PropImpactEvent> propImpactEvents,
         List<CombatFeedbackEvent> combatEvents,
         List<HudNotice> hudNotifications)
     {
-        _dirtyChunks = dirtyChunks;
-        _meshChunks = meshChunks;
-        _tileChunks = tileChunks;
+        _changed = changed;
         _propImpactEvents = propImpactEvents;
         _combatEvents = combatEvents;
         _hudNotifications = hudNotifications;
@@ -97,7 +90,7 @@ internal sealed class MapMutationApplier
             // The terrain mesh draws no prop, and the map draws only a tree's canopy: a hit that keeps it dirties nothing.
             if (ShowsCanopy(in previous) != ShowsCanopy(in updated))
             {
-                _dirtyChunks.Add((Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+                _changed.AddMap(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY));
             }
 
             // ADR-040: a felled tree becomes a stump (it breaks like a destroyed prop); planting or growth skips hit VFX.
@@ -190,7 +183,7 @@ internal sealed class MapMutationApplier
             bool siteAfter = delta.Buildings.Sites.TryGetValue(index, out ConstructionSite? site) && IsWallLike(site.Type);
             if (HasWallLikeSiteAt(world, x, y) != siteAfter)
             {
-                this.QueueMeshesAround(x, y, 1);
+                _changed.QueueMeshesAround(x, y, 1);
             }
 
             if (Picture(had, in before, in recordBefore) == Picture(has, in after, in recordAfter) &&
@@ -220,12 +213,12 @@ internal sealed class MapMutationApplier
         }
 
         // The map also draws the trees a delta carries.
-        this.QueueMap(delta.ChunkX, delta.ChunkY);
+        _changed.AddMap(delta.ChunkX, delta.ChunkY);
         foreach (TileChange change in _changes)
         {
-            this.QueueMapAround(change.X, change.Y);
-            this.QueueTileChunk(change.X, change.Y);
-            this.QueueMeshesAround(change.X, change.Y, change.Reach);
+            _changed.QueueMapAround(change.X, change.Y);
+            _changed.QueueTile(change.X, change.Y);
+            _changed.QueueMeshesAround(change.X, change.Y, change.Reach);
             if (change.BoundaryChanged)
             {
                 world.Buildings.Roofs.CollectRoomsBeside(change.X, change.Y, _roomTilesAfter);
@@ -234,12 +227,12 @@ internal sealed class MapMutationApplier
 
         foreach ((int x, int y) in _roomTiles)
         {
-            this.QueueMeshesAround(x, y, 1);
+            _changed.QueueMeshesAround(x, y, 1);
         }
 
         foreach ((int x, int y) in _roomTilesAfter)
         {
-            this.QueueMeshesAround(x, y, 1);
+            _changed.QueueMeshesAround(x, y, 1);
         }
     }
 
@@ -254,25 +247,6 @@ internal sealed class MapMutationApplier
             record.AnchorOffsetX,
             record.AnchorOffsetY);
 
-    private void QueueMapAround(int tileX, int tileY)
-    {
-        for (int cy = Chunk2D.ToChunkCoord(tileY - 1); cy <= Chunk2D.ToChunkCoord(tileY + 1); cy++)
-        {
-            for (int cx = Chunk2D.ToChunkCoord(tileX - 1); cx <= Chunk2D.ToChunkCoord(tileX + 1); cx++)
-            {
-                this.QueueMap(cx, cy);
-            }
-        }
-    }
-
-    private void QueueMap(int chunkX, int chunkY)
-    {
-        if (!_dirtyChunks.Contains((chunkX, chunkY)))
-        {
-            _dirtyChunks.Add((chunkX, chunkY));
-        }
-    }
-
     // A mesh draws its own tiles, but walls, floors and doors join across a border, and the roof tint reaches further.
     // Chest halves and bridge direction are read along whole runs, so those reach a chunk.
     private void QueueMeshes(ChunkWorld2D world, int tileX, int tileY, bool wasBoundary, bool wasSupport, bool alongRuns)
@@ -280,7 +254,7 @@ internal sealed class MapMutationApplier
         bool boundaryChanged = wasBoundary != world.Buildings.IsRoomBoundaryAt(tileX, tileY);
         bool supportChanged = wasSupport != world.Buildings.Roofs.SupportsRoofAt(tileX, tileY);
         int reach = supportChanged ? RoomDetector.RoofTintReach : 1;
-        this.QueueMeshesAround(tileX, tileY, alongRuns ? Chunk2D.Size : reach);
+        _changed.QueueMeshesAround(tileX, tileY, alongRuns ? Chunk2D.Size : reach);
         if (!boundaryChanged)
         {
             return;
@@ -289,26 +263,7 @@ internal sealed class MapMutationApplier
         world.Buildings.Roofs.CollectRoomsBeside(tileX, tileY, _roomTiles);
         foreach ((int x, int y) in _roomTiles)
         {
-            this.QueueMeshesAround(x, y, 1);
-        }
-    }
-
-    private void QueueMeshesAround(int tileX, int tileY, int reach) => QueueChunksAround(_meshChunks, tileX, tileY, reach);
-
-    private void QueueTileChunk(int tileX, int tileY) => QueueChunksAround(_tileChunks, tileX, tileY, 0);
-
-    /// <summary>Adds the chunks within <paramref name="reach"/> tiles of a tile that <paramref name="chunks"/> lacks.</summary>
-    internal static void QueueChunksAround(List<(int ChunkX, int ChunkY)> chunks, int tileX, int tileY, int reach)
-    {
-        for (int cy = Chunk2D.ToChunkCoord(tileY - reach); cy <= Chunk2D.ToChunkCoord(tileY + reach); cy++)
-        {
-            for (int cx = Chunk2D.ToChunkCoord(tileX - reach); cx <= Chunk2D.ToChunkCoord(tileX + reach); cx++)
-            {
-                if (!chunks.Contains((cx, cy)))
-                {
-                    chunks.Add((cx, cy));
-                }
-            }
+            _changed.QueueMeshesAround(x, y, 1);
         }
     }
 
@@ -352,9 +307,9 @@ internal sealed class MapMutationApplier
         bool marked = world.Buildings.SetNoRoof(tileX, tileY, noRoof);
         if (marked)
         {
-            this.QueueMapAround(tileX, tileY);
-            this.QueueTileChunk(tileX, tileY);
-            this.QueueMeshesAround(tileX, tileY, 1);
+            _changed.QueueMapAround(tileX, tileY);
+            _changed.QueueTile(tileX, tileY);
+            _changed.QueueMeshesAround(tileX, tileY, 1);
         }
 
         bool stood = world.Buildings.TryGetStructure(tileX, tileY, out StructureTile before);
@@ -389,28 +344,7 @@ internal sealed class MapMutationApplier
             return;
         }
 
-        int cx = Chunk2D.ToChunkCoord(tileX);
-        int cy = Chunk2D.ToChunkCoord(tileY);
-        int lx = tileX - (cx * Chunk2D.Size);
-        int ly = tileY - (cy * Chunk2D.Size);
-        _dirtyChunks.Add((cx, cy));
-        if (lx == 0)
-        {
-            _dirtyChunks.Add((cx - 1, cy));
-        }
-        else if (lx == Chunk2D.Size - 1)
-        {
-            _dirtyChunks.Add((cx + 1, cy));
-        }
-
-        if (ly == 0)
-        {
-            _dirtyChunks.Add((cx, cy - 1));
-        }
-        else if (ly == Chunk2D.Size - 1)
-        {
-            _dirtyChunks.Add((cx, cy + 1));
-        }
+        _changed.QueueMapAround(tileX, tileY);
 
         bool wasBoundary = world.Buildings.IsRoomBoundaryAt(tileX, tileY);
         bool wasSupport = world.Buildings.Roofs.SupportsRoofAt(tileX, tileY);
@@ -443,7 +377,7 @@ internal sealed class MapMutationApplier
         if (Picture(stands, in after, in recordAfter) != pictureBefore)
         {
             bool alongRuns = IsReadAlongRuns(before.Type) || IsReadAlongRuns((StructureKind)structureType);
-            this.QueueTileChunk(tileX, tileY);
+            _changed.QueueTile(tileX, tileY);
             this.QueueMeshes(world, tileX, tileY, wasBoundary, wasSupport, alongRuns);
         }
 

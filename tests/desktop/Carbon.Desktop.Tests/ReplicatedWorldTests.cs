@@ -50,7 +50,7 @@ public sealed class ReplicatedWorldTests
         _world.Drain(_handler);
 
         _handler.Calls.Should().BeEmpty("there is no chunk world to import into");
-        _world.DirtyChunks.Should().Equal((2, -3));
+        _world.Changed.Whole.Should().Equal((2, -3));
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class ReplicatedWorldTests
         _world.Drain(_handler);
 
         _handler.Calls.Should().Equal("delta 0,0");
-        _world.DirtyChunks.Should().Equal((0, 0));
+        _world.Changed.Whole.Should().Equal((0, 0));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class ReplicatedWorldTests
         _world.Drain(_handler);
 
         _handler.Calls.Should().Equal("delta 1,0");
-        _world.DirtyChunks.Should().Equal((1, 0));
+        _world.Changed.Whole.Should().Equal((1, 0));
     }
 
     private sealed class RecordingHandler(ReplicatedWorld world) : IWorldInboxSink

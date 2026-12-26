@@ -559,7 +559,7 @@ public sealed class MultiplayerSessionTests
 
                 int portalCx = Chunk2D.ToChunkCoord(site.TileX);
                 int portalCy = Chunk2D.ToChunkCoord(site.TileY);
-                session.ReplicatedWorld.DirtyChunks.Should().Contain((portalCx, portalCy));
+                session.ReplicatedWorld.Changed.Whole.Should().Contain((portalCx, portalCy));
 
                 IVectorArtLibrary? art = VectorArtLibrary.LoadOrDefault();
                 art.Should().NotBeNull();
