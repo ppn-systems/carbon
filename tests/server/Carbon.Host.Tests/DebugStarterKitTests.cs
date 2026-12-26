@@ -26,7 +26,7 @@ public sealed class DebugStarterKitTests
     public async Task CreateCharacterAsync_ForgeKitWithWornGear_StartsTheSwordAtFortyPercent()
     {
         ItemRules rules = ItemRules.LoadShippedDefaults();
-        using AuthService auth = NewAuth(new DebugStarterKit { ForgeKit = true, WornGear = true });
+        using TestAccounts auth = NewAuth(new DebugStarterKit { ForgeKit = true, WornGear = true });
 
         ItemSlot sword = await CreateAndReadSlotAsync(auth, 2).ConfigureAwait(true);
         float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, rules.Items.TryGet(sword.ItemId, out ItemArchetype? def) ? def : null!, 8);
@@ -39,7 +39,7 @@ public sealed class DebugStarterKitTests
     public async Task CreateCharacterAsync_ForgeKitWithWornGearPercents_UsesThePercentsInSlotOrder()
     {
         ItemRules rules = ItemRules.LoadShippedDefaults();
-        using AuthService auth = NewAuth(new DebugStarterKit { ForgeKit = true, WornGearPercents = [25, 90] });
+        using TestAccounts auth = NewAuth(new DebugStarterKit { ForgeKit = true, WornGearPercents = [25, 90] });
 
         ItemSlot sword = await CreateAndReadSlotAsync(auth, 2).ConfigureAwait(true);
         float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, rules.Items.TryGet(sword.ItemId, out ItemArchetype? def) ? def : null!, 8);
@@ -50,7 +50,7 @@ public sealed class DebugStarterKitTests
     [Fact]
     public async Task CreateCharacterAsync_ArmorFx_WearsForgedIronArmourWithDefenseLines()
     {
-        using AuthService auth = NewAuth(new DebugStarterKit { ArmorFxLevel = 3, ArmorFxLines = 2 });
+        using TestAccounts auth = NewAuth(new DebugStarterKit { ArmorFxLevel = 3, ArmorFxLines = 2 });
 
         ItemSlot helmet = await CreateAndReadSlotAsync(auth, PlayerInventoryLayout.HeadSlot).ConfigureAwait(true);
         ItemSlot boots = await CreateAndReadSlotAsync(auth, PlayerInventoryLayout.FeetSlot).ConfigureAwait(true);
@@ -64,9 +64,9 @@ public sealed class DebugStarterKitTests
     [Fact]
     public async Task CreateCharacterAsync_NoKit_StartsEmptyWithNoGold()
     {
-        using AuthService auth = NewAuth(DebugStarterKit.None);
+        using TestAccounts auth = NewAuth(DebugStarterKit.None);
 
-        CharacterCreateOutcome created = await auth.CreateCharacterAsync(Guid.NewGuid(), "plain", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(Guid.NewGuid(), "plain", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
 
         created.Character!.Gold.Should().Be(0L);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
@@ -77,23 +77,20 @@ public sealed class DebugStarterKitTests
         }
     }
 
-    private static async Task<ItemSlot> CreateAndReadSlotAsync(AuthService auth, int slot)
+    private static async Task<ItemSlot> CreateAndReadSlotAsync(TestAccounts auth, int slot)
     {
-        CharacterCreateOutcome created = await auth.CreateCharacterAsync(Guid.NewGuid(), "kit", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(Guid.NewGuid(), "kit", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
         created.Succeeded.Should().BeTrue();
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         InventoryBinaryCodec.TryDeserializeInto(created.Character!.InventoryBlob, bag).Should().BeTrue();
         return bag.GetSlot(slot);
     }
 
-    private static AuthService NewAuth(DebugStarterKit kit)
+    private static TestAccounts NewAuth(DebugStarterKit kit)
     {
         ICharacterStore characters = Substitute.For<ICharacterStore>();
         characters.ListByAccountAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<CharacterRecord>>([]));
         characters.TryCreateAsync(Arg.Any<CharacterRecord>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(true));
-        return new AuthService(Substitute.For<IAccountStore>(), characters, Substitute.For<IPasswordHasher>())
-        {
-            DebugKit = kit,
-        };
+        return new TestAccounts(Substitute.For<IAccountStore>(), characters, Substitute.For<IPasswordHasher>(), debugKit: kit);
     }
 }

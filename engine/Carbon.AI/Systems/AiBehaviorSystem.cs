@@ -19,7 +19,7 @@ namespace Carbon.AI.Systems;
 /// <summary>
 /// Deterministic finite-state machine behavior system driving <see cref="AiBrainComponent"/> entities through
 /// <c>Idle / Patrol -> Chase -> Attack -> ReturnHome (Leash)</c> plus <c>Flee</c>. Integrates <see cref="ThreatTable"/> aggro
-/// with switch hysteresis and taunts, line-of-sight <see cref="Carbon.Physics.Obstacles.IWorldPhysics2D.Raycast"/> checks, and budgeted
+/// with switch hysteresis and taunts, line-of-sight (<see cref="Carbon.Physics.Raycast.LineOfSight"/>) checks, and budgeted
 /// <see cref="Navigation.PathWaypointBuffer"/> navigation (at most <see cref="MaxPathSearchesPerTick"/> A* searches per tick).
 /// Optional <see cref="AiTacticsComponent"/> data adds pack assist, fleeing, give-up timers, surround slots, and night
 /// aggression. Executes during <see cref="SimulationPhase.PreUpdate"/>. Zero-allocation in steady state.
@@ -55,19 +55,18 @@ public sealed class AiBehaviorSystem : ISimulationSystem
 
     private static AiStateMachine Compose(IAiBody body, float tileSize, uint separationLayerMask)
     {
-        AiSight sight = new(tileSize);
         PathFollower paths = new(tileSize);
         AiLocomotion locomotion = new(new CliffJump(tileSize));
-        AiTargetSelector targets = new(sight);
+        AiTargetSelector targets = new();
         Lookout lookout = new(targets, locomotion);
         FleeOnset flee = new(body);
         return new AiStateMachine(
             new IdleState(lookout),
-            new PatrolState(lookout, locomotion, new PatrolSteering(sight, tileSize)),
-            new ChaseState(targets, sight, new ChaseSteering(paths, new CrowdSeparation(separationLayerMask)), locomotion, flee),
-            new AttackState(targets, sight, flee),
+            new PatrolState(lookout, locomotion, new PatrolSteering(tileSize)),
+            new ChaseState(targets, new ChaseSteering(paths, new CrowdSeparation(separationLayerMask)), locomotion, flee),
+            new AttackState(targets, flee),
             new FleeState(locomotion),
-            new ReturnHomeState(sight, paths, locomotion),
+            new ReturnHomeState(paths, locomotion),
             new ArrivingState());
     }
 

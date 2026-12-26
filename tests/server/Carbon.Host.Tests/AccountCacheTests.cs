@@ -4,7 +4,6 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Infrastructure.Persistence;
@@ -53,13 +52,13 @@ public sealed class AccountCacheTests
     public async Task Login_BannedBehindTheCache_IsRefused(DatabaseProvider provider)
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.IssueRememberTokenAsync(server.Account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(server.Account).ConfigureAwait(true)).Token;
         (await server.SignInAsync().ConfigureAwait(true)).Status.Should().Be(AuthStatus.Ok);
 
         _ = await server.Database.Accounts.SetBannedAsync(server.Account, isBanned: true).ConfigureAwait(true);
 
         (await server.SignInAsync().ConfigureAwait(true)).Status.Should().Be(AuthStatus.Locked);
-        (await server.Auth.LoginWithRememberTokenAsync(token, WireProtocol.Version).ConfigureAwait(true)).Status.Should().Be(AuthStatus.Locked);
+        (await server.Auth.SignIn.LoginWithRememberTokenAsync(token, WireProtocol.Version).ConfigureAwait(true)).Status.Should().Be(AuthStatus.Locked);
     }
 
     [Theory]
@@ -67,13 +66,13 @@ public sealed class AccountCacheTests
     public async Task Login_RoleChangedBehindTheCache_AnswersTheStoredRole(DatabaseProvider provider)
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.IssueRememberTokenAsync(server.Account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(server.Account).ConfigureAwait(true)).Token;
         (await server.SignInAsync().ConfigureAwait(true)).RoleId.Should().Be("player");
 
         _ = await server.Database.Accounts.SetRoleAsync(server.Account, "moderator").ConfigureAwait(true);
 
         (await server.SignInAsync().ConfigureAwait(true)).RoleId.Should().Be("moderator");
-        (await server.Auth.LoginWithRememberTokenAsync(token, WireProtocol.Version).ConfigureAwait(true)).RoleId.Should().Be("moderator");
+        (await server.Auth.SignIn.LoginWithRememberTokenAsync(token, WireProtocol.Version).ConfigureAwait(true)).RoleId.Should().Be("moderator");
         (await server.Cached.FindByUsernameAsync(server.Name).ConfigureAwait(true))!.RoleId.Should().Be("moderator", "the stale entry was dropped");
     }
 
@@ -88,7 +87,7 @@ public sealed class AccountCacheTests
             _stores = stores;
             _memory = new MemoryCache(new MemoryCacheOptions { SizeLimit = 100, Clock = this.Clock });
             this.Cached = new CachedAccountStore(database.Accounts, _memory);
-            this.Auth = new AuthService(this.Cached, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: database.RememberTokens);
+            this.Auth = new TestAccounts(this.Cached, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: database.RememberTokens);
         }
 
         public TestDatabase Database { get; }
@@ -97,7 +96,7 @@ public sealed class AccountCacheTests
 
         public CachedAccountStore Cached { get; }
 
-        public AuthService Auth { get; }
+        public TestAccounts Auth { get; }
 
         public Guid Account { get; private set; }
 
@@ -107,13 +106,13 @@ public sealed class AccountCacheTests
         {
             TestDatabase database = TestDatabase.Create(provider);
             Server server = new(database, await database.OpenWithSchemaAsync().ConfigureAwait(true));
-            AuthOutcome registered = await server.Auth.RegisterAsync(Username, Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+            AuthOutcome registered = await server.Auth.Registration.RegisterAsync(Username, Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
             registered.Status.Should().Be(AuthStatus.Ok);
             server.Account = registered.AccountId;
             return server;
         }
 
-        public Task<AuthOutcome> SignInAsync() => this.Auth.LoginAsync(Username, Password, WireProtocol.Version, clientAddress: null);
+        public Task<AuthOutcome> SignInAsync() => this.Auth.SignIn.LoginAsync(Username, Password, WireProtocol.Version, clientAddress: null);
 
         public void Dispose()
         {

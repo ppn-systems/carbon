@@ -70,6 +70,7 @@ internal sealed class OtherActsSession : SessionFeature
                 caster.TurnTowards(aim);
 
                 float impactDistance = 0f;
+                bool silent = false;
                 ActionAnimationKind kind = ActionAnimationKind.SwordSlash;
                 if (AbilityInputEncoding.TryDecodePlayerProjectileCast(pkt.AbilitySlot, out byte projArch))
                 {
@@ -78,6 +79,8 @@ internal sealed class OtherActsSession : SessionFeature
                 else if (_skills.Current.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef) && skillDef is not null)
                 {
                     kind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
+                    // The server tells of a scroll read as of a cast; a passive is never cast.
+                    silent = skillDef.IsPassive;
                     SkillSpec remoteSpec = skillDef.EvaluateRank(Math.Max((byte)1, pkt.SkillRank));
                     impactDistance = SkillVfx.ImpactDistance(caster.Position, aim, skillDef, in remoteSpec);
                     SkillVfx.Emit(
@@ -86,12 +89,10 @@ internal sealed class OtherActsSession : SessionFeature
                         aim,
                         caster.FacingDir,
                         skillDef,
-                        in remoteSpec,
-                        caster.NetworkId,
-                        followLocal: false);
+                        in remoteSpec);
                 }
 
-                caster.Swing(kind, impactDistance);
+                caster.Swing(kind, impactDistance, silent: silent);
                 _world.Entities.Changed();
             }
         }

@@ -51,11 +51,15 @@ internal sealed class ProjectileService
     /// <summary>Forgets <paramref name="networkId"/> (its entity was despawned).</summary>
     public void Forget(ulong networkId) => _ = _byNetworkId.Remove(networkId);
 
-    /// <summary>Spawns a replicated projectile entity and starts tracking it.</summary>
+    /// <summary>
+    /// Spawns a replicated projectile entity at <paramref name="origin"/> and starts tracking it. It leaves
+    /// <paramref name="shooter"/>: what hides the one from the other stops it in its first tick (ADR-144).
+    /// </summary>
     public Entity Spawn(
         ulong ownerNetworkId,
         ulong ownerConnectionId,
         bool fromPlayer,
+        Vector2 shooter,
         Vector2 origin,
         Vector2 velocity,
         ushort visualArchetype,
@@ -91,7 +95,8 @@ internal sealed class ProjectileService
             isWeaponShot,
             boutId,
             damageKind,
-            blow);
+            blow,
+            shooter);
         return proj;
     }
 
@@ -128,14 +133,10 @@ internal sealed class ProjectileService
             Vector2 delta = currentPos - startPos;
             float dist = delta.Length();
 
-            if (dist > 0.01f)
+            if (this.IsHidden(meta.Shooter ?? startPos, currentPos))
             {
-                Ray2D wallRay = new(startPos, delta / dist, dist);
-                if (_worldPhysics.Raycast(in wallRay, out _))
-                {
-                    _expiredScratch.Add(netId);
-                    continue;
-                }
+                _expiredScratch.Add(netId);
+                continue;
             }
 
             bool hitEntity = false;
@@ -191,7 +192,7 @@ internal sealed class ProjectileService
             }
             else
             {
-                _byNetworkId[netId] = meta with { RemainingTicks = meta.RemainingTicks - 1U };
+                _byNetworkId[netId] = meta with { RemainingTicks = meta.RemainingTicks - 1U, Shooter = null };
             }
         }
 
@@ -204,6 +205,20 @@ internal sealed class ProjectileService
                 _simulation.DespawnEntity(removed.Entity);
             }
         }
+    }
+
+    // Whether something hides the end of a tick's flight from its start; the first starts at the shooter.
+    private bool IsHidden(Vector2 from, Vector2 to)
+    {
+        Vector2 delta = to - from;
+        float dist = delta.Length();
+        if (dist <= 0.01f)
+        {
+            return false;
+        }
+
+        Ray2D ray = new(from, delta / dist, dist);
+        return _worldPhysics.RaycastSight(in ray, out _);
     }
 
     /// <summary>Squared distance from <paramref name="p"/> to segment <paramref name="a"/>-<paramref name="b"/>, with the segment parameter.</summary>

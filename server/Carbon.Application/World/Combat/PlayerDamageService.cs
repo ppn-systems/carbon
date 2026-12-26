@@ -132,6 +132,7 @@ internal sealed class PlayerDamageService
             ownerNet.NetworkId,
             ownerConnectionId: 0UL,
             fromPlayer: false,
+            shooter: _simulation.Entities.GetTransform(request.Owner).Position,
             request.Origin,
             request.Velocity,
             request.VisualArchetype,

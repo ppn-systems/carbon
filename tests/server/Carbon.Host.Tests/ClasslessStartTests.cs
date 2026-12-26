@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
@@ -30,14 +29,14 @@ public sealed class ClasslessStartTests : IDisposable
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-classless-{Guid.NewGuid():N}.db");
     private readonly SqliteConnectionFactory _factory;
     private readonly SqlCharacterStore _characters;
-    private readonly AuthService _auth;
+    private readonly TestAccounts _auth;
 
     public ClasslessStartTests()
     {
         _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
         new SqliteSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
         _characters = new SqlCharacterStore(new SqliteDatabase(_factory));
-        _auth = new AuthService(new SqlAccountStore(new SqliteDatabase(_factory)), _characters, new Pbkdf2PasswordHasher());
+        _auth = new TestAccounts(new SqlAccountStore(new SqliteDatabase(_factory)), _characters, new Pbkdf2PasswordHasher());
     }
 
     [Fact]
@@ -45,7 +44,7 @@ public sealed class ClasslessStartTests : IDisposable
     {
         Guid accountId = await this.RegisterAsync("fresh").ConfigureAwait(true);
 
-        CharacterCreateOutcome created = await _auth.CreateCharacterAsync(accountId, "fresh", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await _auth.Characters.CreateCharacterAsync(accountId, "fresh", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
 
         created.Succeeded.Should().BeTrue();
         CharacterRecord? stored = await _characters.FindByIdAsync(created.Character!.Id).ConfigureAwait(true);
@@ -61,7 +60,7 @@ public sealed class ClasslessStartTests : IDisposable
     public async Task TryEnterWorld_NewCharacter_ArrivesEmptyHandedAndClassless()
     {
         Guid accountId = await this.RegisterAsync("arrival").ConfigureAwait(true);
-        CharacterCreateOutcome created = await _auth.CreateCharacterAsync(accountId, "arrival", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await _auth.Characters.CreateCharacterAsync(accountId, "arrival", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
         AuthoritativeWorld world = await this.CreateWorldAsync().ConfigureAwait(true);
 
         EnterWorldOutcome entered = world.TryEnterWorld(901UL, (await _characters.FindByIdAsync(created.Character!.Id).ConfigureAwait(true))!);
@@ -101,7 +100,7 @@ public sealed class ClasslessStartTests : IDisposable
     {
         _ = await this.RegisterAsync("oldclient").ConfigureAwait(true);
 
-        AuthOutcome outcome = await _auth.LoginAsync("oldclient", "secret-pass", protocolVersion: WireProtocol.Version + 1, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome outcome = await _auth.SignIn.LoginAsync("oldclient", "secret-pass", protocolVersion: WireProtocol.Version + 1, clientAddress: null).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.ProtocolMismatch, "clients on another protocol version must be refused");
     }
@@ -119,7 +118,7 @@ public sealed class ClasslessStartTests : IDisposable
 
     private async Task<Guid> RegisterAsync(string username)
     {
-        AuthOutcome registered = await _auth.RegisterAsync(username, "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome registered = await _auth.Registration.RegisterAsync(username, "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         registered.Status.Should().Be(AuthStatus.Ok);
         return registered.AccountId;
     }
