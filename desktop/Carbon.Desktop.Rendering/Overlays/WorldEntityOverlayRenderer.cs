@@ -69,7 +69,7 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt
     /// Gets the screen y of the top of the text over the entity <paramref name="networkId"/>, plate or loot name, as last
     /// drawn; positive infinity when there is none.
     /// </summary>
-    public float TextTopOf(ulong networkId) => _layout.TextTopOf(networkId);
+    public RectangleF TextBoxOf(ulong networkId) => _layout.TextBoxOf(networkId);
 
     /// <summary>Gets the box of the hero's own plate on screen, as last drawn; empty when there is none.</summary>
     public RectangleF HeroPlateBox => _layout.HeroPlateBox;

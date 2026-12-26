@@ -18,6 +18,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
@@ -266,8 +267,9 @@ public sealed class NothingOnTheHeroTests
         using GameFontSet fonts = new(font);
         OverlayLayout labels = new(new LootLabelRenderer(new LootDropTracker()));
         labels.Layout(TestOverlay.Frame(world, new CombatFeedbackTracker(), camera, fonts) with { Art = HeroArt.Library });
-        float textTop = drop ? labels.TextTopOf(6UL) : layout.TextTopOf(6UL);
-        textTop.Should().NotBe(float.PositiveInfinity);
+        RectangleF text = drop ? labels.TextBoxOf(6UL) : layout.TextBoxOf(6UL);
+        text.Width.Should().BeGreaterThan(0f);
+        float textTop = text.Y;
         Vector2 screen = camera.Camera.WorldToScreen(in at);
         RectangleF thing = new(screen.X - 20f, textTop, 40f, screen.Y + 10f - textTop);
         Vector2 feet = camera.Camera.WorldToScreen(in hero);
@@ -276,6 +278,30 @@ public sealed class NothingOnTheHeroTests
         RectangleF placed = prompt.Place(70f, 22f);
 
         (placed.Y + placed.Height).Should().BeLessThanOrEqualTo(textTop, "it stands over the text, not on it");
+    }
+
+    [Theory]
+    [InlineData(0.75f)]
+    [InlineData(1f)]
+    [InlineData(1.5f)]
+    [InlineData(2f)]
+    public void A_prompt_clears_the_heros_name_at_every_ui_scale(float ui)
+    {
+        using UiScaleState scale = new(() => ui) { Choice = ui };
+        scale.Resize((int)(1280 * ui), (int)(720 * ui));
+        RectangleF At(float x, float y, float width, float height) => new(x * ui, y * ui, width * ui, height * ui);
+        InteractionPrompt window = new(InteractionKind.PickUp, At(620f, 330f, 40f, 40f), At(612f, 290f, 56f, 80f))
+        {
+            HeroPlate = At(593f, 250f, 93f, 34f),
+            ThingText = At(600f, 376f, 80f, 18f),
+        };
+
+        InteractionPrompt canvas = window.OnCanvas(scale);
+        RectangleF placed = canvas.Place(70f, 22f);
+
+        placed.Overlaps(canvas.HeroPlate).Should().BeFalse($"{placed} on the hero's name {canvas.HeroPlate}");
+        placed.Overlaps(canvas.Hero).Should().BeFalse();
+        placed.Overlaps(canvas.ThingText).Should().BeFalse("the thing's name went below it");
     }
 
     [Fact]

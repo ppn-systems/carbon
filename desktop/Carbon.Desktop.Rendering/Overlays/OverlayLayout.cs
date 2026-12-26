@@ -37,7 +37,11 @@ internal sealed class OverlayLayout
     /// Gets the screen y of the top of the text over <paramref name="id"/>, plate or loot name, as last placed; positive
     /// infinity when there is none.
     /// </summary>
-    public float TextTopOf(ulong id) => MathF.Min(this.Names.TextTopOf(id), this.Loot.TextTopOf(id));
+    public RectangleF TextBoxOf(ulong id)
+    {
+        RectangleF plate = this.Names.PlateBoxOf(id);
+        return plate.Width > 0f ? plate : this.Loot.NamesBoxOf(id);
+    }
 
     /// <summary>Chooses, sizes and places everything of this frame.</summary>
     public void Layout(in OverlayFrame frame)

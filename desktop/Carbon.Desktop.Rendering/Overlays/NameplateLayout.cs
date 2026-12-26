@@ -21,9 +21,6 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
     /// <summary>The id of the hero's own plate.</summary>
     public const ulong LocalPlateId = ulong.MaxValue;
 
-    // Screen pixels a plate keeps from the sail beside its owner.
-    private const float SailGap = 6f;
-
     private readonly NameplatePlacement _placement = placement;
     private readonly NameplateMemories _memories = memories;
     private readonly PlateWriter _writer = new();
@@ -33,16 +30,6 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
 
     /// <summary>Gets the plates of the last <see cref="Ask"/>; one with no alpha is not drawn.</summary>
     public ReadOnlySpan<NameplatePlate> Plates => _plates.AsSpan(0, _count);
-
-    /// <summary>
-    /// Gets the screen y of the top of the plate of <paramref name="id"/>, as last placed; positive infinity when it has
-    /// none on screen.
-    /// </summary>
-    public float TextTopOf(ulong id)
-    {
-        RectangleF box = this.PlateBoxOf(id);
-        return box.Width > 0f ? box.Y : float.PositiveInfinity;
-    }
 
     /// <summary>Gets the box of the hero's own plate on screen, as last placed; empty when it has none.</summary>
     public RectangleF HeroPlateBox => this.PlateBoxOf(LocalPlateId);
@@ -219,42 +206,9 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
         }
     }
 
-    // The room a plate takes: its rows from the bottom up.
     private void Place(in NameplatePlate plate, float feetY, PlatePriority priority, float distSq, bool mustShow)
     {
-        OverlayScale scale = plate.Scale;
-        float diamonds = plate.Marks * 2f;
-        float width = plate.BarWidth > 0f ? plate.BarWidth + diamonds + scale.Line(3f) : 0f;
-        float height = plate.BarWidth > 0f ? plate.BarHeight + scale.Line(2f) : 0f;
-        if (plate.Title is not null)
-        {
-            float row = plate.TextWidth + (scale.Round(NameplatePlate.QuadPad) * 2f);
-            width = MathF.Max(width, plate.BarWidth > 0f ? row : row + diamonds);
-            height += plate.LineHeight + plate.RealmHeight + (plate.BarWidth > 0f ? scale.Round(NameplatePlate.RowGap - 1f) : 0f);
-        }
-
-        else if (plate.BarWidth <= 0f)
-        {
-            width = (diamonds * 0.5f) + scale.Round(4f);
-            height = scale.Round(NameplatePlate.PipSize + 4f);
-        }
-
-        if (plate.Shows.Goal)
-        {
-            float sign = scale.Round((NameplatePlate.SignRadius * 2f) + 4f);
-            width = MathF.Max(width, sign);
-            height += sign;
-        }
-
-        float centre = plate.CentreX;
-        if (plate.Sail.Width > 0f)
-        {
-            centre = centre < plate.Sail.X + (plate.Sail.Width * 0.5f)
-                ? MathF.Floor(MathF.Min(centre, plate.Sail.X - scale.Round(SailGap) - (width * 0.5f)))
-                : MathF.Ceiling(MathF.Max(centre, plate.Sail.X + plate.Sail.Width + scale.Round(SailGap) + (width * 0.5f)));
-        }
-
-        RectangleF rect = new(MathF.Floor(centre - (width * 0.5f)), plate.Bottom - height, width, height);
+        RectangleF rect = PlateMeasure.Own(in plate, out float centre);
         int slot = _placement.Add(in rect, feetY, priority, distSq, _memories.SeatOf(plate.Id), mustShow, plate.Id);
         if (slot >= 0)
         {

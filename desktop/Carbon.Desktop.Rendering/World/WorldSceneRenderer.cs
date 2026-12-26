@@ -298,7 +298,7 @@ public sealed class WorldSceneRenderer : IDisposable
     /// Gets the screen y of the top of the text the last frame drew over the entity <paramref name="networkId"/>; positive
     /// infinity when there was none.
     /// </summary>
-    public float TextTopOf(ulong networkId) => _overlays.TextTopOf(networkId);
+    public RectangleF TextBoxOf(ulong networkId) => _overlays.TextBoxOf(networkId);
 
     /// <summary>Gets the box of the hero's own plate as the last frame drew it; empty when there was none.</summary>
     public RectangleF HeroPlateBox => _overlays.HeroPlateBox;

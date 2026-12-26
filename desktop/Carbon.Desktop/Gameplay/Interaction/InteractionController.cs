@@ -69,12 +69,10 @@ internal sealed class InteractionController(IWorldSession session)
     /// </summary>
     /// <param name="worldToScreen">Projects a world position to the screen (the scene's camera).</param>
     /// <param name="hero">The box of the hero in world units, from the feet to the hat.</param>
-    /// <param name="textTop">
-    /// The screen y of the top of the plate or loot name over an entity, so a prompt that goes above its thing clears them.
-    /// </param>
+    /// <param name="textBox">The box of the plate or loot name of an entity on screen, which the prompt stands clear of.</param>
     /// <param name="heroPlate">The box of the hero's own name plate on screen, which the prompt stays off.</param>
     /// <returns>The prompt, or <see langword="null"/>.</returns>
-    public InteractionPrompt? BuildPrompt(Func<Vector2, Vector2> worldToScreen, RectangleF hero, Func<ulong, float>? textTop = null, RectangleF heroPlate = default)
+    public InteractionPrompt? BuildPrompt(Func<Vector2, Vector2> worldToScreen, RectangleF hero, Func<ulong, RectangleF>? textBox = null, RectangleF heroPlate = default)
     {
         ArgumentNullException.ThrowIfNull(worldToScreen);
         InteractionTarget target = this.Current;
@@ -101,13 +99,13 @@ internal sealed class InteractionController(IWorldSession session)
 
         float tile = _session.ChunkWorld.TileSize;
         RectangleF thing = OnScreen(worldToScreen, ThingBox(in target, tile));
-        if (target.NetworkId != 0UL && textTop is not null)
+        RectangleF text = target.NetworkId != 0UL && textBox is not null ? textBox(target.NetworkId) : default;
+        if (text.Width > 0f && text.Y < thing.Y)
         {
-            float top = MathF.Min(thing.Y, textTop(target.NetworkId));
-            thing = new RectangleF(thing.X, top, thing.Width, thing.Y + thing.Height - top);
+            thing = new RectangleF(thing.X, text.Y, thing.Width, thing.Y + thing.Height - text.Y);
         }
 
-        return new InteractionPrompt(target.Kind, thing, OnScreen(worldToScreen, hero), plot) { HeroPlate = heroPlate };
+        return new InteractionPrompt(target.Kind, thing, OnScreen(worldToScreen, hero), plot) { HeroPlate = heroPlate, ThingText = text };
     }
 
     // The room a thing takes as it is drawn, in world units around its position: a drop lies low, a person stands tall,

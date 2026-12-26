@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Duels;
@@ -28,7 +29,7 @@ internal sealed class WorldPicture
     private readonly InteractionController _interaction;
     private readonly ArenaGroundFeed _arenaGround;
     private readonly Func<Vector2, Vector2> _worldToScreen;
-    private Func<ulong, float>? _textTopOf;
+    private Func<ulong, RectangleF>? _textBoxOf;
     private readonly LostSessionMenu _lostSession;
 
     public WorldPicture(
@@ -70,7 +71,7 @@ internal sealed class WorldPicture
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
         state.InteractPrompt = _session.Death.View is null
-            ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(_session, _world.VectorArt), _textTopOf ??= _world.TextTopOf, _world.HeroPlateBox)
+            ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(_session, _world.VectorArt), _textBoxOf ??= _world.TextBoxOf, _world.HeroPlateBox)
             : null;
         Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
         _hud.Stepper.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, mouseScreen, _world.FeedbackTracker, mouseWorld);

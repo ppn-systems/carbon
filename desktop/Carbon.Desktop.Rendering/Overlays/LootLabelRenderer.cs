@@ -42,20 +42,20 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
     private OverlayScale _scale = OverlayScale.One;
 
     /// <summary>
-    /// Gets the screen y of the top of the names over the heap of the drop <paramref name="networkId"/>, as last placed;
-    /// positive infinity for a drop with none.
+    /// Gets the box on screen of the names over the heap of the drop <paramref name="networkId"/>, as last placed; empty
+    /// for a drop with none.
     /// </summary>
-    public float TextTopOf(ulong networkId)
+    public RectangleF NamesBoxOf(ulong networkId)
     {
         for (int i = 0; i < _count; i++)
         {
             if (_named[i].NetworkId == networkId)
             {
-                return _stack.HighestLineOf(i) - _lineHeight; // infinite without a place
+                return _stack.BlockOf(i);
             }
         }
 
-        return float.PositiveInfinity;
+        return default;
     }
 
     /// <summary>Gets the lines of this frame.</summary>

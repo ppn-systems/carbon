@@ -36,7 +36,7 @@ internal sealed class LootLabelStack
     private readonly LootHeap[] _heaps = new LootHeap[Capacity];
     private readonly int[] _order = new int[Capacity];
     private readonly bool[] _heaped = new bool[Capacity];
-    private readonly float[] _highest = new float[Capacity];
+    private readonly RectangleF[] _settled = new RectangleF[Capacity];
     private readonly int[] _heapOf = new int[Capacity];
     private readonly LootLine[] _lines = new LootLine[Capacity];
     private int _drop;
@@ -77,10 +77,10 @@ internal sealed class LootLabelStack
     }
 
     /// <summary>
-    /// Gets the screen y at which the highest line of the heap holding the drop asked as number <paramref name="index"/>
-    /// ends, after <see cref="Settle"/>; positive infinity for a heap without a place.
+    /// Gets the room the names of the heap holding the drop asked as number <paramref name="index"/> take, after
+    /// <see cref="Settle"/>; empty for a heap without a place.
     /// </summary>
-    public float HighestLineOf(int index) => _highest[index];
+    public RectangleF BlockOf(int index) => _settled[index];
 
     /// <summary>Gathers the drops of the frame into heaps and writes the lines of each.</summary>
     public void Solve()
@@ -121,19 +121,18 @@ internal sealed class LootLabelStack
     public void Settle(int heap, Vector2 offset, bool shown)
     {
         LootHeap settled = _heaps[heap];
-        float highest = float.PositiveInfinity;
         for (int k = settled.FirstLine; k < settled.FirstLine + settled.Lines; k++)
         {
             LootLine line = _lines[k];
             _lines[k] = line with { CentreX = line.CentreX + offset.X, Bottom = line.Bottom + offset.Y, Shown = shown };
-            highest = shown ? MathF.Min(highest, _lines[k].Bottom) : highest;
         }
 
+        RectangleF block = settled.Block;
         for (int i = 0; i < _drop; i++)
         {
             if (_heapOf[i] == heap)
             {
-                _highest[i] = highest;
+                _settled[i] = shown ? block with { X = block.X + offset.X, Y = block.Y + offset.Y } : default;
             }
         }
     }

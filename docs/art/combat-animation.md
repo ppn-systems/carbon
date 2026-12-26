@@ -59,26 +59,37 @@ The shield, sword and clock sheets are badges (`VfxBadges`): drawn small, 56 uni
 
 ### 3.9 Combat numbers and plates
 
-Numbers come from a fixed ring of 48 (`CombatTextFeed`). Hits of one kind on one target within 120 ms add up and pop again. Each pops from 1.7 to 0.95 to 1.0 times its size and lives 0.95 s, fading over the last 250 ms.
+Everything over the world is measured in layout units of the HUD's UI scale and lands on whole window pixels (`OverlayScale`), in the HUD's own fonts.
+
+Numbers come from a fixed ring of 48 (`CombatTextFeed`). Hits of one kind on one target within 120 ms add up and pop again. Each pops from 1.7 to 0.95 to 1.0 times its size and lives 0.95 s, fading over the last 250 ms. There are three baked sizes (`CombatNumberSize`), so a settled number is drawn texel on pixel.
 
 | Kind | Colour | Size | Motion |
 | :--- | :--- | ---: | :--- |
-| Dealt | `#FFF4E0` | 1.0 | arcs up, left and right in turn |
-| Taken | `#FF5A5A` | 1.15 | falls from the chest |
-| Critical | `#FACC15` | 1.7 | holds 180 ms on a six-ray star, then rises |
-| Heal | `#4ADE80` | 1.0 | `+`, straight up |
-| Experience | `#C084FC` | 0.85 | rises slowly |
+| Dealt | `#FFF4E0` | 24 | arcs up, left and right in turn |
+| Taken | `#FF5A5A` | 24 | falls |
+| Critical | `#FACC15` | 40 | holds 180 ms on a six-ray star, then rises |
+| Heal | `#4ADE80` | 24 | `+`, straight up |
+| Experience and status pulses | `#C084FC`, the effect's | 16 | rises slowly |
 
-`Reduce Flashes` drops the star; on `Low` it does not grow. `Reduce Motion` drops the pop and the arcs and leaves a plain rise.
+A number starts beside the head of whoever was hit, at the edge of the figure or of its plate on the side it drifts to; a critical stands over the plate (`NumberStarts`). `Reduce Flashes` drops the star; on `Low` it does not grow. `Reduce Motion` drops the pop and the arcs and leaves a plain rise.
 
-Plates come in tiers (`NameplateTiers`):
+One table (`PlateRule`) says what stands over a head; the night (ADR-068) and the arrival (ADR-134) are asked before it. Near is 160 units, anyone has a plate within 380.
 
-- Target, hovered or locked monster: level, name and bar. The level is grey, white, orange or red by the monster's strength against the hero.
-- Elite and above, and attacking monsters (name kept 2 s): name, bar and rank diamonds. A damaged veteran too.
-- A damaged normal monster: a 36x5 bar. An unharmed one: a rank diamond.
-- Players, pets and villagers: a name over a soft shade. Villagers only within 160 units or under the pointer.
+| Who | Within reach | Near | Locked or under the pointer |
+| :--- | :--- | :--- | :--- |
+| Normal monster | nothing; hurt: small bar; attacked in the last 2 s: name and bar | | level, name, bar |
+| Veteran | one diamond; hurt or attacking: name and bar too | | level, name, bar |
+| Elite to boss | diamonds and name; bar while hurt or attacking | | level, name, bar |
+| Player | guild tag and name; bar while hurt | the title row | title row and bar |
+| Pet | bar while hurt | name in the caption size | name and bar |
+| Villager | the quest's goal sign, when they are the goal | name | name |
+| The hero | title and name at rest | | |
 
-`NameplatePlacement` takes the target first, then players, then the nearest. A plate that would cover another moves up by its own height at most twice, then is hidden until there is room. Plates fade over 150 ms; one that loses its place goes at once. At most 64 are placed.
+In a fight nothing stands over the hero: a monster is locked, or a blow was given to or taken from one in the last 6 s (`FightMemory`); the pointer over a monster is no fight. The level is grey, white, orange or red by the monster's strength against the hero, and a guild's tag is muted. Within a smith's reach the title row says which key opens the forge. Each row has a soft shade only as wide as itself.
+
+One painter (`BarPainter`) draws health, the wear of trees and rocks and building: rim, track, a fill lit on top and closed by a shade below, and what was just lost in brass until it runs out. Heights are 8 (the target's, with quarter marks), 5 and 4 units. A monster is `HpFill` at any health, players and pets `#60A880`, building ember and taking down `#BC4C52`. The rim of an attacker is `#BC4C52` for as long as the blow lasts. A site's bar stands under its label, over the night.
+
+One solver (`NameplatePlacement`) places plates and heaps of loot names: the locked target, the living plates by distance, loot, leaving plates. A free place has 4 units of air. It tries its own place, a step aside of exactly what is needed (at most a third of its width, to the nearer side), one row up, two, and below the feet; a place on the face of another player, villager or elite monster comes after all that cover none. It keeps its place until that is taken or a better one has been free for 0.4 s, follows a neighbour without a glide while aside, and glides to another place in 120 ms (`Reduce Motion` jumps). With no free place it is not drawn, except the locked target's and the hero's. Plates fade over 150 ms; one that loses its place goes at once.
 
 The `plates_fight` scenario with `CARBON_CAPTURE_FRAMES=240` records them in a fight.
 
