@@ -300,6 +300,29 @@ public sealed class TreasureWorldTests
     }
 
     [Fact]
+    public async Task WaitForTreasureWork_AfterAWin_EndsOnlyWhenTheHuntIsDeleted()
+    {
+        FlakyStore store = new();
+        Fixture f = new(store: store);
+        await f.RaiseGuardsAsync().ConfigureAwait(true);
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        TaskCompletionSource delete = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        store.HoldDeletes = delete.Task;
+        foreach (Entity guard in f.Hunt!.Guards.ToArray())
+        {
+            f.KillByHand(guard);
+        }
+
+        f.Step(1);
+        Task work = f.World.WaitForTreasureWorkAsync();
+
+        work.IsCompleted.Should().BeFalse("the flush of the win is still deleting the hunt");
+        delete.SetResult();
+        await work.ConfigureAwait(true);
+        (await store.LoadAsync(f.CharacterId).ConfigureAwait(true)).Should().BeNull();
+    }
+
+    [Fact]
     public async Task KillingEveryGuard_DropsTheTreasureOnceAndEndsTheHunt()
     {
         Fixture f = new();
@@ -627,8 +650,18 @@ public sealed class TreasureWorldTests
         public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default) =>
             this.FailUpserts ? Task.FromException(new IOException("disk gone")) : _inner.UpsertAsync(record, ct);
 
-        public Task DeleteAsync(Guid characterId, CancellationToken ct = default) =>
-            this.FailDeletes ? Task.FromException(new IOException("disk gone")) : _inner.DeleteAsync(characterId, ct);
+        public Task HoldDeletes { get; set; } = Task.CompletedTask;
+
+        public async Task DeleteAsync(Guid characterId, CancellationToken ct = default)
+        {
+            await this.HoldDeletes.ConfigureAwait(false);
+            if (this.FailDeletes)
+            {
+                throw new IOException("disk gone");
+            }
+
+            await _inner.DeleteAsync(characterId, ct).ConfigureAwait(false);
+        }
     }
 
     private sealed class Fixture

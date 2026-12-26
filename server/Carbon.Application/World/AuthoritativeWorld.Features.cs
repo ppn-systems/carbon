@@ -241,13 +241,13 @@ public sealed partial class AuthoritativeWorld :
 
     internal MapSources MapSources => _mapSources;
 
-    /// <summary>Tests: waits for the hunt loads and site searches that are still running.</summary>
+    /// <summary>Tests: waits for the hunt loads, the site searches and the flush of a won hunt that are still running.</summary>
     internal async Task WaitForTreasureWorkAsync()
     {
         Task[] work;
         lock (_gate)
         {
-            work = [.. _hunts.PendingLoads, .. _mapStudy.PendingSearches];
+            work = [.. _hunts.PendingLoads, .. _mapStudy.PendingSearches, _huntFlush.Started];
         }
 
         await Task.WhenAll(work).ConfigureAwait(false);
