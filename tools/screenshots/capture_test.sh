@@ -58,6 +58,7 @@ fi
 env | grep '^CARBON_' >"$STUB_DIR/seen/$CARBON_USERNAME"
 if [[ "$CARBON_USERNAME" == *_b ]]; then
     echo "companion line"
+    : >"$STUB_DIR/companion.written"
     exec sleep 60
 fi
 echo "client line"
@@ -88,7 +89,21 @@ cat >"$TREE/bin/xvfb-run" <<'STUB'
 shift 3 # -a -s "<screen>"
 exec "$@"
 STUB
-chmod +x "$TREE/bin/dotnet" "$TREE/bin/xvfb-run"
+# capture.sh gives a companion its head start with sleep. Here that start ends when the companion has written what it got,
+# not after a time: the captured client's stand-in is over at once, and the companion is stopped with it.
+printf '#!/usr/bin/env bash\nreal_sleep=%q\n' "$(command -v sleep)" >"$TREE/bin/sleep"
+cat >>"$TREE/bin/sleep" <<'STUB'
+if [[ "$1" != until-companion-written ]]; then
+    exec "$real_sleep" "$@"
+fi
+for _ in {1..600}; do
+    [[ -e "$STUB_DIR/companion.written" ]] && break
+    "$real_sleep" 0.1
+done
+mv -f "$STUB_DIR/companion.written" "$STUB_DIR/companion.used" 2>/dev/null
+exit 0
+STUB
+chmod +x "$TREE/bin/dotnet" "$TREE/bin/xvfb-run" "$TREE/bin/sleep"
 
 failures=0
 fail() {
@@ -105,7 +120,7 @@ capture() { # $1 = out folder relative to the tree or absolute, then KEY=VALUE w
     # A failed scenario makes the script fail: what it says and leaves is what the cases judge.
     STATUS=0
     OUTPUT="$(cd "$TREE" && env HOME="$TREE/home" PATH="$TREE/bin:$PATH" STUB_DIR="$TREE" SCENARIOS="$TREE/scenarios.txt" \
-        SKIP_BUILD=1 SERVER_ARTIFACTS="$TREE/server" COMPANION_HEAD_START=0 COMPANION_ENV= "$@" \
+        SKIP_BUILD=1 SERVER_ARTIFACTS="$TREE/server" COMPANION_HEAD_START=until-companion-written COMPANION_ENV= "$@" \
         tools/screenshots/capture.sh "$out" 2>&1)" || STATUS=$?
 }
 
