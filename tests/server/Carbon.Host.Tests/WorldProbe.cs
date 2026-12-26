@@ -18,6 +18,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Rift;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Pets;
 using Carbon.Contracts.Common;
@@ -108,6 +109,8 @@ internal static class WorldProbe
         Parts(world).AchievementRecorder.OnAchievementDeedLocked(state, deed, subject, count);
 
     public static Func<PlayerState, float> MountSpeed(AuthoritativeWorld world) => Parts(world).Mounts.MountSpeedLocked;
+
+    public static Action RiftOfferStep(WorldDirectory directory) => Field<RiftOfferSteps>(directory, "_riftOfferSteps").Step;
 
     public static Action RiftStep(AuthoritativeWorld world)
     {

@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
@@ -140,5 +142,22 @@ public sealed class RiftOfferFaultTests
         f.Step(1);
 
         f.WorldOf(party[0]).Should().BeSameAs(f.Rift);
+    }
+
+    [Fact]
+    public async Task Tick_WithAnOfferThatWaitsUnchanged_AllocatesNothing()
+    {
+        using RiftWorldFixture f = new();
+        Hero[] party = f.Party("An", "Binh", "Chi", "Dung");
+        f.Step(30);
+        await f.SendAsync(party[0], RiftAction.Open, 1);
+        await f.SendAsync(party[1], RiftAction.Agree);
+        Action step = WorldProbe.RiftOfferStep(f.Directory);
+        f.Step(10);
+
+        AllocationResult window = AllocationProbe.Measure(30, warmupIterations: 30, _ => step());
+
+        window.Bytes.Should().Be(0, $"{window}");
+        (await f.SendAsync(party[2], RiftAction.Query)).Phase.Should().Be(RiftPhase.Offer);
     }
 }
