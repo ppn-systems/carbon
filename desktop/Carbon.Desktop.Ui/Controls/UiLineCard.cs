@@ -88,7 +88,6 @@ internal static class UiLineCard
                 in wrap,
                 lines[i].Color.WithAlphaFactor(alpha),
                 UiPalette.TextOutline.WithAlphaFactor(alpha),
-                1,
                 Scale(i));
             y += LineHeight(fonts, lines[i], i) + LineGap;
         }

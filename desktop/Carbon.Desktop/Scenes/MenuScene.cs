@@ -324,7 +324,7 @@ internal abstract class MenuScene : GameScene
             else
             {
                 TextMeasureOutcome headerMeasure = font.MeasureString(header, TextLayoutOptions.Default, 1f);
-                spriteBatch.DrawOutlinedString(font, header, new Vector2(MathF.Floor(card.X + ((card.Width - headerMeasure.Width) * 0.5f)), card.Y + 26f), UiPalette.TextWarm, black, 1, 1f);
+                spriteBatch.DrawOutlinedString(font, header, new Vector2(MathF.Floor(card.X + ((card.Width - headerMeasure.Width) * 0.5f)), card.Y + 26f), UiPalette.TextWarm, black, 1f);
             }
         }
 
@@ -493,7 +493,7 @@ internal abstract class MenuScene : GameScene
         float subX = MathF.Floor((width - subMeasure.Width) * 0.5f);
         float subY = MathF.Floor(top + TitleWordmark.SubtitleOffset - ((subMeasure.Height - uiFont.LineHeight) * 0.5f));
         spriteBatch.DrawOutlinedString(
-            uiFont, subtitle, new Vector2(subX, subY), subtitleColor.WithAlphaFactor(arrival), UiPalette.TextOutline.WithAlphaFactor(arrival), 1, subtitleScale);
+            uiFont, subtitle, new Vector2(subX, subY), subtitleColor.WithAlphaFactor(arrival), UiPalette.TextOutline.WithAlphaFactor(arrival), subtitleScale);
     }
 
     private void DrawFooter(SpriteBatch spriteBatch, BitmapFont font, int width, int height)
@@ -505,7 +505,7 @@ internal abstract class MenuScene : GameScene
 
         Span<char> scratch = stackalloc char[256];
         ReadOnlySpan<char> fitted = UiText.TruncateToWidth(font, hint.AsSpan(), width - 32f, scratch, out TextMeasureOutcome measure, 1f);
-        spriteBatch.DrawOutlinedString(font, fitted, new Vector2(MathF.Floor((width - measure.Width) * 0.5f), height - 30f), UiPalette.TextMuted, UiPalette.TextOutline, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, fitted, new Vector2(MathF.Floor((width - measure.Width) * 0.5f), height - 30f), UiPalette.TextMuted, UiPalette.TextOutline, 1f);
     }
 
     /// <summary>Takes an editing key, in the order typed. A menu's text fields take Backspace only.</summary>

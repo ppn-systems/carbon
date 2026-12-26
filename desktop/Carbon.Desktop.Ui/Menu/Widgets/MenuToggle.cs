@@ -113,7 +113,7 @@ internal sealed class MenuToggle
             string label = UiText.TruncateToWidth(font, side == 0 ? this.First : this.Second, half.Width - 12f, 1f);
             TextMeasureOutcome m = font.MeasureString(label, TextLayoutOptions.Default, 1f);
             ColorRgba color = !this.IsEnabled ? MenuPalette.DisabledText : side == this.Selected ? UiPalette.TextWarm : UiPalette.TextMuted;
-            spriteBatch.DrawOutlinedString(font, label, new Vector2(MathF.Floor(half.X + ((half.Width - m.Width) * 0.5f)), MathF.Floor(half.Y + ((half.Height - m.Height) * 0.5f))), color, UiPalette.TextOutline, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, label, new Vector2(MathF.Floor(half.X + ((half.Width - m.Width) * 0.5f)), MathF.Floor(half.Y + ((half.Height - m.Height) * 0.5f))), color, UiPalette.TextOutline, 1f);
         }
     }
 }

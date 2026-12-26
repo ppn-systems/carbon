@@ -103,7 +103,7 @@ internal sealed class UiConfirmDialog
         }
 
         TextLayoutOptions wrap = new(body.Width, wordWrap: true);
-        spriteBatch.DrawOutlinedString(font, _content.Body, new Vector2(body.X, y), in wrap, UiPalette.TextPrimary.WithAlphaFactor(a), outline, 1, UiMetrics.BodyScale);
+        spriteBatch.DrawOutlinedString(font, _content.Body, new Vector2(body.X, y), in wrap, UiPalette.TextPrimary.WithAlphaFactor(a), outline, UiMetrics.BodyScale);
         DrawLabel(spriteBatch, font, _content.ConfirmLabel, layout.Confirm, mouse, pointerDown, a, !_content.ConfirmDisabled);
         DrawLabel(spriteBatch, font, _content.CancelLabel, layout.Cancel, mouse, pointerDown, a, enabled: true);
     }

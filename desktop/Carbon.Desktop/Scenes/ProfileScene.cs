@@ -369,7 +369,7 @@ internal sealed class ProfileScene : MenuScene
         _randomizeButton.DrawText(spriteBatch, font);
         _nameField.DrawText(spriteBatch, font);
 
-        spriteBatch.DrawOutlinedString(font, GameText.Get("character.appearance"), new Vector2(_formCard.X + 20f, _formCard.Y + 102f), UiPalette.TextWarm, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, GameText.Get("character.appearance"), new Vector2(_formCard.X + 20f, _formCard.Y + 102f), UiPalette.TextWarm, black, 1f);
         this.SyncRows();
         for (int row = 0; row < this.ShownOptionRows; row++)
         {

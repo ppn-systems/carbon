@@ -139,19 +139,19 @@ internal static class HeroImpactFilmstrip
         ColorRgba gold = new(250, 204, 21, 255);
         ColorRgba white = new(241, 245, 249, 255);
         ColorRgba cyan = new(125, 211, 252, 255);
-        sprites.DrawOutlinedString(font, "HERO IMPACT: HIT CONFIRMED DURING WIND-UP, PRESENTED AT CONTACT (RED = HIT-STOP)", new Vector2(16f, 14f), gold, black, 1, 1.0f);
+        sprites.DrawOutlinedString(font, "HERO IMPACT: HIT CONFIRMED DURING WIND-UP, PRESENTED AT CONTACT (RED = HIT-STOP)", new Vector2(16f, 14f), gold, black, 1.0f);
         for (int row = 0; row < s_rows.Length; row++)
         {
             (string label, ActionAnimationKind kind, _, bool hit, bool crit) = s_rows[row];
             Simulate(kind, hit, crit, shownAt, flashAt, frozenAt, recoilAt);
             HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(kind, 0));
             float y = FirstRowY + (row * RowHeight) + 30f;
-            sprites.DrawOutlinedString(font, label, new Vector2(12f, y), white, black, 1, 0.9f);
+            sprites.DrawOutlinedString(font, label, new Vector2(12f, y), white, black, 0.9f);
             for (int col = 0; col < Columns; col++)
             {
                 float ms = col * timing.Total / (Columns - 1) * 1000f;
                 string text = string.Create(CultureInfo.InvariantCulture, $"{ms:0}ms clip {shownAt[col]:0.00}");
-                sprites.DrawOutlinedString(font, text, new Vector2(LabelWidth + (col * ColWidth) + 8f, FirstRowY + (row * RowHeight) + 6f), frozenAt[col] ? new ColorRgba(251, 113, 133, 255) : cyan, black, 1, 0.62f);
+                sprites.DrawOutlinedString(font, text, new Vector2(LabelWidth + (col * ColWidth) + 8f, FirstRowY + (row * RowHeight) + 6f), frozenAt[col] ? new ColorRgba(251, 113, 133, 255) : cyan, black, 0.62f);
             }
         }
 

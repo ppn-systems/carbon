@@ -151,12 +151,12 @@ internal static class FireWeatherSheet
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
         ColorRgba black = new(0, 0, 0, 255);
         ColorRgba white = new(241, 245, 249, 255);
-        sprites.DrawOutlinedString(font, "FLAMES (0 / 90 / 180 MS), SMOKE, RING, SPLASHES, SNOW, RAIN", new Vector2(12f, 8f), white, black, 1, 0.8f);
-        sprites.DrawOutlinedString(font, "LIGHTNING: WARNING, 0, 40, 80, 160, 260 MS", new Vector2(690f, 8f), white, black, 1, 0.8f);
+        sprites.DrawOutlinedString(font, "FLAMES (0 / 90 / 180 MS), SMOKE, RING, SPLASHES, SNOW, RAIN", new Vector2(12f, 8f), white, black, 0.8f);
+        sprites.DrawOutlinedString(font, "LIGHTNING: WARNING, 0, 40, 80, 160, 260 MS", new Vector2(690f, 8f), white, black, 0.8f);
         for (int row = 0; row < s_rows.Length; row++)
         {
             string text = string.Create(CultureInfo.InvariantCulture, $"{s_rows[row].Label}");
-            sprites.DrawOutlinedString(font, text, new Vector2(12f, FirstRow + (row * RowHeight)), white, black, 1, 0.8f);
+            sprites.DrawOutlinedString(font, text, new Vector2(12f, FirstRow + (row * RowHeight)), white, black, 0.8f);
         }
 
         sprites.End();

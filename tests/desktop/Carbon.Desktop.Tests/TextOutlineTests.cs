@@ -45,7 +45,7 @@ public sealed class TextOutlineTests : IDisposable
         foreach (float scale in new[] { 0.75f, 1f, 1.3f, 1.8f, 3f, 4f })
         {
             _sprites.Begin();
-            _sprites.DrawOutlinedString(font, "I", Vector2.Zero, ColorRgba.White, ColorRgba.Black, 1, scale);
+            _sprites.DrawOutlinedString(font, "I", Vector2.Zero, ColorRgba.White, ColorRgba.Black, scale);
             int count = BatchContents.SpriteCount(_sprites);
             _sprites.End();
 

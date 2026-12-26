@@ -161,7 +161,7 @@ internal sealed class BootSplashScene : GameScene
 
         string studio = GameText.Get("menu.splash.studio");
         TextMeasureOutcome studioMeasure = font.MeasureString(studio, TextLayoutOptions.Default, 1.1f);
-        spriteBatch.DrawOutlinedString(font, studio, new Vector2(MathF.Floor((cw - studioMeasure.Width) * 0.5f), titleTop + titleMeasure.Height + 14f), UiPalette.TextPrimary, black, 1, 1.1f);
+        spriteBatch.DrawOutlinedString(font, studio, new Vector2(MathF.Floor((cw - studioMeasure.Width) * 0.5f), titleTop + titleMeasure.Height + 14f), UiPalette.TextPrimary, black, 1.1f);
         spriteBatch.End();
 
         base.Render(context, spriteBatch, dt);

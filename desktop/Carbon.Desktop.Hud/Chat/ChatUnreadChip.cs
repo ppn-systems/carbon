@@ -106,7 +106,7 @@ internal sealed class ChatUnreadChip
 
         this.Layout(font, digits[..length], in panel, out RectangleF chip, out RectangleF cap);
         float y = chip.Y + MathF.Floor((chip.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f);
-        spriteBatch.DrawOutlinedString(font, digits[..length], new Vector2(chip.X + Pad + BubbleWidth + Gap, y), UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(font, digits[..length], new Vector2(chip.X + Pad + BubbleWidth + Gap, y), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
         UiText.DrawCenteredText(spriteBatch, font, this.KeyName, in cap, UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
     }
 

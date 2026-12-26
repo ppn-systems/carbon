@@ -58,7 +58,7 @@ internal sealed class QuestReward
         {
             string xp = _xp.Get((quest.Xp, GameText.Current.Version), static k => GameText.Format("quest.reward_xp", new TextArg("xp", k.Xp)));
             float at = quest.Gold > 0L ? middle + 2f : middle - (f.Font.LineHeight * UiMetrics.BodyScale * 0.5f);
-            f.SpriteBatch.DrawOutlinedString(f.Font, xp, new Vector2(this.Beside(in line), MathF.Floor(at)), UiPalette.TextWarm, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
+            f.SpriteBatch.DrawOutlinedString(f.Font, xp, new Vector2(this.Beside(in line), MathF.Floor(at)), UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.BodyScale);
         }
     }
 

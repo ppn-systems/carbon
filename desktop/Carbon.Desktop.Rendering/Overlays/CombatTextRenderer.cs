@@ -64,7 +64,6 @@ internal static class CombatTextRenderer
                 pos,
                 new ColorRgba(text.Color.R, text.Color.G, text.Color.B, alpha),
                 new ColorRgba(10, 12, 18, alpha),
-                1,
                 scale);
         }
     }

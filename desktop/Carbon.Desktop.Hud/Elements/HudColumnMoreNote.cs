@@ -39,6 +39,6 @@ internal sealed class HudColumnMoreNote
 
         float width = font.MeasureString(_text, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
         float right = viewportWidth - HudColumnLayout.EdgeMargin - Padding;
-        spriteBatch.DrawOutlinedString(font, _text, new Vector2(MathF.Floor(right - width), top), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(font, _text, new Vector2(MathF.Floor(right - width), top), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
     }
 }

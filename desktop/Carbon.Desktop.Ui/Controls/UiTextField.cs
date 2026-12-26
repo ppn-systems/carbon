@@ -80,7 +80,7 @@ internal static class UiTextField
         ReadOnlySpan<char> visible = field.IsFocused ? Tail(font, field.Text, area.Width - CaretWidth) : field.Text;
         if (field.Text.Length > 0 && field.IsFocused)
         {
-            spriteBatch.DrawOutlinedString(font, visible, at, UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
+            spriteBatch.DrawOutlinedString(font, visible, at, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
         }
         else
         {

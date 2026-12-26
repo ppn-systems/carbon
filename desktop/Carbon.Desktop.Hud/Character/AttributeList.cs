@@ -101,7 +101,7 @@ internal sealed class AttributeList
                     static k => GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
                 priceWidth = fonts.Ui.MeasureString(price, scale: UiMetrics.CaptionScale).Width;
                 ColorRgba priceColor = world.LocalPlayerPotential >= cost ? UiPalette.TextWarm : UiPalette.DangerText;
-                spriteBatch.DrawOutlinedString(fonts.Ui, price, new Vector2(left + width - priceWidth, box.Y + 7f), priceColor, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+                spriteBatch.DrawOutlinedString(fonts.Ui, price, new Vector2(left + width - priceWidth, box.Y + 7f), priceColor, UiPalette.TextOutline, UiMetrics.CaptionScale);
             }
 
             string name = _names[row].Get(

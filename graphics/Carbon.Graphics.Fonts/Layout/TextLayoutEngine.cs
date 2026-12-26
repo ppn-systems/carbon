@@ -88,7 +88,6 @@ public static class TextLayoutEngine
     /// <param name="position">Top-left anchor position.</param>
     /// <param name="color">Text tint color.</param>
     /// <param name="scale">Scale multiplier.</param>
-    /// <param name="footY">2.5D feet base Y coordinate for Y-sorting.</param>
     /// <param name="layer">Which cell of each glyph is drawn.</param>
     public static void LayoutAndDraw(
         SpriteBatch spriteBatch,
@@ -99,7 +98,6 @@ public static class TextLayoutEngine
         Vector2 position,
         ColorRgba color,
         float scale = 1.0f,
-        float footY = 0f,
         GlyphLayer layer = GlyphLayer.Face)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch, nameof(spriteBatch));
@@ -118,7 +116,6 @@ public static class TextLayoutEngine
         float scaledSpace = metrics.SpaceWidth * scale;
         float scaledTab = metrics.TabWidth * scale;
         float scaledLetterSpacing = options.LetterSpacing * scale;
-        float finalFootY = footY == 0f ? position.Y : footY;
 
         float referenceWidth = options.MaxWidth;
         if ((options.Alignment == TextAlignment.Center || options.Alignment == TextAlignment.Right) && referenceWidth <= 0f)
@@ -159,7 +156,7 @@ public static class TextLayoutEngine
                 scaledSpace,
                 scaledTab,
                 scaledLetterSpacing,
-                finalFootY,
+                position.Y,
                 layer);
 
             currentLineIndex++;

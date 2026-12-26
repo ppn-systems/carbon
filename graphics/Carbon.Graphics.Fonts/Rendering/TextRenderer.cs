@@ -24,15 +24,13 @@ public static class TextRenderer
     /// <param name="position">Top-left placement coordinates.</param>
     /// <param name="color">Text tint color.</param>
     /// <param name="scale">Scale multiplier (default 1.0).</param>
-    /// <param name="footY">2.5D base feet Y coordinate for Y-sorting.</param>
     public static void DrawString(
         this SpriteBatch spriteBatch,
         BitmapFont font,
         ReadOnlySpan<char> text,
         Vector2 position,
         ColorRgba color,
-        float scale = 1.0f,
-        float footY = 0f)
+        float scale = 1.0f)
     {
         ArgumentNullException.ThrowIfNull(font, nameof(font));
 
@@ -44,8 +42,7 @@ public static class TextRenderer
             TextLayoutOptions.Default,
             position,
             color,
-            scale,
-            footY);
+            scale);
     }
 
     /// <summary>
@@ -58,7 +55,6 @@ public static class TextRenderer
     /// <param name="options">Layout constraints and alignment.</param>
     /// <param name="color">Text tint color.</param>
     /// <param name="scale">Scale multiplier.</param>
-    /// <param name="footY">2.5D base feet Y coordinate for Y-sorting.</param>
     public static void DrawString(
         this SpriteBatch spriteBatch,
         BitmapFont font,
@@ -66,8 +62,7 @@ public static class TextRenderer
         Vector2 position,
         in TextLayoutOptions options,
         ColorRgba color,
-        float scale = 1.0f,
-        float footY = 0f)
+        float scale = 1.0f)
     {
         ArgumentNullException.ThrowIfNull(font, nameof(font));
 
@@ -79,8 +74,7 @@ public static class TextRenderer
             options,
             position,
             color,
-            scale,
-            footY);
+            scale);
     }
 
     /// <summary>
@@ -93,9 +87,7 @@ public static class TextRenderer
     /// <param name="position">Top-left placement coordinates.</param>
     /// <param name="textColor">Primary fill color.</param>
     /// <param name="outlineColor">Solid outline border color.</param>
-    /// <param name="thickness">Outline pixel thickness (default 1).</param>
     /// <param name="scale">Scale multiplier.</param>
-    /// <param name="footY">2.5D base feet Y coordinate for Y-sorting.</param>
     public static void DrawOutlinedString(
         this SpriteBatch spriteBatch,
         BitmapFont font,
@@ -103,14 +95,11 @@ public static class TextRenderer
         Vector2 position,
         ColorRgba textColor,
         ColorRgba outlineColor,
-        int thickness = 1,
-        float scale = 1.0f,
-        float footY = 0f)
+        float scale = 1.0f)
     {
         ArgumentNullException.ThrowIfNull(font, nameof(font));
 
-        _ = thickness;
-        DrawEdgeThenFace(spriteBatch, font, text, position, TextLayoutOptions.Default, textColor, outlineColor, scale, footY);
+        DrawEdgeThenFace(spriteBatch, font, text, position, TextLayoutOptions.Default, textColor, outlineColor, scale);
     }
 
     /// <summary>
@@ -123,9 +112,7 @@ public static class TextRenderer
     /// <param name="options">Layout constraints and alignment.</param>
     /// <param name="textColor">Primary fill color.</param>
     /// <param name="outlineColor">Solid outline border color.</param>
-    /// <param name="thickness">Outline pixel thickness (default 1).</param>
     /// <param name="scale">Scale multiplier.</param>
-    /// <param name="footY">2.5D base feet Y coordinate for Y-sorting.</param>
     public static void DrawOutlinedString(
         this SpriteBatch spriteBatch,
         BitmapFont font,
@@ -134,14 +121,11 @@ public static class TextRenderer
         in TextLayoutOptions options,
         ColorRgba textColor,
         ColorRgba outlineColor,
-        int thickness = 1,
-        float scale = 1.0f,
-        float footY = 0f)
+        float scale = 1.0f)
     {
         ArgumentNullException.ThrowIfNull(font, nameof(font));
 
-        _ = thickness;
-        DrawEdgeThenFace(spriteBatch, font, text, position, in options, textColor, outlineColor, scale, footY);
+        DrawEdgeThenFace(spriteBatch, font, text, position, in options, textColor, outlineColor, scale);
     }
 
     // The edges of the whole text first, so that no edge lies on a neighbour's face.
@@ -153,10 +137,9 @@ public static class TextRenderer
         in TextLayoutOptions options,
         ColorRgba textColor,
         ColorRgba outlineColor,
-        float scale,
-        float footY)
+        float scale)
     {
-        TextLayoutEngine.LayoutAndDraw(spriteBatch, font.Atlas, font.Metrics, text, options, position, outlineColor, scale, footY, GlyphLayer.Edge);
-        TextLayoutEngine.LayoutAndDraw(spriteBatch, font.Atlas, font.Metrics, text, options, position, textColor, scale, footY);
+        TextLayoutEngine.LayoutAndDraw(spriteBatch, font.Atlas, font.Metrics, text, options, position, outlineColor, scale, GlyphLayer.Edge);
+        TextLayoutEngine.LayoutAndDraw(spriteBatch, font.Atlas, font.Metrics, text, options, position, textColor, scale);
     }
 }

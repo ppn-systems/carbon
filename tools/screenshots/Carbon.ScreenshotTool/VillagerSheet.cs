@@ -120,7 +120,7 @@ internal static class VillagerSheet
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
         for (int i = first; i < last; i++)
         {
-            sprites.DrawOutlinedString(font, s_villagers[i].Name, new Vector2(((i - first) * colWidth) + 40f, 4f), ColorRgba.White, ColorRgba.Black, 1, 0.75f);
+            sprites.DrawOutlinedString(font, s_villagers[i].Name, new Vector2(((i - first) * colWidth) + 40f, 4f), ColorRgba.White, ColorRgba.Black, 0.75f);
         }
 
         sprites.End();
@@ -158,7 +158,7 @@ internal static class VillagerSheet
         for (int i = 0; i < shown; i++)
         {
             Vector2 at = new((i / perBlock * blockWidth) + 8f, (i % perBlock * rowHeight) + 8f);
-            sprites.DrawOutlinedString(font, s_villagers[first + i].Name, at, ColorRgba.White, ColorRgba.Black, 1, 0.75f);
+            sprites.DrawOutlinedString(font, s_villagers[first + i].Name, at, ColorRgba.White, ColorRgba.Black, 0.75f);
         }
 
         sprites.End();

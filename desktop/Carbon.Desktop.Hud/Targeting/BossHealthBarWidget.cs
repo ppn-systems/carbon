@@ -203,7 +203,7 @@ internal sealed class BossHealthBarWidget
         ReadOnlySpan<char> hp = VitalsClusterWidget.FormatCompactRatio(hpBuffer, cur, max);
         float hpWidth = fonts.Numeric.MeasureString(hp, TextLayoutOptions.Default, 1f).Width;
         float right = panel.Right - RightPadding;
-        spriteBatch.DrawOutlinedString(fonts.Numeric, hp, new Vector2(MathF.Floor(right - hpWidth), panel.Y + 9f), UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, 1, 1f);
+        spriteBatch.DrawOutlinedString(fonts.Numeric, hp, new Vector2(MathF.Floor(right - hpWidth), panel.Y + 9f), UiPalette.TextPrimary.WithAlphaFactor(opacity), outline, 1f);
         UiText.DrawTruncatedOutlinedString(spriteBatch, fonts.Display, name, new Vector2(panel.X + ContentX, panel.Y + 7f), right - hpWidth - panel.X - ContentX - 12f, UiPalette.TextWarm.WithAlphaFactor(opacity), outline, 1f);
     }
 

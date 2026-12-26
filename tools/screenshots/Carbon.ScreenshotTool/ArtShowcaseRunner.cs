@@ -236,9 +236,9 @@ internal static class ArtShowcaseRunner
             ColorRgba gold = new(250, 204, 21, 255);
             ColorRgba white = new(241, 245, 249, 255);
             ColorRgba green = new(163, 230, 53, 255);
-            sprites.DrawOutlinedString(font, "CARBON MONSTER RIGS & ATTACK ANIMATION SHOWCASE", new Vector2(28f, 20f), gold, black, 1, 1.4f);
-            sprites.DrawOutlinedString(font, "PER BAND - TOP: IDLE SILHOUETTE   |   BOTTOM: ARCHETYPE ATTACK + VFX", new Vector2(28f, 48f), white, black, 1, 1.0f);
-            sprites.DrawOutlinedString(font, "BIOME SIGNATURE MONSTERS", new Vector2(28f, 386f), green, black, 1, 1.0f);
+            sprites.DrawOutlinedString(font, "CARBON MONSTER RIGS & ATTACK ANIMATION SHOWCASE", new Vector2(28f, 20f), gold, black, 1.4f);
+            sprites.DrawOutlinedString(font, "PER BAND - TOP: IDLE SILHOUETTE   |   BOTTOM: ARCHETYPE ATTACK + VFX", new Vector2(28f, 48f), white, black, 1.0f);
+            sprites.DrawOutlinedString(font, "BIOME SIGNATURE MONSTERS", new Vector2(28f, 386f), green, black, 1.0f);
             DrawMonsterBandLabels(sprites, font, original, bandCount, idleFootY: 178f, attackFootY: 352f);
             DrawMonsterBandLabels(sprites, font, s_biomeLineup, bandCount, idleFootY: 500f, attackFootY: 666f);
             sprites.End();
@@ -253,7 +253,7 @@ internal static class ArtShowcaseRunner
             DrawMonsterBand(geom, art, s_round4LineupB, round4Bands, idleFootY: 500f, attackFootY: 666f);
             geom.End();
             sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-            sprites.DrawOutlinedString(font, "ROUND 4 MONSTERS - IDLE AND ATTACK", new Vector2(28f, 20f), gold, black, 1, 1.4f);
+            sprites.DrawOutlinedString(font, "ROUND 4 MONSTERS - IDLE AND ATTACK", new Vector2(28f, 20f), gold, black, 1.4f);
             DrawMonsterBandLabels(sprites, font, s_round4LineupA, round4Bands, idleFootY: 178f, attackFootY: 352f);
             DrawMonsterBandLabels(sprites, font, s_round4LineupB, round4Bands, idleFootY: 500f, attackFootY: 666f);
             sprites.End();
@@ -290,7 +290,7 @@ internal static class ArtShowcaseRunner
 
                 sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
                 string title = $"CARBON ITEM CATALOG ({allItems.Length} ITEMS)  PAGE {page + 1}/{pages}";
-                sprites.DrawOutlinedString(font, title, new Vector2(28f, 24f), gold, black, 1, 1.4f);
+                sprites.DrawOutlinedString(font, title, new Vector2(28f, 24f), gold, black, 1.4f);
                 for (int i = 0; i < count; i++)
                 {
                     int col = i % cols;
@@ -440,9 +440,9 @@ internal static class ArtShowcaseRunner
         ColorRgba black = new(0, 0, 0, 255);
         ColorRgba gold = new(250, 204, 21, 255);
         ColorRgba white = new(241, 245, 249, 255);
-        sprites.DrawOutlinedString(font, "MONSTERS: DAY VS NIGHT, NORMAL VS ELITE (RIG OVERLAYS, NO LIGHTS)", new Vector2(24f, 22f), gold, black, 1, 1.2f);
-        sprites.DrawOutlinedString(font, "DAY", new Vector2(28f, 80f), white, black, 1, 1.1f);
-        sprites.DrawOutlinedString(font, "NIGHT: EYE GLOW + AURA", new Vector2(28f, 400f), white, black, 1, 1.1f);
+        sprites.DrawOutlinedString(font, "MONSTERS: DAY VS NIGHT, NORMAL VS ELITE (RIG OVERLAYS, NO LIGHTS)", new Vector2(24f, 22f), gold, black, 1.2f);
+        sprites.DrawOutlinedString(font, "DAY", new Vector2(28f, 80f), white, black, 1.1f);
+        sprites.DrawOutlinedString(font, "NIGHT: EYE GLOW + AURA", new Vector2(28f, 400f), white, black, 1.1f);
         for (int i = 0; i < s_dayNightLineup.Length; i++)
         {
             if (!art.TryGetMonster(s_dayNightLineup[i], out CompiledVectorRig? rig))
@@ -451,12 +451,12 @@ internal static class ArtShowcaseRunner
             }
 
             float cx = FirstX + (i * Spacing);
-            sprites.DrawOutlinedString(font, rig.Title, new Vector2(cx - 50f, DayFootY + 12f), white, black, 1, 0.8f);
-            sprites.DrawOutlinedString(font, rig.Title, new Vector2(cx - 50f, NightFootY + 12f), white, black, 1, 0.8f);
+            sprites.DrawOutlinedString(font, rig.Title, new Vector2(cx - 50f, DayFootY + 12f), white, black, 0.8f);
+            sprites.DrawOutlinedString(font, rig.Title, new Vector2(cx - 50f, NightFootY + 12f), white, black, 0.8f);
             if (rig.IsElite)
             {
-                sprites.DrawOutlinedString(font, "ELITE", new Vector2(cx - 18f, DayFootY + 30f), gold, black, 1, 0.8f);
-                sprites.DrawOutlinedString(font, "ELITE", new Vector2(cx - 18f, NightFootY + 30f), gold, black, 1, 0.8f);
+                sprites.DrawOutlinedString(font, "ELITE", new Vector2(cx - 18f, DayFootY + 30f), gold, black, 0.8f);
+                sprites.DrawOutlinedString(font, "ELITE", new Vector2(cx - 18f, NightFootY + 30f), gold, black, 0.8f);
             }
         }
 
@@ -545,10 +545,10 @@ internal static class ArtShowcaseRunner
         ColorRgba gold = new(250, 204, 21, 255);
         ColorRgba white = new(241, 245, 249, 255);
         ColorRgba cyan = new(125, 211, 252, 255);
-        sprites.DrawOutlinedString(font, title, new Vector2(24f, 18f), gold, black, 1, 1.2f);
+        sprites.DrawOutlinedString(font, title, new Vector2(24f, 18f), gold, black, 1.2f);
         for (int col = 0; col < s_phaseSamples.Length; col++)
         {
-            sprites.DrawOutlinedString(font, s_phaseSamples[col].Label, new Vector2(FirstColX - 44f + (col * ColWidth), 62f), cyan, black, 1, 0.85f);
+            sprites.DrawOutlinedString(font, s_phaseSamples[col].Label, new Vector2(FirstColX - 44f + (col * ColWidth), 62f), cyan, black, 0.85f);
         }
 
         for (int row = 0; row < lineup.Length; row++)
@@ -556,8 +556,8 @@ internal static class ArtShowcaseRunner
             (ushort archId, AttackKind kind, _, _, _, string label) = lineup[row];
             string clip = art.TryGetMonster(archId, out CompiledVectorRig? rig) ? MonsterAttackAnimator.ResolveClip(rig, kind) : "-";
             float y = firstRowY + (row * rowHeight) + 10f;
-            sprites.DrawOutlinedString(font, label, new Vector2(16f, y), white, black, 1, 0.9f);
-            sprites.DrawOutlinedString(font, $"clip: {clip}", new Vector2(16f, y + 20f), gold, black, 1, 0.8f);
+            sprites.DrawOutlinedString(font, label, new Vector2(16f, y), white, black, 0.9f);
+            sprites.DrawOutlinedString(font, $"clip: {clip}", new Vector2(16f, y + 20f), gold, black, 0.8f);
         }
 
         sprites.End();
@@ -678,29 +678,29 @@ internal static class ArtShowcaseRunner
         ColorRgba black = new(0, 0, 0, 255);
         ColorRgba gold = new(250, 204, 21, 255);
         ColorRgba white = new(226, 232, 240, 255);
-        sprites.DrawOutlinedString(font, "FORGE (ITEM SHEEN) AND ENCHANT (AURA)", new Vector2(24f, 14f), gold, black, 1, 1.2f);
-        sprites.DrawOutlinedString(font, "Weapon +0..+10", new Vector2(24f, 70f), white, black, 1, 0.85f);
-        sprites.DrawOutlinedString(font, "Armour +0..+10", new Vector2(24f, 140f), white, black, 1, 0.85f);
-        sprites.DrawOutlinedString(font, "Enchant 1-4 lines", new Vector2(24f, 230f), white, black, 1, 0.85f);
-        sprites.DrawOutlinedString(font, "Combined", new Vector2(24f, 450f), white, black, 1, 0.85f);
-        sprites.DrawOutlinedString(font, "Motion (+10, 4 mixed)", new Vector2(24f, 576f), white, black, 1, 0.85f);
+        sprites.DrawOutlinedString(font, "FORGE (ITEM SHEEN) AND ENCHANT (AURA)", new Vector2(24f, 14f), gold, black, 1.2f);
+        sprites.DrawOutlinedString(font, "Weapon +0..+10", new Vector2(24f, 70f), white, black, 0.85f);
+        sprites.DrawOutlinedString(font, "Armour +0..+10", new Vector2(24f, 140f), white, black, 0.85f);
+        sprites.DrawOutlinedString(font, "Enchant 1-4 lines", new Vector2(24f, 230f), white, black, 0.85f);
+        sprites.DrawOutlinedString(font, "Combined", new Vector2(24f, 450f), white, black, 0.85f);
+        sprites.DrawOutlinedString(font, "Motion (+10, 4 mixed)", new Vector2(24f, 576f), white, black, 0.85f);
         string[] kinds = ["Offense", "Defense", "Utility", "Mixed"];
         for (int k = 0; k < kinds.Length; k++)
         {
-            sprites.DrawOutlinedString(font, kinds[k], GearEffectsSheet.AuraHeaderAnchor(k), white, black, 1, 0.75f);
+            sprites.DrawOutlinedString(font, kinds[k], GearEffectsSheet.AuraHeaderAnchor(k), white, black, 0.75f);
         }
 
         string[] combined = ["+10 / 4 offense", "+10 / 4 defense", "+9 / 3 mixed", "+7 / 2 utility", "+5 / 1 offense", "+10 / 4 mixed"];
         for (int i = 0; i < combined.Length && i < GearEffectsSheet.CombinedCount; i++)
         {
-            sprites.DrawOutlinedString(font, combined[i], GearEffectsSheet.CombinedLabelAnchor(i), white, black, 1, 0.7f);
+            sprites.DrawOutlinedString(font, combined[i], GearEffectsSheet.CombinedLabelAnchor(i), white, black, 0.7f);
         }
 
         ReadOnlySpan<float> times = GearEffectsSheet.MotionTimes;
         for (int i = 0; i < times.Length; i++)
         {
             string t = string.Create(CultureInfo.InvariantCulture, $"t={times[i]:0.0}");
-            sprites.DrawOutlinedString(font, t, GearEffectsSheet.MotionLabelAnchor(i), white, black, 1, 0.7f);
+            sprites.DrawOutlinedString(font, t, GearEffectsSheet.MotionLabelAnchor(i), white, black, 0.7f);
         }
     }
 
@@ -744,7 +744,7 @@ internal static class ArtShowcaseRunner
     private static void DrawCentered(SpriteBatch sprites, BitmapFont font, string text, float cx, float y, ColorRgba color, ColorRgba outline, float scale)
     {
         float width = font.MeasureString(text, scale: scale).Width;
-        sprites.DrawOutlinedString(font, text, new Vector2(cx - (width * 0.5f), y), color, outline, 1, scale);
+        sprites.DrawOutlinedString(font, text, new Vector2(cx - (width * 0.5f), y), color, outline, scale);
     }
 
     private static void CaptureWaterCreatures(
@@ -784,15 +784,15 @@ internal static class ArtShowcaseRunner
         ColorRgba black = new(0, 0, 0, 255);
         ColorRgba white = new(241, 245, 249, 255);
         ColorRgba cyan = new(103, 232, 249, 255);
-        sprites.DrawOutlinedString(font, "CARBON WATER CREATURES", new Vector2(28f, 24f), cyan, black, 1, 1.4f);
-        sprites.DrawOutlinedString(font, "TOP ROW: IDLE   |   BOTTOM ROW: ATTACK", new Vector2(28f, 52f), white, black, 1, 1.0f);
+        sprites.DrawOutlinedString(font, "CARBON WATER CREATURES", new Vector2(28f, 24f), cyan, black, 1.4f);
+        sprites.DrawOutlinedString(font, "TOP ROW: IDLE   |   BOTTOM ROW: ATTACK", new Vector2(28f, 52f), white, black, 1.0f);
         for (int i = 0; i < s_waterLineup.Length; i++)
         {
             (_, string atkClip, string name, string habitat) = s_waterLineup[i];
             float cx = step * (i + 1);
-            sprites.DrawOutlinedString(font, name, new Vector2(cx - 52f, 306f), white, black, 1, 1.0f);
-            sprites.DrawOutlinedString(font, habitat, new Vector2(cx - 52f, 328f), cyan, black, 1, 0.85f);
-            sprites.DrawOutlinedString(font, $"Clip: {atkClip}", new Vector2(cx - 48f, 592f), new ColorRgba(125, 211, 252, 255), black, 1, 0.9f);
+            sprites.DrawOutlinedString(font, name, new Vector2(cx - 52f, 306f), white, black, 1.0f);
+            sprites.DrawOutlinedString(font, habitat, new Vector2(cx - 52f, 328f), cyan, black, 0.85f);
+            sprites.DrawOutlinedString(font, $"Clip: {atkClip}", new Vector2(cx - 48f, 592f), new ColorRgba(125, 211, 252, 255), black, 0.9f);
         }
 
         sprites.End();

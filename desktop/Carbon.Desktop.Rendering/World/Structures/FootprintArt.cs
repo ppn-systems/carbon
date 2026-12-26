@@ -73,7 +73,6 @@ internal static class FootprintArt
             new Vector2(MathF.Floor(screen.X - (size.Width * 0.5f)), MathF.Floor(screen.Y - offsetY - size.Height)),
             color,
             s_textOutline,
-            1,
             1f);
     }
 
