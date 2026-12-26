@@ -25,16 +25,26 @@ public readonly record struct InteractionPrompt(InteractionKind Kind, RectangleF
     public const float Gap = 8f;
 
     /// <summary>
-    /// Gets where a prompt of <paramref name="width"/> by <paramref name="height"/> stands: centred under the thing, or over
-    /// it where it would cover the hero, their name or the thing's, and then over those too.
+    /// Gets where a prompt of <paramref name="width"/> by <paramref name="height"/> stands: centred under the thing, or
+    /// under the thing's name where that went below it; over the thing where both would cover the hero or a name, and then
+    /// over those too.
     /// </summary>
     public RectangleF Place(float width, float height)
     {
         float x = System.MathF.Floor(this.Thing.X + (this.Thing.Width * 0.5f) - (width * 0.5f));
         RectangleF placed = new(x, System.MathF.Floor(this.Thing.Y + this.Thing.Height + Gap), width, height);
-        if (!Covers(this.Hero, placed) && !Covers(this.HeroPlate, placed) && !Covers(this.ThingText, placed))
+        if (this.IsClear(placed))
         {
             return placed;
+        }
+
+        if (Covers(this.ThingText, placed))
+        {
+            RectangleF under = placed with { Y = System.MathF.Ceiling(this.ThingText.Y + this.ThingText.Height) };
+            if (this.IsClear(under))
+            {
+                return under;
+            }
         }
 
         placed = placed with { Y = System.MathF.Floor(this.Thing.Y - Gap - height) };
@@ -51,6 +61,9 @@ public readonly record struct InteractionPrompt(InteractionKind Kind, RectangleF
         HeroPlate = ToCanvas(scale, this.HeroPlate),
         ThingText = ToCanvas(scale, this.ThingText),
     };
+
+    private bool IsClear(RectangleF placed) =>
+        !Covers(this.Hero, placed) && !Covers(this.HeroPlate, placed) && !Covers(this.ThingText, placed);
 
     private static RectangleF ToCanvas(UiScaleState scale, RectangleF window)
     {

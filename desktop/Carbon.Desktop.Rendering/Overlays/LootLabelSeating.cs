@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Graphics.Batching.Common;
@@ -17,8 +18,8 @@ internal sealed class LootLabelSeating
     /// <param name="stack">The names gathered into heaps.</param>
     /// <param name="drops">The drops by the number they were asked with.</param>
     /// <param name="hero">
-    /// Where the hero stands, which orders the heaps, and their box on screen: a heap that lies on them goes below their
-    /// feet, not its own.
+    /// Where the hero stands, which orders the heaps, and their box on screen: a heap that lies on them is named below
+    /// their feet, not over itself.
     /// </param>
     /// <param name="placement">The placing of the frame.</param>
     /// <param name="memories">The places held so far.</param>
@@ -29,15 +30,20 @@ internal sealed class LootLabelSeating
         NameplatePlacement placement,
         NameplateMemories memories)
     {
-        System.ReadOnlySpan<LootHeap> heaps = stack.Heaps;
+        ReadOnlySpan<LootHeap> heaps = stack.Heaps;
         for (int i = 0; i < heaps.Length; i++)
         {
             ref readonly LootHeap heap = ref heaps[i];
             ref readonly RemoteEntityView key = ref drops[heap.Key];
             RectangleF block = heap.Block;
-            bool onHero = block.X < hero.Box.X + hero.Box.Width && hero.Box.X < block.X + block.Width &&
-                heap.Feet > hero.Box.Y && heap.Feet < hero.Box.Y + hero.Box.Height;
-            float feet = onHero ? hero.Box.Y + hero.Box.Height : heap.Feet;
+            // The names of a heap at the hero's feet would stand on the hero, even when the heap itself lies under them.
+            float feet = heap.Feet;
+            if (block.Overlaps(hero.Box) && feet > hero.Box.Y)
+            {
+                feet = MathF.Max(feet, hero.Box.Y + hero.Box.Height);
+                block = block with { Y = MathF.Ceiling(feet) };
+            }
+
             _slots[i] = placement.Add(
                 in block, feet, PlatePriority.Loot, Vector2.DistanceSquared(hero.World, key.Position),
                 memories.SeatOf(key.NetworkId), owner: key.NetworkId);
@@ -53,7 +59,7 @@ internal sealed class LootLabelSeating
         float dt,
         bool reduceMotion)
     {
-        System.ReadOnlySpan<LootHeap> heaps = stack.Heaps;
+        ReadOnlySpan<LootHeap> heaps = stack.Heaps;
         for (int i = 0; i < heaps.Length; i++)
         {
             ref readonly LootHeap heap = ref heaps[i];

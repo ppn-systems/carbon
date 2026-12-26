@@ -305,6 +305,19 @@ public sealed class NothingOnTheHeroTests
     }
 
     [Fact]
+    public void A_prompt_goes_under_the_name_that_went_below_its_thing()
+    {
+        InteractionPrompt prompt = new(InteractionKind.PickUp, new RectangleF(620f, 380f, 40f, 40f), new RectangleF(612f, 290f, 56f, 80f))
+        {
+            ThingText = new RectangleF(590f, 424f, 100f, 70f),
+        };
+
+        RectangleF placed = prompt.Place(70f, 22f);
+
+        placed.Y.Should().Be(494f);
+    }
+
+    [Fact]
     public void A_prompt_that_goes_over_its_thing_stays_off_the_heros_name()
     {
         RectangleF hero = new(612f, 290f, 56f, 80f);

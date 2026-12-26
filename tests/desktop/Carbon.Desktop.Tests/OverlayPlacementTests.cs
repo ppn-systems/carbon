@@ -178,6 +178,33 @@ public sealed class OverlayPlacementTests
         }
     }
 
+    [Theory]
+    [InlineData(4f)]
+    [InlineData(18f)]
+    public void A_heap_on_the_hero_is_named_below_their_feet(float south)
+    {
+        StillWorld world = new();
+        world.StandHero(s_hero);
+        world.Entities.Clear();
+        string[] names = ["Iron Sword", "Crystal Bow", "Gold", "Wood", "Abyss Crown"];
+        for (int i = 0; i < names.Length; i++)
+        {
+            Vector2 drop = s_hero + new Vector2(i - 2f, south);
+            world.Entities.Add(new RemoteEntityView((ulong)i + 2UL, EntityKind.LootDrop, names[i], drop, Vector2.Zero, 4f, 0f, 0f, LootCount: 1));
+        }
+
+        using GameFontSet fonts = Fonts(out BitmapFont font);
+        using BitmapFont owned = font;
+        PlacedOverlays overlays = new(world, fonts);
+
+        overlays.Run(40);
+
+        RectangleF hero = overlays.Hero();
+        List<RectangleF> quads = overlays.Loot(names);
+        quads.Should().NotBeEmpty();
+        quads.Should().OnlyContain(quad => quad.Y >= hero.Y + hero.Height, $"the hero is {hero}");
+    }
+
     private static RectangleF Grown(RectangleF rect, float by) => new(rect.X - by, rect.Y - by, rect.Width + (by * 2f), rect.Height + (by * 2f));
 
     private static StillWorld Crowd(params RemoteEntityView[] actors)
