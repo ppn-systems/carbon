@@ -21,11 +21,12 @@ Every rule comes from the engine. The tool loads the config through `ConfigCatal
 
 Every gold movement goes through a real `Wallet`. The gold table is its ledger, not a formula.
 
-Two server values are mirrored because the tool may not reference them:
+The server's fight rules stand in the engine, and the tool calls them:
 
-- The swing cooldown: `PlayerActionService.GetAttackCooldownTicks`, `0.5 s` at `30 Hz`.
-- The executioner threshold: `EnchantStrikeHooks.ExecuteHealthFraction`, `25 %` health. Bane lines only count against their `enchantments.json` family.
-`tests/server/Carbon.Host.Tests/BalanceSimMirrorTests.cs` pins both against the server. How close to the spawn a land boss lair can be is asked of the engine (`LandBossLairSource.NearestLairDistance`).
+- The swing cooldown: `SwingInterval`, `0.5 s` at `30 Hz` before attack speed.
+- The bane and executioner lines: `WeaponEnchantDamage` (executioner below `25 %` health). Bane lines only count against their `enchantments.json` family (`EnchantmentCatalog.GetBaneFamily`).
+
+How close to the spawn a land boss lair can be is asked of the engine (`LandBossLairSource.NearestLairDistance`).
 
 The player's behaviour is set in `BalanceProfile` and printed at the top of the report:
 

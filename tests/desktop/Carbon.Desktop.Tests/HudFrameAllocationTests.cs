@@ -47,9 +47,12 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
     [InlineData(Window.Bag, 4)]
     [InlineData(Window.Trader, 4)]
     [InlineData(Window.PlayerTrade, 4)]
-    public void UpdateAndRender_FilledModelAfterWarmUp_StaysInItsBudget(Window window, int drawCeiling)
+    [InlineData(Window.Trader, 4, "vi")]
+    public void UpdateAndRender_FilledModelAfterWarmUp_StaysInItsBudget(Window window, int drawCeiling, string language = "en")
     {
-        GameText.Current = EnglishText.Create();
+        Localizer localizer = EnglishText.Create();
+        _ = localizer.SetLanguage(language);
+        GameText.Current = localizer;
         StillWorld world = new();
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);

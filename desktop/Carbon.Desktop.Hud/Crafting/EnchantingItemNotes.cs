@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -70,8 +69,8 @@ internal sealed class EnchantingItemNotes
 
     private static string Budget(string key, float used, float limit) => GameText.Format(
         key,
-        new TextArg("used", ((int)MathF.Round(used)).ToString(CultureInfo.InvariantCulture)),
-        new TextArg("max", ((int)limit).ToString(CultureInfo.InvariantCulture)));
+        new TextArg("used", (int)MathF.Round(used)),
+        new TextArg("max", (int)limit));
 
     private static int CountPool(EnchantmentCatalog catalog, ItemArchetype item, int tier, in ItemEnchantments lines)
     {

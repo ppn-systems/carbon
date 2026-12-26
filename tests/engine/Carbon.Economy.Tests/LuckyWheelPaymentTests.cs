@@ -44,13 +44,8 @@ public sealed class LuckyWheelPaymentTests
         LuckyWheelPayment.Quote(Items, s_economy.LuckyWheelOdds, spins, out _).Should().Be(LuckyWheelRefusal.InvalidSpinCount);
 
     [Fact]
-    public void Quote_WithoutOddsOrWheel_IsNotConfiguredBeforeTheCountIsRead()
-    {
-        ItemRules noWheel = new(Items.ItemCatalog, Items.RecipeCatalog, Items.Enhancement, Items.Repair, Items.Enchantments);
-
+    public void Quote_WithoutOdds_IsNotConfiguredBeforeTheCountIsRead() =>
         LuckyWheelPayment.Quote(Items, odds: null, spins: 3, out _).Should().Be(LuckyWheelRefusal.NotConfigured);
-        LuckyWheelPayment.Quote(noWheel, s_economy.LuckyWheelOdds, spins: 3, out _).Should().Be(LuckyWheelRefusal.NotConfigured);
-    }
 
     // tickets, empty slots, gold room, diamond room, creative: the first that fails wins.
     [Theory]

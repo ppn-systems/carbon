@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -114,15 +115,15 @@ internal sealed class ActCells
         }
     }
 
-    /// <summary>Draws the cells that are under way.</summary>
-    public void Draw(GeometryBatch batch)
+    /// <summary>Draws the cells that are under way, but none under a roof that shows.</summary>
+    public void Draw(GeometryBatch batch, RoofCover? cover = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         float pixel = WildPixels.Of(batch);
         for (int i = 0; i < _count; i++)
         {
             ref readonly Cell cell = ref _cells[i];
-            if (cell.Wait > 0f)
+            if (cell.Wait > 0f || cover?.Hides(cell.Position) == true)
             {
                 continue;
             }

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Hud;
 
@@ -43,7 +43,7 @@ internal sealed class Toast
     public void Repeat(float lifetime)
     {
         this.Repeats++;
-        this.Wrapped = string.Create(CultureInfo.InvariantCulture, $"{this.Message}\u00A0×{this.Repeats}");
+        this.Wrapped = $"{this.Message}\u00A0×{GameText.Numbers.Quantity(this.Repeats)}";
         this.RemainingSeconds = lifetime;
         this.PulseAge = 0f;
     }

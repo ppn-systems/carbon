@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Controls;
@@ -27,7 +25,7 @@ internal sealed class AttributeList
     private static readonly int s_count = CharacterStatsPreview.Attributes.Length;
 
     private readonly CachedLabel<(ulong Potential, int Version)> _potential = new();
-    private readonly CachedLabel<(string Name, uint Points, uint MaxSteps, bool Previewing)>[] _names = CachedLabel<(string Name, uint Points, uint MaxSteps, bool Previewing)>.Rows(s_count);
+    private readonly CachedLabel<(string Name, uint Points, uint MaxSteps, bool Previewing, int Version)>[] _names = CachedLabel<(string Name, uint Points, uint MaxSteps, bool Previewing, int Version)>.Rows(s_count);
     private readonly CachedLabel<(ulong Cost, int Version)>[] _costs = CachedLabel<(ulong Cost, int Version)>.Rows(s_count);
     private readonly CachedLabel<(string RealmCode, ulong MinPower, int Version)>[] _locks = CachedLabel<(string RealmCode, ulong MinPower, int Version)>.Rows(s_count);
 
@@ -100,14 +98,14 @@ internal sealed class AttributeList
                 ulong cost = cfg.GetAttributeCost(attribute).ComputeBatchCost(steps, 1);
                 string price = _costs[row].Get(
                     (cost, GameText.Current.Version),
-                    static k => GameText.Format("character.tn_cost", new TextArg("tn", PowerNumberFormatter.FormatExact(k.Cost))));
+                    static k => GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
                 priceWidth = fonts.Ui.MeasureString(price, scale: UiMetrics.CaptionScale).Width;
                 ColorRgba priceColor = world.LocalPlayerPotential >= cost ? UiPalette.TextWarm : UiPalette.DangerText;
                 spriteBatch.DrawOutlinedString(fonts.Ui, price, new Vector2(left + width - priceWidth, box.Y + 7f), priceColor, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
             }
 
             string name = _names[row].Get(
-                (CharacterStatsPreview.NameOf(attribute), steps, cfg?.GetEffectiveMaxSteps(attribute, power) ?? 0U, previewing),
+                (CharacterStatsPreview.NameOf(attribute), steps, cfg?.GetEffectiveMaxSteps(attribute, power) ?? 0U, previewing, GameText.Current.Version),
                 static k => FormatHeader(k.Name, k.Points, k.MaxSteps, k.Previewing));
             ColorRgba nameColor = maxed ? UiPalette.TextWarm : previewing ? UiPalette.SuccessText : UiPalette.TextPrimary;
             Draw(spriteBatch, fonts.Ui, name, new Vector2(left, box.Y + 5f), width - priceWidth - UiMetrics.Space1, nameColor, UiMetrics.BodyScale);
@@ -139,13 +137,16 @@ internal sealed class AttributeList
 
     private static string FormatHeader(string name, uint points, uint maxSteps, bool previewing)
     {
-        string next = (points + 1U).ToString(CultureInfo.InvariantCulture);
+        NumberText numbers = GameText.Numbers;
+        string at = numbers.Quantity(points);
+        string next = numbers.Quantity(points + 1U);
+        string max = numbers.Quantity(maxSteps);
         if (maxSteps == 0U)
         {
-            return previewing ? $"{name}  {points} > {next}" : $"{name}  {points}";
+            return previewing ? $"{name}  {at} > {next}" : $"{name}  {at}";
         }
 
-        return previewing ? $"{name}  {points}/{maxSteps} > {next}/{maxSteps}" : $"{name}  {points}/{maxSteps}";
+        return previewing ? $"{name}  {at}/{max} > {next}/{max}" : $"{name}  {at}/{max}";
     }
 
     private (string Text, ColorRgba Color) Reason(int row, ProgressionConfig cfg, PrimaryAttributeId attribute, uint steps, ulong power)
@@ -160,7 +161,7 @@ internal sealed class AttributeList
             static k => GameText.Format(
                 "character.attr_need_realm",
                 new TextArg("realm", GameText.PowerRealmName(k.RealmCode)),
-                new TextArg("sm", PowerNumberFormatter.FormatCompact(k.MinPower))));
+                TextArg.Compact("sm", k.MinPower)));
         return (text, PowerRealmPalette.Accent(realm.Tier));
     }
 
@@ -169,7 +170,7 @@ internal sealed class AttributeList
         RectangleF header = layout.AttributesHeader;
         string potential = _potential.Get(
             (world.LocalPlayerPotential, GameText.Current.Version),
-            static k => GameText.Format("character.potential_exact", new TextArg("tn", PowerNumberFormatter.FormatExact(k.Potential))));
+            static k => GameText.Format("character.potential_exact", new TextArg("tn", k.Potential)));
         float width = font.MeasureString(potential, scale: UiMetrics.BodyScale).Width;
         Draw(spriteBatch, font, GameText.Get("character.attributes"), new Vector2(header.X, header.Y), header.Width - width - UiMetrics.Space2, UiPalette.TextWarm, UiMetrics.TitleScale);
         Draw(spriteBatch, font, potential, new Vector2(header.Right - width, header.Y + 1f), width + 1f, UiPalette.SuccessText, UiMetrics.BodyScale);

@@ -35,7 +35,7 @@ internal sealed class PetSpawner
         ulong networkId = _ids.Next();
         _identities.Add(networkId, owner);
         Entity entity = _simulation.SpawnNetworkEntity(networkId, position, _entityRadius);
-        _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, _entityRadius, default, false, WorldLayers.Pet, 0U));
+        _simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, _entityRadius, false, WorldLayers.Pet, 0U));
         _simulation.Entities.SetVelocity(entity, new Velocity2D(Vector2.Zero));
         float max = rules.MaxHealth(pet.Level);
         _simulation.Entities.SetHealth(entity, new HealthComponent(max * pet.Health, max));

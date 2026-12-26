@@ -95,7 +95,7 @@ internal static class BountyRewardModel
         return total / (max - min + 1);
     }
 
-    /// <summary>The species a tier may name; mirrors <c>BountyBoardPolicy</c>, pinned by <c>BalanceSimMirrorTests</c>.</summary>
+    /// <summary>The species a tier may name; mirrors <c>BountyBoardPolicy</c>, pinned by <c>IncomeSourceTests</c>.</summary>
     public static IReadOnlyList<MonsterDefinition> Pool(BalanceContent content, BountyTier tier)
     {
         MonsterDefinition[] all = content.Creatures.Catalog.Definitions.ToArray();

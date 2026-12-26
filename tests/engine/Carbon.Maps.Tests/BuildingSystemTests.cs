@@ -169,7 +169,7 @@ public sealed class BuildingSystemTests
 
         // Player with radius 10 approaching wall from the left at (120, 144) (collides with box at x=128)
         Vector2 playerPos = new(125f, 144f);
-        bool collided = world.ResolveEntityCollision(ref playerPos, radius: 10f, out Vector2 pushNormal);
+        bool collided = world.ResolveCircleCollision(ref playerPos, radius: 10f, uint.MaxValue, out Vector2 pushNormal);
 
         Assert.True(collided);
         // Player should be pushed out to the left (X <= 118f)
@@ -228,7 +228,7 @@ public sealed class BuildingSystemTests
     }
 
     [Fact]
-    public void ChunkWorld2D_ResolveAabbCollision_BlocksWallAndAllowsOpenDoor()
+    public void ChunkWorld2D_ResolveCircleCollision_BlocksWallAndAllowsOpenDoor()
     {
         ProceduralWorldGenerator generator = new(1337UL);
         ChunkWorld2D world = new(generator, tileSize: 32f);
@@ -238,13 +238,12 @@ public sealed class BuildingSystemTests
         world.Buildings.ForcePlaceStructure(4, 5, StructureKind.WoodDoor);
         Assert.True(world.Buildings.SetDoorState(4, 5, DoorState.Open, out _));
 
-        Carbon.Physics.Shapes.Aabb2D box = Carbon.Physics.Shapes.Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f));
         Vector2 againstWall = new(124f, 144f);
-        Assert.True(world.ResolveAabbCollision(ref againstWall, in box, out Vector2 wallNormal));
+        Assert.True(world.ResolveCircleCollision(ref againstWall, 8f, uint.MaxValue, out Vector2 wallNormal));
         Assert.True(againstWall.X <= 120.01f);
         Assert.True(wallNormal.X < -0.5f);
 
         Vector2 throughDoor = new(144f, 176f);
-        Assert.False(world.ResolveAabbCollision(ref throughDoor, in box, out _));
+        Assert.False(world.ResolveCircleCollision(ref throughDoor, 8f, uint.MaxValue, out _));
     }
 }

@@ -11,7 +11,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Economy.Currency;
-using Carbon.Economy.Vault;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -92,7 +91,7 @@ internal sealed partial class HeldCharacterSettlement
         if (!stack.IsEmpty)
         {
             before = bag.Slots.ToArray();
-            _ = GuildVaultRules.PutInBag(bag, in stack, bagSlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId));
+            _ = StackTransfer.PutInBag(bag, in stack, bagSlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId));
         }
 
         CharacterRecord record = _persistence.BuildRecord(state, serializeInventory: true);
@@ -209,7 +208,7 @@ internal sealed partial class HeldCharacterSettlement
     /// <summary>Puts the stack in the bag; what no longer fits drops at the owner's feet and stays the owner's.</summary>
     private void Give(InventoryContainer bag, ItemSlot stack, int bagSlot, Vector2 position, Guid ownerCharacterId, ulong ownerNetworkId)
     {
-        int left = GuildVaultRules.PutInBag(bag, in stack, bagSlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId));
+        int left = StackTransfer.PutInBag(bag, in stack, bagSlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId));
         if (left > 0)
         {
             ItemSlot rest = stack with { Quantity = left };

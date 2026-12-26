@@ -13,11 +13,17 @@ namespace Carbon.Desktop.Abstractions.Localization;
 public static class EnchantText
 {
     private static readonly string[] s_effectKeys = BuildEffectKeys();
+    private static readonly string[] s_romanRanks = ["", "I", "II", "III", "IV", "V"];
 
     /// <summary>Gets the name key of the enchant <paramref name="code"/> (<c>enchant.keen_edge.name</c>).</summary>
     /// <param name="code">Enchant code.</param>
     /// <returns>The key.</returns>
     public static string NameKey(string code) => string.Concat("enchant.", code, ".name");
+
+    /// <summary>Gets the roman numeral of <paramref name="rank"/> (<c>I..V</c>; empty outside).</summary>
+    /// <param name="rank">Rank.</param>
+    /// <returns>The numeral.</returns>
+    public static string RomanRank(byte rank) => rank < s_romanRanks.Length ? s_romanRanks[rank] : string.Empty;
 
     /// <summary>Gets the effect template key of <paramref name="effect"/> (<c>enchanting.effect.weapon_damage_percent</c>).</summary>
     /// <param name="effect">Effect.</param>

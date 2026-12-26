@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
@@ -102,7 +101,7 @@ internal static class ItemCardStats
         {
             if (protection.ItemId == itemId)
             {
-                string level = "+" + rules.Enhancement.DowngradeMinLevel.ToString(CultureInfo.InvariantCulture);
+                string level = "+" + GameText.Numbers.Quantity(rules.Enhancement.DowngradeMinLevel);
                 content.Stat(GameText.Get("tooltip.stat.protects_from"), level, UiPalette.TextPrimary);
                 return;
             }
@@ -137,13 +136,13 @@ internal static class ItemCardStats
 
         string text = own == 0
             ? None
-            : (sign && own > 0 ? "+" : string.Empty) + own.ToString(CultureInfo.InvariantCulture) + unit;
+            : (sign && own > 0 ? "+" : string.Empty) + GameText.Numbers.Quantity(own) + unit;
         long delta = own - other;
         content.Stat(
             GameText.Get(key),
             text,
             UiPalette.TextPrimary,
-            delta == 0 ? string.Empty : Math.Abs(delta).ToString(CultureInfo.InvariantCulture),
+            delta == 0 ? string.Empty : GameText.Numbers.Quantity(Math.Abs(delta)),
             Math.Sign(delta),
             (delta > 0) != lowerIsBetter);
         return delta != 0;

@@ -15,7 +15,7 @@ public sealed class CreativeBodyTests
     [Fact]
     public void ColliderFor_Flying_PassesEverything_AndWalkingAgainIsSolidAndSwims()
     {
-        Collider2D walking = new(ColliderKind.Circle, 8f, default, false, 4U, 1U);
+        Collider2D walking = new(ColliderKind.Circle, 8f, false, 4U, 1U);
 
         CreativeBody.ColliderFor(walking, flying: true).Should().Be(walking with { Mask = 0U });
         CreativeBody.ColliderFor(walking with { Mask = 0U }, flying: false)

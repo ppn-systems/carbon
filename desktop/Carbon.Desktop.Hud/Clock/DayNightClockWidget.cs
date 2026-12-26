@@ -171,7 +171,7 @@ internal sealed class DayNightClockWidget
             UiText.DrawTruncatedOutlinedString(
                 spriteBatch,
                 font,
-                _dayText.Format("clock.day", new TextArg("day", day)),
+                _dayText.Format("clock.day", TextArg.Ungrouped("day", day)),
                 new Vector2(MathF.Floor(dayX), textY),
                 coordsX - dayX - 6f,
                 UiPalette.TextMuted,

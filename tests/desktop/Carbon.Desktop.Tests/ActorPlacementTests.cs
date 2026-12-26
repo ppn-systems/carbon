@@ -221,7 +221,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         object[] collect = [this._session, -1000f, 1000f, -1000f, 1000f, Vector2.Zero];
         _ = typeof(WorldSceneRenderer).GetMethod("CollectActors", Private)!.Invoke(renderer, collect);
 
-        object[] draw = [this._session, Tile, false];
+        object[] draw = [this._session, this._session.ReplicatedWorld.ChunkWorld!, false];
         _ = typeof(WorldSceneRenderer).GetMethod("DrawYSortedPass", Private)!.Invoke(renderer, draw);
 
         VertexHeights(batch).Should().NotBeEmpty();

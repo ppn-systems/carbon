@@ -43,9 +43,6 @@ public sealed class GemCatalog
         this.CombineCount = combineCount;
     }
 
-    /// <summary>Gets a catalog without sockets or gems.</summary>
-    public static GemCatalog Empty { get; } = new([], [], 0L, 0, 0U, 0);
-
     /// <summary>Gets the item a gem is cut from (0 when there are no gems).</summary>
     public uint RoughGemItemId { get; }
 

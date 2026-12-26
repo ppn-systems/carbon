@@ -555,11 +555,8 @@ public sealed class AiRecordedRunTests(ITestOutputHelper output)
             return this.Contains(x, y) && _mud[(y * width) + x] ? 0.6f : 1f;
         }
 
-        public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal) =>
-            _walls.ResolveCircleCollision(ref position, radius, out pushNormal);
-
-        public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal) =>
-            _walls.ResolveAabbCollision(ref position, in localBox, out pushNormal);
+        public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal) =>
+            _walls.ResolveCircleCollision(ref position, radius, terrainMask, out pushNormal);
 
         public bool Raycast(in Ray2D ray, out RaycastHit2D hit) => _walls.Raycast(in ray, out hit);
 

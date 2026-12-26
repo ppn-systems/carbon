@@ -16,7 +16,9 @@
       "y": 18,
       "rx": 11,
       "ry": 8,
-      "color": "$stone"
+      "color": "$stone",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.0
     },
     {
       "kind": "line",
