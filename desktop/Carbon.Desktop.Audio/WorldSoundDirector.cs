@@ -35,9 +35,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private const float BossMemorySeconds = 3f;
     private ulong _rememberedBossId;
     private float _rememberedBossSeconds;
-    private readonly SoundLoop _furnaceLoop = new(AudioCueIds.Furnace);
-    private readonly SoundLoop _campfireLoop = new(AudioCueIds.Campfire);
-    private readonly SoundLoop _rainLoop = new(AudioCueIds.Rain);
     private readonly ActorVoices _voices;
     private readonly BossEntranceVoice _bossVoice;
     private readonly ArrowVoice _arrows;
@@ -49,6 +46,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly DoorVoice _doors;
     private readonly JourneyVoice _journey;
     private readonly HeartbeatVoice _heart;
+    private readonly HearthVoice _hearth;
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
     private BiomeBed _bed;
@@ -65,6 +63,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _doors = new DoorVoice(audio);
         _journey = new JourneyVoice(audio);
         _heart = new HeartbeatVoice(audio);
+        _hearth = new HearthVoice(audio);
         _voices = new ActorVoices(audio);
         _bossVoice = new BossEntranceVoice(audio);
         _arrows = new ArrowVoice(audio);
@@ -108,7 +107,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         this.UpdateThunder(in frame, dt);
         _heart.Update(frame.Health, frame.Results.Open, dt);
         _voices.Advance(dt);
-        this.UpdateLoops(in frame);
+        _hearth.Update(frame.Around, frame.Stance.Position);
         if (!frame.Around.Severed)
         {
             this.UpdateRemotes(in frame, remotes);
@@ -271,13 +270,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _thunder.Add(frame.Around.StrikePosition, Vector2.Distance(frame.Around.StrikePosition, frame.Stance.Position) / frame.Around.TileSize);
             _thunder.Update(_audio, 0f);
         }
-    }
-
-    private void UpdateLoops(in WorldSoundFrame frame)
-    {
-        _audio.Keep(_furnaceLoop, frame.Around.Fires.Furnace is not null, frame.Around.Fires.Furnace ?? default);
-        _audio.Keep(_campfireLoop, frame.Around.Fires.Campfire is not null, frame.Around.Fires.Campfire ?? default);
-        _audio.Keep(_rainLoop, frame.Around.Rain > 0.15f && frame.Around.WorldKind != Carbon.Contracts.Common.WorldKind.Dungeon, frame.Stance.Position);
     }
 
     private void UpdateRemotes(in WorldSoundFrame frame, IReadOnlyList<RemoteEntityView> remotes)
