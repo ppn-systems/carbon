@@ -22,6 +22,8 @@ internal sealed class WorldPorts(WorldDirectory worlds)
 
     public IConnectionPort<IWorldFarmingService> Farming { get; } = Port<IWorldFarmingService>(worlds, static world => world.FarmRequests);
 
+    public IConnectionPort<IWorldShrineService> Shrines { get; } = Port<IWorldShrineService>(worlds, static world => world.ShrineRequests);
+
     private static ConnectionPort<TPort> Port<TPort>(WorldDirectory worlds, Func<WorldFeatures, TPort> select)
         where TPort : class => new(worlds.Sessions, select);
 }

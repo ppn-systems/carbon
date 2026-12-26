@@ -352,14 +352,6 @@ public sealed partial class MapHandlers
         await sender.ReplyAsync(lease.Value, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x110F</c>. Starts a prayer at a shrine within reach (ADR-126).</summary>
-    [PacketOpcode(MapOpCode.ShrinePray)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    public ValueTask HandleShrinePrayAsync(IPacketContext<ShrinePray> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.ShrinePray, (connId, req) =>
-            _world.SubmitShrinePrayAsync(connId, req.TileX, req.TileY));
-
     // A pooled packet keeps nothing from its last use: every field is set.
     private static void Fill(WaystoneList packet, in WaystoneListOutcome outcome, int tileX, int tileY)
     {

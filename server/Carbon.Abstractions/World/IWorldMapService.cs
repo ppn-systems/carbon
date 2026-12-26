@@ -77,6 +77,4 @@ public interface IWorldMapService
         int tileY,
         string name);
 
-    /// <summary>Starts a prayer at the shrine on the tile (ADR-126).</summary>
-    ValueTask<WorldMutationOutcome> SubmitShrinePrayAsync(ulong connectionId, int tileX, int tileY);
 }

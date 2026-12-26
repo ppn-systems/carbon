@@ -83,4 +83,11 @@ internal static class WorldActions
 
     public static bool TryPopulateFarmPlotSync(this AuthoritativeWorld world, ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet) =>
         world.Features.FarmRequests.TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, packet);
+
+
+    public static ValueTask<WorldMutationOutcome> SubmitShrinePrayAsync(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
+        world.Features.ShrineRequests.SubmitShrinePrayAsync(connectionId, tileX, tileY);
+
+    public static OpStatus TryPray(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
+        world.Features.ShrineRequests.TryPray(connectionId, tileX, tileY);
 }

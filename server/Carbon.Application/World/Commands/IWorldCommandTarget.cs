@@ -77,6 +77,4 @@ internal interface IWorldCommandTarget
 
     WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY);
 
-    OpStatus TryPray(ulong connectionId, int tileX, int tileY);
-
 }

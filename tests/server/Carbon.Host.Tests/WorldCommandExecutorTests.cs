@@ -312,8 +312,6 @@ public sealed class WorldCommandExecutorTests
         public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => this.Tile($"HarvestProp {connectionId} {tileX} {tileY}");
 
 
-        public OpStatus TryPray(ulong connectionId, int tileX, int tileY) => this.Slot($"Pray {connectionId} {tileX} {tileY}");
-
         private WorldMutationOutcome Tile(string call)
         {
             this.Calls.Add(call);

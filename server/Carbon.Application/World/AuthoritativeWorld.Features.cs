@@ -262,19 +262,6 @@ public sealed partial class AuthoritativeWorld :
 
     // Shrines (ADR-126).
 
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitShrinePrayAsync(ulong connectionId, int tileX, int tileY) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.ShrinePray, connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public OpStatus TryPray(ulong connectionId, int tileX, int tileY)
-    {
-        lock (_gate)
-        {
-            return _parts.Shrines.TryPrayLocked(connectionId, tileX, tileY);
-        }
-    }
-
     // Replication: forwards for the partials that still call the world.
 
     private bool ApplyMonsterHitsFromScratchLocked(

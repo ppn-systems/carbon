@@ -49,7 +49,6 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
         WorldCommandKind.CreativeFlight,
         WorldCommandKind.CharacterRespec,
         WorldCommandKind.HarvestProp,
-        WorldCommandKind.ShrinePray,
     ];
 
     /// <inheritdoc/>
@@ -107,10 +106,10 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
         WorldCommandKind.CreativeFlight => new(target.TrySetCreativeFlight(command.ConnectionId, command.Arg0 != 0), 0),
         WorldCommandKind.CharacterRespec => new(target.TryCharacterRespec(command.ConnectionId), 0),
 
-        WorldCommandKind.ShrinePray => new(target.TryPray(command.ConnectionId, command.TileX, command.TileY), 0),
         WorldCommandKind.HarvestProp => target.TryHarvestProp(command.ConnectionId, command.TileX, command.TileY),
 
         // Run by the request class of their feature, or queued on a feature's own queue.
+        WorldCommandKind.ShrinePray or
         WorldCommandKind.FarmPlant or WorldCommandKind.FarmWater or WorldCommandKind.FarmHarvest or WorldCommandKind.FarmClear or
         WorldCommandKind.PetCommand or
         WorldCommandKind.SeasonExchange or WorldCommandKind.SeasonSwitch or

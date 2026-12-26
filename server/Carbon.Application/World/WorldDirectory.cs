@@ -501,10 +501,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         _fastTravelRouter.ExecuteWaystoneCommandAsync(connectionId, kind, tileX, tileY, name);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitShrinePrayAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitShrinePrayAsync(connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
     public ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
         ulong connectionId,
         string targetWorldId,

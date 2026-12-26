@@ -169,6 +169,8 @@ internal sealed class WorldFeatures
 
     public required FarmRequests FarmRequests { get; init; }
 
+    public required ShrineRequests ShrineRequests { get; init; }
+
     public required FishingRequests FishingRequests { get; init; }
     public required Persistence.CharacterChanges Changes { get; init; }
     public required CharacterWriteLedger CharacterWrites { get; init; }
