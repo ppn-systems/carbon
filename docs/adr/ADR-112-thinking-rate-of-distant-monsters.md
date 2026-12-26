@@ -3,11 +3,11 @@
 - **Date**: 2026-12-24
 - **Status**: Accepted
 - **Builds on**: [ADR-017](ADR-017-tick-queued-world-commands.md)
-- **Scope**: `engine/Carbon.AI`, `server/`, `docs/performance.md`
+- **Scope**: `engine/Carbon.AI`, `server/`, `docs/technical/performance.md`
 
 ## Context
 
-Với 200 người chơi rải rác, một tick mất 36–43 ms, vượt mức 33 ms. Phần lớn chi phí AI là của những con quái không ai nhìn thấy (`docs/performance.md`). Thú cưng làm tick nặng thêm.
+Với 200 người chơi rải rác, một tick mất 36–43 ms, vượt mức 33 ms. Phần lớn chi phí AI là của những con quái không ai nhìn thấy (`docs/technical/performance.md`). Thú cưng làm tick nặng thêm.
 
 ## Decision
 

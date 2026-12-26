@@ -42,7 +42,7 @@ Icon được vẽ trong hộp thiết kế `[-10..10]` (20 đơn vị, `VectorR
 6. **Không đổi khi vẽ lại:** `itemId`, `id`, `gripX/gripY`, `restAngleDeg`, `worldScale`, `heldVisible` (vũ khí cầm tay: tay nắm tại điểm grip).
 7. **Mỗi thứ một dáng:** thỏi, quặng, hạt giống và cuộn kỹ năng phân biệt được khi tô đen (đồng là thỏi đúc mặt trên phẳng và thu hẹp xuống đáy, sắt là hình thang, vàng là ba thỏi xếp chồng, thép là thanh dài vát cạnh; hạt giống mang cây trồng của nó; cuộn mang dấu kỹ năng lồi ra ngoài). Hai file không dùng chung hình học. Hình dáng phải tự nói ra món đồ: `ItemArtShapeTests` tô đen mọi icon đúng như game vẽ và từ chối hai món trùng nhau từ 95% trở lên. Đá quý đếm được bậc khi tô đen: một, hai, ba viên.
 8. **Gọn và đọc được:** nhiều nhất 24 shape một file, 12 góc một polygon (`s_overTheLimit` là những file cũ còn vượt, chỉ được ngắn đi). Vòng và dây (`ring`) có một vòng tối `#0F172A` rộng hơn nằm dưới, vì `ring` không có viền.
-9. **Đồ rèn:** không vẽ màu cấp rèn vào file. `ForgeSheen` chỉ đổi phần kim loại (saturation < 0.35) theo luminance gốc, nên giữ ba mức rõ ràng: shade < 0.6, nền 0.6–0.87, highlight ≥ 0.87 (`docs/enhancement.md` §4).
+9. **Đồ rèn:** không vẽ màu cấp rèn vào file. `ForgeSheen` chỉ đổi phần kim loại (saturation < 0.35) theo luminance gốc, nên giữ ba mức rõ ràng: shade < 0.6, nền 0.6–0.87, highlight ≥ 0.87 (`docs/gameplay/enhancement.md` §4).
 
 | Vật liệu | Nền | Highlight | Shadow |
 | :--- | :--- | :--- | :--- |

@@ -162,7 +162,7 @@ An item's art may add `iconShapes`, drawn only in its icon; `heldRest: "rod"` ca
 - **A command belongs to one mod.** Two mods that declare the same command name are refused at load, with both names.
 - **One rule, one right.** `requiredPermission` is asked for each `on_command` rule when the command runs; a rule without one is for everyone who may run `/mods`. The rules the caller may not run are left out, and the command is refused only when none is left. It is listed for whoever may run at least one of its rules.
 - **`chance` cannot be foretold**: it is rolled from the server's secret, and two equal events roll apart.
-- Run `/mods` in chat or server console to inspect active mods, and `/reload` to take over changed config overlays, scripts, and synced client resource packs. A `/reload` takes everything or nothing: a broken file or script is named in the answer and the server keeps what it had. Files that need a restart are listed in [server settings](../server-settings.md#reloading-the-config-while-the-server-runs).
+- Run `/mods` in chat or server console to inspect active mods, and `/reload` to take over changed config overlays, scripts, and synced client resource packs. A `/reload` takes everything or nothing: a broken file or script is named in the answer and the server keeps what it had. Files that need a restart are listed in [server settings](../technical/server-settings.md#reloading-the-config-while-the-server-runs).
 
 ## 6. Server-to-Client Resource Pack Sync & In-Game Manager
 

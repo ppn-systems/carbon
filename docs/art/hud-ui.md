@@ -1,6 +1,6 @@
 # HUD and window style: night glass ("Kính đêm")
 
-The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](ui-audit.md). These windows follow them: the inventory, the trade window, crafting, forge and enchant, repair, furnace, chest, player trade, the character sheet and its popups, class skills, the skill master, the quest book, the codex, the bounty board, the challenge tower, the rift, pets, the waystone, the lucky wheel, social, the guild vault, the world map and their confirm dialogs, the clock, the oxygen bar, the death screen, the build palette, the local cheats dialog, and the pause menu with the settings opened from it inside a world. Other windows move to them as they are changed.
+The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](../archive/2026-12-ui-audit.md). These windows follow them: the inventory, the trade window, crafting, forge and enchant, repair, furnace, chest, player trade, the character sheet and its popups, class skills, the skill master, the quest book, the codex, the bounty board, the challenge tower, the rift, pets, the waystone, the lucky wheel, social, the guild vault, the world map and their confirm dialogs, the clock, the oxygen bar, the death screen, the build palette, the local cheats dialog, and the pause menu with the settings opened from it inside a world. Other windows move to them as they are changed.
 
 The shared parts are in `desktop/Carbon.Desktop.Ui/Skin` and `desktop/Carbon.Desktop.Ui/Controls`. Use them instead of drawing chrome in a window.
 
@@ -85,8 +85,6 @@ Exceptions:
 - A window that opens closes the chat's name menu, whichever way it opens.
 - While the flight to or from town covers the world, nothing reaches the world or the HUD; only F1, a screenshot and the debug overlay still answer, and a held direction moves the hero again as the clouds start to sweep. With the HUD hidden there is no flight, and hiding it ends one.
 
-The Controls page at 1280x720, [English above Vietnamese](hud-ui/controls-page.jpg).
-
 ## HUD frames
 
 The frames that stand over the world follow [look.md](look.md) rule 9 (`HudPlate`), not the window rules above.
@@ -116,8 +114,6 @@ The two things another player can put on the screen, on `HudPlate`:
 1. **Invitation card** (`InvitationStack`): trade, duel and party share one card, 232 x 44, above the minimap, which moves down for it. At most three, in the order they came. It holds the glyph of what is asked, who asks, a two-word line, a bar of the time left and round accept and decline buttons. One's own request has only the take-back button. A name that does not fit ends in dots and is whole on hover. The stack alone knows the places: drawing and clicking both ask it.
 2. **Duel banner**: 520 x 52 at the top centre, in the stack of the top cards. The own side is left. The two health bars fill from the outer ends, so a loss opens at the middle, between the fighters, with the pale remainder of the vitals following it. The clock stands between them, the flag that gives up at the own end. Countdown numbers and the start word strike in large type under it. The ending is one word and the other's name on a plate under the banner, gold motes for a victory only; the way back to the ring stands on its own plate, bone text with the number in ember. An achievement earned in a duel waits until the banner has gone.
 
-Pictures are in [docs/screenshots/two-who-agreed](../screenshots/two-who-agreed/).
-
 ## Making windows
 
 Crafting, the forge with its enchant and gem tabs, repair, the character sheet, the two skill windows and the build palette are put together from the shared parts. What they add to the rules above:
@@ -128,39 +124,21 @@ Crafting, the forge with its enchant and gem tabs, repair, the character sheet, 
 4. **Spending** asks with `UiConfirmDialog`: Tab reaches Cancel first, and Enter spends only while the action button has the focus.
 5. **Build palette**: cards are 96 units high and nothing is written over the picture. The corner number is the hammer tier still needed, a gold dot means materials are short. Categories with more than eight pieces have a pager, and the wheel turns the same pages.
 
-Before and after at 1280x720 are in [docs/screenshots/making-windows](../screenshots/making-windows/).
-
 ## The character sheet
 
 The window about the hero shows the hero. Left card: the name across it, the bust of one's own look in a well framed in the realm's colour, and beside it title or realm, level, Power and a gauge of the way to the next realm. Under them every one of the 14 values in its group (`SheetValues`, one list for words, writer and tip). Right card: the Potential as one number beside its flame sign, then one row per attribute with its points of the cap, what a point gives, a thin gauge of the cap at its foot and the price as sign and number. A price that can be paid is light and its plus ember; one that cannot is muted with a cross. When the Potential pays for no open price one line under the header says where it comes from. A value a point would change is green with a small arrow before the new number. Resting on a value or a row, or on a plus by keyboard, opens a tip with the numbers of the synced rules.
 
-[Before and after](../screenshots/319-the-pages-of-a-guild-and-a-codex/sheet_stats.jpg).
-
 ## The codex
-
-![The bestiary, before and after](../screenshots/319-the-pages-of-a-guild-and-a-codex/codex_bestiary.jpg)
 
 - **A wall of creatures.** The bestiary is cells of 78 x 80, four across, scrolled by whole rows: the figure standing still, the kills at the lower right, the star of a boss at the upper right, the ember bar on the chosen one. The atlas shows who lives in a land with the same cells.
 - **Never met is a shape.** One tone that stands off its cell, no name anywhere, `???` as the cell's tip.
 - **One page for the chosen creature.** A stage with the floor of the first land known, the name, health, attack and defense, and the way of knowledge: a gauge with marks where `BestiaryTiers` opens something, and one line that says what comes next. Drops not yet known are three empty cells, so their number is not told.
-
-![A new hero's bestiary and a land of the atlas](../screenshots/319-the-pages-of-a-guild-and-a-codex/codex_new_and_atlas.jpg)
 
 ## The guild page
 
 The page of the player's guild (Social window, `SocialGuildTab`) has one red button at most on each card and one thing to look at first. Banner: the crest, `[TAG] Name`, three facts as a light number with a muted word (rank when the guild has one, power, members with those online) and, at its end, guild chat over leave or disband, both secondary; the question that follows stays red. The day of founding and the full numbers are its tip. Under it the roster of six whole rows, one's own marked with a word, then the notice on four lines (the rest in dots and whole in its tip), the chosen member, and the invite for a rank that may. The page opens on the first other member; on oneself the card says what one's rank may do. An empty place says what is missing.
 
 **The crest** (`GuildCrest`, `GuildCrestPainter`) is a shield of 22 x 24 squares lit from the upper left: one of six dark fields and one of four signs (crown, flame, tower, leaf), both from a stable hash of the tag alone, so every client draws the same and nothing is sent or stored. The guild list draws it at half the size and the page for a new guild from the tag typed so far.
-
-[The leader's page, before and after](../screenshots/319-the-pages-of-a-guild-and-a-codex/guild_page.jpg), [a member with the longest notice](../screenshots/319-the-pages-of-a-guild-and-a-codex/guild_member.jpg).
-
-## Captures
-
-The first windows on these rules, before and after, at 1280x720: [Vietnamese](hud-ui/before-after-vi.jpg), [English](hud-ui/before-after-en.jpg).
-
-The HUD frames, before and after, at 1280x720, are in [docs/screenshots/hud-frames](../screenshots/hud-frames/).
-
-The HUD read at a glance, before and after at 1280x720, is in [docs/screenshots/281-the-hud-at-a-glance](../screenshots/281-the-hud-at-a-glance/).
 
 ## Bottom of the screen
 
@@ -182,10 +160,4 @@ the cluster, `SlotReactions` every timer of a slot, `CooldownSweep` the veil of 
 6. **Cooldowns** are a clockwise veil of at most nine triangles with a quiet hand at its edge. A waiting skill slot shows
    its dimmed icon and one number, whole seconds and under one second a decimal, with no key, cost or rank; ready, it
    shows the key and the mana cost, and its ranks are in the tooltip (`SkillSlotFace`).
-7. **Chat** has no box until it is hovered or typed in ([chat.md](../chat.md)).
-
-Before and after at 1600x900: [day](../screenshots/hud-bars/hud_day_en.jpg), [night](../screenshots/hud-bars/hud_night_en.jpg),
-[low health](../screenshots/hud-bars/hud_low_health_en.jpg), [cooldowns](../screenshots/hud-bars/hud_cooldowns_en.jpg),
-[gear](../screenshots/hud-bars/gear_held_world_en.jpg), [closed chat](../screenshots/hud-bars/chat_idle_en.jpg),
-[wear bars](../screenshots/hud-bars/hotbar_wear_en.jpg). Vietnamese:
-[gear](../screenshots/hud-bars/gear_held_world_vi.jpg), [low health](../screenshots/hud-bars/hud_low_health_vi.jpg).
+7. **Chat** has no box until it is hovered or typed in ([chat.md](../social/chat.md)).
