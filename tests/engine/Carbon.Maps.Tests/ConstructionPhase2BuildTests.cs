@@ -120,16 +120,16 @@ public sealed class ConstructionPhase2BuildTests
     {
         FakeInventory materials = RichInventory();
         this.BuildComplete(1, 0, StructureKind.StoneWall, materials);
-        _service.ApplyDamage(1, 0, 120f, null).IsSuccess.Should().BeTrue();
+        _service.Raids.ApplyDamage(1, 0, 120f, null).IsSuccess.Should().BeTrue();
 
         _grid.TryGetStructure(1, 0, out StructureTile damaged).Should().BeTrue();
         damaged.CurrentDurability.Should().BeApproximately(damaged.MaxDurability - 120f, 0.01f);
 
-        BuildMutationOutcome step = _service.ApplyRepairWork(Owner(), 1, 0, 5f);
+        BuildMutationOutcome step = _service.Upkeep.ApplyRepairWork(Owner(), 1, 0, 5f);
         step.Code.Should().Be(BuildOutcomeCode.Ok);
         step.Progress.Should().BeGreaterThan(0f).And.BeLessThan(1f);
 
-        BuildMutationOutcome full = _service.ApplyRepairWork(Owner(), 1, 0, 1_000f);
+        BuildMutationOutcome full = _service.Upkeep.ApplyRepairWork(Owner(), 1, 0, 1_000f);
         full.Code.Should().Be(BuildOutcomeCode.Ok);
         full.Progress.Should().Be(1f);
 
@@ -146,7 +146,7 @@ public sealed class ConstructionPhase2BuildTests
         this.BuildComplete(1, 0, StructureKind.Workbench, materials);
 
         int logsBefore = materials.CountOf("wood_log");
-        BuildMutationOutcome res = _service.TryUninstallStructure(Owner(), 1, 0, materials, out StructureKind uninstalled);
+        BuildMutationOutcome res = _service.Upkeep.TryUninstallStructure(Owner(), 1, 0, materials, out StructureKind uninstalled);
         res.Code.Should().Be(BuildOutcomeCode.Ok);
         res.Stage.Should().Be(ConstructionStage.Removed);
         uninstalled.Should().Be(StructureKind.Workbench);
@@ -157,7 +157,7 @@ public sealed class ConstructionPhase2BuildTests
 
         // Non-minifiable structures (e.g., WoodWall) reject uninstall.
         this.BuildComplete(0, 1, StructureKind.WoodWall, materials);
-        _service.TryUninstallStructure(Owner(), 0, 1, materials, out _).Code
+        _service.Upkeep.TryUninstallStructure(Owner(), 0, 1, materials, out _).Code
             .Should().Be(BuildOutcomeCode.InvalidArgument);
     }
 

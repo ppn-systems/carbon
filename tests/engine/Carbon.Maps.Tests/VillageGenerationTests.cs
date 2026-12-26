@@ -552,7 +552,7 @@ public sealed class VillageGenerationTests
         BuildActor player = new(12345UL, wallX, wallY + 1, ToolTier: 9);
         FakeInventory refunds = new();
 
-        Assert.Equal(BuildOutcomeCode.ProtectedSettlement, service.ApplyDeconstructionWork(player, wallX, wallY, 1_000_000f, refunds).Code);
+        Assert.Equal(BuildOutcomeCode.ProtectedSettlement, service.Upkeep.ApplyDeconstructionWork(player, wallX, wallY, 1_000_000f, refunds).Code);
         Assert.Equal(BuildOutcomeCode.ProtectedSettlement, service.Rights.JudgeBlow(player, wallX, wallY));
         Assert.True(world.Buildings.TryGetStructure(wallX, wallY, out StructureTile wall) && !wall.IsDestroyed, "the wall must be untouched");
 

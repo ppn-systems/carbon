@@ -214,7 +214,7 @@ internal sealed class ConstructionService
         }
         else
         {
-            result = _building.ApplyDeconstructionWork(actor, tileX, tileY, 999999f, CreativeMaterialSource.Instance);
+            result = _building.Upkeep.ApplyDeconstructionWork(actor, tileX, tileY, 999999f, CreativeMaterialSource.Instance);
             if (result.IsSuccess)
             {
                 _feed.StructureChanges(result);
@@ -356,7 +356,7 @@ internal sealed class ConstructionService
         else
         {
             StructureKind type = _chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) ? tile.Type : StructureKind.None;
-            result = _building.ApplyDeconstructionWork(actor, tileX, tileY, firstTickWork, materials);
+            result = _building.Upkeep.ApplyDeconstructionWork(actor, tileX, tileY, firstTickWork, materials);
             if (result.IsSuccess && result.Stage == ConstructionStage.Removed)
             {
                 _feed.StructureChanges(result);
@@ -393,7 +393,7 @@ internal sealed class ConstructionService
             return BuildMutationOutcome.Fail(BuildOutcomeCode.BlockedByConstructionSite);
         }
 
-        BuildMutationOutcome result = _building.ApplyRepairWork(actor, tileX, tileY, firstTickWork);
+        BuildMutationOutcome result = _building.Upkeep.ApplyRepairWork(actor, tileX, tileY, firstTickWork);
         if (result.IsSuccess)
         {
             _feed.MarkFootprintDirty(result);
@@ -429,7 +429,7 @@ internal sealed class ConstructionService
             return BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied);
         }
 
-        BuildMutationOutcome result = _building.TryUninstallStructure(actor, tileX, tileY, materials, out uninstalledType);
+        BuildMutationOutcome result = _building.Upkeep.TryUninstallStructure(actor, tileX, tileY, materials, out uninstalledType);
         if (result.IsSuccess)
         {
             _feed.MarkFootprintDirty(result);
@@ -483,7 +483,7 @@ internal sealed class ConstructionService
         }
 
         _groundDrops.Position = new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
-        BuildMutationOutcome result = _building.ApplyDamage(tileX, tileY, damage, battle is null ? _groundDrops : NoOpMaterialSink.Instance);
+        BuildMutationOutcome result = _building.Raids.ApplyDamage(tileX, tileY, damage, battle is null ? _groundDrops : NoOpMaterialSink.Instance);
         this.EndStrike(in result, battle, ruin, anchorX, anchorY);
         if (result.IsSuccess)
         {
@@ -557,7 +557,7 @@ internal sealed class ConstructionService
         }
 
         IMaterialSink sink = dropRefund && battle is null ? _groundDrops : NoOpMaterialSink.Instance;
-        BuildMutationOutcome result = _building.ApplyDamage(tileX, tileY, damage, sink);
+        BuildMutationOutcome result = _building.Raids.ApplyDamage(tileX, tileY, damage, sink);
         this.EndStrike(in result, battle, ruin, anchorX, anchorY);
         if (result.IsSuccess)
         {
@@ -660,7 +660,7 @@ internal sealed class ConstructionService
     private bool AdvanceDeconstruction(BuildJob job, in BuildActor actor, IMaterialSource materials, int jx, int jy, float work)
     {
         StructureKind type = _chunkWorld.Buildings.TryGetStructure(jx, jy, out StructureTile tile) ? tile.Type : StructureKind.None;
-        BuildMutationOutcome result = _building.ApplyDeconstructionWork(actor, jx, jy, work, materials);
+        BuildMutationOutcome result = _building.Upkeep.ApplyDeconstructionWork(actor, jx, jy, work, materials);
         if (result.IsSuccess && result.Stage == ConstructionStage.Removed)
         {
             _feed.MarkFootprintDirty(result);
@@ -686,7 +686,7 @@ internal sealed class ConstructionService
 
     private bool AdvanceRepair(BuildJob job, in BuildActor actor, int jx, int jy, float work)
     {
-        BuildMutationOutcome result = _building.ApplyRepairWork(actor, jx, jy, work);
+        BuildMutationOutcome result = _building.Upkeep.ApplyRepairWork(actor, jx, jy, work);
         if (result.IsSuccess)
         {
             _feed.MarkFootprintDirty(result);
@@ -713,7 +713,7 @@ internal sealed class ConstructionService
     /// </summary>
     public bool Restore(int anchorX, int anchorY, DefenceRuin ruin, bool followFootprint)
     {
-        if (!_building.TryRestoreRuin(ruin, _building.Catalog.Rules.Defence.RestoreDurabilityFraction))
+        if (!_building.Raids.TryRestoreRuin(ruin, _building.Catalog.Rules.Defence.RestoreDurabilityFraction))
         {
             return false;
         }
@@ -778,7 +778,7 @@ internal sealed class ConstructionService
 
         if (damage >= tile.CurrentDurability && SiegeRules.IsRebuilt(tile.Type))
         {
-            _ = _building.TryCaptureRuin(tileX, tileY, out anchorX, out anchorY, out ruin);
+            _ = _building.Raids.TryCaptureRuin(tileX, tileY, out anchorX, out anchorY, out ruin);
         }
 
         return true;

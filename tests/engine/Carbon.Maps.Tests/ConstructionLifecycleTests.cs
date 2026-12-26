@@ -223,11 +223,11 @@ public sealed class ConstructionLifecycleTests
         corner.Connectivity.Should().Be(WallConnectivityMask.East | WallConnectivityMask.South);
 
         FakeInventory refund = new();
-        BuildMutationOutcome progress = _service.ApplyDeconstructionWork(Owner(1, 1), 1, 0, 30f, refund);
+        BuildMutationOutcome progress = _service.Upkeep.ApplyDeconstructionWork(Owner(1, 1), 1, 0, 30f, refund);
         progress.Stage.Should().Be(ConstructionStage.Complete, "deconstruction needs 60 work (50% of 120)");
         progress.Progress.Should().BeApproximately(0.5f, 0.001f);
 
-        BuildMutationOutcome removed = _service.ApplyDeconstructionWork(Owner(1, 1), 1, 0, 30f, refund);
+        BuildMutationOutcome removed = _service.Upkeep.ApplyDeconstructionWork(Owner(1, 1), 1, 0, 30f, refund);
 
         removed.Stage.Should().Be(ConstructionStage.Removed);
         refund.CountOf("wood_log").Should().Be(2, "75% of 3 wood logs, rounded down");
@@ -244,7 +244,7 @@ public sealed class ConstructionLifecycleTests
         this.BuildComplete(1, 0, StructureKind.WoodWall);
         FakeInventory refund = new();
 
-        BuildMutationOutcome denied = _service.ApplyDeconstructionWork(Stranger(), 1, 0, 1000f, refund);
+        BuildMutationOutcome denied = _service.Upkeep.ApplyDeconstructionWork(Stranger(), 1, 0, 1000f, refund);
         denied.Code.Should().Be(BuildOutcomeCode.PermissionDenied);
         denied.ToOpStatus().Should().Be(OpStatus.Forbidden);
         _grid.TryGetStructure(1, 0, out _).Should().BeTrue();
@@ -252,7 +252,7 @@ public sealed class ConstructionLifecycleTests
         _service.Sites.CancelBlueprint(Stranger(), 1, 0, refund).Code.Should().Be(BuildOutcomeCode.NotFound);
 
         _permissions.Grant(OwnerId, StrangerId);
-        _service.ApplyDeconstructionWork(Stranger(), 1, 0, 1000f, refund).Stage.Should().Be(ConstructionStage.Removed);
+        _service.Upkeep.ApplyDeconstructionWork(Stranger(), 1, 0, 1000f, refund).Stage.Should().Be(ConstructionStage.Removed);
     }
 
     [Fact]
@@ -297,11 +297,11 @@ public sealed class ConstructionLifecycleTests
         this.BuildComplete(1, 0, StructureKind.WoodChest);
         FakeInventory drops = new();
 
-        BuildMutationOutcome hit = _service.ApplyDamage(1, 0, 40f, drops);
+        BuildMutationOutcome hit = _service.Raids.ApplyDamage(1, 0, 40f, drops);
         hit.Stage.Should().Be(ConstructionStage.Complete);
         hit.Progress.Should().BeApproximately(0.5f, 0.001f);
 
-        BuildMutationOutcome destroyed = _service.ApplyDamage(1, 0, 40f, drops);
+        BuildMutationOutcome destroyed = _service.Raids.ApplyDamage(1, 0, 40f, drops);
 
         destroyed.Stage.Should().Be(ConstructionStage.Removed);
         drops.CountOf("wood_plank").Should().Be(1, "25% of 6 planks, rounded down");
@@ -324,7 +324,7 @@ public sealed class ConstructionLifecycleTests
         _ledger.TryGetRecord(1, 0, out StructureRecord record).Should().BeTrue();
         record.FloorBeneath.Should().Be(StructureKind.WoodFloor);
 
-        _service.ApplyDeconstructionWork(Owner(), 1, 0, 1000f, new FakeInventory()).Stage.Should().Be(ConstructionStage.Removed);
+        _service.Upkeep.ApplyDeconstructionWork(Owner(), 1, 0, 1000f, new FakeInventory()).Stage.Should().Be(ConstructionStage.Removed);
 
         _grid.TryGetStructure(1, 0, out StructureTile floor).Should().BeTrue();
         floor.Type.Should().Be(StructureKind.WoodFloor);
@@ -345,7 +345,7 @@ public sealed class ConstructionLifecycleTests
         _grid.TryGetStructure(2, 0, out _).Should().BeFalse();
 
         FakeInventory refund = new();
-        BuildMutationOutcome removed = _service.ApplyDeconstructionWork(Owner(), 1, 1, 1000f, refund);
+        BuildMutationOutcome removed = _service.Upkeep.ApplyDeconstructionWork(Owner(), 1, 1, 1000f, refund);
 
         removed.Stage.Should().Be(ConstructionStage.Removed);
         removed.Footprint.Should().Be(new Footprint(1, 0, 1, 2));
