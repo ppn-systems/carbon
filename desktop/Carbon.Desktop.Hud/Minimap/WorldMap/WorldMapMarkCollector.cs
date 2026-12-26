@@ -20,13 +20,16 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 /// <summary>Gathers the marks of the World Map, each with its rank, its box and its name.</summary>
 internal sealed class WorldMapMarkCollector
 {
-    // Village and shrine names show from this zoom on (about 400 tiles across a 480-pixel map).
+    // Village and shrine names show from this zoom on (about 400 tiles across a 480-pixel map), a cave's from the pins'.
     private const float PlaceNameMinPixelsPerTile = 0.6f;
     private const float PinNameMinPixelsPerTile = 1.2f;
 
-
     // How far inside the plot a place has to lie for its sign to be drawn.
     internal const float PlaceMargin = 10f;
+
+    private const int CaveServed = 0;
+    private const int ShrineServed = 1;
+    private const int VillageServed = 2;
 
     private const float HeroHalf = 12f;
     private const float RimInset = 16f;
@@ -201,25 +204,10 @@ internal sealed class WorldMapMarkCollector
             return;
         }
 
-        bool named = view.PixelsPerTile >= PlaceNameMinPixelsPerTile;
-        IReadOnlyList<MapLandmark> places = from.Chunks.Landmarks;
-        for (int i = 0; i < places.Count; i++)
+        // A list serves the last added of a rank first: caves go in first, villages last.
+        for (int served = CaveServed; served <= VillageServed; served++)
         {
-            MapLandmark place = places[i];
-            Vector2 at = view.Project(place.TileX + 0.5f, place.TileY + 0.5f);
-            if (!plot.Contains(at, PlaceMargin))
-            {
-                continue;
-            }
-
-            (MapMarkKind kind, Vector2 half) = PlaceMark(place.Type);
-            list.Add(new MapMark(kind, MapMarkRank.Village, at, half)
-            {
-                Variant = (byte)place.Type,
-                Name = named ? GameText.Get(WorldMapLandmarkNames.Key(place.Type)) : null,
-                NameColor = UiPalette.TextWarm,
-                NameScale = UiMetrics.CaptionScale,
-            });
+            AddPlacesServed(list, from.Chunks.Landmarks, served, in view, in plot);
         }
 
         if (_balloon.Find(from.World.ChunkWorld) is (int x, int y))
@@ -230,6 +218,40 @@ internal sealed class WorldMapMarkCollector
                 list.Add(new MapMark(MapMarkKind.Airship, MapMarkRank.Village, at, new Vector2(9f, 11f)));
             }
         }
+    }
+
+    private static void AddPlacesServed(MapMarkList list, IReadOnlyList<MapLandmark> places, int served, in WorldMapView view, in WorldMapPlot plot)
+    {
+        for (int i = 0; i < places.Count; i++)
+        {
+            MapLandmark place = places[i];
+            Vector2 at = view.Project(place.TileX + 0.5f, place.TileY + 0.5f);
+            if (ServedAs(place.Type) != served || !plot.Contains(at, PlaceMargin))
+            {
+                continue;
+            }
+
+            (MapMarkKind kind, Vector2 half) = PlaceMark(place.Type);
+            float namedFrom = served == CaveServed ? PinNameMinPixelsPerTile : PlaceNameMinPixelsPerTile;
+            list.Add(new MapMark(kind, MapMarkRank.Village, at, half)
+            {
+                Variant = (byte)place.Type,
+                Name = view.PixelsPerTile >= namedFrom ? WorldMapLandmarkNames.Name(in place) : null,
+                NameColor = UiPalette.TextWarm,
+                NameScale = UiMetrics.CaptionScale,
+            });
+        }
+    }
+
+    // Who gets room for a name first among places: the village, then the shrine, then the cave.
+    private static int ServedAs(MapLandmarkKind type)
+    {
+        if (type.IsVillage())
+        {
+            return VillageServed;
+        }
+
+        return type == MapLandmarkKind.MountainShrine ? ShrineServed : CaveServed;
     }
 
     private static (MapMarkKind Kind, Vector2 Half) PlaceMark(MapLandmarkKind type)

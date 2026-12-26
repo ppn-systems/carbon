@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Graphics.Batching.Common;
@@ -32,7 +33,7 @@ public sealed class MapNamePlacerTests
         {
             if (places[i].Width > 0f)
             {
-                foreach (MapMark mark in list.Marks)
+                foreach (MapMark mark in list.Marks.ToArray().Where(mark => mark.Kind != MapMarkKind.Actor))
                 {
                     Overlap(places[i], mark.Box).Should().BeFalse($"name {i} lies on the mark at {mark.Position}");
                 }
@@ -46,12 +47,12 @@ public sealed class MapNamePlacerTests
     }
 
     [Fact]
-    public void Place_VillageNameBesideATraderAndAPin_TakesAFreeSide()
+    public void Place_VillageNameBetweenTwoPins_TakesAFreeSide()
     {
-        // A trader right under the village sign and a pin right above it: the old map wrote the name across the trader.
+        // A pin right under the village sign and another right above it.
         MapMarkList list = new();
         list.Add(Mark(MapMarkKind.Village, MapMarkRank.Village, 400f, 200f, 16f, 11f, "River Village"));
-        list.Add(Mark(MapMarkKind.Actor, MapMarkRank.Folk, 400f, 218f, 4.5f, 4.5f, null));
+        list.Add(Mark(MapMarkKind.Pin, MapMarkRank.Pin, 400f, 218f, 4.5f, 4.5f, null));
         list.Add(Mark(MapMarkKind.Pin, MapMarkRank.Pin, 400f, 178f, 9f, 9f, null));
         list.Order();
         RectangleF[] places = new RectangleF[list.Marks.Length];
@@ -70,7 +71,7 @@ public sealed class MapNamePlacerTests
         list.Add(Mark(MapMarkKind.Village, MapMarkRank.Village, 400f, 200f, 16f, 11f, "River Village"));
         foreach ((float x, float y) in new[] { (400f, 219f), (400f, 180f), (425f, 200f), (375f, 200f) })
         {
-            list.Add(Mark(MapMarkKind.Actor, MapMarkRank.Folk, x, y, 6f, 6f, null));
+            list.Add(Mark(MapMarkKind.Pin, MapMarkRank.Pin, x, y, 6f, 6f, null));
         }
 
         list.Order();
@@ -81,6 +82,17 @@ public sealed class MapNamePlacerTests
         MapNamePlacer.Place(list.Marks, sizes, in s_plot, places);
 
         places[^1].Width.Should().Be(0f);
+    }
+
+    [Fact]
+    public void A_monster_walking_under_a_name_does_not_move_it()
+    {
+        RectangleF alone = VillageName(monsterAt: null);
+
+        for (float x = 360f; x <= 440f; x += 4f)
+        {
+            VillageName(new Vector2(x, 219f)).Should().Be(alone, "an actor passes under the name");
+        }
     }
 
     [Fact]
@@ -98,6 +110,23 @@ public sealed class MapNamePlacerTests
         list.Marks[1].Position.X.Should().Be(4f);
         list.Marks[2].Kind.Should().Be(MapMarkKind.Pin);
         list.Marks[3].Kind.Should().Be(MapMarkKind.Hero);
+    }
+
+    private static RectangleF VillageName(Vector2? monsterAt)
+    {
+        MapMarkList list = new();
+        list.Add(Mark(MapMarkKind.Village, MapMarkRank.Village, 400f, 200f, 16f, 11f, "River Village"));
+        if (monsterAt is { } at)
+        {
+            list.Add(Mark(MapMarkKind.Actor, MapMarkRank.Monster, at.X, at.Y, 6f, 6f, null));
+        }
+
+        list.Order();
+        RectangleF[] places = new RectangleF[list.Marks.Length];
+        Vector2[] sizes = new Vector2[list.Marks.Length];
+        System.Array.Fill(sizes, new Vector2(72f, 13f));
+        MapNamePlacer.Place(list.Marks, sizes, in s_plot, places);
+        return places[^1];
     }
 
     // A village sign with its traders, two pins, the death cross, a party member and the hero in a few tiles.

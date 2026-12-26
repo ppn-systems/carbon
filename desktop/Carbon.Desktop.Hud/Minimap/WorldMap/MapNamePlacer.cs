@@ -8,7 +8,8 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 
 /// <summary>
 /// Where the names of the marks go. The higher rank is served first; a name takes the first free place below, above, right
-/// or left of its mark, and is left out rather than laid on a mark or on another name.
+/// or left of its mark, and is left out rather than laid on a mark or on another name. An actor moves no name: the name lies on
+/// it.
 /// </summary>
 internal static class MapNamePlacer
 {
@@ -62,7 +63,7 @@ internal static class MapNamePlacer
     {
         for (int i = 0; i < marks.Length; i++)
         {
-            if ((marks[i].Half != Vector2.Zero && Overlaps(in box, marks[i].Box)) || (places[i].Width > 0f && Overlaps(in box, places[i])))
+            if ((marks[i].Kind != MapMarkKind.Actor && marks[i].Half != Vector2.Zero && Overlaps(in box, marks[i].Box)) || (places[i].Width > 0f && Overlaps(in box, places[i])))
             {
                 return false;
             }
