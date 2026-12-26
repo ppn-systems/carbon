@@ -11,7 +11,7 @@ internal sealed class ActionParts
     {
 
         Combat.MonsterBlowReader blows = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Creature.Creatures, built.Creature.CreatureCatalog);
-        this.Blows = new Combat.MonsterBlowReactions(built.Arena.Tower, built.Hand.Boats, built.Hand.Mounts, built.Environment.Survival, built.Arena.Rift, built.Ground.ChunkWorld);
+        this.Blows = new Combat.MonsterBlowReactions(built.Arena.Tower.Fates, built.Hand.Boats, built.Hand.Mounts, built.Environment.Survival, built.Arena.Rift, built.Ground.ChunkWorld);
         this.Damage = new Combat.PlayerDamageService(
             built.Ground.Players, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Combat, built.Defence.Duels, built.Hand.Wear, built.Character.MonsterHits, built.Creature.Creatures,
             built.Creature.CreatureCatalog, blows, built.Hand.Projectiles, built.Ground.Clock, built.Conflict.Death, this.Blows, built.Pet.PetAttention);

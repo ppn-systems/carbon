@@ -70,6 +70,7 @@ public sealed class WorldTickOrderTests
         "despawns",
         "fishing",
         "harvest-saves",
+        "tower-keeper",
         "tower",
         "rift",
         "rift-payouts",

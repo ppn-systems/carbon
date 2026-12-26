@@ -99,7 +99,7 @@ internal sealed class HeroImpactFilmstrip : IShowcaseSheet
 
                 // The slime gives way as it does in the world: pushed away from the blade and squashed.
                 (float push, Vector2 squash) = recoilAt[col] > 0f && name != StillRow
-                    ? MonsterHurtPose.Sample(MonsterHurtPose.HitWindowSeconds - recoilAt[col], 1f)
+                    ? MonsterHurtPose.Sample(HurtWindow.Seconds - recoilAt[col], 1f)
                     : (0f, Vector2.One);
                 VectorRigRenderer.DrawEntityRig(
                     geom, slime, slimeFoot + new Vector2(push, 0f), Direction8.West, "idle", 0.3f, isNormalized: false,

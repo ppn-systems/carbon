@@ -1,0 +1,26 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Feedback;
+
+namespace Carbon.Desktop.Rendering.World.Passes;
+
+/// <summary>What a strike of lightning does as time goes: it lights the sky and shakes the view.</summary>
+internal sealed class StrikeClock(SceneSky scene, ImpactPresenter impact)
+{
+    private LightningImpulse _impulse;
+
+    /// <summary>Takes a strike that landed.</summary>
+    public void Advance(IWorldReadModel world, float tileSize, float dt, ImpactFeelOptions feel)
+    {
+        (uint landed, Vector2 strike) = world.Lightning.Landed();
+        float trauma = _impulse.Step(dt, landed, strike, world.LocalPlayerInterpolatedPosition, tileSize, feel.ReduceFlashes);
+        scene.StrikeBoost = _impulse.Boost;
+        if (trauma > 0f && feel.ScreenShake)
+        {
+            impact.AddTrauma(trauma);
+        }
+    }
+}

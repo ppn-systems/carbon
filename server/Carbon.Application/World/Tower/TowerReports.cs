@@ -1,0 +1,45 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Replication;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Items;
+
+namespace Carbon.Application.World.Tower;
+
+/// <summary>What a climber is told of a run. Call under the tower world's lock.</summary>
+internal sealed class TowerReports(OutboundTickBuffer outbound, TowerTicks ticks)
+{
+    /// <summary>Sends the run's state when the seconds or the monsters left changed.</summary>
+    public void Push(TowerRun run)
+    {
+        if (run.ConnectionId == 0UL)
+        {
+            run.SentSecondsLeft = -1;
+            return;
+        }
+
+        int seconds = ticks.SecondsUntil(run.DeadlineTick);
+        if (seconds == run.SentSecondsLeft && run.MonstersLeft == run.SentMonstersLeft)
+        {
+            return;
+        }
+
+        run.SentSecondsLeft = seconds;
+        run.SentMonstersLeft = run.MonstersLeft;
+        outbound.Pending.TowerStatuses.Add((run.ConnectionId, new TowerStatusSnapshot(
+            OpStatus.Ok,
+            TowerError.None,
+            IsReply: false,
+            run.Phase,
+            TowerEndReason.None,
+            (byte)run.Floor,
+            (byte)Math.Min(run.MonstersLeft, byte.MaxValue),
+            (ushort)Math.Min(seconds, ushort.MaxValue))));
+    }
+
+    public void Ended(TowerRun run, TowerEndReason reason) =>
+        outbound.Pending.TowerStatuses.Add((run.ConnectionId, new TowerStatusSnapshot(
+            OpStatus.Ok, TowerError.None, IsReply: false, TowerPhase.Ended, reason, (byte)run.Floor, 0, 0)));
+}

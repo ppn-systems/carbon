@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -22,8 +23,11 @@ public sealed class WorldCommandExecutorTests
     private const ulong Connection = 42UL;
 
     // No player is in the world, so no command is seen as anything.
-    private static PlayerActs NobodyActs() =>
-        new(new PlayerRegistry(), new WorldSimulation(), new OutboundTickBuffer(), TestClock.At(1UL), 32f, 30, static (_, _) => { });
+    private static PlayerActs NobodyActs()
+    {
+        OutboundTickBuffer outbound = new();
+        return new(new PlayerRegistry(), new WorldSimulation(), outbound, TestClock.At(1UL), 32f, 30, new Onlookers(new SpatialAoiTracker(), outbound));
+    }
 
     private static WorldCommandExecutor Executor(RecordingHandlers handlers) => new(handlers, NobodyActs(), handlers);
 

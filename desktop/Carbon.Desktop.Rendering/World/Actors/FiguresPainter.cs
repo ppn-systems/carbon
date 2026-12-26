@@ -7,7 +7,6 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Festivals;
 using Carbon.Desktop.Rendering.World.Passes;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
@@ -28,7 +27,4 @@ internal sealed class FiguresPainter(LoadedArt art, FiguresInView figures, Impac
 
     public void DrawDying(in WorldFrame frame, GeometryBatch batch, int index) =>
         art.Actors.Dying.Draw(batch, frame.World, index, frame.IsNight, frame.Plain, frame.Time);
-
-    /// <summary>Draws what is being worked, over the work and who works it.</summary>
-    public void DrawActs(GeometryBatch batch, RoofCover? cover) => art.Actors.DrawActCells(batch, cover);
 }

@@ -754,7 +754,7 @@ public sealed class AuthoritativeWorld :
         }
 
         _parts.LuckyWheel.FailPending();
-        _parts.Tower.FailPendingTowerPayments();
+        _parts.TowerKeeper.FailPendingTowerPayments();
         _parts.Chat.FailNearbyLookups();
         _parts.Admin.FailPending();
     }

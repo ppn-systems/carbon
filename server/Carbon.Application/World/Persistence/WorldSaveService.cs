@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.Persistence;
 using Carbon.Application.World.War;
 using Carbon.Economy.Trading;
 using System;
@@ -31,7 +32,7 @@ internal sealed class WorldSaveService
     private readonly WorldPersistenceFlusher _flusher;
     private readonly BountyProgressBook? _bounties;
     private readonly CodexSaver _codex;
-    private readonly TowerBests _towerBests;
+    private readonly TowerLedger _tower;
     private readonly RiftService _rift;
     private readonly OwedCharacters _owed;
     private readonly IWorldClock _clock;
@@ -51,7 +52,7 @@ internal sealed class WorldSaveService
         WorldPersistenceFlusher flusher,
         BountyProgressBook? bounties,
         CodexSaver codex,
-        TowerBests towerBests,
+        TowerLedger tower,
         RiftService rift,
         OwedCharacters owedCharacters,
         IWorldClock clock,
@@ -67,7 +68,7 @@ internal sealed class WorldSaveService
         _flusher = flusher;
         _bounties = bounties;
         _codex = codex;
-        _towerBests = towerBests;
+        _tower = tower;
         _rift = rift;
         _owed = owedCharacters;
         _clock = clock;
@@ -294,7 +295,7 @@ internal sealed class WorldSaveService
     public async Task FlushAsync(CancellationToken ct)
     {
         List<Exception>? failures = null;
-        await _towerBests.SaveAsync(ct).ConfigureAwait(false);
+        await _tower.SaveTowerBestAsync(ex => _logger.StoreFailed(ex, "Tower progress"), ct).ConfigureAwait(false);
 
         // The gate is held over the whole save, so an older farm plot row never lands after a newer one (ADR-103).
         await _treasureLedger.EnterAsync(ct).ConfigureAwait(false);
