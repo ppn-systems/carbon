@@ -1,21 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Death;
-using Carbon.Simulation.World;
 using Carbon.Application.World.StatusEffects;
 using System;
 using System.Globalization;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Water;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.ECS.Components;
-using Carbon.Simulation.Networking;
-using Carbon.Survival.Components;
 using Carbon.Application.World.Creative;
 
 namespace Carbon.Application.World.Admin;
@@ -25,78 +18,21 @@ namespace Carbon.Application.World.Admin;
 /// </summary>
 internal sealed class WorldAdminCombatService
 {
-    private readonly WorldSimulation _simulation;
     private readonly StatusEffectService _statusEffects;
     private readonly AdminTargets _targets;
     private readonly BoutExits _bouts;
-    private readonly PlayerRevival _revival;
-    private readonly ICharacterChanges _characters;
     private readonly CreativeModes _gameModes;
 
     public WorldAdminCombatService(
-        WorldSimulation simulation,
         StatusEffectService statusEffects,
         AdminTargets targets,
         BoutExits bouts,
-        PlayerRevival revival,
-        ICharacterChanges characters,
         CreativeModes gameModes)
     {
-        _simulation = simulation;
         _statusEffects = statusEffects;
         _targets = targets;
         _bouts = bouts;
-        _revival = revival;
-        _characters = characters;
         _gameModes = gameModes;
-    }
-
-    public WorldAdminOutcome HealPlayerLocked(WorldAdminRequest req)
-    {
-        if (!_targets.TryFindOutOfWarLocked(req, out PlayerState? target, out WorldAdminOutcome refusal))
-        {
-            return refusal;
-        }
-
-        _bouts.LeaveBout(target);
-        if (target.IsDead)
-        {
-            _revival.Revive(target, teleportToSanctuary: false);
-        }
-        else
-        {
-            _simulation.Entities.SetHealth(target.Entity, new HealthComponent(target.Stats.MaxHealth, target.Stats.MaxHealth));
-            _simulation.MarkDirty(target.Entity, EntityDirtyMask.Health);
-            target.RefillVitals();
-            OxygenService.RefillBreath(target);
-            target.IsStatsDirty = true;
-            _characters.MarkDirty(target, inventoryChanged: false);
-        }
-
-        return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name);
-    }
-
-    public WorldAdminOutcome FeedPlayerLocked(WorldAdminRequest req)
-    {
-        if (!_targets.TryFindOutOfWarLocked(req, out PlayerState? target, out WorldAdminOutcome refusal))
-        {
-            return refusal;
-        }
-
-        if (_simulation.Entities.HasComponent<NeedsComponent>(target.Entity))
-        {
-            ref NeedsComponent needs = ref _simulation.Entities.GetComponent<NeedsComponent>(target.Entity);
-            needs.Food = needs.FoodMax;
-            needs.Rest = needs.RestMax;
-            needs.Malnutrition = 0f;
-            needs.StarvationTimer = 0f;
-            needs.Hunger = HungerState.Fed;
-            needs.Fatigue = RestState.Rested;
-        }
-
-        target.IsStatsDirty = true;
-        _characters.MarkDirty(target, inventoryChanged: false);
-        return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name);
     }
 
     public WorldAdminOutcome ApplyStatusEffectLocked(WorldAdminRequest req)

@@ -31,12 +31,12 @@ internal sealed class CommandParts
             new Admin.WorldAdminNavigationService(built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.ChunkWorld, adminTargets, selectors, built.Settlement.Population, built.Character.Changes, built.Defence.Duels),
             new Admin.WorldAdminInventoryService(built.Ground.Simulation, built.Ground.BagReplicator, built.Ground.Tables, built.Creature.GroundLoot, adminTargets, built.Ground.Clock, built.Character.Changes, built.Hand.Gear, built.Character.Power, built.Character.Updates),
             new Admin.WorldAdminCombatService(
-                built.Ground.Simulation,
-                built.Character.StatusEffects, adminTargets, boutExits, built.Environment.Revival, built.Character.Changes, this.CreativeModes),
+                built.Character.StatusEffects, adminTargets, boutExits, this.CreativeModes),
             new Admin.AdminSummons(adminTargets, built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.CreatureCatalog, built.Creature.Creatures, built.Dependencies.TileSize),
             new Admin.AdminKills(
                 adminTargets, new Admin.AdminSlayer(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.Combat, built.Conflict.Death),
                 built.Ground.ActorsByNetworkId, selectors, built.Ground.Players),
+            new Admin.AdminVitals(adminTargets, built.Ground.Simulation, boutExits, built.Environment.Revival, built.Character.Changes),
             new Admin.WorldAdminEnvironmentService(built.Dependencies.TickRate, built.Ground.Environment, built.Ground.Players, built.Ground.Outbound, built.Ground.Clock));
 
         this.Enchanting = new Enchanting.EnchantingService(
