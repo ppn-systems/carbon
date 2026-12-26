@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Audio;
 using FluentAssertions;
 using Xunit;
@@ -26,5 +27,40 @@ public sealed class ActorVoicesTests
 
         defender.Should().Be(DefenderVoice.Creature);
         _stage.Heard().Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(ActionAnimationKind.FlameBurst)]
+    [InlineData(ActionAnimationKind.SpinSlash)]
+    public void Observe_ASkillRightAfterASwing_IsHeardAsWell(ActionAnimationKind skill)
+    {
+        ActorVoices voices = new(_stage.Audio);
+        RemoteEntityView idle = new(9, EntityKind.Player, "other", new Vector2(64f, 0f), Vector2.Zero, 8f, 100f, 100f);
+        Frame(voices, idle);
+        Frame(voices, idle with { AttackAnimRemaining = 0.3f, ActiveActionKind = ActionAnimationKind.SwordSlash });
+        int swing = _stage.Heard().Length;
+
+        voices.Advance(0.15f);
+        Frame(voices, idle with { AttackAnimRemaining = 0.42f, ActiveActionKind = skill });
+
+        (swing, _stage.Heard().Length).Should().Be((1, 1));
+    }
+
+    [Fact]
+    public void Observe_AnActMarkedSilent_IsNotHeard()
+    {
+        ActorVoices voices = new(_stage.Audio);
+        RemoteEntityView idle = new(9, EntityKind.Player, "other", new Vector2(64f, 0f), Vector2.Zero, 8f, 100f, 100f);
+        Frame(voices, idle);
+
+        Frame(voices, idle with { AttackAnimRemaining = 0.3f, ActiveActionKind = ActionAnimationKind.SelfAura, SilentAct = true });
+
+        _stage.Heard().Should().BeEmpty();
+    }
+
+    private static void Frame(ActorVoices voices, RemoteEntityView seen)
+    {
+        voices.Look();
+        voices.Observe(in seen);
     }
 }

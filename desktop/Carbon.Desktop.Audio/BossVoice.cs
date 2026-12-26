@@ -103,14 +103,17 @@ internal sealed class BossVoice(GameAudio audio)
         return true;
     }
 
-    /// <summary>Forgets who was in sight (the link dropped); who has roared stays.</summary>
-    public void ForgetSight() => _sight.Forget();
+    /// <summary>Lets go of the fight and of who was in sight (the link dropped); who has roared stays.</summary>
+    public void ForgetSight()
+    {
+        _engaged = 0;
+        _fallen = 0;
+        _sight.Forget();
+    }
 
     /// <summary>Ends the fight (the world changed).</summary>
     public void Forget()
     {
-        _engaged = 0;
-        _fallen = 0;
         Array.Clear(_roared);
         this.ForgetSight();
     }

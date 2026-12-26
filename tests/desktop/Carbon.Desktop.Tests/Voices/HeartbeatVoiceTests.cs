@@ -22,18 +22,4 @@ public sealed class HeartbeatVoiceTests
 
         _stage.Heard().Should().HaveCount(beats);
     }
-
-    [Fact]
-    public void Forget_AfterABeat_BeatsAtOnceAgain()
-    {
-        HeartbeatVoice voice = new(_stage.Audio);
-        HeroHealth low = new(20f, 100f, Dead: false);
-        voice.Update(low, false, 0.05f);
-        _ = _stage.Heard();
-
-        voice.Forget();
-        voice.Update(low, false, 0.05f);
-
-        _stage.Heard().Should().ContainSingle();
-    }
 }

@@ -84,11 +84,11 @@ internal sealed class ActorVoices
 
         if (entity.Kind == EntityKind.Player)
         {
-            // Weapon swings, the hammer and skills; a meal is not heard.
-            if (heard && _now >= actor.ReadyAt &&
-                (WorldSoundCues.OtherSwingCue(entity.ActiveActionKind) ?? WorldSoundCues.OtherCastCue(entity.ActiveActionKind)) is { } swing)
+            // Weapon swings, the hammer and skills; a meal is not heard. A skill does not wait for the quiet time a swing set.
+            if (heard && !entity.SilentAct && (_now >= actor.ReadyAt || IsSkill(entity.ActiveActionKind)) &&
+                (WorldSoundCues.OtherSwingCue(entity.ActiveActionKind) ?? WorldSoundCues.OtherCastCue(entity.ActiveActionKind)) is { } act)
             {
-                actor.Voice = _audio.Start(swing, entity.Position);
+                actor.Voice = _audio.Start(act, entity.Position);
                 actor.ReadyAt = _now + ActorQuietSeconds;
             }
 
@@ -129,6 +129,10 @@ internal sealed class ActorVoices
         this.Speak(ref actor, killed ? CreatureSound.Death : CreatureSound.Hurt, position);
         return DefenderVoice.Creature;
     }
+
+    // The acts only a skill makes: by its element, or with the weapon.
+    private static bool IsSkill(ActionAnimationKind kind) =>
+        kind is ActionAnimationKind.SpinSlash or ActionAnimationKind.VolleyShot || WorldSoundCues.OtherCastCue(kind) is not null;
 
     private bool IsAudible(Vector2 position) =>
         Vector2.DistanceSquared(position, _audio.Engine.ListenerPosition) < HearingDistance * HearingDistance;

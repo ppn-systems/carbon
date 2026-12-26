@@ -15,9 +15,6 @@ internal sealed class SightMemory(int capacity)
     private readonly uint[] _seen = new uint[capacity];
     private uint _look;
 
-    /// <summary>Gets how many can be remembered.</summary>
-    public int Capacity => _ids.Length;
-
     /// <summary>Gets whether this is the first look since everybody was forgotten.</summary>
     public bool IsFirstLook => _look == 1;
 

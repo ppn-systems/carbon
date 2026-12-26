@@ -90,6 +90,17 @@ public sealed class BossVoiceTests
     }
 
     [Fact]
+    public void ForgetSight_WhileEngaged_LetsGoOfTheFight()
+    {
+        BossVoice voice = new(_stage.Audio);
+        Frame(voice, Boss(400f));
+
+        voice.ForgetSight();
+
+        voice.Engaged.Should().BeFalse();
+    }
+
+    [Fact]
     public void Forget_AfterAJourney_TheBossRoarsAnew()
     {
         BossVoice voice = new(_stage.Audio);

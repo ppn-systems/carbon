@@ -34,11 +34,4 @@ internal sealed class HeartbeatVoice(GameAudio audio)
             _nextBeat += period;
         }
     }
-
-    /// <summary>Stops the heart.</summary>
-    public void Forget()
-    {
-        _beating = false;
-        _nextBeat = 0f;
-    }
 }
