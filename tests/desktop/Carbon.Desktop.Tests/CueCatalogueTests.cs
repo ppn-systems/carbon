@@ -130,8 +130,8 @@ public sealed partial class CueCatalogueTests
             yield return WorldSoundCues.AmbienceCue(biome, night: true);
             foreach (WorldKind kind in Enum.GetValues<WorldKind>())
             {
-                yield return WorldSoundCues.ExplorationMusic(kind, biome, night: false);
-                yield return WorldSoundCues.ExplorationMusic(kind, biome, night: true);
+                yield return WorldSoundCues.ExplorationMusic(kind, arena: false, biome, night: false);
+                yield return WorldSoundCues.ExplorationMusic(kind, arena: false, biome, night: true);
             }
 
             foreach (SwimState swim in Enum.GetValues<SwimState>())

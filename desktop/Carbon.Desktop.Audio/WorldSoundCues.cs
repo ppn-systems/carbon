@@ -150,9 +150,17 @@ internal static class WorldSoundCues
         _ => night ? AudioCueIds.AmbiencePlainsNight : AudioCueIds.AmbiencePlainsDay,
     };
 
-    /// <summary>Exploration music: Skyhaven town theme, dungeon theme, or the overworld set of the biome group.</summary>
-    public static string ExplorationMusic(WorldKind kind, BiomeKind biome, bool night)
+    /// <summary>
+    /// Exploration music: Skyhaven town theme, dungeon theme, or the overworld set of the biome group. An arena has the
+    /// dungeons' theme, whatever its kind.
+    /// </summary>
+    public static string ExplorationMusic(WorldKind kind, bool arena, BiomeKind biome, bool night)
     {
+        if (arena)
+        {
+            return AudioCueIds.MusicDungeon;
+        }
+
         if (kind == WorldKind.TownHub)
         {
             return AudioCueIds.MusicTown;

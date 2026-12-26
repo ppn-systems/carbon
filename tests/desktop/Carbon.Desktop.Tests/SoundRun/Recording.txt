@@ -409,12 +409,12 @@
   play thunder_crack 0.27 +0.14
   play thunder_roll 0.20 +0.34
 ## a bite that is caught
-  play fishing_land 0.10 0.00
-  play move_splash 0.20 0.00
-  play fishing_lift 0.18 0.00
+  play fishing_land 0.08 +0.38
+  play move_splash 0.16 +0.38
+  play fishing_lift 0.15 +0.38
 ## a bite that is missed
-  play fishing_land 0.10 0.00
-  play move_splash 0.20 0.00
+  play fishing_land 0.08 +0.38
+  play move_splash 0.16 +0.38
   play fishing_snap 0.15 0.00
 ## gold
   play loot_gold 0.15 0.00
@@ -478,8 +478,8 @@
   play combat_hit 0.25 0.00
   music music_combat
   play airship_travel 0.25 0.00
-## 2 s in the town
   music music_town
+## 2 s in the town
 ## into a cave with a wounded boss
   play airship_travel 0.25 0.00
   music music_calm_night
@@ -488,7 +488,7 @@
   music music_boss
 ## to the warfield
   play portal_travel 0.25 0.00
-  music music_town
+  music music_calm_night
 ## back to the overworld, an arrow in the air and a slimed slime in sight
   play portal_travel 0.25 0.00
   music music_temperate_day

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Audio;
@@ -59,7 +60,7 @@ internal sealed class MusicVoice(GameAudio audio)
 
         string music = audio.CombatMusic && bossFight ? AudioCueIds.MusicBoss
             : audio.CombatMusic && _combatSeconds > 0f ? AudioCueIds.MusicCombat
-            : WorldSoundCues.ExplorationMusic(frame.Around.WorldKind, biome, frame.Around.Night);
+            : WorldSoundCues.ExplorationMusic(frame.Around.WorldKind, ArenaWorlds.Contains(frame.Around.WorldId), biome, frame.Around.Night);
         if (!string.Equals(music, this.Music, StringComparison.Ordinal))
         {
             this.Music = music;
@@ -67,6 +68,10 @@ internal sealed class MusicVoice(GameAudio audio)
         }
     }
 
-    /// <summary>Starts the biome afresh (the world changed).</summary>
-    public void Forget() => _bed = default;
+    /// <summary>Starts the biome afresh and leaves the fight behind (the world changed).</summary>
+    public void Forget()
+    {
+        _bed = default;
+        _combatSeconds = 0f;
+    }
 }
