@@ -23,7 +23,7 @@ internal static class TickStep
             loggers.CreateLogger<WorldTickRunner>(),
             stop.Source.Cancel,
             community.Social.Flushing.FlushAsync,
-            community.Social.Flushing.FlushAllAsync)
+            () => community.Social.Flushing.FlushAllAsync(StopShares.SocialSaves))
         {
             Statistics = monitoring.Statistics,
         };

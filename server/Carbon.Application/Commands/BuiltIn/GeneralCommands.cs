@@ -39,14 +39,14 @@ public sealed class GeneralCommands
         IOnlinePlayerRoster roster,
         IChatModerationService chatModeration,
         IWorldAdminService world,
-        ushort tickRate = 30)
+        ushort tickRate)
     {
         _getCommands = getCommands ?? throw new ArgumentNullException(nameof(getCommands));
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _chatModeration = chatModeration ?? throw new ArgumentNullException(nameof(chatModeration));
         _world = world ?? throw new ArgumentNullException(nameof(world));
-        _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
+        _tickRate = tickRate;
     }
 
     /// <summary>Creates the general commands.</summary>

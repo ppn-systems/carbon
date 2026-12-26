@@ -6,6 +6,7 @@ using Carbon.Application.Chat;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Application.World.Bounties;
+using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
 using Carbon.Host.Configuration;
@@ -21,7 +22,8 @@ namespace Carbon.Host.Composition;
 internal static class WorldStep
 {
     /// <summary>Creates the worlds; their stored state is loaded later, by <see cref="WorldBootStep"/>.</summary>
-    public static HostWorlds Create(HostSettings settings, HostContent content, HostStores stores, HostWire wire, ILogger logger)
+    public static HostWorlds Create(
+        HostSettings settings, HostContent content, HostStores stores, GameplayEntropy entropy, HostWire wire, ILogger logger)
     {
         ServerLaunch launch = settings.Launch;
         SingleplayerSettings? singleplayer = launch.Singleplayer;
@@ -32,7 +34,7 @@ internal static class WorldStep
         ShutdownDoors doors = new();
 
         // What the worlds share is made before the first of them.
-        SharedWorldState shared = new(database.Tower, new SharedBounties(database.Bounties, stores.Entropy, game.Creatures, game.Economy.Items));
+        SharedWorldState shared = new(database.Tower, new SharedBounties(database.Bounties, entropy, game.Creatures, game.Economy.Items));
 
         // Built before the worlds, which are born with the Creative Mode policy (ADR-078).
         RoleCommandAuthorization authorization = new(content.Roles);
@@ -47,7 +49,7 @@ internal static class WorldStep
             WorldId = template.WorldId,
             WorldKind = template.WorldKind,
             GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldKind != WorldKind.TownHub ? launch.World.Seed : template.WorldSeed,
+            WorldSeed = template.SeedOn(launch.WorldSeed),
             TileSize = template.TileSize,
             Frequency = template.Frequency,
             TickRate = FixedTickClock.WorldTickRate,
@@ -61,7 +63,7 @@ internal static class WorldStep
             Creatures = game.Creatures,
             Progression = game.Progression,
             TraderStock = database.TraderStocks,
-            Entropy = stores.Entropy,
+            Entropy = entropy,
             StatusEffects = game.StatusEffects,
             Stamina = game.Stamina,
             Water = game.Water,
@@ -101,6 +103,7 @@ internal static class WorldStep
             Authorization = authorization,
             Roles = roles,
             Wire = wire,
+            Entropy = entropy,
             Config = content.Config,
         };
     }

@@ -40,9 +40,13 @@ internal static class WorldSeams
 
         internal Application.World.Combat.CombatService Combat => world.Features.Combat;
 
-        internal Application.World.Combat.MonsterRewardService Rewards => world.Features.Rewards;
+        internal Application.World.Combat.HitPay HitPay => world.Features.HitPay;
 
-        internal Application.World.Combat.MonsterDeathService Deaths => world.Features.Deaths;
+        internal Application.World.Combat.KillPay KillPay => world.Features.KillPay;
+
+        internal Application.World.Combat.MonsterDeath Deaths => world.Features.Deaths;
+
+        internal Application.World.Combat.RecentHurters Hurters => world.Features.Hurters;
 
         internal WorldBossFight BossFight => world.Features.BossFight;
 
@@ -219,7 +223,7 @@ internal static class WorldSeams
         world.Features.Saplings.TryPlantSapling(connectionId, tileX, tileY);
 
     internal static bool TryReadPartyVitals(this AuthoritativeWorld world, ulong connectionId, out PartyVitalsSnapshot vitals) =>
-        world.Features.PartyRewards.TryReadPartyVitals(connectionId, out vitals);
+        world.Features.PartyVitals.TryRead(connectionId, out vitals);
 
     internal static async Task WaitForTreasureWorkAsync(this AuthoritativeWorld world)
     {
@@ -270,8 +274,8 @@ internal static class WorldSeams
             HealthComponent hp = parts.Simulation.Entities.GetHealth(target);
             float left = MathF.Max(0f, hp.Current - damage);
             parts.Simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
-            parts.Deaths.NoteHurt(state, boss.NetworkId);
-            parts.Rewards.OnDamaged(state, boss.NetworkId, hp.Current - left, left <= 0f);
+            parts.Hurters.Note(state, boss.NetworkId);
+            parts.HitPay.Pay(state, boss.NetworkId, hp.Current - left, left <= 0f);
             if (left <= 0f)
             {
                 parts.Deaths.Die(target);
@@ -351,7 +355,7 @@ internal static class WorldSeams
                         continue;
                     }
 
-                    parts.Deaths.NoteHurt(player, identity.NetworkId);
+                    parts.Hurters.Note(player, identity.NetworkId);
                     parts.Deaths.Die(monster);
                 }
             }

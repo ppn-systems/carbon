@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Abstractions.Commands;
+using Carbon.Abstractions.World;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle;
@@ -20,7 +21,8 @@ internal sealed class ServerStatusReporter : IServerStatusPort
     private readonly TickStatistics _ticks;
     private readonly Func<int> _players;
     private readonly Func<int> _connections;
-    private readonly Func<int> _pendingSaves;
+    private readonly Func<UnsavedWorldRows> _unsaved;
+    private readonly Func<int> _unsavedSocial;
     private readonly ILogger _logger;
     private readonly TimeProvider _time;
     private long _lastReport;
@@ -31,21 +33,24 @@ internal sealed class ServerStatusReporter : IServerStatusPort
     /// <param name="ticks">Tick and save times.</param>
     /// <param name="players">Characters in a world.</param>
     /// <param name="connections">Open connections.</param>
-    /// <param name="pendingSaves">Saves queued and not yet written.</param>
+    /// <param name="unsaved">What of the worlds no save has written, counted as the last line of a failed stop counts it.</param>
+    /// <param name="unsavedSocial">Friend and guild saves queued and not yet written.</param>
     /// <param name="logger">Logger.</param>
     /// <param name="time">Clock.</param>
     public ServerStatusReporter(
         TickStatistics ticks,
         Func<int> players,
         Func<int> connections,
-        Func<int> pendingSaves,
+        Func<UnsavedWorldRows> unsaved,
+        Func<int> unsavedSocial,
         ILogger logger,
         TimeProvider time)
     {
         _ticks = ticks ?? throw new ArgumentNullException(nameof(ticks));
         _players = players ?? throw new ArgumentNullException(nameof(players));
         _connections = connections ?? throw new ArgumentNullException(nameof(connections));
-        _pendingSaves = pendingSaves ?? throw new ArgumentNullException(nameof(pendingSaves));
+        _unsaved = unsaved ?? throw new ArgumentNullException(nameof(unsaved));
+        _unsavedSocial = unsavedSocial ?? throw new ArgumentNullException(nameof(unsavedSocial));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _lastReport = time.GetTimestamp();
@@ -57,11 +62,12 @@ internal sealed class ServerStatusReporter : IServerStatusPort
         TickReport ticks = _ticks.Report();
         TimeSpan? saveAge = _ticks.LastGoodSaveAge();
         CultureInfo inv = CultureInfo.InvariantCulture;
+        UnsavedWorldRows unsaved = _unsaved();
         return
         [
             string.Create(inv, $"players={_players()} connections={_connections()} memory={Environment.WorkingSet / (1024 * 1024)}MB"),
             string.Create(inv, $"tick_avg={ticks.AverageMs:F2}ms tick_p99={ticks.P99Ms:F2}ms tick_max={ticks.MaxMs:F2}ms overruns={ticks.Overruns}/{ticks.Count} ticks_lost={ticks.Lost}"),
-            string.Create(inv, $"last_save_age={(saveAge is { } age ? string.Create(inv, $"{age.TotalSeconds:F0}s") : "none")} last_save_took={_ticks.LastFlushDuration.TotalMilliseconds:F0}ms pending_saves={_pendingSaves()}"),
+            string.Create(inv, $"last_save_age={(saveAge is { } age ? string.Create(inv, $"{age.TotalSeconds:F0}s") : "none")} last_save_took={_ticks.LastFlushDuration.TotalMilliseconds:F0}ms unsaved_characters={unsaved.Characters} unsaved_chunks={unsaved.Chunks} unsaved_social={_unsavedSocial()}"),
         ];
     }
 

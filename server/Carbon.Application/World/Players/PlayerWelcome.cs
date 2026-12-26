@@ -24,10 +24,10 @@ internal sealed class PlayerWelcome(
     EntryAnnouncement announcement)
 {
     /// <summary>What the sky was when the player entered.</summary>
-    internal readonly record struct Sky(WorldEnvironmentSnapshot Snapshot, bool IsNight, bool IsBloodMoon);
+    internal readonly record struct Sky(WorldEnvironmentSnapshot Snapshot, bool IsNight);
 
     /// <summary>Reads the sky. Under the world lock.</summary>
-    public Sky ReadSkyLocked() => new(environment.Snapshot(clock.CurrentTick), night.IsNight, night.IsBloodMoon);
+    public Sky ReadSkyLocked() => new(environment.Snapshot(clock.CurrentTick), night.IsNight);
 
     /// <summary>Sends it all. Outside the world lock.</summary>
     public void Send(ulong connectionId, PlayerState state, string name, in EnterWorldOutcome outcome, in Sky sky)
@@ -36,6 +36,6 @@ internal sealed class PlayerWelcome(
         sink.SendWorldEnvironment(connectionId, in snapshot);
         codex.StartHydration(state);
         hunts.StartLoad(connectionId, state);
-        announcement.Announce(connectionId, name, outcome.Power, sky.IsNight, sky.IsBloodMoon);
+        announcement.Announce(connectionId, name, outcome.Power, sky.IsNight, sky.Snapshot.IsBloodMoon);
     }
 }

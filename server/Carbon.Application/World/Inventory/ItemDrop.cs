@@ -20,8 +20,6 @@ internal sealed class ItemDrop(
     BagWorkRunner runner, WorldTables tables, IWorldClock clock, GroundLootService groundLoot, ushort tickRate, bool isArena)
     : ISlotWork, IWorldCommandHandler
 {
-    private readonly ushort _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
-
     /// <inheritdoc/>
     public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.DropInventoryItem];
 
@@ -74,7 +72,7 @@ internal sealed class ItemDrop(
             state.Session.CharacterId,
             state.Session.PlayerNetworkId,
             clock.CurrentTick,
-            _tickRate,
+            tickRate,
             clearOwnerWhenUnprotected: false);
         groundLoot.SpawnDropped(position, new Vector2(28f, 6f), in dropStack, in claim);
         return OpStatus.Ok;
