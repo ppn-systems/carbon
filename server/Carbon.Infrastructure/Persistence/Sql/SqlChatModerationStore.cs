@@ -20,13 +20,12 @@ public sealed class SqlChatModerationStore : IChatModerationStore
         """;
 
     private const string UpsertSql = """
-        INSERT INTO chat_moderation (character_id, blocked_names, muted_until_ms, mute_level, updated_at_ms)
-        VALUES (@id, @blocked, @muted, @level, @updated)
+        INSERT INTO chat_moderation (character_id, blocked_names, muted_until_ms, mute_level)
+        VALUES (@id, @blocked, @muted, @level)
         ON CONFLICT (character_id) DO UPDATE
         SET blocked_names = excluded.blocked_names,
             muted_until_ms = excluded.muted_until_ms,
-            mute_level = excluded.mute_level,
-            updated_at_ms = excluded.updated_at_ms;
+            mute_level = excluded.mute_level;
         """;
 
     private readonly SqlDatabase _database;
@@ -67,7 +66,6 @@ public sealed class SqlChatModerationStore : IChatModerationStore
             ("@blocked", string.Join('\n', record.BlockedNames)),
             // 0 when never muted.
             ("@muted", record.MutedUntilUtc <= DateTimeOffset.UnixEpoch ? 0L : record.MutedUntilUtc.ToUnixTimeMilliseconds()),
-            ("@level", (int)record.MuteLevel),
-            ("@updated", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+            ("@level", (int)record.MuteLevel));
     }
 }

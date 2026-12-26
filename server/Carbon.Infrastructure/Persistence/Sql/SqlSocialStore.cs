@@ -27,8 +27,8 @@ public sealed class SqlSocialStore : ISocialStore
         """;
 
     private const string FriendInsertSql = """
-        INSERT INTO friends (character_id, friend_id, friend_name, created_at_ms)
-        VALUES (@id, @friend, @name, @created)
+        INSERT INTO friends (character_id, friend_id, friend_name)
+        VALUES (@id, @friend, @name)
         ON CONFLICT (character_id, friend_id) DO UPDATE SET friend_name = excluded.friend_name;
         """;
 
@@ -111,13 +111,12 @@ public sealed class SqlSocialStore : ISocialStore
     {
         ArgumentNullException.ThrowIfNull(a);
         ArgumentNullException.ThrowIfNull(b);
-        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", _database.IdValue(a.FriendId)), ("@friend", _database.IdValue(b.FriendId)), ("@name", b.FriendName), ("@created", now)).ConfigureAwait(false);
-        await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", _database.IdValue(b.FriendId)), ("@friend", _database.IdValue(a.FriendId)), ("@name", a.FriendName), ("@created", now)).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", _database.IdValue(a.FriendId)), ("@friend", _database.IdValue(b.FriendId)), ("@name", b.FriendName)).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, FriendInsertSql, ct, ("@id", _database.IdValue(b.FriendId)), ("@friend", _database.IdValue(a.FriendId)), ("@name", a.FriendName)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 

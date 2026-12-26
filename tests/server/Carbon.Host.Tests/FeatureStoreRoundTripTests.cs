@@ -139,7 +139,7 @@ public sealed class FeatureStoreRoundTripTests
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         FarmPlotRecord plot = new("skyhaven", int.MinValue, int.MaxValue, ulong.MaxValue, byte.MaxValue, 1L, 2L, 3L, long.MaxValue);
         FarmPlotRecord other = plot with { TileX = 1, TileY = 2 };
-        ChunkDeltaRecord chunk = new(int.MinValue, int.MaxValue, uint.MaxValue, ushort.MaxValue, [9, 0, 9], s_time, "skyhaven");
+        ChunkDeltaRecord chunk = new(int.MinValue, int.MaxValue, uint.MaxValue, ushort.MaxValue, [9, 0, 9], "skyhaven");
 
         await stores.FarmPlots.CommitAsync(new FarmCommit("skyhaven", [plot with { Crop = 1 }, other], [], [], [])).ConfigureAwait(true);
         await stores.FarmPlots.CommitAsync(new FarmCommit("skyhaven", [plot], [(other.TileX, other.TileY)], [chunk], [])).ConfigureAwait(true);

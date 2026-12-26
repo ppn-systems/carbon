@@ -16,10 +16,10 @@ public sealed class SqlTraderStockStore : ITraderStockStore
     private const string LoadAllSql = "SELECT trader_key, epoch, sold FROM trader_stock;";
 
     private const string UpsertSql = """
-        INSERT INTO trader_stock (trader_key, epoch, sold, updated_at_ms)
-        VALUES (@key, @epoch, @sold, @updated)
+        INSERT INTO trader_stock (trader_key, epoch, sold)
+        VALUES (@key, @epoch, @sold)
         ON CONFLICT (trader_key) DO UPDATE
-        SET epoch = excluded.epoch, sold = excluded.sold, updated_at_ms = excluded.updated_at_ms;
+        SET epoch = excluded.epoch, sold = excluded.sold;
         """;
 
     private readonly SqlDatabase _database;
@@ -57,11 +57,10 @@ public sealed class SqlTraderStockStore : ITraderStockStore
             return;
         }
 
-        object now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         (string Name, object Value)[][] rows = new (string, object)[sales.Count][];
         for (int i = 0; i < sales.Count; i++)
         {
-            rows[i] = [("@key", sales[i].TraderKey), ("@epoch", sales[i].Epoch), ("@sold", sales[i].Sold), ("@updated", now)];
+            rows[i] = [("@key", sales[i].TraderKey), ("@epoch", sales[i].Epoch), ("@sold", sales[i].Sold)];
         }
 
         DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);

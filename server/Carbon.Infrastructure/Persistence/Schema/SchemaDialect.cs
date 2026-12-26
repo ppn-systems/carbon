@@ -27,9 +27,6 @@ internal abstract class SchemaDialect
     /// <summary>The type of a yes or no.</summary>
     public abstract string Flag { get; }
 
-    /// <summary>The literal of no bytes.</summary>
-    public abstract string EmptyBytes { get; }
-
     /// <summary>What the operator does with a database that is refused, after "To start anew, ".</summary>
     public abstract string Remedy { get; }
 

@@ -36,8 +36,6 @@ internal sealed class SqliteSchemaDialect(SqliteConnectionFactory factory) : Sch
 
     public override string Flag => "INTEGER";
 
-    public override string EmptyBytes => "X''";
-
     public override string Remedy => "give the server the path of a new database file";
 
     public override string Name(DbConnection conn) =>

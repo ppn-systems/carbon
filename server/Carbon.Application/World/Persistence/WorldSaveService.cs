@@ -35,7 +35,6 @@ internal sealed class WorldSaveService
     private readonly RiftProgressSaves? _rift;
     private readonly OwedCharacters _owed;
     private readonly IWorldClock _clock;
-    private readonly TimeProvider _time;
     private readonly WarfieldService _warfield;
     private readonly ILogger _logger;
     private Task _exchangeSave = Task.CompletedTask;
@@ -55,7 +54,6 @@ internal sealed class WorldSaveService
         RiftProgressSaves? rift,
         OwedCharacters owedCharacters,
         IWorldClock clock,
-        TimeProvider time,
         WarfieldService warfield,
         ILogger logger)
     {
@@ -71,7 +69,6 @@ internal sealed class WorldSaveService
         _rift = rift;
         _owed = owedCharacters;
         _clock = clock;
-        _time = time;
         _warfield = warfield;
         _logger = logger;
     }
@@ -105,7 +102,7 @@ internal sealed class WorldSaveService
                 }
             }
 
-            batch = _flusher.CollectLocked(_persistence, _players.Values, _clock.CurrentTick, _time.GetUtcNow());
+            batch = _flusher.CollectLocked(_persistence, _players.Values, _clock.CurrentTick);
             _owed.Cover(batch);
 
             // Leavers included: a hunt that is not saved holds back a whole exchange.

@@ -15,7 +15,6 @@ internal static class SchemaText
         string large = dialect.Large;
         string bytes = dialect.Bytes;
         string flag = dialect.Flag;
-        string emptyBytes = dialect.EmptyBytes;
         return $"""
             CREATE TABLE schema_version (
                 version INTEGER NOT NULL
@@ -27,56 +26,56 @@ internal static class SchemaText
                 normalized_username TEXT    NOT NULL UNIQUE,
                 password_verifier   TEXT    NOT NULL,
                 created_at_ms       {large} NOT NULL,
-                is_banned           {flag}  NOT NULL DEFAULT FALSE,
-                role_id             TEXT    NOT NULL DEFAULT 'player' -- ADR-065
+                is_banned           {flag}  NOT NULL,
+                role_id             TEXT    NOT NULL -- ADR-065
             );
 
             CREATE TABLE characters (
                 id                   {id}    PRIMARY KEY,
                 account_id           {id}    NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-                name                 TEXT    NOT NULL UNIQUE,
-                power                {large} NOT NULL DEFAULT 100,
-                appearance           {bytes} NOT NULL DEFAULT {emptyBytes},
+                name                 TEXT    NOT NULL,
+                power                {large} NOT NULL,
+                appearance           {bytes} NOT NULL,
                 position_x           REAL    NOT NULL,
                 position_y           REAL    NOT NULL,
                 current_health       REAL    NOT NULL,
                 max_health           REAL    NOT NULL,
-                selected_hotbar_slot INTEGER NOT NULL DEFAULT 0,
+                selected_hotbar_slot INTEGER NOT NULL,
                 inventory_blob       {bytes} NOT NULL,
                 updated_at_ms        {large} NOT NULL,
-                potential            {large} NOT NULL DEFAULT 0,
-                current_mana         REAL    NOT NULL DEFAULT 80.0,
-                max_mana             REAL    NOT NULL DEFAULT 80.0,
-                current_stamina      REAL    NOT NULL DEFAULT 100.0,
-                max_stamina          REAL    NOT NULL DEFAULT 100.0,
-                class_id             INTEGER NOT NULL DEFAULT 0,
-                character_flags      {large} NOT NULL DEFAULT 1,
-                progression_blob     {bytes} NOT NULL DEFAULT {emptyBytes},
-                gold                 {large} NOT NULL DEFAULT 0,
-                diamonds             {large} NOT NULL DEFAULT 0,
-                wallet_sequence      {large} NOT NULL DEFAULT 0,
-                diamond_pity         INTEGER NOT NULL DEFAULT 0,
-                needs_food           REAL    NOT NULL DEFAULT -1,
-                needs_malnutrition   REAL    NOT NULL DEFAULT 0,
-                needs_rest           REAL    NOT NULL DEFAULT -1,
-                status_effects       TEXT    NOT NULL DEFAULT '',
-                world_id             TEXT    NOT NULL DEFAULT 'skyhaven',
-                return_world_id      TEXT    NOT NULL DEFAULT 'overworld',
-                return_position_x    REAL    NOT NULL DEFAULT 0,
-                return_position_y    REAL    NOT NULL DEFAULT 0,
-                has_return_position  {flag}  NOT NULL DEFAULT FALSE,
-                last_online_ms       {large} NOT NULL DEFAULT 0, -- ADR-066
+                potential            {large} NOT NULL,
+                current_mana         REAL    NOT NULL,
+                max_mana             REAL    NOT NULL,
+                current_stamina      REAL    NOT NULL,
+                max_stamina          REAL    NOT NULL,
+                class_id             INTEGER NOT NULL,
+                character_flags      {large} NOT NULL,
+                progression_blob     {bytes} NOT NULL,
+                gold                 {large} NOT NULL,
+                diamonds             {large} NOT NULL,
+                wallet_sequence      {large} NOT NULL,
+                diamond_pity         INTEGER NOT NULL,
+                needs_food           REAL    NOT NULL,
+                needs_malnutrition   REAL    NOT NULL,
+                needs_rest           REAL    NOT NULL,
+                status_effects       TEXT    NOT NULL,
+                world_id             TEXT    NOT NULL,
+                return_world_id      TEXT    NOT NULL,
+                return_position_x    REAL    NOT NULL,
+                return_position_y    REAL    NOT NULL,
+                has_return_position  {flag}  NOT NULL,
+                last_online_ms       {large} NOT NULL, -- ADR-066
                 pets                 {bytes},                          -- ADR-104 D8: saved with the bag a treat came from
-                quests_done          INTEGER NOT NULL DEFAULT 0, -- ADR-107 D8: in this row, so a reward commits with it
-                quest_accepted       {flag}  NOT NULL DEFAULT FALSE,
-                quest_progress       {large} NOT NULL DEFAULT 0,
-                quest_hidden         {flag}  NOT NULL DEFAULT FALSE,
-                quest_id             TEXT    NOT NULL DEFAULT '',
-                shrine_day           INTEGER NOT NULL DEFAULT 0, -- ADR-126 D12: the UTC day of the tiles
+                quests_done          INTEGER NOT NULL, -- ADR-107 D8: in this row, so a reward commits with it
+                quest_accepted       {flag}  NOT NULL,
+                quest_progress       {large} NOT NULL,
+                quest_hidden         {flag}  NOT NULL,
+                quest_id             TEXT    NOT NULL,
+                shrine_day           INTEGER NOT NULL, -- ADR-126 D12: the UTC day of the tiles
                 shrine_tiles         TEXT,
-                home_world           TEXT    NOT NULL DEFAULT '', -- ADR-139: the bed slept in last, empty for none
-                home_x               INTEGER NOT NULL DEFAULT 0,
-                home_y               INTEGER NOT NULL DEFAULT 0
+                home_world           TEXT    NOT NULL, -- ADR-139: the bed slept in last, empty for none
+                home_x               INTEGER NOT NULL,
+                home_y               INTEGER NOT NULL
             );
 
             CREATE INDEX ix_characters_account_id ON characters(account_id);
@@ -84,13 +83,12 @@ internal static class SchemaText
 
             -- ADR-050: per world, so Skyhaven tiles never leak into the overworld.
             CREATE TABLE world_chunk_deltas (
-                world_id          TEXT    NOT NULL DEFAULT 'overworld',
+                world_id          TEXT    NOT NULL,
                 chunk_x           INTEGER NOT NULL,
                 chunk_y           INTEGER NOT NULL,
                 revision          {large} NOT NULL,
                 generator_version INTEGER NOT NULL,
                 payload           {bytes} NOT NULL,
-                updated_at_ms     {large} NOT NULL,
                 PRIMARY KEY (world_id, chunk_x, chunk_y)
             );
 
@@ -98,15 +96,13 @@ internal static class SchemaText
             CREATE TABLE trader_stock (
                 trader_key    {large} NOT NULL PRIMARY KEY,
                 epoch         {large} NOT NULL,
-                sold          {bytes} NOT NULL,
-                updated_at_ms {large} NOT NULL
+                sold          {bytes} NOT NULL
             );
 
             -- ADR-026: the world's gameplay secret, one row. Server-only: never logged, never sent to clients.
             CREATE TABLE gameplay_secret (
                 id            INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
-                secret        {bytes} NOT NULL,
-                created_at_ms {large} NOT NULL
+                secret        {bytes} NOT NULL
             );
 
             -- ADR-128: what the terrain of this world grows from, one row written on the first boot.
@@ -114,8 +110,7 @@ internal static class SchemaText
                 id            INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
                 seed          {large} NOT NULL,
                 frequency     REAL    NOT NULL,
-                tile_size     REAL    NOT NULL,
-                created_at_ms {large} NOT NULL
+                tile_size     REAL    NOT NULL
             );
 
             -- ADR-037: only the SHA-256 of a token is stored; deleting the row revokes it.
@@ -131,7 +126,6 @@ internal static class SchemaText
             CREATE TABLE build_permissions (
                 owner_id      {large} NOT NULL,
                 guest_id      {large} NOT NULL,
-                updated_at_ms {large} NOT NULL,
                 PRIMARY KEY (owner_id, guest_id)
             );
 
@@ -140,8 +134,7 @@ internal static class SchemaText
                 character_id   {id}    NOT NULL PRIMARY KEY,
                 blocked_names  TEXT    NOT NULL,
                 muted_until_ms {large} NOT NULL,
-                mute_level     INTEGER NOT NULL,
-                updated_at_ms  {large} NOT NULL
+                mute_level     INTEGER NOT NULL
             );
 
             -- ADR-060: one row per side; a character is in at most one guild.
@@ -149,7 +142,6 @@ internal static class SchemaText
                 character_id  {id}    NOT NULL,
                 friend_id     {id}    NOT NULL,
                 friend_name   TEXT    NOT NULL,
-                created_at_ms {large} NOT NULL,
                 PRIMARY KEY (character_id, friend_id)
             );
             CREATE TABLE guilds (
@@ -158,7 +150,7 @@ internal static class SchemaText
                 name_key      TEXT    NOT NULL UNIQUE,
                 tag           TEXT    NOT NULL UNIQUE,
                 created_at_ms {large} NOT NULL,
-                notice        TEXT    NOT NULL DEFAULT '',
+                notice        TEXT    NOT NULL,
                 vault_level   INTEGER NOT NULL DEFAULT 1,
                 donated_gold  {large} NOT NULL DEFAULT 0,
                 renown        INTEGER NOT NULL DEFAULT 0
@@ -168,7 +160,7 @@ internal static class SchemaText
                 guild_id       {id}    NOT NULL,
                 character_name TEXT    NOT NULL,
                 rank           INTEGER NOT NULL,
-                joined_at_ms   {large} NOT NULL DEFAULT 0
+                joined_at_ms   {large} NOT NULL
             );
             CREATE INDEX ix_guild_members_guild ON guild_members (guild_id);
 
@@ -189,18 +181,15 @@ internal static class SchemaText
                 slot_index    INTEGER NOT NULL,
                 state         INTEGER NOT NULL,
                 progress      INTEGER NOT NULL,
-                updated_at_ms {large} NOT NULL,
                 PRIMARY KEY (character_id, day_number, slot_index)
             );
-            CREATE INDEX ix_character_bounties_char_day ON character_bounties (character_id, day_number);
 
             -- ADR-079
             CREATE TABLE character_codex (
                 character_id          {id}    NOT NULL PRIMARY KEY,
                 kills_blob            {bytes} NOT NULL,
-                discovered_biome_mask {large} NOT NULL DEFAULT 0,
-                discovered_items_blob {bytes} NOT NULL,
-                updated_at_ms         {large} NOT NULL
+                discovered_biome_mask {large} NOT NULL,
+                discovered_items_blob {bytes} NOT NULL
             );
 
             -- ADR-085, and ADR-099 D3 for the sockets.
@@ -215,7 +204,7 @@ internal static class SchemaText
                 freshness_seconds REAL    NOT NULL,
                 enchant_lines     {large} NOT NULL,
                 enchant_count     INTEGER NOT NULL,
-                sockets           INTEGER NOT NULL DEFAULT 0,
+                sockets           INTEGER NOT NULL,
                 PRIMARY KEY (guild_id, slot)
             );
             CREATE TABLE guild_vault_log (
@@ -252,7 +241,7 @@ internal static class SchemaText
                 freshness_seconds REAL    NOT NULL,
                 enchant_lines     {large} NOT NULL,
                 enchant_count     INTEGER NOT NULL,
-                sockets           INTEGER NOT NULL DEFAULT 0
+                sockets           INTEGER NOT NULL
             );
             CREATE INDEX ix_auction_listings_expiry ON auction_listings (state, expires_at_ms, listing_id);
             CREATE INDEX ix_auction_listings_price ON auction_listings (state, price, listing_id);
@@ -273,7 +262,7 @@ internal static class SchemaText
                 freshness_seconds REAL    NOT NULL,
                 enchant_lines     {large} NOT NULL,
                 enchant_count     INTEGER NOT NULL,
-                sockets           INTEGER NOT NULL DEFAULT 0
+                sockets           INTEGER NOT NULL
             );
             CREATE INDEX ix_auction_claims_owner ON auction_claims (character_id, claimed_op, created_at_ms);
             CREATE INDEX ix_auction_claims_op ON auction_claims (claimed_op);
@@ -351,14 +340,12 @@ internal static class SchemaText
             CREATE INDEX ix_mails_inbox ON mails (recipient_id, sent_at_ms, mail_id);
             CREATE INDEX ix_mails_expiry ON mails (expires_at_ms);
             CREATE TABLE mail_boxes (
-                owner_id {id}    NOT NULL PRIMARY KEY,
-                received {large} NOT NULL
+                owner_id {id}    NOT NULL PRIMARY KEY
             );
             CREATE TABLE mail_send_days (
-                sender_id {id}    NOT NULL,
+                sender_id {id}    NOT NULL PRIMARY KEY,
                 day       INTEGER NOT NULL,
-                sent      INTEGER NOT NULL,
-                PRIMARY KEY (sender_id, day)
+                sent      INTEGER NOT NULL
             );
             CREATE TABLE mail_operations (
                 operation_id {id}    NOT NULL PRIMARY KEY,

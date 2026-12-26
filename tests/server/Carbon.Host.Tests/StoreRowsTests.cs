@@ -102,7 +102,7 @@ public sealed class StoreRowsTests
             "skyhaven",
             [.. Enumerable.Range(10, 3).Select(Plot)],
             [.. planted.Select(plot => (plot.TileX, plot.TileY))],
-            [.. Enumerable.Range(20, 3).Select(x => new ChunkDeltaRecord(x, 0, 1U, 1, [1], s_time, "skyhaven"))],
+            [.. Enumerable.Range(20, 3).Select(x => new ChunkDeltaRecord(x, 0, 1U, 1, [1], "skyhaven"))],
             [farmer with { Gold = 999L }]);
         await FluentActions.Awaiting(() => stores.FarmPlots.CommitAsync(commit)).Should().ThrowAsync<Exception>();
 

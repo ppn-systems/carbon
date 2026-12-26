@@ -25,13 +25,12 @@ public sealed class SqlBountyStore : IBountyStore
         """;
 
     private const string UpsertSql = """
-        INSERT INTO character_bounties (character_id, day_number, slot_index, state, progress, updated_at_ms)
-        VALUES (@charId, @day, @slot, @state, @progress, @updated)
+        INSERT INTO character_bounties (character_id, day_number, slot_index, state, progress)
+        VALUES (@charId, @day, @slot, @state, @progress)
         ON CONFLICT (character_id, day_number, slot_index)
         DO UPDATE SET
             state = excluded.state,
-            progress = excluded.progress,
-            updated_at_ms = excluded.updated_at_ms;
+            progress = excluded.progress;
         """;
 
     private const string DeleteBeforeSql = """
@@ -92,8 +91,7 @@ public sealed class SqlBountyStore : IBountyStore
             ("@day", record.DayNumber),
             ("@slot", (int)record.SlotIndex),
             ("@state", (int)record.State),
-            ("@progress", (int)record.Progress),
-            ("@updated", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
+            ("@progress", (int)record.Progress));
     }
 
     /// <inheritdoc/>

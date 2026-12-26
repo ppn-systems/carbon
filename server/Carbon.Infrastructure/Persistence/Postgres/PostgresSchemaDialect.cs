@@ -41,8 +41,6 @@ internal sealed class PostgresSchemaDialect : SchemaDialect
 
     public override string Flag => "BOOLEAN";
 
-    public override string EmptyBytes => "'\\x'::bytea";
-
     public override string Remedy => "point the server's connection string at an empty database";
 
     public override string Name(DbConnection conn)

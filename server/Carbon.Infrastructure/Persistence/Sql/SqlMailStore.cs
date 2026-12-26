@@ -57,14 +57,9 @@ public sealed class SqlMailStore : SqlCommitStore, IMailStore
 
     private const string ExistsSql = "SELECT COUNT(*) FROM mails WHERE mail_id = @id AND recipient_id = @owner;";
 
-    // Both upserts lock their row until the transaction ends, so concurrent sends count one after the other.
-    private const string CountSendSql =
-        "INSERT INTO mail_send_days (sender_id, day, sent) VALUES (@sender, @day, 1) " +
-        "ON CONFLICT (sender_id, day) DO UPDATE SET sent = mail_send_days.sent + 1 RETURNING sent;";
-
+    // An update that changes nothing still locks the row until the transaction ends, so concurrent sends to one box wait.
     private const string LockBoxSql =
-        "INSERT INTO mail_boxes (owner_id, received) VALUES (@owner, 1) " +
-        "ON CONFLICT (owner_id) DO UPDATE SET received = mail_boxes.received + 1;";
+        "INSERT INTO mail_boxes (owner_id) VALUES (@owner) ON CONFLICT (owner_id) DO UPDATE SET owner_id = excluded.owner_id;";
 
     private const string InsertSql =
         "INSERT INTO mails (" + MailColumns + ", has_contents, sent_at_ms) VALUES (@id, @sender, @senderName, @owner, @ownerName, " +
@@ -79,12 +74,23 @@ public sealed class SqlMailStore : SqlCommitStore, IMailStore
     private const string CommittedSql = "SELECT COUNT(*) FROM mail_operations WHERE operation_id = @op;";
 
     private readonly CachedCharacterStore _characters;
+    private readonly string _countSendSql;
 
     /// <summary>Initializes a new instance of the <see cref="SqlMailStore"/> class.</summary>
     /// <param name="database">The database the store runs on.</param>
     /// <param name="characters">The character cache a commit keeps right.</param>
     public SqlMailStore(SqlDatabase database, CachedCharacterStore characters)
-        : base(database) => _characters = characters ?? throw new ArgumentNullException(nameof(characters));
+        : base(database)
+    {
+        _characters = characters ?? throw new ArgumentNullException(nameof(characters));
+
+        // One row per sender with the day it counts; the upsert locks it, so concurrent sends count one after the other.
+        // A send stamped before midnight and committed after it counts for the new day, never a fresh one.
+        _countSendSql =
+            "INSERT INTO mail_send_days (sender_id, day, sent) VALUES (@sender, @day, 1) ON CONFLICT (sender_id) DO UPDATE SET " +
+            "sent = CASE WHEN excluded.day > mail_send_days.day THEN 1 ELSE mail_send_days.sent + 1 END, " +
+            $"day = {database.Larger("mail_send_days.day", "excluded.day")} RETURNING sent;";
+    }
 
     /// <inheritdoc/>
     public async Task ExpireAsync(long nowUnixMs, long keepMs, CancellationToken ct = default)
@@ -194,7 +200,7 @@ public sealed class SqlMailStore : SqlCommitStore, IMailStore
         {
             case MailRequestKind.Send:
                 if (await ScalarAsync(
-                    conn, tx, CountSendSql, ct, ("@sender", this.Database.IdValue(commit.ActorId)), ("@day", commit.NowUnixMs / DayMs))
+                    conn, tx, _countSendSql, ct, ("@sender", this.Database.IdValue(commit.ActorId)), ("@day", commit.NowUnixMs / DayMs))
                     .ConfigureAwait(false) > commit.SendsPerDay)
                 {
                     return MailResultCode.DailyLimit;

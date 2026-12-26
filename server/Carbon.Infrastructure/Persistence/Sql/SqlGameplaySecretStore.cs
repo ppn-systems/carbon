@@ -13,8 +13,8 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlGameplaySecretStore : IGameplaySecretStore
 {
     private const string InsertIfAbsentSql = """
-        INSERT INTO gameplay_secret (id, secret, created_at_ms)
-        VALUES (1, @secret, @created)
+        INSERT INTO gameplay_secret (id, secret)
+        VALUES (1, @secret)
         ON CONFLICT (id) DO NOTHING;
         """;
 
@@ -44,8 +44,7 @@ public sealed class SqlGameplaySecretStore : IGameplaySecretStore
             tx,
             InsertIfAbsentSql,
             ct,
-            ("@secret", candidate.ToArray()),
-            ("@created", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())).ConfigureAwait(false);
+            ("@secret", candidate.ToArray())).ConfigureAwait(false);
 
         DbCommand select = SqlStatements.Command(conn, tx, SelectSql);
         await using ConfiguredAsyncDisposable selectScope = select.ConfigureAwait(false);

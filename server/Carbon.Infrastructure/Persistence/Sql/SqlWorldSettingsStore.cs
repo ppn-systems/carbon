@@ -13,8 +13,8 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlWorldSettingsStore : IWorldSettingsStore
 {
     private const string InsertIfAbsentSql = """
-        INSERT INTO world_settings (id, seed, frequency, tile_size, created_at_ms)
-        VALUES (1, @seed, @frequency, @tile, @created)
+        INSERT INTO world_settings (id, seed, frequency, tile_size)
+        VALUES (1, @seed, @frequency, @tile)
         ON CONFLICT (id) DO NOTHING;
         """;
 
@@ -35,8 +35,7 @@ public sealed class SqlWorldSettingsStore : IWorldSettingsStore
             ct,
             ("@seed", unchecked((long)candidate.Seed)),
             ("@frequency", candidate.Frequency),
-            ("@tile", candidate.TileSize),
-            ("@created", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())).ConfigureAwait(false);
+            ("@tile", candidate.TileSize)).ConfigureAwait(false);
 
         DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
