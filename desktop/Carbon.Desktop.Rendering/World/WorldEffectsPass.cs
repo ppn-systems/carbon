@@ -114,7 +114,7 @@ internal sealed class WorldEffectsPass
     {
         WaterView water = world.LocalWater;
         float outdoorOpacity = 1f - Math.Clamp(cameraRig.InteriorBlend, 0f, 1f);
-        bool suppressed = !WorldSceneRenderer.HasBiomeLook(world.WorldKind) ||
+        bool suppressed = !BiomeLook.Has(world.WorldKind) ||
             water.SwimState == SwimState.Diving ||
             outdoorOpacity < 0.02f;
         bool sampleDue = _biomeParticles.Advance(frameDt);

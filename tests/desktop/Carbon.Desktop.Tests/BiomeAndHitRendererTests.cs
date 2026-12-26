@@ -66,7 +66,7 @@ public sealed class BiomeAndHitRendererTests
         world.WorldKind.Returns(WorldKind.Overworld);
         world.LocalPlayerInterpolatedPosition.Returns(new Vector2(tx + 0.5f, ty + 0.5f) * chunkWorld.TileSize);
 
-        renderer.UpdateBiomeMood(world, chunkWorld, Dt);
+        renderer.Air.Advance(world, chunkWorld, renderer.Sky, Dt);
 
         Vector3 tint = BiomeMoods.At(BiomeMoodGroup.Ashland, 12f, 0f).AmbientTint;
         tint.Should().NotBe(Vector3.One);

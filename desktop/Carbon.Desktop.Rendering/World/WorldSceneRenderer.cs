@@ -17,6 +17,7 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.World.Bosses;
+using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -52,10 +53,7 @@ namespace Carbon.Desktop.Rendering.World;
 /// </summary>
 public sealed partial class WorldSceneRenderer : IDisposable
 {
-    /// <summary>Most actor feet kept for trampling each frame; nearer-to-view actors win when there are more.</summary>
     private static readonly ColorRgba s_spentShrineShade = new(12, 16, 28, 140);
-
-    private const int MaxActorFeet = 64;
 
     private readonly IGraphicsDevice _device;
 
@@ -64,10 +62,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private ChunkTerrainRenderer _terrainRenderer = null!;
     private bool _gpuReady;
     private readonly WorldLightingPass _lighting;
-    private readonly string? _qualityOverride;
-    private string? _gpuRenderer;
-    private GraphicsQuality? _qualityChoice;
-    private PostPassPlan _plan = PostPassPlan.For(GraphicsQuality.Low);
+    private readonly WorldPreset _preset;
     private readonly WorldSky _sky;
     private IVectorArtLibrary? _art;
     private WorldActorRenderer _actors;
@@ -75,9 +70,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly ImpactPresenter _impact = new();
     private readonly PropImpactPresenter _propImpacts;
     private readonly ImpactTargetResolver _impactTargets = new();
-    private readonly FoliageTrampleCache _trample = new();
-    private readonly Vector2[] _actorFeet = new Vector2[MaxActorFeet];
-    private int _actorFeetCount;
+    private readonly GrassBend _grass = new();
     private readonly WorldEntityOverlayRenderer _overlays;
     private readonly CatchPlateRenderer _catchPlate = new();
     private readonly PlacementGhostRenderer _placementGhost = new();
@@ -95,8 +88,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private readonly GroundPass _ground;
     private readonly WorldBossOmenPainter _omen = new();
     private readonly DiverLights _diverLights = new();
-    private readonly BiomeMoodField _moodField = new();
-    private BiomeMood _mood = BiomeMood.Neutral;
+    private readonly LandAir _air = new();
     private LightningImpulse _lightningImpulse;
     private ImpactFeelOptions _feel = ImpactFeelOptions.Default;
     private SunShadow.State _sun;
@@ -141,11 +133,10 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _ground = new GroundPass(_loot);
         _actors = new WorldActorRenderer(_art, _loot);
         _sky = new WorldSky(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
-        _qualityOverride = options.GraphicsQualityOverride;
+        _preset = new WorldPreset(options.GraphicsQualityOverride);
         _lighting = new WorldLightingPass(device, _sky.Scene, _sky.Clock, _sky.Wilds, _lights);
         _impact.Targets = _impactTargets;
         _propImpacts = new PropImpactPresenter(_feedback, _impact, _art, _loot);
-        this.RefreshQuality();
     }
 
     /// <summary>
@@ -154,19 +145,12 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// </summary>
     public GraphicsQuality? QualityChoice
     {
-        get => _qualityChoice;
-        set
-        {
-            if (_qualityChoice != value)
-            {
-                _qualityChoice = value;
-                this.RefreshQuality();
-            }
-        }
+        get => _preset.Choice;
+        set => _preset.Choice = value;
     }
 
     /// <summary>Gets the graphics quality preset in effect.</summary>
-    public GraphicsQuality Quality { get; private set; }
+    public GraphicsQuality Quality => _preset.Quality;
 
     /// <summary>
     /// Gets or sets whether the world renders at a low resolution with nearest upscale and a snapped camera (ADR-051).
@@ -179,7 +163,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     public int? PixelScaleChoice { get; set; }
 
     /// <summary>Gets the passes the current <see cref="Quality"/> runs.</summary>
-    internal PostPassPlan Plan => _plan;
+    internal PostPassPlan Plan => _preset.Plan;
 
     /// <summary>Gets the current in-game hour <c>[0..24)</c> from the atmospheric cycle.</summary>
     public float TimeOfDayHour => _sky.Clock.Hour;
@@ -242,6 +226,9 @@ public sealed partial class WorldSceneRenderer : IDisposable
     /// <summary>Gets the sky, weather and ambient light (tests).</summary>
     internal WorldSky Sky => _sky;
 
+    /// <summary>Gets the light and air of the land under the hero (tests).</summary>
+    internal LandAir Air => _air;
+
     /// <summary>Gets the hit presentation (tests).</summary>
     internal ImpactPresenter Impact => _impact;
 
@@ -282,9 +269,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _propImpacts.Clear();
             this.DuelRing.Clear();
             this.WarFlags.Clear();
-            _moodField.Reset();
-            _mood = BiomeMood.Neutral;
-            _sky.Scene.AmbientTint = _mood.AmbientTint;
+            _air.Reset(_sky.Scene);
             this.InvalidateAll();
         }
     }
@@ -424,7 +409,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _lights.Clear();
 
         _feedback.Update(world, world, frameDt, _animTime, aimedWorldPosition);
-        this.UpdateBiomeMood(world, chunkWorld, frameDt);
+        _air.Advance(world, chunkWorld, _sky, frameDt);
         this.UpdateImpact(world, ViewOf(cameraRig, viewportWidth, viewportHeight), frameDt);
         _propImpacts.Update(world, world, frameDt, _animTime, this.Feel, this.Quality == GraphicsQuality.Low);
         this.UpdateLightning(world, chunkWorld.TileSize, frameDt);
@@ -437,16 +422,16 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _device.SetViewport(0, 0, (uint)viewportWidth, (uint)viewportHeight);
         cameraRig.Resize(viewportWidth, viewportHeight);
         Vector4 clearColor = new(0.04f, 0.05f, 0.08f, 1.0f);
-        int pixelScale = _plan.UsesOffscreenScene ? PixelArtPolicy.Resolve(this.PixelArtMode, this.PixelScaleChoice, viewportHeight) : 1;
+        int pixelScale = _preset.Plan.UsesOffscreenScene ? PixelArtPolicy.Resolve(this.PixelArtMode, this.PixelScaleChoice, viewportHeight) : 1;
 
         // Pixel-art mode: outlines and strokes in the world pass stay at least one low-res pixel wide (ADR-051).
         // Set every frame on the world batch, which only this renderer uses; scale 1 leaves the minimum at zero.
         _geometryBatch.MinLineThickness = pixelScale > 1 ? PixelArtPolicy.MinLineWorldWidth(pixelScale, cameraRig.Camera.Zoom) : 0f;
         _vfxLayer.Presentation = new VfxPresentation(this.Feel.ReduceFlashes, _geometryBatch.MinLineThickness);
-        WorldPostPipeline? post = _plan.UsesOffscreenScene ? _lighting.EnsurePostPipeline() : null;
+        WorldPostPipeline? post = _preset.Plan.UsesOffscreenScene ? _lighting.EnsurePostPipeline() : null;
         if (post is not null)
         {
-            post.BeginScene(in _plan, viewportWidth, viewportHeight, pixelScale, in clearColor);
+            post.BeginScene(_preset.Plan, viewportWidth, viewportHeight, pixelScale, in clearColor);
         }
         else
         {
@@ -534,7 +519,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         // under the flames, which have to reach the composite pass in their own colours.
         if (this.Quality != GraphicsQuality.Low)
         {
-            BiomeHaze.Draw(_geometryBatch, _animTime, new Vector2(view.MinX, view.MinY), new Vector2(view.MaxX, view.MaxY), _mood.HazeColor, _mood.HazeDensity);
+            BiomeHaze.Draw(_geometryBatch, _animTime, new Vector2(view.MinX, view.MinY), new Vector2(view.MaxX, view.MaxY), _air.Mood.HazeColor, _air.Mood.HazeDensity);
         }
 
         _sky.Ground.Draw(_geometryBatch, world, chunkWorld, tileSize, _lights, in skyFrame, in view, _houses?.Opacity);
@@ -601,7 +586,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         // Trampled low vegetation bends only on Medium and up; the wind lean still applies everywhere.
         bool trample = this.Quality != GraphicsQuality.Low;
-        _trample.BeginFrame(_animTime);
+        _grass.BeginFrame(_animTime);
 
         this.PlaceHouses(world, chunkWorld, playerPos, cameraRig.InteriorBlend, frameDt, ViewBounds.Of(view.Rect));
         this.DrawFestivalDecorations(world, tileSize);
@@ -633,7 +618,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _vfxLayer.AppendLights(_lights, _vfxLibrary);
         }
 
-        _lighting.Draw(_geometryBatch, in _plan, post, spriteBatch, in viewProj, playerPos, in playerLightProfile, in view, viewportWidth, viewportHeight, pixelScale, in _mood, in skyFrame);
+        _lighting.Draw(_geometryBatch, _preset.Plan, post, spriteBatch, in viewProj, playerPos, in playerLightProfile, in view, viewportWidth, viewportHeight, pixelScale, _air.Mood, in skyFrame);
 
         if (spriteBatch is not null && _vfxLibrary is not null)
         {
@@ -656,29 +641,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.DrawScreenOverlays(world, chunkWorld, cameraRig, in viewProj, viewportWidth, viewportHeight, spriteBatch, font, fontSet, showCombatNumbers, showRealmTitles, playerPos, tileSize);
     }
 
-    // The light and air of the biome under the player, cross-faded. Towns and dungeons have their own and stay neutral.
-    internal void UpdateBiomeMood(IWorldReadModel world, ChunkWorld2D chunkWorld, float frameDt)
-    {
-        if (_moodField.Advance(frameDt))
-        {
-            if (!HasBiomeLook(world.WorldKind))
-            {
-                _moodField.Observe(BiomeMoodGroup.Plains);
-            }
-            else
-            {
-                Vector2 player = world.LocalPlayerInterpolatedPosition;
-                int tx = (int)MathF.Floor(player.X / chunkWorld.TileSize);
-                int ty = (int)MathF.Floor(player.Y / chunkWorld.TileSize);
-                _moodField.Observe(chunkWorld.Generator.SampleTile(tx, ty).Biome);
-            }
-        }
-
-        // The depth of the night counts too: night vision lifts the darkness, not the hour.
-        _mood = _moodField.Current(_sky.Clock.Hour, MathF.Max(_sky.Scene.Light.Night, _sky.Scene.Light.NightDepth));
-        _sky.Scene.AmbientTint = _mood.AmbientTint;
-    }
-
     internal void UpdateImpact(IWorldReadModel world, RectangleF view, float frameDt)
     {
         _impactTargets.Bind(world, world, _art);
@@ -690,10 +652,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
     // Who draws the flocks of the land, or nobody where none is seen.
     private LandBirdPainter? FlockPainter(Contracts.Common.WorldKind kind, WaterView water) =>
         AmbientLife.Seen(kind, water.SwimState) ? _sky.Overhead.Birds : null;
-
-    // Towns and dungeons have a light and air of their own: no biome mood, haze or particles.
-    internal static bool HasBiomeLook(Contracts.Common.WorldKind kind) =>
-        kind is not (Contracts.Common.WorldKind.TownHub or Contracts.Common.WorldKind.Dungeon);
 
     internal void UpdateLightning(IWorldReadModel world, float tileSize, float frameDt)
     {
@@ -763,7 +721,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             {
                 case GroundItemKind.Prop:
                     ref readonly PropRenderPayload propPayload = ref props[key.Index];
-                    float swayX = this.GroundPropSwayX(in propPayload.Prop, tileSize, trample);
+                    float swayX = _grass.Sway(in propPayload.Prop, _animTime, _frameWindStrength, tileSize, trample);
                     VectorPropRenderer.DrawGround(
                         _geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX,
                         propPayload.ScaleY, propPayload.Shine, this.TrunkAlpha(in propPayload.Prop));
@@ -776,7 +734,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     _actors.DrawLocalEntity(_geometryBatch, world, entities[key.Index], _impact, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime);
                     break;
                 case GroundItemKind.RemoteEntity:
-                    RemoteEntityView figure = Struck(in remotes[key.Index], _impact.RecoilFor(remotes[key.Index].NetworkId), this.Feel.ReduceMotion);
+                    RemoteEntityView figure = StruckFigure.Of(in remotes[key.Index], _impact.RecoilFor(remotes[key.Index].NetworkId), this.Feel.ReduceMotion);
                     _actors.DrawRemoteEntity(_geometryBatch, world, in figure, _impact, this.Feel, _lights, _animTime, this.Quality == GraphicsQuality.Low, isNight);
                     this.DrawFestivalCostume(world, in remotes[key.Index]);
                     break;
@@ -791,16 +749,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
             }
         }
     }
-
-    /// <summary>
-    /// Gets the view a struck monster is drawn from. A monster the hero's blade has just reached gives way as one struck by
-    /// others does: the hit window counted from contact stands in for the session's, which does not count the hero's own
-    /// hits. With reduced motion nothing is copied, so only the flash stays.
-    /// </summary>
-    internal static RemoteEntityView Struck(in RemoteEntityView remote, float window, bool reduceMotion) =>
-        !reduceMotion && remote.Kind == EntityKind.Monster && window > remote.HitFlashRemaining
-            ? remote with { HitFlashRemaining = window }
-            : remote;
 
     // ADR-126: a shrine the player prayed at today lies in shade until the next UTC day.
     private void DimSpentShrine(IWorldReadModel world, in MapProp prop, float tileSize)
@@ -1017,15 +965,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _vfxLibrary = SpriteVfxLibrary.Load(_device, _modVfxDirectories);
         _lighting.CreateResources();
 
-        _gpuRenderer = _device.Capabilities?.Renderer;
+        _preset.Found(_device.Capabilities?.Renderer);
         _gpuReady = true;
-        this.RefreshQuality();
-    }
-
-    // Resolves the preset (override, saved choice, GPU default) and its pass plan; runs only when an input changes.
-    private void RefreshQuality()
-    {
-        this.Quality = GraphicsQualityPolicy.Resolve(_qualityOverride, _qualityChoice, _gpuRenderer);
-        _plan = PostPassPlan.For(this.Quality);
     }
 }
