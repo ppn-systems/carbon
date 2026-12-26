@@ -86,7 +86,7 @@ internal sealed class ShotSheet : IShowcaseSheet
         if (column < ShotSprite.Ways)
         {
             (int x, int y) = ShotSprite.Step(column);
-            ShotPainter.Paint(ref pixels, middle, new Vector2(x, y), kind, second: false, default);
+            ShotPainter.Paint(ref pixels, middle, new Vector2(x, y), kind, second: false, ShotSide.IsMonsters(kind.Number), default);
             return;
         }
 

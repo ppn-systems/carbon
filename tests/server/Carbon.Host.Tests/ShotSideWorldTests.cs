@@ -45,6 +45,31 @@ public sealed class ShotSideWorldTests
     }
 
     [Fact]
+    public void The_shot_of_an_opponent_is_hostile_to_the_opponent_only_in_a_duel()
+    {
+        SpawnRecordingSink sink = new();
+        using TickAllocationHarness harness = TickAllocationHarness.Create(players: 3, sink);
+        harness.Step();
+        AuthoritativeWorld world = harness.World;
+        world.Players.TryGetByConnection(harness.Connections[0], out PlayerState? first).Should().BeTrue();
+        world.Players.TryGetByConnection(harness.Connections[1], out PlayerState? second).Should().BeTrue();
+        world.DuelRules.ApplyLocked(harness.Connections[0], DuelAction.Invite, second!.Session.PlayerNetworkId).Should().Be(DuelResult.None);
+        world.DuelRules.ApplyLocked(harness.Connections[1], DuelAction.Accept, first!.Session.PlayerNetworkId).Should().Be(DuelResult.None);
+        for (int i = 0; i < 300; i++)
+        {
+            harness.Step();
+        }
+
+        Vector2 at = world.DefaultSpawnWorldPosition;
+        ulong shot = Shoot(world, first, fromPlayer: true, at + new Vector2(30f, -60f));
+        harness.Step();
+
+        sink.Of(shot, harness.Connections[0]).Should().BeFalse("the one who fired it");
+        sink.Of(shot, harness.Connections[1]).Should().BeTrue("the opponent");
+        sink.Of(shot, harness.Connections[2]).Should().BeFalse("an onlooker");
+    }
+
+    [Fact]
     public async Task A_monsters_shot_is_hostile_to_all()
     {
         SpawnRecordingSink sink = new();

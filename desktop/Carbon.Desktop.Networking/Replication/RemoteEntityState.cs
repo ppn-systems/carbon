@@ -27,6 +27,9 @@ internal sealed class RemoteEntityState
     public CharacterLook Look { get; private init; }
     public string Name { get; private init; } = string.Empty;
     public string? NameKey { get; private init; }
+    /// <summary>Gets whether this shot can hurt the own hero, as the server said.</summary>
+    public bool IsHostile { get; private init; }
+
     public float Radius { get; private init; }
     public int LootCount { get; private init; }
     public LootCurrency LootCurrency { get; private init; }
@@ -97,6 +100,7 @@ internal sealed class RemoteEntityState
         VisualEffects = (ActorVisualEffectMask)pkt.VisualEffects,
         Arrival = new FigureArrival(ArrivalClock.Start((ActorVisualEffectMask)pkt.VisualEffects)),
         LootCurrency = pkt.LootCurrency,
+        IsHostile = pkt.IsHostile,
         LootOwnerNetworkId = pkt.LootOwnerNetworkId,
         LootProtectionRemaining = pkt.LootProtectionMs / 1000f,
     };
