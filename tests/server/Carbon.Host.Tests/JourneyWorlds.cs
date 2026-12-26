@@ -13,6 +13,7 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps;
+using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -27,6 +28,7 @@ namespace Carbon.Host.Tests;
 internal sealed class JourneyWorlds
 {
     public const ulong Conn = 187UL;
+    public const uint RecallScroll = 362U;
     private readonly Guid _character = Guid.NewGuid();
 
     private JourneyWorlds() =>
@@ -53,7 +55,8 @@ internal sealed class JourneyWorlds
 
     public Vector2 Position => this.World.Simulation.Entities.GetTransform(this.Hero.Entity).Position;
 
-    public static async Task<JourneyWorlds> StartAsync()
+    /// <summary>Enters a new traveller, or the one <paramref name="enters"/> makes of them.</summary>
+    public static async Task<JourneyWorlds> StartAsync(Func<CharacterRecord, AuthoritativeWorld[], CharacterRecord>? enters = null)
     {
         JourneyWorlds worlds = new();
         await worlds.Directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
@@ -62,8 +65,30 @@ internal sealed class JourneyWorlds
         CharacterRecord hero = new(
             worlds._character, Guid.NewGuid(), "Walker", 1, new CharacterLook(1, 0, []), spawn.X, spawn.Y, 100f, 100f, 0, [],
             ManualClock.DefaultStart, WorldId: "overworld");
+        hero = enters?.Invoke(hero, [.. worlds.Directory.Worlds]) ?? hero;
         worlds.Directory.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);
         return worlds;
+    }
+
+    /// <summary>Signs out and in again, with the record as it was on leaving.</summary>
+    public void SignOutAndIn()
+    {
+        AuthoritativeWorld world = this.World;
+        world.TrySnapshotAndLeaveForTransfer(Conn, out CharacterRecord? left, out _, out _).Should().BeTrue();
+        world.TryEnterWorld(Conn, left!).Status.Should().Be(OpStatus.Ok);
+        this.Directory.StepFixedTick();
+    }
+
+    /// <summary>Reads the recall scroll and lets the ticks run through the preparation.</summary>
+    public void ReadScroll()
+    {
+        this.Hero.Inventory.SetSlot(0, new ItemSlot(RecallScroll, 1));
+        this.World.TrySelectHotbarSlot(Conn, 0).Should().Be(OpStatus.Ok);
+        this.Directory.EnqueueAttackInput(Conn, 0UL, Vector2.Zero, 0);
+        for (int tick = 0; tick < JourneySteps.LongestTicks; tick++)
+        {
+            this.Directory.StepFixedTick();
+        }
     }
 
     public void StandAt(Vector2 position) =>
@@ -138,7 +163,7 @@ internal sealed class JourneyWorlds
         this.World.Should().NotBeSameAs(from);
     }
 
-    private static (int X, int Y) OpenGround(AuthoritativeWorld world, int x, int y)
+    public static (int X, int Y) OpenGround(AuthoritativeWorld world, int x, int y)
     {
         for (int radius = 0; radius < 40; radius++)
         {

@@ -16,7 +16,7 @@ A waystone, the recall scroll and the balloon moved their traveller at once. The
 - **D3.** All three are refused in combat, when asked and again when the preparation ends.
 - **D4.** A journey by waystone or scroll gives the status `travel_weary` (180 s). While it lasts neither can be used. It is saved, survives death and signing out, and nothing cleanses it. The balloon neither gives nor asks it.
 - **D5.** A preparing player is marked in the replicated visual mask (bit 14), so everybody sees the pose, the runes and the light.
-- **D6.** `PortalInteract` for the three is answered by the new push `JourneyStatus` (begun, broken or refused, with the reason); `WorldZoneTransfer` is pushed when the journey starts.
+- **D6.** `PortalInteract` for the three is answered by the new push `JourneyStatus` (begun, broken or refused, with the reason, and departed when the preparation ends and the journey starts, so the cast bar goes); `WorldZoneTransfer` is pushed when the journey starts.
 - **D7.** One pure rule says which place a journey into the town remembers: from the overworld the stone or balloon used, or where one stood with the scroll; from the caverns the surface entrance already stored; from any other world nothing changes. The balloon down sets the traveller on the free tile nearest to it, or else beside the spawn's balloon.
 - **D8.** Arriving in Skyhaven by any of the three puts the traveller beside the balloon's dock, facing the town. New characters and signing in keep the plaza.
 - **D9.** A waystone costs two `stone_core` more.

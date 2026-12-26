@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -39,7 +40,7 @@ public sealed class RecallScrollWorldTests
     }
 
     [Fact]
-    public async Task JourneyThatSucceeds_SpendsTheScrollAndTellsNothing()
+    public async Task JourneyThatSucceeds_SpendsTheScroll()
     {
         (WorldDirectory directory, AuthoritativeWorld world, PlayerState hero, RecordingOutboundSink sink) = await EnterAsync().ConfigureAwait(true);
         world.SetHomeRecallCallback(static _ => Task.FromResult(new WorldTransferOutcome(OpStatus.Ok)));
@@ -47,7 +48,7 @@ public sealed class RecallScrollWorldTests
         Read(directory, sink);
 
         hero.Inventory.CountItem(Scroll).Should().Be(0);
-        sink.Journeys.Should().ContainSingle().Which.Phase.Should().Be(JourneyPhase.Begun);
+        sink.Journeys.Select(static j => j.Phase).Should().Equal(JourneyPhase.Begun, JourneyPhase.Departed);
     }
 
     [Fact]
