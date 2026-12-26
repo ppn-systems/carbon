@@ -668,10 +668,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         this.ResolveForConnection(connectionId).TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitHarvestPropAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitHarvestPropAsync(connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
         this.ResolveForConnection(connectionId).SubmitPlaceStructureAsync(connectionId, tileX, tileY, structureType, rotation);
 

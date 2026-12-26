@@ -90,4 +90,11 @@ internal static class WorldActions
 
     public static OpStatus TryPray(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
         world.Features.ShrineRequests.TryPray(connectionId, tileX, tileY);
+
+
+    public static ValueTask<WorldMutationOutcome> SubmitHarvestPropAsync(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
+        world.Features.Harvest.SubmitHarvestPropAsync(connectionId, tileX, tileY);
+
+    public static WorldMutationOutcome TryHarvestProp(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
+        world.Features.Harvest.TryHarvestProp(connectionId, tileX, tileY);
 }

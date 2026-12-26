@@ -10,6 +10,7 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World;
 using Carbon.Handlers.Fishing;
+using Carbon.Handlers.Harvest;
 using Carbon.Handlers.Shrines;
 using Carbon.Handlers.Farming;
 using Carbon.Handlers.Pets;
@@ -72,6 +73,7 @@ internal static class HostStartupBindings
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))
             .MapHandlers(() => new ItemHandlers(world, transportRegistry))
             .MapHandlers(() => new FishingHandlers(ports.Fishing, transportRegistry))
+            .MapHandlers(() => new HarvestHandlers(ports.Harvest, transportRegistry))
             .MapHandlers(() => new ShrineHandlers(ports.Shrines, transportRegistry))
             .MapHandlers(() => new FarmHandlers(ports.Farming, transportRegistry))
             .MapHandlers(() => new PetHandlers(ports.Pets, transportRegistry))

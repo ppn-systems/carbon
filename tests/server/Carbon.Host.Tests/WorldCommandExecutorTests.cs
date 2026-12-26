@@ -309,8 +309,6 @@ public sealed class WorldCommandExecutorTests
         public OpStatus TryBountyAction(ulong connectionId, BountyActionKind action, byte slotIndex, int tileX, int tileY, int dayNumber) =>
             this.Slot($"Bounty {connectionId} {action} {slotIndex} {tileX} {tileY} {dayNumber}");
 
-        public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => this.Tile($"HarvestProp {connectionId} {tileX} {tileY}");
-
 
         private WorldMutationOutcome Tile(string call)
         {

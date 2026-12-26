@@ -379,10 +379,6 @@ public sealed partial class AuthoritativeWorld :
     // Building, harvesting and chunk changes.
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitHarvestPropAsync(ulong connectionId, int tileX, int tileY) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.HarvestProp, connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
         _parts.Commands.SubmitAsync(WorldCommandKind.PlaceStructure, connectionId, tileX, tileY, structureType, rotation);
 
@@ -419,9 +415,6 @@ public sealed partial class AuthoritativeWorld :
         ArgumentNullException.ThrowIfNull(targetCharacterName);
         return _parts.Commands.SubmitPayloadFlagAsync(WorldCommandKind.UpdateBuildPermission, connectionId, targetCharacterName, allow);
     }
-
-    /// <inheritdoc cref="Props.PropHarvestCommandService.TryHarvestProp"/>
-    public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => _parts.Harvest.TryHarvestProp(connectionId, tileX, tileY);
 
     /// <inheritdoc cref="Construction.BuildingService.TryPlaceStructure"/>
     public WorldMutationOutcome TryPlaceStructure(

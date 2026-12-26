@@ -23,7 +23,8 @@ internal sealed class RequestParts
             this.SeasonRequests,
             built.Pet.PetStable,
             this.FarmRequests,
-            this.ShrineRequests);
+            this.ShrineRequests,
+            built.Command.Harvest);
     }
 
     internal WorldCommandExecutor CommandExecutor { get; }

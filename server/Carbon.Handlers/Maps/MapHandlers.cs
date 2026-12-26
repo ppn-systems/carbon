@@ -117,14 +117,6 @@ public sealed partial class MapHandlers
         await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x1103</c>. Applies tool-tiered harvesting damage to a natural prop within range.</summary>
-    [PacketOpcode(MapOpCode.PropHarvest)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5)]
-    public ValueTask HandlePropHarvestAsync(IPacketContext<MapPropHarvest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.PropHarvest, (connId, req) =>
-            _world.SubmitHarvestPropAsync(connId, req.TileX, req.TileY));
-
     /// <summary>Opcode <c>0x1104</c>. Places a player structure blueprint on a valid tile within range (requires owning a matching kit).</summary>
     [PacketOpcode(MapOpCode.StructurePlace)]
     [PacketPermission(PermissionLevel.USER)]

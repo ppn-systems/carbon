@@ -28,11 +28,6 @@ public interface IWorldMapService
     bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null);
 
     /// <summary>
-    /// Queues a harvest of the natural prop on the tile; completes after the next tick has processed it (ADR-017).
-    /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitHarvestPropAsync(ulong connectionId, int tileX, int tileY);
-
-    /// <summary>
     /// Queues placing a construction blueprint anchored on the tile. Materials are taken from the player's inventory
     /// and construction work advances each tick while the player stays in reach (<c>docs/building.md</c>). Completes
     /// after the next tick has processed it (ADR-017).

@@ -75,6 +75,4 @@ internal interface IWorldCommandTarget
 
     OpStatus TryRenameWaystone(ulong connectionId, int tileX, int tileY, string name);
 
-    WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY);
-
 }
