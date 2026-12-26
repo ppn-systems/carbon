@@ -5,15 +5,22 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Carbon.Configuration;
+using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Items.Catalog;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
 using Carbon.Testing;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -24,7 +31,13 @@ public sealed partial class CharacterSheetWordsTests : IDisposable
 {
     private readonly ILocalizer _previous = GameText.Current;
 
-    public void Dispose() => GameText.Current = _previous;
+    private readonly SubstituteWorldSession _world = new();
+
+    public void Dispose()
+    {
+        GameText.Current = _previous;
+        ((IAsyncDisposable)_world).DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
 
     // A localizer of its own: switching the shared one would outlive the test.
     private static void Speak(string code)
@@ -46,6 +59,43 @@ public sealed partial class CharacterSheetWordsTests : IDisposable
 
         shipped.Should().Contain("120").And.Contain("55%").And.Contain("75%");
         changed.Should().Contain("55%").And.Contain("60%").And.NotContain("75%");
+    }
+
+    [Fact]
+    public void APriceThatCannotBePaid_IsSaidInTheQuestion()
+    {
+        Speak("en");
+        SyncedProgressionConfig progression = new();
+        byte[] bytes = File.ReadAllBytes(RepositoryPaths.ConfigFile("progression.json"));
+        _ = progression.Apply(new ConfigCatalog(1, [new ConfigCatalogEntry("progression", ConfigContentHash.Compute(bytes), 1, bytes)]));
+        _world.Inner.Progression.Returns(progression);
+        _world.Inner.LocalPlayerPotential.Returns(1UL);
+        AttributeQuestion question = new();
+        question.Open(PrimaryAttributeId.Attack, 0d);
+
+        UiDialogContent content = question.Ask(_world, progression.Current!, 10).Content;
+
+        content.ConfirmDisabled.Should().BeTrue();
+        content.Subject.Should().EndWith("potential, you have 1");
+    }
+
+    [Fact]
+    public void ATipBeforeTheLastRealm_SaysTheLimitGoes_NotZeroPoints()
+    {
+        Speak("en");
+        ProgressionConfig config = ProgressionConfig.LoadShippedDefaults();
+        ulong power = config.PowerRealms.Tiers[^2].MinPower;
+        ulong last = config.PowerRealms.Tiers[^1].MinPower;
+        int index = Enumerable.Range(0, CharacterStatsPreview.Attributes.Length).First(i =>
+            config.AttributeSteps.GetEffectiveMaxSteps(CharacterStatsPreview.Attributes[i], power) > 0U
+            && config.AttributeSteps.GetEffectiveMaxSteps(CharacterStatsPreview.Attributes[i], last) == 0U);
+        _world.Inner.LocalPlayerPower.Returns(power);
+        CharacterStatsPreview preview = new();
+        _ = preview.Update(config, ItemRules.LoadShippedDefaults(), stage: 1, potential: 0UL, [], [], 0, hovered: null);
+
+        string tip = new SheetTips(new PotentialHeader()).Text(_world, preview, new SheetTipTarget(SheetTipKind.Attribute, index, default));
+
+        tip.Should().Contain("removes the limit").And.NotContain("up to 0");
     }
 
     [Fact]

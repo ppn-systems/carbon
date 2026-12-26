@@ -29,8 +29,6 @@ namespace Carbon.Desktop.Hud.Character;
 /// </summary>
 internal sealed class SheetHeroCard
 {
-    private static readonly ColorRgba s_gauge = new(198, 168, 104, 255);
-
     private readonly PortraitBust _bust = new();
     private readonly CachedLabel<(string TitleId, string RealmCode, int Version)> _title = new();
     private readonly CachedLabel<(int Level, int Version)> _level = new();
@@ -50,7 +48,7 @@ internal sealed class SheetHeroCard
         RectangleF well = layout.Well;
         skin.DrawFill(spriteBatch, in well, HudCardColors.HeroWell);
         RectangleF gauge = layout.Gauge;
-        UiGauge.Draw(spriteBatch, skin, in gauge, world.Progression?.Current?.PowerRealms.ProgressOf(world.LocalPlayerPower).Share ?? 0f, s_gauge);
+        UiGauge.Draw(spriteBatch, skin, in gauge, world.Progression?.Current?.PowerRealms.ProgressOf(world.LocalPlayerPower).Share ?? 0f, UiPalette.XpFill);
     }
 
     public void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtLibrary? art, float animTime, in CharacterSheetLayout layout)
