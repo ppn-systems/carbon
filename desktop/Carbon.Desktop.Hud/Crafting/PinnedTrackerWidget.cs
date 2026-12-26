@@ -219,7 +219,7 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
                 RectangleF cell = CellRect(viewportWidth, y, _hover.Cell);
                 RectangleF column = HudColumnLayout.GetCardRect(viewportWidth, top, 0f);
                 RectangleF tip = TooltipRect(font, card.Ingredients[_hover.Cell].Name, in column, in cell);
-                spriteBatch.DrawOutlinedString(font, card.Ingredients[_hover.Cell].Name, new Vector2(tip.X + 8f, tip.Y + 4f), UiPalette.TextPrimary, outline, 1, TextScale);
+                spriteBatch.DrawOutlinedString(font, card.Ingredients[_hover.Cell].Name, new Vector2(tip.X + 8f, tip.Y + 4f), UiPalette.TextPrimary, outline, TextScale);
             }
 
             y += HeightOf(card);
@@ -231,7 +231,7 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
         float scale = CountScale(font, count);
         float width = font.MeasureString(count, TextLayoutOptions.Default, scale).Width;
         Vector2 at = new(MathF.Floor(cell.X + ((cell.Width - width) * 0.5f)), MathF.Floor(cell.Y + down));
-        spriteBatch.DrawOutlinedString(font, count, at, color, UiPalette.TextOutline, 1, scale);
+        spriteBatch.DrawOutlinedString(font, count, at, color, UiPalette.TextOutline, scale);
     }
 
     // Left of the column, level with the hovered cell: nothing of the column is under it.

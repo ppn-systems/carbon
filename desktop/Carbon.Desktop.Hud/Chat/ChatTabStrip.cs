@@ -71,7 +71,7 @@ internal sealed class ChatTabStrip
             {
                 float tx = MathF.Floor(rect.X + ((rect.Width - m.Width) * 0.5f));
                 float ty = MathF.Floor(rect.Y + ((rect.Height - m.Height) * 0.5f));
-                spriteBatch.DrawOutlinedString(font, full, new Vector2(tx, ty), ChatLogPainter.Fade(color, act), outline, 1, TabScale);
+                spriteBatch.DrawOutlinedString(font, full, new Vector2(tx, ty), ChatLogPainter.Fade(color, act), outline, TabScale);
             }
             else
             {
@@ -101,7 +101,7 @@ internal sealed class ChatTabStrip
             RectangleF mark = GetOfferMarkRect(in panel);
             float markWidth = font.MeasureString(OfferMark, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
             float markY = mark.Y + MathF.Floor((mark.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f);
-            spriteBatch.DrawOutlinedString(font, OfferMark, new Vector2(MathF.Floor(mark.X + ((mark.Width - markWidth) * 0.5f)), markY), ChatLogPainter.Fade(UiPalette.TextPrimary, act), outline, 1, UiMetrics.CaptionScale);
+            spriteBatch.DrawOutlinedString(font, OfferMark, new Vector2(MathF.Floor(mark.X + ((mark.Width - markWidth) * 0.5f)), markY), ChatLogPainter.Fade(UiPalette.TextPrimary, act), outline, UiMetrics.CaptionScale);
         }
 
         Span<char> digits = stackalloc char[4];
@@ -117,7 +117,7 @@ internal sealed class ChatTabStrip
                 float w = font.MeasureString(badge, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
                 RectangleF pill = GetBadgeRect(in rect, w);
                 float y = pill.Y + MathF.Floor((pill.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f);
-                spriteBatch.DrawOutlinedString(font, badge, new Vector2(MathF.Floor(pill.X + ((pill.Width - w) * 0.5f)), y), ChatLogPainter.Fade(UiPalette.TextPrimary, act), outline, 1, UiMetrics.CaptionScale);
+                spriteBatch.DrawOutlinedString(font, badge, new Vector2(MathF.Floor(pill.X + ((pill.Width - w) * 0.5f)), y), ChatLogPainter.Fade(UiPalette.TextPrimary, act), outline, UiMetrics.CaptionScale);
             }
         }
     }

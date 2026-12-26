@@ -126,7 +126,7 @@ internal sealed class MenuPicker
         float indexX = MathF.Floor(this.NextBounds.X - 8f - im.Width);
         float textX = this.PrevBounds.Right + 8f;
         UiText.DrawTruncatedOutlinedString(spriteBatch, font, this.Text, new Vector2(textX, ty), indexX - textX - 8f, this.IsFocused ? UiPalette.TextWarm : UiPalette.TextPrimary, black);
-        spriteBatch.DrawOutlinedString(font, this.IndexText, new Vector2(indexX, ty), UiPalette.TextMuted, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, this.IndexText, new Vector2(indexX, ty), UiPalette.TextMuted, black, 1f);
     }
 
     private static void DrawArrow(GeometryBatch batch, in RectangleF b, bool left, ColorRgba color)

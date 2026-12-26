@@ -114,7 +114,7 @@ internal sealed class GearIconSheet : IShowcaseSheet
         string text = string.Create(CultureInfo.InvariantCulture, $"+{level}");
         float width = surface.Font.MeasureString(text).Width;
         Vector2 at = new(MathF.Floor(cell.Right - width - 4f), MathF.Floor(cell.Bottom - surface.Font.LineHeight - 2f));
-        surface.Sprites.DrawOutlinedString(surface.Font, text, at, EnhancementTierStyles.Get(level).Accent, UiPalette.TextOutline, 1, 1f);
+        surface.Sprites.DrawOutlinedString(surface.Font, text, at, EnhancementTierStyles.Get(level).Accent, UiPalette.TextOutline, 1f);
     }
 
     private static void DrawLabels(SheetSurface surface)

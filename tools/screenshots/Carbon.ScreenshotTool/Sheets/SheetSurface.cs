@@ -71,7 +71,7 @@ internal sealed class SheetSurface : IDisposable
 
     /// <summary>Writes a label with a black outline; the sprite batch is already begun.</summary>
     public void Label(string text, Vector2 at, ColorRgba colour, float scale) =>
-        this.Sprites.DrawOutlinedString(this.Font, text, at, colour, SheetColours.Black, 1, scale);
+        this.Sprites.DrawOutlinedString(this.Font, text, at, colour, SheetColours.Black, scale);
 
     /// <summary>Writes a label centred on <paramref name="centreX"/>.</summary>
     public void CentredLabel(string text, float centreX, float y, ColorRgba colour, float scale)
