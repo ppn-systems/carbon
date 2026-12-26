@@ -53,6 +53,7 @@ internal static class TerrainShader
     private static readonly string s_drift = DriftTone.ToString("0.000", CultureInfo.InvariantCulture);
     private static readonly string s_snow = Rgb(FreshSnow.Light);
     private static readonly string s_sheet = Rgb(FreshSnow.Sheet);
+    private static readonly string s_shade = Rgb(FreshSnow.Groove);
     private static readonly string s_groove = Groove.ToString("0.000", CultureInfo.InvariantCulture);
     private static readonly string s_snowCell = PuddleSpot.Cell.ToString("0.0", CultureInfo.InvariantCulture);
     private static readonly string s_stride = GroundVertex.BandStride.ToString("0.0", CultureInfo.InvariantCulture);
@@ -158,6 +159,12 @@ internal static class TerrainShader
                 float drift = noise < threshold - {{s_step}} ? 1.0 : (noise < threshold ? 0.5 : 0.0);
                 float tone = vSky == 3 ? {{s_drift}} : 1.0;
                 color.rgb = mix(color.rgb, {{s_snow}}, drift * tone * smoothstep(0.0, 0.3, uWeather.z));
+            }
+
+            else if (vGround == 0 && vSky == 3 && color.a <= 0.9 && dot(color.rgb, vec3(0.299, 0.587, 0.114)) < 0.5)
+            {
+                // A translucent shade on the ground, a joint of paving above all, keeps its strength and turns pale blue.
+                color.rgb = mix(color.rgb, {{s_shade}}, smoothstep(0.0, 0.7, uWeather.z));
             }
 
             if (vGround > 0)
