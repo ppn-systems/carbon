@@ -24,6 +24,17 @@ internal sealed class CharacterState(CombatModel combat, Wallet wallet)
     /// <summary>Gets or sets the play time so far.</summary>
     public double Seconds { get; set; }
 
+    /// <summary>Gets the play time spent on quests, the tower, the world boss and treasures, part of <see cref="Seconds"/>.</summary>
+    public double SourceSeconds { get; private set; }
+
+    /// <summary>Charges the time of a source beside hunting.</summary>
+    /// <param name="seconds">Seconds.</param>
+    public void SpendOnSource(double seconds)
+    {
+        this.Seconds += seconds;
+        this.SourceSeconds += seconds;
+    }
+
     /// <summary>Gets or sets the transaction tick: it orders wallet movements and keys the gameplay rolls.</summary>
     public ulong Tick { get; set; }
 

@@ -13,6 +13,7 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Data.Registry;
 using Carbon.Progression.Config;
+using Carbon.Progression.Quests;
 using Carbon.Progression.Skills;
 
 namespace Carbon.BalanceSim;
@@ -35,6 +36,7 @@ internal sealed class BalanceContent
         string props = Read(catalog, "props.json");
         this.Harvest = PropHarvestTable.LoadFromJson(props);
         this.Trees = PropRegrowthRules.LoadFromJson(props).Trees;
+        this.Quests = QuestCatalog.LoadFromJson(Read(catalog, "quests.json"));
     }
 
     /// <summary>Gets the raw config catalog.</summary>
@@ -57,6 +59,9 @@ internal sealed class BalanceContent
 
     /// <summary>Gets how trees grow and what a felled one gives.</summary>
     public TreeGrowthRules Trees { get; }
+
+    /// <summary>Gets the quest chain.</summary>
+    public QuestCatalog Quests { get; }
 
     /// <summary>Gets the monster level and stat scaling.</summary>
     public MonsterScaling Scaling { get; }

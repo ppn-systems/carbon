@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Progression.Quests;
 
 namespace Carbon.BalanceSim;
 
@@ -34,7 +33,7 @@ internal static class BalanceAnalysis
         IReadOnlyList<OutlierRow> outliers = OutlierModel.Measure(content, simulator.Combat, run, ladder);
         IReadOnlyList<MaterialRow> materials = MaterialUseModel.Measure(content, run);
         List<Violation> violations = [];
-        IReadOnlyList<TowerRow> tower = TowerRewardModel.Measure(content, simulator.Combat, search, ladder, run);
+        IReadOnlyList<TowerRow> tower = TowerRewardModel.Measure(content, new TowerFloorClock(content, simulator.Combat), search, ladder, run);
         TowerRewardModel.Check(tower, violations);
         IReadOnlyList<WorldBossRow> worldBoss = WorldBossRewardModel.Measure(content.Economy);
         WorldBossRewardModel.Check(worldBoss, violations);
@@ -57,7 +56,7 @@ internal static class BalanceAnalysis
         LuckyWheelRewardModel.Check(wheel, violations);
         IReadOnlyList<IncomeSourceRow> income =
         [
-            .. QuestRewardModel.Measure(content.Economy, QuestCatalog.LoadFromJson(content.Text("quests")), run),
+            .. QuestRewardModel.Measure(content.Economy, content.Quests, run),
             .. TreasureRewardModel.Measure(content, profile, simulator.Combat, run),
             .. FishingRewardModel.Measure(content.Economy, run),
             .. BountyRewardModel.Measure(content, profile, simulator.Combat, run, wheel.Count > 0 ? wheel[0].ExpectedValue : 0d),

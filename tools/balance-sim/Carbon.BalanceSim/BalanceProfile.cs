@@ -32,6 +32,9 @@ internal sealed record BalanceProfile
     /// <summary>Gets the equivalent monster stage the kill-by-kill run stops at (155 crosses Power Realm 8, 250M+ SM).</summary>
     public int TargetLevel { get; init; } = 155;
 
+    /// <summary>Gets the hours an active player plays in a week.</summary>
+    public double HoursPerWeek { get; init; } = 15d;
+
     /// <summary>Gets the seconds between fights: finding the next target, looting and resting.</summary>
     public double SecondsBetweenKills { get; init; } = 18d;
 
