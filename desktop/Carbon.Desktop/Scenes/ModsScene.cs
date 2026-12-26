@@ -9,6 +9,7 @@ using Carbon.Configuration.Modding;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
@@ -123,15 +124,8 @@ internal sealed class ModsScene : MenuScene
         return _painter.Emblem(in row);
     }
 
-    protected override bool ShowCardWindow => false;
-
-    protected override bool ShowGlobalTitle => false;
-
-    protected override bool UseFullWidthBandLayout => true;
-
-    protected override float BandTop => 104f;
-
-    protected override float BandBottom(int canvasHeight) => canvasHeight - 104f;
+    /// <inheritdoc/>
+    protected override MenuShape Shape => MenuShape.Bands(104f, 104f);
 
     protected override string Header => GameText.Get("settings.mods_title");
 
@@ -148,8 +142,8 @@ internal sealed class ModsScene : MenuScene
         float searchW = MathF.Min(460f, totalW * 0.55f);
         _searchField.Bounds = new RectangleF((width - searchW) * 0.5f, 54f, searchW, 34f);
 
-        float bandTop = this.BandTop;
-        float bandBottom = this.BandBottom(height);
+        float bandTop = this.Shape.BandTop;
+        float bandBottom = this.Shape.BandBottom(height);
 
         _availableHeaderRect = new RectangleF(leftX, bandTop + 12f, colW, 32f);
         _selectedHeaderRect = new RectangleF(rightX, bandTop + 12f, colW, 32f);
@@ -185,7 +179,7 @@ internal sealed class ModsScene : MenuScene
         _elapsed += dt;
         KeyboardSnapshot kb = context.Input.Keyboard;
         MouseSnapshot mouse = context.Input.Mouse;
-        Vector2 mousePos = this.PointerPosition(in mouse);
+        Vector2 mousePos = this.Screen.PointerPosition(in mouse);
         _lastMousePos = mousePos;
         bool leftDown = mouse.IsButtonDown(MouseButton.Left);
         bool leftPressed = mouse.IsButtonPressed(MouseButton.Left);
@@ -455,11 +449,11 @@ internal sealed class ModsScene : MenuScene
         IReadOnlyList<ModLeftOut> leftOut = _modState.LeftOut;
         if (leftOut.Count == 0)
         {
-            this.SetStatus(string.Empty, false);
+            this.Status.Set(string.Empty, false);
             return;
         }
 
-        this.SetStatus(LeftOutWording.Describe(leftOut), true);
+        this.Status.Set(LeftOutWording.Describe(leftOut), true);
     }
 
     private void ReloadMods()
@@ -506,11 +500,11 @@ internal sealed class ModsScene : MenuScene
                 FileName = modsDir,
                 UseShellExecute = true,
             });
-            this.SetStatus(string.Empty, false);
+            this.Status.Set(string.Empty, false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
-            this.SetStatus(GameText.Get("settings.mods_folder_error"), true);
+            this.Status.Set(GameText.Get("settings.mods_folder_error"), true);
         }
     }
 
@@ -529,7 +523,7 @@ internal sealed class ModsScene : MenuScene
                     // Stays here with what is really saved; Done again leaves.
                     Console.Error.WriteLine($"[Mods] Could not write the pack choices: {ex.Message}");
                     this.ReloadMods();
-                    this.SetStatus(GameText.Get("settings.mods_save_failed"), true);
+                    this.Status.Set(GameText.Get("settings.mods_save_failed"), true);
                     return;
                 }
             }
@@ -538,6 +532,6 @@ internal sealed class ModsScene : MenuScene
             this.Flow.Mods.ReloadLocalModAssets();
         }
 
-        ChangeTo(context, _back);
+        MenuSwitch.To(context, _back);
     }
 }

@@ -106,7 +106,7 @@ internal sealed partial class MenuRecordStage
                 break;
         }
 
-        _ = state.Append(" status='").Append(scene.CurrentStatusMessage).Append("' sounds=").Append(this.TakeSounds())
+        _ = state.Append(" status='").Append(scene.Status.Message).Append("' sounds=").Append(this.TakeSounds())
             .Append(" scene=").Append(this.TakeChanged());
         return state.ToString();
     }

@@ -299,7 +299,7 @@ internal sealed partial class MenuRecordStage : IDisposable
             }
         }
 
-        _ = state.Append(" status='").Append(scene.CurrentStatusMessage).Append("' scene=").Append(_changed)
+        _ = state.Append(" status='").Append(scene.Status.Message).Append("' scene=").Append(_changed)
             .Append(" calls=").Append(this.TakeCalls());
         _changed = "-";
         return state.ToString();

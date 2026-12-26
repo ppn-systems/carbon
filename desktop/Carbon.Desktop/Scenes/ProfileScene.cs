@@ -7,6 +7,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Forms.Character;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -113,19 +114,10 @@ internal sealed class ProfileScene : MenuScene
     internal RectangleF OptionBounds(int row) => _rows[row].Bounds;
 
     /// <inheritdoc/>
-    protected override bool UseFullWidthBandLayout => true;
-
-    /// <inheritdoc/>
-    protected override float BandTop => 76f;
-
-    /// <inheritdoc/>
-    protected override float BandBottom(int canvasHeight) => canvasHeight - 104f;
+    protected override MenuShape Shape => MenuShape.Bands(76f, 104f);
 
     /// <inheritdoc/>
     protected override string? Header => GameText.Get("profile.header");
-
-    /// <inheritdoc/>
-    protected override string? FooterHint => null;
 
     private int ShownOptionRows => _appearance.Race is null
         ? 0
@@ -152,8 +144,8 @@ internal sealed class ProfileScene : MenuScene
     /// <inheritdoc/>
     protected override RectangleF Layout(int width, int height)
     {
-        float bandTop = this.BandTop;
-        float bandBottom = this.BandBottom(height);
+        float bandTop = this.Shape.BandTop;
+        float bandBottom = this.Shape.BandBottom(height);
         float bandH = MathF.Max(340f, bandBottom - bandTop);
 
         const float leftW = 300f;
@@ -198,14 +190,14 @@ internal sealed class ProfileScene : MenuScene
         MouseSnapshot mouse = context.Input.Mouse;
         bool leftDown = mouse.IsButtonDown(MouseButton.Left);
         bool leftPressed = mouse.IsButtonPressed(MouseButton.Left);
-        Vector2 mousePos = this.PointerPosition(in mouse);
+        Vector2 mousePos = this.Screen.PointerPosition(in mouse);
 
         _nameRejectedFor = MathF.Max(0f, _nameRejectedFor - dt);
         _stage.Advance(dt);
 
         if (kb.IsKeyPressed(Key.Escape) || _cancelButton.Update(mousePos, leftDown, leftPressed, dt))
         {
-            ChangeTo(context, _returnFactory);
+            MenuSwitch.To(context, _returnFactory);
             return;
         }
 
@@ -291,7 +283,7 @@ internal sealed class ProfileScene : MenuScene
                 _heroes.Profile.Name = _nameField.Text;
                 _heroes.Profile.Look = _appearance.Look;
                 _heroes.Save(_heroes.Profile);
-                ChangeTo(context, _returnFactory);
+                MenuSwitch.To(context, _returnFactory);
                 return;
             }
 

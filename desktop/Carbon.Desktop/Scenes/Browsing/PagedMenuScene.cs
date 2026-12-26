@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -34,13 +35,7 @@ internal abstract class PagedMenuScene : MenuScene
     protected abstract IMenuPage ListPage { get; }
 
     /// <inheritdoc/>
-    protected override bool UseFullWidthBandLayout => true;
-
-    /// <inheritdoc/>
-    protected override float BandTop => this.Page.BandTop;
-
-    /// <inheritdoc/>
-    protected override float BandBottom(int canvasHeight) => canvasHeight - 124f;
+    protected override MenuShape Shape => MenuShape.Bands(this.Page.BandTop, 124f);
 
     /// <inheritdoc/>
     protected override string? Header => this.Page.Title;
@@ -63,15 +58,15 @@ internal abstract class PagedMenuScene : MenuScene
         if (step.Scene is { } create)
         {
             ArgumentNullException.ThrowIfNull(context);
-            ChangeTo(context, create);
+            MenuSwitch.To(context, create);
         }
     }
 
     /// <summary>Shows the status that follows something a page did.</summary>
-    protected void Show(MenuStatus status) => this.SetStatus(status.Message, status.IsError);
+    protected void Show(MenuStatus status) => this.Status.Set(status.Message, status.IsError);
 
     /// <inheritdoc/>
-    protected override RectangleF Layout(int width, int height) => this.Page.Layout(width, this.BandTop, this.BandBottom(height));
+    protected override RectangleF Layout(int width, int height) => this.Page.Layout(width, this.Shape.BandTop, this.Shape.BandBottom(height));
 
     /// <inheritdoc/>
     protected override void UpdateMenu(SceneContext context, float dt)
@@ -80,7 +75,7 @@ internal abstract class PagedMenuScene : MenuScene
         MouseSnapshot mouse = context.Input.Mouse;
         MenuFrame frame = new(
             kb,
-            this.PointerPosition(in mouse),
+            this.Screen.PointerPosition(in mouse),
             mouse.IsButtonDown(MouseButton.Left),
             mouse.IsButtonPressed(MouseButton.Left),
             mouse.ScrollDelta.Y,
@@ -104,5 +99,5 @@ internal abstract class PagedMenuScene : MenuScene
     /// <inheritdoc/>
     protected override void OnBackspace() => this.Page.Backspace();
 
-    private MenuCanvas Canvas() => new(this.Skin, this.CanvasWidth, this.CanvasHeight, this.Elapsed);
+    private MenuCanvas Canvas() => new(this.Skin, this.Screen.CanvasWidth, this.Screen.CanvasHeight, this.Elapsed);
 }

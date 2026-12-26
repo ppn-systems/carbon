@@ -253,7 +253,7 @@ public sealed class MenuDrawTests : IDisposable
     // The fonts go in first, so loading the scene bakes none.
     private void Show(MenuScene scene)
     {
-        scene.UseFonts(() => new ScaledFontCache(this.Font), Width, Height);
+        scene.Screen.UseFonts(() => new ScaledFontCache(this.Font), Width, Height);
         scene.Load(_context);
         scene.Enter(_context);
         this.Frame(scene);

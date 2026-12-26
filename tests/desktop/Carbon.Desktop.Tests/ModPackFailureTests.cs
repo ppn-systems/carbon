@@ -96,7 +96,7 @@ public sealed class ModPackFailureTests : IDisposable
         this.Break("broken_archive");
 
         await this.WithModsPageAsync((scene, _, _) =>
-            scene.CurrentStatusMessage.Should().Be(GameText.Format("settings.mods_left_out_broken", new TextArg("pack", "junk.zip")))).ConfigureAwait(true);
+            scene.Status.Message.Should().Be(GameText.Format("settings.mods_left_out_broken", new TextArg("pack", "junk.zip")))).ConfigureAwait(true);
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class ModPackFailureTests : IDisposable
             click(scene.DoneButtonBounds);
 
             leftBack().Should().BeFalse();
-            scene.CurrentStatusMessage.Should().Be(GameText.Get("settings.mods_save_failed"));
+            scene.Status.Message.Should().Be(GameText.Get("settings.mods_save_failed"));
             scene.AvailableCount.Should().Be(1, "the list shows what is saved");
         }).ConfigureAwait(true);
     }

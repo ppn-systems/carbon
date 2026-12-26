@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -41,6 +42,7 @@ internal sealed class StartScene : MenuScene
     ];
 
     private readonly string _versionText;
+    private readonly TitlePainter _title;
     private Task? _pendingAutoEnter;
     private bool _autoStarted;
     private bool _entrance;
@@ -52,6 +54,7 @@ internal sealed class StartScene : MenuScene
     {
         string version = ResolveAppVersion();
         _versionText = GameText.Format("menu.version", new TextArg("version", version));
+        _title = new TitlePainter(flow.Splash);
     }
 
     /// <summary>Gets the button with keyboard focus (tests read this).</summary>
@@ -67,22 +70,10 @@ internal sealed class StartScene : MenuScene
     internal string ActiveSplashText => this.Flow.Splash.Resolve();
 
     /// <inheritdoc/>
-    protected override float TitleArrival => this.ArrivalOf(0);
+    protected override MenuShape Shape => MenuShape.Free();
 
     /// <inheritdoc/>
     protected override bool ReadyForCapture => !_entrance || this.Elapsed >= TitleEntrance.PartSeconds + (LastPart * TitleEntrance.StaggerSeconds);
-
-    /// <inheritdoc/>
-    protected override bool ShowCardWindow => false;
-
-    /// <inheritdoc/>
-    protected override bool UseRandomSplashSubtitle => true;
-
-    /// <inheritdoc/>
-    protected override float GetTitleTop(int canvasHeight) => MathF.Floor(canvasHeight * 0.18f);
-
-    /// <inheritdoc/>
-    protected override string? FooterHint => null;
 
     // Parts of the first entrance: the name, Singleplayer, Multiplayer, then the row of small buttons.
     private const int LastPart = 3;
@@ -124,7 +115,7 @@ internal sealed class StartScene : MenuScene
         {
             if (captureScene is not null)
             {
-                ChangeTo(context, captureScene);
+                MenuSwitch.To(context, captureScene);
             }
 
             return;
@@ -132,7 +123,7 @@ internal sealed class StartScene : MenuScene
 
         if (this.Flow.Options.AutoLogin)
         {
-            this.SetStatus(GameText.Get("login.status.auto_sign_in"), isError: false);
+            this.Status.Set(GameText.Get("login.status.auto_sign_in"), isError: false);
             _pendingAutoEnter = this.Flow.Session.InitializeAsync();
         }
     }
@@ -147,7 +138,7 @@ internal sealed class StartScene : MenuScene
         const float gapY = 12f;
         const float utilityGapY = 24f;
         float bx = MathF.Floor((width - buttonW) * 0.5f);
-        float topY = MathF.Max(this.GetTitleTop(height) + 148f, MathF.Floor(height * 0.44f));
+        float topY = MathF.Max(TitlePainter.Top(height) + 148f, MathF.Floor(height * 0.44f));
 
         float by = topY;
         _buttons[(int)StartMenuAction.Singleplayer].Bounds = new RectangleF(bx, by, buttonW, primaryH);
@@ -166,7 +157,7 @@ internal sealed class StartScene : MenuScene
         float profileX = MathF.Min(width - langSize - 12f, bx + buttonW + gapX);
         _buttons[(int)StartMenuAction.Profile].Bounds = new RectangleF(profileX, by, langSize, utilityH);
 
-        float totalH = by + utilityH - topY + (this.StatusMessage.Length > 0 ? 52f : 0f);
+        float totalH = by + utilityH - topY + (this.Status.IsShown ? 52f : 0f);
         _buttons[(int)StartMenuAction.Singleplayer].Appear = this.ArrivalOf(1);
         _buttons[(int)StartMenuAction.Multiplayer].Appear = this.ArrivalOf(2);
         _buttons[(int)StartMenuAction.Options].Appear = _buttons[(int)StartMenuAction.Quit].Appear =
@@ -188,7 +179,7 @@ internal sealed class StartScene : MenuScene
         if (_unsaved is { } unsaved)
         {
             if (unsaved.Update(
-                in kb, this.PointerPosition(in mouse), mouse.IsButtonDown(MouseButton.Left), mouse.IsButtonPressed(MouseButton.Left), dt))
+                in kb, this.Screen.PointerPosition(in mouse), mouse.IsButtonDown(MouseButton.Left), mouse.IsButtonPressed(MouseButton.Left), dt))
             {
                 _unsaved = null;
             }
@@ -204,7 +195,7 @@ internal sealed class StartScene : MenuScene
 
         bool leftDown = mouse.IsButtonDown(MouseButton.Left);
         bool leftPressed = mouse.IsButtonPressed(MouseButton.Left);
-        Vector2 mousePos = this.PointerPosition(in mouse);
+        Vector2 mousePos = this.Screen.PointerPosition(in mouse);
         bool busy = this.Busy;
 
         bool shift = kb.IsKeyDown(Key.ShiftLeft) || kb.IsKeyDown(Key.ShiftRight);
@@ -248,22 +239,22 @@ internal sealed class StartScene : MenuScene
         switch (action)
         {
             case StartMenuAction.Singleplayer:
-                ChangeTo(context, () => new SingleplayerWorldScene(this.Flow));
+                MenuSwitch.To(context, () => new SingleplayerWorldScene(this.Flow));
                 break;
             case StartMenuAction.Multiplayer:
-                ChangeTo(context, () => new ServerSelectScene(this.Flow));
+                MenuSwitch.To(context, () => new ServerSelectScene(this.Flow));
                 break;
             case StartMenuAction.Language:
-                ChangeTo(context, () => new LanguageScene(this.Flow));
+                MenuSwitch.To(context, () => new LanguageScene(this.Flow));
                 break;
             case StartMenuAction.Options:
-                ChangeTo(context, () => new MenuSettingsScene(this.Flow));
+                MenuSwitch.To(context, () => new MenuSettingsScene(this.Flow));
                 break;
             case StartMenuAction.Quit:
                 context.Window.Close();
                 break;
             case StartMenuAction.Profile:
-                ChangeTo(context, () => new ProfileScene(this.Flow));
+                MenuSwitch.To(context, () => new ProfileScene(this.Flow));
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(action), action, null);
@@ -336,6 +327,18 @@ internal sealed class StartScene : MenuScene
     /// <inheritdoc/>
     protected override void DrawBackdropText(SpriteBatch spriteBatch, BitmapFont font, int canvasWidth, int canvasHeight)
     {
+        if (this.Skin is { } skin)
+        {
+            _title.Draw(
+                spriteBatch,
+                skin,
+                this.Flow.Ui.FontSet?.Wordmark ?? font,
+                font,
+                new Vector2(canvasWidth, canvasHeight),
+                this.ArrivalOf(0),
+                this.Flow.Options.MenuMotion && !this.ReducedMotion ? this.Elapsed : null);
+        }
+
         ColorRgba black = UiPalette.TextOutline;
         float y = canvasHeight - 26f;
         spriteBatch.DrawOutlinedString(font, _versionText, new Vector2(16f, y), UiPalette.TextPrimary, black, 1, 1f);
@@ -364,13 +367,13 @@ internal sealed class StartScene : MenuScene
             {
                 autoEnter.GetAwaiter().GetResult();
                 this.EnteringWorld = true;
-                ChangeTo(context, () => new WorldGameplayScene(this.Flow));
+                MenuSwitch.To(context, () => new WorldGameplayScene(this.Flow));
                 return true;
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 Console.Error.WriteLine($"[Auth] Automatic sign-in failed: {ex.Message}");
-                this.SetStatus(GameText.Get("auth.server_unreachable"), isError: true);
+                this.Status.Set(GameText.Get("auth.server_unreachable"), isError: true);
             }
         }
 

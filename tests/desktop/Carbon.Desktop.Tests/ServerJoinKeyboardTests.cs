@@ -30,7 +30,7 @@ public sealed partial class ServerJoinSceneTests
         scene.Mode.Should().Be(ServerJoinMode.ChangeName);
         scene.Focus.Should().Be(ServerJoinFocus.Name);
         scene.NameField.IsFocused.Should().BeTrue();
-        scene.CurrentStatusMessage.Should().Be(GameText.Get("server_join.choose_name"));
+        scene.Status.Message.Should().Be(GameText.Get("server_join.choose_name"));
         await _session.DidNotReceive().CheckProfileStatusAsync(Arg.Any<string>(), Arg.Any<ushort>(), Arg.Any<string>(), Arg.Any<CancellationToken>()).ConfigureAwait(true);
 
         scene.NameField.Text = HeroProfile.DefaultName;
