@@ -54,7 +54,7 @@ public sealed class BiomeAndHitRendererTests
     }
 
     [Fact]
-    public void UpdateBiomeMood_InAshland_TintsTheSceneAmbientAndAnotherWorldForgetsIt()
+    public void LandAir_InAshland_TintsTheSceneAmbientAndAnotherWorldForgetsIt()
     {
         ProceduralWorldGenerator generator = new(1337UL);
         BiomeLocator.TryFind(generator, BiomeKind.VolcanicAshland, 0, 0, 4000, out int tx, out int ty).Should().BeTrue();
