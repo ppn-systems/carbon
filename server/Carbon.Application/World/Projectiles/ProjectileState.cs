@@ -16,7 +16,7 @@ internal readonly record struct ProjectileState(
     bool IsCritical,
     Vector2 Velocity,
     uint RemainingTicks,
-    ShotAffliction? Affliction = null,
+    ShotAffliction Affliction = default,
     bool IsWeaponShot = false,
     uint BoutId = 0U,
     Carbon.Progression.Characters.DamageKind DamageKind = Carbon.Progression.Characters.DamageKind.Physical,

@@ -178,7 +178,8 @@ internal sealed class ProjectileImpactService : IProjectileHitHandler
     // Rolls what the shot may inflict on a body it wounded, the same way for a monster and for an opponent.
     private void Afflict(in ProjectileState projectile, Entity target, Entity caster)
     {
-        if (projectile.Affliction is not { } affliction ||
+        ShotAffliction affliction = projectile.Affliction;
+        if (string.IsNullOrEmpty(affliction.EffectKey) ||
             !_statusEffects.Catalog.TryGetByKey(affliction.EffectKey, out StatusEffectDefinition definition))
         {
             return;

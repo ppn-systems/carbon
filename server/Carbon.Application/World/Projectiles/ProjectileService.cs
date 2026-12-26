@@ -66,7 +66,7 @@ internal sealed class ProjectileService
         float damage,
         bool isCritical,
         uint lifetimeTicks,
-        ShotAffliction? affliction = null,
+        ShotAffliction affliction = default,
         bool isWeaponShot = false,
         uint boutId = 0U,
         Carbon.Progression.Characters.DamageKind damageKind = Carbon.Progression.Characters.DamageKind.Physical,
