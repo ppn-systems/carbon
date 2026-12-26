@@ -81,7 +81,7 @@ public sealed class WorldCollisionRecordedRunTests
         result.Bytes.Should().Be(0, result.ToString());
     }
 
-    private static (ChunkWorld2D World, List<Vector2> Sites) Build(string name) => name switch
+    internal static (ChunkWorld2D World, List<Vector2> Sites) Build(string name) => name switch
     {
         "open-12345" => OpenWorld(12345UL),
         "open-777" => OpenWorld(777UL),
