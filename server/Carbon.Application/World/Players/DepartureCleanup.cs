@@ -8,7 +8,7 @@ using Carbon.Application.World.War;
 
 namespace Carbon.Application.World.Players;
 
-/// <summary>What the features of a world let go of once a leaving player's record is taken. Call under the world lock.</summary>
+/// <summary>What the features of a world settle and let go of once a leaving player's record is taken. Call under the world lock.</summary>
 internal sealed class DepartureCleanup(
     WarfieldService warfield,
     MapStudy maps,
@@ -18,7 +18,7 @@ internal sealed class DepartureCleanup(
     CodexSaver codexSaver,
     PetSpawner pets)
 {
-    /// <summary>Lets go of one player.</summary>
+    /// <summary>Pays what one player still has coming and lets go of them.</summary>
     public void RunLocked(PlayerState state)
     {
         // After the snapshot: it must hold the values from before the war (ADR-097).
