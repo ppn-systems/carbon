@@ -178,6 +178,8 @@ internal sealed class WorldPersistenceFlusher
             }
         }
 
+        // Each row is written or marked failed by now; whatever ends the save from here, what was written stays written.
+        batch.RowsTried = true;
         if (_buildPermissionStore is not null && _buildRights is not null)
         {
             await _buildRights.SaveAsync(_buildPermissionStore, batch.Failures, ct).ConfigureAwait(false);
@@ -245,7 +247,10 @@ internal sealed class WorldPersistenceFlusher
         batch.Chunks.Clear();
     }
 
-    /// <summary>Releases the saved characters and puts the rows of every failed store back. Call under the world lock.</summary>
+    /// <summary>
+    /// Releases the saved characters and puts back the rows of every failed store, or all of them if the save ended before
+    /// their stores had answered. Call under the world lock, once for every collected batch.
+    /// </summary>
     public void CompleteLocked(CharacterSaveQueue characters, FlushBatch batch)
     {
         ArgumentNullException.ThrowIfNull(characters);
@@ -253,7 +258,7 @@ internal sealed class WorldPersistenceFlusher
 
         // One save of a world runs at a time, so what was being saved is this batch.
         _savingChunks.Clear();
-        if (batch.HasChunkFailure)
+        if (batch.HasChunkFailure || !batch.RowsTried)
         {
             for (int i = 0; i < batch.Chunks.Count; i++)
             {
@@ -263,7 +268,7 @@ internal sealed class WorldPersistenceFlusher
 
         if (batch.Characters.Count > 0)
         {
-            if (batch.HasCharacterFailure)
+            if (batch.HasCharacterFailure || !batch.RowsTried)
             {
                 characters.Requeue(batch.Characters);
             }
@@ -273,9 +278,9 @@ internal sealed class WorldPersistenceFlusher
             }
         }
 
-        if (batch.HasFarmFailure)
+        if (batch.Farm is not null && (batch.HasFarmFailure || !batch.RowsTried))
         {
-            _farm!.Requeue(batch.Farm!);
+            _farm!.Requeue(batch.Farm);
         }
     }
 
@@ -287,6 +292,9 @@ internal sealed class WorldPersistenceFlusher
         public List<CharacterRecord> Characters { get; } = [];
 
         public List<Exception> Failures { get; } = [];
+
+        /// <summary>Gets or sets whether the stores of the chunks, characters and plots have all answered.</summary>
+        public bool RowsTried { get; set; }
 
         public bool HasChunkFailure { get; set; }
 

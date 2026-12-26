@@ -126,79 +126,85 @@ internal sealed class WorldSaveService
             _owed.PlotsSaving = batch.Farm is not null;
         }
 
+        // Whatever ends the save, a cancelled store or a turn not waited for, the batch comes to its end.
+        List<CharacterRecord> owed = [];
         try
         {
             try
             {
-                await _sales.SaveAsync(sales, ct).ConfigureAwait(false);
+                try
+                {
+                    await _sales.SaveAsync(sales, ct).ConfigureAwait(false);
+                }
+                catch
+                {
+                    lock (_gate)
+                    {
+                        _sales.PutBackLocked(sales);
+                    }
+
+                    throw;
+                }
             }
-            catch
+            catch (Exception ex) when (ex is not OutOfMemoryException)
             {
+                (failures ??= []).Add(ex);
+            }
+
+            // After the collect and before the bags: a rift reward in a collected wallet has its day's count stored first.
+            if (_rift is not null)
+            {
+                await _rift.SaveAsync(ct).ConfigureAwait(false);
+            }
+
+            bool huntsFailed = false;
+            try
+            {
+                await _treasureLedger.SaveAsync(hunts, ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                (failures ??= []).Add(ex);
+                huntsFailed = true;
                 lock (_gate)
                 {
-                    _sales.PutBackLocked(sales);
+                    HashSet<Guid> held = [];
+                    foreach (CharacterRecord deferred in WorldPersistenceFlusher.DeferUnsavedHunts(
+                        _queue, _exchanges, batch, hunts, traded, holdAll: traded.Count > 0 || owedTravellerHunts))
+                    {
+                        _ = held.Add(deferred.Id);
+                    }
+
+                    _flusher.HoldBackPlotsLocked(batch, held);
+                    if (traded.Count > 0 || owedTravellerHunts)
+                    {
+                        _flusher.HoldBackChunksLocked(batch);
+                    }
                 }
-
-                throw;
             }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            (failures ??= []).Add(ex);
-        }
 
-        // After the collect and before the bags: a rift reward in a collected wallet has its day's count stored first.
-        if (_rift is not null)
-        {
-            await _rift.SaveAsync(ct).ConfigureAwait(false);
-        }
-
-        bool huntsFailed = false;
-        try
-        {
-            await _treasureLedger.SaveAsync(hunts, ct).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            (failures ??= []).Add(ex);
-            huntsFailed = true;
             lock (_gate)
             {
-                HashSet<Guid> held = [];
-                foreach (CharacterRecord deferred in WorldPersistenceFlusher.DeferUnsavedHunts(
-                    _queue, _exchanges, batch, hunts, traded, holdAll: traded.Count > 0 || owedTravellerHunts))
-                {
-                    _ = held.Add(deferred.Id);
-                }
-
-                _flusher.HoldBackPlotsLocked(batch, held);
-                if (traded.Count > 0 || owedTravellerHunts)
-                {
-                    _flusher.HoldBackChunksLocked(batch);
-                }
+                owed = _owed.AddTo(batch, hunts, huntsFailed, traded.Count > 0 || owedTravellerHunts);
             }
+
+            await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
         }
-
-        List<CharacterRecord> owed;
-        lock (_gate)
+        finally
         {
-            owed = _owed.AddTo(batch, hunts, huntsFailed, traded.Count > 0 || owedTravellerHunts);
-        }
-
-        await _flusher.SaveAsync(batch, ct).ConfigureAwait(false);
-        lock (_gate)
-        {
-            _owed.Settle(batch);
-
-            // The owed records stay owed if this failed; they were never marked in flight here.
-            foreach (CharacterRecord record in owed)
+            lock (_gate)
             {
-                _ = batch.Characters.Remove(record);
+                _owed.Settle(batch);
+
+                // The owed records stay owed if this failed; they were never marked in flight here.
+                foreach (CharacterRecord record in owed)
+                {
+                    _ = batch.Characters.Remove(record);
+                }
+
+                _owed.PlotsSaving = false;
+                _flusher.CompleteLocked(_queue, batch);
             }
-
-            _owed.PlotsSaving = false;
-
-            _flusher.CompleteLocked(_queue, batch);
         }
 
         if (batch.Failures.Count > 0)

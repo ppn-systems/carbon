@@ -136,7 +136,7 @@ internal sealed class OwedCharacters
     /// </summary>
     public void Settle(WorldPersistenceFlusher.FlushBatch batch)
     {
-        if (batch.HasCharacterFailure || batch.HasFarmFailure)
+        if (!batch.RowsTried || batch.HasCharacterFailure || batch.HasFarmFailure)
         {
             return;
         }
