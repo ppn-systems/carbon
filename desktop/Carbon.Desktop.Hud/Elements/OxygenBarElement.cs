@@ -11,8 +11,6 @@ internal sealed class OxygenBarElement : HudElementView
 {
     private readonly OxygenBarWidget _widget = new();
 
-    internal override HudElement Element => HudElement.OxygenBar;
-
     internal override void DrawGeometry(in HudFrame f)
     {
         WaterView breath = f.World.LocalWater;

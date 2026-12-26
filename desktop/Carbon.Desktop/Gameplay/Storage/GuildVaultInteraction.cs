@@ -33,7 +33,7 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
     private bool _wasDown;
     private bool _shown;
 
-    private GuildVaultViewState View => _hud.State.GuildVaultView;
+    private GuildVaultViewState View => _hud.GuildVaultWindow.View;
 
     /// <summary>Once per frame: shows what the server pushed, or closes.</summary>
     public void Sync()
@@ -47,13 +47,13 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
 
         GuildVaultContents? active = vault.Active;
         if (active is not null &&
-            ((_shown && _hud.State.GuildVault is null) ||
-             _hud.State.ShowPlayerModal ||
-             _hud.State.ShowForgeModal ||
-             _hud.State.Trader is not null ||
-             _hud.State.Repair.IsOpen ||
-             _hud.State.Furnace is not null ||
-             _hud.State.Chest is not null ||
+            ((_shown && _hud.GuildVaultWindow.Content is null) ||
+             _hud.PlayerWindow.IsOpen ||
+             _hud.ForgeWindow.IsOpen ||
+             _hud.TradeWindow.Content is not null ||
+             _hud.RepairWindow.IsOpen ||
+             _hud.FurnaceWindow.Content is not null ||
+             _hud.ChestWindow.Content is not null ||
              !this.IsNear()))
         {
             vault.Close();
@@ -66,7 +66,7 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
             return;
         }
 
-        _hud.State.GuildVault = active;
+        _hud.GuildVaultWindow.Show(active);
         _shown = active is not null;
         if (active is null)
         {
@@ -78,7 +78,7 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
     /// <summary>Handles the mouse for the open window once per frame.</summary>
     public void HandleWindowInput(DesktopInputFrame input, int width, int height)
     {
-        if (_hud.State.GuildVault is not GuildVaultContents vault)
+        if (_hud.GuildVaultWindow.Content is not GuildVaultContents vault)
         {
             return;
         }
@@ -138,7 +138,7 @@ internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRen
         this.View.ConfirmDonate = -1;
         if (target == GuildVaultTarget.Close || !layout.Window.Contains(mouse))
         {
-            _hud.State.GuildVault = null;
+            _hud.GuildVaultWindow.Show(null);
             this.ResetPress();
             return;
         }

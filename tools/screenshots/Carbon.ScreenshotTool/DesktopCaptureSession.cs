@@ -132,15 +132,15 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         // The keeper arrives a moment after the world does: open the shop once, when the keeper is in view.
         private bool OpenFestivalShop(IReadOnlyList<RemoteEntityView> remotes)
         {
-            for (int i = 0; i < remotes.Count && !hud.State.ShowFestivalModal; i++)
+            for (int i = 0; i < remotes.Count && !hud.FestivalWindow.IsOpen; i++)
             {
                 if (remotes[i].Kind == EntityKind.Npc && remotes[i].ArchetypeId == WorldActorCatalog.FestivalKeeper)
                 {
-                    hud.State.OpenFestival(remotes[i].NetworkId);
+                    hud.FestivalWindow.Open(remotes[i].NetworkId);
                 }
             }
 
-            return hud.State.ShowFestivalModal;
+            return hud.FestivalWindow.IsOpen;
         }
 
         public void AfterFrame(

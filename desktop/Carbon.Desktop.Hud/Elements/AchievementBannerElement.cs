@@ -19,8 +19,6 @@ internal sealed class AchievementBannerElement(HudSurface surface) : HudElementV
 
     public TopCard CardOf(BitmapFont font, int viewportWidth) => this.Waits ? default : _widget.CardOf(font, viewportWidth);
 
-    internal override HudElement Element => HudElement.AchievementBanner;
-
     public float GetVisibleBottom(IWorldReadModel world)
     {
         _widget.Top = surface.TopStack.Achievement;

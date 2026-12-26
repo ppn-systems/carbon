@@ -25,8 +25,19 @@ public sealed class InventoryTab : HudPlayerTab
     internal InventoryTab(HudSurface surface)
     {
         _surface = surface;
-        _widget = new InventoryModalWidget(surface.State);
+        _widget = new InventoryModalWidget(surface.State, this);
     }
+
+    /// <summary>Gets or sets the bag slot carried by the cursor, or <c>-1</c>.</summary>
+    public int CarriedSlot { get; set; } = -1;
+
+    /// <summary>Gets the Creative Mode item catalog state (ADR-078).</summary>
+    internal CreativeCatalogState Creative { get; } = new();
+
+    internal override PlayerModalTab Tab => PlayerModalTab.Inventory;
+
+    internal override bool IsCapturingText =>
+        this.IsShowing && _surface.State.IsCreativeMode && !this.Creative.IsSurvivalTab && this.Creative.SearchInput.IsFocused;
 
     /// <summary>Gets the window's widget, for what the HUD asks of it outside a frame.</summary>
     internal InventoryModalWidget Widget => _widget;
@@ -75,7 +86,7 @@ public sealed class InventoryTab : HudPlayerTab
     public bool TryHitTestInventoryCharacterDetailsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
+        return _surface.State.IsVisible && this.IsShowing &&
             _widget.TryHitTestButton(InventoryButton.Potentials, mousePos, viewportWidth, viewportHeight);
     }
 
@@ -83,7 +94,7 @@ public sealed class InventoryTab : HudPlayerTab
     public bool TryHitTestInventoryQuickStackButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
+        return _surface.State.IsVisible && this.IsShowing &&
             _widget.TryHitTestButton(InventoryButton.QuickStack, mousePos, viewportWidth, viewportHeight);
     }
 
@@ -91,7 +102,7 @@ public sealed class InventoryTab : HudPlayerTab
     public bool TryHitTestInventorySortButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
+        return _surface.State.IsVisible && this.IsShowing &&
             _widget.TryHitTestButton(InventoryButton.Sort, mousePos, viewportWidth, viewportHeight);
     }
 
@@ -99,7 +110,7 @@ public sealed class InventoryTab : HudPlayerTab
     public bool TryHitTestInventorySkillsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
+        return _surface.State.IsVisible && this.IsShowing &&
             _widget.TryHitTestButton(InventoryButton.Skills, mousePos, viewportWidth, viewportHeight);
     }
 
@@ -108,15 +119,15 @@ public sealed class InventoryTab : HudPlayerTab
     {
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         slotIndex = 0;
-        return _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory && viewportWidth > 0 && viewportHeight > 0 &&
+        return _surface.State.IsVisible && this.IsShowing && viewportWidth > 0 && viewportHeight > 0 &&
             _widget.TryHitTestSlot(mousePos, viewportWidth, viewportHeight, out slotIndex);
     }
 
     /// <summary>Clicks or drags the vertical Creative Catalog scrollbar (ADR-078).</summary>
     public bool TryScrubCreativeScrollbar(Vector2 mousePos, int viewportWidth, int viewportHeight, bool mousePressed, bool mouseDown)
     {
-        CreativeCatalogState catalog = _surface.State.CreativeCatalog;
-        bool shown = _surface.State.IsVisible && _surface.State.ShowPlayerModal && _surface.State.ActivePlayerTab == PlayerModalTab.Inventory &&
+        CreativeCatalogState catalog = this.Creative;
+        bool shown = _surface.State.IsVisible && this.IsShowing &&
             viewportWidth > 0 && viewportHeight > 0;
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         InventoryPage page = _widget.PageAt(viewportWidth, viewportHeight);
@@ -181,7 +192,7 @@ public sealed class InventoryTab : HudPlayerTab
         ArgumentNullException.ThrowIfNull(world);
         itemId = 0;
         maxStack = 1;
-        if (!_surface.State.IsVisible || !_surface.State.ShowPlayerModal || _surface.State.ActivePlayerTab != PlayerModalTab.Inventory ||
+        if (!_surface.State.IsVisible || !this.IsShowing ||
             !this.TryCreativePage(ref mousePos, viewportWidth, viewportHeight, out InventoryPage page) || page.ShowsBag)
         {
             return false;
@@ -215,7 +226,7 @@ public sealed class InventoryTab : HudPlayerTab
     }
 
     internal override TextFieldBuffer? TextField =>
-        _surface.State.IsCreativeSearchCapturingText ? _surface.State.CreativeCatalog.SearchInput : null;
+        this.IsCapturingText ? this.Creative.SearchInput : null;
 
     internal override bool HandleWheel(in HudPointer p, int notches)
     {
@@ -231,7 +242,7 @@ public sealed class InventoryTab : HudPlayerTab
             return false;
         }
 
-        _surface.State.CreativeCatalog.ScrollBy(notches);
+        this.Creative.ScrollBy(notches);
         return true;
     }
 

@@ -57,11 +57,11 @@ internal sealed class EnchantCaptureDriver(IWorldSession session, HudOverlayRend
 
         if (frame == StartFrame)
         {
-            hud.State.CloseAllModals();
-            hud.State.ShowForgeModal = true;
-            hud.ForgeEnchantMode = true;
-            hud.PickEnchantScroll(0);
-            _slot = hud.ResolveForgeTargetSlot(session);
+            hud.State.Windows.CloseAll();
+            hud.State.Windows.Open(hud.ForgeWindow);
+            hud.ForgeWindow.EnchantMode = true;
+            hud.ForgeWindow.PickEnchantScroll(0);
+            _slot = hud.ForgeWindow.ResolveTargetSlot(session);
             _lastSerial = session.Forge.EnchantResultSerial;
             Console.WriteLine($"[EnchantPreview] slot {_slot.ToString(CultureInfo.InvariantCulture)}, {_count.ToString(CultureInfo.InvariantCulture)} enchant(s)");
             return;
@@ -87,7 +87,7 @@ internal sealed class EnchantCaptureDriver(IWorldSession session, HudOverlayRend
         uint scroll = session.Items.Rules.Enchantments.GetScrollItemId(ScrollGrade.Minor);
         if (session.Forge.TryEnchant((ushort)_slot, EnchantAction.Enchant, (ushort)scroll, 0))
         {
-            hud.BeginEnchantPending();
+            hud.ForgeWindow.BeginEnchantPending();
         }
 
         _sent++;
@@ -106,11 +106,11 @@ internal sealed class EnchantCaptureDriver(IWorldSession session, HudOverlayRend
             return null;
         }
 
-        if (hud.State.ShowForgeModal)
+        if (hud.ForgeWindow.IsOpen)
         {
-            hud.State.ShowForgeModal = false;
-            hud.State.ShowPlayerModal = true;
-            hud.State.ActivePlayerTab = PlayerModalTab.Inventory;
+            hud.State.Windows.Close(hud.ForgeWindow);
+            hud.State.Windows.Open(hud.PlayerWindow);
+            hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
         }
 
         return hud.GetInventorySlotCenter(_slot, width, height);

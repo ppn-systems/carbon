@@ -12,8 +12,6 @@ internal sealed class PinnedTrackerElement(HudSurface surface, HudColumn column,
 {
     private readonly PinnedTrackerWidget _widget = new(surface.State.Marks);
 
-    internal override HudElement Element => HudElement.PinnedRecipes;
-
     internal override void Step(in HudStep step)
     {
         _widget.Step(step.World, feed);

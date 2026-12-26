@@ -19,8 +19,6 @@ internal sealed class LevelUpBannerElement(HudSurface surface) : HudElementView,
 
     public TopCard CardOf(BitmapFont font, int viewportWidth) => _widget.CardOf(font, viewportWidth);
 
-    internal override HudElement Element => HudElement.LevelUpBanner;
-
     public float GetVisibleBottom(IWorldReadModel world)
     {
         _widget.Top = surface.TopStack.LevelUp;

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Elements;
@@ -22,14 +21,14 @@ internal sealed class PointerOverHud(IWorldSession session, HudOverlayRenderer h
         }
 
         HudUiState state = hud.State;
-        if (state.IsVisible && state.HasActiveModal)
+        if (state.IsVisible && state.Windows.HasOpen)
         {
             if (!hud.Input.IsPointInActiveModal(mouse, width, height))
             {
                 return PointerPlace.BesideWindow;
             }
 
-            return state.CurrentModalKind == HudModalKind.WorldMap ? PointerPlace.MapWindow : PointerPlace.Window;
+            return state.Windows.Current == hud.WorldMapWindow ? PointerPlace.MapWindow : PointerPlace.Window;
         }
 
         return hud.PlateAt(session, mouse, width, height) switch

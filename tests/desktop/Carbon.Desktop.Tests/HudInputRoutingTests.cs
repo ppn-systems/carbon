@@ -71,9 +71,9 @@ public sealed class HudInputRoutingTests : IDisposable
         List<Vector2> hits = Hits(p => _hud.MinimapPanel.TryHitTestMinimap(p, Width));
         hits.Should().NotBeEmpty("the minimap is on screen");
 
-        _state.ShowForgeModal = true;
+        _hud.State.Windows.Open(_hud.ForgeWindow);
         hits.FindAll(p => _hud.MinimapPanel.TryHitTestMinimap(p, Width)).Should().BeEmpty("a modal covers the HUD");
-        _state.ShowForgeModal = false;
+        _hud.State.Windows.Close(_hud.ForgeWindow);
         _state.IsVisible = false;
         hits.FindAll(p => _hud.MinimapPanel.TryHitTestMinimap(p, Width)).Should().BeEmpty();
     }
@@ -81,14 +81,14 @@ public sealed class HudInputRoutingTests : IDisposable
     [Fact]
     public void TryHitTestInventorySlot_OnlyOnTheInventoryTab()
     {
-        _state.ShowPlayerModal = true;
-        _state.ActivePlayerTab = PlayerModalTab.Inventory;
+        _hud.State.Windows.Open(_hud.PlayerWindow);
+        _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
         List<Vector2> hits = Hits(p => _hud.InventoryTab.TryHitTestInventorySlot(p, Width, Height, out _));
         hits.Should().NotBeEmpty();
 
-        _state.ActivePlayerTab = PlayerModalTab.Character;
+        _hud.PlayerWindow.ActiveTab = PlayerModalTab.Character;
         hits.FindAll(p => _hud.InventoryTab.TryHitTestInventorySlot(p, Width, Height, out _)).Should().BeEmpty();
-        _state.ActivePlayerTab = PlayerModalTab.Inventory;
+        _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
         _state.IsVisible = false;
         hits.FindAll(p => _hud.InventoryTab.TryHitTestInventorySlot(p, Width, Height, out _)).Should().BeEmpty();
     }
@@ -96,20 +96,20 @@ public sealed class HudInputRoutingTests : IDisposable
     [Fact]
     public void ForgeClick_OutsideTheOpenForge_ClosesIt()
     {
-        _state.ShowForgeModal = true;
+        _hud.State.Windows.Open(_hud.ForgeWindow);
         HudPointer pointer = new(
             QuietWorld.For<IWorldReadModel>(), Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(),
             Substitute.For<ISocialSession>(), new Vector2(2f, 2f), Width, Height);
 
         _hud.Input.DeliverClick(in pointer).Should().BeTrue();
 
-        _state.ShowForgeModal.Should().BeFalse();
+        _hud.ForgeWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]
     public void ModalHitTests_HiddenHud_HitNothing()
     {
-        _state.ShowForgeModal = true;
+        _hud.State.Windows.Open(_hud.ForgeWindow);
         List<Vector2> close = Hits(p => _hud.Input.TryHitTestModalCloseButton(p, Width, Height));
         List<Vector2> inside = Hits(p => _hud.Input.IsPointInActiveModal(p, Width, Height));
         close.Should().NotBeEmpty();
@@ -123,7 +123,7 @@ public sealed class HudInputRoutingTests : IDisposable
     [Fact]
     public void HitTests_AtDoubleWindowSize_MapWindowPixelsOntoTheCanvas()
     {
-        _state.ShowPlayerModal = true;
+        _hud.State.Windows.Open(_hud.PlayerWindow);
         foreach (Vector2 p in Grid())
         {
             _hud.InventoryTab.TryHitTestInventorySlot(p * 2f, Width * 2, Height * 2, out ushort large).Should().Be(

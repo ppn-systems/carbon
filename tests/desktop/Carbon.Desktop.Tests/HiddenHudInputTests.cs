@@ -79,7 +79,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Click(MouseButton.Left, Centre(SettingsRects.Done(1280, 720, SettingsPage.Mods)));
         this.Frame(); // the choices are written once the page is gone
 
-        this.Hud.ShowSettingsModal.Should().BeTrue();
+        _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeTrue();
         this.Toasts().Should().Contain(GameText.Get("settings.mods_save_failed"));
     }
 
@@ -99,7 +99,7 @@ public sealed partial class WorldGameplaySceneInputTests
         if (clickOutside)
         {
             this.Click(MouseButton.Left, new Vector2(4f, 4f));
-            this.Hud.ShowSettingsModal.Should().BeFalse();
+            _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeFalse();
             this.Press(Key.F13);
         }
         else
@@ -134,7 +134,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Press(activate);
         this.Frame(); // the choices are written once the page is gone
 
-        this.Hud.ShowSettingsModal.Should().BeTrue("Done goes back to the game menu");
+        _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeTrue("Done goes back to the game menu");
         ModToggleStore.Read(_modsDirectory).LoadOrder.Should().Equal("aaa", "bbb");
     }
 

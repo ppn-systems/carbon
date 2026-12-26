@@ -47,7 +47,7 @@ public sealed class WorldMapWindowTests : IDisposable
 
     private ExploredMap Explored => _hud.Explored;
 
-    private WorldMapUiState Map => _state.WorldMap;
+    private WorldMapUiState Map => _hud.WorldMapWindow.Map;
 
     private static WorldMapLayout Layout => WorldMapLayout.Compute(Width, Height);
 

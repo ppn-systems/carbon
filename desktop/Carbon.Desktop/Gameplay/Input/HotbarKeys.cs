@@ -3,7 +3,6 @@
 using System;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
 
@@ -17,10 +16,9 @@ internal sealed class HotbarKeys(IWorldSession session, InventoryTab inventoryTa
         if (!hudState.IsCapturingText &&
             input.NumberSlotPressed is byte slotIdx)
         {
-            if (hudState.ShowPlayerModal &&
-                hudState.ActivePlayerTab == PlayerModalTab.Inventory &&
+            if (inventoryTab.IsShowing &&
                 session.IsLocalPlayerCreative &&
-                !hudState.CreativeCatalog.IsSurvivalTab &&
+                !inventoryTab.Creative.IsSurvivalTab &&
                 inventoryTab.TryHitTestCreativeCatalogItem(session, input.MouseScreenPosition, windowWidth, windowHeight, out ushort catItemId, out int maxStack))
             {
                 _ = session.TryCreativeSpawnItem(

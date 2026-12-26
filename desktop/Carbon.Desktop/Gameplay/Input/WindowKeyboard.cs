@@ -35,7 +35,7 @@ internal sealed class WindowKeyboard
             };
         }
 
-        bool windowOpen = state.HasActiveModal || session.Death.View is not null;
+        bool windowOpen = state.Windows.HasOpen || session.Death.View is not null;
         if (!windowOpen || input.LeftClickPressed || input.RightClickPressed || input.ScrollSlotDelta != 0)
         {
             hud.Input.ClearFocus();
