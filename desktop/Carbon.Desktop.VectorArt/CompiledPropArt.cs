@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.VectorArt;
 
@@ -12,6 +13,8 @@ namespace Carbon.Desktop.VectorArt;
 /// </summary>
 public sealed class CompiledPropArt
 {
+    private readonly PropBody[][] _bodies;
+
     /// <summary>Initializes a compiled prop vector blueprint.</summary>
     public CompiledPropArt(
         byte propType,
@@ -29,6 +32,7 @@ public sealed class CompiledPropArt
         CompiledVectorShape[][] remnantVariants,
         Vector2 crownAnchor)
     {
+        ArgumentNullException.ThrowIfNull(groundBodies);
         this.PropType = propType;
         this.Id = id;
         this.DisplayName = displayName;
@@ -43,6 +47,7 @@ public sealed class CompiledPropArt
         this.CanopyCrowns = canopyCrowns;
         this.RemnantVariants = remnantVariants;
         this.CrownAnchor = crownAnchor;
+        _bodies = Measure(groundBodies);
     }
 
     /// <summary>Numeric prop type matching <c>MapPropKind</c>.</summary>
@@ -95,10 +100,24 @@ public sealed class CompiledPropArt
     public int SelectBodyIndex(uint hash) =>
         this.GroundBodies.Length <= 1 ? 0 : (int)(VectorArtHash.Hash01(hash, 404) * this.GroundBodies.Length) % this.GroundBodies.Length;
 
-    /// <summary>Gets the ground shapes of an instance: its body in its palette.</summary>
+    /// <summary>Gets the ground body of an instance: its shapes in its palette, with its foot and shadow.</summary>
     /// <param name="hash">The instance hash.</param>
-    public CompiledVectorShape[] GroundShapesOf(uint hash) =>
-        this.GroundBodies[this.SelectBodyIndex(hash)][this.SelectVariantIndex(hash, out _)];
+    internal PropBody BodyOf(uint hash) => _bodies[this.SelectBodyIndex(hash)][this.SelectVariantIndex(hash, out _)];
+
+    private static PropBody[][] Measure(CompiledVectorShape[][][] bodies)
+    {
+        PropBody[][] measured = new PropBody[bodies.Length][];
+        for (int body = 0; body < bodies.Length; body++)
+        {
+            measured[body] = new PropBody[bodies[body].Length];
+            for (int variant = 0; variant < bodies[body].Length; variant++)
+            {
+                measured[body][variant] = PropBody.Measure(bodies[body][variant]);
+            }
+        }
+
+        return measured;
+    }
 
     /// <summary>Deterministically picks a palette variant index for an instance hash in <c>O(1)</c>.</summary>
     public int SelectVariantIndex(uint hash, out bool isRareVariant)
