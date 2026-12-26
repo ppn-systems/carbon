@@ -51,7 +51,9 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
 
         new TradeBasket().Sale.AddRawMaterials(bag, trader, _world.Items.Rules).Should().Be(1, "wood is a raw material");
 
-        _state.TradeBasket.Sale.AddRawMaterials(bag, trader, _world.Items.Rules).Should().Be(0);
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), _state);
+        hud.TradeWindow.Basket.Sale.AddRawMaterials(bag, trader, _world.Items.Rules).Should().Be(0);
     }
 
     [Fact]

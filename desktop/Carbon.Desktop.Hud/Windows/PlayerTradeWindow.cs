@@ -3,7 +3,6 @@
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.PlayerTrade;
@@ -11,7 +10,7 @@ using Carbon.Desktop.Hud.PlayerTrade;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The player-to-player trade window (ADR-059).</summary>
-public sealed class PlayerTradeWindow : HudWindow
+public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
 {
     private readonly HudSurface _surface;
     private readonly PlayerTradeModalWidget _widget = new();
@@ -21,13 +20,13 @@ public sealed class PlayerTradeWindow : HudWindow
     /// <summary>Gets the open trade as it was last drawn: what a press in the window was aimed at.</summary>
     public PlayerTradeView? Drawn { get; private set; }
 
-    internal override HudModalKind Kind => HudModalKind.PlayerTrade;
+    internal override bool HoldsItsPlace => true;
 
     internal override void Render(in HudWindowFrame f)
     {
         HudUiState state = _surface.State;
-        this.Drawn = state.PlayerTrade;
-        if (state.DisplayedPlayerTrade is PlayerTradeView trade)
+        this.Drawn = this.Displayed;
+        if (this.Displayed is PlayerTradeView trade)
         {
             _widget.Render(in f, trade, state.FrameTime, state.PointerDown);
         }

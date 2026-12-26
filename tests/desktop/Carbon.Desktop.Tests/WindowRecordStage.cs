@@ -66,7 +66,7 @@ internal sealed class WindowRecordStage : IDisposable
         this.Hud = new HudOverlayRenderer(
             Substitute.For<IGraphicsDevice>(), string.Empty, this.Art, this.State, _ui, files);
         this.State.IsVisible = true;
-        this.State.ShowPlayerModal = true;
+        this.State.Windows.Open(this.Hud.PlayerWindow);
     }
 
     public SubstituteWorldSession World { get; } = new();

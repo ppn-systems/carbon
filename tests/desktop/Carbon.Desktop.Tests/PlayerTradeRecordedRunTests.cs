@@ -265,7 +265,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
     {
         _trade.Active = View(5U, PlayerTradePhase.Open);
         this.Step("another trade");
-        _state.PlayerTrade = null;
+        _hud.PlayerTradeWindow.Show(null);
         this.Step("Escape");
         _trade.Active = View(6U, PlayerTradePhase.Open);
         this.Step("and another");
@@ -330,7 +330,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
         _state.FrameTime = _clock.GetUtcNow();
         _targetFrame.Prune();
         _interaction.Sync(++_frame);
-        if (_state.PlayerTrade is not null)
+        if (_hud.PlayerTradeWindow.Content is not null)
         {
             _interaction.HandleWindowInput(input, Width, Height);
         }
@@ -384,7 +384,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
 
         _hud.Toasts.Step(60f);
         _hud.Toasts.Step(60f);
-        string window = _state.PlayerTrade is { } t ? $"{t.SessionId}.{t.Revision}" : "-";
+        string window = _hud.PlayerTradeWindow.Content is { } t ? $"{t.SessionId}.{t.Revision}" : "-";
         string hud = $"window {window}, card {_state.TradeRequest?.Name ?? "-"}, asked {string.Join('+', _state.TradeInvites.Select(i => i.RequesterName))}, "
             + $"chat {string.Join('+', _offers.Where(o => o.Line.HasOpenOffer).Select(o => o.Sender))}, targets {string.Join('+', _state.PlayerTargets)}, "
             + $"whisper {_state.Chat.Address.WhisperTarget}";

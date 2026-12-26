@@ -42,7 +42,7 @@ internal static class CaptureModalOpener
 
         if (string.Equals(modal, "quests", StringComparison.Ordinal))
         {
-            hud.State.OpenQuests(0UL);
+            hud.QuestWindow.Open(0UL);
             return;
         }
 
@@ -52,7 +52,7 @@ internal static class CaptureModalOpener
             ulong elder = FindElder(world);
             if (elder != 0UL)
             {
-                hud.State.OpenQuests(elder);
+                hud.QuestWindow.Open(elder);
             }
 
             return;
@@ -88,12 +88,12 @@ internal static class CaptureModalOpener
 
         if (tab is { } playerTab)
         {
-            _ = hud.State.OpenOrTogglePlayerTab(world, playerTab);
+            _ = hud.PlayerWindow.OpenOrToggle(world, playerTab);
 
             // A capture cannot type, so the recipe search is filled here; the widget then selects the first match.
             if (playerTab == PlayerModalTab.Crafting && Environment.GetEnvironmentVariable("CARBON_CRAFTING_SEARCH") is { Length: > 0 } search)
             {
-                hud.State.CraftingSearch.SetText(search);
+                hud.CraftingTab.Search.SetText(search);
             }
 
             // The same by item code, so one scenario shows the same recipe in every language.
@@ -101,7 +101,7 @@ internal static class CaptureModalOpener
                 Environment.GetEnvironmentVariable("CARBON_CRAFTING_ITEM") is { Length: > 0 } code &&
                 world.Items.Rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? item))
             {
-                hud.State.CraftingSearch.SetText(world.Items.GetDisplayName(item.Id));
+                hud.CraftingTab.Search.SetText(world.Items.GetDisplayName(item.Id));
             }
 
             return;

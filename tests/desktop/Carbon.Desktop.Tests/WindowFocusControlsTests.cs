@@ -157,7 +157,7 @@ public sealed class WindowFocusControlsTests : IDisposable
 
         this.TradeControls().Should().BeEquivalentTo(empty);
 
-        _state.TradeBasket.Cart.AddFromStock(0, trader, 1).Should().BeTrue();
+        _hud.TradeWindow.Basket.Cart.AddFromStock(0, trader, 1).Should().BeTrue();
         RectangleF row = layout.StockRow(0);
         RectangleF stepper = TradeModalLayout.StockStepper(in row);
         this.TradeControls().Should().BeEquivalentTo(empty.Concat(
@@ -179,7 +179,7 @@ public sealed class WindowFocusControlsTests : IDisposable
 
     private void OpenForge(int tab)
     {
-        _state.ShowForgeModal = true;
+        _hud.State.Windows.Open(_hud.ForgeWindow);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF rect = ForgeAnvilLayout.GetTabRect(ox, oy, tab);
         Vector2 at = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
@@ -189,8 +189,8 @@ public sealed class WindowFocusControlsTests : IDisposable
 
     private void OpenTrade(TraderView trader)
     {
-        _state.ShowForgeModal = false;
-        _state.Trader = trader;
+        _hud.State.Windows.Close(_hud.ForgeWindow);
+        _hud.TradeWindow.Show(trader);
     }
 
     private IEnumerable<RectangleF> ForgeControls() => this.Controls(_hud.ForgeWindow);

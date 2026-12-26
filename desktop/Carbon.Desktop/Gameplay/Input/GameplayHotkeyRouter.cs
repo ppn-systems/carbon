@@ -5,6 +5,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Settings;
 
@@ -47,6 +48,7 @@ internal sealed class GameplayHotkeyRouter
     {
         if (input.EscapePressed)
         {
+            HudWindow? top = _state.Windows.Current;
             if (_state.Chat.InputLine.IsTyping)
             {
                 // ADR-058: Esc cancels the chat line first.
@@ -56,66 +58,66 @@ internal sealed class GameplayHotkeyRouter
             {
                 _state.Chat.Menu.Close();
             }
-            else if (_state.Social.IsOpen)
+            else if (top == _hud.SocialWindow)
             {
                 // ADR-066: Esc closes active confirm dialog / blurs focused input before closing the Social modal.
                 if (!_hud.SocialWindow.HandleSocialEscape())
                 {
-                    _state.Social.Close();
+                    _state.Windows.Close(_hud.SocialWindow);
                 }
             }
-            else if (_hud.InventoryDialog.IsOpen)
+            else if (top == _hud.PlayerWindow && _hud.InventoryDialog.IsOpen)
             {
                 _hud.InventoryDialog.Close();
             }
-            else if (_state.IsCraftingSearchCapturingText)
+            else if (top == _hud.PlayerWindow && _hud.CraftingTab.IsCapturingText)
             {
-                _state.CraftingSearch.IsFocused = false;
+                _hud.CraftingTab.Search.IsFocused = false;
             }
-            else if (_state.IsCreativeSearchCapturingText)
+            else if (top == _hud.PlayerWindow && _hud.InventoryTab.IsCapturingText)
             {
-                _state.CreativeCatalog.SearchInput.IsFocused = false;
+                _hud.InventoryTab.Creative.SearchInput.IsFocused = false;
             }
             else if (_hud.StatusStrip.CloseStatusEffectDetails())
             {
                 // ADR-029: Esc closes the status effect details first.
             }
-            else if (_state.ShowSettingsModal)
+            else if (top == _hud.SettingsWindow)
             {
                 if (!_hud.SettingsWindow.HandleSettingsEscape())
                 {
-                    _state.ShowSettingsModal = false;
+                    _state.Windows.Close(_hud.SettingsWindow);
                 }
             }
-            else if (_state.IsWorldMapInputCapturingText)
+            else if (top == _hud.WorldMapWindow && _hud.WorldMapWindow.IsCapturingText)
             {
                 _hud.WorldMapWindow.ConfirmWorldMapPinName();
             }
-            else if (_state.ShowPlayerModal &&
-                     _state.ActivePlayerTab == PlayerModalTab.Character &&
+            else if (top == _hud.PlayerWindow &&
+                     _hud.PlayerWindow.ActiveTab == PlayerModalTab.Character &&
                      (_hud.CharacterTab.IsCharacterRespecPopupOpen || _hud.CharacterTab.IsCharacterUpgradePopupOpen))
             {
                 _hud.CharacterTab.CloseCharacterRespecPopup();
                 _hud.CharacterTab.CloseCharacterUpgradePopup();
             }
-            else if (_state.ShowPlayerModal &&
-                     (_state.ActivePlayerTab is PlayerModalTab.Character or PlayerModalTab.Skills) &&
-                     _state.ReturnToInventoryOnClose)
+            else if (top == _hud.PlayerWindow &&
+                     (_hud.PlayerWindow.ActiveTab is PlayerModalTab.Character or PlayerModalTab.Skills) &&
+                     _hud.PlayerWindow.ReturnToInventoryOnClose)
             {
-                _state.ReturnToInventoryOnClose = false;
-                _state.ActivePlayerTab = PlayerModalTab.Inventory;
+                _hud.PlayerWindow.ReturnToInventoryOnClose = false;
+                _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
             }
-            else if (_state.ShowLuckyWheelModal && _hud.LuckyWheelWindow.HandleLuckyWheelEscape(_session))
+            else if (top == _hud.LuckyWheelWindow && _hud.LuckyWheelWindow.HandleLuckyWheelEscape(_session))
             {
                 // ADR-082: Esc skips the active wheel spin animation (or dismisses the reward showcase) first.
             }
-            else if (_state.ShowSkillMasterModal && _hud.SkillMasterWindow.HandleSkillMasterEscape())
+            else if (top == _hud.SkillMasterWindow && _hud.SkillMasterWindow.HandleSkillMasterEscape())
             {
                 // The question on top closes before its window.
             }
-            else if (_state.HasActiveModal)
+            else if (top is not null)
             {
-                _state.CloseAllModals();
+                _state.Windows.Close(top);
                 _inventoryInput.ResetDragState();
             }
             else if (_state.BuildPalette.IsDragging)
@@ -161,10 +163,9 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleMinimapPressed)
         {
-            if (_state.ShowWorldMapModal)
+            if (_hud.WorldMapWindow.IsOpen)
             {
-                _state.ShowWorldMapModal = false;
-                _state.WorldMap.OnClosed();
+                _state.Windows.Close(_hud.WorldMapWindow);
             }
             else
             {
@@ -173,12 +174,12 @@ internal sealed class GameplayHotkeyRouter
             }
         }
 
-        if (input.ToggleRestPressed && !_state.HasActiveModal)
+        if (input.ToggleRestPressed && !_state.Windows.HasOpen)
         {
             _ = _session.TryToggleRest();
         }
 
-        if (input.CycleTargetPressed && !_state.HasActiveModal)
+        if (input.CycleTargetPressed && !_state.Windows.HasOpen)
         {
             _ = _session.CycleNearestHostileTarget();
         }
@@ -186,13 +187,13 @@ internal sealed class GameplayHotkeyRouter
         if (input.ToggleInventoryPressed)
         {
             _inventoryInput.ResetDragState();
-            _ = _state.OpenOrTogglePlayerTab(_session, PlayerModalTab.Inventory);
+            _ = _hud.PlayerWindow.OpenOrToggle(_session, PlayerModalTab.Inventory);
         }
 
         if (input.ToggleCraftPressed)
         {
             _inventoryInput.ResetDragState();
-            _ = _state.OpenOrTogglePlayerTab(_session, PlayerModalTab.Crafting);
+            _ = _hud.PlayerWindow.OpenOrToggle(_session, PlayerModalTab.Crafting);
         }
 
         if (input.ToggleForgePressed)
@@ -208,14 +209,14 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleBuildPalettePressed)
         {
-            if (!_state.HasActiveModal)
+            if (!_state.Windows.HasOpen)
             {
                 _state.BuildPalette.Toggle();
             }
             else
             {
                 // The palette hides under a window, so its key brings it back rather than closing it unseen.
-                _state.CloseAllModals();
+                _state.Windows.CloseAll();
                 _inventoryInput.ResetDragState();
                 if (!_state.BuildPalette.IsOpen)
                 {
@@ -226,35 +227,35 @@ internal sealed class GameplayHotkeyRouter
 
         if (!_state.IsSingleplayer && input.ToggleSocialPressed)
         {
-            if (_state.ShowSocialModal)
+            if (_hud.SocialWindow.IsOpen)
             {
-                _state.ShowSocialModal = false;
+                _state.Windows.Close(_hud.SocialWindow);
             }
             else
             {
-                _state.CloseAllModals();
+                _state.Windows.CloseAll();
                 _inventoryInput.ResetDragState();
-                _state.ShowSocialModal = true;
+                _hud.SocialWindow.Open(_hud.SocialWindow.State.ActiveTab);
             }
         }
 
         if (input.ToggleQuestsPressed)
         {
-            if (_state.ShowQuestModal)
+            if (_hud.QuestWindow.IsOpen)
             {
-                _state.ShowQuestModal = false;
+                _state.Windows.Close(_hud.QuestWindow);
             }
             else
             {
-                _state.OpenQuests(0UL);
+                _hud.QuestWindow.Open(0UL);
             }
         }
 
         if (input.ToggleCodexPressed)
         {
-            if (_state.ShowCodexModal)
+            if (_hud.CodexWindow.IsOpen)
             {
-                _state.ShowCodexModal = false;
+                _state.Windows.Close(_hud.CodexWindow);
             }
             else
             {
@@ -265,9 +266,9 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.TogglePetsPressed)
         {
-            if (_state.ShowPetModal)
+            if (_hud.PetsWindow.IsOpen)
             {
-                _state.ShowPetModal = false;
+                _state.Windows.Close(_hud.PetsWindow);
             }
             else
             {

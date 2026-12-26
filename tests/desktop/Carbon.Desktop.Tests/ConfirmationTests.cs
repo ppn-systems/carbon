@@ -66,18 +66,18 @@ public sealed class ConfirmationTests : IDisposable
     {
         AuctionInteraction auction = new(_session, _hud, _clock);
         _session.Inventory[0] = new ItemSlot(4U, 3);
-        _state.Auction = new AuctionContents(
+        _hud.AuctionWindow.Show(new AuctionContents(
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1,
             [new AuctionEntry(9UL, 50L, 60, "Ann", false, ItemSlot.Empty)],
-            [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)], []);
+            [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)], []));
         AuctionLayout layout = AuctionLayout.For(Width, Height);
         void Click(RectangleF rect) => auction.HandleWindowInput(At(rect), Width, Height);
 
         this.DoubleClick(() => Click(layout.Buy(0)));
-        _state.AuctionView.Tab = AuctionTab.Mine;
+        _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
         this.DoubleClick(() => Click(layout.Cancel(0)));
-        _state.AuctionView.SellSlot = 0;
-        _state.AuctionView.Price.SetText("40");
+        _hud.AuctionWindow.View.SellSlot = 0;
+        _hud.AuctionWindow.View.Price.SetText("40");
         this.DoubleClick(() => Click(layout.Sell));
 
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
@@ -94,34 +94,34 @@ public sealed class ConfirmationTests : IDisposable
     {
         AuctionInteraction auction = new(_session, _hud, _clock);
         _session.Inventory[0] = new ItemSlot(4U, 3);
-        _state.Auction = new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
-        _state.AuctionView.Tab = AuctionTab.Mine;
-        _state.AuctionView.SellSlot = 0;
+        _hud.AuctionWindow.Show(new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []));
+        _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
+        _hud.AuctionWindow.View.SellSlot = 0;
         AuctionLayout layout = AuctionLayout.For(Width, Height);
-        _state.AuctionView.Price.SetText("40");
+        _hud.AuctionWindow.View.Price.SetText("40");
 
         auction.HandleWindowInput(At(layout.Sell), Width, Height);
         _clock.Advance(TimeSpan.FromSeconds(1.0));
-        _state.AuctionView.Price.SetText("400");
+        _hud.AuctionWindow.View.Price.SetText("400");
         auction.HandleWindowInput(At(layout.Sell), Width, Height);
 
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
-        _state.AuctionView.ConfirmSell.Should().BeTrue();
+        _hud.AuctionWindow.View.ConfirmSell.Should().BeTrue();
     }
 
     [Fact]
     public void MailSend_DoubleClick_DoesNotSend_AndAChangedLetterAsksAgain()
     {
         MailInteraction mail = new(_session, _hud, time: _clock);
-        _state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000L);
-        _state.MailView.Tab = MailTab.Write;
-        _state.MailView.Recipient.SetText("Ann");
-        _state.MailView.Gold.SetText("10");
+        _hud.MailWindow.Show(new MailContents(0, 0, [], 20L, 30L, 2, 100_000L));
+        _hud.MailWindow.View.Tab = MailTab.Write;
+        _hud.MailWindow.View.Recipient.SetText("Ann");
+        _hud.MailWindow.View.Gold.SetText("10");
         MailLayout layout = MailLayout.For(Width, Height);
         void Click() => mail.HandleWindowInput(At(layout.Send), Width, Height);
 
         this.DoubleClick(Click);
-        _state.MailView.Gold.SetText("1000");
+        _hud.MailWindow.View.Gold.SetText("1000");
         _clock.Advance(TimeSpan.FromSeconds(1.0));
         Click();
 
@@ -135,13 +135,13 @@ public sealed class ConfirmationTests : IDisposable
     public void MailClaim_ASecondPressAfterTheAnswer_DeletesNothing()
     {
         MailInteraction mail = new(_session, _hud, time: _clock);
-        _state.Mail = Letter(gold: 50L);
-        _state.MailView.Selected = 3UL;
+        _hud.MailWindow.Show(Letter(gold: 50L));
+        _hud.MailWindow.View.Selected = 3UL;
         MailLayout layout = MailLayout.For(Width, Height);
         DesktopInputFrame press = At(layout.Claim);
 
         mail.HandleWindowInput(press, Width, Height);
-        _state.Mail = Letter(gold: 0L);
+        _hud.MailWindow.Show(Letter(gold: 0L));
         mail.HandleWindowInput(press, Width, Height);
 
         _ = _session.Inner.Mail.Received(1).TryClaim(3UL);
@@ -156,13 +156,13 @@ public sealed class ConfirmationTests : IDisposable
         ISocialSession social = Substitute.For<ISocialSession>();
         _session.Social = social;
         GuildVaultInteraction vault = new(_session, _hud, _clock);
-        _state.GuildVault = Vault(next: 35_000L);
+        _hud.GuildVaultWindow.Show(Vault(next: 35_000L));
         GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
         // The next level's button asks; Confirm, across the first two places, answers.
-        void Click() => vault.HandleWindowInput(At(_state.GuildVaultView.ConfirmDonate < 0 ? layout.Donate(2) : layout.Confirm), Width, Height);
+        void Click() => vault.HandleWindowInput(At(_hud.GuildVaultWindow.View.ConfirmDonate < 0 ? layout.Donate(2) : layout.Confirm), Width, Height);
 
         this.DoubleClick(Click);
-        _state.GuildVault = Vault(next: 90_000L);
+        _hud.GuildVaultWindow.Show(Vault(next: 90_000L));
         _clock.Advance(TimeSpan.FromSeconds(1.0));
         Click();
 

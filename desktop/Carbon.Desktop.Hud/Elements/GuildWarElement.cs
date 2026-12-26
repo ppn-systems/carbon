@@ -12,8 +12,6 @@ internal sealed class GuildWarElement(HudSurface surface) : HudElementView
 {
     private readonly GuildWarWidget _widget = new();
 
-    internal override HudElement Element => HudElement.GuildWar;
-
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);

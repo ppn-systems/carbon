@@ -7,7 +7,6 @@ using Silk.NET.Input;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Graphics.Batching;
@@ -27,14 +26,25 @@ public sealed class SettingsWindow : HudWindow
     {
         _surface = surface;
         _widget = new SettingsModalWidget(surface.Store);
-        _widget.Account.Form = surface.State.AccountForm;
+        _widget.Account.Form = this.AccountForm;
         _modIcons = modIcons;
     }
 
+    /// <summary>Gets the form of the Account page (ADR-127).</summary>
+    public SettingsAccountForm AccountForm { get; } = new();
+
+    /// <inheritdoc/>
+    public override bool IsCapturingText => this.IsOpen && this.AccountForm.IsFocused;
+
+    internal override bool StaysAbove => true;
+
+    // No typed password outlives the settings, and none stays behind another window that covers them (ADR-127).
+    internal override void OnClosed() => this.AccountForm.Clear();
+
+    internal override void OnAnotherOpened() => this.AccountForm.Clear();
+
     /// <summary>Gets the window's widget, for what the HUD asks of it outside a frame.</summary>
     internal SettingsModalWidget Widget => _widget;
-
-    internal override HudModalKind Kind => HudModalKind.Settings;
 
     internal override int FocusPage => ((int)_widget.CurrentPage << 1) | (_widget.Display.IsConfirmingCheats ? 1 : 0);
 
@@ -84,7 +94,7 @@ public sealed class SettingsWindow : HudWindow
     public bool HandleSettingsEscape() => _widget.HandleEscape();
 
     /// <summary>Gets whether the shown window has a Controls row waiting for a key.</summary>
-    public bool IsCapturingKey => _surface.State.IsVisible && _surface.State.ShowSettingsModal && _widget.Controls.Capturing is not null;
+    public bool IsCapturingKey => _surface.State.IsVisible && this.IsOpen && _widget.Controls.Capturing is not null;
 
     /// <summary>
     /// Gives this frame's input to a Controls row waiting for a key; while it returns <see langword="true"/> nothing else
@@ -96,7 +106,7 @@ public sealed class SettingsWindow : HudWindow
         KeyboardSnapshot keyboard = input.Keyboard;
         MouseSnapshot mouse = input.Mouse;
         (Vector2 pointer, int width, int height) = _surface.ToCanvas(mouse.Position, windowWidth, windowHeight);
-        return _surface.State.IsVisible && _surface.State.ShowSettingsModal &&
+        return _surface.State.IsVisible && this.IsOpen &&
             _widget.Controls.Poll(in keyboard, in mouse, pointer, width, height, inWorld: true);
     }
 
@@ -104,7 +114,7 @@ public sealed class SettingsWindow : HudWindow
     public SettingsModalAction UpdateModsPage(IInputState input, int windowWidth, int windowHeight)
     {
         ArgumentNullException.ThrowIfNull(input);
-        if (!_surface.State.IsVisible || !_surface.State.ShowSettingsModal || windowWidth <= 0 || windowHeight <= 0)
+        if (!_surface.State.IsVisible || !this.IsOpen || windowWidth <= 0 || windowHeight <= 0)
         {
             return SettingsModalAction.None;
         }
@@ -125,7 +135,7 @@ public sealed class SettingsWindow : HudWindow
     /// <summary>Routes scroll-wheel input inside the Settings modal when on a scrollable sub-page (ADR-071).</summary>
     public bool HandleSettingsScroll(int wheelDelta, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        if (!_surface.State.IsVisible || !_surface.State.ShowSettingsModal || wheelDelta == 0 || viewportWidth <= 0 || viewportHeight <= 0)
+        if (!_surface.State.IsVisible || !this.IsOpen || wheelDelta == 0 || viewportWidth <= 0 || viewportHeight <= 0)
         {
             return false;
         }
@@ -138,7 +148,7 @@ public sealed class SettingsWindow : HudWindow
     public SettingsModalAction HandleSettingsClick(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && _surface.State.ShowSettingsModal && viewportWidth > 0 && viewportHeight > 0
+        return _surface.State.IsVisible && this.IsOpen && viewportWidth > 0 && viewportHeight > 0
             ? _widget.HandleClick(
                 mousePos,
                 viewportWidth,
@@ -168,7 +178,7 @@ public sealed class SettingsWindow : HudWindow
 
         MouseSnapshot mouse = input.Mouse;
         (Vector2 pointer, int width, int height) = _surface.ToCanvas(mouse.Position, windowWidth, windowHeight);
-        bool shown = _surface.State.IsVisible && _surface.State.ShowSettingsModal;
+        bool shown = _surface.State.IsVisible && this.IsOpen;
         _widget.Audio.Hold(pointer, shown && mouse.IsButtonDown(MouseButton.Left), width, height);
     }
 

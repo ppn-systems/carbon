@@ -4,7 +4,6 @@ using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells;
@@ -16,24 +15,39 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The trader window (ADR-025).</summary>
-public sealed class TradeWindow : HudWindow
+public sealed class TradeWindow : HudViewWindow<TraderView>
 {
     private readonly HudSurface _surface;
     private readonly ItemCardPopup _card = new(showValue: false);
     private readonly TradeModalWidget _widget = new();
 
-    internal TradeWindow(HudSurface surface) => _surface = surface;
+    internal TradeWindow(HudSurface surface)
+    {
+        _surface = surface;
+        this.Basket = new TradeBasket(surface.State.Marks.IsFavorite);
+    }
 
-    internal override HudModalKind Kind => HudModalKind.Trade;
+    /// <summary>Gets the staged sell basket and buy cart (ADR-025 D18).</summary>
+    public TradeBasket Basket { get; }
+
+    /// <summary>Gets or sets the bag slot being dragged towards the basket, or -1.</summary>
+    public int DragSlot { get; set; } = -1;
+
+    /// <summary>Gets or sets the first visible row of the trader's stock list.</summary>
+    public int StockScrollOffset { get; set; }
+
+    internal override bool IsCarryingStack => this.DragSlot >= 0;
+
+    internal override void OnClosed() => this.DragSlot = -1;
 
     internal override void Render(in HudWindowFrame f)
     {
         HudUiState state = _surface.State;
-        if (state.DisplayedTrader is TraderView trader)
+        if (this.Displayed is TraderView trader)
         {
-            _widget.Render(in f, trader, state.TradeBasket, state.TradeDragSlot, state.TradeStockScrollOffset, state.PointerDown);
-            if (state.TradeDragSlot < 0 && f.Mouse is { } mouse &&
-                TradeModalWidget.TryGetHovered(mouse, trader, f.World, f.ViewportWidth, f.ViewportHeight, state.TradeStockScrollOffset, out ItemSlot item, out RectangleF anchor, out int bagSlot))
+            _widget.Render(in f, trader, this.Basket, this.DragSlot, this.StockScrollOffset, state.PointerDown);
+            if (this.DragSlot < 0 && f.Mouse is { } mouse &&
+                TradeModalWidget.TryGetHovered(mouse, trader, f.World, f.ViewportWidth, f.ViewportHeight, this.StockScrollOffset, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
                 _card.Render(in f, in item, in anchor, bagSlot);
             }
@@ -48,7 +62,7 @@ public sealed class TradeWindow : HudWindow
     public void ScrollTradeStock(int delta, int totalItems)
     {
         int maxScroll = Math.Max(0, totalItems - TradeModalLayout.MaxStockRows);
-        _surface.State.TradeStockScrollOffset = Math.Clamp(_surface.State.TradeStockScrollOffset + delta, 0, maxScroll);
+        this.StockScrollOffset = Math.Clamp(this.StockScrollOffset + delta, 0, maxScroll);
     }
 
     /// <summary>
@@ -57,17 +71,17 @@ public sealed class TradeWindow : HudWindow
     /// </summary>
     public bool HandleScrollBars(Vector2 mouse, bool pressed, bool down, int width, int height)
     {
-        if (_surface.State.Trader is not { } trader)
+        if (this.Content is not { } trader)
         {
             return false;
         }
 
-        TradeBasket basket = _surface.State.TradeBasket;
-        TradeModalLayout layout = TradeModalWidget.Layout(width, height, trader, basket, _surface.State.TradeStockScrollOffset);
+        TradeBasket basket = this.Basket;
+        TradeModalLayout layout = TradeModalWidget.Layout(width, height, trader, basket, this.StockScrollOffset);
         bool taken = _widget.ScrollBars.HandlePointer(in layout, mouse, pressed, down, out int firstStock, out int firstSale);
         if (taken)
         {
-            _surface.State.TradeStockScrollOffset = firstStock;
+            this.StockScrollOffset = firstStock;
             basket.Sale.ScrollBy(firstSale - layout.FirstSale, TradeModalLayout.MaxSaleRows);
         }
 
@@ -76,10 +90,10 @@ public sealed class TradeWindow : HudWindow
 
     internal override bool HandleWheel(in HudPointer p, int notches)
     {
-        if (_surface.State.Trader is { } trader)
+        if (this.Content is { } trader)
         {
-            TradeBasket basket = _surface.State.TradeBasket;
-            TradeModalLayout layout = TradeModalWidget.Layout(p.ViewportWidth, p.ViewportHeight, trader, basket, _surface.State.TradeStockScrollOffset);
+            TradeBasket basket = this.Basket;
+            TradeModalLayout layout = TradeModalWidget.Layout(p.ViewportWidth, p.ViewportHeight, trader, basket, this.StockScrollOffset);
             if (layout.Sale.Contains(p.Mouse))
             {
                 basket.Sale.ScrollBy(notches, TradeModalLayout.MaxSaleRows);
@@ -95,13 +109,13 @@ public sealed class TradeWindow : HudWindow
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        if (_surface.State.Trader is not { } trader)
+        if (this.Content is not { } trader)
         {
             return;
         }
 
-        TradeBasket basket = _surface.State.TradeBasket;
-        TradeModalLayout layout = TradeModalWidget.Layout(width, height, trader, basket, _surface.State.TradeStockScrollOffset);
+        TradeBasket basket = this.Basket;
+        TradeModalLayout layout = TradeModalWidget.Layout(width, height, trader, basket, this.StockScrollOffset);
         long balance = trader.UsesDiamonds ? world.LocalPlayerDiamonds : world.LocalPlayerGold;
         CollectGoodsFocus(targets, in layout, trader, basket, balance);
 

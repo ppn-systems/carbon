@@ -82,81 +82,81 @@ public sealed class GoodsWindowClickTests : IDisposable
     public void Merchant_AllMaterials()
     {
         TraderView trader = new(1UL, TraderKind.Merchant, 1L, DateTimeOffset.MaxValue, [1], [5], [3], [3], [(ushort)Wood], [2], CanRepair: false);
-        _state.Trader = trader;
+        _hud.TradeWindow.Show(trader);
         _session.Inventory[PlayerInventoryLayout.HotbarCount] = new ItemSlot(Wood, 4);
         TradeInteraction interaction = new(_session, _hud, new DesktopOptions(), static (in _) => true, static () => false, static () => { });
         TradeModalLayout layout = TradeModalLayout.For(this.CanvasWidth, this.CanvasHeight, 1, 0);
 
         interaction.HandleWindowInput(this.Press(layout.Materials), Width, Height);
 
-        _state.TradeBasket.Sale.Lines.Should().NotBeEmpty();
+        _hud.TradeWindow.Basket.Sale.Lines.Should().NotBeEmpty();
     }
 
     [Fact]
     public void Chest_Close()
     {
-        _state.Chest = new ChestView(0, 0, 27, new ItemSlot[27]);
+        _hud.ChestWindow.Show(new ChestView(0, 0, 27, new ItemSlot[27]));
 
         new ChestInteraction(_session, _hud).HandleWindowInput(
             this.Press(ChestLayout.For(this.CanvasWidth, this.CanvasHeight, 27).Close), Width, Height);
 
-        _state.Chest.Should().BeNull();
+        _hud.ChestWindow.Content.Should().BeNull();
     }
 
     [Fact]
     public void Furnace_Close()
     {
-        _state.Furnace = new FurnaceView(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0f, 0f, false, DateTimeOffset.UnixEpoch);
+        _hud.FurnaceWindow.Show(new FurnaceView(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0f, 0f, false, DateTimeOffset.UnixEpoch));
 
         new FurnaceInteraction(_session, _hud, new DesktopOptions()).HandleWindowInput(
             this.Press(FurnaceLayout.For(this.CanvasWidth, this.CanvasHeight).Close), Width, Height);
 
-        _state.Furnace.Should().BeNull();
+        _hud.FurnaceWindow.Content.Should().BeNull();
     }
 
     [Fact]
     public void GuildVault_Donate()
     {
         _session.Social = Substitute.For<ISocialSession>();
-        _state.GuildVault = new GuildVaultContents(2, 27, 10_000L, 10_000L, 35_000L, 5, new ItemSlot[54], []);
+        _hud.GuildVaultWindow.Show(new GuildVaultContents(2, 27, 10_000L, 10_000L, 35_000L, 5, new ItemSlot[54], []));
 
         new GuildVaultInteraction(_session, _hud).HandleWindowInput(
             this.Press(GuildVaultLayout.For(this.CanvasWidth, this.CanvasHeight).Donate(1)), Width, Height);
 
-        _state.GuildVaultView.ConfirmDonate.Should().Be(1);
+        _hud.GuildVaultWindow.View.ConfirmDonate.Should().Be(1);
     }
 
     [Fact]
     public void PlayerTrade_Cancel()
     {
         _session.Inner.PlayerTrade.Returns(Substitute.For<IPlayerTradeSession>());
-        _state.PlayerTrade = new PlayerTradeView(
-            1U, PlayerTradePhase.Open, 2UL, "Ann", 1U, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []);
+        _hud.PlayerTradeWindow.Show(new PlayerTradeView(
+            1U, PlayerTradePhase.Open, 2UL, "Ann", 1U, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []));
 
         new PlayerTradeInteraction(_session, _hud, new DesktopOptions()).HandleWindowInput(
             this.Press(PlayerTradeLayout.For(this.CanvasWidth, this.CanvasHeight).Button(PlayerTradeTarget.Cancel)), Width, Height);
 
-        _state.PlayerTrade.Should().BeNull();
+        _hud.PlayerTradeWindow.Content.Should().BeNull();
     }
 
     [Fact]
     public void Auction_CancelListing()
     {
-        _state.Auction = new AuctionContents(
-            new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1, [], [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)], []);
-        _state.AuctionView.Tab = AuctionTab.Mine;
+        _hud.AuctionWindow.Show(new AuctionContents(
+            new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1, [], [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)], []));
+        _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
 
         new AuctionInteraction(_session, _hud).HandleWindowInput(
             this.Press(AuctionLayout.For(this.CanvasWidth, this.CanvasHeight).Cancel(0)), Width, Height);
 
-        _state.AuctionView.ConfirmCancel.Should().Be(7UL);
+        _hud.AuctionWindow.View.ConfirmCancel.Should().Be(7UL);
     }
 
     [Fact]
     public void Mail_Claim()
     {
-        _state.Mail = new MailContents(0, 1, [new MailEntry(3UL, true, false, "Ann", "hi", 50L, 60, [])], 20L, 30L, 2, 100_000L);
-        _state.MailView.Selected = 3UL;
+        _hud.MailWindow.Show(new MailContents(0, 1, [new MailEntry(3UL, true, false, "Ann", "hi", 50L, 60, [])], 20L, 30L, 2, 100_000L));
+        _hud.MailWindow.View.Selected = 3UL;
 
         new MailInteraction(_session, _hud).HandleWindowInput(
             this.Press(MailLayout.For(this.CanvasWidth, this.CanvasHeight).Claim), Width, Height);
@@ -168,7 +168,7 @@ public sealed class GoodsWindowClickTests : IDisposable
     public void FestivalShop_Buy()
     {
         _session.Season = new SeasonView(SeasonKind.Christmas, 0L, null);
-        _state.OpenFestival(7UL);
+        _hud.FestivalWindow.Open(7UL);
         System.Collections.Immutable.ImmutableArray<FestivalOffer> offers = FestivalCatalog.Embedded.Get(SeasonKind.Christmas)!.Offers;
         RectangleF panel = FestivalWindowLayout.Panel(this.CanvasWidth, this.CanvasHeight, Math.Min(offers.Length, FestivalWindowLayout.MaxRows));
         RectangleF row = FestivalWindowLayout.Row(in panel, 0);

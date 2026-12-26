@@ -66,7 +66,7 @@ internal sealed class PlayerTradeInteraction
     /// <summary>Handles the mouse in the open trade window, once a frame.</summary>
     public void HandleWindowInput(in DesktopInputFrame input, int width, int height)
     {
-        if (_hud.State.PlayerTrade is PlayerTradeView trade && _hand.Handle(trade, in input, width, height))
+        if (_hud.PlayerTradeWindow.Content is PlayerTradeView trade && _hand.Handle(trade, in input, width, height))
         {
             _shown = false;
         }
@@ -79,7 +79,7 @@ internal sealed class PlayerTradeInteraction
 
         // A window the HUD closed (Esc, another window) cancels the trade.
         PlayerTradeView? active = trade.Active;
-        if (_shown && state.PlayerTrade is null && active is { IsWindowOpen: true })
+        if (_shown && _hud.PlayerTradeWindow.Content is null && active is { IsWindowOpen: true })
         {
             _ = trade.TrySend(active, PlayerTradeAction.Cancel);
             active = null;
@@ -87,20 +87,20 @@ internal sealed class PlayerTradeInteraction
 
         if (active is { IsWindowOpen: true })
         {
-            if (state.PlayerTrade is null && state.HasActiveModal)
+            if (_hud.PlayerTradeWindow.Content is null && state.Windows.HasOpen)
             {
-                state.CloseAllModals();
+                state.Windows.CloseAll();
             }
 
-            state.PlayerTrade = active;
+            _hud.PlayerTradeWindow.Show(active);
             _hand.Watch(active);
         }
         else
         {
-            state.PlayerTrade = null;
+            _hud.PlayerTradeWindow.Show(null);
         }
 
-        _shown = state.PlayerTrade is not null;
+        _shown = _hud.PlayerTradeWindow.Content is not null;
         return active;
     }
 

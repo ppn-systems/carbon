@@ -4,7 +4,6 @@ using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Tower;
@@ -21,7 +20,7 @@ public sealed class TowerWindow : HudWindow
 
     internal TowerWindow(HudSurface surface) => _surface = surface;
 
-    internal override HudModalKind Kind => HudModalKind.Tower;
+    internal override bool TakesPointerOnly => true;
 
     internal override void Render(in HudWindowFrame f)
     {
@@ -42,7 +41,7 @@ public sealed class TowerWindow : HudWindow
         RectangleF panel = TowerWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         if (!panel.Contains(p.Mouse) || TowerWindowLayout.Close(in panel).Contains(p.Mouse))
         {
-            _surface.State.ShowTowerModal = false;
+            this.Registry.Close(this);
             return true;
         }
 
@@ -50,17 +49,28 @@ public sealed class TowerWindow : HudWindow
         TowerAction action = TowerModalWidget.HitTest(in view, in panel, p.Mouse, out byte floor);
         if (action != TowerAction.Query)
         {
-            _ = p.World.Tower.TrySend(action, _surface.State.TowerNpcNetworkId, floor);
+            _ = p.World.Tower.TrySend(action, this.NpcNetworkId, floor);
         }
 
         return true;
+    }
+
+    /// <summary>Gets the network id of the Tower Keeper the window was opened at.</summary>
+    public ulong NpcNetworkId { get; private set; }
+
+    /// <summary>Closes every window and shows this one at <paramref name="npcNetworkId"/> without asking for progress.</summary>
+    public void Show(ulong npcNetworkId)
+    {
+        this.Registry.CloseAll();
+        this.NpcNetworkId = npcNetworkId;
+        this.Registry.Open(this);
     }
 
     /// <summary>Opens the window at the Tower Keeper and asks the server for the player's progress.</summary>
     public void Open(IWorldReadModel world, ulong npcNetworkId)
     {
         ArgumentNullException.ThrowIfNull(world);
-        _surface.State.OpenTower(npcNetworkId);
+        this.Show(npcNetworkId);
         _ = world.Tower.TrySend(TowerAction.Query, npcNetworkId, 0);
     }
 

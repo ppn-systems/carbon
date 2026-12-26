@@ -32,7 +32,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.PressAndSettle(Key.Enter);
 
         _ = _session.Received(1).ChangePasswordAsync("old-secret", "new-secret", null, Arg.Any<CancellationToken>());
-        SettingsAccountForm form = this.Hud.AccountForm;
+        SettingsAccountForm form = _scene.HudRenderer!.SettingsWindow.AccountForm;
         form.StatusKey.Should().Be("account.password_changed");
         form.IsError.Should().BeFalse();
         form.IsFocused.Should().BeFalse();
@@ -52,8 +52,8 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.ClickAccount(SettingsAccountForm.StopRect(this.AccountOrigin().X, this.AccountOrigin().Y, 3));
 
-        this.Hud.AccountForm.StatusKey.Should().Be(status);
-        this.Hud.AccountForm.IsError.Should().BeTrue();
+        _scene.HudRenderer!.SettingsWindow.AccountForm.StatusKey.Should().Be(status);
+        _scene.HudRenderer!.SettingsWindow.AccountForm.IsError.Should().BeTrue();
         _ = _session.DidNotReceiveWithAnyArgs().ChangePasswordAsync(default!, default!, default, default);
     }
 
@@ -70,19 +70,19 @@ public sealed partial class WorldGameplaySceneInputTests
         this.ClickAccount(SettingsAccountForm.StopRect(ox, oy, 4));
 
         _ = _session.Received(1).ChangePasswordAsync("old-secret", string.Empty, null, Arg.Any<CancellationToken>());
-        this.Hud.AccountForm.IsBusy.Should().BeTrue();
+        _scene.HudRenderer!.SettingsWindow.AccountForm.IsBusy.Should().BeTrue();
 
         answer.SetResult(new PasswordChangeOutcome(PasswordChangeCode.WrongPassword));
         SpinWait.SpinUntil(
             () =>
             {
                 this.Frame(); // the answer comes back on a pool thread
-                return !this.Hud.AccountForm.IsBusy;
+                return !_scene.HudRenderer!.SettingsWindow.AccountForm.IsBusy;
             },
             Eventually.Limit);
 
-        this.Hud.AccountForm.IsBusy.Should().BeFalse();
-        this.Hud.AccountForm.StatusKey.Should().Be("account.wrong_password");
+        _scene.HudRenderer!.SettingsWindow.AccountForm.IsBusy.Should().BeFalse();
+        _scene.HudRenderer!.SettingsWindow.AccountForm.StatusKey.Should().Be("account.wrong_password");
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.Press(Key.E);
         this.Release();
-        this.Hud.ShowSettingsModal.Should().BeTrue("a letter typed into a field is not a hotkey");
+        _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeTrue("a letter typed into a field is not a hotkey");
         this.Hud.IsCapturingText.Should().BeTrue();
         this.TypeText("secret");
 
@@ -120,8 +120,8 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Release();
 
         this.Hud.IsCapturingText.Should().BeFalse();
-        this.Hud.AccountForm.RequestSignOutOthers().Should().BeFalse();
-        this.Hud.AccountForm.StatusKey.Should().Be("account.fill_current");
+        _scene.HudRenderer!.SettingsWindow.AccountForm.RequestSignOutOthers().Should().BeFalse();
+        _scene.HudRenderer!.SettingsWindow.AccountForm.StatusKey.Should().Be("account.fill_current");
     }
 
     [Fact]
@@ -130,9 +130,9 @@ public sealed partial class WorldGameplaySceneInputTests
         this.OpenAccountPage();
         this.FillAccount("old-secret", "new-secret", "new-secret");
 
-        this.Hud.ShowSettingsModal = false;
+        _scene.HudRenderer!.State.Windows.Close(_scene.HudRenderer!.SettingsWindow);
 
-        this.Hud.AccountForm.RequestSignOutOthers().Should().BeFalse();
+        _scene.HudRenderer!.SettingsWindow.AccountForm.RequestSignOutOthers().Should().BeFalse();
     }
 
     [Theory]
@@ -146,27 +146,27 @@ public sealed partial class WorldGameplaySceneInputTests
         (float ox, float oy) = this.AccountOrigin();
         this.FillAccount("old-secret", "new-secret", "new-secret");
         this.ClickAccount(SettingsAccountForm.StopRect(ox, oy, 2));
-        this.Hud.AccountForm.IsFocused.Should().BeTrue();
+        _scene.HudRenderer!.SettingsWindow.AccountForm.IsFocused.Should().BeTrue();
 
         switch (way)
         {
             case "death":
-                this.Hud.CloseAllModals();
+                _scene.HudRenderer!.State.Windows.CloseAll();
                 break;
             case "another window":
-                this.Hud.ShowForgeModal = true;
+                _scene.HudRenderer!.State.Windows.Open(_scene.HudRenderer!.ForgeWindow);
                 break;
             case "settings closed":
-                this.Hud.ShowSettingsModal = false;
+                _scene.HudRenderer!.State.Windows.Close(_scene.HudRenderer!.SettingsWindow);
                 break;
             default:
                 this.ClickAccount(SettingsModalLayout.GetDoneButtonRect(ox, oy, SettingsModalLayout.OptionsPanelW, SettingsPage.Account));
                 break;
         }
 
-        this.Hud.AccountForm.IsFocused.Should().BeFalse();
-        this.Hud.AccountForm.RequestSignOutOthers().Should().BeFalse("the current password is gone");
-        this.Hud.AccountForm.StatusKey.Should().Be("account.fill_current");
+        _scene.HudRenderer!.SettingsWindow.AccountForm.IsFocused.Should().BeFalse();
+        _scene.HudRenderer!.SettingsWindow.AccountForm.RequestSignOutOthers().Should().BeFalse("the current password is gone");
+        _scene.HudRenderer!.SettingsWindow.AccountForm.StatusKey.Should().Be("account.fill_current");
     }
 
     [Fact]

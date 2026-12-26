@@ -27,13 +27,24 @@ public sealed class QuestWindow : HudWindow
 
     internal QuestWindow(HudSurface surface) => _surface = surface;
 
+    internal override bool TakesPointerOnly => true;
+
+    /// <summary>Gets the NPC the book was opened by talking to; 0 when opened by its key (ADR-107).</summary>
+    public ulong NpcNetworkId { get; private set; }
+
+    /// <summary>Closes every window and opens the book.</summary>
+    public void Open(ulong npcNetworkId)
+    {
+        this.Registry.CloseAll();
+        this.NpcNetworkId = npcNetworkId;
+        this.Registry.Open(this);
+    }
+
     internal TimeProvider Time { get; set; } = TimeProvider.System;
 
     internal QuestLog Log { get; } = new();
 
     private double Now => this.Time.GetElapsedTime(0).TotalSeconds;
-
-    internal override HudModalKind Kind => HudModalKind.Quests;
 
     internal override void Render(in HudWindowFrame f)
     {
@@ -52,7 +63,7 @@ public sealed class QuestWindow : HudWindow
         }
 
         f.DrawScrim(138);
-        _widget.Render(in f, this.Log, _surface.State.QuestNpcNetworkId, _surface.State.PointerDown, this.IsAskingToSkip(f.World));
+        _widget.Render(in f, this.Log, this.NpcNetworkId, _surface.State.PointerDown, this.IsAskingToSkip(f.World));
     }
 
     internal bool IsAskingToSkip(IWorldReadModel world) =>
@@ -72,7 +83,7 @@ public sealed class QuestWindow : HudWindow
         if (!panel.Contains(p.Mouse) || QuestWindowLayout.Close(in panel).Contains(p.Mouse))
         {
             _skip.Reset();
-            _surface.State.ShowQuestModal = false;
+            this.Registry.Close(this);
             return true;
         }
 
@@ -95,7 +106,7 @@ public sealed class QuestWindow : HudWindow
             return true;
         }
 
-        ulong npc = _surface.State.QuestNpcNetworkId;
+        ulong npc = this.NpcNetworkId;
         if (QuestWindowLayout.Primary(in panel).Contains(p.Mouse))
         {
             if (QuestOffer.CanAccept(p.World))

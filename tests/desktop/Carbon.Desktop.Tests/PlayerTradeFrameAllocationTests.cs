@@ -48,7 +48,7 @@ public sealed class PlayerTradeFrameAllocationTests : IDisposable
         _trade.Active = View(PlayerTradePhase.Open) with { MyLines = lines, TheirLines = lines };
 
         this.Frame().Should().Be(0L);
-        _stage.State.PlayerTrade.Should().NotBeNull();
+        _stage.Hud.PlayerTradeWindow.Content.Should().NotBeNull();
     }
 
     [Fact]

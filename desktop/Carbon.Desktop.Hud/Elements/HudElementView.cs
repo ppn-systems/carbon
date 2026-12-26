@@ -12,9 +12,6 @@ namespace Carbon.Desktop.Hud.Elements;
 /// </summary>
 public abstract class HudElementView
 {
-    /// <summary>Gets the name <see cref="HudComposition"/> orders this element by.</summary>
-    internal abstract HudElement Element { get; }
-
     /// <summary>Gets whether the overlay list holding only this element is drawn at all.</summary>
     internal virtual bool IsShown => true;
 

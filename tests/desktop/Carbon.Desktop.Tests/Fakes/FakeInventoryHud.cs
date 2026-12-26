@@ -21,7 +21,9 @@ internal sealed class FakeInventoryHud : IInventoryInputHud
     public static readonly Vector2 OutsideModal = new(400f, -50f);
     public static readonly Vector2 EmptyModalArea = new(900f, 600f);
 
-    public bool ShowPlayerModal { get; set; } = true;
+    public bool IsPlayerWindowOpen { get; private set; } = true;
+
+    public void ClosePlayerWindow() => this.IsPlayerWindowOpen = false;
 
     public int CarriedInventorySlot { get; set; } = -1;
 
@@ -36,12 +38,12 @@ internal sealed class FakeInventoryHud : IInventoryInputHud
     public void PushNotification(string message, NoticeTone tone = NoticeTone.Info) => this.Notifications.Add(message);
 
     public bool IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
-        this.ShowPlayerModal && mousePos.Y >= 0f;
+        this.IsPlayerWindowOpen && mousePos.Y >= 0f;
 
     public bool TryHitTestInventorySlot(Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort slotIndex)
     {
         slotIndex = 0;
-        if (!this.ShowPlayerModal || mousePos.Y != 100f)
+        if (!this.IsPlayerWindowOpen || mousePos.Y != 100f)
         {
             return false;
         }

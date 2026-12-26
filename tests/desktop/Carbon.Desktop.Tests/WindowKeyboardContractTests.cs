@@ -19,7 +19,6 @@ using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Economy.Seasons;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
@@ -48,7 +47,7 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// Holds every <see cref="HudModalKind"/> to the keyboard contract of <c>docs/art/hud-ui.md</c>: a new window without a row
+/// Holds every <see cref="HudWindow"/> to the keyboard contract of <c>docs/art/hud-ui.md</c>: a new window without a row
 /// in <see cref="s_windowKeys"/>, an Escape path or a focusable control fails here.
 /// </summary>
 public sealed class WindowKeyboardContractTests : IDisposable
@@ -57,31 +56,31 @@ public sealed class WindowKeyboardContractTests : IDisposable
     private const int Height = 720;
 
     // The key that toggles each window; a default frame for windows an NPC, a tile or a player opens.
-    private static readonly Dictionary<HudModalKind, string?> s_windowKeys = new()
+    private static readonly Dictionary<string, string?> s_windowKeys = new()
     {
-        [HudModalKind.Settings] = null,
-        [HudModalKind.Player] = "inventory",
-        [HudModalKind.Trade] = null,
-        [HudModalKind.Repair] = "repair",
-        [HudModalKind.Forge] = "forge",
-        [HudModalKind.WorldMap] = "map",
-        [HudModalKind.Furnace] = null,
-        [HudModalKind.Chest] = null,
-        [HudModalKind.BountyBoard] = null,
-        [HudModalKind.Codex] = "codex",
-        [HudModalKind.Pets] = "pets",
-        [HudModalKind.SkillMaster] = null,
-        [HudModalKind.LuckyWheel] = null,
-        [HudModalKind.PlayerTrade] = null,
-        [HudModalKind.Social] = "social",
-        [HudModalKind.GuildVault] = null,
-        [HudModalKind.Tower] = null,
-        [HudModalKind.Rift] = null,
-        [HudModalKind.Auction] = null,
-        [HudModalKind.Quests] = "quests",
-        [HudModalKind.Mail] = null,
-        [HudModalKind.Festival] = null,
-        [HudModalKind.Waystones] = null,
+        [nameof(SettingsWindow)] = null,
+        [nameof(PlayerWindow)] = "inventory",
+        [nameof(TradeWindow)] = null,
+        [nameof(RepairWindow)] = "repair",
+        [nameof(ForgeWindow)] = "forge",
+        [nameof(WorldMapWindow)] = "map",
+        [nameof(FurnaceWindow)] = null,
+        [nameof(ChestWindow)] = null,
+        [nameof(BountyBoardWindow)] = null,
+        [nameof(CodexWindow)] = "codex",
+        [nameof(PetsWindow)] = "pets",
+        [nameof(SkillMasterWindow)] = null,
+        [nameof(LuckyWheelWindow)] = null,
+        [nameof(PlayerTradeWindow)] = null,
+        [nameof(SocialWindow)] = "social",
+        [nameof(GuildVaultWindow)] = null,
+        [nameof(TowerWindow)] = null,
+        [nameof(RiftWindow)] = null,
+        [nameof(AuctionWindow)] = null,
+        [nameof(QuestWindow)] = "quests",
+        [nameof(MailWindow)] = null,
+        [nameof(FestivalWindow)] = null,
+        [nameof(WaystoneWindow)] = null,
     };
 
     private readonly SubstituteWorldSession _fake = new();
@@ -98,19 +97,22 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state);
         InventoryInputController inventory = new(_fake);
-        RepairInteraction repair = new(_fake, _state, new DesktopOptions(), _uiScale);
+        RepairInteraction repair = new(_fake, _state.Windows, _hud.RepairWindow, new DesktopOptions(), _uiScale);
         _router = new GameplayHotkeyRouter(_fake, _hud, _state, inventory, repair, () =>
         {
-            bool open = !_state.ShowForgeModal;
-            _state.CloseAllModals();
-            _state.ShowForgeModal = open;
+            bool open = !_hud.ForgeWindow.IsOpen;
+            _hud.State.Windows.CloseAll();
+            if (open)
+            {
+                _hud.State.Windows.Open(_hud.ForgeWindow);
+            }
         });
     }
 
-    public static TheoryData<HudModalKind> Windows()
+    public static TheoryData<string> Windows()
     {
-        TheoryData<HudModalKind> data = new();
-        foreach (HudModalKind kind in Enum.GetValues<HudModalKind>().Where(k => k != HudModalKind.None))
+        TheoryData<string> data = new();
+        foreach (string kind in s_windowKeys.Keys)
         {
             data.Add(kind);
         }
@@ -127,22 +129,22 @@ public sealed class WindowKeyboardContractTests : IDisposable
 
     [Fact]
     public void Contract_NamesEveryWindow() =>
-        s_windowKeys.Keys.Should().BeEquivalentTo(Enum.GetValues<HudModalKind>().Where(k => k != HudModalKind.None));
+        s_windowKeys.Keys.Should().BeEquivalentTo(_state.Windows.All.Select(window => window.GetType().Name));
 
     [Theory]
     [MemberData(nameof(Windows))]
-    public void Escape_ClosesTheWindow(HudModalKind kind)
+    public void Escape_ClosesTheWindow(string kind)
     {
         this.Open(kind);
 
         _router.RouteEscape(default(DesktopInputFrame) with { EscapePressed = true });
 
-        _state.HasActiveModal.Should().BeFalse();
+        _hud.State.Windows.HasOpen.Should().BeFalse();
     }
 
     [Theory]
     [MemberData(nameof(Windows))]
-    public void OwnKey_TogglesTheWindow(HudModalKind kind)
+    public void OwnKey_TogglesTheWindow(string kind)
     {
         if (s_windowKeys[kind] is not { } key)
         {
@@ -150,17 +152,17 @@ public sealed class WindowKeyboardContractTests : IDisposable
         }
 
         _router.RouteToggles(Key(key));
-        _state.IsOpen(kind).Should().BeTrue();
+        this.Window(kind).IsOpen.Should().BeTrue();
 
         _router.RouteToggles(Key(key));
-        _state.HasActiveModal.Should().BeFalse();
+        _hud.State.Windows.HasOpen.Should().BeFalse();
     }
 
     [Theory]
     [MemberData(nameof(Windows))]
-    public void AnotherWindowsKey_SwitchesToThatWindow(HudModalKind kind)
+    public void AnotherWindowsKey_SwitchesToThatWindow(string kind)
     {
-        foreach ((HudModalKind other, string? key) in s_windowKeys)
+        foreach ((string other, string? key) in s_windowKeys)
         {
             if (other == kind || key is null)
             {
@@ -171,15 +173,15 @@ public sealed class WindowKeyboardContractTests : IDisposable
 
             _router.RouteToggles(Key(key));
 
-            _state.IsOpen(other).Should().BeTrue($"the {key} key is pressed over {kind}");
-            _state.IsOpen(kind).Should().BeFalse($"the {key} key switches away from {kind}");
-            _state.CloseAllModals();
+            this.Window(other).IsOpen.Should().BeTrue($"the {key} key is pressed over {kind}");
+            this.Window(kind).IsOpen.Should().BeFalse($"the {key} key switches away from {kind}");
+            _hud.State.Windows.CloseAll();
         }
     }
 
     [Theory]
     [MemberData(nameof(Windows))]
-    public void Tab_FocusesAControlAndEnterClicksIt(HudModalKind kind)
+    public void Tab_FocusesAControlAndEnterClicksIt(string kind)
     {
         this.Open(kind);
 
@@ -195,7 +197,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [Fact]
     public void Tab_WalksOnAndShiftTabWalksBack()
     {
-        this.Open(HudModalKind.Settings);
+        this.Open(nameof(SettingsWindow));
         Vector2 first = this.Focus(backwards: false);
         Vector2 second = this.Focus(backwards: false);
 
@@ -206,7 +208,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [Fact]
     public void Enter_WithoutFocus_PressesNothing()
     {
-        this.Open(HudModalKind.Trade);
+        this.Open(nameof(TradeWindow));
 
         this.Apply(default(DesktopInputFrame) with { ConfirmPressed = true }).LeftClickPressed.Should().BeFalse();
     }
@@ -214,7 +216,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [Fact]
     public void TextField_KeepsTabAndEnter()
     {
-        this.Open(HudModalKind.Social);
+        this.Open(nameof(SocialWindow));
         _state.Chat.BeginTyping();
 
         DesktopInputFrame frame = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true, ConfirmPressed = true });
@@ -227,7 +229,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [Fact]
     public void Tab_OnTheForgeWindow_ReachesTheSocketTab()
     {
-        this.Open(HudModalKind.Forge);
+        this.Open(nameof(ForgeWindow));
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF socketTab = ForgeAnvilLayout.GetTabRect(ox, oy, 2);
 
@@ -250,7 +252,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         ISocialSession social = Substitute.For<ISocialSession>();
         _fake.Social = social;
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 9);
-        _state.GuildVault = new GuildVaultContents(1, 54, 0L, 0L, 100L, 1, new ItemSlot[54], []);
+        _hud.GuildVaultWindow.Show(new GuildVaultContents(1, 54, 0L, 0L, 100L, 1, new ItemSlot[54], []));
         RectangleF cell = GuildVaultLayout.For(Width, Height).Bag.SlotRect(0);
         Vector2 mouse = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
 
@@ -267,7 +269,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         ISocialSession social = Substitute.For<ISocialSession>();
         _fake.Social = social;
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
-        _state.GuildVault = new GuildVaultContents(1, 18, 0L, 0L, 100L, 1, new ItemSlot[54], []);
+        _hud.GuildVaultWindow.Show(new GuildVaultContents(1, 18, 0L, 0L, 100L, 1, new ItemSlot[54], []));
         GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
         Vector2 from = layout.Bag.SlotRect(0).Center;
 
@@ -294,7 +296,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     public void Enter_InTheFestivalShop_AsksForOneAndWithShiftForFive(bool shift, int quantity)
     {
         _fake.Season = new SeasonView(SeasonKind.Christmas, 0L, null);
-        _state.OpenFestival(7UL);
+        _hud.FestivalWindow.Open(7UL);
         ushort item = (ushort)FestivalCatalog.Embedded.Get(SeasonKind.Christmas)!.Offers[0].ItemId;
 
         // Tab to the first buy button and press Enter, Shift held or not.
@@ -325,13 +327,17 @@ public sealed class WindowKeyboardContractTests : IDisposable
         ItemSlot[] slots = new ItemSlot[54];
         slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         GuildVaultContents vault = new(1, 54, 0L, 0L, 100L, 1, slots, []);
-        _state.GuildVault = vault;
+        _hud.GuildVaultWindow.Show(vault);
 
         // Tab to each control in turn and press Enter, with the pointer resting outside the window.
         int pressed = 0;
         for (int i = 0; i < 12; i++)
         {
-            _state.GuildVault ??= vault;
+            if (_hud.GuildVaultWindow.Content is null)
+            {
+                _hud.GuildVaultWindow.Show(vault);
+            }
+
             for (int tab = 0; tab <= i; tab++)
             {
                 _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
@@ -357,7 +363,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _fake.Inner.PlayerTrade.Returns(trade);
         PlayerTradeInteraction interaction = new(_fake, _hud, new DesktopOptions());
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
-        _state.PlayerTrade = new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []);
+        _hud.PlayerTradeWindow.Show(new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []));
 
         // Tab once, to the first bag cell, and press Enter with the pointer resting outside the window.
         _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
@@ -378,7 +384,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     public void Enter_InTheTower_StartsTheFocusedFloorOnce()
     {
         _fake.Inner.Tower.View.Returns(new TowerView { HasProgress = true, HighestFloor = 5 });
-        _state.OpenTower(7UL);
+        _hud.TowerWindow.Show(7UL);
 
         // Tab twice, to the second start button (floor 6), and press Enter with the pointer resting outside the window.
         _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
@@ -399,7 +405,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     public void Enter_InARiftOffer_AgreesOnce()
     {
         _fake.Inner.Rift.View.Returns(new RiftView { Phase = RiftPhase.Offer, Tier = 1, MaxTier = 1, MemberCount = 2, SelfIndex = 1, AgreedMask = 0b01 });
-        _state.OpenRift(0UL);
+        _hud.RiftWindow.Show(0UL);
 
         // Tab once, to Agree, and press Enter with the pointer resting outside the window.
         _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
@@ -423,9 +429,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _fake.Inner.LocalPlayerGold.Returns(50L);
         ManualClock clock = new();
         AuctionInteraction interaction = new(_fake, _hud, clock);
-        _state.Auction = new AuctionContents(
+        _hud.AuctionWindow.Show(new AuctionContents(
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1,
-            [new AuctionEntry(9UL, 50L, 60, "Seller", false, new ItemSlot(StarterGameCatalog.IronSword, 1))], [], []);
+            [new AuctionEntry(9UL, 50L, 60, "Seller", false, new ItemSlot(StarterGameCatalog.IronSword, 1))], [], []));
 
         // Tab to the buy button: three tabs and four filters come before it.
         for (int i = 0; i < 8; i++)
@@ -446,8 +452,8 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [InlineData(PlayerModalTab.Skills)]
     public void Tab_ReachesTheCloseButtonOfACharacterPage(PlayerModalTab tab)
     {
-        _state.ActivePlayerTab = tab;
-        _state.ShowPlayerModal = true;
+        _hud.PlayerWindow.ActiveTab = tab;
+        _hud.State.Windows.Open(_hud.PlayerWindow);
         PlayerModalLayout layout = tab == PlayerModalTab.Character
             ? PlayerModalTabs.ComputeCompactLayout(Width, Height)
             : PlayerModalTabs.ComputeSkillsLayout(Width, Height);
@@ -465,14 +471,14 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [InlineData(SocialConfirmKind.TransferLeader, true)]
     public void SocialDialog_EnterConfirmsOnlyWhatDestroysNothing(SocialConfirmKind kind, bool confirms)
     {
-        this.Open(HudModalKind.Social);
-        _state.Social.OpenConfirm(kind, "Friend");
+        this.Open(nameof(SocialWindow));
+        _hud.SocialWindow.State.OpenConfirm(kind, "Friend");
 
         HudPointer pointer = new(
             _fake, _fake, Substitute.For<Carbon.Desktop.Abstractions.World.Trading.ITraderSession>(), _fake.Inner.Social, default, Width, Height);
         _hud.Input.DeliverConfirm(in pointer);
 
-        _state.Social.HasConfirmDialog.Should().Be(!confirms);
+        _hud.SocialWindow.State.HasConfirmDialog.Should().Be(!confirms);
     }
 
     private void PressEnter(AuctionInteraction interaction)
@@ -511,89 +517,90 @@ public sealed class WindowKeyboardContractTests : IDisposable
         return point;
     }
 
-    private void Open(HudModalKind kind)
+    private HudWindow Window(string name) => _state.Windows.All.Single(window => window.GetType().Name == name);
+
+    private void Open(string kind)
     {
-        _state.CloseAllModals();
+        _hud.State.Windows.CloseAll();
         switch (kind)
         {
-            case HudModalKind.Settings:
+            case nameof(SettingsWindow):
                 _hud.OpenSettings(SettingsPage.Menu);
                 break;
-            case HudModalKind.Player:
-                _state.ActivePlayerTab = PlayerModalTab.Inventory;
-                _state.ShowPlayerModal = true;
+            case nameof(PlayerWindow):
+                _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
+                _hud.State.Windows.Open(_hud.PlayerWindow);
                 break;
-            case HudModalKind.Trade:
-                _state.Trader = new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false);
+            case nameof(TradeWindow):
+                _hud.TradeWindow.Show(new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [], [], CanRepair: false));
                 break;
-            case HudModalKind.Repair:
-                _state.Repair.Open(RepairVenue.Station);
+            case nameof(RepairWindow):
+                _hud.RepairWindow.Open(RepairVenue.Station);
                 break;
-            case HudModalKind.Forge:
-                _state.ShowForgeModal = true;
+            case nameof(ForgeWindow):
+                _hud.State.Windows.Open(_hud.ForgeWindow);
                 break;
-            case HudModalKind.WorldMap:
-                _state.ShowWorldMapModal = true;
+            case nameof(WorldMapWindow):
+                _hud.State.Windows.Open(_hud.WorldMapWindow);
                 break;
-            case HudModalKind.Furnace:
-                _state.Furnace = new FurnaceView(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0f, 0f, false, DateTimeOffset.UnixEpoch);
+            case nameof(FurnaceWindow):
+                _hud.FurnaceWindow.Show(new FurnaceView(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0f, 0f, false, DateTimeOffset.UnixEpoch));
                 break;
-            case HudModalKind.Chest:
-                _state.Chest = new ChestView(0, 0, 27, new ItemSlot[27]);
+            case nameof(ChestWindow):
+                _hud.ChestWindow.Show(new ChestView(0, 0, 27, new ItemSlot[27]));
                 break;
-            case HudModalKind.BountyBoard:
-                _state.ShowBountyBoardModal = true;
+            case nameof(BountyBoardWindow):
+                _hud.State.Windows.Open(_hud.BountyBoardWindow);
                 break;
-            case HudModalKind.Codex:
-                _state.ShowCodexModal = true;
+            case nameof(CodexWindow):
+                _hud.State.Windows.Open(_hud.CodexWindow);
                 break;
-            case HudModalKind.Pets:
-                _state.ShowPetModal = true;
+            case nameof(PetsWindow):
+                _hud.State.Windows.Open(_hud.PetsWindow);
                 break;
-            case HudModalKind.SkillMaster:
-                _state.ShowSkillMasterModal = true;
+            case nameof(SkillMasterWindow):
+                _hud.State.Windows.Open(_hud.SkillMasterWindow);
                 break;
-            case HudModalKind.LuckyWheel:
-                _state.ShowLuckyWheelModal = true;
+            case nameof(LuckyWheelWindow):
+                _hud.State.Windows.Open(_hud.LuckyWheelWindow);
                 break;
-            case HudModalKind.GuildVault:
-                _state.GuildVault = new GuildVaultContents(1, 54, 0L, 0L, 100L, 1, new ItemSlot[54], []);
+            case nameof(GuildVaultWindow):
+                _hud.GuildVaultWindow.Show(new GuildVaultContents(1, 54, 0L, 0L, 100L, 1, new ItemSlot[54], []));
                 break;
-            case HudModalKind.PlayerTrade:
-                _state.PlayerTrade = new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []);
+            case nameof(PlayerTradeWindow):
+                _hud.PlayerTradeWindow.Show(new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []));
                 break;
-            case HudModalKind.Quests:
-                _state.ShowQuestModal = true;
+            case nameof(QuestWindow):
+                _hud.State.Windows.Open(_hud.QuestWindow);
                 break;
-            case HudModalKind.Tower:
-                _state.OpenTower(1UL);
+            case nameof(TowerWindow):
+                _hud.TowerWindow.Show(1UL);
                 break;
-            case HudModalKind.Rift:
-                _state.OpenRift(1UL);
+            case nameof(RiftWindow):
+                _hud.RiftWindow.Show(1UL);
                 break;
-            case HudModalKind.Waystones:
-                _state.OpenWaystone(1, 2);
+            case nameof(WaystoneWindow):
+                _hud.WaystoneWindow.Show("overworld", 1, 2);
                 break;
-            case HudModalKind.Mail:
-                _state.Mail = new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L);
+            case nameof(MailWindow):
+                _hud.MailWindow.Show(new MailContents(0, 0, [], 20L, 30L, 2, 100_000_000L));
                 break;
-            case HudModalKind.Festival:
+            case nameof(FestivalWindow):
                 _fake.Inner.Season.View.Returns(new SeasonView(SeasonKind.Christmas, 0L, null));
                 _fake.Inner.Season.Festivals.Returns(FestivalCatalog.Embedded);
-                _state.OpenFestival(1UL);
+                _hud.FestivalWindow.Open(1UL);
                 break;
-            case HudModalKind.Auction:
-                _state.Auction = new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
+            case nameof(AuctionWindow):
+                _hud.AuctionWindow.Show(new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []));
                 break;
-            case HudModalKind.Social:
-                _state.ShowSocialModal = true;
+            case nameof(SocialWindow):
+                _hud.State.Windows.Open(_hud.SocialWindow);
                 break;
-            case HudModalKind.None:
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, "add the new window here");
         }
 
-        _state.IsOpen(kind).Should().BeTrue();
+        this.Window(kind).IsOpen.Should().BeTrue();
     }
 
     // NSubstitute cannot intercept the span TrySetOffer takes.

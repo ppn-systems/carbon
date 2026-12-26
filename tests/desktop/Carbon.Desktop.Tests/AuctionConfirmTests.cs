@@ -53,8 +53,8 @@ public sealed class AuctionConfirmTests : IDisposable
     [Fact]
     public void Cancel_FirstClickAsks_SecondSends()
     {
-        _state.Auction = Contents(mine: [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)]);
-        _state.AuctionView.Tab = AuctionTab.Mine;
+        _hud.AuctionWindow.Show(Contents(mine: [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)]));
+        _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
         AuctionLayout layout = AuctionLayout.For(Width, Height);
 
         this.Click(layout.Cancel(0));
@@ -68,13 +68,13 @@ public sealed class AuctionConfirmTests : IDisposable
     [Fact]
     public void Buy_MoreGoldThanThePlayerHas_AsksNothingAndSendsNothing()
     {
-        _state.Auction = Contents(found: [new AuctionEntry(9UL, 101L, 60, "Ann", false, ItemSlot.Empty)]);
+        _hud.AuctionWindow.Show(Contents(found: [new AuctionEntry(9UL, 101L, 60, "Ann", false, ItemSlot.Empty)]));
         AuctionLayout layout = AuctionLayout.For(Width, Height);
 
         this.Click(layout.Buy(0));
         this.Click(layout.Buy(0));
 
-        Assert.Equal(0UL, _state.AuctionView.ConfirmBuy);
+        Assert.Equal(0UL, _hud.AuctionWindow.View.ConfirmBuy);
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
     }
 
@@ -108,10 +108,10 @@ public sealed class AuctionConfirmTests : IDisposable
     public void Sell_WithoutAnItemOrAPriceTheHouseTakes_IsDisabled(int slot, string price)
     {
         _session.Inventory[0] = new ItemSlot(4U, 3);
-        _state.Auction = new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
-        _state.AuctionView.Tab = AuctionTab.Mine;
-        _state.AuctionView.SellSlot = slot;
-        _state.AuctionView.Price.SetText(price);
+        _hud.AuctionWindow.Show(new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []));
+        _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
+        _hud.AuctionWindow.View.SellSlot = slot;
+        _hud.AuctionWindow.View.Price.SetText(price);
         RectangleF sell = AuctionLayout.For(Width, Height).Sell;
 
         this.Click(sell);
@@ -119,7 +119,7 @@ public sealed class AuctionConfirmTests : IDisposable
         this.Click(sell);
 
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
-        _state.AuctionView.ConfirmSell.Should().BeFalse();
+        _hud.AuctionWindow.View.ConfirmSell.Should().BeFalse();
     }
 
     [Fact]

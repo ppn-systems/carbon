@@ -52,7 +52,7 @@ internal sealed class TradeWindowHand(IWorldSession session, HudOverlayRenderer 
         {
             case PlayerTradeTarget.Cancel when !right:
                 _ = session.PlayerTrade.TrySend(trade, PlayerTradeAction.Cancel);
-                hud.State.PlayerTrade = null;
+                hud.PlayerTradeWindow.Show(null);
                 return true;
             case PlayerTradeTarget.Lock when !right && _lockPause.TakesPress():
                 this.Press(trade, trade.MyLocked ? PlayerTradeAction.Unlock : PlayerTradeAction.Lock);

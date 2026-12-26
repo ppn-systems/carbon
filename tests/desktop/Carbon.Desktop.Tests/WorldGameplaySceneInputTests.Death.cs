@@ -86,7 +86,7 @@ public sealed partial class WorldGameplaySceneInputTests
         scene.Update(_context, 1.0 / 60.0);
         if (underThePauseMenu)
         {
-            scene.HudState.OpenSettings();
+            scene.HudRenderer!.OpenSettings();
             scene.Update(_context, 1.0 / 60.0);
         }
 
@@ -103,7 +103,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.Press(Key.Escape);
 
-        this.Hud.ShowSettingsModal.Should().BeTrue();
+        _scene.HudRenderer!.SettingsWindow.IsOpen.Should().BeTrue();
         this.Hud.IsVisible.Should().BeTrue();
     }
 
@@ -133,7 +133,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.Frame();
 
-        this.Hud.ShowWorldMapModal.Should().BeTrue();
+        _scene.HudRenderer!.WorldMapWindow.IsOpen.Should().BeTrue();
         _scene.Settings.Display.ShowMinimap.Should().BeTrue();
     }
 
