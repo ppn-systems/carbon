@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.S2C;
@@ -31,17 +30,12 @@ internal sealed class ZoneWorldSession : SessionFeature
     private readonly PropNews _props;
     private readonly PieceNews _pieces;
     private readonly HeroBlowNotices _blows;
-    private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
-    private readonly ChunkRingStreamer _ring;
     private readonly ChunkDeltaFetch _fetch;
-    private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
-
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
     private readonly ServerClock _clock;
     private readonly LocomotionSession _locomotion;
     private readonly ConstructionSession _construction;
-    private readonly SessionFeedback _feedback;
 
     /// <summary>Initializes the session.</summary>
     public ZoneWorldSession(
@@ -54,25 +48,27 @@ internal sealed class ZoneWorldSession : SessionFeature
         LocomotionSession locomotion,
         ConstructionSession construction,
         SessionFeedback feedback,
-        ChunkRingStreamer ring,
-        ChunkDeltaFetch fetch)
+        ChunkDeltaFetch fetch,
+        ChunkSurroundings surroundings)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         this.Generators = generators ?? throw new ArgumentNullException(nameof(generators));
-        _ring = ring ?? throw new ArgumentNullException(nameof(ring));
         _fetch = fetch ?? throw new ArgumentNullException(nameof(fetch));
-        _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
+        this.Surroundings = surroundings ?? throw new ArgumentNullException(nameof(surroundings));
         _construction = construction ?? throw new ArgumentNullException(nameof(construction));
-        _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
-        _props = new PropNews(world, feedback);
+        _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
+        _props = new PropNews(world, feedback ?? throw new ArgumentNullException(nameof(feedback)));
         _pieces = new PieceNews(world, feedback);
         _blows = new HeroBlowNotices(bag, items, feedback);
     }
 
     /// <summary>Gets the local generators of the zones.</summary>
     public ZoneGenerators Generators { get; }
+
+    /// <summary>Gets what streams and asks around the player.</summary>
+    public ChunkSurroundings Surroundings { get; }
 
     public void InitializeZoneWorldLocked(
         string worldId,
@@ -99,8 +95,8 @@ internal sealed class ZoneWorldSession : SessionFeature
         }
 
         _construction.ClearLocked();
-        _cavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(_world.ChunkWorld);
-        this.RecentreLocked(initialPos);
+        this.Surroundings.BeginLocked(_world.ChunkWorld);
+        this.Surroundings.RecentreLocked(initialPos);
         _world.Simulation = new WorldSimulation(_clock.TickRate, _avatar.TileSize)
         {
             WorldPhysics = _world.ChunkWorld,
@@ -109,69 +105,6 @@ internal sealed class ZoneWorldSession : SessionFeature
         _locomotion.SyncCreativePhysicsLocked();
         _world.Simulation.Entities.SetVelocity(_avatar.Entity, new Velocity2D(0f, 0f, 5f));
         _avatar.RefreshReadyLocked();
-    }
-
-    /// <summary>Streams the chunks around <paramref name="pos"/> as the player moves, and asks for their changes.</summary>
-    public void FollowLocked(Vector2 pos)
-    {
-        if (_ring.Follow(_world.ChunkWorld!, pos))
-        {
-            this.MaterializeCavePortalsLocked();
-        }
-
-        _construction.FollowLocked(
-            Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _avatar.TileSize)), Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _avatar.TileSize)));
-        this.RequestMissingChunkDeltasAround(pos);
-    }
-
-    /// <summary>Moves a loaded world to where the player entered or rejoined it.</summary>
-    public void RecentreLocked(Vector2 pos)
-    {
-        _construction.ForgetDeconstructionsLocked();
-        _ring.Recentre(_world.ChunkWorld!, pos);
-        this.MaterializeCavePortalsLocked();
-    }
-
-    /// <summary>Forgets the streamed world.</summary>
-    public void ResetLocked()
-    {
-        _fetch.Requests.Reset();
-        _cavePortals = null;
-        _ring.Reset();
-    }
-
-    private void MaterializeCavePortalsLocked()
-    {
-        _touchedCaveChunksScratch.Clear();
-        int placed = _cavePortals?.EnsureAroundChunkRadius(_ring.CentreX, _ring.CentreY, ChunkRingStreamer.LoadRadius, _touchedCaveChunksScratch) ?? 0;
-        if (placed <= 0)
-        {
-            return;
-        }
-
-        foreach (long packedKey in _touchedCaveChunksScratch)
-        {
-            (int dirtyCx, int dirtyCy) = Chunk2D.UnpackKey(packedKey);
-            _world.Changed.AddWhole(dirtyCx, dirtyCy);
-        }
-    }
-
-    public void RequestMissingChunkDeltasAround(Vector2 pos)
-    {
-        if (!_fetch.CanAsk)
-        {
-            return;
-        }
-
-        int cx0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _avatar.TileSize));
-        int cy0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _avatar.TileSize));
-        Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
-        int count = _fetch.Requests.Collect(cx0, cy0, ChunkDeltaFetch.NowSeconds(), keys);
-        for (int i = 0; i < count; i++)
-        {
-            (int cx, int cy) = Chunk2D.UnpackKey(keys[i]);
-            _fetch.Ask(cx, cy);
-        }
     }
 
     public void OnMapPropChanged(MapPropChanged pkt)

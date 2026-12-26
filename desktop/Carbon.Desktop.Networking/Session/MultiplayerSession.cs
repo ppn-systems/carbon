@@ -140,6 +140,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly FramePictures _pictures;
     private readonly ZoneWorldSession _zone;
     private readonly ChunkDeltaFetch _chunkFetch;
+    private readonly ChunkSurroundings _surroundings;
     private readonly ConstructionSession _construction;
     private readonly RoomComfort _comfort;
     private readonly BuildingRequests _buildingRequests;
@@ -350,9 +351,10 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _construction = new ConstructionSession(_world, _avatar, _gameData.Structures, () => _pictures.Views);
         ChunkRingStreamer ring = new();
         _chunkFetch = new ChunkDeltaFetch(_world, ring, _connection, _gameData.Structures, _farming.Plots, _disposeCts.Token);
+        _surroundings = new ChunkSurroundings(_world, ring, _avatar, _construction, _chunkFetch);
         _zone = new ZoneWorldSession(
             _world, _avatar, _clock, new ZoneGenerators(_gameData.Structures), _gameData.Items, _bag, _locomotion, _construction, _feedback,
-            ring, _chunkFetch);
+            _chunkFetch, _surroundings);
         _comfort = new RoomComfort(_world, _avatar, _gameData.Structures);
         PlacementChecks placementChecks = new(
             _world, _gameData.Structures, _gameData.Items, _bag, _local.Growth, _construction, () => _worldBoss.View);
@@ -460,7 +462,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Locked("purse", Partings.Entry, _local.Purse.Empty)
             .Locked("walletNumber", Partings.Return, _local.Purse.ForgetNumber)
             .Locked("needs", Partings.Entry | Partings.Return, _local.Needs.Reset)
-            .Locked("zone", Partings.SignOut, _zone.ResetLocked)
+            .Locked("zone", Partings.SignOut, _surroundings.ResetLocked)
             .Locked("drawn", Partings.SignOut | Partings.Entry | Partings.Journey, _feedback.ForgetDrawnLocked)
             .Locked("notices", Partings.SignOut | Partings.Entry, _feedback.ForgetNoticesLocked)
             .Locked("changedChunks", Partings.SignOut | Partings.Arrival | Partings.Answer, _world.Changed.Clear)
@@ -879,7 +881,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _movement.StepLocked(dt, moveDir, sprint);
 
             Vector2 pos = _world.Simulation!.Entities.GetTransform(_avatar.Entity).Position;
-            _zone.FollowLocked(pos);
+            _surroundings.FollowLocked(pos);
             _refusals.CheckAutoPickup(_pictures.Views, pos, _bag.Container, _gameData.Items);
             _feedback.TrimLocked();
         }

@@ -90,6 +90,6 @@ internal sealed class WorldJourney(
                 evt.RejoinPosition);
         }
 
-        _zone.RequestMissingChunkDeltasAround(evt.RejoinPosition);
+        _zone.Surroundings.AskMissingAround(evt.RejoinPosition);
     }
 }
