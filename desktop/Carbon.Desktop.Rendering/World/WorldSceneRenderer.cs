@@ -468,6 +468,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         Matrix4x4 viewProj = Matrix4x4.CreateTranslation(viewShift.X, viewShift.Y, 0f) * cameraRig.Camera.ViewProjectionMatrix;
         float tileSize = chunkWorld.TileSize;
 
+        _terrainRenderer.SetWeather(_sky.Memory.Now);
         this.DrawTerrainPass(chunkWorld, in viewProj, minX, maxX, minY, maxY);
 
         bool isDungeon = world.WorldKind == Contracts.Common.WorldKind.Dungeon;

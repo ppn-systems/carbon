@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
@@ -12,7 +13,8 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
 /// The shader of the baked chunk meshes, which reads <see cref="GroundVertex.Mark"/>: ground fragments are quantised to
-/// flat brightness steps with a 4x4 Bayer seam fixed to the world, and a bending vertex sways with the wind.
+/// flat brightness steps with a 4x4 Bayer seam fixed to the world, and a bending vertex sways with the wind. The band of
+/// a mark (<see cref="SkyReach"/>) says what the sky does there: rain darkens it, or fresh snow gathers on it in clumps.
 /// </summary>
 internal static class TerrainShader
 {
@@ -28,7 +30,21 @@ internal static class TerrainShader
     /// <summary>Uniform with the animation time, the wind strength (0 = still) and the world size of an art pixel.</summary>
     public const string WindUniform = "uWind";
 
-    private const string Vertex = """
+    /// <summary>Uniform with how wet the ground is, how wet the sand is and how much fresh snow lies, 0..1 each.</summary>
+    public const string WeatherUniform = "uWeather";
+
+    // Fresh snow lies where a noise of art cells is below a threshold that rises with the snow; at full snow it takes
+    // 85 % of the ground. Two octaves of blocks and a little grain, so that clumps grow together.
+    private const float SnowFloor = 0.2f;
+    private const float SnowCeiling = 0.659f;
+    private const int BroadPeriod = 14;
+    private const int FinePeriod = 5;
+
+    private static readonly string s_floor = SnowFloor.ToString("0.000", CultureInfo.InvariantCulture);
+    private static readonly string s_ceiling = SnowCeiling.ToString("0.000", CultureInfo.InvariantCulture);
+    private static readonly string s_stride = GroundVertex.BandStride.ToString("0.0", CultureInfo.InvariantCulture);
+
+    private static readonly string s_vertex = $$"""
         #version 330 core
         layout(location = 0) in vec2 aPosition;
         layout(location = 1) in vec4 aColor;
@@ -38,19 +54,23 @@ internal static class TerrainShader
         uniform vec3 uWind;
 
         out vec4 vColor;
+        flat out int vSky;
         out vec2 vWorld;
         flat out int vGround;
 
         void main()
         {
             vColor = aColor;
-            vGround = aMark < -1.5 ? 2 : (aMark < -0.5 ? 1 : 0);
+            float band = floor((aMark + 2.5) / {{s_stride}});
+            vSky = int(band);
+            float mark = aMark - (band * {{s_stride}});
+            vGround = mark < -1.5 ? 2 : (mark < -0.5 ? 1 : 0);
             vec2 position = aPosition;
             vWorld = position;
-            if (aMark > 0.0 && uWind.y > 0.0)
+            if (mark > 0.0 && uWind.y > 0.0)
             {
                 float flutter = 0.5 * sin((uWind.x * 2.3) + (position.x * 0.031) + (position.y * 0.017));
-                float sway = aMark * 2.4 * ((0.7 * uWind.y) + flutter);
+                float sway = mark * 2.4 * ((0.7 * uWind.y) + flutter);
                 position.x += clamp(floor((sway / uWind.z) + 0.5), -2.0, 2.0) * uWind.z;
             }
 
@@ -58,21 +78,61 @@ internal static class TerrainShader
         }
         """;
 
-    private const string Fragment = $$"""
+    private static readonly string s_fragment = $$"""
         #version 330 core
         in vec4 vColor;
         in vec2 vWorld;
         flat in int vGround;
+        flat in int vSky;
 
         uniform vec3 uWind;
+        uniform vec3 uWeather;
 
         out vec4 FragColor;
 
         const float Bayer[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
 
+        float Grain(ivec2 cell, uint salt)
+        {
+            uint h = (uint(cell.x) * 374761393u) ^ (uint(cell.y) * 668265263u) ^ (salt * 2654435761u);
+            h = (h ^ (h >> 13u)) * 1274126177u;
+            return float((h ^ (h >> 16u)) >> 8u) / 16777216.0;
+        }
+
+        float Blocks(ivec2 cell, int period, uint salt)
+        {
+            ivec2 block = ivec2(floor(vec2(cell) / float(period)));
+            vec2 along = vec2(cell - (block * period)) / float(period);
+            along = along * along * (3.0 - (2.0 * along));
+            float top = mix(Grain(block, salt), Grain(block + ivec2(1, 0), salt), along.x);
+            float bottom = mix(Grain(block + ivec2(0, 1), salt), Grain(block + ivec2(1, 1), salt), along.x);
+            return mix(top, bottom, along.y);
+        }
+
+        float Snow(ivec2 cell)
+        {
+            return (0.6 * Blocks(cell, {{BroadPeriod}}, 1u)) + (0.3 * Blocks(cell, {{FinePeriod}}, 2u)) + (0.1 * Grain(cell, 3u));
+        }
+
         void main()
         {
             vec4 color = vColor;
+            if (vSky == 1 || vSky == 2)
+            {
+                float wet = vSky == 1 ? uWeather.x : uWeather.y;
+                color.rgb *= mix(vec3(1.0), vec3({{WetTone.Red}}.0, {{WetTone.Green}}.0, {{WetTone.Blue}}.0) / 255.0, wet);
+            }
+            else if (vSky == 3 && uWeather.z > 0.0 && color.a > 0.9)
+            {
+                ivec2 cell = ivec2(floor((vWorld / uWind.z) + {{CellOffset}}));
+                float threshold = mix({{s_floor}}, {{s_ceiling}}, uWeather.z);
+                if (Snow(cell) < threshold)
+                {
+                    // One row of shade where a clump ends below, so that it lies on the ground.
+                    color.rgb = Snow(cell + ivec2(0, 1)) < threshold ? vec3(238.0, 244.0, 252.0) / 255.0 : vec3(196.0, 206.0, 228.0) / 255.0;
+                }
+            }
+
             if (vGround > 0)
             {
                 // From the art pixel, never from derivatives of the world position: their error grows with the distance.
@@ -101,6 +161,39 @@ internal static class TerrainShader
         return ((int)MathF.Floor((world.X / artPixel) + offset) & 3, (int)MathF.Floor((world.Y / artPixel) + offset) & 3);
     }
 
+    /// <summary>
+    /// Gets whether fresh snow of <paramref name="amount"/> (0..1) covers an art cell; the fragment shader computes the
+    /// same for the cells of the ground.
+    /// </summary>
+    public static bool SnowCovers(int cellX, int cellY, float amount) =>
+        amount > 0f && SnowNoise(cellX, cellY) < float.Lerp(SnowFloor, SnowCeiling, amount);
+
+    private static float SnowNoise(int x, int y) =>
+        (0.6f * Blocks(x, y, BroadPeriod, 1u)) + (0.3f * Blocks(x, y, FinePeriod, 2u)) + (0.1f * Grain(x, y, 3u));
+
+    private static float Blocks(int x, int y, int period, uint salt)
+    {
+        int bx = (int)MathF.Floor((float)x / period);
+        int by = (int)MathF.Floor((float)y / period);
+        float alongX = (x - (bx * period)) / (float)period;
+        float alongY = (y - (by * period)) / (float)period;
+        alongX = alongX * alongX * (3f - (2f * alongX));
+        alongY = alongY * alongY * (3f - (2f * alongY));
+        float top = float.Lerp(Grain(bx, by, salt), Grain(bx + 1, by, salt), alongX);
+        float bottom = float.Lerp(Grain(bx, by + 1, salt), Grain(bx + 1, by + 1, salt), alongX);
+        return float.Lerp(top, bottom, alongY);
+    }
+
+    private static float Grain(int x, int y, uint salt)
+    {
+        unchecked
+        {
+            uint h = ((uint)x * 374761393u) ^ ((uint)y * 668265263u) ^ (salt * 2654435761u);
+            h = (h ^ (h >> 13)) * 1274126177u;
+            return ((h ^ (h >> 16)) >> 8) / 16777216f;
+        }
+    }
+
     /// <summary>Compiles the shader.</summary>
-    public static GlShader Create(GL gl, GlStateCache stateCache) => new(gl, stateCache, Vertex, Fragment);
+    public static GlShader Create(GL gl, GlStateCache stateCache) => new(gl, stateCache, s_vertex, s_fragment);
 }
