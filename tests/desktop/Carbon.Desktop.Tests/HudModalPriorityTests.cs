@@ -193,8 +193,8 @@ public sealed class HudModalPriorityTests : IDisposable
 
         foreach (Vector2 point in Grid())
         {
-            _hud.Input.TryHitTestModalCloseButton(point, Width, Height).Should().Be(
-                alone.Input.TryHitTestModalCloseButton(point, Width, Height), $"{first}, then {second}, at {point}: {winner} is on top");
+            _hud.State.Windows.Current!.HitCloseButton(point, Width, Height).Should().Be(
+                alone.State.Windows.Current!.HitCloseButton(point, Width, Height), $"{first}, then {second}, at {point}: {winner} is on top");
             _hud.Input.IsPointInActiveModal(point, Width, Height).Should().Be(
                 alone.Input.IsPointInActiveModal(point, Width, Height), $"{first}, then {second}, at {point}: {winner} is on top");
         }
@@ -212,10 +212,9 @@ public sealed class HudModalPriorityTests : IDisposable
 
         Open(_hud, name);
         _session.Inner.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32));
-        OpenWindowInput input = new(_session, _hud.Input, _hud.State, null!);
-        DesktopInputFrame frame = default;
+        HudWindowInput frame = new(Vector2.Zero, Width, Height);
 
-        input.Handle(in frame, Width, Height).Should().BeTrue();
+        _hud.Input.DeliverInput(_session, in frame).Should().BeTrue();
     }
 
     [Theory]
@@ -242,7 +241,7 @@ public sealed class HudModalPriorityTests : IDisposable
             bool anyInside = false;
             foreach (Vector2 point in Grid())
             {
-                anyClose |= hud.Input.TryHitTestModalCloseButton(point, Width, Height);
+                anyClose |= hud.State.Windows.Current!.HitCloseButton(point, Width, Height);
                 anyInside |= hud.Input.IsPointInActiveModal(point, Width, Height);
             }
 
@@ -345,8 +344,7 @@ public sealed class HudModalPriorityTests : IDisposable
 
     private void Escape()
     {
-        InventoryInputController inventory = new(_session);
-        GameplayHotkeyRouter router = new(_session, _hud, _hud.State, inventory, static () => { });
+        GameplayHotkeyRouter router = new(_session, _hud, _hud.State);
         DesktopInputFrame frame = default(DesktopInputFrame) with { EscapePressed = true };
         router.RouteEscape(in frame);
     }
