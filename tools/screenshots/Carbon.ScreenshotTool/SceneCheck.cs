@@ -104,7 +104,7 @@ internal static class SceneCheck
         "creative" => state.Windows.Current is PlayerWindow && state.IsCreativeMode,
         "vault" or "vault_log" or "vault_donate" => state.Windows.Current is GuildVaultWindow,
         "wheel" => state.Windows.Current is LuckyWheelWindow,
-        "codex_compendium" or "codex_bestiary" or "codex_boss" or "codex_recipe" => state.Windows.Current is CodexWindow,
+        "codex_compendium" or "codex_bestiary" or "codex_boss" or "codex_recipe" or "codex_new" or "codex_atlas" => state.Windows.Current is CodexWindow,
         "scroll_shop" => state.Windows.Current is TradeWindow,
         "bounty" => state.Windows.Current is BountyBoardWindow,
         "tower" => state.Windows.Current is TowerWindow,
