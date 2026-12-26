@@ -35,7 +35,7 @@ public sealed class RecallScrollWorldTests
         Read(directory, sink);
 
         hero.Inventory.GetSlot(0).Should().Be(new ItemSlot(Scroll, 1));
-        sink.ActionRefusals.Should().Equal((Conn, MapOpCode.PortalInteract, OpStatus.Conflict));
+        sink.Journeys.Should().Equal((Conn, JourneyPhase.Refused, JourneyKind.Recall, JourneyStop.Unavailable, 0U));
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class RecallScrollWorldTests
         Read(directory, sink);
 
         hero.Inventory.CountItem(Scroll).Should().Be(0);
-        sink.ActionRefusals.Should().BeEmpty();
+        sink.Journeys.Should().ContainSingle().Which.Phase.Should().Be(JourneyPhase.Begun);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class RecallScrollWorldTests
         Read(directory, sink);
 
         hero.Inventory.CountItem(Scroll).Should().Be(1);
-        sink.ActionRefusals.Should().Equal((Conn, MapOpCode.PortalInteract, OpStatus.Conflict));
+        sink.Journeys[^1].Should().Be((Conn, JourneyPhase.Broken, JourneyKind.Recall, JourneyStop.Unavailable, 0U));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class RecallScrollWorldTests
         Read(directory, sink);
 
         hero.Inventory.CountItem(Scroll).Should().Be(1);
-        sink.ActionRefusals.Should().Equal((Conn, MapOpCode.PortalInteract, OpStatus.Conflict));
+        sink.Journeys[^1].Should().Be((Conn, JourneyPhase.Broken, JourneyKind.Recall, JourneyStop.Unavailable, 0U));
     }
 
     [Fact]
@@ -93,16 +93,18 @@ public sealed class RecallScrollWorldTests
 
         GroundDrop dropped = world.LyingLoot.Entries.Should().ContainSingle(e => e.Item.ItemId == Scroll).Subject;
         dropped.OwnerCharacterId.Should().Be(hero.SourceCharacter.Id);
-        sink.ActionRefusals.Should().Equal((Conn, MapOpCode.PortalInteract, OpStatus.Conflict));
+        sink.Journeys[^1].Should().Be((Conn, JourneyPhase.Broken, JourneyKind.Recall, JourneyStop.Unavailable, 0U));
     }
 
-    // The second tick sends what the journey's end staged after the first.
+    // The preparation runs its five seconds; the last ticks send what the journey's end staged.
     private static void Read(WorldDirectory directory, RecordingOutboundSink sink)
     {
-        sink.ActionRefusals.Clear();
+        sink.Journeys.Clear();
         directory.EnqueueAttackInput(Conn, 0UL, Vector2.Zero, 0);
-        directory.StepFixedTick();
-        directory.StepFixedTick();
+        for (int tick = 0; tick < (5 * TestWorld.TickRate) + 3; tick++)
+        {
+            directory.StepFixedTick();
+        }
     }
 
     private static async Task<(WorldDirectory Directory, AuthoritativeWorld World, PlayerState Hero, RecordingOutboundSink Sink)> EnterAsync()

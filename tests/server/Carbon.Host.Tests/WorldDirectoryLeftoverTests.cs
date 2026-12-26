@@ -350,7 +350,7 @@ public sealed class WorldDirectoryLeftoverTests
         {
             AuthoritativeWorld overworld = this.World("overworld");
             (int bx, int by) = OverworldBalloon.WalkTo(overworld, connection);
-            WorldTransferOutcome outcome = await _directory.SubmitPortalInteractAsync(connection, "skyhaven", bx, by).ConfigureAwait(false);
+            WorldTransferOutcome outcome = await _directory.JourneyAsync(connection, "skyhaven", bx, by).ConfigureAwait(false);
             outcome.Status.Should().Be(OpStatus.Ok);
         }
 

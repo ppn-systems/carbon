@@ -32,7 +32,7 @@ internal static class TransferRecords
             ? At(snapshot, target, explicitPosition)
             : cave.Exists
                 ? ThroughCave(source, target, snapshot, in cave)
-                : ByDefault(source, target, snapshot, left);
+                : ByDefault(source, target, snapshot, left, journey.Purpose);
 
         // ADR-187 D7: asked of every journey into the town, whatever its purpose.
         Vector2? remembered = ReturnPlaceRule.Remember(
@@ -71,7 +71,7 @@ internal static class TransferRecords
     }
 
     private static CharacterRecord ByDefault(
-        AuthoritativeWorld source, AuthoritativeWorld target, CharacterRecord snapshot, Vector2 left)
+        AuthoritativeWorld source, AuthoritativeWorld target, CharacterRecord snapshot, Vector2 left, WorldTransferPurpose purpose)
     {
         if (target.WorldKind == WorldKind.Dungeon)
         {
@@ -84,7 +84,7 @@ internal static class TransferRecords
         }
 
         BalloonArrivals arrivals = target.Features.BalloonArrivals;
-        if (target.WorldKind == WorldKind.TownHub && source.WorldKind != WorldKind.TownHub)
+        if (purpose == WorldTransferPurpose.Balloon && target.WorldKind == WorldKind.TownHub)
         {
             return At(snapshot, target, arrivals.AtDock());
         }

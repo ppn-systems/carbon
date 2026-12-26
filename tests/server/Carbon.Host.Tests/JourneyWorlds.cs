@@ -97,7 +97,6 @@ internal sealed class JourneyWorlds
     public async Task BalloonUpAsync()
     {
         (int x, int y) = OverworldBalloon.WalkTo(this.World, Conn);
-        this.StandOn(x + 1, y);
         await this.InteractAsync("skyhaven", x, y).ConfigureAwait(true);
     }
 
@@ -125,19 +124,9 @@ internal sealed class JourneyWorlds
     public async Task InteractAsync(string target, int tileX, int tileY)
     {
         AuthoritativeWorld from = this.World;
-        WorldTransferOutcome outcome = await this.Directory.Travel.SubmitPortalInteractAsync(Conn, target, tileX, tileY).ConfigureAwait(true);
+        WorldTransferOutcome outcome = await this.Directory.JourneyAsync(Conn, target, tileX, tileY).ConfigureAwait(true);
         outcome.Status.Should().Be(OpStatus.Ok);
-        this.Run(until: () => !ReferenceEquals(this.World, from));
         this.World.Should().NotBeSameAs(from);
-    }
-
-    /// <summary>Steps the worlds until the condition holds, at most as long as the longest wait here needs.</summary>
-    public void Run(Func<bool> until)
-    {
-        for (int tick = 0; tick < 600 && !until(); tick++)
-        {
-            this.Directory.StepFixedTick();
-        }
     }
 
     private static (int X, int Y) OpenGround(AuthoritativeWorld world, int x, int y)
