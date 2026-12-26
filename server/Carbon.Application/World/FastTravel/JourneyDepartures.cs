@@ -13,9 +13,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.FastTravel;
 
-/// <summary>A prepared journey about to start, with the scroll that paid for it.</summary>
-internal readonly record struct Departure(ulong ConnectionId, Guid CharacterId, JourneyPlan Plan, ItemSlot? Scroll);
-
 /// <summary>
 /// The journeys whose preparation ended: queued on the tick, started after the world lock, and the scroll given back when
 /// one does not take place.

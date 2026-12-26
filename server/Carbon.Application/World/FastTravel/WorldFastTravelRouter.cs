@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
@@ -24,7 +25,6 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
     private readonly TravelPlaces[] _places;
     private readonly IReadOnlyDictionary<string, AuthoritativeWorld> _worlds;
     private readonly IWorldJourneys _journeys;
-    private readonly JourneyGoals _goals;
 
     /// <summary>Initializes a new instance of the <see cref="WorldFastTravelRouter"/> class.</summary>
     public WorldFastTravelRouter(
@@ -44,7 +44,6 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
         }
         _worlds = worlds ?? throw new ArgumentNullException(nameof(worlds));
         _journeys = journeys ?? throw new ArgumentNullException(nameof(journeys));
-        _goals = new JourneyGoals(_places, _worlds, _getDefaultWorld);
     }
 
     /// <inheritdoc/>
@@ -88,14 +87,14 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
         }
 
         bool found = plan.Goal == JourneyGoal.Home
-            ? _goals.TryFindHome(source, connectionId, ownerId, out WaystoneDestination destination)
-            : _goals.TryFindListed(source, connectionId, ownerId, plan.GoalId, out destination);
+            ? this.TryFindHome(source, connectionId, ownerId, out WaystoneDestination destination)
+            : this.TryFindListed(source, connectionId, ownerId, plan.GoalId, out destination);
         if (!found)
         {
             return Task.FromResult(WorldTransferOutcome.Failed(OpStatus.NotFound));
         }
 
-        (string worldId, Vector2 position) = _goals.Ground(in destination);
+        (string worldId, Vector2 position) = this.Ground(in destination);
         WorldTransferPurpose purpose = plan.Kind == JourneyKind.Recall ? WorldTransferPurpose.Recall : WorldTransferPurpose.Waystone;
         return _journeys.TravelAsync(new WorldJourney(connectionId, worldId, purpose)
         {
@@ -141,7 +140,7 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
             return WorldTransferOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange);
         }
 
-        if (!_goals.TryFindHome(source, connectionId, ownerId, out _))
+        if (!this.TryFindHome(source, connectionId, ownerId, out _))
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
@@ -165,7 +164,7 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
             return WorldTransferOutcome.Failed(ownerId == 0UL ? OpStatus.NotFound : OpStatus.OutOfRange);
         }
 
-        if (!_goals.TryFindListed(source, connectionId, ownerId, id, out WaystoneDestination destination))
+        if (!this.TryFindListed(source, connectionId, ownerId, id, out WaystoneDestination destination))
         {
             return WorldTransferOutcome.Failed(OpStatus.NotFound);
         }
@@ -179,6 +178,54 @@ internal sealed class WorldFastTravelRouter : IWorldTravelService
         };
         JourneyPlan plan = new(JourneyKind.Waystone, goal, id, string.Empty, (tileX, tileY));
         return this.Prepare(connectionId, in plan);
+    }
+
+    /// <summary>Finds the listed destination of <paramref name="id"/>; the list the client chose from may be old.</summary>
+    private bool TryFindListed(
+        AuthoritativeWorld source, ulong connectionId, ulong ownerId, ulong id, out WaystoneDestination found)
+    {
+        AuthoritativeWorld hub = _getDefaultWorld();
+        List<WaystoneDestination> destinations = [];
+        CharacterHome home = source.Features.TravelPlaces.HomeOf(connectionId);
+        WaystoneTravelService.CollectDestinations(_places, ownerId, in home, hub.WorldId, hub.SpawnTile, destinations);
+        for (int i = 0; i < destinations.Count; i++)
+        {
+            WaystoneDestination destination = destinations[i];
+            if (WaystoneTravelService.IdOf(_places, in destination) == id && _worlds.ContainsKey(destination.WorldId))
+            {
+                found = destination;
+                return true;
+            }
+        }
+
+        found = default;
+        return false;
+    }
+
+    /// <summary>Finds where home is for the connection's player.</summary>
+    private bool TryFindHome(AuthoritativeWorld source, ulong connectionId, ulong ownerId, out WaystoneDestination found)
+    {
+        AuthoritativeWorld hub = _getDefaultWorld();
+        CharacterHome home = source.Features.TravelPlaces.HomeOf(connectionId);
+        return WaystoneTravelService.TryResolveHomeRecall(_places, ownerId, in home, hub.WorldId, hub.SpawnTile, out found) &&
+            _worlds.ContainsKey(found.WorldId);
+    }
+
+    /// <summary>
+    /// Says in which world and where the traveller is put down. ADR-139: the free tile beside the bed or waystone; in
+    /// the town, and with none free, beside the balloon dock.
+    /// </summary>
+    private (string WorldId, Vector2 Position) Ground(in WaystoneDestination destination)
+    {
+        AuthoritativeWorld target = _worlds[destination.WorldId];
+        if (destination.Kind != WaystoneDestinationKind.Skyhaven &&
+            target.Features.TravelPlaces.TryFindArrivalBeside(destination.TileX, destination.TileY, out Vector2 position))
+        {
+            return (target.WorldId, position);
+        }
+
+        AuthoritativeWorld hub = _getDefaultWorld();
+        return (hub.WorldId, hub.Features.BalloonArrivals.AtDock());
     }
 
     private WorldTransferOutcome Prepare(ulong connectionId, in JourneyPlan plan)

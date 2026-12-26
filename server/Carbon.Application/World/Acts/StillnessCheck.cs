@@ -9,13 +9,6 @@ using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Acts;
 
-/// <summary>How a player was when they began to hold still.</summary>
-/// <param name="Origin">Where they stood.</param>
-/// <param name="Health">Their health at the last look; losing any since then disturbs.</param>
-/// <param name="LastBlow">The tick of the last blow taken or dealt when they began; a later one disturbs.</param>
-/// <param name="Riding">Whether they rode then.</param>
-internal readonly record struct Quiet(Vector2 Origin, float Health, ulong LastBlow, bool Riding);
-
 /// <summary>
 /// What breaks an act that asks a player to hold still, a prayer (ADR-126) or a journey (ADR-187): death, a duel, a blow
 /// or damage, moving and getting on a mount. Call under the world lock.
