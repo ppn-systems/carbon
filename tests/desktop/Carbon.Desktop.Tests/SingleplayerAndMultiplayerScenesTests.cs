@@ -186,27 +186,27 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
             language.Enter(_context);
             language.Update(_context, 0.016);
 
-            language.FilteredLocales.Count.Should().BeGreaterThanOrEqualTo(2);
+            language.Page.Selection.Listed.Count.Should().BeGreaterThanOrEqualTo(2);
             LocaleInfo? vi = null;
-            for (int i = 0; i < language.FilteredLocales.Count; i++)
+            for (int i = 0; i < language.Page.Selection.Listed.Count; i++)
             {
-                if (string.Equals(language.FilteredLocales[i].Code, "vi", StringComparison.Ordinal))
+                if (string.Equals(language.Page.Selection.Listed[i].Code, "vi", StringComparison.Ordinal))
                 {
-                    vi = language.FilteredLocales[i];
+                    vi = language.Page.Selection.Listed[i];
                     break;
                 }
             }
 
             vi.Should().NotBeNull();
-            language.SelectLocale(vi!);
+            language.Page.SelectLocale(vi!);
             GameText.Current.Language.Should().Be("vi");
-            language.SearchField.Placeholder.Should().Be(GameText.Get("menu.language.search_hint"));
+            language.Page.SearchField.Placeholder.Should().Be(GameText.Get("menu.language.search_hint"));
 
-            language.SearchField.Text = "English";
+            language.Page.SearchField.Text = "English";
             language.Update(_context, 0.016);
-            language.FilteredLocales.Should().ContainSingle().Which.Code.Should().Be("en");
+            language.Page.Selection.Listed.Should().ContainSingle().Which.Code.Should().Be("en");
 
-            this.Click(CenterOf(language.DoneButtonBounds));
+            this.Click(CenterOf(language.Page.DoneButtonBounds));
             language.Update(_context, 0.016);
             _changes.Should().ContainSingle().Which.Should().BeOfType<StartScene>();
         }

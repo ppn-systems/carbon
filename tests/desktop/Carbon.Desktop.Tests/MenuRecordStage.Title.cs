@@ -91,8 +91,8 @@ internal sealed partial class MenuRecordStage
         {
             LanguageScene language = (LanguageScene)scene;
             _ = state.Append("focus=").Append(LanguageFocus(language))
-                .Append(" search='").Append(language.SearchField.Text).Append('\'')
-                .Append(" listed=[").Append(string.Join(',', language.FilteredLocales.Select(locale => locale.Code))).Append(']')
+                .Append(" search='").Append(language.Page.SearchField.Text).Append('\'')
+                .Append(" listed=[").Append(string.Join(',', language.Page.Selection.Listed.Select(locale => locale.Code))).Append(']')
                 .Append(" shown=").Append(GameText.Current.Language)
                 .Append(" saved='").Append(this.Flow.Files.Settings.Settings.General.Language).Append('\'');
         }
@@ -104,14 +104,14 @@ internal sealed partial class MenuRecordStage
 
     private static string LanguageFocus(LanguageScene scene)
     {
-        string stop = Read(scene, "_focus")!.ToString()!;
+        string stop = Read(scene.Page, "_focus")!.ToString()!;
         if (stop != "List")
         {
             return stop.ToLowerInvariant();
         }
 
-        int marked = (int)Read(scene, "_selectedIndex")!;
-        IReadOnlyList<LocaleInfo> listed = scene.FilteredLocales;
+        int marked = scene.Page.Selection.Marked;
+        IReadOnlyList<LocaleInfo> listed = scene.Page.Selection.Listed;
         return marked >= 0 && marked < listed.Count ? $"list:{listed[marked].Code}" : "list";
     }
 }

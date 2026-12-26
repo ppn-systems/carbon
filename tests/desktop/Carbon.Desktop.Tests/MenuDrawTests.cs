@@ -157,10 +157,10 @@ public sealed class MenuDrawTests : IDisposable
         using LanguageScene scene = new(flow);
         this.Show(scene);
 
-        scene.SearchField.Text = search;
+        scene.Page.SearchField.Text = search;
         this.Frame(scene);
 
-        scene.FilteredLocales.Count.Should().Be(search.Length == 0 ? GameText.Current.Locales.Count : 0);
+        scene.Page.Selection.Listed.Count.Should().Be(search.Length == 0 ? GameText.Current.Locales.Count : 0);
     }
 
     [Theory]

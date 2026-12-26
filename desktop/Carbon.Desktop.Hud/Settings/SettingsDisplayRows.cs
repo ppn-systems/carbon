@@ -68,16 +68,7 @@ internal sealed class SettingsDisplayRows
     public SettingRow PixelArt { get; }
 
     /// <summary>Takes the language after the one shown.</summary>
-    internal static void TakeNextLanguage(UiSettingsStore store)
-    {
-        ILocalizer localizer = GameText.Current;
-        if (localizer.SetLanguage(NextLocaleCode(localizer)))
-        {
-            store.Settings.General.Language = localizer.Language;
-        }
-
-        store.Take(store.Settings.General);
-    }
+    internal static void TakeNextLanguage(UiSettingsStore store) => _ = LanguagePreference.Take(store, NextLocaleCode(GameText.Current));
 
     // The window keeps and saves these itself (WindowPreferenceFile): no group of the settings holds them.
     private SettingRow[] WindowRows() =>

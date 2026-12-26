@@ -159,7 +159,7 @@ Enter focus=list:vi search='' listed=[en,vi] shown=vi saved='vi' status='' sound
 -- space 1
 opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
 Tab focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
-Space focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Space focus=list:vi search='' listed=[en,vi] shown=vi saved='vi' status='' sounds=- scene=-
 -- enter 2
 opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
 Tab focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
@@ -169,7 +169,7 @@ Enter focus=done search='' listed=[en,vi] shown=en saved='en' status='' sounds=-
 opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
 Tab focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
 Tab focus=done search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
-Space focus=done search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Space focus=done search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=Start
 -- enter 3
 opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
 Tab focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
@@ -200,17 +200,17 @@ click:640,644 focus=list:en search='' listed=[en,vi] shown=en saved='en' status=
 opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
 click:640,73 focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
 type:vi focus=search search='vi' listed=[vi] shown=en saved='en' status='' sounds=- scene=-
-Down focus=search search='vi' listed=[vi] shown=en saved='en' status='' sounds=- scene=-
-Enter focus=search search='vi' listed=[vi] shown=vi saved='vi' status='' sounds=- scene=-
-Enter focus=search search='vi' listed=[vi] shown=vi saved='vi' status='' sounds=- scene=-
+Down focus=list:vi search='vi' listed=[vi] shown=en saved='en' status='' sounds=- scene=-
+Enter focus=list:vi search='vi' listed=[vi] shown=vi saved='vi' status='' sounds=- scene=-
+Enter focus=list:vi search='vi' listed=[vi] shown=vi saved='vi' status='' sounds=- scene=-
 -- search with two hits
 opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
 click:640,73 focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
 type:i focus=search search='i' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
-Down focus=search search='i' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
-Enter focus=search search='i' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
-Enter focus=search search='i' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
-Back focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Down focus=list:vi search='i' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Enter focus=list:vi search='i' listed=[en,vi] shown=vi saved='vi' status='' sounds=- scene=-
+Enter focus=list:vi search='i' listed=[en,vi] shown=vi saved='vi' status='' sounds=- scene=-
+Back focus=list:vi search='i' listed=[en,vi] shown=vi saved='vi' status='' sounds=- scene=-
 -- search kept
 opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
 click:640,73 focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
