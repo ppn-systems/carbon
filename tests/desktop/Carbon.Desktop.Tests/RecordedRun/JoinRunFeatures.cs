@@ -1,0 +1,68 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Configuration.Catalog;
+using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.World;
+using Nalix.SDK.Options;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
+
+namespace Carbon.Desktop.Tests.RecordedRun;
+
+/// <summary>Who takes each packet of the recorded join, and how the session is put on the scripted link: one place that knows its classes.</summary>
+internal sealed class JoinRunFeatures(MultiplayerSession session) : IDisposable
+{
+    private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    private readonly CompositeSubscription _subscriptions = new();
+
+    /// <summary>Puts the session on a link that is signed in, its features listening, with the config taken as synced.</summary>
+    public void SignIn(TcpSession tcp, ConfigCatalog config)
+    {
+        object link = Field(Field(session.Connection, "_links"), "Tcp");
+        link.GetType().GetField("_session", Any)!.SetValue(link, tcp);
+        _ = session.Connection.State.Connecting();
+        _ = session.Connection.State.Linked();
+        _ = session.Connection.State.SignedIn();
+        ((SessionFeatures)Field(session, "_features")).Subscribe(tcp, _subscriptions);
+
+        GameConfigSession data = session.Feature<GameConfigSession>();
+        data.Apply(config);
+        object sync = data.Config;
+        ((TaskCompletionSource<ConfigCatalog>)Field(sync, "_configReady")).SetResult(config);
+    }
+
+    /// <summary>Signs the same link in again, after a sign-out.</summary>
+    public void SignInAgain() => _ = session.Connection.State.SignedIn();
+
+    public void Take(WalletSync packet) => session.Feature<LocalStatsSession>().OnWalletSync(packet);
+
+    public void Take(PlayerStatsSync packet) => session.Feature<LocalStatsSession>().OnPlayerStatsSync(packet);
+
+    public void Take(EntitySpawn packet) => session.Feature<RemoteEntitySession>().OnEntitySpawn(packet);
+
+    public void Take(CombatHit packet) => session.Feature<CombatHitSession>().OnCombatHit(packet);
+
+    public void Take(WorldZoneTransfer packet) => ((WorldEntrySession)Field(session, "_entry")).OnWorldZoneTransfer(packet);
+
+    public Task<bool> RejoinAsync(TcpSession tcp) => ((WorldEntrySession)Field(session, "_entry")).RejoinAsync(
+        tcp, RequestOptions.Default.WithTimeout(10_000).WithEncrypt(false), CancellationToken.None);
+
+    public void Dispose() => _subscriptions.Dispose();
+
+    public void LoseTheConnection() => _ = typeof(MultiplayerSession).GetMethod("OnConnectionLost", Any)!.Invoke(session, null);
+
+    internal static object Field(object of, string name)
+    {
+        Type type = of.GetType();
+        return type.GetField(name, Any) is { } field ? field.GetValue(of)! : type.GetProperty(name, Any)!.GetValue(of)!;
+    }
+}

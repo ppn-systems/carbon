@@ -39,7 +39,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
 {
     private readonly string _cache = Path.Combine(Path.GetTempPath(), $"carbon-hero-change-{Guid.NewGuid():N}");
 
-    private static readonly Dictionary<string, Holding> s_holdings = new(StringComparer.Ordinal)
+    internal static readonly Dictionary<string, Holding> s_holdings = new(StringComparer.Ordinal)
     {
         ["AchievementSession"] = new(
             static c => Get(c, "_achievements._earned.Count"),
@@ -450,5 +450,5 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ConfigApplied = 8,
     }
 
-    private sealed record Holding(Func<MultiplayerSession, object?> Read, Action<MultiplayerSession> Fill);
+    internal sealed record Holding(Func<MultiplayerSession, object?> Read, Action<MultiplayerSession> Fill);
 }

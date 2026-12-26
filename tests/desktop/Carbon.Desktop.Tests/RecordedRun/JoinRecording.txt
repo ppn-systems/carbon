@@ -1,0 +1,483 @@
+== an entry: filled
+figures 1 deaths 0 target 700
+purse 500/3 walletNumber 101 needs 61/61
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 1 correction True
+numbers 2 impacts 3 broken 1 sheets 1
+notices filled
+bag 1 world skyhaven/skyhaven ready False chestWatch Crafting
+forgotten 
+changed 
+== an entry: asked, look False
+figures 0 deaths 0 target 0
+purse 0/0 walletNumber 0 needs 100/100
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 1 correction True
+numbers 2 impacts 3 broken 1 sheets 1
+notices filled
+bag 1 world skyhaven/skyhaven ready False chestWatch Crafting
+forgotten AchievementSession StatusEffectSession
+changed 
+== an entry: told before the answer
+figures 1 deaths 0 target 0
+purse 321/3 walletNumber 102 needs 42/42
+health 42 power 900 wait 9 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 1 correction True
+numbers 3 impacts 4 broken 1 sheets 1
+notices filled
+bag 1 world skyhaven/skyhaven ready False chestWatch Crafting
+forgotten AchievementSession StatusEffectSession
+changed 
+== an entry: answered
+figures 1 deaths 0 target 0
+purse 321/3 walletNumber 102 needs 42/42
+health 90 power 800 wait 0 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 0 impacts 0 broken 0 sheets 1
+notices 
+bag 0 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession ActionSession ForgeSession InventorySession LuckyWheelSession StatusEffectSession
+changed 
+== an entry: told after the answer
+figures 2 deaths 0 target 0
+purse 654/3 walletNumber 103 needs 77/77
+health 77 power 900 wait 5 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 1 impacts 1 broken 0 sheets 1
+notices 
+bag 0 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession ActionSession ForgeSession InventorySession LuckyWheelSession StatusEffectSession
+changed 
+== an entry: done True "Entered world." as first
+figures 2 deaths 0 target 0
+purse 654/3 walletNumber 103 needs 77/77
+health 77 power 900 wait 5 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 1 impacts 1 broken 0 sheets 1
+notices 
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession ActionSession ForgeSession LuckyWheelSession StatusEffectSession
+changed InventorySession
+== an entry: a frame later
+figures 2 deaths 0 target 0
+purse 654/3 walletNumber 103 needs 77/77
+health 77 power 900 wait 4.97 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 1 correction False
+numbers 1 impacts 1 broken 0 sheets 1
+notices 
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession ActionSession ForgeSession LuckyWheelSession StatusEffectSession
+changed InventorySession
+sent CharacterSelect InventoryRequest BountyBoardAction
+== refused: asked, look True
+figures 0 deaths 0 target 0
+purse 0/0 walletNumber 0 needs 100/100
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 2 correction True
+numbers 3 impacts 4 broken 1 sheets 2
+notices filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession StatusEffectSession
+changed 
+== refused: False "Enter world failed: NotFound"
+figures 0 deaths 0 target 0
+purse 0/0 walletNumber 0 needs 100/100
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 2 correction True
+numbers 3 impacts 4 broken 1 sheets 2
+notices filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession StatusEffectSession
+changed 
+sent CharacterSelect
+== busy: asked, look True
+figures 0 deaths 0 target 0
+purse 0/0 walletNumber 0 needs 100/100
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 3 correction True
+numbers 5 impacts 7 broken 2 sheets 3
+notices filled | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession StatusEffectSession
+changed 
+== busy: False "Your account is still busy: a character may be in a fight. Try again in a few seconds."
+figures 0 deaths 0 target 0
+purse 0/0 walletNumber 0 needs 100/100
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 3 correction True
+numbers 5 impacts 7 broken 2 sheets 3
+notices filled | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession StatusEffectSession
+changed 
+sent CharacterSelect
+== never answered: False "The server did not answer. Please try again."
+figures 0 deaths 0 target 0
+purse 0/0 walletNumber 0 needs 100/100
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 4 correction True
+numbers 7 impacts 10 broken 3 sheets 4
+notices filled | filled | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession StatusEffectSession
+changed 
+sent CharacterSelect
+== a second hero on the same link: filled
+figures 1 deaths 0 target 700
+purse 500/3 walletNumber 107 needs 61/61
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 5 correction True
+numbers 9 impacts 13 broken 4 sheets 5
+notices filled | filled | filled | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten 
+changed 
+== a second hero on the same link: asked, look False
+figures 0 deaths 0 target 0
+purse 0/0 walletNumber 0 needs 100/100
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 5 correction True
+numbers 9 impacts 13 broken 4 sheets 5
+notices filled | filled | filled | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession StatusEffectSession
+changed 
+== a second hero on the same link: told before the answer
+figures 1 deaths 0 target 0
+purse 321/3 walletNumber 108 needs 42/42
+health 42 power 900 wait 9 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 5 correction True
+numbers 10 impacts 14 broken 4 sheets 5
+notices filled | filled | filled | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession StatusEffectSession
+changed 
+== a second hero on the same link: answered
+figures 1 deaths 0 target 0
+purse 321/3 walletNumber 108 needs 42/42
+health 90 power 800 wait 0 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 0 impacts 0 broken 0 sheets 5
+notices 
+bag 0 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession ActionSession ForgeSession InventorySession LuckyWheelSession StatusEffectSession
+changed 
+== a second hero on the same link: told after the answer
+figures 2 deaths 0 target 0
+purse 654/3 walletNumber 109 needs 77/77
+health 77 power 900 wait 5 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 1 impacts 1 broken 0 sheets 5
+notices 
+bag 0 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession ActionSession ForgeSession InventorySession LuckyWheelSession StatusEffectSession
+changed 
+== a second hero on the same link: done True "Entered world." as fallback
+figures 2 deaths 0 target 0
+purse 654/3 walletNumber 109 needs 77/77
+health 77 power 900 wait 5 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 1 impacts 1 broken 0 sheets 5
+notices 
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession ActionSession ForgeSession LuckyWheelSession StatusEffectSession
+changed InventorySession
+== a second hero on the same link: a frame later
+figures 2 deaths 0 target 0
+purse 654/3 walletNumber 109 needs 77/77
+health 77 power 900 wait 4.97 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 1 correction False
+numbers 1 impacts 1 broken 0 sheets 5
+notices 
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession ActionSession ForgeSession LuckyWheelSession StatusEffectSession
+changed InventorySession
+sent CharacterSelect InventoryRequest BountyBoardAction
+== a journey out: at the packet
+figures 0 deaths 0 target 0
+purse 500/3 walletNumber 110 needs 61/61
+health 61 power 900 wait 12 lock 0
+generation 1 chunkRequests 7 changedChunk True predicted 2 correction True
+numbers 3 impacts 4 broken 1 sheets 6
+notices filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten DeathSession DefenceSession FarmingSession FishingSession LightningSession SeasonSession TowerSession TreasureSession WorldBossSession
+changed 
+== a journey out: in the frame
+figures 0 deaths 0 target 0
+purse 500/3 walletNumber 110 needs 61/61
+health 61 power 900 wait 11.97 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 3 correction False
+numbers 3 impacts 4 broken 1 sheets 6
+notices filled
+bag 1 world cave_1/cavern ready True chestWatch None
+forgotten ChestSession DeathSession DefenceSession EnvironmentSession FarmingSession FishingSession LightningSession SeasonSession TowerSession TreasureSession WorldBossSession
+changed ActionSession ForgeSession
+sent ChestOpenRequest
+== a journey home: at the packet
+figures 0 deaths 0 target 0
+purse 500/3 walletNumber 111 needs 61/61
+health 61 power 900 wait 12 lock 0
+generation 1 chunkRequests 7 changedChunk True predicted 4 correction True
+numbers 5 impacts 7 broken 2 sheets 7
+notices filled | filled
+bag 1 world cave_1/cavern ready True chestWatch Crafting
+forgotten DeathSession DefenceSession FarmingSession FishingSession SeasonSession TowerSession TreasureSession WorldBossSession
+changed 
+== a journey home: in the frame
+figures 0 deaths 0 target 0
+purse 500/3 walletNumber 111 needs 61/61
+health 61 power 900 wait 11.97 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 5 correction False
+numbers 5 impacts 7 broken 2 sheets 7
+notices filled | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch None
+forgotten ChestSession DeathSession DefenceSession EnvironmentSession FarmingSession FishingSession SeasonSession TowerSession TreasureSession WorldBossSession
+changed ActionSession ForgeSession
+sent ChestOpenRequest
+== a journey into the tower: at the packet
+figures 0 deaths 0 target 0
+purse 500/3 walletNumber 112 needs 61/61
+health 61 power 900 wait 12 lock 0
+generation 1 chunkRequests 7 changedChunk True predicted 6 correction True
+numbers 7 impacts 10 broken 3 sheets 8
+notices filled | filled | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten DeathSession DefenceSession FarmingSession FishingSession SeasonSession TreasureSession WorldBossSession
+changed 
+== a journey into the tower: in the frame
+figures 0 deaths 0 target 0
+purse 500/3 walletNumber 112 needs 61/61
+health 61 power 900 wait 11.97 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 7 correction False
+numbers 7 impacts 10 broken 3 sheets 8
+notices filled | filled | filled
+bag 1 world tower/tower ready True chestWatch None
+forgotten ChestSession DeathSession DefenceSession EnvironmentSession FarmingSession FishingSession SeasonSession TreasureSession WorldBossSession
+changed ActionSession ForgeSession
+sent ChestOpenRequest
+== a journey out of the tower: at the packet
+figures 0 deaths 0 target 0
+purse 500/3 walletNumber 113 needs 61/61
+health 61 power 900 wait 12 lock 0
+generation 1 chunkRequests 7 changedChunk True predicted 8 correction True
+numbers 9 impacts 13 broken 4 sheets 9
+notices filled | filled | filled | filled
+bag 1 world tower/tower ready True chestWatch Crafting
+forgotten DeathSession DefenceSession FarmingSession FishingSession SeasonSession TowerSession TreasureSession WorldBossSession
+changed 
+== a journey out of the tower: in the frame
+figures 0 deaths 0 target 0
+purse 500/3 walletNumber 113 needs 61/61
+health 61 power 900 wait 11.97 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 9 correction False
+numbers 9 impacts 13 broken 4 sheets 9
+notices filled | filled | filled | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch None
+forgotten ChestSession DeathSession DefenceSession EnvironmentSession FarmingSession FishingSession SeasonSession TowerSession TreasureSession WorldBossSession
+changed ActionSession ForgeSession
+sent ChestOpenRequest
+== a return into the same world: the link is lost
+figures 0 deaths 0 target 0
+purse 500/3 walletNumber 114 needs 61/61
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 10 correction True
+numbers 11 impacts 16 broken 5 sheets 10
+notices filled | filled | filled | filled | filled | Connection lost. Reconnecting...
+bag 1 world skyhaven/skyhaven ready True chestWatch None
+forgotten AchievementSession ActionSession AuctionSession BountySession ChestSession CodexSession DeathSession DefenceSession DuelSession EnvironmentSession FarmingSession FishingSession ForgeSession FurnaceSession GuildVaultSession GuildWarSession LuckyWheelSession PartySession PetSession PlayerTradeSession QuestSession RiftSession SeasonSession SocialSession StatusEffectSession TowerSession TraderSession TravelSession TreasureSession WaterSession WorldBossSession
+changed 
+== a return into the same world: asked, look False
+figures 0 deaths 0 target 0
+purse 500/3 walletNumber 0 needs 100/100
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 11 correction True
+numbers 13 impacts 19 broken 6 sheets 11
+notices filled | filled | filled | filled | filled | Connection lost. Reconnecting... | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession
+changed 
+== a return into the same world: told before the answer
+figures 1 deaths 0 target 0
+purse 321/3 walletNumber 116 needs 42/42
+health 42 power 900 wait 9 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 11 correction True
+numbers 14 impacts 20 broken 6 sheets 11
+notices filled | filled | filled | filled | filled | Connection lost. Reconnecting... | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession
+changed 
+== a return into the same world: answered True
+figures 1 deaths 0 target 0
+purse 321/3 walletNumber 116 needs 42/42
+health 90 power 800 wait 0 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 14 impacts 20 broken 6 sheets 11
+notices filled | filled | filled | filled | filled | Connection lost. Reconnecting... | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession
+changed 
+== a return into the same world: told after the answer
+figures 2 deaths 0 target 0
+purse 654/3 walletNumber 117 needs 77/77
+health 77 power 900 wait 5 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 15 impacts 21 broken 6 sheets 11
+notices filled | filled | filled | filled | filled | Connection lost. Reconnecting... | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession
+changed 
+== a return into the same world: a frame later
+figures 2 deaths 0 target 0
+purse 654/3 walletNumber 117 needs 77/77
+health 77 power 900 wait 4.97 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 1 correction False
+numbers 15 impacts 21 broken 6 sheets 11
+notices filled | filled | filled | filled | filled | Connection lost. Reconnecting... | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession
+changed ActionSession ForgeSession InventorySession
+sent FurnaceOpenRequest ChestOpenRequest CharacterSelect InventoryRequest BountyBoardAction
+== a return into another world: the link is lost
+figures 0 deaths 0 target 0
+purse 500/3 walletNumber 118 needs 61/61
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 2 correction True
+numbers 17 impacts 24 broken 7 sheets 12
+notices filled | filled | filled | filled | filled | Connection lost. Reconnecting... | filled | filled | Connection lost. Reconnecting...
+bag 1 world skyhaven/skyhaven ready True chestWatch None
+forgotten AchievementSession ActionSession AuctionSession BountySession ChestSession CodexSession DeathSession DefenceSession DuelSession EnvironmentSession FarmingSession FishingSession ForgeSession FurnaceSession GuildVaultSession GuildWarSession LuckyWheelSession PartySession PetSession PlayerTradeSession QuestSession RiftSession SeasonSession SocialSession StatusEffectSession TowerSession TraderSession TravelSession TreasureSession WaterSession WorldBossSession
+changed 
+== a return into another world: asked, look False
+figures 0 deaths 0 target 0
+purse 500/3 walletNumber 0 needs 100/100
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 3 correction True
+numbers 19 impacts 27 broken 8 sheets 13
+notices filled | filled | filled | filled | filled | Connection lost. Reconnecting... | filled | filled | Connection lost. Reconnecting... | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession
+changed 
+== a return into another world: told before the answer
+figures 1 deaths 0 target 0
+purse 321/3 walletNumber 120 needs 42/42
+health 42 power 900 wait 9 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 3 correction True
+numbers 20 impacts 28 broken 8 sheets 13
+notices filled | filled | filled | filled | filled | Connection lost. Reconnecting... | filled | filled | Connection lost. Reconnecting... | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession
+changed 
+== a return into another world: answered True
+figures 1 deaths 0 target 0
+purse 321/3 walletNumber 120 needs 42/42
+health 90 power 800 wait 0 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 20 impacts 28 broken 8 sheets 13
+notices filled | filled | filled | filled | filled | Connection lost. Reconnecting... | filled | filled | Connection lost. Reconnecting... | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession
+changed 
+== a return into another world: told after the answer
+figures 2 deaths 0 target 0
+purse 654/3 walletNumber 121 needs 77/77
+health 77 power 900 wait 5 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 21 impacts 29 broken 8 sheets 13
+notices filled | filled | filled | filled | filled | Connection lost. Reconnecting... | filled | filled | Connection lost. Reconnecting... | filled
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession
+changed 
+== a return into another world: a frame later
+figures 2 deaths 0 target 0
+purse 654/3 walletNumber 121 needs 77/77
+health 77 power 900 wait 4.97 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 1 correction False
+numbers 21 impacts 29 broken 8 sheets 13
+notices filled | filled | filled | filled | filled | Connection lost. Reconnecting... | filled | filled | Connection lost. Reconnecting... | filled
+bag 1 world cave_1/cavern ready True chestWatch Crafting
+forgotten AchievementSession
+changed ActionSession ForgeSession InventorySession
+sent FurnaceOpenRequest ChestOpenRequest CharacterSelect InventoryRequest BountyBoardAction
+== a sign-out: as ''
+figures 0 deaths 0 target 0
+purse 0/0 walletNumber 0 needs 100/100
+health 100 power 100 wait 0 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 0 impacts 0 broken 0 sheets 14
+notices 
+bag 0 world cave_1/cavern ready False chestWatch None
+forgotten AchievementSession ActionSession AuctionSession BountySession ChatSession ChestSession CodexSession DeathSession DefenceSession DuelSession EnvironmentSession FarmingSession FishingSession ForgeSession FurnaceSession GuildVaultSession GuildWarSession InventorySession LuckyWheelSession MailSession PartySession PetSession PlayerTradeSession QuestSession RiftSession SeasonSession SocialSession StatusEffectSession TowerSession TraderSession TravelSession TreasureSession WaterSession WorldBossSession
+changed 
+sent AuthLogout FurnaceOpenRequest ChestOpenRequest
+== another hero: filled
+figures 1 deaths 0 target 700
+purse 500/3 walletNumber 123 needs 61/61
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 1 correction True
+numbers 2 impacts 3 broken 1 sheets 15
+notices filled
+bag 1 world cave_1/cavern ready False chestWatch Crafting
+forgotten 
+changed 
+== another hero: asked, look False
+figures 0 deaths 0 target 0
+purse 0/0 walletNumber 0 needs 100/100
+health 61 power 900 wait 12 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 1 correction True
+numbers 2 impacts 3 broken 1 sheets 15
+notices filled
+bag 1 world cave_1/cavern ready False chestWatch Crafting
+forgotten AchievementSession StatusEffectSession
+changed 
+== another hero: told before the answer
+figures 1 deaths 0 target 0
+purse 321/3 walletNumber 124 needs 42/42
+health 42 power 900 wait 9 lock 0
+generation 0 chunkRequests 7 changedChunk True predicted 1 correction True
+numbers 3 impacts 4 broken 1 sheets 15
+notices filled
+bag 1 world cave_1/cavern ready False chestWatch Crafting
+forgotten AchievementSession StatusEffectSession
+changed 
+== another hero: answered
+figures 1 deaths 0 target 0
+purse 321/3 walletNumber 124 needs 42/42
+health 90 power 800 wait 0 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 0 impacts 0 broken 0 sheets 15
+notices 
+bag 0 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession ActionSession ForgeSession InventorySession LuckyWheelSession StatusEffectSession
+changed 
+== another hero: told after the answer
+figures 2 deaths 0 target 0
+purse 654/3 walletNumber 125 needs 77/77
+health 77 power 900 wait 5 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 1 impacts 1 broken 0 sheets 15
+notices 
+bag 0 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession ActionSession ForgeSession InventorySession LuckyWheelSession StatusEffectSession
+changed 
+== another hero: done True "Entered world." as fallback
+figures 2 deaths 0 target 0
+purse 654/3 walletNumber 125 needs 77/77
+health 77 power 900 wait 5 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 0 correction False
+numbers 1 impacts 1 broken 0 sheets 15
+notices 
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession ActionSession ForgeSession LuckyWheelSession StatusEffectSession
+changed InventorySession
+== another hero: a frame later
+figures 2 deaths 0 target 0
+purse 654/3 walletNumber 125 needs 77/77
+health 77 power 900 wait 4.97 lock 0
+generation 1 chunkRequests 0 changedChunk False predicted 1 correction False
+numbers 1 impacts 1 broken 0 sheets 15
+notices 
+bag 1 world skyhaven/skyhaven ready True chestWatch Crafting
+forgotten AchievementSession ActionSession ForgeSession LuckyWheelSession StatusEffectSession
+changed InventorySession
+sent CharacterSelect InventoryRequest BountyBoardAction
