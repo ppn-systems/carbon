@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Maps.Landmarks;
 
@@ -8,6 +9,9 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 /// <summary>The locale keys of the places a map names.</summary>
 internal static class WorldMapLandmarkNames
 {
+    /// <summary>Gets the name the map writes for <paramref name="place"/>; the one spot a place's name comes from.</summary>
+    public static string Name(in MapLandmark place) => GameText.Get(Key(place.Type));
+
     public static string Key(PointOfInterestKind type) => Key(MapLandmarkMapper.FromPointOfInterest(type));
 
     public static string Key(MapLandmarkKind type) => type switch

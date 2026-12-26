@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Ui.Controls;
@@ -9,37 +8,19 @@ using Carbon.Desktop.Hud.Minimap.Pins;
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 
 /// <summary>
-/// Interactive UI state for the expanded World Map modal (center camera, zoom, selected pin icon tool,
-/// selected existing pin, inline pin-name editor, and icon visibility filters). Needs no OpenGL context.
+/// The player's choices on the expanded World Map (selected pin icon tool, selected existing pin, inline pin-name
+/// editor, and icon visibility filters); where it looks is its <see cref="Camera"/>. Needs no OpenGL context.
 /// </summary>
 public sealed class WorldMapUiState
 {
-    /// <summary>Default world map view radius in world tiles.</summary>
-    public const float DefaultRadiusTiles = 72f;
-
-    /// <summary>Closest allowed zoom radius in world tiles.</summary>
-    public const float MinRadiusTiles = 24f;
-
-    /// <summary>Farthest allowed zoom radius in world tiles.</summary>
-    public const float MaxRadiusTiles = 640f;
-
     /// <summary>What the delete question is about when it is the death marker.</summary>
     internal const long DeathMarker = -1L;
 
-    /// <summary>Current camera center tile X when panning the World Map.</summary>
-    public float CenterTileX { get; set; }
-
-    /// <summary>Current camera center tile Y when panning the World Map.</summary>
-    public float CenterTileY { get; set; }
-
-    /// <summary>Half-height/width coverage in tiles at the current zoom level.</summary>
-    public float RadiusTiles { get; set; } = DefaultRadiusTiles;
+    /// <summary>Gets where the map looks and how close.</summary>
+    public WorldMapCamera Camera { get; } = new();
 
     /// <summary>Gets or sets the animation time the map was opened at; <see langword="null"/> until it is first drawn.</summary>
     internal float? OpenedAt { get; set; }
-
-    /// <summary>Whether the camera has been centered around the player for the current open session.</summary>
-    public bool HasInitializedView { get; set; }
 
     /// <summary>
     /// Currently armed pin icon selected from the toolbar before clicking on the map, or <see langword="null"/> when
@@ -102,26 +83,6 @@ public sealed class WorldMapUiState
     /// <summary>Saved pin name prior to starting inline editing so an empty edit can revert cleanly.</summary>
     public string PreEditPinName { get; private set; } = string.Empty;
 
-    /// <summary>Centers the World Map view on the supplied world coordinates.</summary>
-    public void CenterOnTile(float tileX, float tileY)
-    {
-        this.CenterTileX = tileX;
-        this.CenterTileY = tileY;
-        this.HasInitializedView = true;
-    }
-
-    /// <summary>Adjusts zoom smoothly while clamping to allowed bounds.</summary>
-    public void AdjustZoom(int steps)
-    {
-        if (steps == 0)
-        {
-            return;
-        }
-
-        float factor = MathF.Pow(0.84f, steps);
-        this.RadiusTiles = Math.Clamp(this.RadiusTiles * factor, MinRadiusTiles, MaxRadiusTiles);
-    }
-
     /// <summary>Selects a pin and fills the name field.</summary>
     public void SelectPin(MapPinEntry? pin, bool focusNameEditor = false, bool startBlankDraft = false)
     {
@@ -150,15 +111,5 @@ public sealed class WorldMapUiState
         this.IsPanning = false;
         this.DragMovedBeyondThreshold = false;
         this.PinDelete.Reset();
-    }
-
-    /// <summary>
-    /// Gets the view the map shows in <paramref name="layout"/>, and holds the kept zoom at the farthest one that view may
-    /// have, so that the next step in answers at once.
-    /// </summary>
-    internal WorldMapView View(in WorldMapLayout layout)
-    {
-        this.RadiusTiles = Math.Min(this.RadiusTiles, WorldMapZoomLimit.MaxRadius(in layout.MapViewport));
-        return new(this.CenterTileX, this.CenterTileY, this.RadiusTiles, layout.MapViewport);
     }
 }

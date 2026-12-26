@@ -24,6 +24,9 @@ internal readonly record struct MapMark(MapMarkKind Kind, MapMarkRank Rank, Vect
     /// <summary>Gets the way an arrow points.</summary>
     public Vector2 Direction { get; init; }
 
+    /// <summary>Gets the colour of a rim arrow.</summary>
+    public ColorRgba Tint { get; init; }
+
     /// <summary>Gets the name, or <see langword="null"/> for a mark without one.</summary>
     public string? Name { get; init; }
 

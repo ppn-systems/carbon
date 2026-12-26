@@ -68,6 +68,7 @@ There are five buses: Master, Music, SFX, Ambience and UI.
 | Player | `combat_player_death`, `combat_level_up`, `music_death_sting` | The hero dies; the level goes up. |
 | Footsteps | `step_grass/sand/stone/snow/water/wood` | Walking: the floor tile is used first, then the biome; water when wading. |
 | Movement | `move_jump`, `move_land`, `move_splash`, `move_swim` | Jump height edges and water state changes. |
+| Fishing | `fishing_land`, `move_splash`, `fishing_lift`, `fishing_snap` | The float seen to land, the bite, the fish breaking out, the line snapping. A nibble has none. |
 | Harvest | `harvest_chop/mine/pick/break`, `build_break` | A prop impact (tree, ore, bush, destroyed structure), when the blade arrives. A wall of stone or metal sounds like rock, one of wood like wood. A felled tree's `harvest_break` is heard when it meets the ground. |
 | Loot | `loot_item`, `loot_gold`, `loot_diamond` | The bag, gold or diamond count goes up outside a modal. |
 | World | `door_open/close`, `build_place`, `campfire_crackle` (loop), `rain_loop` (loop) | A door within 4 tiles opens or shuts (or is held open), heard from that door; a place action; the nearest campfire within 7 tiles (the furnace loop likewise follows the nearest lit furnace); rain above 0.15. |

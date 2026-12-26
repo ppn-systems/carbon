@@ -199,25 +199,25 @@ public sealed class ModSettingsUiTests
                 scene.Enter(context);
                 scene.Update(context, 0.016);
 
-                scene.AvailableCount.Should().Be(1); // beta_pack
-                scene.SelectedCount.Should().Be(2);  // alpha_pack + Carbon Default
+                scene.Page.Board.Packs.Available.Count.Should().Be(1); // beta_pack
+                scene.Page.Board.Packs.Chosen.Count.Should().Be(2);  // alpha_pack + Carbon Default
                 scene.PanelBounds.Bottom.Should().BeLessThanOrEqualTo(684f);
 
                 // Click Available slot 0 emblem -> enables beta_pack.
                 bool[] down = new bool[8];
                 down[(int)MouseButton.Left] = true;
-                Vector2 availCenter = CenterOf(scene.GetAvailableEmblemRect(0));
+                Vector2 availCenter = CenterOf(scene.Page.Board.AvailableEmblemRect(0));
                 mouse = new MouseSnapshot(availCenter, availCenter, Vector2.Zero, down, new bool[8]);
                 scene.Update(context, 0.016);
 
                 mouse = new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], down);
                 scene.Update(context, 0.016);
 
-                scene.AvailableCount.Should().Be(0);
-                scene.SelectedCount.Should().Be(3); // alpha_pack, beta_pack, Carbon Default
+                scene.Page.Board.Packs.Available.Count.Should().Be(0);
+                scene.Page.Board.Packs.Chosen.Count.Should().Be(3); // alpha_pack, beta_pack, Carbon Default
 
                 // Click Done -> persists updated mods.json and invokes back callback.
-                Vector2 doneCenter = CenterOf(scene.DoneButtonBounds);
+                Vector2 doneCenter = CenterOf(scene.Page.DoneButtonBounds);
                 mouse = new MouseSnapshot(doneCenter, doneCenter, Vector2.Zero, down, new bool[8]);
                 scene.Update(context, 0.016);
 
@@ -367,20 +367,20 @@ public sealed class ModSettingsUiTests
             // The search box keeps its keys: nothing is chosen from it.
             Press(Key.Down);
             Press(Key.Enter);
-            scene.AvailableCount.Should().Be(2);
-            scene.Cursor.Column.Should().Be(ModPackColumn.None);
+            scene.Page.Board.Packs.Available.Count.Should().Be(2);
+            scene.Page.Board.Cursor.Column.Should().Be(ModPackColumn.None);
 
             Press(Key.Tab);
-            scene.Cursor.Column.Should().Be(ModPackColumn.Available);
+            scene.Page.Board.Cursor.Column.Should().Be(ModPackColumn.Available);
             Press(Key.Down);
-            scene.Cursor.IsOn(scene.Packs.Available[1]).Should().BeTrue("Down moves to bbb");
+            scene.Page.Board.Cursor.IsOn(scene.Page.Board.Packs.Available[1]).Should().BeTrue("Down moves to bbb");
             Press(Key.Space);
-            scene.Cursor.IsOn(scene.Packs.Chosen[0]).Should().BeTrue("the cursor goes with the pack");
+            scene.Page.Board.Cursor.IsOn(scene.Page.Board.Packs.Chosen[0]).Should().BeTrue("the cursor goes with the pack");
 
             Press(Key.Left);
-            scene.Cursor.IsOn(scene.Packs.Available[0]).Should().BeTrue();
+            scene.Page.Board.Cursor.IsOn(scene.Page.Board.Packs.Available[0]).Should().BeTrue();
             Press(Key.Enter);
-            scene.AvailableCount.Should().Be(0);
+            scene.Page.Board.Packs.Available.Count.Should().Be(0);
 
             Press(Key.Tab);
             Press(Key.Tab);
@@ -396,19 +396,110 @@ public sealed class ModSettingsUiTests
             Press(Key.Tab, shift: true);
             Press(Key.Tab, shift: true);
             Press(Key.Tab, shift: true);
-            scene.Cursor.Column.Should().Be(ModPackColumn.Chosen);
+            scene.Page.Board.Cursor.Column.Should().Be(ModPackColumn.Chosen);
             bool[] button = new bool[8];
             button[(int)MouseButton.Left] = true;
             Vector2 search = new(640f, 70f);
             mouse = new MouseSnapshot(search, search, Vector2.Zero, button, new bool[8]);
             scene.Update(context, 0.016);
-            scene.Cursor.Column.Should().Be(ModPackColumn.None, "the search box has the keys now");
+            scene.Page.Board.Cursor.Column.Should().Be(ModPackColumn.None, "the search box has the keys now");
+
+            // With the keys nowhere, backwards leads to the last stop, Done.
+            mouse = new MouseSnapshot(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], button);
+            scene.Update(context, 0.016);
+            Vector2 nowhere = new(10f, 10f);
+            mouse = new MouseSnapshot(nowhere, nowhere, Vector2.Zero, button, new bool[8]);
+            scene.Update(context, 0.016);
+            mouse = new MouseSnapshot(nowhere, nowhere, Vector2.Zero, new bool[8], button);
+            scene.Update(context, 0.016);
+            left = false;
+            Press(Key.Tab, shift: true);
+            Press(Key.Enter);
+            left.Should().BeTrue("Done is the last stop");
         }
         finally
         {
             await session.DisposeAsync().ConfigureAwait(true);
             Directory.Delete(mods, recursive: true);
         }
+    }
+
+    [Theory]
+    [InlineData(0.38, true)]
+    [InlineData(0.42, false)]
+    public async Task ModsScene_TwoClicksOnARow_ChooseThePackWithinTheSharedDoubleClickTime(double apart, bool chosen)
+    {
+        string mods = Path.Combine(Path.GetTempPath(), $"carbon-mods-clicks-{Guid.NewGuid():N}");
+        _ = Directory.CreateDirectory(Path.Combine(mods, "aaa"));
+        await File.WriteAllTextAsync(
+            Path.Combine(mods, "aaa", "mod.json"), """{"id":"aaa","name":"aaa","version":"1.0.0","enabled":false}""").ConfigureAwait(true);
+        _ = GameText.Initialize("en");
+        IWorldSession session = QuietWorld.For<IWorldSession>();
+        IInputState input = Substitute.For<IInputState>();
+        input.Keyboard.Returns(new KeyboardSnapshot(new bool[512], new bool[512]));
+        MouseSnapshot mouse = new(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]);
+        input.Mouse.Returns(_ => mouse);
+        using IGameWindow window = Substitute.For<IGameWindow>();
+        window.Width.Returns(1280);
+        window.Height.Returns(720);
+        window.Input.Returns(input);
+        using ISceneDirector director = Substitute.For<ISceneDirector>();
+        SceneContext context = new(window, new Camera2D(1280f, 720f), director);
+        using MenuFlow flow = new MenuFlowBuilder
+        {
+            Session = session,
+            Options = new DesktopOptions { ModsDirectory = mods },
+            Camera = new Camera2D(1280f, 720f),
+            Accounts = Substitute.For<IRememberedAccountStore>(),
+            Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
+            Probe = new DummyProbe(),
+        }.Build();
+        using ModsScene scene = new(flow);
+
+        void Click(Vector2 at, double dt)
+        {
+            bool[] down = new bool[8];
+            down[(int)MouseButton.Left] = true;
+            mouse = new MouseSnapshot(at, at, Vector2.Zero, down, new bool[8]);
+            scene.Update(context, dt);
+        }
+
+        try
+        {
+            scene.Enter(context);
+            scene.Update(context, 0.016);
+            RectangleF emblem = scene.Page.Board.AvailableEmblemRect(0);
+            Vector2 name = new(emblem.Right + 150f, emblem.Y + (emblem.Height * 0.5f));
+
+            Click(name, 0.016);
+            Click(name, apart);
+
+            scene.Page.Board.Packs.Available.Count.Should().Be(chosen ? 0 : 1);
+        }
+        finally
+        {
+            await session.DisposeAsync().ConfigureAwait(true);
+            Directory.Delete(mods, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void DoubleClickKey_OfAServersPackAndALocalOneWithOneId_TellsThemApart()
+    {
+        SettingsModState state = new();
+        state.SetForTesting(
+            "mods",
+            [new ServerModSummary("pack", "Pack", "1.0.0")],
+            [new LocalModListItem("pack", "Pack", "1.0.0", isEnabled: true, manifestEnabled: true, hasAssets: true, hasConfig: false, hasScripts: false)],
+            isConnected: true);
+        ModPackList packs = new(state);
+        packs.Sync(string.Empty);
+        DoubleClickTracker<(string Id, ModPackEmblemKind Kind)> clicks = default;
+
+        clicks.Click(packs.Chosen[0].Identity, 1f).Should().BeFalse();
+
+        clicks.Click(packs.Chosen[1].Identity, 1.1f).Should().BeFalse("the server's pack is another row");
+        clicks.Click(packs.Chosen[1].Identity, 1.2f).Should().BeTrue();
     }
 
     [Fact]

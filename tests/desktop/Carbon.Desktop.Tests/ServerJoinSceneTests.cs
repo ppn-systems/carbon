@@ -188,7 +188,7 @@ public sealed partial class ServerJoinSceneTests : IDisposable
         scene.Update(_context, 0.016); // settle layout for ChangeName mode
 
         scene.Mode.Should().Be(ServerJoinMode.ChangeName);
-        scene.CurrentStatusMessage.Should().Be("already online");
+        scene.Status.Message.Should().Be("already online");
 
         scene.NameField.Text = "kestrel2";
         this.Click(CenterOf(scene.PrimaryButtonBounds));

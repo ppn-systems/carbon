@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -41,8 +42,9 @@ internal sealed class WorldSoundProbe
     /// <param name="sprint">Sprint input.</param>
     /// <param name="night">Whether it is night.</param>
     /// <param name="rain">Rain intensity.</param>
+    /// <param name="still">Whether motion is reduced, so that a cast has no flight to wait for.</param>
     /// <returns>The snapshot.</returns>
-    public WorldSoundFrame Read(IWorldSession session, HudUiState hud, Vector2 listener, Vector2 move, bool sprint, bool night, float rain)
+    public WorldSoundFrame Read(IWorldSession session, HudUiState hud, Vector2 listener, Vector2 move, bool sprint, bool night, float rain, bool still = false)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(hud);
@@ -116,6 +118,9 @@ internal sealed class WorldSoundProbe
             RepairSucceeded = session.Repair.LastResult.IsOk,
             LocalVisualEffects = localVfx,
             Fishing = session.Fishing.View,
+            // The cast's own story says when its float lands and its fish breaks out.
+            FloatLandsAfter = CastStory.LandsAfter(still),
+            FishBreaksAfter = CastStory.BreaksAfter(still),
             FloatPosition = new Vector2((session.Fishing.View.TileX + 0.5f) * tileSize, (session.Fishing.View.TileY + 0.5f) * tileSize),
         };
         (frame.LandedStrikes, frame.StrikePosition) = session.Lightning.Landed();

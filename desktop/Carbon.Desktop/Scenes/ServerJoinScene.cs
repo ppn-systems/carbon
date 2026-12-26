@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Menu.Joining;
 using Carbon.Desktop.Scenes.Joining;
 using Carbon.Desktop.Ui.Menu.Forms;
@@ -58,19 +59,7 @@ internal sealed class ServerJoinScene : MenuScene
     internal System.Threading.Tasks.Task PendingTask => _runner.PendingTask;
 
     /// <inheritdoc/>
-    protected override bool ShowGlobalTitle => false;
-
-    /// <inheritdoc/>
-    protected override bool ShowCardWindow => true;
-
-    /// <inheritdoc/>
-    protected override bool UseFullWidthBandLayout => false;
-
-    /// <inheritdoc/>
-    protected override ColorRgba BackdropScrim => s_backdropScrim;
-
-    /// <inheritdoc/>
-    protected override string? FooterHint => null;
+    protected override MenuShape Shape => MenuShape.Card(s_backdropScrim);
 
     /// <inheritdoc/>
     protected override string? Header => _cards.Current.Title;
@@ -116,7 +105,7 @@ internal sealed class ServerJoinScene : MenuScene
     }
 
     /// <inheritdoc/>
-    protected override RectangleF Layout(int width, int height) => _cards.Frame.Layout(width, height, this.StatusMessage.Length > 0, _cards.Current);
+    protected override RectangleF Layout(int width, int height) => _cards.Frame.Layout(width, height, this.Status.IsShown, _cards.Current);
 
     /// <inheritdoc/>
     protected override void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
@@ -148,7 +137,7 @@ internal sealed class ServerJoinScene : MenuScene
         if (arrived == JoinExit.World)
         {
             this.EnteringWorld = true;
-            ChangeTo(context, () => new WorldGameplayScene(this.Flow));
+            MenuSwitch.To(context, () => new WorldGameplayScene(this.Flow));
             return;
         }
 
@@ -168,7 +157,7 @@ internal sealed class ServerJoinScene : MenuScene
             form.Focus = JoinTabRing.Next(this.Mode, _state.OtherAccount is not null, form.Focus, reverse);
         }
 
-        JoinCardInput input = JoinCardInput.Read(in kb, in mouse, this.PointerPosition(in mouse), dt, this.CapsLock.IsOn);
+        JoinCardInput input = JoinCardInput.Read(in kb, in mouse, this.Screen.PointerPosition(in mouse), dt, this.Typing.CapsLock.IsOn);
         JoinCard card = _cards.Current;
         card.SyncFocus();
 
@@ -220,7 +209,7 @@ internal sealed class ServerJoinScene : MenuScene
         // A send that left the card in place shows at once what is wrong with its fields.
         if (action == JoinCardAction.Submit && _state.Display.Form.SubmitAttempted)
         {
-            card.Refresh(this.CapsLock.IsOn);
+            card.Refresh(this.Typing.CapsLock.IsOn);
             card.SyncFocus();
         }
     }
@@ -229,7 +218,7 @@ internal sealed class ServerJoinScene : MenuScene
     {
         if (this.Run(_state.Back()) == JoinExit.ServerList)
         {
-            ChangeTo(context, () => new ServerSelectScene(this.Flow));
+            MenuSwitch.To(context, () => new ServerSelectScene(this.Flow));
         }
     }
 
@@ -243,7 +232,7 @@ internal sealed class ServerJoinScene : MenuScene
     // Brings the screen up to what the state shows.
     private void Sync()
     {
-        this.SetStatus(_state.Display.Status, _state.Display.StatusIsError);
+        this.Status.Set(_state.Display.Status, _state.Display.StatusIsError);
         _cards.Sync();
     }
 }

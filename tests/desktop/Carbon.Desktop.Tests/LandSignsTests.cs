@@ -69,7 +69,7 @@ public sealed class LandSignsTests
 
             foreach ((int x, int y) in Changed(fogOnly, picture))
             {
-                Color(fogOnly, x, y).Should().NotBe(MapColors.Rim);
+                Color(fogOnly, x, y).Should().NotBe(MapColors.Ink);
                 Color(fogOnly, x, y).A.Should().Be(255);
             }
         }

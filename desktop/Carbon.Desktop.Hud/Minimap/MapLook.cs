@@ -6,7 +6,7 @@ namespace Carbon.Desktop.Hud.Minimap;
 
 /// <summary>What a map needs to know of the frame it is drawn in.</summary>
 /// <param name="Seconds">The animation time.</param>
-/// <param name="Still">Whether rings and clouds hold still: Reduce Motion, Reduce Flashes or Low graphics.</param>
+/// <param name="Still">Whether rings and the map's own movement hold still: Reduce Motion, Reduce Flashes or Low graphics.</param>
 /// <param name="Fade">The alpha of the window's open and close transition.</param>
 internal readonly record struct MapLook(float Seconds, bool Still, float Fade = 1f)
 {

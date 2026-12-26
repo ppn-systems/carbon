@@ -42,7 +42,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         browser.List.Delete(_flow.Servers.Servers[^1]);
 
         _flow.Servers.Servers.Should().HaveCount(2).And.Contain(s => s.Name == "Friends");
-        browser.CurrentStatusMessage.Should().Be(GameText.Get("multiplayer.status.save_failed"));
+        browser.Status.Message.Should().Be(GameText.Get("multiplayer.status.save_failed"));
     }
 
     [Fact]
@@ -67,13 +67,13 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         scene.Enter(_context);
 
         scene.Worlds.Should().BeEmpty();
-        scene.CurrentStatusMessage.Should().Be(GameText.Get("singleplayer.status.read_failed"));
+        scene.Status.Message.Should().Be(GameText.Get("singleplayer.status.read_failed"));
 
         scene.OpenCreateMode();
         this.PressEnter(scene);
 
         scene.IsCreateMode.Should().BeTrue("what was typed is kept");
-        scene.CurrentStatusMessage.Should().Be(GameText.Get("singleplayer.status.save_failed"));
+        scene.Status.Message.Should().Be(GameText.Get("singleplayer.status.save_failed"));
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
 
         this.PressEnter(scene);
 
-        scene.CurrentStatusMessage.Should().Be(GameText.Get("singleplayer.status.read_failed"));
+        scene.Status.Message.Should().Be(GameText.Get("singleplayer.status.read_failed"));
     }
 
     [Fact]

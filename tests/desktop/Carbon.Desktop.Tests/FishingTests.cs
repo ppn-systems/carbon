@@ -46,19 +46,16 @@ public sealed class FishingTests
 
         foreach (Direction8 direction in Enum.GetValues<Direction8>())
         {
-            Vector2 water = s_fisher + (direction.ToVector() * Tile * 3f);
-            FishingView view = new(FishingPhase.Waiting, (int)MathF.Floor(water.X / Tile), (int)MathF.Floor(water.Y / Tile));
-            FishingChoreography choreography = new();
-            _ = choreography.Prepare(default, s_fisher, Tile, true, ImpactFeelOptions.Default, 1f);
-            _ = choreography.Prepare(in view, s_fisher, Tile, true, ImpactFeelOptions.Default, 2f);
-            FishingScene scene = choreography.Prepare(in view, s_fisher, Tile, true, ImpactFeelOptions.Default, 3f);
+            CastStage stage = new(s_fisher, s_fisher + (direction.ToVector() * Tile * 3f));
+            CastScene scene = stage.After(FishingPhase.Waiting, 2f);
+            CastPose pose = CastPoser.Of(in scene, s_fisher);
 
             using HeadlessGeometry figure = new(ArtPixel);
             HeldTip tip = new();
-            VectorRigRenderer.DrawEntityRig(figure.Batch, hero, s_fisher, scene.Facing, scene.Clip!, 0f, isNormalized: false,
-                equippedItem: rod, art: HeroArt.Library, heldTipAngle: scene.RodAngle, heldTip: tip);
+            VectorRigRenderer.DrawEntityRig(figure.Batch, hero, s_fisher, scene.Facing, pose.Clip!, 0f, isNormalized: false,
+                equippedItem: rod, art: HeroArt.Library, heldTipAngle: pose.RodAngle, heldTip: tip, heldBend: pose.Bend);
             using HeadlessGeometry line = new(ArtPixel);
-            FishingPresenter.Draw(line.Batch, HeroArt.Library, in scene, tip.Position!.Value, s_fisher);
+            FishingPresenter.Draw(line.Batch, HeroArt.Library, in scene, tip.Position!.Value, s_fisher, ItemRarity.Common);
 
             Nearest(figure, tip.Position.Value).Should().BeLessThanOrEqualTo(ArtPixel * 1.5f, $"the tip is where the rod is drawn, {direction}");
             Nearest(line, tip.Position.Value).Should().BeLessThanOrEqualTo(ArtPixel * 1.5f, $"the line starts there, {direction}");
@@ -72,16 +69,16 @@ public sealed class FishingTests
         SyncedItemCatalog items = new StillWorld().Items;
         items.Rules.Items.TryGet(372U, out ItemArchetype? rod).Should().BeTrue();
         items.Rules.Items.TryGet(3U, out ItemArchetype? other).Should().BeTrue();
-        FishingChoreography.HoldsRod(rod, downed: false, riding: false, aboard: false).Should().BeTrue();
-        FishingChoreography.HoldsRod(rod, downed: true, riding: false, aboard: false).Should().BeFalse();
-        FishingChoreography.HoldsRod(rod, downed: false, riding: true, aboard: false).Should().BeFalse();
-        FishingChoreography.HoldsRod(rod, downed: false, riding: false, aboard: true).Should().BeFalse();
-        FishingChoreography.HoldsRod(other, downed: false, riding: false, aboard: false).Should().BeFalse();
+        CastDirector.HoldsRod(rod, downed: false, riding: false, aboard: false).Should().BeTrue();
+        CastDirector.HoldsRod(rod, downed: true, riding: false, aboard: false).Should().BeFalse();
+        CastDirector.HoldsRod(rod, downed: false, riding: true, aboard: false).Should().BeFalse();
+        CastDirector.HoldsRod(rod, downed: false, riding: false, aboard: true).Should().BeFalse();
+        CastDirector.HoldsRod(other, downed: false, riding: false, aboard: false).Should().BeFalse();
 
         FishingView view = new(FishingPhase.Waiting, 9, 6);
-        FishingScene scene = new FishingChoreography().Prepare(in view, s_fisher, Tile, false, ImpactFeelOptions.Default, 1f);
+        CastScene scene = new CastDirector().Prepare(in view, s_fisher, Tile, false, ImpactFeelOptions.Default, 1f);
         using HeadlessGeometry geometry = new(ArtPixel);
-        FishingPresenter.Draw(geometry.Batch, HeroArt.Library, in scene, s_fisher, s_fisher);
+        FishingPresenter.Draw(geometry.Batch, HeroArt.Library, in scene, s_fisher, s_fisher, ItemRarity.Common);
 
         scene.Shows.Should().BeFalse();
         geometry.VertexCount.Should().Be(0);
@@ -90,60 +87,65 @@ public sealed class FishingTests
     [Fact]
     public void Float_GoesThroughItsLife_FromThePacketsAlone()
     {
-        Fisher fisher = new();
+        CastStage stage = Stage();
 
-        FishingScene cast = fisher.At(FishingPhase.Waiting, 10f);
-        FishingScene flying = fisher.At(FishingPhase.Waiting, 10f + (FishingFloat.FlightSeconds * 0.5f));
-        FishingScene waiting = fisher.At(FishingPhase.Waiting, 12f);
-        FishingScene bite = fisher.At(FishingPhase.Bite, 14f);
-        FishingScene caught = fisher.At(FishingPhase.Caught, 15f, Minnow);
-        FishingScene leaping = fisher.At(FishingPhase.Caught, 15f + (FishingFloat.CatchSeconds * 0.5f), Minnow);
-        FishingScene landed = fisher.At(FishingPhase.Caught, 16f, Minnow);
+        CastScene cast = stage.At(FishingPhase.Waiting, 10f);
+        CastScene flying = stage.At(FishingPhase.Waiting, 10f + CastStory.WindSeconds + (CastStory.FlightSeconds * 0.5f));
+        CastScene waiting = stage.At(FishingPhase.Waiting, 11f);
+        CastScene bite = stage.At(FishingPhase.Bite, 14f);
+        CastScene biting = stage.At(FishingPhase.Bite, 14.5f);
+        CastScene caught = stage.At(FishingPhase.Caught, 15f, Minnow);
+        CastScene held = stage.At(FishingPhase.Caught, 15f + CastStory.LiftSeconds + 0.1f, Minnow);
+        CastScene gone = stage.At(FishingPhase.Caught, 15f + CastStory.LiftSeconds + CastStory.HoldSeconds + 0.1f, Minnow);
 
-        cast.Flight.Should().Be(0f);
-        flying.Flight.Should().BeApproximately(0.5f, 0.01f);
-        waiting.Flight.Should().Be(1f);
-        waiting.Under.Should().BeInRange(0, 1);
-        waiting.Bite.Should().BeFalse();
-        bite.Bite.Should().BeTrue();
-        bite.Under.Should().BeGreaterThanOrEqualTo(3);
-        MathF.Abs(bite.RodAngle!.Value - waiting.RodAngle!.Value).Should().BeApproximately(FishingRodAim.BiteBend * MathF.PI / 180f, 0.001f);
-        caught.Leap.Should().Be(0f);
+        cast.Beat.Moment.Should().Be(CastMoment.Throw);
+        flying.Beat.Moment.Should().Be(CastMoment.Throw);
+        flying.Beat.Progress.Should().BeApproximately(
+            (CastStory.WindSeconds + (CastStory.FlightSeconds * 0.5f)) / CastStory.LandsAfter(still: false), 0.01f);
+        waiting.Beat.Moment.Should().Be(CastMoment.Wait);
+        CastFloat.Of(in waiting, s_fisher, s_fisher).Under.Should().BeInRange(0, 1);
+        bite.Beat.Moment.Should().Be(CastMoment.Bite);
+        biting.Beat.Progress.Should().Be(1f, "the line is taut by then");
+        CastFloat.Of(in biting, s_fisher, s_fisher).Under.Should().BeGreaterThanOrEqualTo(3);
+        MathF.Abs(CastPoser.Of(in biting, s_fisher).RodAngle - CastPoser.Of(in waiting, s_fisher).RodAngle)
+            .Should().BeApproximately(CastPoser.BiteDip * MathF.PI / 180f, 0.001f, "a fish pulls the rod");
+        caught.Beat.Moment.Should().Be(CastMoment.Lift);
         caught.ItemId.Should().Be(Minnow, "the fish is the one the packet names");
-        leaping.Leap.Should().BeApproximately(0.5f, 0.01f);
-        landed.Shows.Should().BeFalse();
+        held.Beat.Moment.Should().Be(CastMoment.Hold);
+        held.Facing.Should().Be(Direction8.South, "a catch is shown to who looks on");
+        gone.Shows.Should().BeFalse();
     }
 
     [Theory]
-    [InlineData(FishingPhase.Missed)]
-    [InlineData(FishingPhase.Cancelled)]
-    public void Line_IsWoundIn_WhenTheCastEndsWithoutAFish(FishingPhase end)
+    [InlineData(FishingPhase.Missed, CastStory.EmptySeconds)]
+    [InlineData(FishingPhase.Cancelled, CastStory.CalledOffSeconds)]
+    public void Line_IsWoundIn_WhenTheCastEndsWithoutAFish(FishingPhase end, float lasts)
     {
-        Fisher fisher = new();
-        _ = fisher.At(FishingPhase.Waiting, 10f);
+        CastStage stage = Stage();
+        _ = stage.At(FishingPhase.Waiting, 10f);
 
-        FishingScene ended = fisher.At(end, 12f);
-        FishingScene later = fisher.At(end, 12.01f + FishingFloat.ReelSeconds);
+        CastScene ended = stage.At(end, 12f);
+        CastScene later = stage.At(end, 12.01f + lasts);
 
-        ended.Reel.Should().Be(0f);
-        ended.Leap.Should().BeNegative();
+        ended.Beat.Moment.Should().Be(end == FishingPhase.Missed ? CastMoment.Empty : CastMoment.CalledOff);
+        ended.Beat.Progress.Should().Be(0f);
         later.Shows.Should().BeFalse();
     }
 
     [Fact]
     public void AnEndNobodySawBegin_ShowsNothing() =>
-        new Fisher().At(FishingPhase.Caught, 10f, Minnow).Shows.Should().BeFalse();
+        Stage().At(FishingPhase.Caught, 10f, Minnow).Shows.Should().BeFalse();
 
     [Fact]
     public void ReducedMotion_HoldsOnePose_AtAnyTime()
     {
-        Fisher fisher = new(new ImpactFeelOptions(ReduceMotion: true));
-        FishingScene first = fisher.At(FishingPhase.Waiting, 10f);
-        FishingScene later = fisher.At(FishingPhase.Waiting, 10.9f);
+        CastStage stage = Stage(new ImpactFeelOptions(ReduceMotion: true));
+        CastScene first = stage.At(FishingPhase.Waiting, 10f);
+        CastScene later = stage.At(FishingPhase.Waiting, 13.1f);
 
-        first.Flight.Should().Be(1f, "nothing flies");
-        later.Under.Should().Be(first.Under);
-        later.RodAngle.Should().Be(first.RodAngle);
+        first.Beat.Moment.Should().Be(CastMoment.Wait, "nothing flies");
+        CastFloat.Of(in later, s_fisher, s_fisher).Should().Be(CastFloat.Of(in first, s_fisher, s_fisher));
+        CastPoser.Of(in later, s_fisher).Should().Be(CastPoser.Of(in first, s_fisher));
     }
 
     [Fact]
@@ -158,7 +160,7 @@ public sealed class FishingTests
 
         CompiledRideArt wood = BoatStage.Boat(BoatStage.Rowing);
         CompiledRideArt sail = BoatStage.Boat(BoatStage.Sailing);
-        Fisher fisher = new();
+        CastStage fisher = Stage();
 
         AllocationResult window = AllocationProbe.Measure(400, warmupIterations: 400, frame =>
         {
@@ -172,12 +174,14 @@ public sealed class FishingTests
                 BoatPresenter.DrawFront(geometry.Batch, in boat, s_sea);
             }
 
-            FishingScene line = fisher.At((frame / 100 % 2) == 0 ? FishingPhase.Waiting : FishingPhase.Bite, time);
-            FishingPresenter.Draw(geometry.Batch, HeroArt.Library, in line, s_fisher + new Vector2(20f, -24f), s_fisher);
+            CastScene line = fisher.At((frame / 100 % 2) == 0 ? FishingPhase.Waiting : FishingPhase.Bite, time);
+            FishingPresenter.Draw(geometry.Batch, HeroArt.Library, in line, s_fisher + new Vector2(20f, -24f), s_fisher, ItemRarity.Common);
         });
 
         window.Bytes.Should().Be(0, window.ToString());
     }
+
+    private static CastStage Stage(ImpactFeelOptions? feel = null) => new(s_fisher, new Vector2(9.5f * Tile, 6.5f * Tile), feel);
 
     private static CompiledItemVectorArt Item(uint id)
     {
@@ -194,17 +198,5 @@ public sealed class FishingTests
         }
 
         return best;
-    }
-
-    private sealed class Fisher(ImpactFeelOptions? feel = null)
-    {
-        private readonly FishingChoreography _choreography = new();
-        private readonly ImpactFeelOptions _feel = feel ?? ImpactFeelOptions.Default;
-
-        public FishingScene At(FishingPhase phase, float time, uint itemId = 0U)
-        {
-            FishingView view = new(phase, 9, 6, itemId);
-            return _choreography.Prepare(in view, s_fisher, Tile, true, _feel, time);
-        }
     }
 }

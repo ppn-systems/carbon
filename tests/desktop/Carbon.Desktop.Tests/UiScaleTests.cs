@@ -148,7 +148,7 @@ public sealed class UiScaleTests : IDisposable
         StartScene start = this.Own(new StartScene(this.Flow()));
         start.Enter(_context);
         start.Update(_context, 0.016);
-        start.UiScale.Should().Be(1.5f);
+        start.Screen.Scale.Should().Be(1.5f);
         RectangleF multiplayer = start.ButtonBounds(StartMenuAction.Multiplayer);
         Vector2 multiplayerCentre = new(multiplayer.X + (multiplayer.Width * 0.5f), multiplayer.Y + (multiplayer.Height * 0.5f));
 
@@ -168,15 +168,15 @@ public sealed class UiScaleTests : IDisposable
         ProfileScene scene = this.Own(new ProfileScene(this.Flow()));
         scene.Enter(_context);
         scene.Update(_context, 0.016);
-        scene.UiScale.Should().Be(1.5f);
-        int before = scene.TurnIndex;
-        RectangleF turnRight = scene.TurnRightButtonBounds;
+        scene.Screen.Scale.Should().Be(1.5f);
+        int before = scene.Page.TurnIndex;
+        RectangleF turnRight = scene.Page.TurnRightButtonBounds;
         Vector2 turnCentre = new(turnRight.X + (turnRight.Width * 0.5f), turnRight.Y + (turnRight.Height * 0.5f));
 
         this.Click(turnCentre * 1.5f);
         scene.Update(_context, 0.016);
 
-        scene.TurnIndex.Should().NotBe(before, "the click lands on the turn button as drawn at 1.5x");
+        scene.Page.TurnIndex.Should().NotBe(before, "the click lands on the turn button as drawn at 1.5x");
     }
 
     public static TheoryData<string, int, int, float> Screens()
@@ -199,14 +199,14 @@ public sealed class UiScaleTests : IDisposable
         MenuFlow flow = this.Flow();
         (float uiScale, RectangleF panel) = screen switch
         {
-            "profile" => this.Settle(new ProfileScene(flow), s => (s.UiScale, s.PanelBounds)),
-            "start" => this.Settle(new StartScene(flow), s => (s.UiScale, s.PanelBounds)),
-            "singleplayer" => this.Settle(new SingleplayerWorldScene(flow), s => (s.UiScale, s.PanelBounds)),
-            "language" => this.Settle(new LanguageScene(flow), s => (s.UiScale, s.PanelBounds)),
-            "options" => this.Settle(new MenuSettingsScene(flow), s => (s.UiScale, s.PanelBounds)),
-            "mods" => this.Settle(new ModsScene(flow), s => (s.UiScale, s.PanelBounds)),
-            "server_join" => this.Settle(new ServerJoinScene(flow), s => (s.UiScale, s.PanelBounds)),
-            _ => this.Settle(new ServerSelectScene(flow), s => (s.UiScale, s.PanelBounds)),
+            "profile" => this.Settle(new ProfileScene(flow), s => (s.Screen.Scale, s.PanelBounds)),
+            "start" => this.Settle(new StartScene(flow), s => (s.Screen.Scale, s.PanelBounds)),
+            "singleplayer" => this.Settle(new SingleplayerWorldScene(flow), s => (s.Screen.Scale, s.PanelBounds)),
+            "language" => this.Settle(new LanguageScene(flow), s => (s.Screen.Scale, s.PanelBounds)),
+            "options" => this.Settle(new MenuSettingsScene(flow), s => (s.Screen.Scale, s.PanelBounds)),
+            "mods" => this.Settle(new ModsScene(flow), s => (s.Screen.Scale, s.PanelBounds)),
+            "server_join" => this.Settle(new ServerJoinScene(flow), s => (s.Screen.Scale, s.PanelBounds)),
+            _ => this.Settle(new ServerSelectScene(flow), s => (s.Screen.Scale, s.PanelBounds)),
         };
 
         uiScale.Should().Be(scale);
@@ -227,7 +227,7 @@ public sealed class UiScaleTests : IDisposable
     {
         ServerJoinScene join = this.Own(new ServerJoinScene(this.Flow()));
         ScaledFontCache fonts = this.Own(new ScaledFontCache(FakeFont));
-        join.UseFonts(() => fonts, 1920, 1080);
+        join.Screen.UseFonts(() => fonts, 1920, 1080);
         join.Enter(_context);
         for (int frame = 0; frame < 30; frame++)
         {
@@ -271,12 +271,12 @@ public sealed class UiScaleTests : IDisposable
         });
         ServerJoinScene join = this.Own(new ServerJoinScene(flow));
         ScaledFontCache cache = this.Own(new ScaledFontCache(FakeFont));
-        join.UseFonts(() => cache, 1920, 1080);
+        join.Screen.UseFonts(() => cache, 1920, 1080);
         join.Enter(_context);
         join.Update(_context, 0.016);
         join.Update(_context, 0.016);
 
-        join.UiScale.Should().Be(1.25f, "the player's choice beats Auto");
+        join.Screen.Scale.Should().Be(1.25f, "the player's choice beats Auto");
         reads.Should().Be(1, "settings.ini is read when the screen loads, not every frame");
     }
 
