@@ -2,43 +2,39 @@
 
 using System;
 using System.Collections.Generic;
+using System.Data.Common;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Items;
 using Carbon.Economy.Bounties;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 
-/// <summary>Per-character daily bounty progress in SQL (table <c>character_bounties</c>, ADR-077).</summary>
+/// <summary>The daily bounty boards in SQL (table <c>bounty_boards</c>, ADR-077): one row per character.</summary>
 public sealed class SqlBountyStore : IBountyStore
 {
     private const string LoadSql = """
-        SELECT day_number, slot_index, state, progress
-        FROM character_bounties
-        WHERE character_id = @charId AND day_number = COALESCE(
-            (SELECT MAX(day_number) FROM character_bounties WHERE character_id = @charId AND state IN (@held1, @held2)),
-            @day)
-        ORDER BY slot_index;
+        SELECT day_number, stamp, turns_used, slot_index, target_id, required_count, progress
+        FROM bounty_boards
+        WHERE character_id = @charId;
         """;
 
-    private const string UpsertSql = """
-        INSERT INTO character_bounties (character_id, day_number, slot_index, state, progress)
-        VALUES (@charId, @day, @slot, @state, @progress)
-        ON CONFLICT (character_id, day_number, slot_index)
+    private const string SaveSql = """
+        INSERT INTO bounty_boards (character_id, day_number, stamp, turns_used, slot_index, target_id, required_count, progress)
+        VALUES (@charId, @day, @stamp, @turns, @slot, @target, @required, @progress)
+        ON CONFLICT (character_id)
         DO UPDATE SET
-            state = excluded.state,
+            day_number = excluded.day_number,
+            stamp = excluded.stamp,
+            turns_used = excluded.turns_used,
+            slot_index = excluded.slot_index,
+            target_id = excluded.target_id,
+            required_count = excluded.required_count,
             progress = excluded.progress;
         """;
 
-    private const string DeleteBeforeSql = """
-        DELETE FROM character_bounties
-        WHERE day_number < @minDay AND NOT EXISTS (
-            SELECT 1 FROM character_bounties AS held
-            WHERE held.character_id = character_bounties.character_id
-                AND held.day_number = character_bounties.day_number
-                AND held.state IN (@held1, @held2));
-        """;
+    private const string ForgetSql = "DELETE FROM bounty_boards WHERE slot_index IS NULL;";
 
     private readonly SqlDatabase _database;
 
@@ -47,46 +43,57 @@ public sealed class SqlBountyStore : IBountyStore
     public SqlBountyStore(SqlDatabase database) => _database = database ?? throw new ArgumentNullException(nameof(database));
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<BountyProgressRecord>> LoadBoardAsync(
-        Guid characterId,
-        int today,
-        CancellationToken ct = default)
+    public Task<BountyBoardState?> LoadBoardAsync(Guid characterId, CancellationToken ct = default) =>
+        _database.FirstAsync(LoadSql, ReadBoard, ct, ("@charId", _database.IdValue(characterId)));
+
+    /// <inheritdoc/>
+    public async Task SaveBoardsAsync(IReadOnlyList<BountyBoardRecord> boards, CancellationToken ct = default)
     {
-        return await _database.RowsAsync(
-            LoadSql,
-            reader => new BountyProgressRecord(
-                characterId,
-                (int)reader.Number(0),
-                (byte)reader.Number(1),
-                (BountySlotState)reader.Number(2),
-                (ushort)Math.Clamp(reader.Number(3), 0, ushort.MaxValue)),
-            ct,
-            ("@charId", _database.IdValue(characterId)),
-            ("@day", today),
-            ("@held1", (int)BountySlotStates.Holding[0]),
-            ("@held2", (int)BountySlotStates.Holding[1])).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(boards);
+        if (boards.Count == 0)
+        {
+            return;
+        }
+
+        (string Name, object Value)[][] rows = new (string, object)[boards.Count][];
+        for (int i = 0; i < rows.Length; i++)
+        {
+            rows[i] = this.Parameters(boards[i]);
+        }
+
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
+        _ = await _database.ExecuteRowsAsync(conn, tx, SaveSql, rows, ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
-    public Task UpsertAsync(BountyProgressRecord record, CancellationToken ct = default)
+    public Task ForgetBoardsWithoutContractAsync(CancellationToken ct = default) => _database.ExecuteAsync(ForgetSql, ct);
+
+    private static BountyBoardState? ReadBoard(DbDataReader reader)
     {
-        ArgumentNullException.ThrowIfNull(record);
-        return _database.ExecuteAsync(
-            UpsertSql,
-            ct,
+        BountyHeldContract? held = reader.IsDBNull(3)
+            ? null
+            : new BountyHeldContract((byte)reader.Number(3), (ushort)reader.Number(4), (ushort)reader.Number(5), (ushort)reader.Number(6));
+        return new BountyBoardState((int)reader.Number(0), (ushort)reader.Number(1), (byte)reader.Number(2), held);
+    }
+
+    private (string Name, object Value)[] Parameters(BountyBoardRecord record)
+    {
+        BountyBoardState board = record.Board;
+        BountyHeldContract? held = board.Held;
+        return
+        [
             ("@charId", _database.IdValue(record.CharacterId)),
-            ("@day", record.DayNumber),
-            ("@slot", (int)record.SlotIndex),
-            ("@state", (int)record.State),
-            ("@progress", (int)record.Progress));
+            ("@day", board.DayNumber),
+            ("@stamp", (int)board.Stamp),
+            ("@turns", (int)board.TurnsUsed),
+            ("@slot", held is { } a ? (int)a.SlotIndex : DBNull.Value),
+            ("@target", held is { } b ? (int)b.TargetId : DBNull.Value),
+            ("@required", held is { } c ? (int)c.RequiredCount : DBNull.Value),
+            ("@progress", held is { } d ? (int)d.Progress : DBNull.Value),
+        ];
     }
-
-    /// <inheritdoc/>
-    public Task DeleteBeforeDayAsync(int minDayNumber, CancellationToken ct = default) =>
-        _database.ExecuteAsync(
-            DeleteBeforeSql,
-            ct,
-            ("@minDay", minDayNumber),
-            ("@held1", (int)BountySlotStates.Holding[0]),
-            ("@held2", (int)BountySlotStates.Holding[1]));
 }
