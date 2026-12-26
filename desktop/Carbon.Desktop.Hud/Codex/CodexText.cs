@@ -30,11 +30,4 @@ internal static class CodexText
         float width = font.MeasureString(text[..length], TextLayoutOptions.Default, scale).Width;
         At(spriteBatch, font, text[..length], box.Right - width, box.Y + ((box.Height - (font.LineHeight * scale)) * 0.5f), width + 1f, color, scale);
     }
-
-    /// <summary>Wrapped text from the top left corner of <paramref name="x"/>, <paramref name="y"/>.</summary>
-    public static void Wrapped(SpriteBatch spriteBatch, BitmapFont font, string text, float x, float y, float width, ColorRgba color, float scale = UiMetrics.BodyScale)
-    {
-        TextLayoutOptions wrap = new(width, wordWrap: true);
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(MathF.Floor(x), MathF.Floor(y)), in wrap, color, UiPalette.TextOutline, scale);
-    }
 }

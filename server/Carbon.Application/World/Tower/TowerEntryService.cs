@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
@@ -17,25 +18,29 @@ namespace Carbon.Application.World.Tower;
 internal sealed class TowerEntryService
 {
     private readonly IWorldJourneys _journeys;
+    private readonly ArenaEntry _entry;
     private readonly IReadOnlyDictionary<string, TowerKeeperService> _keepers;
     private readonly string _towerWorldId;
     private readonly TowerAdmission _tower;
     private readonly ShutdownDoors _doors;
 
     /// <summary>Initializes the way into one tower.</summary>
-    /// <param name="journeys">Takes a climber into the tower.</param>
+    /// <param name="journeys">Says which world a climber stands in.</param>
+    /// <param name="entry">Takes a climber into the tower.</param>
     /// <param name="keepers">The Keeper of each world, by world id.</param>
     /// <param name="towerWorldId">The tower world.</param>
     /// <param name="tower">The way into its runs.</param>
     /// <param name="doors">A stopping server starts no new run.</param>
     public TowerEntryService(
         IWorldJourneys journeys,
+        ArenaEntry entry,
         IReadOnlyDictionary<string, TowerKeeperService> keepers,
         string towerWorldId,
         TowerAdmission tower,
         ShutdownDoors doors)
     {
         _journeys = journeys;
+        _entry = entry;
         _keepers = keepers;
         _towerWorldId = towerWorldId;
         _tower = tower;
@@ -113,23 +118,14 @@ internal sealed class TowerEntryService
         bool started = false;
         try
         {
-            WorldTransferOutcome transfer = await _journeys.TravelAsync(
-                new WorldJourney(connectionId, _towerWorldId, WorldTransferPurpose.Tower) { Destination = entry }).ConfigureAwait(false);
-            started = transfer.Status == OpStatus.Ok && _tower.StartTowerRun(characterId, connectionId);
+            started = await _entry.TryEnterAsync(connectionId, entry).ConfigureAwait(false) && _tower.StartTowerRun(characterId, connectionId);
         }
         finally
         {
-            // A climber who did arrive is picked up by StartTowerRun; otherwise the arena is freed again.
+            // Whoever is not in a run leaves the arena free again.
             if (!started)
             {
-                if (string.Equals(_journeys.WorldIdOf(connectionId), _towerWorldId, StringComparison.OrdinalIgnoreCase))
-                {
-                    started = _tower.StartTowerRun(characterId, connectionId);
-                }
-                else
-                {
-                    _tower.ReleaseTowerRun(characterId);
-                }
+                _tower.ReleaseTowerRun(characterId);
             }
         }
 
