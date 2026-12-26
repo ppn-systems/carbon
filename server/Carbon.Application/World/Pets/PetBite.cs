@@ -8,6 +8,7 @@ using Carbon.Creatures.Pets;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Simulation.ECS;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Pets;
 
@@ -44,7 +45,7 @@ internal sealed class PetBite
             : ItemSlot.Empty;
         float strike = ToolUsagePolicy.EvaluateCombatStrike(_tables.ItemRules, in held, owner.Stats.DamageBonus).Damage * owner.Stats.AttackMultiplier;
         _target[0] = monster;
-        aim.BeginBite(now + (ulong)(rules.Settings.BiteSeconds * _tickRate));
+        aim.BeginBite(now + SimulationTicks.CutOff(rules.Settings.BiteSeconds, _tickRate));
         _ = _combat.ApplyMonsterHits(
             owner, ownerPosition, Vector2.Zero, _target, rules.BiteDamage(strike, pet.Level), isCritical: false, knockbackSpeed: 0f,
             strikerNetworkId: owner.Companion.Body.NetworkId);

@@ -3,6 +3,7 @@
 using Carbon.Abstractions.Social;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -14,7 +15,7 @@ namespace Carbon.Application.World.War;
 /// <param name="fighters">Throws out former members.</param>
 /// <param name="ending">Ends a war that was called off.</param>
 /// <param name="ticks">The current tick.</param>
-internal sealed class GuildWarStanding(IGuildWarRoster roster, GuildWarFighters fighters, GuildWarEnding ending, WarTicks ticks)
+internal sealed class GuildWarStanding(IGuildWarRoster roster, GuildWarFighters fighters, GuildWarEnding ending, WorldTicks ticks)
 {
     /// <summary>Looks at one war.</summary>
     public void Review(GuildWarMatch match)

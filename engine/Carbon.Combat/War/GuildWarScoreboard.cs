@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
+using Carbon.Primitives.Time;
+
 namespace Carbon.Combat.War;
 
 /// <summary>
@@ -54,7 +56,7 @@ public sealed class GuildWarScoreboard
             _progress[flag] = 0UL;
         }
 
-        if (++_progress[flag] < (ulong)GuildWarRules.CaptureSeconds * tickRate)
+        if (++_progress[flag] < SimulationTicks.Whole(GuildWarRules.CaptureSeconds, tickRate))
         {
             return false;
         }
@@ -68,7 +70,7 @@ public sealed class GuildWarScoreboard
     /// <summary>Advances the flag point clock one tick: every 5 seconds each held flag gives its owner a point.</summary>
     public void StepPoints(ushort tickRate)
     {
-        if (++_sincePoints < (ulong)GuildWarRules.FlagPointSeconds * tickRate)
+        if (++_sincePoints < SimulationTicks.Whole(GuildWarRules.FlagPointSeconds, tickRate))
         {
             return;
         }

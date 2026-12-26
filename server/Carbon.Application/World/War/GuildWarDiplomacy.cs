@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Carbon.Abstractions.Social;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -21,7 +22,7 @@ namespace Carbon.Application.World.War;
 /// <param name="ticks">The current tick.</param>
 internal sealed class GuildWarDiplomacy(
     GuildWarMatches matches, IGuildWarRoster roster, GuildWarOffers offers, GuildWarTelling telling, GuildWarEnding ending,
-    TimeProvider time, WarTicks ticks)
+    TimeProvider time, WorldTicks ticks)
 {
     private readonly GuildWarPauses _pauses = new();
     private readonly List<GuildWarMember> _online = new(64);

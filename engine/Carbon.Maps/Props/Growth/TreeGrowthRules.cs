@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Maps.Props.Growth;
 
@@ -108,7 +109,7 @@ public sealed class TreeGrowthRules
             TreeGrowthStage.Mature => 0f,
             _ => 0f,
         };
-        return seconds > 0f ? Math.Max(1UL, (ulong)MathF.Round(seconds * Math.Max(1, tickRate))) : 0UL;
+        return seconds > 0f ? Math.Max(1UL, (ulong)SimulationTicks.Nearest(seconds, Math.Max(1, tickRate))) : 0UL;
     }
 
     /// <summary>Gets the full-health state of a tree of <paramref name="type"/> at <paramref name="stage"/>.</summary>
