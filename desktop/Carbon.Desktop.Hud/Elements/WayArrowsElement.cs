@@ -26,8 +26,6 @@ internal sealed class WayArrowsElement(HudSurface surface) : HudElementView
 
     private readonly QuestMarkText _questText = new();
 
-    internal override HudElement Element => HudElement.WayArrows;
-
     internal override void DrawGeometry(in HudFrame f)
     {
         if (TryAimQuest(in f, out _, out Vector2 at, out Vector2 towards, out _))

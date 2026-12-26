@@ -1,6 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Hud.ItemCells;
+using NSubstitute;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Desktop.VectorArt;
 using System;
 using System.IO;
 using System.Linq;
@@ -162,11 +165,15 @@ public sealed class CraftingExplainTests
     [Fact]
     public void IsCapturingText_FocusedRecipeSearch_HoldsTheKeyboardOnlyWhileTheCraftingTabIsOpen()
     {
-        HudUiState state = new() { ShowPlayerModal = true, ActivePlayerTab = PlayerModalTab.Crafting };
-        state.CraftingSearch.IsFocused = true;
+        HudUiState state = new();
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
+            Substitute.For<IVectorArtLibrary>(), state);
+        state.Windows.Open(hud.PlayerWindow);
+        hud.PlayerWindow.ActiveTab = PlayerModalTab.Crafting;
+        hud.CraftingTab.Search.IsFocused = true;
 
         state.IsCapturingText.Should().BeTrue();
-        state.ActivePlayerTab = PlayerModalTab.Inventory;
+        hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
         state.IsCapturingText.Should().BeFalse();
     }
 

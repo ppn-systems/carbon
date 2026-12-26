@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Hud;
 /// Open and close progress of the full-screen HUD modals (docs/art/look.md rule 8). A window never scales: it rises into
 /// place while it opens, drops a little while it closes, and a veil of its own colour fades off it. With
 /// <see cref="ReduceMotion"/> only the veil and the scrim fade. Pure frame-stepped math with no allocations and no GL calls.
-/// <see cref="HudUiState"/> owns one.
+/// <see cref="Windows.HudWindowRegistry"/> owns one.
 /// </summary>
 public sealed class ModalTransition
 {

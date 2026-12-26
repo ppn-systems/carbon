@@ -7,7 +7,6 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
@@ -16,7 +15,7 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The auction house window (ADR-086).</summary>
-public sealed class AuctionWindow : HudWindow
+public sealed class AuctionWindow : HudViewWindow<AuctionContents>
 {
     private readonly HudSurface _surface;
     private readonly AuctionTooltip _tooltip = new();
@@ -24,18 +23,22 @@ public sealed class AuctionWindow : HudWindow
 
     internal AuctionWindow(HudSurface surface) => _surface = surface;
 
-    internal override HudModalKind Kind => HudModalKind.Auction;
+    /// <summary>Gets the window's own state.</summary>
+    public AuctionViewState View { get; } = new();
 
-    internal override int FocusPage => (int)_surface.State.AuctionView.Tab;
+    /// <inheritdoc/>
+    public override bool IsCapturingText => this.IsOpen && this.View.IsCapturingText;
+
+    internal override int FocusPage => (int)this.View.Tab;
 
     internal override void Render(in HudWindowFrame f)
     {
         HudUiState state = _surface.State;
         f.DrawScrim(UiPalette.Scrim.A);
-        if (state.DisplayedAuction is AuctionContents auction)
+        if (this.Displayed is AuctionContents auction)
         {
-            _widget.Render(in f, auction, state.AuctionView, state.PointerDown);
-            _tooltip.Render(in f, auction, state.AuctionView.Tab);
+            _widget.Render(in f, auction, this.View, state.PointerDown);
+            _tooltip.Render(in f, auction, this.View.Tab);
         }
     }
 
@@ -44,11 +47,11 @@ public sealed class AuctionWindow : HudWindow
     internal override bool Contains(Vector2 mouse, int width, int height) => AuctionLayout.For(width, height).Window.Contains(mouse);
 
     internal override TextFieldBuffer? TextField =>
-        _surface.State.AuctionView.Name.IsFocused ? _surface.State.AuctionView.Name : _surface.State.AuctionView.Price;
+        this.View.Name.IsFocused ? this.View.Name : this.View.Price;
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        if (_surface.State.Auction is not AuctionContents contents)
+        if (this.Content is not AuctionContents contents)
         {
             return;
         }
@@ -59,7 +62,7 @@ public sealed class AuctionWindow : HudWindow
             targets.Add(UiTabStrip.TabRect(layout.Tabs, i, AuctionLayout.TabCount));
         }
 
-        switch (_surface.State.AuctionView.Tab)
+        switch (this.View.Tab)
         {
             case AuctionTab.Search:
                 targets.Add(layout.Name);

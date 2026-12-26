@@ -4,6 +4,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Gameplay.Input;
@@ -13,15 +14,15 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// the chat line, or starts a chat command on <c>/</c>; a held editing key repeats here for all of them.
 /// A window's field takes Backspace only. With nothing taking text the editing keys go to the focused control.
 /// </summary>
-internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudInput hudInput, UiSettings settings)
+internal sealed class TextEntry(IWorldSession session, HudUiState hudState, SettingsWindow settingsWindow, HudInput hudInput, UiSettings settings)
 {
     private readonly HeldEditingKey _held = new();
 
     public void Receive(char ch)
     {
-        if (hudState.IsAccountInputCapturingText)
+        if (settingsWindow.IsCapturingText)
         {
-            hudState.AccountForm.AppendChar(ch);
+            settingsWindow.AccountForm.AppendChar(ch);
         }
         else if (hudInput.TextField is { } field)
         {
@@ -32,7 +33,7 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
             _ = hudState.Chat.InputLine.Insert(ch);
         }
         // The typed '/' opens it too while the chat key is Slash, for layouts that put '/' on another key.
-        else if (ch == '/' && settings.Keys.Bindings[GameAction.Chat] == KeyBindings.Default(GameAction.Chat) && !hudState.HasActiveModal && session.Death.View is null)
+        else if (ch == '/' && settings.Keys.Bindings[GameAction.Chat] == KeyBindings.Default(GameAction.Chat) && !hudState.Windows.HasOpen && session.Death.View is null)
         {
             hudState.Chat.BeginCommandTyping();
         }
@@ -41,11 +42,11 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
     public void Press(EditingKeyPress press)
     {
         bool backspace = press.Key == EditingKey.Backspace;
-        if (hudState.IsAccountInputCapturingText)
+        if (settingsWindow.IsCapturingText)
         {
             if (backspace)
             {
-                hudState.AccountForm.Backspace();
+                settingsWindow.AccountForm.Backspace();
             }
         }
         else if (hudInput.TextField is { } field)
@@ -65,7 +66,7 @@ internal sealed class TextEntry(IWorldSession session, HudUiState hudState, HudI
         }
     }
 
-    private bool TakesText => hudState.IsAccountInputCapturingText || hudInput.TextField is not null || hudState.Chat.InputLine.IsTyping;
+    private bool TakesText => settingsWindow.IsCapturingText || hudInput.TextField is not null || hudState.Chat.InputLine.IsTyping;
 
     /// <summary>
     /// Once per frame: repeats a held editing key and blinks the caret. Only a key pressed while something takes text

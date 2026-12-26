@@ -160,7 +160,7 @@ internal sealed class SocialModalWidget(SocialModalState state)
         RectangleF window = SocialModalLayout.WindowRect(viewportWidth, viewportHeight);
         if (!window.Contains(mouse) || SocialModalLayout.CloseRect(in window).Contains(mouse))
         {
-            _state.Close();
+            _state.Dismiss();
             return true;
         }
 

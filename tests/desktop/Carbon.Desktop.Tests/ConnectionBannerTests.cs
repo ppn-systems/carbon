@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Elements;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Hud.Banners;
@@ -53,7 +53,7 @@ public sealed class ConnectionBannerTests
     [Fact]
     public void ConnectionBanner_DrawList_IsSeparateFromTheMainHud_SoModalsDoNotHideIt()
     {
-        HudComposition.ConnectionBanner.ToArray().Should().Equal([HudElement.ConnectionBanner]);
-        HudComposition.MainHud.ToArray().Should().NotContain(HudElement.ConnectionBanner, "the main HUD hides while a modal is open");
+        HudLists.Of(c => c.ConnectionBanner).Should().Equal([typeof(ConnectionBannerElement)]);
+        HudLists.Of(c => c.MainHud).Should().NotContain(typeof(ConnectionBannerElement), "the main HUD hides while a modal is open");
     }
 }

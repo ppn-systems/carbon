@@ -11,8 +11,6 @@ internal sealed class ModAssetSyncBannerElement(HudSurface surface) : HudElement
 {
     private readonly ModAssetSyncBannerWidget _widget = new();
 
-    internal override HudElement Element => HudElement.ModAssetSyncBanner;
-
     internal override bool IsShown => _widget.IsVisible;
 
     public TopCard CardOf(BitmapFont font, int viewportWidth) => _widget.CardOf(font, viewportWidth);

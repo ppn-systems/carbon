@@ -111,21 +111,21 @@ public sealed class VietnameseTypingTests : IDisposable
     public void LetterAndAuctionSearch_UnikeyTyping_ReadTheWord()
     {
         using WorldGameplayScene scene = this.World();
-        HudUiState hud = scene.HudState;
-        hud.Mail = new MailContents(0, 0, [], 0L, 0L, 0, 0L);
-        hud.MailView.Message.IsFocused = true;
+        HudOverlayRenderer hud = scene.HudRenderer!;
+        hud.MailWindow.Show(new MailContents(0, 0, [], 0L, 0L, 0, 0L));
+        hud.MailWindow.View.Message.IsFocused = true;
 
         this.Type(Telex);
 
-        hud.MailView.Message.Text.Should().Be("đường");
+        hud.MailWindow.View.Message.Text.Should().Be("đường");
 
-        hud.Mail = null;
-        hud.Auction = new AuctionContents(default, 0, 0, [], [], []);
-        hud.AuctionView.Name.IsFocused = true;
+        hud.MailWindow.Show(null);
+        hud.AuctionWindow.Show(new AuctionContents(default, 0, 0, [], [], []));
+        hud.AuctionWindow.View.Name.IsFocused = true;
 
         this.Type(Telex);
 
-        hud.AuctionView.Name.Text.Should().Be("đường");
+        hud.AuctionWindow.View.Name.Text.Should().Be("đường");
     }
 
     [Fact]

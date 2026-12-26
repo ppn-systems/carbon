@@ -8,7 +8,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
@@ -16,6 +15,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
@@ -134,29 +134,29 @@ public sealed class CoveredScreenTests : IDisposable
 
         this.Press((Key)_scene.Settings.Keys.Bindings[action].Key);
         this.Draw();
-        this.Hud.HasActiveModal.Should().BeTrue();
+        this.Renderer.State.Windows.HasOpen.Should().BeTrue();
         this.Press(Key.Escape);
         this.Draw();
 
-        this.Hud.HasActiveModal.Should().BeFalse("one Escape closes the window");
+        this.Renderer.State.Windows.HasOpen.Should().BeFalse("one Escape closes the window");
         this.Hud.Chat.Menu.IsOpen.Should().BeFalse("nothing returns behind it");
     }
 
     [Theory]
-    [InlineData(HudModalKind.Settings)]
-    [InlineData(HudModalKind.Repair)]
-    [InlineData(HudModalKind.Social)]
-    public void AWindow_OpenedWithoutAKey_ClosesTheNameMenu(HudModalKind kind)
+    [InlineData(nameof(SettingsWindow))]
+    [InlineData(nameof(RepairWindow))]
+    [InlineData(nameof(SocialWindow))]
+    public void AWindow_OpenedWithoutAKey_ClosesTheNameMenu(string kind)
     {
         this.Hud.Chat.Menu.Open("Ann", new Vector2(100f, 100f));
 
-        if (kind == HudModalKind.Repair)
+        if (kind == nameof(RepairWindow))
         {
-            this.Hud.Repair.Open(RepairVenue.Blacksmith);
+            this.Renderer.RepairWindow.Open(RepairVenue.Blacksmith);
         }
-        else if (kind == HudModalKind.Social)
+        else if (kind == nameof(SocialWindow))
         {
-            this.Hud.ShowSocialModal = true;
+            this.Renderer.State.Windows.Open(this.Renderer.SocialWindow);
         }
         else
         {
@@ -197,9 +197,9 @@ public sealed class CoveredScreenTests : IDisposable
         this.Click(new Vector2(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f)));
         this.Press(Key.Number3);
         this.Press((Key)_scene.Settings.Keys.Bindings[GameAction.Inventory].Key);
-        this.Hud.HasActiveModal.Should().BeFalse("a window key opens nothing");
+        this.Renderer.State.Windows.HasOpen.Should().BeFalse("a window key opens nothing");
         this.Press(Key.Escape);
-        this.Hud.HasActiveModal.Should().BeFalse("Escape opens no menu");
+        this.Renderer.State.Windows.HasOpen.Should().BeFalse("Escape opens no menu");
 
         _session.DidNotReceiveWithAnyArgs().SelectHotbarSlot(default);
         _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);

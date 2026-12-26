@@ -10,7 +10,6 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Tests;
 
@@ -30,7 +29,7 @@ public sealed class HudOverlayUpdateTests : IDisposable
     {
         _hud = new HudOverlayRenderer(_device, string.Empty, Substitute.For<IVectorArtLibrary>(), _state, files: _files);
         _state.FrameTime = DateTimeOffset.UnixEpoch;
-        _state.ShowForgeModal = true;
+        _hud.State.Windows.Open(_hud.ForgeWindow);
     }
 
     public void Dispose()
@@ -67,8 +66,8 @@ public sealed class HudOverlayUpdateTests : IDisposable
 
         _hud.Update(_world, width, height, 0.5f);
 
-        _state.ModalTransition.IsVisible.Should().BeFalse("the open animation must not step while guarded");
-        _state.DisplayedModalKind.Should().Be(HudModalKind.None);
+        _hud.State.Windows.Transition.IsVisible.Should().BeFalse("the open animation must not step while guarded");
+        _state.Windows.Displayed.Should().BeNull();
         _state.FrameTime.Should().BeAfter(DateTimeOffset.UnixEpoch, "the ground counts by the frame clock also while the HUD is hidden");
         _device.ReceivedCalls().Should().BeEmpty("a guarded frame creates no GPU resources");
     }

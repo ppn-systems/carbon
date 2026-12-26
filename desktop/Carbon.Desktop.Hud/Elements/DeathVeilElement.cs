@@ -9,8 +9,6 @@ namespace Carbon.Desktop.Hud.Elements;
 /// <summary>Veil over the world while the player is down (ADR-031), clear around the body.</summary>
 internal sealed class DeathVeilElement(HudSurface surface) : HudElementView
 {
-    internal override HudElement Element => HudElement.DeathVeil;
-
     internal override void DrawGeometry(in HudFrame f)
     {
         // The camera follows the hero, so the middle of the screen is the body unless the scene says otherwise.

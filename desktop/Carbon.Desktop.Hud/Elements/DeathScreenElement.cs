@@ -26,8 +26,6 @@ public sealed class DeathScreenElement : HudElementView
     /// <summary>Gets whether the window stands, and so takes the confirm key.</summary>
     public bool TakesConfirm => _surface.Death.IsWindowStanding;
 
-    internal override HudElement Element => HudElement.DeathScreen;
-
     internal override void Step(in HudStep step)
     {
         _surface.Death.ReduceMotion = _surface.Settings.Display.ReduceMotion;

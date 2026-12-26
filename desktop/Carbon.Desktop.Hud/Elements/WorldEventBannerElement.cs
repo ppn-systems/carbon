@@ -17,8 +17,6 @@ internal sealed class WorldEventBannerElement(HudSurface surface) : HudElementVi
 
     public TopCard CardOf(BitmapFont font, int viewportWidth) => _widget.CardOf(font, viewportWidth);
 
-    internal override HudElement Element => HudElement.WorldEventBanner;
-
     public float GetVisibleBottom(IWorldReadModel world)
     {
         _widget.Top = surface.TopStack.WorldEvent;
