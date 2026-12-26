@@ -1,0 +1,65 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Maps;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Travel;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+
+namespace Carbon.Desktop.Hud.Minimap.WorldMap;
+
+/// <summary>
+/// The player's own waystones and bed on the World Map (ADR-152 D7), from the last waystone list the client holds. Nothing
+/// is stored and nothing asked of the server; before the first list there are none.
+/// </summary>
+internal static class OwnPlaceMarks
+{
+    /// <summary>Adds a mark for each destination of this world, unless its tile is loaded and holds no such structure.</summary>
+    public static void Add(MapMarkList list, IWorldReadModel world, float pixelsPerTile, float namedFrom, in WorldMapView view, in WorldMapPlot plot)
+    {
+        WaystoneDestinationView[]? entries = world.Travel.Waystones.Entries;
+        if (entries is null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < entries.Length; i++)
+        {
+            WaystoneDestinationView entry = entries[i];
+            bool bed = entry.Kind == WaystoneDestinationKind.HomeBed;
+            if ((!bed && entry.Kind != WaystoneDestinationKind.Waystone) ||
+                !string.Equals(entry.WorldId, world.WorldId, StringComparison.OrdinalIgnoreCase) ||
+                IsGone(world, entry.TileX, entry.TileY, bed ? StructureKind.WoodBed : StructureKind.Waystone))
+            {
+                continue;
+            }
+
+            Vector2 at = view.Project(entry.TileX + 0.5f, entry.TileY + 0.5f);
+            if (!plot.Contains(at, WorldMapMarkCollector.PlaceMargin))
+            {
+                continue;
+            }
+
+            list.Add(new MapMark(
+                bed ? MapMarkKind.HomeBed : MapMarkKind.Waystone,
+                MapMarkRank.OwnPlace,
+                at,
+                bed ? LandmarkGlyphs.HomeBedHalfSize(LandmarkGlyphs.WorldMapCell) : LandmarkGlyphs.WaystoneHalfSize(LandmarkGlyphs.WorldMapCell))
+            {
+                Name = !bed && pixelsPerTile >= namedFrom ? WaystoneModalWidget.NameOf(entry.Kind, entry.Name) : null,
+                NameColor = LandmarkGlyphs.WaystoneColor,
+                NameScale = UiMetrics.CaptionScale,
+            });
+        }
+    }
+
+    // Seen ground that no longer holds it: the list is older than the world.
+    private static bool IsGone(IWorldReadModel world, int tileX, int tileY, StructureKind kind) =>
+        world.ChunkWorld.TryGetChunk(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out _) &&
+        !(world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) && structure.Type == kind);
+}

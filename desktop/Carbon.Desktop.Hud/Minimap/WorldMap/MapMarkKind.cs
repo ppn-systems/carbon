@@ -25,4 +25,10 @@ internal enum MapMarkKind : byte
 
     /// <summary>A name with nothing drawn at it (the treasure circle's).</summary>
     Label,
+
+    /// <summary>A waystone of the player's list.</summary>
+    Waystone,
+
+    /// <summary>The player's home bed.</summary>
+    HomeBed,
 }

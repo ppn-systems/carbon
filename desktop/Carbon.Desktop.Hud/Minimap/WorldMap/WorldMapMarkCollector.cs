@@ -238,6 +238,8 @@ internal sealed class WorldMapMarkCollector
             return;
         }
 
+        OwnPlaceMarks.Add(list, from.World, view.PixelsPerTile, PlaceNameMinPixelsPerTile, in view, in plot);
+
         // A list serves the last added of a rank first: caves go in first, villages last.
         for (int served = CaveServed; served <= VillageServed; served++)
         {

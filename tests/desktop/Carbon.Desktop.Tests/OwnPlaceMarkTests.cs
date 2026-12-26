@@ -1,0 +1,96 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.World;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>The player's own waystones and bed on the World Map (ADR-152 D7).</summary>
+[Collection("GameText")]
+public sealed class OwnPlaceMarkTests : IDisposable
+{
+    private static readonly RectangleF s_viewport = new(0f, 0f, 640f, 360f);
+    private static readonly WorldMapPlot s_plot = new(s_viewport, default, default);
+
+    private readonly MultiplayerSession _world = new(new DesktopOptions());
+    private readonly ExploredMap _archive = new(string.Empty);
+
+    public OwnPlaceMarkTests()
+    {
+        _world.ReplicatedWorld.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32);
+        _archive.Chunks.Start(new ExploredMapData(), savedComing: false);
+    }
+
+    public void Dispose() => _world.DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+    [Fact]
+    public void TheBed_IsOnTheMap_OnlyAfterTheList_AndOnlyInItsWorld()
+    {
+        this.Marks(MapMarkKind.HomeBed).Should().Be(0, "no list has come");
+
+        this.Tell(WaystoneDestinationKind.HomeBed, "elsewhere", 40, 0);
+        this.Marks(MapMarkKind.HomeBed).Should().Be(0, "the bed is in another world");
+
+        this.Tell(WaystoneDestinationKind.HomeBed, _world.WorldId, 40, 0);
+        this.Marks(MapMarkKind.HomeBed).Should().Be(1);
+    }
+
+    [Fact]
+    public void ABrokenWaystone_LeavesTheMap_WhenItsTileIsSeen()
+    {
+        this.Tell(WaystoneDestinationKind.Waystone, _world.WorldId, 40, 0);
+        this.Marks(MapMarkKind.Waystone).Should().Be(1, "nobody has seen the tile since");
+
+        _ = _world.ChunkWorld.GetOrCreateChunk(1, 0);
+        this.Marks(MapMarkKind.Waystone).Should().Be(0, "the tile is loaded and holds no waystone");
+
+        StructureTile stone = StructureTile.Empty with { Type = StructureKind.Waystone, Category = StructureCategory.Furniture };
+        _world.ChunkWorld.Buildings.PlaceStructure(40, 0, in stone);
+        this.Marks(MapMarkKind.Waystone).Should().Be(1);
+    }
+
+    private void Tell(WaystoneDestinationKind kind, string worldId, int tileX, int tileY)
+    {
+        using WaystoneList list = new()
+        {
+            Status = OpStatus.Ok,
+            Ids = [1UL],
+            Names = ["Old Mill"],
+            Kinds = [(byte)kind],
+            WorldIds = [worldId],
+            TileXs = [tileX],
+            TileYs = [tileY],
+            Biomes = [(byte)BiomeKind.LushPlains],
+        };
+        _world.Feature<TravelSession>().OnWaystoneList(list);
+    }
+
+    private int Marks(MapMarkKind kind)
+    {
+        MapMarkList list = new();
+        WorldMapView view = new(0f, 0f, 60f, s_viewport);
+        MapSources from = new(_world, _archive.Chunks, _archive.Pins, _archive.Way, new WorldMapUiState(), [], null);
+        new WorldMapMarkCollector().Collect(list, in from, in view, in s_plot);
+        int found = 0;
+        foreach (MapMark mark in list.Marks)
+        {
+            found += mark.Kind == kind ? 1 : 0;
+        }
+
+        return found;
+    }
+}
