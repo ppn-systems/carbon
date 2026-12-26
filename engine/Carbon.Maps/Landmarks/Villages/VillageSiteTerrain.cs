@@ -70,7 +70,7 @@ internal sealed class VillageSiteTerrain
     // A tile is on a path when its centre lies within the path's half width plus half a tile.
     public void MarkPath(in LandmarkPath path)
     {
-        float reach = (path.Width * 0.5f) + 0.45f;
+        float reach = path.Reach;
         int minX = (int)MathF.Floor(MathF.Min(path.X0, path.X1) - reach);
         int maxX = (int)MathF.Floor(MathF.Max(path.X0, path.X1) + reach);
         int minY = (int)MathF.Floor(MathF.Min(path.Y0, path.Y1) - reach);

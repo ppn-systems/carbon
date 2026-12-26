@@ -57,7 +57,8 @@ public sealed class RefusalNoticesTests
         MapOpCode.DoorToggle,
         MapOpCode.StructureRepair,
         MapOpCode.StructureUninstall,
-        MapOpCode.PortalInteract);
+        MapOpCode.PortalInteract,
+        ItemOpCode.DestroyInventoryItem);
 
     [Theory]
     [InlineData(true)]
@@ -114,6 +115,19 @@ public sealed class RefusalNoticesTests
         }
 
         RefusalNotices.KeyFor(opCode, OpStatus.Ok).Should().BeNull();
+    }
+
+    // The server answers Conflict when the slot holds something else by now, and refuses while a trade has the bag frozen.
+    [Theory]
+    [InlineData(OpStatus.Conflict, "refusal.conflict")]
+    [InlineData(OpStatus.Forbidden, "refusal.forbidden")]
+    public void OnResult_ARefusedDestroy_SaysWhy(OpStatus status, string key)
+    {
+        RefusalNotices notices = this.Notices();
+
+        this.Refuse(notices, ItemOpCode.DestroyInventoryItem, status);
+
+        _shown.Should().Equal(HudNotice.Warning(GameText.Get(key)));
     }
 
     // The server pushes a refused home recall as a portal's refusal (ADR-126).

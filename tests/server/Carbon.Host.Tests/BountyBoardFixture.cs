@@ -69,6 +69,8 @@ internal sealed class BountyBoardFixture
 
     public Guid HeroId { get; }
 
+    public AuthoritativeWorld World => _world;
+
     public BountyService Service { get; }
 
     public RecordingOutboundSink Sink { get; } = new();

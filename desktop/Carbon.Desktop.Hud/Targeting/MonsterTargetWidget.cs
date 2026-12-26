@@ -18,6 +18,8 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Races;
+using Carbon.Desktop.Hud.Villages;
+using Carbon.Progression.Actors;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Vitals;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -40,6 +42,10 @@ internal sealed class MonsterTargetWidget
     /// <summary>Text scale of the kind line.</summary>
     internal const float KindScale = 0.82f;
 
+    /// <summary>Widest kind line when it also says the village, which the name makes room for.</summary>
+    internal const float PlacedKindWidth = 190f;
+
+    private readonly CachedText _placed = new();
     private readonly CachedText _title = new();
     private readonly BossHealthBarWidget _bossBar = new();
     private readonly TargetKindText _kinds = new();
@@ -48,6 +54,7 @@ internal sealed class MonsterTargetWidget
     private RaceCatalog? _races;
     private CharacterPalette _palette = CharacterPalette.Default;
     private float _ghostRatio;
+    private string? _village;
     private bool _hasTarget;
     private bool _isLocked;
 
@@ -75,6 +82,7 @@ internal sealed class MonsterTargetWidget
         {
             // Kept after the target is lost, so the card fades out with what it showed.
             (_activeTarget, _ghostRatio, _hasTarget) = (found, ghost, true);
+            _village = VillageOf(world, in found);
         }
 
         _isLocked = _hasTarget && _activeTarget.NetworkId != 0UL && _activeTarget.NetworkId == world.LockedTargetNetworkId;
@@ -200,6 +208,12 @@ internal sealed class MonsterTargetWidget
             : (!string.IsNullOrEmpty(rankKey) && GameText.Current.TryGet(rankKey, out string rankLabel)
                 ? rankLabel
                 : _kinds.Resolve(_activeTarget.Kind, _activeTarget.ArchetypeId, rig?.Id));
+        float kindWidth = KindWidth;
+        if (_village is { } place && !_isLocked)
+        {
+            subtitle = _placed.Format("village_place.kind_at", new TextArg("kind", subtitle), new TextArg("village", place));
+            kindWidth = PlacedKindWidth;
+        }
 
         ColorRgba nameColor = _activeTarget.Kind == EntityKind.Npc
             ? UiPalette.TextWarm
@@ -207,7 +221,7 @@ internal sealed class MonsterTargetWidget
 
         const float titleScale = 0.92f;
         Span<char> subScratch = stackalloc char[128];
-        ReadOnlySpan<char> safeSub = UiText.TruncateToWidth(uiFont, subtitle, KindWidth, subScratch, out TextMeasureOutcome subSize, KindScale);
+        ReadOnlySpan<char> safeSub = UiText.TruncateToWidth(uiFont, subtitle, kindWidth, subScratch, out TextMeasureOutcome subSize, KindScale);
         float maxNameWidth = MathF.Max(90f, CardW - 72f - subSize.Width - 20f);
         string titleRaw = displayLv > 0
             ? _title.Format("hud.target.title_level", new TextArg("level", displayLv), new TextArg("name", _activeTarget.Name))
@@ -221,6 +235,19 @@ internal sealed class MonsterTargetWidget
         Span<char> hpBuffer = stackalloc char[24];
         ReadOnlySpan<char> hpText = VitalsClusterWidget.FormatCompactRatio(hpBuffer, curHp, maxHp);
         UiText.DrawCenteredText(spriteBatch, numericFont, hpText, new RectangleF(x + 70f, y + 40f, BarW, 20f), UiPalette.TextPrimary.WithAlphaFactor(opacity), black, 1f);
+    }
+
+    // The village a guard or a trader stands in; a monster or anyone else is not said to be of one.
+    private static string? VillageOf(IWorldReadModel world, in RemoteEntityView target)
+    {
+        if (target.Kind != EntityKind.Npc || !NpcCatalog.Embedded.TryGetSpec(target.ArchetypeId, out NpcArchetypeSpec spec) ||
+            (spec.Capabilities & (NpcCapabilities.TownGuard | NpcCapabilities.Trader)) == 0)
+        {
+            return null;
+        }
+
+        float size = world.ChunkWorld.TileSize;
+        return VillageLookup.NameAt(world, (int)MathF.Floor(target.Position.X / size), (int)MathF.Floor(target.Position.Y / size));
     }
 
     private ColorRgba RankColor() => _activeTarget.Kind == EntityKind.Monster

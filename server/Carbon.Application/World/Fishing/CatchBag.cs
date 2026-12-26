@@ -7,7 +7,6 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Economy.Loot;
 
@@ -17,6 +16,7 @@ namespace Carbon.Application.World.Fishing;
 internal sealed class CatchBag(
     CodexDiscoveries codex,
     GroundLootService groundLoot,
+    RewardDelivery delivery,
     WorldTables tables,
     BagReplicator replicator,
     ICharacterChanges characters,
@@ -27,12 +27,9 @@ internal sealed class CatchBag(
     public void StowLocked(PlayerState state, uint fishId, Vector2 feet)
     {
         ItemSlot fish = new(fishId, 1);
-        int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
-        Span<ItemSlot> draftBuffer = stackalloc ItemSlot[bagLimit];
-        InventoryDraft draft = InventoryDraft.Begin(state.Inventory, draftBuffer, bagLimit);
-        if (draft.Add(in fish, tables.ItemRules.GetMaxStackSize(fishId)) == 0)
+        // Told by CommitLocked, with the wear on the rod.
+        if (delivery.TryPutAll(state, new ReadOnlySpan<ItemSlot>(in fish)))
         {
-            draft.CommitTo(state.Inventory);
             codex.RecordItemDiscoveredLocked(state, fishId);
             return;
         }

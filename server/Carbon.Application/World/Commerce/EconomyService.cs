@@ -14,7 +14,6 @@ using Carbon.Economy.Death;
 using Carbon.Economy.Loot;
 using Carbon.Economy;
 using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Maps.Navigation;
 using Carbon.Physics.Obstacles;
 using Carbon.Primitives.Random;
@@ -115,8 +114,7 @@ internal sealed class EconomyService
         for (int i = 0; i < result.ItemCount; i++)
         {
             LootDrop drop = drops[i];
-            float durability = economy.Items.TryGet(drop.ItemId, out ItemCatalogEntry? item) ? item.MaxDurability : 0f;
-            ItemSlot stack = new(drop.ItemId, drop.Quantity, Durability: durability);
+            ItemSlot stack = _tables.ItemRules.FreshStack(drop.ItemId, drop.Quantity);
             Vector2 offset = new(((i % 4) - 1.5f) * 10f, i / 4 * 8f);
             // ADR-101 D5: a party's item drops go to the members near the kill in turn; the piles stay the killer's.
             LootClaim owned = share is not null && share.IsShared(killer)
@@ -153,8 +151,7 @@ internal sealed class EconomyService
         LootClaim claim = this.CreateKillClaim(economy.Config.GroundLoot, claimant.Session, tick);
         for (int i = 0; i < result.ItemCount; i++)
         {
-            float durability = economy.Items.TryGet(drops[i].ItemId, out ItemCatalogEntry? item) ? item.MaxDurability : 0f;
-            ItemSlot stack = new(drops[i].ItemId, drops[i].Quantity, Durability: durability);
+            ItemSlot stack = _tables.ItemRules.FreshStack(drops[i].ItemId, drops[i].Quantity);
             _groundLoot.SpawnClaimed(position + new Vector2(((i % 4) - 1.5f) * 14f, 14f + (i / 4 * 10f)), in stack, in claim);
         }
 

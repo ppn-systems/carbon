@@ -21,7 +21,7 @@ internal sealed class LocalStatsSession(
     LocalAvatar avatar,
     LocalPlayerState local,
     SyncedItemCatalog items,
-    InventorySession inventory,
+    InventoryBag bag,
     LocomotionSession locomotion,
     SessionFeedback feedback) : SessionFeature
 {
@@ -29,7 +29,7 @@ internal sealed class LocalStatsSession(
     private readonly LocalAvatar _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
     private readonly LocalPlayerState _local = local ?? throw new ArgumentNullException(nameof(local));
     private readonly SyncedItemCatalog _items = items ?? throw new ArgumentNullException(nameof(items));
-    private readonly InventorySession _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+    private readonly InventoryBag _bag = bag ?? throw new ArgumentNullException(nameof(bag));
     private readonly LocomotionSession _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
 
@@ -54,7 +54,7 @@ internal sealed class LocalStatsSession(
 
             Vector2 localPos = _avatar.PositionLocked;
 
-            if (powerGain > 0UL && _inventory.Loaded)
+            if (powerGain > 0UL && _bag.HasArrived)
             {
                 _feedback.Combat.Add(new CombatFeedbackEvent(
                     localPos + new Vector2(0f, -24f),

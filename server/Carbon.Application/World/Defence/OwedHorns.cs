@@ -4,9 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
 using Carbon.Contracts.Items;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Defence;
@@ -18,14 +16,12 @@ namespace Carbon.Application.World.Defence;
 /// is in the world with room in a bag that is not locked. Call under the world lock.
 /// </summary>
 internal sealed class OwedHorns(
-    RaidMarks marks, PlayerRegistry players, BagLocks bags, ICharacterChanges changes, BagReplicator replicator, WorldTables tables,
+    RaidMarks marks, PlayerRegistry players, BagLocks bags, ICharacterChanges changes, RewardDelivery delivery, WorldTables tables,
     RaidStatus status)
 {
     private const string WarHornCode = "war_horn";
 
     private readonly List<(int X, int Y, ulong OwnerId)> _owed = new(4);
-    private ItemSlot[] _before = [];
-
     /// <summary>Notes that the mark on the tile owes its blower a horn.</summary>
     public void Add(int tileX, int tileY, ulong ownerId) => _owed.Add((tileX, tileY, ownerId));
 
@@ -84,25 +80,11 @@ internal sealed class OwedHorns(
 
     private bool TryPutInBag(PlayerState state, ItemCatalogEntry horn)
     {
-        if (_before.Length < state.Inventory.Capacity)
-        {
-            _before = new ItemSlot[state.Inventory.Capacity];
-        }
-
-        state.Inventory.Slots.CopyTo(_before);
-
-        // Bag slots only: TryAdd would fill the helmet, armour and accessory slots too.
-        int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
-        Span<ItemSlot> buffer = stackalloc ItemSlot[bagLimit];
-        InventoryDraft draft = InventoryDraft.Begin(state.Inventory, buffer, bagLimit);
-        if (draft.Add(new ItemSlot(horn.Id, 1), horn.MaxStack) != 0)
+        ItemSlot prize = new(horn.Id, 1);
+        if (!delivery.TryGiveAll(state, new ReadOnlySpan<ItemSlot>(in prize)))
         {
             return false;
         }
-
-        draft.CommitTo(state.Inventory);
-
-        _ = replicator.Stage(state, _before.AsSpan(0, state.Inventory.Capacity));
 
         changes.MarkDirty(state, inventoryChanged: true);
         changes.MarkExchanged(state);

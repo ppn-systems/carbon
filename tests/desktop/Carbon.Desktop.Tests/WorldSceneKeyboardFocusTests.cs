@@ -40,9 +40,9 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.EnterOnEveryControl(Key.E, () => _scene.HudRenderer!.PlayerWindow.IsOpen && _scene.HudRenderer!.PlayerWindow.ActiveTab == PlayerModalTab.Inventory);
 
-        _session.DidNotReceiveWithAnyArgs().TryDropInventoryItem(default, default);
-        _session.DidNotReceiveWithAnyArgs().TryMoveInventorySlot(default, default);
-        _session.DidNotReceiveWithAnyArgs().TryQuickMoveInventorySlot(default);
+        _session.Bag.DidNotReceiveWithAnyArgs().TryDropInventoryItem(default, default);
+        _session.Bag.DidNotReceiveWithAnyArgs().TryMoveInventorySlot(default, default);
+        _session.Bag.DidNotReceiveWithAnyArgs().TryQuickMoveInventorySlot(default);
         _scene.HudRenderer!.InventoryTab.CarriedSlot.Should().Be(-1);
     }
 
@@ -165,7 +165,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         _scene.HudRenderer.Input.FocusedRect.Should().BeNull();
         _scene.HudRenderer.InventoryDialog.IsOpen.Should().BeTrue();
-        _session.DidNotReceiveWithAnyArgs().TryDropInventoryItem(default, default);
+        _session.Bag.DidNotReceiveWithAnyArgs().TryDropInventoryItem(default, default);
     }
 
     private void PressAndSettle(Key key)

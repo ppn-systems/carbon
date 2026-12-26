@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Globalization;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Abstractions.Chat;
@@ -8,6 +9,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
 using Carbon.Desktop.Hud.Festivals;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Villages;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Chat;
@@ -66,15 +68,16 @@ internal static class ChatLineFormatter
     /// <param name="line">The line.</param>
     /// <param name="nameStart">Index of the sender name, or -1.</param>
     /// <param name="nameLength">Length of the sender name.</param>
+    /// <param name="villages">The villages the hero knows, to name one a notice speaks of.</param>
     /// <returns>The display text.</returns>
-    internal static string Format(ChatLine line, out int nameStart, out int nameLength)
+    internal static string Format(ChatLine line, out int nameStart, out int nameLength, KnownVillages? villages = null)
     {
         ArgumentNullException.ThrowIfNull(line);
         nameStart = -1;
         nameLength = 0;
         if (line.Channel == ChatChannel.System)
         {
-            return FormatNotice(line);
+            return FormatNotice(line, villages);
         }
 
         string key = line.Channel != ChatChannel.Whisper ? "chat.line.say" : line.IsOutgoing ? "chat.line.whisper_to" : "chat.line.whisper_from";
@@ -90,8 +93,9 @@ internal static class ChatLineFormatter
 
     /// <summary>Localizes a system line.</summary>
     /// <param name="line">The line.</param>
+    /// <param name="villages">The villages the hero knows.</param>
     /// <returns>The display text.</returns>
-    internal static string FormatNotice(ChatLine line)
+    internal static string FormatNotice(ChatLine line, KnownVillages? villages = null)
     {
         ArgumentNullException.ThrowIfNull(line);
         if (line.CommandFeedbackCode != CommandFeedbackCode.None)
@@ -110,10 +114,16 @@ internal static class ChatLineFormatter
             SystemNoticeKind.WorldBossAnnounced => GameText.Format("chat.notice.world_boss_announced", new TextArg("monster", GameText.MonsterName(a0, a0)), new TextArg("x", a1), new TextArg("y", a2), TextArg.Digits("minutes", a3)),
             SystemNoticeKind.WorldBossDefeated => GameText.Format("chat.notice.world_boss_defeated", new TextArg("monster", GameText.MonsterName(a0, a0))),
             SystemNoticeKind.WorldBossEscaped => GameText.Format("chat.notice.world_boss_escaped", new TextArg("monster", GameText.MonsterName(a0, a0))),
-            SystemNoticeKind.WanderingTraderArrived => GameText.Format("chat.notice.wandering_trader_arrived", new TextArg("x", a0), new TextArg("y", a1)),
-            SystemNoticeKind.WanderingTraderLeaving => GameText.Format(
-                a2 == "0" ? "chat.notice.wandering_trader_leaving_soon" : "chat.notice.wandering_trader_leaving",
-                new TextArg("x", a0), new TextArg("y", a1), TextArg.Digits("minutes", a2)),
+            SystemNoticeKind.WanderingTraderArrived => VillageNear(villages, a0, a1) is { } reached
+                ? GameText.Format("chat.notice.wandering_trader_arrived_named", new TextArg("village", reached), new TextArg("x", a0), new TextArg("y", a1))
+                : GameText.Format("chat.notice.wandering_trader_arrived", new TextArg("x", a0), new TextArg("y", a1)),
+            SystemNoticeKind.WanderingTraderLeaving => VillageNear(villages, a0, a1) is { } leaving
+                ? GameText.Format(
+                    a2 == "0" ? "chat.notice.wandering_trader_leaving_soon_named" : "chat.notice.wandering_trader_leaving_named",
+                    new TextArg("village", leaving), new TextArg("x", a0), new TextArg("y", a1), TextArg.Digits("minutes", a2))
+                : GameText.Format(
+                    a2 == "0" ? "chat.notice.wandering_trader_leaving_soon" : "chat.notice.wandering_trader_leaving",
+                    new TextArg("x", a0), new TextArg("y", a1), TextArg.Digits("minutes", a2)),
             SystemNoticeKind.SeasonRunning => GameText.Format("chat.notice.season_running", new TextArg("season", SeasonNames.Of(a0))),
             SystemNoticeKind.SeasonEnded => GameText.Format("chat.notice.season_ended", new TextArg("season", SeasonNames.Of(a0))),
             SystemNoticeKind.Announcement => GameText.Format("chat.notice.announcement", new TextArg("text", a0)),
@@ -208,6 +218,14 @@ internal static class ChatLineFormatter
             _ => NumberText.Ungrouped((byte)line.NoticeKind),
         };
     }
+
+    // The name of the known village at a tile a notice gives as two numbers.
+    private static string? VillageNear(KnownVillages? villages, string x, string y) =>
+        villages is not null &&
+        int.TryParse(x, NumberStyles.AllowLeadingSign, NumberFormatInfo.InvariantInfo, out int tileX) &&
+        int.TryParse(y, NumberStyles.AllowLeadingSign, NumberFormatInfo.InvariantInfo, out int tileY)
+            ? villages.NameNear(tileX, tileY)
+            : null;
 
     // Written out so the unused-key guard sees every sentence. A notice without a reason comes from party chat with no party.
     private static string PartyRefusalKey(string reason) => reason switch

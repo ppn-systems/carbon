@@ -172,6 +172,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         ItemOpCode.CreativeSpawnItem => "creative",
         ItemOpCode.MoveInventorySlot or ItemOpCode.SplitInventorySlot or ItemOpCode.SortInventory => "move",
         ItemOpCode.DropInventoryItem => "drop",
+        ItemOpCode.DestroyInventoryItem => "destroy",
         EntityOpCode.PickupLoot => "pickup",
         ItemOpCode.ChestOpen => "chest",
         ItemOpCode.ChestTransfer => "chest_transfer",

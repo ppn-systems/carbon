@@ -3,7 +3,6 @@
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
 using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Rift;
@@ -16,15 +15,15 @@ internal sealed class RiftPayoutStep(
     BagLocks bagLocks,
     CharacterChanges changes,
     WorldChatService chat,
-    BagReplicator replicator)
+    RewardDelivery delivery)
 {
-    /// <summary>Pays what is due at <paramref name="tick"/>.</summary>
-    public void StepLocked(ulong tick)
+    /// <summary>Pays what is due.</summary>
+    public void StepLocked()
     {
         // An arena or a battlefield does not keep a wallet, as for the event boss's shares.
         if (!traits.IsArena && !traits.IsWar)
         {
-            payouts.PayLocked(players, bagLocks, changes, chat, replicator, tick);
+            payouts.PayLocked(players, bagLocks, changes, chat, delivery);
         }
     }
 }
