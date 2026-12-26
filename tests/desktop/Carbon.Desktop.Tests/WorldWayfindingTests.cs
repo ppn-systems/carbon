@@ -6,9 +6,11 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
@@ -66,6 +68,25 @@ public sealed class WorldWayfindingTests
         icons[0].Kind.Should().Be(MinimapIconKind.Airship);
         icons[0].IsRimHint.Should().BeTrue();
         icons[0].Position.Y.Should().BeGreaterThan(map.Center.Y, "it lies south");
+    }
+
+    [Fact]
+    public void Collect_ALoadedWildBalloon_IsMarkedOnlyOnceTheExploredMapHoldsIt()
+    {
+        ProceduralWorldGenerator generator = new(1337UL);
+        ChunkWorld2D world = new(generator);
+        WildBalloonSite site = generator.Balloons.GetCell(-1, 0);
+        _ = world.Chunks.GetOrCreate(Carbon.Maps.Data.Chunk2D.ToChunkCoord(site.TileX), Carbon.Maps.Data.Chunk2D.ToChunkCoord(site.TileY));
+        MinimapView view = new(site.TileX, site.TileY, 30f, new RectangleF(1000f, 100f, 180f, 180f));
+        MapLandmark[] seen = [new(site.TileX, site.TileY, MapLandmarkKind.Balloon)];
+        Span<MinimapIcon> icons = stackalloc MinimapIcon[32];
+
+        int unseen = MinimapIconCollector.Collect(world, [], new NoNpcs(), 0UL, in view, Tile, icons);
+        unseen.Should().Be(0);
+        int marked = MinimapIconCollector.Collect(world, [], new NoNpcs(), 0UL, in view, Tile, icons, seen: seen);
+
+        marked.Should().Be(1);
+        icons[0].Kind.Should().Be(MinimapIconKind.Airship);
     }
 
     [Theory]

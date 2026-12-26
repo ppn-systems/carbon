@@ -228,13 +228,7 @@ internal sealed class ExploredChunks
 
         int x = chunk.ChunkX * Chunk2D.Size;
         int y = chunk.ChunkY * Chunk2D.Size;
-        (int cellX, int cellY) = WildBalloonResolver.CellOfTile(x, y);
-        if (!WildBalloonResolver.CouldStandNear(cellX, cellY, x, y, x + Chunk2D.Size - 1, y + Chunk2D.Size - 1, reach: 0))
-        {
-            return;
-        }
-
-        if (balloons.TryPeekCell(cellX, cellY, out WildBalloonSite site) && site.Exists && Chunk2D.ToChunkCoord(site.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(site.TileY) == chunk.ChunkY)
+        if (balloons.TryPeekSiteIn(x, y, x + Chunk2D.Size - 1, y + Chunk2D.Size - 1, out WildBalloonSite site))
         {
             _map.AddPoi(site.TileX, site.TileY, MapLandmarkKind.Balloon);
         }

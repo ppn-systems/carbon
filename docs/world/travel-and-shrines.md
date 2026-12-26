@@ -27,7 +27,7 @@ place of arrival in [ADR-139](../adr/ADR-139-home-is-where-you-slept.md); the ti
   built in it (6 tiles each way), and nothing harms the balloon. No one trades there and it gives no safety.
 - A balloon is boarded as the one at the spawn is, and the flight down from Skyhaven returns to the one boarded.
 - The maps mark it only once it has been seen.
-- The generator's version is 2: a new world is needed to have them in their places.
+- The generator's version is 2: a new world is needed. A server refuses a database another version wrote (ADR-175 D1).
 
 ## Waystones
 

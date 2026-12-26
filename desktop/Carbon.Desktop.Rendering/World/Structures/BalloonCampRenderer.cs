@@ -46,22 +46,11 @@ internal sealed class BalloonCampRenderer
             (int tx, int ty) = balloons[i];
             Vector2 anchor = new((tx + 0.5f) * tile, (ty + 0.5f) * tile);
             if (anchor.X >= view.MinX - CullMargin && anchor.X <= view.MaxX + CullMargin &&
-                anchor.Y >= view.MinY - CullMargin && anchor.Y <= view.MaxY + CullMargin && IsWild(wild, tx, ty))
+                anchor.Y >= view.MinY - CullMargin && anchor.Y <= view.MaxY + CullMargin && wild.TryPeekSiteIn(tx, ty, tx, ty, out _))
             {
                 this.DrawCamp(batch, lights, anchor, time, night, still);
             }
         }
-    }
-
-    private static bool IsWild(WildBalloonResolver wild, int tileX, int tileY)
-    {
-        (int cellX, int cellY) = WildBalloonResolver.CellOfTile(tileX, tileY);
-        if (!WildBalloonResolver.CouldStandNear(cellX, cellY, tileX, tileY, tileX, tileY, reach: 0))
-        {
-            return false;
-        }
-
-        return wild.TryPeekCell(cellX, cellY, out WildBalloonSite site) && site.Exists && site.TileX == tileX && site.TileY == tileY;
     }
 
     private void DrawCamp(GeometryBatch batch, List<PointLight> lights, Vector2 anchor, float time, float night, bool still)

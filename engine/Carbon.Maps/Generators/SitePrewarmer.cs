@@ -21,6 +21,12 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
     /// <summary>Chunks beyond the load radius whose sites are wanted.</summary>
     public const int MarginChunks = 1;
 
+    /// <summary>
+    /// Tiles beyond what loads within which a balloon's cell is wanted: far enough that no walker, rider or flyer meets
+    /// a cold one, which costs a tenth of a second (ADR-187 D10).
+    /// </summary>
+    public const int BalloonAheadTiles = 224;
+
     /// <summary>Background jobs running at once.</summary>
     public const int MaxWorkers = 2;
 
@@ -63,7 +69,11 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
                 SiteOf(x1 + Chunk2D.Size - 1) + 1,
                 SiteOf(y1 + Chunk2D.Size - 1) + 1),
             new CellRect(CaveOf(x0), CaveOf(y0), CaveOf(x1), CaveOf(y1)),
-            new CellRect(BalloonOf(x0), BalloonOf(y0), BalloonOf(x1), BalloonOf(y1)));
+            new CellRect(
+                BalloonOf(x0 - BalloonAheadTiles),
+                BalloonOf(y0 - BalloonAheadTiles),
+                BalloonOf(x1 + BalloonAheadTiles),
+                BalloonOf(y1 + BalloonAheadTiles)));
 
         lock (_gate)
         {
@@ -100,7 +110,7 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
             {
                 for (int x = wanted.Balloons.X0; x <= wanted.Balloons.X1; x++)
                 {
-                    if (WildBalloonResolver.CouldStandNear(x, y, x0, y0, x1, y1, WildBalloonResolver.CampReach + Chunk2D.Size) &&
+                    if (WildBalloonResolver.CouldStandNear(x, y, x0, y0, x1, y1, BalloonAheadTiles) &&
                         !balloons.HasCell(x, y))
                     {
                         this.EnqueueLocked(new Cell(CellKind.Balloon, x, y));

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Host.Lifecycle;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 
 namespace Carbon.Host.Composition;
@@ -57,7 +58,9 @@ internal static class WorldSettingsStep
         for (int i = 0; i < worlds.All.Count; i++)
         {
             WorldTemplate world = worlds.All[i];
-            built.Add(new WorldSettingsRecord(world.WorldId, world.SeedOn(serverSeed), world.Frequency, world.TileSize, world.GeneratorKind));
+            built.Add(new WorldSettingsRecord(
+                world.WorldId, world.SeedOn(serverSeed), world.Frequency, world.TileSize, world.GeneratorKind,
+                ProceduralWorldGenerator.GeneratorVersion));
             if (world.OwnSeed is not null)
             {
                 _ = ownSeeds.Add(world.WorldId);

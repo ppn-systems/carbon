@@ -30,14 +30,16 @@ public sealed class WildBalloonResolver
     /// <summary>Tiles around a balloon, in each direction, where nothing grows and nobody builds.</summary>
     public const int CampReach = 6;
 
+    /// <summary>Tiles a balloon keeps from a village, and from a cave's mouth, and from a river's water.</summary>
+    internal const int VillageClearance = 32;
+    internal const int CaveClearance = 32;
+    internal const float RiverClearance = 10f;
+
     private const int Candidates = 32;
     private const int Span = CellTiles - (2 * CellMargin);
 
     // The spawn's balloon is moored up to 12 tiles from the spawn, on each axis.
     private const int SpawnSpacing = MinSpacing + 18;
-    private const int VillageClearance = 32;
-    private const int CaveClearance = 32;
-    private const float RiverClearance = 10f;
     private const int MaxCachedCells = 1024;
     private const ulong CandidateSalt = 0x42414C4C4F4F4E53UL; // "BALLOONS"
 
@@ -86,10 +88,30 @@ public sealed class WildBalloonResolver
         _cells.TryGet(cellX, cellY, out WildBalloonSite cached) ? cached : this.ComputeCell(cellX, cellY);
 
     /// <summary>
-    /// Gets a cell that has already been asked for, without resolving one: what the frame reads, for a cold cell costs a
-    /// tenth of a second and the chunks that load resolve theirs.
+    /// Gets the balloon standing in the rectangle of tiles, from the cells already resolved: what the frame reads, for a
+    /// cold cell costs a tenth of a second and the chunks that load resolve theirs. Resolves nothing and waits for
+    /// nothing.
     /// </summary>
-    public bool TryPeekCell(int cellX, int cellY, out WildBalloonSite site) => _cells.TryGet(cellX, cellY, out site);
+    public bool TryPeekSiteIn(int minX, int minY, int maxX, int maxY, out WildBalloonSite site)
+    {
+        (int firstX, int firstY) = CellOfTile(minX, minY);
+        (int lastX, int lastY) = CellOfTile(maxX, maxY);
+        for (int cellY = firstY; cellY <= lastY; cellY++)
+        {
+            for (int cellX = firstX; cellX <= lastX; cellX++)
+            {
+                if (CouldStandNear(cellX, cellY, minX, minY, maxX, maxY, reach: 0) &&
+                    _cells.TryGetFinished(cellX, cellY, out site) &&
+                    site.Exists && site.TileX >= minX && site.TileX <= maxX && site.TileY >= minY && site.TileY <= maxY)
+                {
+                    return true;
+                }
+            }
+        }
+
+        site = default;
+        return false;
+    }
 
     /// <summary>Gets whether a cell is cached or being computed.</summary>
     internal bool HasCell(int cellX, int cellY) => _cells.Contains(cellX, cellY);

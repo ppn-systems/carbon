@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
@@ -56,7 +57,7 @@ public sealed class WildBalloonTests
     }
 
     [Fact]
-    public void Balloons_StandOnFlatDryGroundOutsideEveryVillage()
+    public void Balloons_StandOnFlatDryGroundOutsideEveryVillageCaveAndRiver()
     {
         foreach ((int x, int y) in Sites())
         {
@@ -72,8 +73,45 @@ public sealed class WildBalloonTests
                 }
             }
 
-            s_generator.Landmarks.IsNearAny(x, y, BalloonPadJudge.PadReach).Should().BeFalse();
+            s_generator.Landmarks.IsNearAny(x, y, WildBalloonResolver.VillageClearance).Should().BeFalse();
+            s_generator.Caves.TryGetNearTile(x, y, WildBalloonResolver.CaveClearance, out _).Should().BeFalse();
+            s_generator.Rivers.GetDistance(x, y).Should().BeGreaterThanOrEqualTo(WildBalloonResolver.RiverClearance);
         }
+    }
+
+    [Fact]
+    public void Peek_OfACellNobodyAskedFor_FindsNothing_AndResolvesNothing()
+    {
+        WildBalloonResolver balloons = new ProceduralWorldGenerator(Seed, structures: TestStructures.Shipped).Balloons;
+        (int x, int y) = Sites()[0];
+        (int cellX, int cellY) = WildBalloonResolver.CellOfTile(x, y);
+
+        balloons.TryPeekSiteIn(x, y, x, y, out _).Should().BeFalse();
+        balloons.HasCell(cellX, cellY).Should().BeFalse();
+
+        _ = balloons.GetCell(cellX, cellY);
+        balloons.TryPeekSiteIn(x, y, x, y, out WildBalloonSite site).Should().BeTrue();
+        (site.TileX, site.TileY).Should().Be((x, y));
+        balloons.TryPeekSiteIn(x + 1, y, x + 32, y + 32, out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Prewarm_AsksForACellWellBeforeItsChunksLoad()
+    {
+        ProceduralWorldGenerator generator = new(Seed, structures: TestStructures.Shipped);
+        (int x, int y) = Sites()[0];
+        (int cellX, int cellY) = WildBalloonResolver.CellOfTile(x, y);
+        // West of where the cell's balloon may stand: farther than the chunks reach, within the look ahead.
+        int west = (cellX * WildBalloonResolver.CellTiles) + WildBalloonResolver.CellMargin - 250;
+        int middle = (cellY * WildBalloonResolver.CellTiles) + (WildBalloonResolver.CellTiles / 2);
+
+        generator.PrewarmSites(Chunk2D.ToChunkCoord(west), Chunk2D.ToChunkCoord(middle), chunkRadius: 4, stream: 0);
+        foreach (Task running in generator.Sites.Running())
+        {
+            await Eventually.CompletesAsync(running, "the prewarm drains its queue").ConfigureAwait(true);
+        }
+
+        generator.Balloons.HasCell(cellX, cellY).Should().BeTrue();
     }
 
     [Fact]
