@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.Identity;
+using Carbon.Host.Composition;
 using Carbon.Testing;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Host.Networking;
@@ -77,7 +78,7 @@ public sealed class StartupSharedInstanceTests
     private static NetworkApplication BuildApplication(SessionTransportRegistry registry)
     {
         ListenerSettings listeners = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };
-        return Startup.Build(listeners, Substitute.For<IAuthService>(), TestWorld.CreateDirectory(new TestSinks(), static dependencies => dependencies), registry, NullLogger.Instance);
+        return Startup.Build(listeners, new AccountServices(Substitute.For<IAccountSignIn>(), Substitute.For<IAccountRegistration>(), Substitute.For<IAccountCharacters>()), TestWorld.CreateDirectory(new TestSinks(), static dependencies => dependencies), registry, NullLogger.Instance);
     }
 
     private static ushort FreeTcpPort()

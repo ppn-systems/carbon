@@ -1,24 +1,32 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.Identity;
+using Carbon.Host.Composition;
+using Carbon.Items.Catalog;
+using Carbon.Progression.Config;
 using Carbon.Progression.Races;
 using Carbon.Testing;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// The account services of a test, wired the one way the host wires them: a test names only what it is about.
+/// The account services of a test, wired by the host's own composition: a test names only what it is about.
 /// </summary>
 internal sealed class TestAccounts : IDisposable
 {
-    private readonly AuthService _auth;
+    private readonly IAccountStore _accounts;
+    private readonly IPasswordHasher _hasher;
+    private readonly IRememberTokenStore _rememberTokens;
+    private readonly SingleplayerAuthOptions _singleplayer;
 
     public TestAccounts(
         IAccountStore? accounts = null,
@@ -32,23 +40,48 @@ internal sealed class TestAccounts : IDisposable
         DebugStarterKit? debugKit = null,
         ILogger? logger = null)
     {
+        _accounts = accounts ?? Substitute.For<IAccountStore>();
+        _hasher = hasher ?? Substitute.For<IPasswordHasher>();
+        _rememberTokens = rememberTokens ?? new InMemoryRememberTokenStore();
+        _singleplayer = singleplayer ?? SingleplayerAuthOptions.Disabled;
         this.Time = time ?? new ManualClock();
         this.Attempts = new LoginAttemptGate(new LoginRateLimiter(maxRegistrationsPerAddress), this.Time);
-        _auth = new AuthService(
-            accounts ?? Substitute.For<IAccountStore>(),
-            characters ?? Substitute.For<ICharacterStore>(),
-            hasher ?? Substitute.For<IPasswordHasher>(),
-            this.Time,
-            rememberTokens: rememberTokens ?? new InMemoryRememberTokenStore(),
-            races: races,
-            singleplayer: singleplayer,
-            attempts: this.Attempts,
-            hashGate: this.HashGate,
-            logger: logger)
+        this.Checker = new PasswordChecker(_hasher, this.HashGate);
+        this.Kicked = new KickedAccounts(this.Time);
+        ItemRules itemRules = ItemRules.LoadShippedDefaults();
+        ProgressionConfig progression = ProgressionConfig.LoadShippedDefaults();
+        if (races is null)
         {
-            DebugKit = debugKit ?? DebugStarterKit.None,
-        };
+            RaceCatalog shipped = RaceCatalog.LoadShippedDefaults();
+            races = () => shipped;
+        }
+
+        this.Services = AccountServices.Create(
+            _accounts,
+            characters ?? Substitute.For<ICharacterStore>(),
+            _rememberTokens,
+            _hasher,
+            this.HashGate,
+            this.Checker,
+            this.Attempts,
+            _singleplayer,
+            this.Doors,
+            this.Kicked,
+            this.Time,
+            () => itemRules,
+            () => progression,
+            races,
+            debugKit ?? DebugStarterKit.None,
+            logger ?? NullLogger.Instance);
     }
+
+    public AccountServices Services { get; }
+
+    public IAccountSignIn SignIn => this.Services.SignIn;
+
+    public IAccountRegistration Registration => this.Services.Registration;
+
+    public IAccountCharacters Characters => this.Services.Characters;
 
     public TimeProvider Time { get; }
 
@@ -56,19 +89,16 @@ internal sealed class TestAccounts : IDisposable
 
     public PasswordHashGate HashGate { get; } = new();
 
-    public IAuthService SignIn => _auth;
+    public PasswordChecker Checker { get; }
 
-    public IAuthService Registration => _auth;
+    public KickedAccounts Kicked { get; }
 
-    public IAuthService Characters => _auth;
+    public ShutdownDoors Doors { get; } = new();
 
-    public KickedAccounts Kicked => _auth.Kicked;
+    /// <summary>Password change beside these services, as the host wires it: the same throttle, gate and checker.</summary>
+    public PasswordChangeService PasswordChange(IConnectionDisconnectPort disconnect, ILogger? logger = null) =>
+        new(_accounts, _hasher, this.Checker, _rememberTokens, this.Attempts, this.HashGate, this.Kicked, disconnect, this.Time,
+            logger ?? NullLogger.Instance, _singleplayer);
 
-    public ShutdownDoors Doors => _auth.Doors;
-
-    public void Dispose()
-    {
-        _auth.Dispose();
-        this.HashGate.Dispose();
-    }
+    public void Dispose() => this.HashGate.Dispose();
 }

@@ -15,6 +15,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
 using Carbon.Contracts.Identity.S2C;
 using Carbon.Handlers.Identity;
+using Carbon.Host.Composition;
 using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Testing;
@@ -39,7 +40,7 @@ public sealed class SingleplayerHostAuthTests
     private const string EphemeralSecret = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
 
     [Fact]
-    public async Task AuthService_Singleplayer_AutoProvisionsLocalAccountOnFirstLoginAndReusesOnSecond()
+    public async Task Singleplayer_AutoProvisionsLocalAccountOnFirstLoginAndReusesOnSecond()
     {
         AccountRecord? stored = null;
         IAccountStore accounts = Substitute.For<IAccountStore>();
@@ -53,14 +54,14 @@ public sealed class SingleplayerHostAuthTests
                 return Task.FromResult(true);
             });
 
-        using AuthService auth = new(
+        using TestAccounts auth = new(
             accounts,
             Substitute.For<ICharacterStore>(),
             Substitute.For<IPasswordHasher>(),
             singleplayer: new SingleplayerAuthOptions(true, EphemeralSecret));
 
-        AuthOutcome first = await auth.LoginAsync("local", EphemeralSecret, WireProtocol.Version, "127.0.0.1").ConfigureAwait(true);
-        AuthOutcome second = await auth.LoginAsync("local", EphemeralSecret, WireProtocol.Version, "127.0.0.1").ConfigureAwait(true);
+        AuthOutcome first = await auth.SignIn.LoginAsync("local", EphemeralSecret, WireProtocol.Version, "127.0.0.1").ConfigureAwait(true);
+        AuthOutcome second = await auth.SignIn.LoginAsync("local", EphemeralSecret, WireProtocol.Version, "127.0.0.1").ConfigureAwait(true);
 
         first.Status.Should().Be(AuthStatus.Ok);
         first.AccountId.Should().NotBeEmpty();
@@ -74,32 +75,32 @@ public sealed class SingleplayerHostAuthTests
     [InlineData("local", "WRONG_SECRET")]
     [InlineData("otheruser", EphemeralSecret)]
     [InlineData("", EphemeralSecret)]
-    public async Task AuthService_Singleplayer_RejectsWrongSecretOrUsername(string username, string secret)
+    public async Task Singleplayer_RejectsWrongSecretOrUsername(string username, string secret)
     {
         IAccountStore accounts = Substitute.For<IAccountStore>();
-        using AuthService auth = new(
+        using TestAccounts auth = new(
             accounts,
             Substitute.For<ICharacterStore>(),
             Substitute.For<IPasswordHasher>(),
             singleplayer: new SingleplayerAuthOptions(true, EphemeralSecret));
 
-        AuthOutcome outcome = await auth.LoginAsync(username, secret, WireProtocol.Version, "127.0.0.1").ConfigureAwait(true);
+        AuthOutcome outcome = await auth.SignIn.LoginAsync(username, secret, WireProtocol.Version, "127.0.0.1").ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.InvalidCredentials);
         await accounts.DidNotReceiveWithAnyArgs().TryCreateAsync(default!, default).ConfigureAwait(true);
     }
 
     [Fact]
-    public async Task AuthService_Singleplayer_DisablesPublicRegisterAndTokenSignIn()
+    public async Task Singleplayer_DisablesPublicRegisterAndTokenSignIn()
     {
-        using AuthService auth = new(
+        using TestAccounts auth = new(
             Substitute.For<IAccountStore>(),
             Substitute.For<ICharacterStore>(),
             Substitute.For<IPasswordHasher>(),
             singleplayer: new SingleplayerAuthOptions(true, EphemeralSecret));
 
-        AuthOutcome reg = await auth.RegisterAsync("adventurer", "SecretPass123", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
-        AuthOutcome token = await auth.LoginWithRememberTokenAsync(new Bytes32(new byte[32]), WireProtocol.Version).ConfigureAwait(true);
+        AuthOutcome reg = await auth.Registration.RegisterAsync("adventurer", "SecretPass123", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome token = await auth.SignIn.LoginWithRememberTokenAsync(new Bytes32(new byte[32]), WireProtocol.Version).ConfigureAwait(true);
 
         reg.Status.Should().Be(AuthStatus.InvalidCredentials);
         token.Status.Should().Be(AuthStatus.InvalidCredentials);
@@ -114,25 +115,25 @@ public sealed class SingleplayerHostAuthTests
     [InlineData("192.168.1.10", false)]
     [InlineData("", false)]
     [InlineData(null, false)]
-    public void IdentityHandlers_IsLoopbackAddress_RecognizesLoopbackOnly(string? address, bool expected) =>
-        IdentityHandlers.IsLoopbackAddress(address).Should().Be(expected);
+    public void LoopbackRule_IsLoopbackAddress_RecognizesLoopbackOnly(string? address, bool expected) =>
+        LoopbackRule.IsLoopbackAddress(address).Should().Be(expected);
 
     [Fact]
-    public async Task IdentityHandlers_SingleplayerLoopbackOnly_RejectsExternalAddressBeforeCallingAuthService()
+    public async Task SignInHandlers_SingleplayerLoopbackOnly_RejectsExternalAddressBeforeSigningIn()
     {
         using ObjectPoolManager pool = new();
         PacketRegistry.Configure(pool);
         try
         {
-            IAuthService authService = Substitute.For<IAuthService>();
+            IAccountSignIn signIn = Substitute.For<IAccountSignIn>();
             ISessionTransportRegistry transports = Substitute.For<ISessionTransportRegistry>();
-            IdentityHandlers handlers = new(
-                authService,
+            TestIdentityHandlers handlers = new(
+                new AccountServices(signIn, Substitute.For<IAccountRegistration>(), Substitute.For<IAccountCharacters>()),
                 Substitute.For<IWorldSessionGateway>(),
                 transports,
                 Substitute.For<IGameConfigStore>(),
-                groupRegistryResolver: static () => null,
-                singleplayerLoopbackOnly: true);
+                static () => null,
+                loopbackOnly: true);
 
             INetworkEndpoint remoteEndpoint = Substitute.For<INetworkEndpoint>();
             remoteEndpoint.Address.Returns("203.0.113.5");
@@ -167,10 +168,10 @@ public sealed class SingleplayerHostAuthTests
             ctx.Sender.Returns(sender);
             ctx.CancellationToken.Returns(CancellationToken.None);
 
-            await handlers.HandleLoginAsync(ctx).ConfigureAwait(true);
+            await handlers.SignIn.HandleLoginAsync(ctx).ConfigureAwait(true);
 
             lastStatus.Should().Be(AuthStatus.InvalidCredentials);
-            await authService.DidNotReceiveWithAnyArgs().LoginAsync(default!, default!, default, default, default).ConfigureAwait(true);
+            await signIn.DidNotReceiveWithAnyArgs().LoginAsync(default!, default!, default, default, default).ConfigureAwait(true);
         }
         finally
         {
@@ -276,11 +277,11 @@ public sealed class SingleplayerHostAuthTests
     [InlineData("203.0.113.10", false)]
     [InlineData("", false)]
     [InlineData("   ", false)]
-    public void IdentityHandlers_IsLoopbackAddress_HandlesIpv4Ipv6ZonesAndInvalidInputs(string raw, bool expected) =>
-        IdentityHandlers.IsLoopbackAddress(raw).Should().Be(expected);
+    public void LoopbackRule_IsLoopbackAddress_HandlesIpv4Ipv6ZonesAndInvalidInputs(string raw, bool expected) =>
+        LoopbackRule.IsLoopbackAddress(raw).Should().Be(expected);
 
     [Fact]
-    public async Task AuthService_Singleplayer_SupportsSecretsOver256Bytes()
+    public async Task Singleplayer_SupportsSecretsOver256Bytes()
     {
         string longSecret = new('K', 320);
         AccountRecord? stored = null;
@@ -293,29 +294,29 @@ public sealed class SingleplayerHostAuthTests
             return Task.FromResult(true);
         });
 
-        using AuthService auth = new(
+        using TestAccounts auth = new(
             accounts,
             Substitute.For<ICharacterStore>(),
             Substitute.For<IPasswordHasher>(),
             singleplayer: new SingleplayerAuthOptions(true, longSecret));
 
-        AuthOutcome ok = await auth.LoginAsync("local", longSecret, WireProtocol.Version, "::1").ConfigureAwait(true);
-        AuthOutcome wrong = await auth.LoginAsync("local", longSecret + "!", WireProtocol.Version, "::1").ConfigureAwait(true);
+        AuthOutcome ok = await auth.SignIn.LoginAsync("local", longSecret, WireProtocol.Version, "::1").ConfigureAwait(true);
+        AuthOutcome wrong = await auth.SignIn.LoginAsync("local", longSecret + "!", WireProtocol.Version, "::1").ConfigureAwait(true);
 
         ok.Status.Should().Be(AuthStatus.Ok);
         wrong.Status.Should().Be(AuthStatus.InvalidCredentials);
     }
 
     [Fact]
-    public async Task AuthService_Singleplayer_DeniesRememberTokenIssueAndParentWatchdogDisposeIsIdempotent()
+    public async Task Singleplayer_DeniesRememberTokenIssueAndParentWatchdogDisposeIsIdempotent()
     {
-        using AuthService auth = new(
+        using TestAccounts auth = new(
             Substitute.For<IAccountStore>(),
             Substitute.For<ICharacterStore>(),
             Substitute.For<IPasswordHasher>(),
             singleplayer: new SingleplayerAuthOptions(true, EphemeralSecret));
 
-        RememberTokenIssue issued = await auth.IssueRememberTokenAsync(Guid.NewGuid()).ConfigureAwait(true);
+        RememberTokenIssue issued = await auth.SignIn.IssueRememberTokenAsync(Guid.NewGuid()).ConfigureAwait(true);
         issued.Token.IsZero.Should().BeTrue();
 
         using CancellationTokenSource cts = new();

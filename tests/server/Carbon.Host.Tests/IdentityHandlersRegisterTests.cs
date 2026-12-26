@@ -8,7 +8,7 @@ using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
-using Carbon.Handlers.Identity;
+using Carbon.Host.Composition;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using NSubstitute;
@@ -25,21 +25,21 @@ namespace Carbon.Host.Tests;
 public sealed class IdentityHandlersRegisterTests
 {
     [Fact]
-    public async Task HandleRegister_PassesTheClientAddressToAuthService()
+    public async Task HandleRegister_PassesTheClientAddressToRegistration()
     {
         using ObjectPoolManager pool = new();
         PacketRegistry.Configure(pool);
         try
         {
-            IAuthService authService = Substitute.For<IAuthService>();
-            authService.RegisterAsync(default!, default!, default, default, default)
+            IAccountRegistration registration = Substitute.For<IAccountRegistration>();
+            registration.RegisterAsync(default!, default!, default, default, default)
                 .ReturnsForAnyArgs(Task.FromResult(new AuthOutcome(AuthStatus.Locked, Guid.Empty)));
-            IdentityHandlers handlers = new(
-                authService,
+            TestIdentityHandlers handlers = new(
+                new AccountServices(Substitute.For<IAccountSignIn>(), registration, Substitute.For<IAccountCharacters>()),
                 Substitute.For<IWorldSessionGateway>(),
                 Substitute.For<ISessionTransportRegistry>(),
                 Substitute.For<IGameConfigStore>(),
-                groupRegistryResolver: static () => null);
+                static () => null);
 
             INetworkEndpoint endpoint = Substitute.For<INetworkEndpoint>();
             endpoint.Address.Returns("203.0.113.5");
@@ -58,9 +58,9 @@ public sealed class IdentityHandlersRegisterTests
             ctx.Sender.Returns(Substitute.For<IPacketSender>());
             ctx.CancellationToken.Returns(CancellationToken.None);
 
-            await handlers.HandleRegisterAsync(ctx).ConfigureAwait(true);
+            await handlers.SignIn.HandleRegisterAsync(ctx).ConfigureAwait(true);
 
-            await authService.Received(1)
+            await registration.Received(1)
                 .RegisterAsync("newcomer", "secret-pass", WireProtocol.Version, "203.0.113.5", Arg.Any<CancellationToken>())
                 .ConfigureAwait(true);
         }

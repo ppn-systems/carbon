@@ -41,7 +41,7 @@ public sealed class PasswordChangeTests
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.SignIn.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
         (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok, "the token is now in the server's cache");
         (await server.SignInAsync(Old).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
 
@@ -59,7 +59,7 @@ public sealed class PasswordChangeTests
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.SignIn.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
         (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
 
         (await server.ChangeAsync(account, Old, string.Empty).ConfigureAwait(true)).Should().Be(PasswordChangeCode.Ok);
@@ -80,7 +80,7 @@ public sealed class PasswordChangeTests
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.SignIn.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
 
         (await server.ChangeAsync(account, current, next).ConfigureAwait(true)).Should().Be(expected);
 
@@ -154,7 +154,7 @@ public sealed class PasswordChangeTests
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
         for (int i = 0; i < 20; i++)
         {
-            _ = await server.Auth.LoginAsync("nobody" + i, "wrong-one", WireProtocol.Version, Address).ConfigureAwait(true);
+            _ = await server.Auth.SignIn.LoginAsync("nobody" + i, "wrong-one", WireProtocol.Version, Address).ConfigureAwait(true);
         }
 
         (await server.ChangeAsync(account, Old, New, Address).ConfigureAwait(true)).Should().Be(PasswordChangeCode.TooManyTries);
@@ -174,12 +174,12 @@ public sealed class PasswordChangeTests
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
         for (int i = 0; i < 19; i++)
         {
-            _ = await server.Auth.LoginAsync("nobody" + i, "wrong-one", WireProtocol.Version, Address).ConfigureAwait(true);
+            _ = await server.Auth.SignIn.LoginAsync("nobody" + i, "wrong-one", WireProtocol.Version, Address).ConfigureAwait(true);
         }
 
         (await server.ChangeAsync(account, "wrong-one", New, Address).ConfigureAwait(true)).Should().Be(PasswordChangeCode.WrongPassword);
 
-        AuthOutcome next = await server.Auth.LoginAsync(Username, Old, WireProtocol.Version, Address).ConfigureAwait(true);
+        AuthOutcome next = await server.Auth.SignIn.LoginAsync(Username, Old, WireProtocol.Version, Address).ConfigureAwait(true);
         next.Status.Should().Be(AuthStatus.Locked);
     }
 
@@ -202,7 +202,7 @@ public sealed class PasswordChangeTests
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.SignIn.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
         (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok, "the token is now cached");
         AccountRecord before = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
 
@@ -228,7 +228,7 @@ public sealed class PasswordChangeTests
     [Fact]
     public void Handler_TakesTheRequestOnlyEncryptedAndSignedIn()
     {
-        MethodInfo handler = typeof(IdentityHandlers).GetMethod(nameof(IdentityHandlers.HandlePasswordChangeAsync))!;
+        MethodInfo handler = typeof(PasswordHandlers).GetMethod(nameof(PasswordHandlers.HandlePasswordChangeAsync))!;
 
         handler.GetCustomAttribute<PacketPermissionAttribute>()!.Level.Should().Be(PermissionLevel.USER);
         handler.GetCustomAttribute<PacketEncryptionAttribute>()!.IsEncrypted.Should().BeTrue();
@@ -248,16 +248,8 @@ public sealed class PasswordChangeTests
     [Fact]
     public async Task Change_SingleplayerHost_HasNoPasswordToChange()
     {
-        using PasswordHashGate gate = new();
-        PasswordChangeService passwords = new(
-            Substitute.For<IAccountStore>(),
-            Substitute.For<IPasswordHasher>(),
-            Substitute.For<IRememberTokenStore>(),
-            new LoginAttemptGate(new LoginRateLimiter(), new ManualClock()),
-            gate,
-            new KickedAccounts(new ManualClock()),
-            Substitute.For<IConnectionDisconnectPort>(),
-            singleplayer: new SingleplayerAuthOptions(true, new string('s', 64)));
+        using TestAccounts accounts = new(singleplayer: new SingleplayerAuthOptions(true, new string('s', 64)));
+        PasswordChangeService passwords = accounts.PasswordChange(Substitute.For<IConnectionDisconnectPort>());
 
         (await passwords.ChangeAsync(Guid.NewGuid(), KeptConnection, Old, New, "127.0.0.1").ConfigureAwait(true)).Should().Be(PasswordChangeCode.Unavailable);
     }
@@ -269,9 +261,9 @@ public sealed class PasswordChangeTests
         IAccountStore accounts = Substitute.For<IAccountStore>();
         accounts.FindByUsernameAsync(before.NormalizedUsername, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before));
         accounts.FindStoredByIdAsync(before.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before with { PasswordVerifier = new PasswordVerifier("changed") }));
-        using AuthService auth = new(accounts, Substitute.For<ICharacterStore>(), new AcceptingHasher());
+        using TestAccounts auth = new(accounts, Substitute.For<ICharacterStore>(), new AcceptingHasher());
 
-        AuthOutcome outcome = await auth.LoginAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome outcome = await auth.SignIn.LoginAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.InvalidCredentials);
     }
@@ -286,9 +278,9 @@ public sealed class PasswordChangeTests
         accounts.FindStoredByIdAsync(before.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before with { PasswordVerifier = new PasswordVerifier("renewed") }));
         IPasswordHasher hasher = Substitute.For<IPasswordHasher>();
         hasher.Verify(Old, Arg.Any<PasswordVerifier>()).Returns(PasswordCheck.Right);
-        using AuthService auth = new(accounts, Substitute.For<ICharacterStore>(), hasher);
+        using TestAccounts auth = new(accounts, Substitute.For<ICharacterStore>(), hasher);
 
-        AuthOutcome outcome = await auth.LoginAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome outcome = await auth.SignIn.LoginAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.Ok);
         hasher.Received(1).Verify(Old, new PasswordVerifier("renewed"));
@@ -307,15 +299,8 @@ public sealed class PasswordChangeTests
         PasswordVerifier before = (await accounts.FindByIdAsync(account).ConfigureAwait(true))!.PasswordVerifier;
         InterruptedHasher hasher = new(inner =>
             accounts.TryRenewPasswordAsync(account, before, inner.Hash(landing)).GetAwaiter().GetResult().Should().BeTrue());
-        using PasswordHashGate gate = new();
-        PasswordChangeService passwords = new(
-            accounts,
-            hasher,
-            server.Database.RememberTokens,
-            new LoginAttemptGate(new LoginRateLimiter(), new ManualClock()),
-            gate,
-            new KickedAccounts(new ManualClock()),
-            server.Disconnect);
+        using TestAccounts beside = new(accounts, hasher: hasher, rememberTokens: server.Database.RememberTokens);
+        PasswordChangeService passwords = beside.PasswordChange(server.Disconnect);
 
         (await passwords.ChangeAsync(account, KeptConnection, Old, New, clientAddress: null).ConfigureAwait(true)).Should().Be(expected);
 
@@ -328,7 +313,7 @@ public sealed class PasswordChangeTests
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        Bytes32 token = (await server.Auth.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
+        Bytes32 token = (await server.Auth.SignIn.IssueRememberTokenAsync(account).ConfigureAwait(true)).Token;
 
         bool changed = await server.Database.Accounts
             .TryChangePasswordAsync(account, new PasswordVerifier("stale"), new PasswordVerifier("new")).ConfigureAwait(true);
@@ -344,7 +329,7 @@ public sealed class PasswordChangeTests
     {
         using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        _ = await server.Auth.IssueRememberTokenAsync(account).ConfigureAwait(true);
+        _ = await server.Auth.SignIn.IssueRememberTokenAsync(account).ConfigureAwait(true);
         AccountRecord before = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
         await server.Database.BreakAsync("remember_tokens", "DELETE").ConfigureAwait(true);
 
@@ -382,32 +367,18 @@ public sealed class PasswordChangeTests
     private sealed class Server : IDisposable
     {
         private readonly PersistenceStores _stores;
-        private readonly LoginAttemptGate _attempts;
-        private readonly PasswordHashGate _hashGate = new();
 
         private Server(TestDatabase database, PersistenceStores stores, MailFixture.LogLines? log)
         {
             this.Database = database;
             _stores = stores;
-            _attempts = new LoginAttemptGate(new LoginRateLimiter(), this.Time);
-            this.Auth = new AuthService(
+            this.Auth = new TestAccounts(
                 stores.Accounts,
                 stores.Characters,
                 new Pbkdf2PasswordHasher(),
                 this.Time,
-                rememberTokens: stores.RememberTokens,
-                attempts: _attempts,
-                hashGate: _hashGate);
-            this.Passwords = new PasswordChangeService(
-                stores.Accounts,
-                new Pbkdf2PasswordHasher(),
-                stores.RememberTokens,
-                _attempts,
-                _hashGate,
-                this.Auth.Kicked,
-                this.Disconnect,
-                this.Time,
-                log);
+                rememberTokens: stores.RememberTokens);
+            this.Passwords = this.Auth.PasswordChange(this.Disconnect, log);
         }
 
         public TestDatabase Database { get; }
@@ -417,7 +388,7 @@ public sealed class PasswordChangeTests
 
         public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
 
-        public AuthService Auth { get; }
+        public TestAccounts Auth { get; }
 
         public PasswordChangeService Passwords { get; }
 
@@ -431,7 +402,7 @@ public sealed class PasswordChangeTests
 
         public async Task<Guid> RegisterAsync()
         {
-            AuthOutcome registered = await this.Auth.RegisterAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+            AuthOutcome registered = await this.Auth.Registration.RegisterAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
             registered.Status.Should().Be(AuthStatus.Ok);
             return registered.AccountId;
         }
@@ -440,15 +411,14 @@ public sealed class PasswordChangeTests
             this.Passwords.ChangeAsync(account, KeptConnection, current, next, address);
 
         public async Task<AuthStatus> SignInAsync(string password) =>
-            (await this.Auth.LoginAsync(Username, password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true)).Status;
+            (await this.Auth.SignIn.LoginAsync(Username, password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true)).Status;
 
         public async Task<AuthStatus> SignInWithAsync(Bytes32 token) =>
-            (await this.Auth.LoginWithRememberTokenAsync(token, WireProtocol.Version).ConfigureAwait(true)).Status;
+            (await this.Auth.SignIn.LoginWithRememberTokenAsync(token, WireProtocol.Version).ConfigureAwait(true)).Status;
 
         public void Dispose()
         {
             this.Auth.Dispose();
-            _hashGate.Dispose();
             _stores.Dispose();
             this.Database.Dispose();
         }

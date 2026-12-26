@@ -200,9 +200,7 @@ public sealed class IdentityOpcodeReplyTests
         {
             Pbkdf2PasswordHasher hasher = new();
             _accounts = new TestAccounts(stores.Accounts, stores.Characters, hasher, rememberTokens: stores.RememberTokens);
-            PasswordChangeService passwords = new(
-                stores.Accounts, hasher, stores.RememberTokens, _accounts.Attempts, _accounts.HashGate, _accounts.Kicked,
-                Substitute.For<IConnectionDisconnectPort>(), _accounts.Time);
+            PasswordChangeService passwords = _accounts.PasswordChange(Substitute.For<IConnectionDisconnectPort>());
 
             INetworkEndpoint endpoint = Substitute.For<INetworkEndpoint>();
             endpoint.Address.Returns("203.0.113.5");
@@ -233,7 +231,7 @@ public sealed class IdentityOpcodeReplyTests
             });
 
             this.Handlers = new TestIdentityHandlers(
-                _accounts,
+                _accounts.Services,
                 this.World(),
                 transports,
                 GameConfigStore.CreateEmpty(),

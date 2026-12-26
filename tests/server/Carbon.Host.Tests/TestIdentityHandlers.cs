@@ -8,17 +8,17 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Handlers.Identity;
+using Carbon.Host.Composition;
 using Nalix.Abstractions.Networking;
+using NSubstitute;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>The identity handlers of a test over the account services of <see cref="TestAccounts"/>.</summary>
+/// <summary>The identity handlers of a test, wired as the host maps them.</summary>
 internal sealed class TestIdentityHandlers
 {
-    private readonly IdentityHandlers _handlers;
-
     public TestIdentityHandlers(
-        TestAccounts accounts,
+        AccountServices services,
         IWorldSessionGateway world,
         ISessionTransportRegistry transports,
         IGameConfigStore config,
@@ -30,17 +30,29 @@ internal sealed class TestIdentityHandlers
         IPasswordChangeService? passwords = null,
         Action<ulong>? superseded = null)
     {
-        _handlers = new IdentityHandlers(
-            accounts.SignIn, world, transports, config, groups, loopbackOnly, roles, commands, visibility, passwords, superseded);
+        LoopbackRule loopback = new(loopbackOnly);
+        SignInCompletion completion = new(world, config, roles, groups);
+        this.SignIn = new SignInHandlers(services.SignIn, services.Registration, world, transports, completion, loopback, roles, commands, groups);
+        this.RememberTokens = new RememberTokenHandlers(services.SignIn, loopback);
+        this.Passwords = new PasswordHandlers(transports, passwords);
+        this.ProfileStatus = new ProfileStatusHandlers(services.Registration, world, loopback);
+        this.Characters = new CharacterHandlers(
+            services.Characters,
+            world,
+            transports,
+            roles,
+            commands,
+            visibility ?? Substitute.For<IWorldVisibilityService>(),
+            superseded ?? (static _ => { }));
     }
 
-    public IdentityHandlers SignIn => _handlers;
+    public SignInHandlers SignIn { get; }
 
-    public IdentityHandlers RememberTokens => _handlers;
+    public RememberTokenHandlers RememberTokens { get; }
 
-    public IdentityHandlers Passwords => _handlers;
+    public PasswordHandlers Passwords { get; }
 
-    public IdentityHandlers ProfileStatus => _handlers;
+    public ProfileStatusHandlers ProfileStatus { get; }
 
-    public IdentityHandlers Characters => _handlers;
+    public CharacterHandlers Characters { get; }
 }

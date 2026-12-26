@@ -17,7 +17,7 @@ namespace Carbon.Application.Identity;
 /// Remember-me tokens (ADR-037): issues a random token per device, keeps only its Keccak-256 digest, signs in with it until it
 /// expires, and revokes it.
 /// </summary>
-internal sealed class RememberTokenIssuer
+public sealed class RememberTokenIssuer
 {
     /// <summary>Remember-me tokens one account may hold, one per remembered device; the oldest is dropped (ADR-037).</summary>
     public const int MaxRememberTokensPerAccount = 10;
@@ -29,6 +29,10 @@ internal sealed class RememberTokenIssuer
     private readonly IAccountStore _accounts;
     private readonly TimeProvider _time;
 
+    /// <summary>Initializes a new instance of the <see cref="RememberTokenIssuer"/> class.</summary>
+    /// <param name="tokens">Where the token digests are kept.</param>
+    /// <param name="accounts">The account a token signs in, read fresh.</param>
+    /// <param name="time">The clock a token expires on.</param>
     public RememberTokenIssuer(IRememberTokenStore tokens, IAccountStore accounts, TimeProvider time)
     {
         _tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));
@@ -36,6 +40,7 @@ internal sealed class RememberTokenIssuer
         _time = time ?? throw new ArgumentNullException(nameof(time));
     }
 
+    /// <summary>Issues a token for a signed-in account and keeps only its digest.</summary>
     public async Task<RememberTokenIssue> IssueAsync(Guid accountId, CancellationToken ct)
     {
         if (accountId == Guid.Empty)
@@ -54,6 +59,7 @@ internal sealed class RememberTokenIssuer
         return new RememberTokenIssue(token, expires);
     }
 
+    /// <summary>Signs in the account of a token that is stored and has not expired.</summary>
     public async Task<AuthOutcome> LoginAsync(Bytes32 token, CancellationToken ct)
     {
         if (token.IsZero)
@@ -90,6 +96,7 @@ internal sealed class RememberTokenIssuer
         return SignInOutcome.For(account);
     }
 
+    /// <summary>Forgets a token; an unknown one does nothing.</summary>
     public async Task RevokeAsync(Bytes32 token, CancellationToken ct)
     {
         if (token.IsZero)
@@ -99,9 +106,6 @@ internal sealed class RememberTokenIssuer
 
         _ = await _tokens.DeleteAsync(HashToken(token), ct).ConfigureAwait(false);
     }
-
-    public async Task RevokeAccountAsync(Guid accountId, CancellationToken ct) =>
-        _ = await _tokens.RevokeAccountAsync(accountId, ct).ConfigureAwait(false);
 
     /// <summary>Keccak-256 of the token: the only form of a remember-me token the server keeps.</summary>
     private static Bytes32 HashToken(Bytes32 token) => Keccak256.HashDataToFixed(token.AsSpan());
