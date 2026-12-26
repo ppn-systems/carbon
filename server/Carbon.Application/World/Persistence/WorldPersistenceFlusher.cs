@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -258,7 +259,7 @@ internal sealed class WorldPersistenceFlusher
 
         // One save of a world runs at a time, so what was being saved is this batch.
         _savingChunks.Clear();
-        if (batch.HasChunkFailure || !batch.RowsTried)
+        if (batch.ChunksUnsaved)
         {
             for (int i = 0; i < batch.Chunks.Count; i++)
             {
@@ -268,7 +269,7 @@ internal sealed class WorldPersistenceFlusher
 
         if (batch.Characters.Count > 0)
         {
-            if (batch.HasCharacterFailure || !batch.RowsTried)
+            if (batch.CharactersUnsaved)
             {
                 characters.Requeue(batch.Characters);
             }
@@ -278,7 +279,7 @@ internal sealed class WorldPersistenceFlusher
             }
         }
 
-        if (batch.Farm is not null && (batch.HasFarmFailure || !batch.RowsTried))
+        if (batch.FarmUnsaved)
         {
             _farm!.Requeue(batch.Farm);
         }
@@ -309,5 +310,15 @@ internal sealed class WorldPersistenceFlusher
         public List<PaidBoard> Boards { get; } = [];
 
         public bool HasFarmFailure { get; set; }
+
+        /// <summary>Gets whether the chunk rows are still unsaved: their store failed, or never answered.</summary>
+        public bool ChunksUnsaved => this.HasChunkFailure || !this.RowsTried;
+
+        /// <summary>Gets whether the character rows are still unsaved: their store failed, or never answered.</summary>
+        public bool CharactersUnsaved => this.HasCharacterFailure || !this.RowsTried;
+
+        /// <summary>Gets whether the batch has plot rows and they are still unsaved.</summary>
+        [MemberNotNullWhen(true, nameof(Farm))]
+        public bool FarmUnsaved => this.Farm is not null && (this.HasFarmFailure || !this.RowsTried);
     }
 }

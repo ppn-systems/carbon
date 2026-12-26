@@ -39,6 +39,11 @@ public sealed partial class WorldSaveOrderTests
 
         public TaskCompletionSource RightEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        /// <summary>Set to hold the next written hunt until it completes.</summary>
+        public TaskCompletionSource? HuntGate { get; set; }
+
+        public TaskCompletionSource HuntEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         /// <summary>What the commits that were not ended by their token wrote.</summary>
         public List<WorldRowsCommit> Committed { get; } = [];
 
@@ -73,8 +78,17 @@ public sealed partial class WorldSaveOrderTests
         public Task SaveAsync(Guid characterId, RiftProgressRecord progress, CancellationToken ct = default) =>
             this.Record("rift", $"rift {this.Names[characterId]}", ct);
 
-        public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default) =>
-            this.Record("hunt", $"hunt.upsert {this.Names[record.CharacterId]}", ct);
+        public async Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default)
+        {
+            if (this.HuntGate is { } gate)
+            {
+                this.HuntGate = null;
+                this.HuntEntered.SetResult();
+                await gate.Task.ConfigureAwait(false);
+            }
+
+            await this.Record("hunt", $"hunt.upsert {this.Names[record.CharacterId]}", ct).ConfigureAwait(false);
+        }
 
         public Task DeleteAsync(Guid characterId, CancellationToken ct = default) =>
             this.Record("hunt", $"hunt.delete {this.Names[characterId]}", ct);
