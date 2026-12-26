@@ -71,7 +71,7 @@ internal sealed class EnchantingService
     /// Runs one Enchanting panel action at a forge (ADR-052). Returns <see cref="OpStatus.Ok"/> with a packed
     /// <see cref="EnchantReceipt"/>; a refusal is <see cref="OpStatus.Conflict"/> (or <see cref="OpStatus.OutOfRange"/>) with
     /// the reason in the receipt, and nothing spent. Synchronous form used by the tick and tests; handlers use
-    /// <see cref="AuthoritativeWorld.SubmitEnchantItemAsync"/> (ADR-017).
+    /// <see cref="Inventory.ForgeRequests.SubmitEnchantItemAsync"/> (ADR-017).
     /// </summary>
     public WorldMutationOutcome TryEnchantItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex)
     {

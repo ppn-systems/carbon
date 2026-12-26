@@ -20,7 +20,7 @@ public sealed class ServerLayerArchitectureTests
     {
         Assembly[] serverAssemblies =
         [
-            typeof(IAuthoritativeWorld).Assembly,
+            typeof(IWorldSessionGateway).Assembly,
             typeof(AuthoritativeWorld).Assembly,
             typeof(Pbkdf2PasswordHasher).Assembly,
             typeof(IdentityHandlers).Assembly,

@@ -63,7 +63,7 @@ internal sealed class WorldSceneTelemetry
             if (currentStructure.Type != _lastStructure)
             {
                 _lastStructure = currentStructure.Type;
-                bool isRoofed = chunkWorld.Buildings.IsRoofedAt(ptx, pty);
+                bool isRoofed = chunkWorld.Buildings.Roofs.IsRoofedAt(ptx, pty);
                 string structureName = art is not null && art.TryGetStructure((byte)currentStructure.Type, out CompiledStructureArt? structArt)
                     ? structArt.DisplayName
                     : currentStructure.Type.ToString();

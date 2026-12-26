@@ -118,7 +118,7 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
             ReadOnlySpan<char> label = this.TextOf(in line, world, font, fontSet, buffer, out BitmapFont labelFont, out ColorRgba color);
             TextMeasureOutcome size = labelFont.MeasureString(label, TextLayoutOptions.Default, 1f);
             Vector2 pos = new(MathF.Floor(line.CentreX - (size.Width * 0.5f)), MathF.Floor(line.Bottom - size.Height));
-            spriteBatch.DrawOutlinedString(labelFont, label, pos, color, UiPalette.TextOutline, 1, 1f);
+            spriteBatch.DrawOutlinedString(labelFont, label, pos, color, UiPalette.TextOutline, 1f);
         }
     }
 

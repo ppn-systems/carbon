@@ -43,14 +43,14 @@ internal sealed class BuildInspectorStrip
         bool twoLines = hint.Length > 0 || need is not null;
         float top = strip.Y + (twoLines ? 3f : 11f);
 
-        spriteBatch.DrawOutlinedString(font, title, new Vector2(strip.X + Pad, top), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
+        spriteBatch.DrawOutlinedString(font, title, new Vector2(strip.X + Pad, top), UiPalette.TextWarm, outline, UiMetrics.BodyScale);
         this.DrawCosts(spriteBatch, font, snapshot, inventory, piece, in strip, top, strip.X + (Pad * 2f) + Width(font, title, UiMetrics.BodyScale));
 
         float needWidth = need is null ? 0f : Width(font, need, UiMetrics.CaptionScale) + Pad;
         if (need is not null)
         {
             spriteBatch.DrawOutlinedString(
-                font, need, new Vector2(strip.Right - needWidth, strip.Y + 22f), UiPalette.DangerText, outline, 1, UiMetrics.CaptionScale);
+                font, need, new Vector2(strip.Right - needWidth, strip.Y + 22f), UiPalette.DangerText, outline, UiMetrics.CaptionScale);
         }
 
         if (hint.Length > 0)
@@ -76,7 +76,7 @@ internal sealed class BuildInspectorStrip
         {
             string free = GameText.Get("creative.free_build");
             spriteBatch.DrawOutlinedString(
-                font, free, new Vector2(right - Width(font, free, UiMetrics.BodyScale), top), UiPalette.SuccessText, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
+                font, free, new Vector2(right - Width(font, free, UiMetrics.BodyScale), top), UiPalette.SuccessText, UiPalette.TextOutline, UiMetrics.BodyScale);
             return;
         }
 
@@ -108,7 +108,6 @@ internal sealed class BuildInspectorStrip
                 new Vector2(right, top),
                 carried + stored >= cost.Quantity ? UiPalette.SuccessText : UiPalette.DangerText,
                 UiPalette.TextOutline,
-                1,
                 UiMetrics.BodyScale);
             right -= Pad * 2f;
         }

@@ -23,12 +23,12 @@ public sealed class StructureLightTests
         BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(15, -1, kind);
 
-        grid.IsInLight(15 + radius, -1).Should().BeTrue();
-        grid.IsInLight(15, -1 - radius).Should().BeTrue();
-        grid.IsInLight(15 + radius + 1, -1).Should().BeFalse();
+        grid.Lights.IsInLight(15 + radius, -1).Should().BeTrue();
+        grid.Lights.IsInLight(15, -1 - radius).Should().BeTrue();
+        grid.Lights.IsInLight(15 + radius + 1, -1).Should().BeFalse();
 
         grid.TryDemolishStructure(15, -1).Should().BeTrue();
-        grid.IsInLight(15, -1).Should().BeFalse();
+        grid.Lights.IsInLight(15, -1).Should().BeFalse();
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public sealed class StructureLightTests
 
         grid.ForcePlaceStructure(0, 0, StructureKind.StandingTorch);
 
-        grid.IsInLight(20, 0).Should().BeTrue();
+        grid.Lights.IsInLight(20, 0).Should().BeTrue();
     }
 
     [Fact]
@@ -49,14 +49,14 @@ public sealed class StructureLightTests
     {
         BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(3, 3, StructureKind.Furnace);
-        grid.IsInLight(5, 3).Should().BeFalse("a cold furnace gives no light");
+        grid.Lights.IsInLight(5, 3).Should().BeFalse("a cold furnace gives no light");
 
         grid.SetFurnaceLit(3, 3, lit: true, out _).Should().BeTrue();
-        grid.IsInLight(11, 3).Should().BeTrue();
-        grid.IsInLight(12, 3).Should().BeFalse();
+        grid.Lights.IsInLight(11, 3).Should().BeTrue();
+        grid.Lights.IsInLight(12, 3).Should().BeFalse();
 
         grid.SetFurnaceLit(3, 3, lit: false, out _).Should().BeTrue();
-        grid.IsInLight(5, 3).Should().BeFalse();
+        grid.Lights.IsInLight(5, 3).Should().BeFalse();
     }
 
     [Fact]
@@ -69,8 +69,8 @@ public sealed class StructureLightTests
         grid.ApplyDamage(0, 0, 10_000f, out StructureTile torch).Should().BeTrue();
 
         torch.IsDestroyed.Should().BeTrue();
-        grid.IsInLight(-8, 0).Should().BeFalse("only the destroyed torch reached that far");
-        grid.IsInLight(9, 0).Should().BeTrue();
+        grid.Lights.IsInLight(-8, 0).Should().BeFalse("only the destroyed torch reached that far");
+        grid.Lights.IsInLight(9, 0).Should().BeTrue();
     }
 
     [Fact]
@@ -79,6 +79,6 @@ public sealed class StructureLightTests
         BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(0, 0, StructureKind.Workbench);
 
-        grid.IsInLight(0, 0).Should().BeFalse();
+        grid.Lights.IsInLight(0, 0).Should().BeFalse();
     }
 }

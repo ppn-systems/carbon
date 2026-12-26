@@ -2,7 +2,7 @@
 
 using System.Collections.Frozen;
 using System.Collections.Generic;
-using Carbon.Graphics.Batching.Common;
+using System.Runtime.InteropServices;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
@@ -14,78 +14,28 @@ namespace Carbon.Desktop.Ui.Fonts;
 /// <summary>The 5×7 pixel font carried in the program, drawn when no font file is there.</summary>
 internal static class EmbeddedPixelFont
 {
-    private const int CellSize = 8;
-    private const int Columns = 16;
-    private const int AtlasWidth = Columns * CellSize;
-    private const int AtlasHeight = 6 * CellSize;
+    private const int GlyphWidth = 5;
+    private const int GlyphHeight = 7;
 
-    /// <summary>Uploads the glyphs of printable ASCII to a texture of <paramref name="device"/> and gives the font over it.</summary>
+    /// <summary>Bakes the glyphs of printable ASCII for <paramref name="device"/> and gives the font over them.</summary>
     public static BitmapFont Create(IGraphicsDevice device)
     {
-        byte[] pixels = new byte[AtlasWidth * AtlasHeight * 4];
-        Texture2D? atlasTex = null;
-
-        try
+        List<GlyphBitmap> glyphs = new(95);
+        for (int code = 32; code <= 126; code++)
         {
-            atlasTex = new Texture2D(
-                device.Gl,
-                device.StateCache,
-                AtlasWidth,
-                AtlasHeight,
-                TextureFormat.Rgba8,
-                TextureFilter.Nearest,
-                TextureWrap.ClampToEdge);
-
-            for (int code = 32; code <= 126; code++)
+            byte[] coverage = new byte[GlyphWidth * GlyphHeight];
+            uint[] rows = GetGlyphRows((char)code);
+            for (int i = 0; i < coverage.Length; i++)
             {
-                int glyphIdx = code - 32;
-                int col = glyphIdx % Columns;
-                int row = glyphIdx / Columns;
-                int cellX = col * CellSize;
-                int cellY = row * CellSize;
-
-                uint[] rows = GetGlyphRows((char)code);
-                for (int r = 0; r < 7; r++)
-                {
-                    uint bits = rows[r];
-                    for (int c = 0; c < 5; c++)
-                    {
-                        if ((bits & (1U << (4 - c))) == 0)
-                        {
-                            continue;
-                        }
-
-                        int px = cellX + c;
-                        int py = cellY + r;
-                        int byteIdx = ((py * AtlasWidth) + px) * 4;
-                        pixels[byteIdx] = 255;
-                        pixels[byteIdx + 1] = 255;
-                        pixels[byteIdx + 2] = 255;
-                        pixels[byteIdx + 3] = 255;
-                    }
-                }
+                bool set = (rows[i / GlyphWidth] & (1U << (GlyphWidth - 1 - (i % GlyphWidth)))) != 0;
+                coverage[i] = set ? byte.MaxValue : (byte)0;
             }
 
-            atlasTex.SetData(pixels);
-            BitmapFontAtlas atlas = new(atlasTex);
-            atlasTex = null;
-
-            for (int code = 32; code <= 126; code++)
-            {
-                int glyphIdx = code - 32;
-                int col = glyphIdx % Columns;
-                int row = glyphIdx / Columns;
-                RectangleF rect = new(col * CellSize, row * CellSize, 5f, 7f);
-                atlas.AddGlyph(new FontGlyph(code, in rect, 0f, 1f, 6f));
-            }
-
-            FontMetrics metrics = new(fontSize: 8f, lineHeight: 10f, baseLine: 7f, spaceWidth: 5f, tabWidth: 20f);
-            return new BitmapFont("CarbonPixelFallback", atlas, in metrics);
+            glyphs.Add(new GlyphBitmap(code, GlyphWidth, GlyphHeight, 0f, 1f, 6f, coverage));
         }
-        finally
-        {
-            atlasTex?.Dispose();
-        }
+
+        FontMetrics metrics = new(fontSize: 8f, lineHeight: 10f, baseLine: 7f, spaceWidth: 5f, tabWidth: 20f);
+        return BitmapFontBaker.Bake(device, "CarbonPixelFallback", in metrics, CollectionsMarshal.AsSpan(glyphs), 1f, TextureFilter.Nearest);
     }
 
     private static uint[] GetGlyphRows(char ch)

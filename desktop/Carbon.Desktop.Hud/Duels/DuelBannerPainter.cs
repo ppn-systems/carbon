@@ -101,7 +101,6 @@ internal static class DuelBannerPainter
                 new Vector2(anchor.X, anchor.Bottom + UiMetrics.Space3),
                 UiPalette.TextPrimary.WithAlphaFactor(opacity),
                 UiPalette.TextOutline.WithAlphaFactor(opacity),
-                1,
                 UiMetrics.CaptionScale);
         }
     }

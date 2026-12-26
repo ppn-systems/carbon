@@ -22,14 +22,8 @@ using Carbon.Application.World.War;
 using Microsoft.Extensions.Logging;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
-using Carbon.Items.Containers;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Networking;
 using Carbon.Maps.Worlds;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Admin;
@@ -41,7 +35,7 @@ namespace Carbon.Application.World;
 /// and routes per-connection commands to them (ADR-050). Who plays where is <see cref="WorldSessions"/>, the moves
 /// between worlds <see cref="WorldTransfers"/>.
 /// </summary>
-public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWarService, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IAchievementService
+public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibilityService, IWorldAdminService, IWorldSimulationLoop, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IAchievementService
 {
     private readonly ShutdownDoors _shutdownDoors;
     private readonly WorldLoader _loader;
@@ -154,8 +148,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         this.Shared.EveryWorld.Set(_sessions.NotifyEveryWorld);
         for (int i = 0; i < _worldList.Count; i++)
         {
-            _worldList[i].StoredBests = this;
-            _worldList[i].SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
+            _worldList[i].Features.QuestBest.Source = this;
+            _worldList[i].Features.FastTravel.SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
         }
         string[] ids = new string[_worldList.Count];
         for (int i = 0; i < _worldList.Count; i++)
@@ -177,12 +171,12 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
             if (world.IsTowerWorld)
             {
                 _towerWorld = world;
-                this.AttachWayBack(world, WorldTransferPurpose.Tower, world.HasTowerRun, ways);
+                this.AttachWayBack(world, WorldTransferPurpose.Tower, world.Features.Tower.HasTowerRun, ways);
             }
             else if (world.IsRiftWorld)
             {
                 _riftWorld = world;
-                this.AttachWayBack(world, WorldTransferPurpose.Rift, world.HasRiftMember, ways);
+                this.AttachWayBack(world, WorldTransferPurpose.Rift, world.Features.Rift.HasRiftMember, ways);
             }
         }
     }
@@ -192,7 +186,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         if (_riftWorld is { } rift)
         {
             _riftOffers = new RiftOfferService(
-                _transfers, rift.Rifts, this.DefaultWorld.Rifts, rift.Sinks.Rifts, () => this.Shared.Notices.OrNull,
+                _transfers, rift.Features.Rift, this.DefaultWorld.Features.Rift, rift.Features.Sinks.Rifts, () => this.Shared.Notices.OrNull,
                 rift.WorldId, _defaultWorldId, rift.TileSize, this.TickRate, _shutdownDoors, this.Shared.PartyRoster, _logger);
         }
     }
@@ -203,9 +197,9 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         {
             _towerEntry = new TowerEntryService(
                 _transfers,
-                this.ByWorldId(static world => true, static world => world.Towers),
+                this.ByWorldId(static world => true, static world => world.Features.Tower),
                 tower.WorldId,
-                tower.TowerBests,
+                tower.Features.TowerBests,
                 _shutdownDoors);
         }
     }
@@ -222,11 +216,11 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
                 _warWorld = _worldList[i];
                 WarRecruits recruits = new(
                     _transfers,
-                    this.ByWorldId(IsLasting, static world => world.WarReadiness),
+                    this.ByWorldId(IsLasting, static world => world.Features.WarReadiness),
                     connectionId => this.ResolveForConnection(connectionId).IsInCreativeOrGodMode(connectionId),
                     _shutdownDoors);
-                GuildWarMover mover = new(_transfers, recruits, _warWorld.Warfield, _warWorld.WorldId, _warWorld.TileSize);
-                await _warWorld.OpenGuildWarsAsync(roster, store, recruits, mover).ConfigureAwait(false);
+                GuildWarMover mover = new(_transfers, recruits, _warWorld.Features.Warfield, _warWorld.WorldId, _warWorld.TileSize);
+                await _warWorld.Features.Warfield.OpenGuildWarsAsync(roster, store, recruits, mover).ConfigureAwait(false);
             }
         }
     }
@@ -254,7 +248,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     {
         ArenaReturn back = new(
             _transfers, arena.WorldId, _defaultWorldId, this.DefaultWorld.DefaultSpawnWorldPosition, purpose, hasPlace);
-        arena.SetTowerReturnCallback(back.ReturnAsync);
+        arena.Features.Arenas.SetReturnCallback(back.ReturnAsync);
         ways.Add(back);
     }
 
@@ -276,7 +270,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
 
         _sessions.DebugEntryWorldId = target.WorldId;
         // Rift rooms are not where players enter, so this override goes to the rift world whatever the target is.
-        _riftWorld?.DebugRiftClearRooms = overrides.RiftClearRooms;
+        _riftWorld?.Features.Rift.DebugRiftClearRooms = overrides.RiftClearRooms;
 
         return $"world={target.WorldId}, {target.ApplyDebugOverrides(overrides)}";
     }
@@ -462,34 +456,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     }
 
     /// <inheritdoc/>
-    public ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
-        ulong connectionId,
-        Carbon.Contracts.Maps.WaystoneCommandKind kind,
-        int tileX,
-        int tileY,
-        string name) =>
-        _fastTravelRouter.ExecuteWaystoneCommandAsync(connectionId, kind, tileX, tileY, name);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
-        ulong connectionId,
-        string targetWorldId,
-        int portalTileX,
-        int portalTileY)
-    {
-        ArgumentNullException.ThrowIfNull(targetWorldId);
-
-        if (_fastTravelRouter.TryHandlePortalTarget(connectionId, targetWorldId, portalTileX, portalTileY, out ValueTask<WorldTransferOutcome> fastTravelOutcome))
-        {
-            return fastTravelOutcome;
-        }
-
-        return _transfers.TravelAsync(
-            new WorldJourney(connectionId, targetWorldId, WorldTransferPurpose.Portal) { PortalTile = (portalTileX, portalTileY) },
-            CancellationToken.None);
-    }
-
-    /// <inheritdoc/>
     public ValueTask<bool> CollectNearbyPlayersAsync(ulong connectionId, float radius, List<ulong> output) =>
         this.ResolveForConnection(connectionId).CollectNearbyPlayersAsync(connectionId, radius, output);
 
@@ -502,224 +468,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         this.ResolveForConnection(connectionId).TryChargeGoldAsync(connectionId, gold);
 
     /// <inheritdoc/>
-    public void EnqueueMoveInput(ulong connectionId, uint clientTick, Vector2 direction, bool sprint, bool jump = false) =>
-        this.ResolveForConnection(connectionId).EnqueueMoveInput(connectionId, clientTick, direction, sprint, jump);
-
-    /// <inheritdoc/>
-    public OpStatus EnqueueAttackInput(ulong connectionId, ulong targetNetworkId, Vector2 aimWorldPosition, byte abilitySlot) =>
-        this.ResolveForConnection(connectionId).EnqueueAttackInput(connectionId, targetNetworkId, aimWorldPosition, abilitySlot);
-
-    /// <inheritdoc/>
-    public OpStatus EnqueuePickupLoot(ulong connectionId, ulong lootNetworkId) =>
-        this.ResolveForConnection(connectionId).EnqueuePickupLoot(connectionId, lootNetworkId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
-        this.ResolveForConnection(connectionId).SubmitAllocateCharacterPointAsync(connectionId, kind, targetId, amount);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSkillTrainingAsync(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation) =>
-        this.ResolveForConnection(connectionId).SubmitSkillTrainingAsync(connectionId, npcNetworkId, skillId, operation);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitEquipSkillAsync(ulong connectionId, byte slotIndex, ushort skillId) =>
-        this.ResolveForConnection(connectionId).SubmitEquipSkillAsync(connectionId, slotIndex, skillId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitCharacterRespecAsync(ulong connectionId) =>
-        this.ResolveForConnection(connectionId).SubmitCharacterRespecAsync(connectionId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSetRestingAsync(ulong connectionId, bool rest) =>
-        this.ResolveForConnection(connectionId).SubmitSetRestingAsync(connectionId, rest);
-
-    /// <inheritdoc/>
-    public async ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary)
-    {
-        AuthoritativeWorld current = this.ResolveForConnection(connectionId);
-        WorldMutationOutcome outcome = await current.SubmitRespawnAsync(connectionId, mode).ConfigureAwait(false);
-        if (outcome.Status == OpStatus.Ok &&
-            mode == RespawnMode.Sanctuary &&
-            current.WorldKind == WorldKind.Dungeon &&
-            !ReferenceEquals(current, this.DefaultWorld))
-        {
-            _ = await _transfers.TravelAsync(
-                new WorldJourney(connectionId, this.DefaultWorld.WorldId, WorldTransferPurpose.Recall)
-                {
-                    Destination = this.DefaultWorld.DefaultSpawnWorldPosition,
-                }).ConfigureAwait(false);
-        }
-
-        return outcome;
-    }
-
-    /// <inheritdoc/>
-    public bool TryGetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output) =>
-        this.ResolveForConnection(connectionId).TryGetInventorySnapshot(connectionId, output);
-
-    /// <inheritdoc/>
-    public ValueTask<RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier) =>
-        _riftOffers?.SubmitAsync(connectionId, action, npcNetworkId, tier)
-            ?? ValueTask.FromResult(RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable));
-
-    /// <inheritdoc/>
-    public ValueTask<TowerStatusSnapshot> SubmitTowerCommandAsync(ulong connectionId, TowerAction action, ulong npcNetworkId, byte floor) =>
-        _towerEntry?.SubmitAsync(connectionId, action, npcNetworkId, floor)
-            ?? ValueTask.FromResult(TowerStatusSnapshot.Refused(OpStatus.NotFound, TowerError.Unavailable));
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitGuildWarCommandAsync(ulong connectionId, GuildWarAction action, string targetTag) =>
-        _warWorld?.War is { } war
-            ? war.Inbox.SubmitAsync(connectionId, action, targetTag)
-            : ValueTask.FromResult(new WorldMutationOutcome(OpStatus.NotFound, 0));
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, Carbon.Contracts.Common.SeasonKind? season) =>
         this.ResolveForConnection(connectionId).SubmitSeasonSwitchAsync(connectionId, season);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSelectHotbarSlotAsync(ulong connectionId, byte slotIndex) =>
-        this.ResolveForConnection(connectionId).SubmitSelectHotbarSlotAsync(connectionId, slotIndex);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitCraftRecipeAsync(ulong connectionId, ushort recipeId, ushort quantity) =>
-        this.ResolveForConnection(connectionId).SubmitCraftRecipeAsync(connectionId, recipeId, quantity);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitMoveInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId) =>
-        this.ResolveForConnection(connectionId).SubmitMoveInventorySlotAsync(connectionId, fromSlot, toSlot, expectedItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSplitInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId) =>
-        this.ResolveForConnection(connectionId).SubmitSplitInventorySlotAsync(connectionId, fromSlot, toSlot, quantity, expectedItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSortInventoryAsync(ulong connectionId) =>
-        this.ResolveForConnection(connectionId).SubmitSortInventoryAsync(connectionId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
-        this.ResolveForConnection(connectionId).SubmitDestroyInventoryItemAsync(connectionId, slotIndex, quantity, expectedItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation) =>
-        this.ResolveForConnection(connectionId).SubmitCreativeSpawnItemAsync(connectionId, itemId, quantity, targetSlot, operation);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitCreativeFlightAsync(ulong connectionId, bool isFlying) =>
-        this.ResolveForConnection(connectionId).SubmitCreativeFlightAsync(connectionId, isFlying);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
-        this.ResolveForConnection(connectionId).SubmitUpgradeInventoryItemAsync(connectionId, slotIndex, protectionItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitDropInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
-        this.ResolveForConnection(connectionId).SubmitDropInventoryItemAsync(connectionId, slotIndex, quantity, expectedItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
-        this.ResolveForConnection(connectionId).SubmitRepairItemAsync(connectionId, slotIndex, expectedItemId, steps, venue);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
-        this.ResolveForConnection(connectionId).SubmitEnchantItemAsync(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
-        this.ResolveForConnection(connectionId).SubmitSocketItemAsync(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
-
-    /// <inheritdoc/>
-    public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
-        this.ResolveForConnection(connectionId).TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
-        this.ResolveForConnection(connectionId).SubmitPlaceStructureAsync(connectionId, tileX, tileY, structureType, rotation);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
-        this.ResolveForConnection(connectionId).SubmitPlaceStructureBatchAsync(connectionId, tiles, structureType, rotation);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitDemolishStructureAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitDemolishStructureAsync(connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitRepairStructureAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitRepairStructureAsync(connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitUninstallStructureAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitUninstallStructureAsync(connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitToggleDoorAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitToggleDoorAsync(connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitToggleNoRoofAsync(ulong connectionId, int tileX, int tileY, bool noRoof) =>
-        this.ResolveForConnection(connectionId).SubmitToggleNoRoofAsync(connectionId, tileX, tileY, noRoof);
-
-    /// <inheritdoc/>
-    public async ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow)
-    {
-        ArgumentNullException.ThrowIfNull(targetCharacterName);
-        AuthoritativeWorld current = this.ResolveForConnection(connectionId);
-        WorldMutationOutcome outcome = this.TryFindElsewhere(current, targetCharacterName, out Guid guest)
-            ? new WorldMutationOutcome(await _onTick.RunAsync(() => current.TryShareWithCharacter(connectionId, guest, allow)).ConfigureAwait(false), 0)
-            : await current.SubmitBuildPermissionUpdateAsync(connectionId, targetCharacterName, allow).ConfigureAwait(false);
-
-        // The rights are the server's: the plots of another world follow them too (ADR-125 D2).
-        if (outcome.Status == OpStatus.Ok)
-        {
-            _ = _onTick.RunAsync(() => this.RefreshEverySprinkler(current));
-        }
-
-        return outcome;
-    }
-
-    // The rights are the server's, so the friend may be in another world. Each world's lock is taken on its own.
-    private bool TryFindElsewhere(AuthoritativeWorld current, string name, out Guid characterId)
-    {
-        characterId = Guid.Empty;
-        if (current.TryFindCharacter(name, out _))
-        {
-            return false;
-        }
-
-        for (int i = 0; i < _worldList.Count; i++)
-        {
-            if (_worldList[i].TryFindCharacter(name, out characterId))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // The world that made the change has refreshed its own. Nobody waits for this, so a failure is logged here.
-    private OpStatus RefreshEverySprinkler(AuthoritativeWorld changed)
-    {
-        try
-        {
-            for (int i = 0; i < _worldList.Count; i++)
-            {
-                if (!ReferenceEquals(_worldList[i], changed))
-                {
-                    _worldList[i].RefreshSprinklers(OpStatus.Ok);
-                }
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _logger?.LogError(ex, "Refreshing sprinklers after a change of build rights failed.");
-            return OpStatus.Conflict;
-        }
-
-        return OpStatus.Ok;
-    }
 
     /// <inheritdoc/>
     public void StepFixedTick()
@@ -741,6 +491,24 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
 
     /// <summary>Gets who plays in which world, for the ports of the worlds.</summary>
     internal WorldSessions Sessions => _sessions;
+
+    /// <summary>Gets what players ask of the party rift.</summary>
+    internal Rift.RiftRequests RiftRequests => new(_riftOffers);
+
+    /// <summary>Gets what players ask of portals and waystones, which lead from world to world.</summary>
+    internal IWorldTravelService Travel => _fastTravelRouter;
+
+    /// <summary>Gets what players ask about build rights, which are the server's.</summary>
+    internal SharedBuildRights BuildRights => new(_sessions, _worldList, _onTick, _logger);
+
+    /// <summary>Gets what guilds ask of the war.</summary>
+    internal War.GuildWarDesk GuildWarDesk => new(() => _warWorld?.Features.Warfield.War);
+
+    /// <summary>Gets what players ask about their own bodies, in whichever world they are.</summary>
+    internal DungeonRecall SurvivalRequests => new(_sessions, _transfers, this.DefaultWorld);
+
+    /// <summary>Gets what players ask of the challenge tower.</summary>
+    internal Tower.TowerRequests TowerRequests => new(_towerEntry);
 
     /// <summary>Gets the doors a stopping server closes.</summary>
     internal ShutdownDoors Doors => _shutdownDoors;

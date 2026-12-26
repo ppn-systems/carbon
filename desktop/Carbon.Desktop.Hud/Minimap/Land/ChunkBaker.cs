@@ -78,7 +78,7 @@ internal static class ChunkBaker
                 if (world is not null && world.Buildings.TryGetStructure(baseX + lx, baseY + ly, out StructureTile structure) &&
                     structure.IsOccupied && !structure.IsDestroyed)
                 {
-                    c = world.Buildings.IsRoofedAt(baseX + lx, baseY + ly) ? MinimapPalette.Roof : structure.IsSolid ? MinimapPalette.Wall : MinimapPalette.Paving;
+                    c = world.Buildings.Roofs.IsRoofedAt(baseX + lx, baseY + ly) ? MinimapPalette.Roof : structure.IsSolid ? MinimapPalette.Wall : MinimapPalette.Paving;
                 }
 
                 if (!biomeDest.IsEmpty)

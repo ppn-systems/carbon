@@ -75,6 +75,6 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
 
     private bool IsBlockedByBuilding(int tx, int ty) =>
         _world.Buildings.TryGetStructure(tx, ty, out _) ||
-        _world.Buildings.IsRoofedAt(tx, ty) ||
-        _world.Buildings.IsInLight(tx, ty);
+        _world.Buildings.Roofs.IsRoofedAt(tx, ty) ||
+        _world.Buildings.Lights.IsInLight(tx, ty);
 }

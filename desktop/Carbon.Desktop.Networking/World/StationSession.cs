@@ -63,7 +63,7 @@ internal sealed class StationSession
     }
 
     /// <summary>Returns whether an intact forge anvil stands within the server's crafting reach (<see cref="StationReach"/>).</summary>
-    public static bool IsAnvilInReach(IReadOnlyBuildingGrid buildings, Vector2 playerPos, float tileSize) =>
+    public static bool IsAnvilInReach(BuildingGrid buildings, Vector2 playerPos, float tileSize) =>
         StationReach.IsNearStructure(buildings, playerPos, tileSize, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, StationReach.StructureTiles);
 
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>

@@ -82,8 +82,8 @@ internal static class CropSheet
         for (int column = 0; column < s_looks.Length; column++)
         {
             float x = (6f + (CellWidth * column) + 3f) * CropScale;
-            sprites.DrawOutlinedString(font, s_looks[column].Name, new Vector2(x, 16f), s_text, s_black, 1, 0.8f);
-            sprites.DrawOutlinedString(font, s_looks[column].Name, new Vector2(x + ((BlackLeft - 6f) * CropScale), 16f), s_text, s_black, 1, 0.8f);
+            sprites.DrawOutlinedString(font, s_looks[column].Name, new Vector2(x, 16f), s_text, s_black, 0.8f);
+            sprites.DrawOutlinedString(font, s_looks[column].Name, new Vector2(x + ((BlackLeft - 6f) * CropScale), 16f), s_text, s_black, 0.8f);
         }
 
         sprites.End();
@@ -211,5 +211,5 @@ internal static class CropSheet
     }
 
     private static void Label(SpriteBatch sprites, BitmapFont font, string text, float x, float y) =>
-        sprites.DrawOutlinedString(font, text, new Vector2(x * FieldScale, (y * FieldScale) - 20f), s_text, s_black, 1, 0.9f);
+        sprites.DrawOutlinedString(font, text, new Vector2(x * FieldScale, (y * FieldScale) - 20f), s_text, s_black, 0.9f);
 }

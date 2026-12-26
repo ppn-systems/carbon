@@ -73,16 +73,16 @@ public sealed class ConstructionPhase3BuildTests
         env.SetBiome(2, 0, BiomeKind.DeepOcean);
 
         // Shallow water allows WoodBridge, rejects WoodWall until bridge is built; DeepOcean rejects WoodBridge.
-        service.ValidatePlacement(1, 0, StructureKind.WoodBridge, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
-        service.ValidatePlacement(2, 0, StructureKind.WoodBridge, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByWater);
-        service.ValidatePlacement(1, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByWater);
+        service.Placement.Validate(1, 0, StructureKind.WoodBridge, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
+        service.Placement.Validate(2, 0, StructureKind.WoodBridge, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByWater);
+        service.Placement.Validate(1, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByWater);
 
-        service.PlaceBlueprint(actor, 1, 0, StructureKind.WoodBridge, StructureRotation.North).IsSuccess.Should().BeTrue();
-        service.DeliverMaterials(actor, inv, 1, 0).IsSuccess.Should().BeTrue();
-        service.ApplyConstructionWork(actor, 1, 0, 1_000f).Stage.Should().Be(ConstructionStage.Complete);
+        service.Sites.PlaceBlueprint(actor, 1, 0, StructureKind.WoodBridge, StructureRotation.North).IsSuccess.Should().BeTrue();
+        service.Sites.DeliverMaterials(actor, inv, 1, 0).IsSuccess.Should().BeTrue();
+        service.Sites.ApplyConstructionWork(actor, 1, 0, 1_000f).Stage.Should().Be(ConstructionStage.Complete);
 
         // Now a structure may be constructed right on top of the completed bridge.
-        service.ValidatePlacement(1, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
+        service.Placement.Validate(1, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
 
         // Verify fence, barricade, and spike trap passability / speed / trap damage definitions.
         ConstructionFixtures.Catalog.TryGet(StructureKind.WoodFence, out StructureDefinition fence).Should().BeTrue();
@@ -117,10 +117,10 @@ public sealed class ConstructionPhase3BuildTests
             }
         }
 
-        serverWorld.Buildings.IsRoofedAt(2, 2).Should().BeTrue();
+        serverWorld.Buildings.Roofs.IsRoofedAt(2, 2).Should().BeTrue();
         serverWorld.Buildings.SetNoRoof(2, 2, noRoof: true).Should().BeTrue();
-        serverWorld.Buildings.IsNoRoofAt(2, 2).Should().BeTrue();
-        serverWorld.Buildings.IsRoofedAt(2, 2).Should().BeFalse();
+        serverWorld.Buildings.Roofs.IsNoRoofAt(2, 2).Should().BeTrue();
+        serverWorld.Buildings.Roofs.IsRoofedAt(2, 2).Should().BeFalse();
 
         serverWorld.TryGetDelta(0, 0, out ChunkDelta? serverDelta).Should().BeTrue();
         MapChunkDelta wire = SentChunk.Of(serverDelta!);
@@ -128,9 +128,9 @@ public sealed class ConstructionPhase3BuildTests
 
         ChunkWorld2D clientWorld = new(gen);
         clientWorld.ImportDelta(ChunkDeltaPacketMapper.FromPacket(wire, TestStructures.Shipped));
-        clientWorld.Buildings.IsNoRoofAt(2, 2).Should().BeTrue();
-        clientWorld.Buildings.IsRoofedAt(2, 2).Should().BeFalse();
-        clientWorld.Buildings.IsRoofedAt(1, 1).Should().BeTrue();
+        clientWorld.Buildings.Roofs.IsNoRoofAt(2, 2).Should().BeTrue();
+        clientWorld.Buildings.Roofs.IsRoofedAt(2, 2).Should().BeFalse();
+        clientWorld.Buildings.Roofs.IsRoofedAt(1, 1).Should().BeTrue();
     }
 
     private static void BuildRoom(BuildingGrid grid, int x0, int y0, int x1, int y1)

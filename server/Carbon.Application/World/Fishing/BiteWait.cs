@@ -16,7 +16,7 @@ internal sealed class BiteWait(FishingRolls rolls, ChunkWorld2D chunkWorld, IRai
     {
         DeterministicRandom random = rolls.NextLocked(rolls.Key, ownerId);
         bool inRain = rain.IsRaining &&
-            !chunkWorld.Buildings.IsRoofedAt((int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize));
+            !chunkWorld.Buildings.Roofs.IsRoofedAt((int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize));
         return FishingTable.RollWaitTicks(in rod, inRain, rainWaitMultiplier, tickRate, ref random);
     }
 }
