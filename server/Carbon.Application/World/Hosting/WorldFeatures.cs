@@ -85,7 +85,17 @@ internal sealed class WorldFeatures
     public required WorldCommandExecutor CommandExecutor { get; init; }
     public required TradeService Trade { get; init; }
     public required WanderingTraderService Wanderer { get; init; }
-    public required SeasonService Seasons { get; init; }
+    public required SeasonStep SeasonStep { get; init; }
+
+    public required SeasonNews SeasonNews { get; init; }
+
+    public required SeasonNow SeasonNow { get; init; }
+
+    public required FestivalKeeper? FestivalKeeper { get; init; }
+
+    public required FestivalExchange FestivalExchange { get; init; }
+
+    public required TokenDrop TokenDrop { get; init; }
     public required LuckyWheelQueue LuckyWheel { get; init; }
     public required FurnaceService Furnaces { get; init; }
     public required FurnaceRound FurnaceRound { get; init; }
@@ -106,7 +116,15 @@ internal sealed class WorldFeatures
     public required AdminReads AdminReads { get; init; }
     public required PlayerPreparationStep Preparation { get; init; }
     public required LunarEventStep LunarEvents { get; init; }
-    public required WeatherService Weather { get; init; }
+    public required WeatherSchedule WeatherSchedule { get; init; }
+
+    public required RainOnFire RainOnFire { get; init; }
+
+    public required LightningStep Lightning { get; init; }
+
+    public required Rain Rain { get; init; }
+
+    public required Treasure.TreasureGuards TreasureGuards { get; init; }
     public required NightState Night { get; init; }
     public required MonsterWatch MonsterWatch { get; init; }
     public required VillagerRest VillagerRest { get; init; }
@@ -140,7 +158,6 @@ internal sealed class WorldFeatures
     public required DoorRound DoorRound { get; init; }
     public required Doorways Doorways { get; init; }
     public required MonsterSiege Siege { get; init; }
-    public required MonsterBlowReactions Blows { get; init; }
     public required DespawnStep Despawns { get; init; }
     public required FishingLines Fishing { get; init; }
     public required TowerKeeperService TowerKeeper { get; init; }

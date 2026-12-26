@@ -16,7 +16,7 @@ internal sealed class TickParts
         this.Bounds = new(built.Ground.Players, built.Ground.Simulation, built.Dependencies.TileSize);
         this.LunarEvents = new(
             built.Ground.Environment, built.Ground.Clock, built.Dependencies.TickRate, built.Dependencies.WorldKind == WorldKind.Overworld, built.Creature.Creatures, built.Ground.Entropy,
-            new Weather.EnvironmentBroadcast(built.Ground.Players, built.Ground.Outbound));
+            built.Ground.EnvironmentBroadcast);
         this.PlayerAttacks = new(built.Ground.Players, built.Character.StatusEffects, built.Action.Actions);
         this.RiftPayoutStep = new(built.Ground.Traits, built.Arena.Rift.Payouts, built.Ground.Players, built.Character.BagLocks, built.Character.Changes, built.Character.Chat, built.Ground.RewardDelivery);
         this.ArenaDispatch = new(built.Arena.Arenas, built.Ground.Shared.TowerLedger, built.Arena.Rift.Saves, built.Ground.Logger);

@@ -22,6 +22,9 @@ internal static class GlyphEdge
     /// edge is not cut.</summary>
     public static int Margin(float width) => (int)MathF.Ceiling(width) + 1;
 
+    /// <summary>The texels of an edge cell along a side of <paramref name="faceSide"/> texels.</summary>
+    public static int CellSize(int faceSide, int margin) => faceSide + (margin * 2);
+
     /// <summary>
     /// Gets the edge of a face bitmap, <see cref="Margin"/> texels wider on each side than the face, row by row from the
     /// top. A width between two whole numbers lies between their edges by the same fraction.
@@ -33,8 +36,8 @@ internal static class GlyphEdge
     public static byte[] Bake(ReadOnlySpan<byte> coverage, int width, int height, float edgeWidth)
     {
         int margin = Margin(edgeWidth);
-        int cellWidth = width + (margin * 2);
-        int cellHeight = height + (margin * 2);
+        int cellWidth = CellSize(width, margin);
+        int cellHeight = CellSize(height, margin);
         int narrow = (int)edgeWidth;
         float fraction = edgeWidth - narrow;
 
@@ -67,7 +70,7 @@ internal static class GlyphEdge
         float[] rows,
         float[] edge)
     {
-        int cellWidth = width + (margin * 2);
+        int cellWidth = CellSize(width, margin);
         Span<float> whole = rows.AsSpan(0, cellWidth * height);
         Span<float> others = rows.AsSpan(cellWidth * height);
         // One row of the face as what each texel leaves open, with nothing around it as far as a square reaches.
@@ -96,7 +99,7 @@ internal static class GlyphEdge
             Multiply(with, face.AsSpan(radius, cellWidth));
         }
 
-        int cellHeight = height + (margin * 2);
+        int cellHeight = CellSize(height, margin);
         float[] column = new float[cellWidth];
         for (int cellY = 0; cellY < cellHeight; cellY++)
         {

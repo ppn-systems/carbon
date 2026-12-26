@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Application.World.Actors;
 using Carbon.Application.World;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Creative;
@@ -114,7 +115,7 @@ internal static class WorldSeams
 
         internal RiftLedger RiftLedger => world.Features.RiftLedger;
 
-        internal Application.World.Seasons.SeasonService Seasons => world.Features.Seasons;
+        internal SeasonSeam Seasons => new(world);
 
         internal Application.World.Persistence.CharacterExchanges Exchanges => world.Features.Exchanges;
 
@@ -186,6 +187,17 @@ internal static class WorldSeams
         }
     }
 
+    /// <summary>What the tests of the seasons ask of one world.</summary>
+    internal readonly struct SeasonSeam(AuthoritativeWorld world)
+    {
+        internal ulong KeeperNetworkId => world.Features.FestivalKeeper?.NetworkId ?? 0UL;
+
+        internal Application.World.Seasons.SeasonSwitch Switch => world.Features.Shared.SeasonSwitch;
+
+        internal void TryDropTokenLocked(PlayerState attacker, int attackerStage, in NpcActorProfile meta, ulong monsterNetworkId, Vector2 position) =>
+            world.Features.TokenDrop.TryDropLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
+    }
+
     internal static void SetHomeRecallCallback(this AuthoritativeWorld world, Func<ulong, Task<Carbon.Abstractions.World.WorldTransferOutcome>> callback) =>
         world.Features.HomeRecalls.SetCallback(callback);
 
@@ -196,7 +208,7 @@ internal static class WorldSeams
     internal static bool IsDueling(this AuthoritativeWorld world, ulong connectionId) =>
         world.Features.Players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
 
-    internal static float DetectionScaleAt(this AuthoritativeWorld world, Vector2 position) => world.Features.Weather.DetectionScaleAt(position);
+    internal static float DetectionScaleAt(this AuthoritativeWorld world, Vector2 position) => world.Features.Rain.DetectionScaleAt(position);
 
     internal static void BeginRift(this AuthoritativeWorld world, int zone, long partyId, IReadOnlyList<Guid> arrived) =>
         world.Features.RiftAdmission!.BeginRift(zone, partyId, arrived);

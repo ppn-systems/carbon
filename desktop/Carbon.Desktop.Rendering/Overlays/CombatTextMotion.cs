@@ -25,8 +25,6 @@ internal static class CombatTextMotion
     /// <summary>Seconds after which the star is gone.</summary>
     public const float StarSeconds = 0.26f;
 
-    // The numeric face is baked for body text; combat numbers are drawn this much larger so a plain hit reads in a fight.
-    private const float BaseScale = 1.4f;
     private const float StarStartRadius = 18f;
     private const float StarEndRadius = 36f;
     private const float PopStart = 1.7f;
@@ -39,19 +37,25 @@ internal static class CombatTextMotion
     private const float FallStartRate = 10f;
     private const float CalmRiseRate = 40f;
 
-    /// <summary>Gets the size of a kind once it has settled.</summary>
-    public static float KindScale(CombatTextKind kind) => kind switch
+    /// <summary>Gets the size a text is written in.</summary>
+    public static CombatNumberSize SizeOf(CombatTextKind kind, ushort statusEffectId) =>
+        kind == CombatTextKind.Xp || statusEffectId != 0 ? CombatNumberSize.Small
+        : kind == CombatTextKind.Crit ? CombatNumberSize.Large
+        : CombatNumberSize.Medium;
+
+    /// <summary>Gets the size <paramref name="text"/> is written in.</summary>
+    public static CombatNumberSize SizeOf(in FloatingCombatText text) => SizeOf(text.Kind, text.StatusEffectId);
+
+    /// <summary>Gets the units one line of a column of numbers takes at a size.</summary>
+    public static float LineOf(CombatNumberSize size) => size switch
     {
-        CombatTextKind.Taken => 1.15f,
-        CombatTextKind.Crit => 1.7f,
-        CombatTextKind.Xp => 0.85f,
-        CombatTextKind.Dealt or CombatTextKind.Heal or CombatTextKind.Label or _ => 1f,
+        CombatNumberSize.Small => 26f,
+        CombatNumberSize.Large => 48f,
+        CombatNumberSize.Medium or _ => 30f,
     };
 
-    /// <summary>Gets the drawn scale: the kind's size times the pop.</summary>
-    /// <remarks>Includes the size every combat number is drawn at.</remarks>
-    public static float Scale(CombatTextKind kind, float age, bool reduceMotion) =>
-        BaseScale * KindScale(kind) * (reduceMotion ? 1f : Pop(age));
+    /// <summary>Gets the drawn scale: the pop, and 1 once settled, so that a number is drawn at the size it was baked.</summary>
+    public static float Scale(float age, bool reduceMotion) => reduceMotion ? 1f : Pop(age);
 
     /// <summary>Gets the pop: 1.7 down to 0.95, then back to 1.</summary>
     public static float Pop(float age)
@@ -64,7 +68,7 @@ internal static class CombatTextMotion
         return float.Lerp(PopUnder, 1f, UiMotion.EaseOutCubic((age - PopFallSeconds) / PopSettleSeconds));
     }
 
-    /// <summary>Gets the offset in screen pixels from the start, drifting to <paramref name="side"/> (-1 or 1).</summary>
+    /// <summary>Gets the offset in layout units from the start, drifting to <paramref name="side"/> (-1 or 1).</summary>
     public static Vector2 Offset(CombatTextKind kind, float age, float side, bool reduceMotion)
     {
         if (reduceMotion)
@@ -86,7 +90,7 @@ internal static class CombatTextMotion
     /// <summary>Gets the opacity: full until the last quarter second.</summary>
     public static float Alpha(float age) => Math.Clamp((CombatTextFeed.LifeSeconds - age) / FadeSeconds, 0f, 1f);
 
-    /// <summary>Gets the radius of the star behind a critical hit in pixels; a still star has its full size at once.</summary>
+    /// <summary>Gets the radius of the star behind a critical hit in units; a still star has its full size at once.</summary>
     public static float StarRadius(float age, bool still) =>
         still ? StarEndRadius : float.Lerp(StarStartRadius, StarEndRadius, UiMotion.EaseOutCubic(age / StarGrowSeconds));
 
