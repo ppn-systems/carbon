@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Rendering.Effects;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -11,7 +12,8 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// <summary>
 /// Draws the status effects an actor shows as small pixel glyphs with a dark outline and two frames: flames, bubbles,
 /// drops, ice crystals at the feet and stars circling the head. Each shape differs in black alone, and a figure never
-/// takes more than <see cref="MaxQuads"/> quads however many effects it carries.
+/// takes more than <see cref="MaxQuads"/> quads however many effects it carries. A sign that is growing or leaving shows
+/// fewer of its glyphs, and as buds while it is under half (<see cref="SignLevels"/>).
 /// </summary>
 internal static class ActorStatusPainter
 {
@@ -29,6 +31,7 @@ internal static class ActorStatusPainter
     private const int BloodQuads = 3;
     private const int CrystalQuads = 4;
     private const int StarQuads = 4;
+    private const float BudLevel = 0.5f;
 
     private const int Flames = 5;
     private const int Bubbles = 3;
@@ -37,22 +40,23 @@ internal static class ActorStatusPainter
     private const int Stars = 3;
 
     private static readonly ColorRgba s_outline = new(15, 23, 42, 235);
-    private static readonly ColorRgba s_flameHeart = new(255, 243, 176);
-    private static readonly ColorRgba s_flameBody = new(249, 115, 22);
-    private static readonly ColorRgba s_flameTip = new(185, 28, 28);
-    private static readonly ColorRgba s_bubble = new(190, 242, 100);
+    private static readonly ColorRgba s_flameHeart = ElementInks.Of(Element.Fire).Core;
+    private static readonly ColorRgba s_flameBody = ElementInks.Of(Element.Fire).Middle;
+    private static readonly ColorRgba s_flameTip = ElementInks.Of(Element.Fire).Rim;
+    private static readonly ColorRgba s_bubble = ElementInks.Of(Element.Venom).Core;
     private static readonly ColorRgba s_drop = new(220, 38, 80);
-    private static readonly ColorRgba s_crystal = new(125, 211, 252);
+    private static readonly ColorRgba s_crystal = ElementInks.Of(Element.Frost).Middle;
     private static readonly ColorRgba s_star = new(253, 224, 71);
 
     /// <summary>The stars on the far side of the head; drawn before the figure so it covers them.</summary>
-    public static void DrawBehind(GeometryBatch batch, Vector2 foot, float radius, float height, ActorVisualEffectMask effects, float animTime, ulong seed) =>
-        DrawStars(batch, foot, radius, height, effects, animTime, seed, behind: true);
+    public static void DrawBehind(GeometryBatch batch, Vector2 foot, float radius, float height, in SignLevels signs, float animTime, ulong seed) =>
+        DrawStars(batch, foot, radius, height, in signs, animTime, seed, behind: true);
 
     /// <summary>Every glyph in front of the figure. <paramref name="animTime"/> of 0 holds them still.</summary>
-    public static void Draw(GeometryBatch batch, Vector2 foot, float radius, float height, ActorVisualEffectMask effects, float animTime, ulong seed)
+    public static void Draw(GeometryBatch batch, Vector2 foot, float radius, float height, in SignLevels signs, float animTime, ulong seed)
     {
-        if ((effects & Glyphs) == 0)
+        ActorVisualEffectMask effects = signs.Shown;
+        if (effects == 0)
         {
             return;
         }
@@ -61,51 +65,81 @@ internal static class ActorStatusPainter
         float phase = seed % 17 * 0.37f;
         int frame = (int)(animTime / FrameSeconds) & 1;
 
-        if ((effects & ActorVisualEffectMask.Frostbite) != 0)
+        if (signs.Frost > 0f)
         {
             int count = Count(effects, CrystalQuads, Crystals);
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < Standing(count, signs.Frost); i++)
             {
                 float side = count == 1 ? -1f : i - ((count - 1) * 0.5f);
-                Crystal(batch, px, foot + new Vector2(side * radius * 1.05f, i == 1 && count > 2 ? 2.5f * px : -px), ((frame + i) & 1) == 0);
+                Vector2 at = foot + new Vector2(side * radius * 1.05f, i == 1 && count > 2 ? 2.5f * px : -px);
+                if (signs.Frost < BudLevel)
+                {
+                    Bud(batch, px, at, s_crystal);
+                }
+                else
+                {
+                    Crystal(batch, px, at, ((frame + i) & 1) == 0);
+                }
             }
         }
 
-        if ((effects & ActorVisualEffectMask.Burning) != 0)
+        for (int i = 0; signs.Burning > 0f && i < Standing(Count(effects, FlameQuads, Flames), signs.Burning); i++)
         {
-            int count = Count(effects, FlameQuads, Flames);
-            for (int i = 0; i < count; i++)
+            // Flames lick the body at five places, low ones at the sides, and rise a few pixels before starting again.
+            float rise = ((animTime * 1.6f) + phase + (i * 0.37f)) % 1f;
+            Vector2 at = foot + new Vector2(FlameX(i) * radius, -(height * FlameY(i)) - (rise * 4f * px));
+            if (signs.Burning < BudLevel)
             {
-                // Flames lick the body at five places, low ones at the sides, and rise a few pixels before starting again.
-                float rise = ((animTime * 1.6f) + phase + (i * 0.37f)) % 1f;
-                Vector2 at = foot + new Vector2(FlameX(i) * radius, -(height * FlameY(i)) - (rise * 4f * px));
+                Bud(batch, px, at, s_flameBody);
+            }
+            else
+            {
                 Flame(batch, px, at, ((frame + i) & 1) == 0);
             }
         }
 
-        if ((effects & ActorVisualEffectMask.Poisoned) != 0)
+        for (int i = 0; signs.Poisoned > 0f && i < Standing(Count(effects, BubbleQuads, Bubbles), signs.Poisoned); i++)
         {
-            int count = Count(effects, BubbleQuads, Bubbles);
-            for (int i = 0; i < count; i++)
+            float rise = ((animTime * 0.8f) + phase + (i * 0.33f)) % 1f;
+            float x = ((i & 1) == 0 ? -0.95f : 0.95f) * radius * (i == 2 ? 0.2f : 1f);
+            Vector2 at = foot + new Vector2(x + (frame * px), -(height * 0.35f) - (rise * height * 0.75f));
+            if (signs.Poisoned < BudLevel)
             {
-                float rise = ((animTime * 0.8f) + phase + (i * 0.33f)) % 1f;
-                float x = ((i & 1) == 0 ? -0.95f : 0.95f) * radius * (i == 2 ? 0.2f : 1f);
-                Bubble(batch, px, foot + new Vector2(x + (frame * px), -(height * 0.35f) - (rise * height * 0.75f)));
+                Bud(batch, px, at, s_bubble);
+            }
+            else
+            {
+                Bubble(batch, px, at);
             }
         }
 
-        if ((effects & ActorVisualEffectMask.Bleeding) != 0)
+        for (int i = 0; signs.Bleeding > 0f && i < Standing(Count(effects, BloodQuads, Drops), signs.Bleeding); i++)
         {
-            int count = Count(effects, BloodQuads, Drops);
-            for (int i = 0; i < count; i++)
+            float fall = ((animTime * 1.3f) + phase + 0.5f + (i * 0.33f)) % 1f;
+            float x = (i - 1) * radius * 0.75f;
+            Vector2 at = foot + new Vector2(x, -(height * 0.55f) + (fall * height * 0.5f));
+            if (signs.Bleeding < BudLevel)
             {
-                float fall = ((animTime * 1.3f) + phase + 0.5f + (i * 0.33f)) % 1f;
-                float x = (i - 1) * radius * 0.75f;
-                Drop(batch, px, foot + new Vector2(x, -(height * 0.55f) + (fall * height * 0.5f)));
+                Bud(batch, px, at, s_drop);
+            }
+            else
+            {
+                Drop(batch, px, at);
             }
         }
 
-        DrawStars(batch, foot, radius, height, effects, animTime, seed, behind: false);
+        DrawStars(batch, foot, radius, height, in signs, animTime, seed, behind: false);
+    }
+
+    // How many of a sign's glyphs stand at this level: at least one while anything shows.
+    private static int Standing(int count, float level) => (int)MathF.Ceiling(count * MathF.Min(1f, level));
+
+    // A glyph that is coming or going: one cell of its colour in the outline.
+    private static void Bud(GeometryBatch batch, float px, Vector2 at, ColorRgba colour)
+    {
+        (int x, int y) = Cell(at, px);
+        PixelGround.Block(batch, px, x - 1, y - 1, 3, 3, s_outline);
+        PixelGround.Block(batch, px, x, y, 1, 1, colour);
     }
 
     // What one effect may draw when the others on the figure take their share of the quads.
@@ -119,23 +153,33 @@ internal static class ActorStatusPainter
 
     private static float FlameY(int i) => i switch { 0 => 0.12f, 1 => 0.3f, 2 => 0.5f, 3 => 0.08f, _ => 0.82f };
 
-    private static void DrawStars(GeometryBatch batch, Vector2 foot, float radius, float height, ActorVisualEffectMask effects, float animTime, ulong seed, bool behind)
+    private static void DrawStars(GeometryBatch batch, Vector2 foot, float radius, float height, in SignLevels signs, float animTime, ulong seed, bool behind)
     {
-        if ((effects & ActorVisualEffectMask.Stunned) == 0)
+        if (signs.Stunned <= 0f)
         {
             return;
         }
 
         float px = PixelGround.Pixel(batch);
         Vector2 head = foot + new Vector2(0f, -height - (2f * px));
-        int count = Count(effects, StarQuads, Stars);
-        for (int i = 0; i < count; i++)
+        int count = Count(signs.Shown, StarQuads, Stars);
+        for (int i = 0; i < Standing(count, signs.Stunned); i++)
         {
             float angle = (animTime * 5.5f) + (seed % 17 * 0.37f) + (i * (MathF.Tau / count)) + 0.5f;
             (float sin, float cos) = MathF.SinCos(angle);
-            if ((sin < 0f) == behind)
+            if ((sin < 0f) != behind)
             {
-                Star(batch, px, head + new Vector2(cos * MathF.Max(8f, radius * 1.15f), sin * 3.5f));
+                continue;
+            }
+
+            Vector2 at = head + new Vector2(cos * MathF.Max(8f, radius * 1.15f), sin * 3.5f);
+            if (signs.Stunned < BudLevel)
+            {
+                Bud(batch, px, at, s_star);
+            }
+            else
+            {
+                Star(batch, px, at);
             }
         }
     }
