@@ -4,6 +4,8 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -12,14 +14,20 @@ namespace Carbon.Desktop.Hud.Character;
 
 /// <summary>
 /// The character window (opened from the inventory, ADR-021), as large as the inventory so that nothing jumps between
-/// them: its frame and header buttons around <see cref="CharacterNumbersCard"/> and <see cref="AttributeList"/>.
+/// them: its frame and header buttons around the hero, their values and their attributes, and the tip of what is under the
+/// pointer.
 /// </summary>
 internal sealed class CharacterSheetModalWidget
 {
     private readonly CharacterStatsPreview _preview = new();
     private readonly CharacterNumbersCard _numbers = new();
+    private readonly SheetHeroCard _hero = new();
     private readonly AttributeList _attributes = new();
+    private readonly PotentialHeader _potential = new();
+    private readonly SheetTips _tips;
     private readonly CachedLabel<(bool Creative, int Count, int Version)> _respecLabel = new();
+
+    public CharacterSheetModalWidget() => _tips = new SheetTips(_potential);
 
     public static bool ContainsPoint(Vector2 mouse, int viewportWidth, int viewportHeight)
     {
@@ -58,7 +66,7 @@ internal sealed class CharacterSheetModalWidget
     }
 
     /// <summary>Gets the level line of the sheet, formatted again only when it changes.</summary>
-    internal string LevelText(int level) => _numbers.LevelText(level);
+    internal string LevelText(int level) => _hero.LevelText(level);
 
     public void Render(in HudWindowFrame f, bool pointerDown)
     {
@@ -70,30 +78,48 @@ internal sealed class CharacterSheetModalWidget
         bool canReset = AttributeRespec.HasAllocatedSteps(f.World);
         UiButtonState respecState = UiButton.Resolve(in respec, f.Mouse, pointerDown, canReset);
 
+        BitmapFont font = f.Fonts.Ui;
+
+        // Refreshed once a frame, before anything reads it.
+        _ = _preview.Update(f.World, f.World.Progression?.Current, AttributeList.Considered(f.World, in layout, f.Mouse));
+
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         UiWindowFrame.Draw(f.SpriteBatch, f.Skin, in frame, UiButton.Resolve(in close, f.Mouse, pointerDown), window.Scale);
         PlayerModalTabs.DrawBackToInventorySkin(f.SpriteBatch, f.Skin, in window, f.Mouse, pointerDown);
         UiButton.Draw(f.SpriteBatch, f.Skin, in respec, UiButtonKind.Secondary, respecState);
-        CharacterNumbersCard.DrawSkin(f.SpriteBatch, f.Skin, in layout);
-        PrimaryAttributeId? hovered = AttributeList.DrawSkin(f.SpriteBatch, f.Skin, f.World, in layout, f.Mouse, pointerDown);
+        RectangleF left = layout.LeftCard;
+        RectangleF right = layout.RightCard;
+        UiSurface.DrawCard(f.SpriteBatch, f.Skin, in left);
+        UiSurface.DrawCard(f.SpriteBatch, f.Skin, in right);
+        SheetHeroCard.DrawSkin(f.SpriteBatch, f.Skin, f.World, in layout);
+        _numbers.DrawSkin(f.SpriteBatch, f.Skin, font, _preview, in layout);
+        _attributes.DrawSkin(f.SpriteBatch, f.Skin, font, f.World, in layout, f.Mouse, pointerDown);
+        _potential.DrawSkin(f.SpriteBatch, f.Skin, font, f.World, in layout);
         f.SpriteBatch.End();
-
-        // Refreshed once a frame, before the text reads it.
-        _ = _preview.Update(f.World, f.World.Progression?.Current, hovered);
 
         f.Geometry.Begin(f.ScreenProj);
         UiWindowFrame.DrawCloseGlyph(f.Geometry, in frame, window.Scale);
         PlayerModalTabs.DrawBackToInventoryGeometry(f.Geometry, in window);
         CharacterNumbersCard.DrawGeometry(f.Geometry, in layout);
-        AttributeList.DrawGeometry(f.Geometry, f.World, in layout);
+        _attributes.DrawGeometry(f.Geometry, font, f.World, in layout);
+        _hero.DrawGeometry(f.Geometry, f.World, f.Art, f.ReduceMotion ? 0f : f.AnimTime, in layout);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        UiWindowFrame.DrawTitle(f.SpriteBatch, f.Fonts.Ui, GameText.Get("character.title"), window.ContentX, window.Oy, respec.X - window.ContentX - UiMetrics.Space2, window.Scale);
-        PlayerModalTabs.DrawBackToInventoryText(f.SpriteBatch, f.Fonts.Ui, in window);
+        UiWindowFrame.DrawTitle(f.SpriteBatch, font, GameText.Get("character.title"), window.ContentX, window.Oy, respec.X - window.ContentX - UiMetrics.Space2, window.Scale);
+        PlayerModalTabs.DrawBackToInventoryText(f.SpriteBatch, font, in window);
         this.DrawRespecLabel(in f, respec, respecState);
-        _numbers.DrawText(f.SpriteBatch, f.Fonts, f.World, _preview, in layout);
-        _attributes.DrawText(f.SpriteBatch, f.Fonts, f.World, _preview, in layout);
+        _hero.DrawText(f.SpriteBatch, f.Fonts, f.World, _preview.Level, in layout);
+        _numbers.DrawText(f.SpriteBatch, font, _preview, in layout);
+        _potential.DrawText(f.SpriteBatch, font, f.World, in layout);
+        _attributes.DrawText(f.SpriteBatch, font, f.World, _preview, in layout);
+        SheetTipTarget target = _tips.At(font, f.World, in layout, f.Mouse);
+        if (target.Kind != SheetTipKind.None)
+        {
+            RectangleF anchor = target.Anchor;
+            TextTip.Draw(f.SpriteBatch, f.Skin, font, _tips.Text(f.World, _preview, in target), in anchor, f.ViewportWidth, f.ViewportHeight);
+        }
+
         f.SpriteBatch.End();
     }
 
