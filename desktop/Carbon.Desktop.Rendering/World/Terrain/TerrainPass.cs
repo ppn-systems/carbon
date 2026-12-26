@@ -21,8 +21,6 @@ internal sealed class TerrainPass : IDisposable
     private readonly int _uWeatherLocation;
     private Vector3 _weather;
     private Vector3 _wind = new(0f, 0f, DefaultArtPixel);
-    private Matrix4x4 _lastViewProj;
-    private bool _hasViewProj;
     private bool _hasBegun;
 
     /// <summary>Initializes a new instance of the <see cref="TerrainPass"/> class.</summary>
@@ -55,22 +53,9 @@ internal sealed class TerrainPass : IDisposable
         }
 
         _shader.Bind();
-        if (_uViewProjLocation != -1 && (!_hasViewProj || _lastViewProj != viewProjection))
-        {
-            _shader.SetUniform(_uViewProjLocation, in viewProjection);
-            _lastViewProj = viewProjection;
-            _hasViewProj = true;
-        }
-
-        if (_uWindLocation != -1)
-        {
-            _shader.SetUniform(_uWindLocation, in _wind);
-        }
-
-        if (_uWeatherLocation != -1)
-        {
-            _shader.SetUniform(_uWeatherLocation, in _weather);
-        }
+        _shader.SetUniform(_uViewProjLocation, in viewProjection);
+        _shader.SetUniform(_uWindLocation, in _wind);
+        _shader.SetUniform(_uWeatherLocation, in _weather);
 
         _stateCache.SetBlendState(BlendState.NonPremultiplied);
         _hasBegun = true;
