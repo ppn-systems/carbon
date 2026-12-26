@@ -16,7 +16,7 @@ Một `Raycast` trả lời cả "tôi đi thẳng tới đó được không" l
   - **Đường đi** của một thân, theo terrain mask của nó: cái gì chặn thân ấy khi nó di chuyển. Sàn cầu là đất với mọi thân trừ sinh vật nước, vốn theo đúng luật di chuyển của chúng.
 - **D2 — Ai ra đòn cần thấy, ai bước đi cần đường.** Đường nhìn: đòn đánh, kỹ năng, điểm đặt kỹ năng trên đất, đạn, đấu tay đôi, thuần thú, thú đi nhặt, nhặt đồ, quăng câu, đòn của quái và quyết định ra đòn. Đường đi theo mask: lướt (dash), việc lái và khoảng trống của quái trên cạn lẫn dưới nước. Đường đi thẳng của quái được tính như khi đứng trên đất, kể cả lúc nó đang giữa cú nhảy.
 - **D3 — Luật ngắn đứng một chỗ.** "Trong vòng 6 thì luôn thấy, còn lại dừng trước đích 4" là `LineOfSight.IsClear` trong `Carbon.Physics`.
-- **D4 — Bỏ các lối vòng.** `WaterSight`, `HasWaterClearance`, nhánh nước của `TileReach.HasClearLine`, hai lưới của `MonsterAttackEffects`, việc đi từng ô của `CastTarget`. Quăng câu chỉ xét đường nhìn, nên cây trên đảo nhỏ che mặt nước sau nó, và bậc cao giữa người câu và mặt nước cũng che.
+- **D4 — Bỏ các lối vòng.** `WaterSight`, `HasWaterClearance`, nhánh nước của `TileReach.HasClearLine`, hai lưới của `MonsterAttackEffects`, việc đi từng ô của `CastTarget`. Quăng câu chỉ xét đường nhìn, nên cây trên đảo nhỏ che mặt nước sau nó, và bậc cao thấp sau mép nước cũng che như trước mép.
 - **D5 — Quái trên cạn không tự gây sự qua nước sâu.** Mục tiêu nó tự chọn phải có đường đi thẳng tới. Con đã bị đánh thì đáp trả: con bắn thì bắn từ bờ, con đánh gần thì bỏ cuộc theo các cách đã có.
 - **D6 — Đạn bắt đầu ở người bắn.** Đoạn từ người bắn tới chỗ viên đạn sinh ra được xét đường nhìn như mọi đoạn bay sau; đạn bị chặn ở đó kết thúc ngay tick đầu. Nó trúng được gì và được vẽ ở đâu không đổi.
 - **D7 — Ô bị chặn luôn kết thúc tia bằng một điểm chạm.** Khi phép thử chính xác trượt vì làm tròn, khoảng cách lúc tia vào ô là đáp án.
@@ -31,6 +31,6 @@ Một `Raycast` trả lời cả "tôi đi thẳng tới đó được không" l
 ## Consequences
 
 - Người chơi và quái đánh, bắn, nhặt, câu được qua nước sâu; bờ nước không còn là tường với đường nhìn.
-- Bậc cao thấp nay chặn quăng câu.
+- Sau mép nước, cây và bậc cao thấp nay cũng chặn quăng câu.
 - Quái đuổi ra đòn khi thấy mục tiêu trong tầm, không còn đòi đường đi thẳng.
 - Đường đi của sinh vật nước xét bằng tia thay vì lấy mẫu theo bán kính thân.
