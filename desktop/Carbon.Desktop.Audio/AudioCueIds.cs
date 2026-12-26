@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-
 namespace Carbon.Desktop.Audio;
 
 /// <summary>Cue ids from <c>resources/audio/audio.json</c> the client plays by name (ADR-057).</summary>
@@ -8,6 +7,25 @@ internal static class AudioCueIds
 {
     public const string Hit = "combat_hit";
     public const string Crit = "combat_crit";
+    public const string SwingSword = "combat_swing_sword";
+    public const string SwingAxe = "combat_swing_axe";
+    public const string SwingPickaxe = "combat_swing_pickaxe";
+    public const string SwingPunch = "combat_swing_punch";
+    public const string BowShot = "combat_bow_shot";
+    public const string StaffCast = "combat_staff_cast";
+    public const string OtherSwingSword = "combat_swing_sword_other";
+    public const string OtherSwingAxe = "combat_swing_axe_other";
+    public const string OtherSwingPickaxe = "combat_swing_pickaxe_other";
+    public const string OtherSwingPunch = "combat_swing_punch_other";
+    public const string OtherBowShot = "combat_bow_shot_other";
+    public const string OtherStaffCast = "combat_staff_cast_other";
+    public const string SkillFire = "combat_skill_fire";
+    public const string SkillLightning = "combat_skill_lightning";
+    public const string SkillArcane = "combat_skill_arcane";
+    public const string SkillEarth = "combat_skill_earth";
+    public const string SkillShadow = "combat_skill_shadow";
+    public const string SkillGuard = "combat_skill_guard";
+    public const string SkillNature = "combat_skill_nature";
     public const string MonsterHurt = "combat_monster_hurt";
     public const string MonsterDeath = "combat_monster_death";
     public const string BossDeath = "combat_boss_death";
@@ -27,6 +45,12 @@ internal static class AudioCueIds
     public const string Land = "move_land";
     public const string Splash = "move_splash";
     public const string Swim = "move_swim";
+    public const string StepGrass = "step_grass";
+    public const string StepSand = "step_sand";
+    public const string StepStone = "step_stone";
+    public const string StepSnow = "step_snow";
+    public const string StepWater = "step_water";
+    public const string StepWood = "step_wood";
     public const string FishingLand = "fishing_land";
     public const string FishingLift = "fishing_lift";
     public const string FishingSnap = "fishing_snap";
@@ -40,6 +64,7 @@ internal static class AudioCueIds
     public const string DoorOpen = "door_open";
     public const string DoorClose = "door_close";
     public const string BuildPlace = "build_place";
+    public const string OtherBuildPlace = "build_place_other";
     public const string BuildBreak = "build_break";
     public const string StructureSiegeHit = "structure_siege_hit";
     public const string StatusSlimed = "status_slimed";
@@ -69,10 +94,28 @@ internal static class AudioCueIds
     public const string UiClose = "ui_close";
     public const string UiError = "ui_error";
     public const string UiNotify = "ui_notify";
+    public const string AmbiencePlainsDay = "amb_plains_day";
+    public const string AmbiencePlainsNight = "amb_plains_night";
+    public const string AmbienceForestDay = "amb_forest_day";
+    public const string AmbienceForestNight = "amb_forest_night";
+    public const string AmbienceJungle = "amb_jungle";
+    public const string AmbienceSwamp = "amb_swamp";
+    public const string AmbienceDesert = "amb_desert";
+    public const string AmbienceBeach = "amb_beach";
+    public const string AmbienceSnow = "amb_snow";
+    public const string AmbienceVolcanic = "amb_volcanic";
+    public const string AmbienceSky = "amb_sky";
     public const string MusicMenu = "music_menu";
     public const string MusicTown = "music_town";
     public const string MusicCombat = "music_combat";
     public const string MusicBoss = "music_boss";
     public const string MusicDungeon = "music_calm_night";
+    public const string MusicTemperateDay = "music_temperate_day";
+    public const string MusicTemperateNight = "music_temperate_night";
+    public const string MusicAridDay = "music_arid_day";
+    public const string MusicAridNight = "music_arid_night";
+    public const string MusicColdDay = "music_cold_day";
+    public const string MusicColdNight = "music_cold_night";
+    public const string MusicVolcanic = "music_volcanic";
     public const string DeathSting = "music_death_sting";
 }
