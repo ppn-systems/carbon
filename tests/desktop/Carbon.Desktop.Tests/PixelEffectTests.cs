@@ -116,7 +116,7 @@ public sealed class PixelEffectTests
     [InlineData(ActionAnimationKind.SelfAura, 0xDCFCE7, 0x4ADE80, 0x166534)]
     [InlineData(ActionAnimationKind.GuardAegis, 0xFEF9C3, 0xFACC15, 0x92400E, 0x1F1308)]
     [InlineData(ActionAnimationKind.ShadowDash, 0xC4B5FD, 0xA78BFA, 0x8B5CF6)]
-    [InlineData(ActionAnimationKind.VolleyShot, 0xF1F5F9, 0xB45309, 0x1F1308, 0xFDE047)]
+    [InlineData(ActionAnimationKind.VolleyShot, 0xF8FAFC, 0xFDE047, 0x713F12)]
     public void Paint_EachSkillHasItsThreeValues(ActionAnimationKind kind, int core, int middle, int rim, int extra = -1)
     {
         // The fourth colour is a dark line or a tail beside the three values.
@@ -170,21 +170,17 @@ public sealed class PixelEffectTests
     }
 
     [Fact]
-    public void Volley_ThreeArrowsFanTwelveDegreesApart()
+    public void The_volley_shows_no_arrow_that_does_not_fly()
     {
-        Vector2 hand = s_caster + new Vector2(0f, -7f);
-        float[] angles =
-        [
-            .. Cast(ActionAnimationKind.VolleyShot, 0.6f)
-                .Where(static q => q.Colour is { R: 241, G: 245, B: 249 })
-                .Select(q => new Vector2((q.X + (q.Width * 0.5f)) * ArtPixel, (q.Y + (q.Height * 0.5f)) * ArtPixel) - hand)
-                .Select(static v => MathF.Atan2(v.Y, v.X) * 180f / MathF.PI),
-        ];
+        // The hands loose the string as for one arrow; the arrows that fly are the server's shots.
+        for (int step = 0; step < 20; step++)
+        {
+            float progress = step / 20f;
+            HashSet<(byte, byte, byte)> loosed = Colours(Cast(ActionAnimationKind.BowShot, progress));
+            loosed.Add((253, 224, 71));
 
-        angles.Should().Contain(static a => a < -8f && a > -16f);
-        angles.Should().Contain(static a => MathF.Abs(a) < 4f);
-        angles.Should().Contain(static a => a > 8f && a < 16f);
-        angles.Should().OnlyContain(static a => MathF.Abs(a) < 16f);
+            Colours(Cast(ActionAnimationKind.VolleyShot, progress)).Should().BeSubsetOf(loosed, "no shaft or head of its own at {0}", progress);
+        }
     }
 
     [Fact]
