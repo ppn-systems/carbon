@@ -66,7 +66,7 @@ internal sealed class MenuFlow : IDisposable
         this.Mods = mods ?? throw new ArgumentNullException(nameof(mods));
         this.SignIns = signIns ?? throw new ArgumentNullException(nameof(signIns));
         this.Hero = hero ?? throw new ArgumentNullException(nameof(hero));
-        this.Backdrop = new MenuBackdrop(options.MenuMotion, mods.VectorArt);
+        this.Backdrop = new MenuBackdrop(options.View.MenuMotion, mods.VectorArt);
         _effects = new SettingsEffects(files.Settings, ui, audio, this.RefreshBackdrop);
     }
 
@@ -130,7 +130,7 @@ internal sealed class MenuFlow : IDisposable
 
     /// <summary>Gets the quality the menus are drawn in: the forced one, the chosen one, or the one judged for the chip.</summary>
     public GraphicsQuality QualityInUse => GraphicsQualityPolicy.Resolve(
-        this.Options.GraphicsQualityOverride, this.Files.Settings.Settings.Display.GraphicsQuality, this.GraphicsChip);
+        this.Options.View.GraphicsQualityOverride, this.Files.Settings.Settings.Display.GraphicsQuality, this.GraphicsChip);
 
     /// <summary>Gets or sets the game window the display settings act on; <see langword="null"/> in tests and tools.</summary>
     public IGameWindow? Window { get; set; }

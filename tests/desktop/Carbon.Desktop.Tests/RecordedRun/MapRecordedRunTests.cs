@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -12,7 +13,6 @@ using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
@@ -48,7 +48,7 @@ public sealed class MapRecordedRunTests : IAsyncDisposable
 
     public MapRecordedRunTests()
     {
-        _session = new MultiplayerSession(new DesktopOptions { ConfigCacheDirectory = _cache });
+        _session = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache });
         _server = new ScriptedMap();
     }
 

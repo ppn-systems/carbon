@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -55,7 +56,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available");
 
     private readonly GraphicsDevice _device = new(HeadlessGl.Create());
-    private readonly MultiplayerSession _session = new(new DesktopOptions());
+    private readonly MultiplayerSession _session = new(new ServerOptions(), new PathOptions());
 
     public async ValueTask DisposeAsync()
     {

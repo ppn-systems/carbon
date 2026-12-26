@@ -18,11 +18,11 @@ namespace Carbon.ScreenshotTool.Drivers;
 /// <c>auction_search</c> searches instead, so the listings are on the browse tab.
 /// </summary>
 /// <param name="setup">What the drivers are built from.</param>
-internal sealed class AuctionCaptureDriver(CaptureSetup setup) : StagedWindowDriver(setup.Options.CaptureModal is "auction" or "auction_search")
+internal sealed class AuctionCaptureDriver(CaptureSetup setup) : StagedWindowDriver(setup.Automation.CaptureModal is "auction" or "auction_search")
 {
     private readonly IWorldSession _session = setup.Session;
     private readonly HudOverlayRenderer _hud = setup.Hud;
-    private readonly bool _search = setup.Options.CaptureModal == "auction_search";
+    private readonly bool _search = setup.Automation.CaptureModal == "auction_search";
     private readonly long _price = setup.Words.AuctionPrice;
     private int _done;
 

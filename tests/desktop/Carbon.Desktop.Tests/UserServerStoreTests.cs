@@ -101,9 +101,9 @@ public sealed class UserServerStoreTests : IDisposable
     {
         InMemoryUserServerStore fakeStore = new();
         IniDocument shipped = IniDocument.Parse("[server.home]\nname = Home Realm\nhost = 127.0.0.1\nport = 57207\n");
-        DesktopOptions options = new() { ServerHost = "127.0.0.1", ServerTcpPort = 57207 };
+        DesktopOptions options = new() { Server = new() { ServerHost = "127.0.0.1", ServerTcpPort = 57207 } };
 
-        ServerDirectory directory = ServerDirectory.Load(options, fakeStore);
+        ServerDirectory directory = ServerDirectory.Load(options.Server, fakeStore);
         _ = directory;
 
         ServerDirectory merged = ServerDirectory.FromIni(shipped, "127.0.0.1", 57207, fakeStore.Load(), fakeStore);

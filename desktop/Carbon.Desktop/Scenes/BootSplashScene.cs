@@ -37,18 +37,14 @@ internal sealed class BootSplashScene : GameScene
     private static readonly ColorRgba s_barTrack = new(14, 18, 28, 255);
 
     private readonly MenuFlow _flow;
-    private readonly Func<string, string?> _readEnv;
     private GeometryBatch? _geometry;
     private float _elapsed;
     private bool _finished;
     private bool _shown;
 
-    public BootSplashScene(MenuFlow flow, Func<string, string?>? readEnv = null)
-        : base(nameof(BootSplashScene))
-    {
+    public BootSplashScene(MenuFlow flow)
+        : base(nameof(BootSplashScene)) =>
         _flow = flow ?? throw new ArgumentNullException(nameof(flow));
-        _readEnv = readEnv ?? Environment.GetEnvironmentVariable;
-    }
 
     /// <summary>Gets current fill progress from 0 to 1 (tests).</summary>
     internal float Progress => Math.Clamp(_elapsed / SplashSeconds, 0f, 1f);
@@ -75,7 +71,7 @@ internal sealed class BootSplashScene : GameScene
             return;
         }
 
-        if (_flow.Options.AutoLogin || _flow.Capture?.SkipSplash == true)
+        if (_flow.Options.Server.AutoLogin || _flow.Capture?.SkipSplash == true)
         {
             this.Finish(context);
             return;
@@ -186,7 +182,7 @@ internal sealed class BootSplashScene : GameScene
         try
         {
             next = this.CreateNext();
-            context.Scenes.ChangeScene(next, transitionDuration: _flow.Options.AutoLogin || _flow.Capture?.SkipSplash == true ? 0f : 0.18f);
+            context.Scenes.ChangeScene(next, transitionDuration: _flow.Options.Server.AutoLogin || _flow.Capture?.SkipSplash == true ? 0f : 0.18f);
             next = null;
         }
         finally
@@ -195,10 +191,10 @@ internal sealed class BootSplashScene : GameScene
         }
     }
 
-    // Automatic sign-in, captures and CARBON_LANG already decided how the game starts, so none of them is asked.
+    // Automatic sign-in, captures and a forced language already decided how the game starts, so none of them is asked.
     private GameScene CreateNext()
     {
-        if (!_flow.Options.AutoLogin && _flow.Capture is null && string.IsNullOrEmpty(_readEnv(GameText.LanguageEnvironmentVariable)))
+        if (!_flow.Options.Server.AutoLogin && _flow.Capture is null && _flow.Options.View.Language is null)
         {
             if (_flow.Files.Settings.Settings.General.Language.Length == 0)
             {

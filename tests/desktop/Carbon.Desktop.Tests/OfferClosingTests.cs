@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -7,7 +8,6 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Networking.Chat;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Gameplay.GuildWars;
@@ -262,8 +262,8 @@ public sealed class OfferClosingTests
         {
             _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
                 Substitute.For<IVectorArtLibrary>(), this.State);
-            this.Wars = new GuildWarInteraction(this.Session, _hud, new DesktopOptions());
-            this.Party = new PartyInteraction(this.Session, _hud, new DesktopOptions(), this.Clock);
+            this.Wars = new GuildWarInteraction(this.Session, _hud, new AutomationOptions());
+            this.Party = new PartyInteraction(this.Session, _hud, new AutomationOptions(), this.Clock);
         }
 
         public ManualClock Clock { get; } = new();

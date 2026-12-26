@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Maps.Biomes;
 using FluentAssertions;
 using Xunit;
@@ -21,8 +22,8 @@ public sealed class DesktopOptionsTests
 
         DesktopOptions options = DesktopOptions.FromEnvironment(k => env.GetValueOrDefault(k));
 
-        options.FocusBiome.Should().Be(BiomeKind.RedMesa);
-        options.AutoWalk.Should().Be((1f, 0.5f));
+        options.View.FocusBiome.Should().Be(BiomeKind.RedMesa);
+        options.Automation.AutoWalk.Should().Be((1f, 0.5f));
     }
 
     [Theory]
@@ -32,8 +33,30 @@ public sealed class DesktopOptionsTests
     {
         DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_AUTO_WALK" ? raw : null);
 
-        options.AutoWalk.Should().Be((1f, 0.5f));
-        options.AutoWalkSeconds.Should().Be(seconds);
+        options.Automation.AutoWalk.Should().Be((1f, 0.5f));
+        options.Automation.AutoWalkSeconds.Should().Be(seconds);
+    }
+
+    [Theory]
+    [InlineData("vi", "vi")]
+    [InlineData("xx", "xx")]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void FromEnvironment_Language_IsTheForcedOneOrNone(string? raw, string? language)
+    {
+        DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_LANG" ? raw : null);
+
+        options.View.Language.Should().Be(language);
+    }
+
+    [Fact]
+    public void ServerOptions_Printed_LeaveThePasswordOut()
+    {
+        ServerOptions server = new() { ServerHost = "play.example", Username = "kestrel", Password = "s3cret-word" };
+
+        string printed = server.ToString();
+
+        printed.Should().Contain("play.example").And.Contain("kestrel").And.NotContain("s3cret-word").And.NotContain("Password");
     }
 
     [Theory]
@@ -43,7 +66,7 @@ public sealed class DesktopOptionsTests
     {
         DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_WINDOW_SIZE" ? raw : null);
 
-        options.WindowSize.Should().Be((width, height));
+        options.View.WindowSize.Should().Be((width, height));
     }
 
     [Theory]
@@ -55,7 +78,7 @@ public sealed class DesktopOptionsTests
     {
         DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_WINDOW_SIZE" ? raw : null);
 
-        options.WindowSize.Should().BeNull();
+        options.View.WindowSize.Should().BeNull();
     }
 
     [Fact]
@@ -63,8 +86,8 @@ public sealed class DesktopOptionsTests
     {
         DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_FOCUS_BIOME" ? "Moon" : null);
 
-        options.FocusBiome.Should().BeNull();
-        options.AutoWalk.Should().BeNull();
+        options.View.FocusBiome.Should().BeNull();
+        options.Automation.AutoWalk.Should().BeNull();
     }
 
     [Theory]
@@ -77,6 +100,6 @@ public sealed class DesktopOptionsTests
     {
         DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_AUTO_ATTACK" ? value : null);
 
-        options.AutoAttackSeconds.Should().BeApproximately(expected, 1e-4f, "CARBON_AUTO_ATTACK is seconds between swings, 0 = off");
+        options.Automation.AutoAttackSeconds.Should().BeApproximately(expected, 1e-4f, "CARBON_AUTO_ATTACK is seconds between swings, 0 = off");
     }
 }

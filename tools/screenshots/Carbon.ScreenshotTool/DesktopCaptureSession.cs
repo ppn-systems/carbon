@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
@@ -20,49 +20,51 @@ using Carbon.ScreenshotTool.Previews;
 namespace Carbon.ScreenshotTool;
 
 /// <summary>Implements automated menu/world screenshot capture and driver routing for <c>capture.sh</c>.</summary>
-internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSession
+internal sealed class DesktopCaptureSession(PathOptions paths, AutomationOptions automation, ToolWords words) : ICaptureSession
 {
     private static readonly TimeSpan s_menuDeadline = TimeSpan.FromSeconds(60);
 
-    private readonly DesktopOptions _options = options ?? throw new ArgumentNullException(nameof(options));
+    private readonly PathOptions _paths = paths ?? throw new ArgumentNullException(nameof(paths));
+    private readonly AutomationOptions _automation = automation ?? throw new ArgumentNullException(nameof(automation));
+    private readonly ToolWords _words = words ?? throw new ArgumentNullException(nameof(words));
     private readonly Stopwatch _menuClock = Stopwatch.StartNew();
     private bool _captured;
     private bool _gaveUp;
 
-    public bool SkipSplash => !string.IsNullOrWhiteSpace(_options.CaptureScene);
+    public bool SkipSplash => !string.IsNullOrWhiteSpace(_words.CaptureScene);
 
     public bool TryStartCaptureScene(MenuFlow flow, out Func<GameScene>? nextSceneFactory)
     {
         ArgumentNullException.ThrowIfNull(flow);
-        nextSceneFactory = MenuCaptureScenes.Open(flow.Options.CaptureScene, flow);
-        return MenuCaptureScenes.Knows(flow.Options.CaptureScene);
+        nextSceneFactory = MenuCaptureScenes.Open(_words.CaptureScene, flow);
+        return MenuCaptureScenes.Knows(_words.CaptureScene);
     }
 
     public IMenuSceneCapture CreateMenuCapture(string sceneName) =>
-        new MenuCaptureAdapter(new MenuSceneCapture(_options, sceneName), this);
+        new MenuCaptureAdapter(new MenuSceneCapture(_words, _automation.AutoExit, sceneName), this);
 
     // A menu scenario that never shows its screen would otherwise wait until capture.sh kills the client.
     private void CheckMenuDeadline(SceneContext context, bool captured)
     {
         _captured |= captured;
-        if (_options.CaptureScene.Length == 0 || _captured || _gaveUp)
+        if (_words.CaptureScene.Length == 0 || _captured || _gaveUp)
         {
             return;
         }
 
-        bool known = MenuCaptureScenes.Knows(_options.CaptureScene);
+        bool known = MenuCaptureScenes.Knows(_words.CaptureScene);
         if (known && _menuClock.Elapsed < s_menuDeadline)
         {
             return;
         }
 
         _gaveUp = true;
-        MissingScene.Report(_options, known ? $"the '{_options.CaptureScene}' screen" : $"unknown CARBON_CAPTURE_SCENE '{_options.CaptureScene}'");
+        MissingScene.Report(_words, known ? $"the '{_words.CaptureScene}' screen" : $"unknown CARBON_CAPTURE_SCENE '{_words.CaptureScene}'");
         context.Window.Close();
     }
 
-    public IWorldSceneCapture CreateWorldCapture(IWorldSession session, HudOverlayRenderer hud, DesktopOptions worldOptions) =>
-        new WorldCaptureAdapter(new CaptureSetup(session, hud, worldOptions, ToolWords.Read(Environment.GetEnvironmentVariable)));
+    public IWorldSceneCapture CreateWorldCapture(IWorldSession session, HudOverlayRenderer hud) =>
+        new WorldCaptureAdapter(new CaptureSetup(session, hud, _automation, _paths, _words));
 
     private sealed class MenuCaptureAdapter(MenuSceneCapture inner, DesktopCaptureSession owner) : IMenuSceneCapture
     {
@@ -86,13 +88,13 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         public WorldCaptureAdapter(CaptureSetup setup)
         {
             _setup = setup;
-            _preview = PreviewList.Create(new PreviewSeed(setup.Session, setup.Hud, setup.Words, setup.Options.UiPreview ?? string.Empty, string.Empty));
+            _preview = PreviewList.Create(new PreviewSeed(setup.Session, setup.Hud, setup.Words, setup.Automation.UiPreview ?? string.Empty, string.Empty));
             _drivers = new CaptureDrivers(DriverList.Create(setup, _preview));
-            _capture = new AutoCapture(setup.Options);
+            _capture = new AutoCapture(setup.Automation, setup.Words);
         }
 
         public DesktopInputFrame PinInput(in DesktopInputFrame input) => _preview.PinInput(
-            _setup.Options.CaptureMouse is (float x, float y) ? input with { MouseScreenPosition = new Vector2(x, y) } : input);
+            _setup.Words.CaptureMouse is (float x, float y) ? input with { MouseScreenPosition = new Vector2(x, y) } : input);
 
         public void BeforeUpdate(int frame) => _drivers.Update(frame);
 
@@ -123,7 +125,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
         // The scene check speaks before the drivers do: it knows the window that was asked for.
         private string? Missing() =>
-            _drivers.Refusal(SceneCheck.Missing(_setup.Options, _setup.Hud.State, _setup.Session, _setup.Hud.Elements.Chat.HasOpenOffer,
+            _drivers.Refusal(SceneCheck.Missing(_setup.Words, _setup.Automation, _setup.Hud.State, _setup.Session, _setup.Hud.Elements.Chat.HasOpenOffer,
                 _drivers.ReportsItsWindow));
     }
 }

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Host.Lifecycle;
@@ -107,7 +107,7 @@ public sealed class LocalWorldStopTests : IDisposable
     [Fact]
     public void TheClientWaits_LongerThanTheHostTakesToStop()
     {
-        using LocalWorld world = new(new DesktopOptions());
+        using LocalWorld world = new(new PathOptions());
 
         LocalWorld.HostStopBudget.Should().Be(StopShares.WithoutNotice);
         world.StopTimeout.Should().BeGreaterThan(StopShares.WithoutNotice);
@@ -116,8 +116,8 @@ public sealed class LocalWorldStopTests : IDisposable
     private LocalWorld Running(string afterInputCloses, TimeSpan? stopTimeout = null)
     {
         LocalWorld world = stopTimeout is { } limit
-            ? new LocalWorld(new DesktopOptions()) { StopTimeout = limit }
-            : new LocalWorld(new DesktopOptions());
+            ? new LocalWorld(new PathOptions()) { StopTimeout = limit }
+            : new LocalWorld(new PathOptions());
         ProcessStartInfo start = new("/bin/sh")
         {
             RedirectStandardInput = true,
