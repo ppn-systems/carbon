@@ -10,7 +10,6 @@ using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items;
 using Carbon.Economy.Currency;
-using Carbon.Economy.Vault;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -271,7 +270,7 @@ internal sealed class AuctionWorldService
             copy.SetSlot(i, slots[i]);
         }
 
-        return GuildVaultRules.PutInBag(copy, in stack, GuildVaultRules.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId)) == 0;
+        return StackTransfer.PutInBag(copy, in stack, StackTransfer.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId)) == 0;
     }
 
     private void CompleteLocked(AuctionTicket ticket, bool committed)
@@ -304,6 +303,6 @@ internal sealed class AuctionWorldService
         }
 
         // A listing that was not saved goes back to the slot it came from.
-        _settlement.Settle(ticket.CharacterId, stack, ticket.Kind == AuctionRequestKind.Create ? ticket.BagSlot : GuildVaultRules.AnySlot, gold, reason);
+        _settlement.Settle(ticket.CharacterId, stack, ticket.Kind == AuctionRequestKind.Create ? ticket.BagSlot : StackTransfer.AnySlot, gold, reason);
     }
 }

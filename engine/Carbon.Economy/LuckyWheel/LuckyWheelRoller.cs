@@ -28,7 +28,7 @@ public static class LuckyWheelRoller
     {
         ArgumentNullException.ThrowIfNull(wheel);
         ArgumentNullException.ThrowIfNull(odds);
-        if (!wheel.IsConfigured || !odds.IsConfigured || wheel.Wedges.Length != odds.WedgeCount)
+        if (!odds.IsConfigured || wheel.Wedges.Length != odds.WedgeCount)
         {
             throw new InvalidOperationException("LuckyWheelTable or LuckyWheelOddsTable is not configured.");
         }

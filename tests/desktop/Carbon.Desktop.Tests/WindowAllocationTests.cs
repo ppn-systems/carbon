@@ -221,7 +221,6 @@ public sealed class WindowAllocationTests : IDisposable
     public void LuckyWheel_UnchangedFrames_AllocateNothing()
     {
         LuckyWheelTable table = _world.Items.Rules.LuckyWheel;
-        table.IsConfigured.Should().BeTrue();
         this.Put(0, table.TicketItemId, 20);
         _wheel.OnOpened(_world);
 
@@ -232,7 +231,6 @@ public sealed class WindowAllocationTests : IDisposable
     public void LuckyWheel_WithAPointerOnAPrize_AllocatesNothing()
     {
         LuckyWheelTable table = _world.Items.Rules.LuckyWheel;
-        table.IsConfigured.Should().BeTrue();
         _wheel.OnOpened(_world);
         _wheelPointer = LuckyWheelLayout.For(Width, Height).Grand(0).Center;
 

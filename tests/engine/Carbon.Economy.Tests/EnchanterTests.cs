@@ -76,7 +76,7 @@ public sealed class EnchanterTests
         for (int seed = 1; seed <= Rolls; seed++)
         {
             DeterministicRandom random = new((ulong)seed * 7919UL);
-            counts[EnchantmentCatalog.RollRank(keenEdge, weights, budgetRoom: 1_000f, ref random)]++;
+            counts[EnchantPool.RollRank(keenEdge, weights, budgetRoom: 1_000f, ref random)]++;
         }
 
         int total = 0;
@@ -145,15 +145,15 @@ public sealed class EnchanterTests
 
             attempt.IsOk.Should().BeTrue();
             (gold - wallet.Gold).Should().Be(attempt.GoldSpent);
-            attempt.GoldSpent.Should().Be(Catalog.GetEnchantGold(tier, n));
+            attempt.GoldSpent.Should().Be(Catalog.Cost.GetEnchantGold(tier, n));
             attempt.GoldSpent.Should().BeGreaterThan(previous, "each further enchant on the same item costs more");
             previous = attempt.GoldSpent;
         }
 
-        Catalog.GetEnchantGold(1, 0).Should().Be(530L);
-        Catalog.GetEnchantGold(1, 1).Should().Be(1484L, "x2.8 per earlier enchant");
-        Catalog.GetEnchantGold(1, 200).Should().Be(530L * 200L, "the growth is capped at x200");
-        Catalog.GetServiceGold(2, 3).Should().Be(Catalog.GetEnchantGold(2, 3), "a cleanse or reroll pays the current grown cost");
+        Catalog.Cost.GetEnchantGold(1, 0).Should().Be(530L);
+        Catalog.Cost.GetEnchantGold(1, 1).Should().Be(1484L, "x2.8 per earlier enchant");
+        Catalog.Cost.GetEnchantGold(1, 200).Should().Be(530L * 200L, "the growth is capped at x200");
+        Catalog.Cost.GetServiceGold(2, 3).Should().Be(Catalog.Cost.GetEnchantGold(2, 3), "a cleanse or reroll pays the current grown cost");
     }
 
     [Fact]
@@ -173,14 +173,14 @@ public sealed class EnchanterTests
             long scrollGold = s_economy.Items.TryGet(scroll, out ItemCatalogEntry? entry) ? entry.BasePrice : 0L;
             int lines = Catalog.GetMaxLines(tier);
 
-            double first = (Catalog.GetEnchantGold(tier, 0) + scrollGold) / goldPerHour;
-            double full = Enumerable.Range(0, lines).Sum(n => Catalog.GetEnchantGold(tier, n) + scrollGold) / goldPerHour;
+            double first = (Catalog.Cost.GetEnchantGold(tier, 0) + scrollGold) / goldPerHour;
+            double full = Enumerable.Range(0, lines).Sum(n => Catalog.Cost.GetEnchantGold(tier, n) + scrollGold) / goldPerHour;
 
             // Toward a perfect item: 4 rerolls, then 2 cleanse + re-enchant cycles, each at the CURRENT grown cost.
-            double perfectGold = 4 * (Catalog.GetServiceGold(tier, lines) + scrollGold);
+            double perfectGold = 4 * (Catalog.Cost.GetServiceGold(tier, lines) + scrollGold);
             for (int cycle = 0; cycle < 2; cycle++)
             {
-                perfectGold += Catalog.GetServiceGold(tier, lines + cycle) + scrollGold + Catalog.GetEnchantGold(tier, lines + cycle) + scrollGold;
+                perfectGold += Catalog.Cost.GetServiceGold(tier, lines + cycle) + scrollGold + Catalog.Cost.GetEnchantGold(tier, lines + cycle) + scrollGold;
             }
 
             double perfect = full + (perfectGold / goldPerHour);
@@ -358,7 +358,7 @@ public sealed class EnchanterTests
     {
         string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "config", "enchantments.json"))
             .Replace("\"maxLinesHighTier\": 4", "\"maxLinesHighTier\": 9", StringComparison.Ordinal);
-        FluentActions.Invoking(() => EnchantmentCatalog.LoadFromJson(json, s_economy.Items)).Should().Throw<InvalidDataException>();
+        FluentActions.Invoking(() => EnchantmentCompiler.LoadFromJson(json, s_economy.Items)).Should().Throw<InvalidDataException>();
     }
 
     [Fact]

@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Ui.Controls;
@@ -331,7 +330,7 @@ internal sealed class SocialGuildTab : ISocialPage
                 new TextArg("online", k.Online),
                 new TextArg("count", k.Total),
                 new TextArg("max", SocialLimits.MaxGuildMembers),
-                new TextArg("power", PowerNumberFormatter.FormatCompact(k.Power)),
+                TextArg.Compact("power", k.Power),
                 new TextArg("founded", SocialTimeFormatter.FormatFoundedDate(k.Created)),
                 new TextArg("rank", k.Rank > 0 ? GameText.Format("social.guild.bxh_rank", new TextArg("rank", k.Rank)) : "-")));
         SocialControls.Line(spriteBatch, fonts.Ui, meta, x, banner.Y + 33f, width, UiPalette.TextMuted, UiMetrics.CaptionScale);

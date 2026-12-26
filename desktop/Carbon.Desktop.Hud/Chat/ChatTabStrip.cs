@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -108,7 +109,8 @@ internal sealed class ChatTabStrip
         {
             ChatTab tab = (ChatTab)t;
             int unread = _state.Log.Unread(tab);
-            if (unread > 0 && Math.Min(unread, 99).TryFormat(digits, out int written, provider: System.Globalization.CultureInfo.InvariantCulture))
+            int written = unread > 0 ? GameText.Numbers.Quantity(Math.Min(unread, 99), digits) : 0;
+            if (written > 0)
             {
                 RectangleF rect = ChatPanelLayout.GetTabRect(in panel, tab);
                 ReadOnlySpan<char> badge = digits[..written];
@@ -145,7 +147,8 @@ internal sealed class ChatTabStrip
         for (int t = 0; t < ChatTabs.Count; t++)
         {
             int unread = _state.Log.Unread((ChatTab)t);
-            if (unread <= 0 || !Math.Min(unread, 99).TryFormat(digits, out int written, provider: System.Globalization.CultureInfo.InvariantCulture))
+            int written = unread > 0 ? GameText.Numbers.Quantity(Math.Min(unread, 99), digits) : 0;
+            if (written == 0)
             {
                 continue;
             }

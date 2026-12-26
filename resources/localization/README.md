@@ -12,6 +12,8 @@ Player-facing text for the desktop client ([ADR-023](../../docs/adr/ADR-023-clie
 - A plural string is two keys, `<key>.one` and `<key>.other`. Vietnamese has no plural, so give both the same text.
 - Derived names use stable ids: `item.<code>.name`, `item.<code>.hint`, `monster.<id>.name`, `biome.<biome>`, `structure.<structure>` and `skill.<code>.name` / `.summary`. Read them with `GameText.ItemName`, `MonsterName`, `BiomeName` and `StructureName`. `SyncedItemCatalog.GetDisplayName` already returns localized item names.
 - `locales.ini` lists the selectable languages and each one's font stack (`fonts = file@pixelSize, ...`). Every character in a locale file must exist in its fonts.
+- It also gives each language its number marks, both required and different: `group` (thousands) and `decimal`. `en` writes `12,345.5`, `vi` `12.345,5`.
+- Running text spells a unit (`giây`, `giáp`, `máu`, `kim cương`). Only the small label under a status icon abbreviates.
 - CI (`LocalizationTests`, `LocalizationLiteralTests`) enforces all of the above.
 
 ## Adding a string
@@ -31,4 +33,8 @@ Player-facing text for the desktop client ([ADR-023](../../docs/adr/ADR-023-clie
    - For names derived from an id in a widget, keep a `DerivedTextCache` field, such as `new("skill.", ".name")`. It builds each key once. Pass decimals as `new TextArg("cd", seconds, decimals: 1)`.
 
    The namespace is `Carbon.Desktop.Abstractions.Localization`.
-3. If you replaced a literal, delete its line from `tests/architecture/Carbon.Architecture.Tests/LocalizationLiteralAllowlist.txt`.
+3. Numbers ([ADR-141](../../docs/adr/ADR-141-one-way-to-write-a-number.md)): a value never picks a culture or a format itself.
+   - In a text, pass a `TextArg`: `new TextArg("gold", gold)` is grouped, `TextArg.Compact("power", power)` reads `1.9M`, `TextArg.Ungrouped("id", id)` is for a coordinate, seed, port or id.
+   - Alone, write it with `GameText.Numbers`; write a time with `DurationTextFormatter`.
+   - A cache of a written number also keys on `GameText.Current.Version`.
+4. If you replaced a literal, delete its line from `tests/architecture/Carbon.Architecture.Tests/LocalizationLiteralAllowlist.txt`.

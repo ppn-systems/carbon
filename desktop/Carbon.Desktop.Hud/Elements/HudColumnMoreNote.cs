@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
@@ -35,7 +34,7 @@ internal sealed class HudColumnMoreNote
         if (_key != (count, GameText.Current.Version))
         {
             _key = (count, GameText.Current.Version);
-            _text = GameText.Format("hud.column.more", new TextArg("count", count.ToString(CultureInfo.InvariantCulture)));
+            _text = GameText.Format("hud.column.more", new TextArg("count", count));
         }
 
         float width = font.MeasureString(_text, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;

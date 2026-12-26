@@ -2,7 +2,6 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
@@ -37,7 +36,7 @@ internal sealed class GuildWarWidget
     private static readonly ColorRgba s_gold = new(250, 204, 21, 255);
 
     // Texts built once each, or once per server message: the frame path does not allocate in steady state.
-    private static readonly string?[] s_scores = new string?[1024];
+    private static readonly string?[] s_scores = new string?[1000];
     private GuildWarView? _textFor;
     private int _textVersion;
     private string _title = string.Empty;
@@ -260,10 +259,11 @@ internal sealed class GuildWarWidget
         this._renown = GameText.Format("guild_war.renown", new TextArg("renown", war.Renown));
     }
 
+    // Below a thousand a number has no mark, so one string serves every language.
     private static string Score(int score)
     {
         int index = Math.Clamp(score, 0, s_scores.Length - 1);
-        return s_scores[index] ??= index.ToString(CultureInfo.InvariantCulture);
+        return s_scores[index] ??= GameText.Numbers.Quantity(index);
     }
 
     private static void DrawFlag(GeometryBatch batch, Vector2 at, GuildWarFlagOwner owner)

@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -27,8 +26,7 @@ internal sealed class VillagerPlacer
     public bool IsStandable(int tileX, int tileY)
     {
         MapTile tile = _chunkWorld.GetTileAtWorld(tileX, tileY);
-        return !tile.IsSolid &&
-            tile.Biome is not (BiomeKind.ShallowWater or BiomeKind.DeepOcean) &&
+        return tile.IsDryGround &&
             !_chunkWorld.HasSolidPropAt(tileX, tileY) &&
             !_chunkWorld.Buildings.IsSolidAt(tileX, tileY);
     }

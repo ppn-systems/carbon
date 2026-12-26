@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
+using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Hud.Text;
 
@@ -23,7 +23,7 @@ public static class MatchClock
         string[] clock = new string[LongestSeconds + 1];
         for (int seconds = 0; seconds < clock.Length; seconds++)
         {
-            clock[seconds] = string.Create(CultureInfo.InvariantCulture, $"{seconds / 60}:{seconds % 60:00}");
+            clock[seconds] = DurationTextFormatter.FormatClock(seconds);
         }
 
         return clock;

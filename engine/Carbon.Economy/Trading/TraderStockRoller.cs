@@ -59,7 +59,7 @@ public static class TraderStockRoller
 
         while (count < want && total > 0)
         {
-            int roll = random.NextInt(0, total);
+            WeightedPick pick = WeightedPick.Draw(total, ref random);
             for (int i = 0; i < entryCount; i++)
             {
                 if (used[i])
@@ -68,8 +68,7 @@ public static class TraderStockRoller
                 }
 
                 TraderStockEntry entry = profile.Entries[i];
-                roll -= entry.Weight;
-                if (roll < 0)
+                if (pick.Takes(entry.Weight))
                 {
                     used[i] = true;
                     total -= entry.Weight;

@@ -193,11 +193,11 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         (ushort heldId, ushort heldCount) = slot == FurnaceSlot.Input
             ? (furnace.InputItemId, furnace.InputCount)
             : (furnace.FuelItemId, furnace.FuelCount);
-        return FurnaceSlots.Fit(heldId, heldCount, itemId, maxStack) switch
+        return FurnaceSlotRules.Room(heldId, heldCount, itemId, maxStack) switch
         {
-            FurnaceFit.Taken => "furnace.error.slot_taken",
-            FurnaceFit.Full => "furnace.error.slot_full",
-            FurnaceFit.Fits => null,
+            FurnaceSlotCheck.OtherItem => "furnace.error.slot_taken",
+            FurnaceSlotCheck.Full => "furnace.error.slot_full",
+            FurnaceSlotCheck.Ok or FurnaceSlotCheck.NotSmeltable or FurnaceSlotCheck.NotFuel or FurnaceSlotCheck.OutputOnly or FurnaceSlotCheck.BagFull => null,
             _ => null,
         };
     }
@@ -215,8 +215,8 @@ internal sealed class FurnaceInteraction(IWorldSession session, HudOverlayRender
         ItemSlot item = bag[bagSlot];
         SmeltingTable table = _session.Items.Rules.RecipeCatalog.Smelting;
         FurnaceSlot? slot = dropped is FurnaceSlot wanted
-            ? (FurnaceSlots.Accepts(wanted, item.ItemId, table) ? wanted : null)
-            : FurnaceSlots.SlotFor(item.ItemId, table);
+            ? (FurnaceSlotRules.Accepts(wanted, item.ItemId, table) ? wanted : null)
+            : FurnaceSlotRules.SlotFor(item.ItemId, table);
         string refusal = dropped switch
         {
             FurnaceSlot.Input => "furnace.error.not_smeltable",

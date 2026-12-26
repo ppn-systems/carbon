@@ -48,7 +48,7 @@ internal sealed class EnhanceView
     private readonly CachedText _outcome = new();
     private readonly CachedText _button = new();
     private readonly CachedText _maxLevel = new();
-    private readonly CachedLabel<(int Have, int Need)>[] _counts = CachedLabel<(int Have, int Need)>.Rows(MaxMaterialRows);
+    private readonly CachedLabel<(int Have, int Need, int Language)>[] _counts = CachedLabel<(int Have, int Need, int Language)>.Rows(MaxMaterialRows);
     private readonly CachedText[] _scrollChoices = CachedText.CreateArray(4);
     private uint _lastItemId;
 
@@ -296,7 +296,7 @@ internal sealed class EnhanceView
                 font,
                 GetMaterialRect(ox, oy, i),
                 inventory.Items.GetDisplayName(materials[i].ItemId),
-                _counts[i].Get((have, need), static k => $"{k.Have}/{k.Need}"),
+                _counts[i].Get((have, need, GameText.Current.Version), static k => $"{GameText.Numbers.Quantity(k.Have)}/{GameText.Numbers.Quantity(k.Need)}"),
                 have >= need);
         }
     }

@@ -92,7 +92,7 @@ public sealed class SyncedItemCatalog
             string enchantmentsJson = config.TryGet(EnchantmentsDocumentName, out ConfigCatalogEntry? enchantmentsEntry)
                 ? Encoding.UTF8.GetString(enchantmentsEntry.Utf8.Span)
                 : ItemRules.ReadShippedDocument("enchantments.json");
-            EnchantmentCatalog enchantments = EnchantmentCatalog.LoadFromJson(enchantmentsJson, items);
+            EnchantmentCatalog enchantments = EnchantmentCompiler.LoadFromJson(enchantmentsJson, items);
             string luckyWheelJson = config.TryGet(LuckyWheelDocumentName, out ConfigCatalogEntry? luckyWheelEntry)
                 ? Encoding.UTF8.GetString(luckyWheelEntry.Utf8.Span)
                 : ItemRules.ReadShippedDocument("lucky_wheel.json");
@@ -162,7 +162,7 @@ public sealed class SyncedItemCatalog
 
         return this.TryGet(itemId, out ItemCatalogEntry? item) && item.Name.Length > 0
             ? (item.Code.Length > 0 ? GameText.ItemName(item.Code, item.Name) : item.Name)
-            : GameText.Format("item.unknown", new TextArg("id", itemId));
+            : GameText.Format("item.unknown", TextArg.Ungrouped("id", itemId));
     }
 
     /// <summary>Returns the maximum stack size of an item (1 when unknown).</summary>

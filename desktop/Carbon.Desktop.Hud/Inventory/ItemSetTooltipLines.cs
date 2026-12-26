@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Skin;
@@ -144,6 +143,6 @@ internal static class ItemSetTooltipLines
             ItemSetStat.AttackSpeedPercent => "item_set.stat.attack_speed",
             ItemSetStat.None or _ => "tooltip.category.item",
         };
-        return GameText.Format(key, new TextArg("value", threshold.Value.ToString("0.#", CultureInfo.InvariantCulture)));
+        return GameText.Format(key, new TextArg("value", threshold.Value, decimals: 1));
     }
 }

@@ -111,16 +111,12 @@ public sealed class FishingTable
             return 0U;
         }
 
-        int pick = random.NextInt(0, total);
+        WeightedPick pick = WeightedPick.Draw(total, ref random);
         for (int i = 0; i < _fish.Length; i++)
         {
-            if (_fish[i].Bites(tier, hour, biome, rodRank))
+            if (_fish[i].Bites(tier, hour, biome, rodRank) && pick.Takes(_fish[i].Weight))
             {
-                pick -= _fish[i].Weight;
-                if (pick < 0)
-                {
-                    return _fish[i].ItemId;
-                }
+                return _fish[i].ItemId;
             }
         }
 

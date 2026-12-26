@@ -90,11 +90,8 @@ internal sealed class ChatInputBox
 
     private void DrawFeeNumber(SpriteBatch spriteBatch, BitmapFont font, in RectangleF badge, long diamonds)
     {
-        Span<char> digits = stackalloc char[6];
-        if (!_state.Fee.Diamonds.TryFormat(digits, out int written, provider: System.Globalization.CultureInfo.InvariantCulture))
-        {
-            return;
-        }
+        Span<char> digits = stackalloc char[NumberText.MaxLength];
+        int written = GameText.Numbers.Quantity(_state.Fee.Diamonds, digits);
 
         // Red while the refusal flashes (blinking) or while the balance cannot pay; diamond cyan otherwise.
         bool flashing = _state.Fee.RefusalSeconds > 0f && ((int)(_state.Fee.RefusalSeconds * 6f) & 1) == 0;
@@ -161,12 +158,13 @@ internal sealed class ChatInputBox
     // At the right end of the line, left of the fee badge.
     private void DrawLettersLeft(SpriteBatch spriteBatch, BitmapFont font, in RectangleF input, float y)
     {
-        Span<char> digits = stackalloc char[6];
-        if (_state.Draft.LettersLeft is not { } left ||
-            !left.TryFormat(digits, out int written, provider: System.Globalization.CultureInfo.InvariantCulture))
+        Span<char> digits = stackalloc char[NumberText.MaxLength];
+        if (_state.Draft.LettersLeft is not { } left)
         {
             return;
         }
+
+        int written = GameText.Numbers.Quantity(left, digits);
 
         float right = input.Right - 6f - (_state.ShowsWorldFee ? FeeBadgeWidth : 0f);
         ColorRgba color = left <= FewLetters ? UiPalette.DangerText : UiPalette.TextMuted;

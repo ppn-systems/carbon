@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -37,11 +37,12 @@ internal static class UiPager
     /// <summary>Draws the page number in a text pass.</summary>
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, in RectangleF bounds, int page, int pages)
     {
-        Span<char> text = stackalloc char[24];
-        _ = (page + 1).TryFormat(text, out int length, default, CultureInfo.InvariantCulture);
+        Span<char> text = stackalloc char[(NumberText.MaxLength * 2) + 3];
+        NumberText numbers = GameText.Numbers;
+        int length = numbers.Quantity(page + 1, text);
         " / ".CopyTo(text[length..]);
         length += 3;
-        _ = Math.Max(1, pages).TryFormat(text[length..], out int digits, default, CultureInfo.InvariantCulture);
+        int digits = numbers.Quantity(Math.Max(1, pages), text[length..]);
         UiText.DrawCenteredTruncatedText(
             spriteBatch, font, text[..(length + digits)], in bounds, bounds.Width - (Height * 2f), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
     }

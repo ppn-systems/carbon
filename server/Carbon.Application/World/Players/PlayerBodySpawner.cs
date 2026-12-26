@@ -31,7 +31,7 @@ internal sealed class PlayerBodySpawner(
         Entity entity = simulation.SpawnNetworkEntity(networkId, position, AuthoritativeWorld.DefaultEntityRadius);
         // Players swim and dive: deep water does not block them (ADR-032 D10); it still blocks land creatures.
         simulation.Entities.SetCollider(entity, SwimmingColliders.AsSwimmer(new Collider2D(
-            ColliderKind.Circle, AuthoritativeWorld.DefaultEntityRadius, default, false, WorldLayers.Player, uint.MaxValue)));
+            ColliderKind.Circle, AuthoritativeWorld.DefaultEntityRadius, false, WorldLayers.Player, uint.MaxValue)));
         simulation.Entities.SetVelocity(entity, new Velocity2D(0f, 0f, 5f));
         simulation.Entities.SetComponent(entity, default(SpawnAnchorComponent));
         if (!traits.IsTown)

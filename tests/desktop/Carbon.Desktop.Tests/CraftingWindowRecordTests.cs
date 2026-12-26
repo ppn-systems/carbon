@@ -160,6 +160,6 @@ public sealed class CraftingWindowRecordTests : CraftingRecordTestBase
         ["out of reach"] = "4 80EA01583905A68C",
         ["in reach"] = "5 2BA0AC65F59AB89A",
         ["lacks gold"] = "5 CBCFD02651AF0BFF",
-        ["no room"] = "4 88836DD47E3218A1",
+        ["no room"] = "4 09367C77172EE07B",
     };
 }

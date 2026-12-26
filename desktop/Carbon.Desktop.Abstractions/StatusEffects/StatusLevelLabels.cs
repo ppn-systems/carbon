@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Globalization;
 using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Abstractions.StatusEffects;
@@ -59,7 +58,7 @@ public sealed class StatusLevelLabels
         int index = level == 0 ? 1 : level;
         return _numerals[index] ??= index <= MaxRomanLevel
             ? localizer.Text(s_numeralKeys[index - 1])
-            : index.ToString(CultureInfo.InvariantCulture);
+            : localizer.Locale.Numbers.Quantity(index);
     }
 
     /// <summary>Gets the numeral drawn on the icon, or <see langword="null"/> for level I.</summary>

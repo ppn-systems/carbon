@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Progression.Quests;
 
@@ -94,7 +94,7 @@ internal sealed class QuestLog
             if (quest.Chapter != chapter)
             {
                 chapter = quest.Chapter;
-                _entries.Add(new QuestLogEntry(-1, "quest.chapter." + chapter.ToString(CultureInfo.InvariantCulture)));
+                _entries.Add(new QuestLogEntry(-1, "quest.chapter." + NumberText.Ungrouped(chapter)));
             }
 
             _entries.Add(new QuestLogEntry(i, "quest." + quest.Id + ".title"));

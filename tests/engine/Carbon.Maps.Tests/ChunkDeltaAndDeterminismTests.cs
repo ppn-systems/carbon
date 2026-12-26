@@ -64,12 +64,12 @@ public sealed class ChunkDeltaAndDeterminismTests
     }
 
     [Fact]
-    public void ResolveEntityCollision_UnloadedArea_DoesNotGenerateChunks()
+    public void ResolveCircleCollision_UnloadedArea_DoesNotGenerateChunks()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL));
         Vector2 position = world.SpawnWorldPosition;
 
-        _ = world.ResolveEntityCollision(ref position, radius: 8f, out _);
+        _ = world.ResolveCircleCollision(ref position, radius: 8f, uint.MaxValue, out _);
 
         Assert.Equal(0, world.LoadedChunkCount);
     }

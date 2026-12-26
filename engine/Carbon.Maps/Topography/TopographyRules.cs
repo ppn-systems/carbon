@@ -16,7 +16,7 @@ public static class TopographyRules
 
     /// <summary>
     /// Shared 2.5D cliff drop face height in world units used by terrain rendering
-    /// (<c>ChunkGeometryBaker</c>) and grounded cliff-lip collision (<c>WorldCollision</c>, <c>CliffJump</c>).
+    /// (<c>ChunkGeometryBaker</c>) and grounded cliff-lip collision (<c>CliffLipCollision</c>, <c>CliffJump</c>).
     /// </summary>
     public const float CliffFaceHeight = 14f;
 

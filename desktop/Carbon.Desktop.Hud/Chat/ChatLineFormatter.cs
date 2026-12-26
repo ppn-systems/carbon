@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Abstractions.Chat;
@@ -108,23 +107,23 @@ internal static class ChatLineFormatter
         {
             SystemNoticeKind.LevelUp => GameText.Format("chat.notice.realm_breakthrough", new TextArg("realm", GameText.PowerRealmName(a0))),
             SystemNoticeKind.BossSpawned => GameText.Format("chat.notice.boss_spawned", new TextArg("monster", GameText.MonsterName(a0, a0))),
-            SystemNoticeKind.WorldBossAnnounced => GameText.Format("chat.notice.world_boss_announced", new TextArg("monster", GameText.MonsterName(a0, a0)), new TextArg("x", a1), new TextArg("y", a2), new TextArg("minutes", a3)),
+            SystemNoticeKind.WorldBossAnnounced => GameText.Format("chat.notice.world_boss_announced", new TextArg("monster", GameText.MonsterName(a0, a0)), new TextArg("x", a1), new TextArg("y", a2), TextArg.Digits("minutes", a3)),
             SystemNoticeKind.WorldBossDefeated => GameText.Format("chat.notice.world_boss_defeated", new TextArg("monster", GameText.MonsterName(a0, a0))),
             SystemNoticeKind.WorldBossEscaped => GameText.Format("chat.notice.world_boss_escaped", new TextArg("monster", GameText.MonsterName(a0, a0))),
             SystemNoticeKind.WanderingTraderArrived => GameText.Format("chat.notice.wandering_trader_arrived", new TextArg("x", a0), new TextArg("y", a1)),
             SystemNoticeKind.WanderingTraderLeaving => GameText.Format(
                 a2 == "0" ? "chat.notice.wandering_trader_leaving_soon" : "chat.notice.wandering_trader_leaving",
-                new TextArg("x", a0), new TextArg("y", a1), new TextArg("minutes", a2)),
+                new TextArg("x", a0), new TextArg("y", a1), TextArg.Digits("minutes", a2)),
             SystemNoticeKind.SeasonRunning => GameText.Format("chat.notice.season_running", new TextArg("season", SeasonNames.Of(a0))),
             SystemNoticeKind.SeasonEnded => GameText.Format("chat.notice.season_ended", new TextArg("season", SeasonNames.Of(a0))),
             SystemNoticeKind.Announcement => GameText.Format("chat.notice.announcement", new TextArg("text", a0)),
             SystemNoticeKind.PlayerReported => GameText.Format(
                 "chat.notice.player_reported", new TextArg("reporter", a0), new TextArg("player", a1), new TextArg("reason", a2)),
             SystemNoticeKind.PlayerNotFound => GameText.Format("chat.notice.player_not_found", new TextArg("name", a0)),
-            SystemNoticeKind.FarmPlotLimit => GameText.Format("chat.notice.farm_plot_limit", new TextArg("limit", a0)),
-            SystemNoticeKind.SprinklerLimit => GameText.Format("chat.notice.sprinkler_limit", new TextArg("limit", a0)),
+            SystemNoticeKind.FarmPlotLimit => GameText.Format("chat.notice.farm_plot_limit", TextArg.Digits("limit", a0)),
+            SystemNoticeKind.SprinklerLimit => GameText.Format("chat.notice.sprinkler_limit", TextArg.Digits("limit", a0)),
             SystemNoticeKind.FarmGroundUnsuitable => GameText.Get("chat.notice.farm_ground_unsuitable"),
-            SystemNoticeKind.Muted => GameText.Format("chat.notice.muted", new TextArg("seconds", a0)),
+            SystemNoticeKind.Muted => GameText.Format("chat.notice.muted", TextArg.Digits("seconds", a0)),
             SystemNoticeKind.RateLimited => GameText.Get("chat.notice.rate_limited"),
             SystemNoticeKind.Blocked => GameText.Format("chat.notice.blocked", new TextArg("name", a0)),
             SystemNoticeKind.Unblocked => GameText.Format("chat.notice.unblocked", new TextArg("name", a0)),
@@ -175,7 +174,7 @@ internal static class ChatLineFormatter
             SystemNoticeKind.GuildPermissionDenied => GameText.Get("chat.notice.guild_permission_denied"),
             SystemNoticeKind.AlreadyInGuild => GameText.Format("chat.notice.already_in_guild", new TextArg("name", a0)),
             SystemNoticeKind.NotInGuild => GameText.Get("chat.notice.not_in_guild"),
-            SystemNoticeKind.InsufficientGold => GameText.Format("chat.notice.insufficient_gold", new TextArg("cost", a0)),
+            SystemNoticeKind.InsufficientGold => GameText.Format("chat.notice.insufficient_gold", TextArg.Digits("cost", a0)),
             SystemNoticeKind.GuildNoticeUpdated => GameText.Format("chat.notice.guild_notice_updated", new TextArg("name", a0)),
             SystemNoticeKind.GuildNoticeInvalid => GameText.Get("chat.notice.guild_notice_invalid"),
             SystemNoticeKind.GuildApplicationSent => GameText.Format("chat.notice.guild_application_sent", new TextArg("guild", a0)),
@@ -184,18 +183,18 @@ internal static class ChatLineFormatter
             SystemNoticeKind.GuildApplicationAccepted => GameText.Format("chat.notice.guild_application_accepted", new TextArg("guild", a0)),
             SystemNoticeKind.GuildApplicationDeclined => GameText.Format("chat.notice.guild_application_declined", new TextArg("guild", a0)),
             SystemNoticeKind.GuildApplicationExists => GameText.Format("chat.notice.guild_application_exists", new TextArg("guild", a0)),
-            SystemNoticeKind.GuildApplicationLimitReached => GameText.Format("chat.notice.guild_application_limit_reached", new TextArg("limit", a0)),
+            SystemNoticeKind.GuildApplicationLimitReached => GameText.Format("chat.notice.guild_application_limit_reached", TextArg.Digits("limit", a0)),
             SystemNoticeKind.GuildApplicationNotFound => GameText.Get("chat.notice.guild_application_not_found"),
             SystemNoticeKind.WalletFull => GameText.Format(
-                a0 == "diamond" ? "chat.notice.wallet_full_diamond" : "chat.notice.wallet_full_gold", new TextArg("amount", a1)),
+                a0 == "diamond" ? "chat.notice.wallet_full_diamond" : "chat.notice.wallet_full_gold", TextArg.Digits("amount", a1)),
             SystemNoticeKind.BountyAccepted => GameText.Get("chat.notice.bounty_accepted"),
             SystemNoticeKind.BountyReadyToClaim => GameText.Get("chat.notice.bounty_ready"),
             SystemNoticeKind.BountyClaimed => a0 switch
             {
-                "diamond" => GameText.Format("chat.notice.bounty_claimed_diamond", new TextArg("amount", a1)),
-                "ticket" => GameText.Format("chat.notice.bounty_claimed_ticket", new TextArg("amount", a1)),
-                "gold" => GameText.Format("chat.notice.bounty_claimed", new TextArg("amount", a1)),
-                _ => GameText.Format("chat.notice.bounty_claimed", new TextArg("amount", a0)),
+                "diamond" => GameText.Format("chat.notice.bounty_claimed_diamond", TextArg.Digits("amount", a1)),
+                "ticket" => GameText.Format("chat.notice.bounty_claimed_ticket", TextArg.Digits("amount", a1)),
+                "gold" => GameText.Format("chat.notice.bounty_claimed", TextArg.Digits("amount", a1)),
+                _ => GameText.Format("chat.notice.bounty_claimed", TextArg.Digits("amount", a0)),
             },
             SystemNoticeKind.GemCut => GameText.Format("chat.notice.gem_cut", new TextArg("gem", GemText.Name(a0))),
             SystemNoticeKind.Unsaddled => GameText.Get("chat.notice.unsaddled"),
@@ -206,7 +205,7 @@ internal static class ChatLineFormatter
             SystemNoticeKind.AchievementEarned => GameText.Format("chat.notice.achievement_earned", new TextArg("achievement", AchievementText.Name(a0))),
             SystemNoticeKind.GuildAchievement => GameText.Format("chat.notice.guild_achievement", new TextArg("name", a0), new TextArg("achievement", AchievementText.Name(a1))),
             SystemNoticeKind.None => string.Empty,
-            _ => ((byte)line.NoticeKind).ToString(CultureInfo.InvariantCulture),
+            _ => NumberText.Ungrouped((byte)line.NoticeKind),
         };
     }
 

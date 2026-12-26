@@ -124,7 +124,7 @@ internal sealed class BountyBoardModalWidget
         spriteBatch.DrawOutlinedString(
             font, turns, new Vector2(counters.Right - activeWidth - UiMetrics.Space4 - turnsWidth, y), noTurns ? UiPalette.DangerText : UiPalette.TextWarm, outline, 1, UiMetrics.CaptionScale);
 
-        string title = _header.Format("bounty.title", new TextArg("day", board.DayNumber));
+        string title = _header.Format("bounty.title", TextArg.Ungrouped("day", board.DayNumber));
         float left = ox + UiMetrics.WindowInset;
         UiWindowFrame.DrawTitle(spriteBatch, font, title, left, oy, counters.Right - activeWidth - turnsWidth - UiMetrics.Space4 - UiMetrics.Space2 - left);
 

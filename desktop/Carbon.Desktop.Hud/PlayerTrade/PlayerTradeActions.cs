@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
@@ -80,7 +79,7 @@ internal sealed class PlayerTradeActions
         return trade.Phase == PlayerTradePhase.Locked && left > 0f
             ? _countdown.Get(
                 ((int)MathF.Ceiling(left), GameText.Current.Version),
-                static key => GameText.Format("player_trade.confirm_in", new TextArg("seconds", key.Seconds.ToString(CultureInfo.InvariantCulture))))
+                static key => GameText.Format("player_trade.confirm_in", new TextArg("seconds", key.Seconds)))
             : GameText.Get("player_trade.confirm");
     }
 

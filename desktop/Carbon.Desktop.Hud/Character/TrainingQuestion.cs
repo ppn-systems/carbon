@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Windows;
@@ -100,7 +99,7 @@ internal sealed class TrainingQuestion
         TextArg rank = new("rank", world.LocalTrainingTargetRank);
         string body = skipping
             ? _body.Format("skill_master.skip_confirm_body", name, rank, new TextArg("diamonds", SkillMasterModalWidget.SkipCost(world)))
-            : _body.Format("skill_master.cancel_confirm_body", name, rank, new TextArg("tn", PowerNumberFormatter.FormatCompact(SpentPotential(world, skill))));
+            : _body.Format("skill_master.cancel_confirm_body", name, rank, TextArg.Compact("tn", SpentPotential(world, skill)));
         return new UiDialogContent(
             GameText.Get(skipping ? "skill_master.skip_confirm_title" : "skill_master.cancel_confirm_title"),
             string.Empty,
