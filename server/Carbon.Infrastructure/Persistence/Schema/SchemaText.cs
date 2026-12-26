@@ -5,7 +5,8 @@ namespace Carbon.Infrastructure.Persistence.Schema;
 /// <summary>
 /// The schema of this build, written once for both databases (ADR-167). A dialect gives the four words the two write
 /// differently: an id, a large number, bytes and a yes or no. A time is Unix milliseconds in a column that ends in
-/// <c>_ms</c>. To change the schema, edit this statement and raise <see cref="DatabaseSchema.Version"/>.
+/// <c>_ms</c>, except in <c>farm_plots</c>, which keeps the Unix seconds its growth rule counts in. To change the
+/// schema, edit this statement and raise <see cref="DatabaseSchema.Version"/>.
 /// </summary>
 internal static class SchemaText
 {

@@ -31,6 +31,14 @@ public sealed class SchemaTests
     private const string NewerBuildSql =
         "CREATE TABLE schema_version (version INTEGER NOT NULL); INSERT INTO schema_version VALUES (99);";
 
+    // Another program's table of the same name, holding something that is not a whole number.
+    private const string TextVersionSql =
+        "CREATE TABLE schema_version (version TEXT NOT NULL); INSERT INTO schema_version VALUES ('1.1');";
+
+    // Rounded, this would be the version of this build.
+    private const string FractionVersionSql =
+        "CREATE TABLE schema_version (version REAL NOT NULL); INSERT INTO schema_version VALUES (9.6);";
+
     /// <summary>
     /// The files under <c>Schema/</c> were first read from a database that the 45 migrations had built, less the
     /// two columns of <c>characters</c> that nothing needs. A change to the schema changes them, and raises the version.
@@ -89,6 +97,8 @@ public sealed class SchemaTests
     [OnEachProvider(OlderBuildSql, "no Carbon schema version")]
     [OnEachProvider(OtherProgramSql, "no Carbon schema version")]
     [OnEachProvider(NewerBuildSql, "schema version 99")]
+    [OnEachProvider(TextVersionSql, "no Carbon schema version")]
+    [OnEachProvider(FractionVersionSql, "no Carbon schema version")]
     public async Task Ensure_DatabaseOfAnotherVersion_IsRefusedAndKept(DatabaseProvider provider, string made, string found)
     {
         using TestDatabase database = TestDatabase.Create(provider);

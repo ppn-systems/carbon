@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Data.Common;
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -79,11 +77,16 @@ public sealed class DatabaseSchema
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }
 
-    private static async Task<long?> NumberAsync(DbConnection conn, DbTransaction? transaction, string sql, CancellationToken ct)
-    {
-        object? value = await SqlStatements.ValueAsync(conn, transaction, sql, ct).ConfigureAwait(false);
-        return value is null ? null : Convert.ToInt64(value, CultureInfo.InvariantCulture);
-    }
+    // Only a whole number is a number here: another program's schema_version may hold anything, and it is refused
+    // rather than converted.
+    private static async Task<long?> NumberAsync(DbConnection conn, DbTransaction? transaction, string sql, CancellationToken ct) =>
+        await SqlStatements.ValueAsync(conn, transaction, sql, ct).ConfigureAwait(false) switch
+        {
+            null => null,
+            long number => number,
+            int number => number,
+            _ => -1L,
+        };
 
     /// <summary>Whether the database has this build's schema; <see langword="false"/> when it is empty.</summary>
     /// <exception cref="SchemaVersionException">It holds the schema of another version.</exception>
