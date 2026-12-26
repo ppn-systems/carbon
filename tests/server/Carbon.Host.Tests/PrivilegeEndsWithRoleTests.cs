@@ -17,7 +17,6 @@ using Carbon.Host.Tests.Fakes;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -45,9 +44,9 @@ public sealed class PrivilegeEndsWithRoleTests
         chat.Presence.OnPlayerEntered(connection, player!.SourceCharacter.Id, "Tester", player.Session.PlayerNetworkId);
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = OneWorldDesk.For(world),
-            Loop = world,
-            Sessions = world,
+            World = harness.Directory.Operator,
+            Loop = harness.Directory,
+            Sessions = harness.Directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,

@@ -80,7 +80,7 @@ public sealed class WorldCompositionTests
     /// Interfaces <c>AuthoritativeWorld</c> implements, those it inherits through another one of <c>server/</c>
     /// included. May only shrink (ADR-130 D4).
     /// </summary>
-    private const int WorldInterfaces = 2;
+    private const int WorldInterfaces = 0;
 
     /// <summary>Times a constructor or a <c>Compose…</c> method of <c>AuthoritativeWorld</c> passes <c>this</c> on. May only shrink (ADR-130 D4).</summary>
     private const int WorldPassesItself = 0;
@@ -344,5 +344,5 @@ public sealed class WorldCompositionTests
 
     private static bool NamesTheWorld(TypeSyntax type) =>
         type.DescendantNodesAndSelf().OfType<SimpleNameSyntax>()
-            .Any(name => name.Identifier.ValueText is "AuthoritativeWorld" or "WorldDirectory");
+            .Any(name => name.Identifier.ValueText is "AuthoritativeWorld" or "WorldDirectory" or "WorldSet");
 }

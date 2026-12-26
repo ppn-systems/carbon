@@ -74,7 +74,6 @@ internal sealed class AuctionWorldService : IPreparedStepWorld<AuctionTicket>
     {
         System.ArgumentNullException.ThrowIfNull(ticket);
         ticket.Origin = this;
-        ArgumentNullException.ThrowIfNull(ticket);
         WorldCommandKind kind = ticket.Kind switch
         {
             AuctionRequestKind.Create => WorldCommandKind.AuctionCreate,

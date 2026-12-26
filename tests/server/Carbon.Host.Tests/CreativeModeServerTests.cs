@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Testing;
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
@@ -20,7 +21,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
@@ -83,9 +83,9 @@ public sealed class CreativeModeServerTests
         CompiledRole gmRole = tracker.RegisterSession(connId + 1UL, Guid.NewGuid(), "GMTest", "gm");
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = OneWorldDesk.For(world),
-            Loop = world,
-            Sessions = world,
+            World = harness.Directory.Operator,
+            Loop = harness.Directory,
+            Sessions = harness.Directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,

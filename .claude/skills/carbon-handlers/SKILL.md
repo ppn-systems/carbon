@@ -20,7 +20,7 @@ A feature has these, and the core of the world learns none of them (ADR-111):
 4. **One line each** in `WorldPorts` and `WorldHandlerBindings`, and the opcode's row in `tests/architecture/Carbon.Architecture.Tests/OpcodeTable.txt`.
 
 The gates every command passes (dead, bag frozen, bag locked, dueling) are one table in `WorldCommandExecutor`.
-The forwards on `WorldDirectory` (auction, mail, guild vault, chat fees, admin) are what is left to move; add nothing to them.
+What crosses worlds is a class of its own that `WorldDirectory` composes (the prepared steps of auction, mail and guild vault, chat fees, the operator's desk); put no forwarding member on the directory or the world.
 
 ## Handler
 

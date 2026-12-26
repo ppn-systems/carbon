@@ -35,7 +35,7 @@ public sealed class CommandExecutionTests
         RecordingOutboundSink sink = (RecordingOutboundSink)world.Sinks.Commands;
 
         ManualClock clock = new(new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero));
-        CommandDispatcher dispatcher = CreateDispatcherForWorld(world, connId, clock, out CommandCaller owner, out ChatParts chat);
+        CommandDispatcher dispatcher = CreateDispatcherForWorld(worldHarness.Directory, connId, clock, out CommandCaller owner, out ChatParts chat);
         chat.Presence.OnPlayerEntered(connId, world.Players.TryGetByConnection(connId, out PlayerState? pState) ? pState.SourceCharacter.Id : Guid.NewGuid(), pState!.SourceCharacter.Name, pState.Session.PlayerNetworkId);
 
         async Task<CommandOutcome> RunCommandAsync(string cmd)
@@ -177,12 +177,13 @@ public sealed class CommandExecutionTests
     }
 
     private static CommandDispatcher CreateDispatcherForWorld(
-        AuthoritativeWorld world,
+        WorldDirectory directory,
         ulong connId,
         TimeProvider clock,
         out CommandCaller ownerCaller,
         out ChatParts chat)
     {
+        AuthoritativeWorld world = directory.DefaultWorld;
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(roles);
         ConnectionRoleTracker tracker = new(auth);
@@ -193,9 +194,9 @@ public sealed class CommandExecutionTests
         ownerCaller = new CommandCaller(connId, accountId, playerState!.SourceCharacter.Name, ownerRole);
         return BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = OneWorldDesk.For(world),
-            Loop = world,
-            Sessions = world,
+            World = directory.Operator,
+            Loop = directory,
+            Sessions = directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,

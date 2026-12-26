@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.WorldChat;
 using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
@@ -120,9 +119,9 @@ public sealed class KickedReconnectTests
         ChatParts chat = new(new ChatRules(), Substitute.For<IChatOutboundSink>(), null, () => world.CurrentTick);
         CommandDispatcher commands = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = OneWorldDesk.For(world),
-            Loop = world,
-            Sessions = world,
+            World = worlds.Operator,
+            Loop = worlds,
+            Sessions = worlds,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
@@ -133,7 +132,7 @@ public sealed class KickedReconnectTests
             DisconnectPort = transports,
             Kicked = auth.Kicked,
         });
-        NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, transports) { Config = GameConfigStore.Load(RepositoryPaths.ConfigDirectory), Chat = new ChatRequestPorts(chat.Router(new SendersChat(_ => world.Features.Chat)), chat.BlockLists, chat.Answers), Roles = roles, Commands = commands, Roster = chat.Roster, Answers = new global::Carbon.Host.Networking.Sinks.CommandAnswerPort(new StreamSender(transports, NullLogger<StreamSender>.Instance)) }.Build();
+        NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, transports) { Config = GameConfigStore.Load(RepositoryPaths.ConfigDirectory), Chat = new ChatRequestPorts(chat.Router(worlds.SendersChat), chat.BlockLists, chat.Answers), Roles = roles, Commands = commands, Roster = chat.Roster, Answers = new global::Carbon.Host.Networking.Sinks.CommandAnswerPort(new StreamSender(transports, NullLogger<StreamSender>.Instance)) }.Build();
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
         ManualClock clock = new();
         MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, clock);

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Testing;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -18,7 +19,6 @@ using Carbon.Contracts.Social;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Generators;
 using Carbon.Primitives.Random;
-using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -148,9 +148,9 @@ public sealed class LunarAndBloodMoonTests
         CommandCaller owner = new(connId, accountId, pState!.SourceCharacter.Name, ownerRole);
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = OneWorldDesk.For(world),
-            Loop = world,
-            Sessions = world,
+            World = harness.Directory.Operator,
+            Loop = harness.Directory,
+            Sessions = harness.Directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,

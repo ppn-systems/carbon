@@ -100,7 +100,6 @@ internal sealed class GuildVaultWorldService : IPreparedStepWorld<GuildVaultTick
     {
         System.ArgumentNullException.ThrowIfNull(ticket);
         ticket.Origin = this;
-        ArgumentNullException.ThrowIfNull(ticket);
         WorldCommandKind kind = WorldCommandKind.GuildVaultOpen + (byte)ticket.Action;
         // A save the tick asks for runs here, off the tick, and the request is prepared again (twice at most).
         for (int attempt = 0; ; attempt++)

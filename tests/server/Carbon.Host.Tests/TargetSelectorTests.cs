@@ -94,12 +94,13 @@ public sealed class TargetSelectorTests
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink worldSink = new();
-            AuthoritativeWorld world = TestWorld.Create(worldSink, d => d with
+            WorldDirectory directory = TestWorld.CreateDirectoryOfOne(worldSink, d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
+            AuthoritativeWorld world = directory.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             RoleCatalog catalog = RoleCatalog.CreateDefault();
@@ -119,9 +120,9 @@ public sealed class TargetSelectorTests
             CharacterRecord aliceChar = new(Guid.NewGuid(), aliceId, "Alice", 1, default, 12f * 32f, 10f * 32f, 40f, 100f, 0, emptyBlob, ManualClock.DefaultStart);
             CharacterRecord bobChar = new(Guid.NewGuid(), bobId, "Bob", 1, default, 30f * 32f, 10f * 32f, 40f, 100f, 0, emptyBlob, ManualClock.DefaultStart);
 
-            world.TryEnterWorld(101UL, modChar).Status.Should().Be(OpStatus.Ok);
-            world.TryEnterWorld(102UL, aliceChar).Status.Should().Be(OpStatus.Ok);
-            world.TryEnterWorld(103UL, bobChar).Status.Should().Be(OpStatus.Ok);
+            directory.TryEnterWorld(101UL, modChar).Status.Should().Be(OpStatus.Ok);
+            directory.TryEnterWorld(102UL, aliceChar).Status.Should().Be(OpStatus.Ok);
+            directory.TryEnterWorld(103UL, bobChar).Status.Should().Be(OpStatus.Ok);
             chat.Presence.OnPlayerEntered(101UL, modChar.Id, modChar.Name, 1UL);
             chat.Presence.OnPlayerEntered(102UL, aliceChar.Id, aliceChar.Name, 2UL);
             chat.Presence.OnPlayerEntered(103UL, bobChar.Id, bobChar.Name, 3UL);
@@ -138,9 +139,9 @@ public sealed class TargetSelectorTests
 
             CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
             {
-                World = OneWorldDesk.For(world),
-                Loop = world,
-                Sessions = world,
+                World = directory.Operator,
+                Loop = directory,
+                Sessions = directory,
                 Roster = chat.Roster,
                 ChatModeration = chat.Moderator,
                 OutboundSink = worldSink,

@@ -80,7 +80,6 @@ internal sealed class MailWorldService : IPreparedStepWorld<MailTicket>
     {
         System.ArgumentNullException.ThrowIfNull(ticket);
         ticket.Origin = this;
-        ArgumentNullException.ThrowIfNull(ticket);
         WorldCommandKind kind = ticket.Kind switch
         {
             MailRequestKind.Send => WorldCommandKind.MailSend,

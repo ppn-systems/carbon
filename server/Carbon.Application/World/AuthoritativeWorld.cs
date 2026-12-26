@@ -50,7 +50,7 @@ namespace Carbon.Application.World;
 /// AI monsters/NPCs, melee &amp; skill combat, inventory/crafting persistence, procedural chunk deltas,
 /// Spatial AoI replication, and zero-allocation tick dispatches.
 /// </summary>
-public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationLoop
+public sealed class AuthoritativeWorld
 {
     /// <summary>Chunks streamed around each player, on each axis (the client requests the same ring).</summary>
     internal const int StreamChunkRadius = 2;
@@ -211,7 +211,7 @@ public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationL
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the world generation seed.</summary>
     public ulong WorldSeed { get; }
 
     /// <summary>Gets the world generator version.</summary>
@@ -271,16 +271,16 @@ public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationL
     /// <summary>Test seam: what monsters forget when a player falls.</summary>
     internal MonsterAggro Aggro => _parts.Aggro;
 
-    /// <inheritdoc/>
+    /// <summary>Gets the tile size in world units.</summary>
     public float TileSize { get; }
 
     /// <summary>Gets the macro terrain noise frequency.</summary>
     public float Frequency { get; }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the fixed simulation tick rate in Hertz.</summary>
     public ushort TickRate { get; }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the current authoritative server tick.</summary>
     public ulong CurrentTick
     {
         get
@@ -303,7 +303,7 @@ public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationL
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the default safe starter spawn position.</summary>
     public Vector2 DefaultSpawnWorldPosition => _parts.ChunkWorld.SpawnWorldPosition;
 
     /// <summary>The store this world's chunk rows come from.</summary>
@@ -396,7 +396,7 @@ public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationL
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Computes the progression zone tier at the given world-unit coordinates.</summary>
     public byte GetZoneTier(float positionX, float positionY) =>
         WorldProgression.GetZoneTier(
             this.WorldSeed,
@@ -421,7 +421,7 @@ public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationL
     /// <summary>Test seam: the order of this world's tick.</summary>
     internal Hosting.WorldTickOrder TickOrder => _tick;
 
-    /// <inheritdoc/>
+    /// <summary>Advances the simulation by one fixed tick and sends what each player sees.</summary>
     public void StepFixedTick()
     {
         lock (_gate)
@@ -432,11 +432,11 @@ public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationL
         _tick.RunUnlocked();
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets a mark to take before reading a character's row.</summary>
     public long GetCharacterSaveStamp(Guid characterId) => _parts.CharacterWrites.FinishedCount(characterId);
 
-    /// <inheritdoc/>
-    public EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character, CharacterLook? look = null, long? saveStamp = null)
+    /// <summary>Puts the character into this world and binds it to the connection (the entry rule of ADR-124 D6).</summary>
+    public EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character, CharacterLook? look = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         return ResumeOrRefuse([this], connectionId, character, look, out _)
@@ -544,7 +544,7 @@ public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationL
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Removes the player of the connection; one in combat stays for a while first (ADR-124 D5).</summary>
     public bool LeaveWorld(ulong connectionId)
     {
         lock (_gate)
@@ -553,7 +553,7 @@ public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationL
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Whether any player of the account is in this world (ADR-075).</summary>
     public bool IsAccountOnline(Guid accountId)
     {
         if (accountId == Guid.Empty)
@@ -592,7 +592,7 @@ public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationL
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Makes every entity in view spawn again for the connection on the next tick.</summary>
     public void RefreshPlayerVisibility(ulong connectionId)
     {
         lock (_gate)
@@ -611,7 +611,7 @@ public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationL
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the newest record of a character that no save has written yet.</summary>
     public bool TryGetPendingCharacterSnapshot(Guid characterId, out CharacterRecord? character)
     {
         lock (_gate)
@@ -720,7 +720,7 @@ public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationL
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Completes every queued command with a failure (host shutdown, ADR-017 D4).</summary>
     public void FailPendingCommands()
     {
         _parts.Commands.FailAll(OpStatus.Conflict);
@@ -752,7 +752,7 @@ public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationL
         _parts.Admin.FailPending();
     }
 
-    /// <inheritdoc/>
+    /// <summary>Stops the generator's background builds once no tick runs again (ADR-045 D10).</summary>
     public bool StopBackgroundBuilds(TimeSpan timeout) =>
         (_parts.Generator as ProceduralWorldGenerator)?.StopBackgroundBuilds(timeout) ?? true;
 
@@ -905,10 +905,10 @@ public sealed class AuthoritativeWorld : IWorldSessionGateway, IWorldSimulationL
     /// <inheritdoc cref="Construction.BuildRightsRequests.Load"/>
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _parts.BuildRightsRequests.Load(grants);
 
-    /// <inheritdoc/>
+    /// <summary>Writes dirty chunk changes and player state to the stores.</summary>
     public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _parts.Saves.FlushAsync(ct);
 
-    /// <inheritdoc/>
+    /// <summary>Counts what a flush still has to write, one running now included.</summary>
     public UnsavedWorldRows CountUnsaved()
     {
         HashSet<Guid> characters = [];
