@@ -5,19 +5,21 @@ using Carbon.Desktop.Abstractions.Events;
 namespace Carbon.Desktop.Audio;
 
 /// <summary>The blows: what a strike that lands sounds like, to whoever takes or deals it. Allocation-free.</summary>
-internal sealed class BlowVoice(GameAudio audio, ActorVoices actors, BossVoice boss)
+internal sealed class BlowVoice(GameAudio audio, ActorVoices actors, BossVoice boss, MusicVoice music)
 {
-    /// <summary>Voices one blow; says whether the hero took part in it.</summary>
-    public bool Landed(in StrikeImpactEvent hit)
+    /// <summary>Voices one blow, and tells the music when the hero took part in it.</summary>
+    public void Landed(in StrikeImpactEvent hit)
     {
         if (hit.IsLocalVictim)
         {
+            music.Fought();
             audio.Play(AudioCueIds.PlayerHurt);
-            return true;
+            return;
         }
 
         if (hit.IsLocalAttacker)
         {
+            music.Fought();
             audio.PlayAt(hit.IsCritical ? AudioCueIds.Crit : AudioCueIds.Hit, hit.WorldPosition);
         }
 
@@ -35,7 +37,5 @@ internal sealed class BlowVoice(GameAudio audio, ActorVoices actors, BossVoice b
         {
             audio.PlayAt(AudioCueIds.MonsterDeath, hit.WorldPosition);
         }
-
-        return hit.IsLocalAttacker;
     }
 }

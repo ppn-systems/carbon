@@ -10,9 +10,8 @@ using Carbon.Desktop.Abstractions.Audio;
 namespace Carbon.Desktop.Audio;
 
 /// <summary>
-/// Turns world state and feedback events into cues (ADR-057): combat, movement, harvest, loot, systems, modal
-/// open/close, ambience by biome/day/rain and music by zone/biome/day with combat and boss takeovers. Client only:
-/// it observes, never sends. Allocation-free per frame.
+/// Turns world state and feedback events into cues (ADR-057). It keeps the order in which the voices speak in a frame
+/// and the frame before; each voice keeps its own state. Client only: it observes, never sends. Allocation-free.
 /// </summary>
 public sealed class WorldSoundDirector : IWorldSoundSink
 {
@@ -39,7 +38,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly BlowVoice _blows;
 
     /// <summary>Initializes a new instance of the <see cref="WorldSoundDirector"/> class.</summary>
-    /// <param name="audio">Audio service.</param>
     public WorldSoundDirector(GameAudio audio)
     {
         _audio = audio ?? throw new ArgumentNullException(nameof(audio));
@@ -56,7 +54,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _voices = new ActorVoices(audio);
         _boss = new BossVoice(audio);
         _music = new MusicVoice(audio);
-        _blows = new BlowVoice(audio, _voices, _boss);
+        _blows = new BlowVoice(audio, _voices, _boss, _music);
         _statuses = new StatusVoice(audio);
         _sighted = new SightedRound(_voices, new ArrowVoice(audio), _statuses, _boss);
     }
@@ -71,26 +69,14 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     internal bool BossEngaged => _boss.Engaged;
 
     /// <summary>Advances one frame.</summary>
-    /// <param name="frame">This frame's world state.</param>
-    /// <param name="remotes">Visible remote entities (projectiles and bosses are read from it).</param>
-    /// <param name="dt">Frame seconds.</param>
     public void Update(in WorldSoundFrame frame, IReadOnlyList<RemoteEntityView> remotes, float dt)
     {
         ArgumentNullException.ThrowIfNull(remotes);
         _audio.Engine.ListenerPosition = frame.Listener;
         _music.Advance(dt);
         _boss.Advance(dt);
-        // While the link is down the world stands still: whoever was in sight is forgotten, and nobody is heard.
-        if (frame.Around.Severed)
-        {
-            _sighted.Forget();
-        }
-
-        if (!_primed)
-        {
-            _previous = frame;
-            _primed = true;
-        }
+        _previous = _primed ? _previous : frame;
+        _primed = true;
 
         _movement.Update(frame.Stance, _previous.Stance, frame.Health.Dead, dt);
         this.UpdateEdges(in frame);
@@ -99,7 +85,12 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _heart.Update(frame.Health, frame.Results.Open, dt);
         _voices.Advance(dt);
         _hearth.Update(frame.Around, frame.Stance.Position);
-        if (!frame.Around.Severed)
+        // While the link is down the world stands still: whoever was in sight is forgotten, and nobody is heard.
+        if (frame.Around.Severed)
+        {
+            _sighted.Forget();
+        }
+        else
         {
             _sighted.Hear(remotes, frame.Stance.Position);
         }
@@ -109,11 +100,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     }
 
     /// <summary>Voices a forge animation beat (replaces the old <c>[ForgeSfx]</c> console line).</summary>
-    /// <param name="cue">Forge beat.</param>
     public void OnForgeCue(ForgeSfxCue cue) => _results.Forge(cue);
 
     /// <summary>Voices a player-to-player trade moment.</summary>
-    /// <param name="cue">Trade moment.</param>
     public void OnPlayerTradeCue(PlayerTradeSfxCue cue) => _results.PlayerTrade(cue);
 
     /// <summary>Voices a HUD toast.</summary>
@@ -123,13 +112,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     public void OnRefused() => _results.Refuse();
 
     /// <inheritdoc />
-    public void OnStrikeContact(in StrikeImpactEvent hit)
-    {
-        if (_blows.Landed(in hit))
-        {
-            _music.Fought();
-        }
-    }
+    public void OnStrikeContact(in StrikeImpactEvent hit) => _blows.Landed(in hit);
 
     /// <inheritdoc />
     public void OnPropImpact(in PropImpactEvent impact, bool isLocalStrike) => _wreck.Impact(in impact, isLocalStrike);
@@ -146,13 +129,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private void UpdateEdges(in WorldSoundFrame frame)
     {
         _act.Update(frame.Stance, _previous.Stance);
-
         _music.Mourn(frame.Health.Dead, _previous.Health.Dead);
-
         _spoils.Update(frame.Purse, _previous.Purse, frame.Results);
-
         _results.Update(frame.Results, _previous.Results);
-
         _doors.Update(frame.Around.DoorsMoved);
 
         if (_journey.Update(frame.Around, _previous.Around))

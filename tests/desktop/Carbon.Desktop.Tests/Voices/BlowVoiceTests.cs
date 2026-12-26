@@ -15,12 +15,16 @@ public sealed class BlowVoiceTests
     [Fact]
     public void Landed_OnTheHero_HurtsAndCountsAsAFight()
     {
-        BlowVoice voice = new(_stage.Audio, new ActorVoices(_stage.Audio), new BossVoice(_stage.Audio));
+        MusicVoice music = new(_stage.Audio);
+        BlowVoice voice = new(_stage.Audio, new ActorVoices(_stage.Audio), new BossVoice(_stage.Audio), music);
         StrikeImpactEvent hit = new(2, 1, Vector2.Zero, 5f, 50f, IsCritical: false, IsKilled: false, IsLocalAttacker: false, IsLocalVictim: true);
 
-        bool fought = voice.Landed(in hit);
+        WorldSoundFrame frame = default;
 
-        fought.Should().BeTrue();
-        _stage.Heard().Should().Equal("combat_player_hurt");
+        voice.Landed(in hit);
+
+        _stage.Heard().Should().Equal("player_hurt_1");
+        music.Update(in frame, bossFight: false, 0.1f);
+        music.Music.Should().Be(AudioCueIds.MusicCombat);
     }
 }

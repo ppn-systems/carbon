@@ -22,6 +22,6 @@ public sealed class ThunderQueueTests
         _stage.Heard().Should().BeEmpty();
         thunder.Follow(_stage.Audio, in struck, in struck, Vector2.Zero, 1.1f);
 
-        _stage.Heard().Should().Equal("weather_thunder");
+        _stage.Heard().Should().Equal("thunder_roll");
     }
 }
