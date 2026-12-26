@@ -2,13 +2,11 @@
 
 using Carbon.Items.Catalog;
 using System;
-using System.Collections.Generic;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Trading;
 using Carbon.Items.Containers;
@@ -24,17 +22,16 @@ internal sealed class TraderCounter
     private readonly TraderReach _reach;
     private readonly TraderBook _book;
     private readonly TraderStockMessage _stock;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly IWorldClock _clock;
     private readonly TimeProvider _time;
     private readonly Action<PlayerState> _markDirty;
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modified = new(8);
 
     public TraderCounter(
         TraderReach reach,
         TraderBook book,
         TraderStockMessage stock,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         IWorldClock clock,
         TimeProvider time,
         Action<PlayerState> markDirty)
@@ -42,7 +39,7 @@ internal sealed class TraderCounter
         _reach = reach ?? throw new ArgumentNullException(nameof(reach));
         _book = book ?? throw new ArgumentNullException(nameof(book));
         _stock = stock ?? throw new ArgumentNullException(nameof(stock));
-        _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
+        _replicator = replicator;
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _markDirty = markDirty ?? throw new ArgumentNullException(nameof(markDirty));
@@ -130,14 +127,9 @@ internal sealed class TraderCounter
 
     private void StageChanges(PlayerState state, ReadOnlySpan<ItemSlot> before)
     {
-        _modified.Clear();
-        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _modified);
-        for (int i = 0; i < _modified.Count; i++)
-        {
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, _modified[i].SlotIndex, _modified[i].Slot));
-        }
+        _ = _replicator.Stage(state, before);
 
-        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(state.Session.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+        _replicator.StageWallet(state);
         _markDirty(state);
     }
 }

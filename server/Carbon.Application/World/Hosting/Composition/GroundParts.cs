@@ -38,6 +38,7 @@ internal sealed class GroundParts
         this.Outbound = new();
         this.Visibility = new SpatialAoiTracker(built.Dependencies.TileSize * 24f);
         this.Onlookers = new Onlookers(this.Visibility, this.Outbound);
+        this.BagReplicator = new(this.Outbound);
         this.Environment = new();
         this.CombatHitScratch = new Entity[32];
         this.LifecycleEvents = new();
@@ -137,6 +138,8 @@ internal sealed class GroundParts
     internal Onlookers Onlookers { get; }
 
     internal OutboundTickBuffer Outbound { get; }
+
+    internal BagReplicator BagReplicator { get; }
 
     internal WorldSinks Sinks { get; }
 

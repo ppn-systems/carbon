@@ -23,7 +23,7 @@ internal sealed class CommandParts
             built.Dependencies.RoleTracker);
         this.CreativeModes = new Creative.CreativeModes(built.Gate, built.Ground.Players, creativeAccess, creativeSwitch);
         this.CreativeFlight = new Creative.CreativeFlight(built.Gate, built.Ground.Players, creativeSwitch);
-        this.CreativeHand = new Creative.CreativeHand(built.Gate, built.Ground.Players, built.Ground.Tables, built.Ground.Outbound, built.Character.Changes, built.Character.ProgressionService, built.Hand.Gear);
+        this.CreativeHand = new Creative.CreativeHand(built.Gate, built.Ground.Players, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Character.ProgressionService, built.Hand.Gear);
 
         Admin.AdminTargets adminTargets = new(built.Ground.Players, built.Ground.Simulation);
         Admin.WorldSelectorEvaluator selectors = new(
@@ -31,23 +31,23 @@ internal sealed class CommandParts
         this.Admin = new Admin.WorldAdminService(
             built.Gate, built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Generator, built.Ground.Environment, built.Character.ProgressionService, built.Ground.Clock, adminTargets,
             new Admin.WorldAdminNavigationService(built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.ChunkWorld, adminTargets, selectors, built.Settlement.Population, built.Character.Changes, built.Defence.Duels),
-            new Admin.WorldAdminInventoryService(built.Ground.Simulation, built.Ground.Outbound, built.Ground.Tables, built.Creature.GroundLoot, adminTargets, built.Ground.Clock, built.Character.Changes, built.Hand.Gear, built.Character.Power, built.Character.Updates),
+            new Admin.WorldAdminInventoryService(built.Ground.Simulation, built.Ground.BagReplicator, built.Ground.Tables, built.Creature.GroundLoot, adminTargets, built.Ground.Clock, built.Character.Changes, built.Hand.Gear, built.Character.Power, built.Character.Updates),
             new Admin.WorldAdminCombatService(
                 built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Players, built.Ground.ActorsByNetworkId, built.Creature.CreatureCatalog, built.Creature.Creatures,
                 built.Character.StatusEffects, adminTargets, selectors, built.Character.Combat, boutExits, built.Conflict.Death, built.Environment.Revival, built.Character.Changes, this.CreativeModes),
             new Admin.WorldAdminEnvironmentService(built.Dependencies.TickRate, built.Ground.Environment, built.Ground.Players, built.Ground.Outbound, built.Ground.Clock));
 
         this.Enchanting = new Enchanting.EnchantingService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.Outbound, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes, built.Character.BagLocks);
+            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes, built.Character.BagLocks);
         this.Sockets = new Sockets.SocketService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.Outbound, built.Character.ProgressionService, built.Character.Changes, built.Character.PlayerDeeds, built.Character.Chat);
+            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Character.ProgressionService, built.Character.Changes, built.Character.PlayerDeeds, built.Character.Chat);
         this.Wallets = new Commerce.PlayerWalletService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.Outbound, built.Character.ProgressionService, built.Character.Changes);
+            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Character.ProgressionService, built.Character.Changes);
         this.Bag = new Inventory.InventoryCommandService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.Outbound, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes,
+            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes,
             built.Ground.ChunkWorld, built.Character.Codex, built.Character.Power, built.Character.PlayerDeeds, built.Environment.FishingLines, built.Dependencies.TileSize, built.Ground.Traits.IsArena, built.Station.Chests);
         this.Enhancement = new Inventory.ForgeEnhancementService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.Outbound, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes,
+            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes,
             built.Character.Power, built.Character.PlayerDeeds);
         this.Shrines = new Shrines.ShrineService(
             built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Hand.Mounts.IsRidingLocked, built.Dependencies.TickRate);
@@ -63,12 +63,12 @@ internal sealed class CommandParts
         this.Building = new Construction.BuildingService(
             built.Gate, built.Ground.Players, built.Creature.Construction, built.Creature.Permissions, built.Creature.Doors, built.Hand.Reach, built.Ground.Area, built.Ground.Outbound,
             built.Ground.Tables, built.Hand.Stamina, reserved, this.Saplings,
-            new Construction.PlayerMaterialSource(built.Creature.Construction, built.Ground.Simulation, built.Creature.GroundLoot, built.Ground.Outbound, built.Character.Changes, built.Station.Chests, built.Character.BagLocks), built.Dependencies.TileSize, built.Dependencies.TickRate,
+            new Construction.PlayerMaterialSource(built.Creature.Construction, built.Ground.Simulation, built.Creature.GroundLoot, built.Ground.BagReplicator, built.Character.Changes, built.Station.Chests, built.Character.BagLocks), built.Dependencies.TileSize, built.Dependencies.TickRate,
             built.Ground.Traits.IsBuildingForbidden, built.Ground.ChunkWorld.Buildings);
         this.StructureCompletion = new Construction.StructureCompletion(built.Station.Chests, this.Building, built.Creature.Construction, built.Ground.Players, built.Character.AchievementRecorder, built.Character.QuestGoals);
         built.Settlement.LateStructureCompletion.Set(this.StructureCompletion);
         this.Harvest = new Props.PropHarvestCommandService(
-            built.Gate, built.Ground.ChunkWorld, built.Hand.PropStrikes, built.Hand.PropNotice, built.Hand.Reach, built.Ground.Cooldowns, built.Hand.Stamina, built.Character.Needs, built.Character.Updates,
+            built.Gate, built.Ground.ChunkWorld, built.Hand.PropStrikes, built.Hand.PropNotice, built.Hand.Reach, built.Ground.Cooldowns, built.Hand.Stamina, built.Character.Needs, built.Ground.BagReplicator,
             built.Ground.Tables, built.Hand.Vehicles, built.Dependencies.TickRate, built.Ground.Traits.IsBuildingForbidden, built.Ground.Commands);
         this.ChunkDeltas = new Replication.ChunkDeltaServer(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Settlement.VillageSites, built.Settlement.CavePortals, built.Ground.Flusher, built.Ground.Logger, built.Ground.Clock, built.Dependencies.TileSize, built.Dependencies.TickRate,

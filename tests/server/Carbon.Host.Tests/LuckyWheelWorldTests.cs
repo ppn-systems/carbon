@@ -154,6 +154,19 @@ public sealed class LuckyWheelWorldTests
         f.HeroTicketCount().Should().Be(3);
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public async Task Spin_MarksTheBagForSaving_OnlyWhenItIsPaid(int tickets, bool marked)
+    {
+        SkyhavenWheelFixture f = new(initialTickets: tickets);
+        f.Hero().IsInventoryDirty = false;
+
+        _ = await SpinAsync(f.World, HeroConn, f.FortuneTellerNetworkId, spinCount: 1).ConfigureAwait(true);
+
+        f.Hero().IsInventoryDirty.Should().Be(marked);
+    }
+
     [Fact]
     public async Task TrySpinLuckyWheel_BagCapacityPreCheck_RefusesWhenFull_AndSucceedsWhenTicketStackFreesNeededSlot()
     {

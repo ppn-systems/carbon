@@ -3,7 +3,6 @@
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common;
@@ -29,7 +28,7 @@ internal sealed class MountService
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly StatusEffectService _statusEffects;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly WorldTables _tables;
     private readonly WorldKind _worldKind;
     private readonly string _generatorKind;
@@ -40,7 +39,7 @@ internal sealed class MountService
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         StatusEffectService statusEffects,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         WorldTables tables,
         WorldKind worldKind,
         string generatorKind,
@@ -50,7 +49,7 @@ internal sealed class MountService
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _statusEffects = statusEffects;
-        _outbound = outbound;
+        _replicator = replicator;
         _tables = tables;
         _worldKind = worldKind;
         _generatorKind = generatorKind;
@@ -87,9 +86,9 @@ internal sealed class MountService
 
         state.MountMovingSeconds -= MountWearPeriodSeconds;
         ItemSlot held = state.Inventory.GetSlot(state.Session.SelectedHotbarSlot);
-        if (_wear.WearActiveTool(state, in held, MountRules.WearPerMinute, out ItemSlot worn))
+        if (_wear.WearActiveTool(state, in held, MountRules.WearPerMinute, out _))
         {
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, worn));
+            _replicator.StageSlot(state, state.Session.SelectedHotbarSlot);
         }
     }
 

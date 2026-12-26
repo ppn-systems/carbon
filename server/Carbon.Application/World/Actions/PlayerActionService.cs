@@ -28,7 +28,6 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Progression.Skills;
 
@@ -66,7 +65,7 @@ internal sealed class PlayerActionService
     private readonly uint _playerLayer;
     private readonly WorldTables _tables;
     private readonly IWorldClock _clock;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly CombatService _combat;
     private readonly ProjectileService _projectiles;
     private readonly PropSwingTarget _swingTarget;
@@ -92,7 +91,7 @@ internal sealed class PlayerActionService
         uint playerLayer,
         WorldTables tables,
         IWorldClock clock,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         CombatService combat,
         ProjectileService projectiles,
         PropSwingTarget swingTarget,
@@ -114,7 +113,7 @@ internal sealed class PlayerActionService
         _playerLayer = playerLayer;
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
-        _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
+        _replicator = replicator;
         _combat = combat ?? throw new ArgumentNullException(nameof(combat));
         _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
         _swingTarget = swingTarget ?? throw new ArgumentNullException(nameof(swingTarget));
@@ -328,12 +327,9 @@ internal sealed class PlayerActionService
             // ADR-052 long reach: a faster shot over the same flight time also carries further.
             float projSpeed = baseProjSpeed * (1f + state.Enchants.Fraction(EnchantEffect.ProjectileSpeedPercent));
 
-            if (state.Bout is null && rangedEval.DurabilityLoss > 0f && _wear.WearActiveTool(state, in activeSlot, rangedEval.DurabilityLoss, out ItemSlot degradedRanged))
+            if (state.Bout is null && rangedEval.DurabilityLoss > 0f && _wear.WearActiveTool(state, in activeSlot, rangedEval.DurabilityLoss, out _))
             {
-                _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(
-                    state.Session.ConnectionId,
-                    state.Session.SelectedHotbarSlot,
-                    degradedRanged));
+                _replicator.StageSlot(state, state.Session.SelectedHotbarSlot);
             }
 
             _combat.QueueSkillCast(attackerPos, aimDir, state.Session.PlayerNetworkId, AbilityInputEncoding.EncodePlayerProjectileCast(rangedDef.ProjectileArchetype));
@@ -386,12 +382,9 @@ internal sealed class PlayerActionService
 
         if (anyDamaged &&
             combatEval.DurabilityLoss > 0f &&
-            _wear.WearActiveTool(state, in activeSlot, combatEval.DurabilityLoss, out ItemSlot degradedCombatSlot))
+            _wear.WearActiveTool(state, in activeSlot, combatEval.DurabilityLoss, out _))
         {
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(
-                state.Session.ConnectionId,
-                state.Session.SelectedHotbarSlot,
-                degradedCombatSlot));
+            _replicator.StageSlot(state, state.Session.SelectedHotbarSlot);
         }
 
         return false;
@@ -651,8 +644,8 @@ internal sealed class PlayerActionService
 
         if (!state.IsCreative || !def.ResetsAttributes)
         {
-            _ = state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updatedSlot);
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updatedSlot));
+            _ = state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out _);
+            _replicator.StageSlot(state, state.Session.SelectedHotbarSlot);
         }
 
         _host.RecordItemDiscovered(state, def.Id);
@@ -664,13 +657,13 @@ internal sealed class PlayerActionService
     private void LaunchFirework(PlayerState state, ItemArchetype def)
     {
         if (!this.IsCooldownReady(state.Entity, FireworkAbilityId) ||
-            !state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out ItemSlot updated))
+            !state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out _))
         {
             return;
         }
 
         this.StartCooldown(state.Entity, FireworkAbilityId, (uint)Math.Ceiling(_tickRate * _host.FireworkCooldownSeconds));
-        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, state.Session.SelectedHotbarSlot, updated));
+        _replicator.StageSlot(state, state.Session.SelectedHotbarSlot);
         _host.RecordItemDiscovered(state, def.Id);
         _host.MarkDirty(state, inventoryChanged: true);
         _combat.QueueSkillCast(
@@ -771,7 +764,7 @@ internal sealed class PlayerActionService
         int left = slot.Quantity - take;
         ItemSlot updated = left > 0 ? slot with { Quantity = left } : ItemSlot.Empty;
         state.Inventory.SetSlot(slotIndex, in updated);
-        _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, slotIndex, updated));
+        _replicator.StageSlot(state, slotIndex);
         return take;
     }
 

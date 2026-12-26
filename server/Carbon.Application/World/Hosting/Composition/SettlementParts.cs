@@ -35,7 +35,7 @@ internal sealed class SettlementParts
         VillagePopulation villagePopulation = new(built.Ground.ChunkWorld, this.VillageSites, villagerPlacer, this.VillagerSpawner, built.Dependencies.TileSize);
         SkyhavenPopulation skyhaven = new(villagerStaffing);
         this.Wanderer = new WanderingTraderService(built.Ground.Entropy.WanderingTraderKey, built.Ground.Players, built.Ground.Simulation, this.VillageSites, villagerStaffing, built.Dependencies.WorldKind == WorldKind.Overworld ? built.Ground.Generator.Landmarks : null, built.Ground.Tables, built.Ground.Outbound, built.Ground.Time, built.Dependencies.TileSize);
-        this.Seasons = new Seasons.SeasonService(built.Ground.Players, built.Ground.Simulation, villagerStaffing, built.Ground.Traits.IsTown && !built.Ground.Traits.IsWar, built.Ground.Tables, built.Ground.Outbound, built.Ground.Time, built.Ground.Shared.SeasonSwitch,
+        this.Seasons = new Seasons.SeasonService(built.Ground.Players, built.Ground.Simulation, villagerStaffing, built.Ground.Traits.IsTown && !built.Ground.Traits.IsWar, built.Ground.Tables, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Time, built.Ground.Shared.SeasonSwitch,
             built.Gate, built.Ground.Entropy, built.Creature.GroundLoot, built.Character.Codex, built.Dependencies.TickRate, built.Ground.Clock, built.Character.Changes);
         this.CavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(built.Ground.ChunkWorld, built.Treasure.Crypts.SeedCavernChestLocked);
         this.Population = new WorldPopulation(villagePopulation, this.CavePortals, built.Ground.Flusher, built.Dependencies.TileSize);
@@ -51,6 +51,7 @@ internal sealed class SettlementParts
             built.Character.BagLocks.IsBagLocked,
             built.Character.ProgressionService,
             built.Ground.Outbound,
+            built.Ground.BagReplicator,
             built.Character.Changes.MarkDirty,
             built.Character.Power.Grant,
             (pos, drop, owner) => built.Creature.GroundLoot.SpawnReward(pos, in drop, owner.SourceCharacter.Id, owner.Session.PlayerNetworkId),
