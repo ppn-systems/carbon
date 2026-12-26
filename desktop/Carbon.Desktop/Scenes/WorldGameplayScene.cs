@@ -20,13 +20,13 @@ using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Gameplay.Rifts;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Rendering.Camera;
@@ -77,12 +77,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private HudOverlayRenderer? _hudRenderer;
     private readonly WindowKeyboard _windowKeyboard = new();
     private HudUiState _hudState = new(); // the HUD's window state; the renderer only reads it (audit OOP-3)
-    private TradeAutomation? _tradeAutomation;
-    private FurnaceAutomation? _furnaceAutomation;
     private NearbyStorage? _nearbyStorage;
-    private MailAutomation? _mailAutomation;
     private TradeRequests? _tradeRequests;
-    private PlayerTradeCaptureAutomation? _playerTradeAutomation;
     private PlayerTargetFrame? _targetFrame;
     private readonly TreasureInteraction _treasure = new();
     private DuelInteraction? _duels;
@@ -91,20 +87,18 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private ArenaGroundFeed? _arenaGround;
     private GuildWarInteraction? _guildWars;
     private PartyInteraction? _party;
-    private RepairAutomation? _repairAutomation;
     private IWorldSceneCapture? _worldCapture;
     private GameplayHotkeyRouter? _hotkeys;
     private WorldInteractionInput? _worldInput;
-    private WorldModalInputRouter? _modalRouter;
-    private OpenWindowInput? _windowInput;
+    private PauseMenu? _pauseMenu;
+    private ModPackChoices? _modChoices;
+    private WheelInput? _wheel;
     private HotbarKeys? _hotbarKeys;
     private ChatInput? _chatInput;
     private HudButtonPresses? _hudButtons;
-    private TextEntry? _textEntry;
     private AccountPasswordInteraction? _accountPassword;
     private CreativeFlight? _flight;
-    private ForgeStation? _forge;
-    private RiftAutomation? _riftAutomation;
+    private SceneAutomation? _automation;
     private Task? _pendingLogoutTask;
     private float _pendingLogoutSeconds;
     private float _autoWalked;
@@ -112,7 +106,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private Vector2 _mouseScreenPosition;
     private Vector2 _mouseWorldPosition;
     private int _frameCount;
-    private readonly InventoryInputController _inventoryInput;
     private readonly InteractionController _interaction;
     private readonly Func<Vector2, Vector2> _worldToScreen;
     private Func<ulong, float>? _textTopOf;
@@ -135,7 +128,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _session = session;
         _options = options;
         _screenshots = new ScreenshotKeeper(new PictureFolder(options.PicturesFolder));
-        _inventoryInput = new InventoryInputController(_session);
         _interaction = new InteractionController(_session);
         _camera = camera;
         _worldToScreen = world => _camera.WorldToScreen(in world);
@@ -196,13 +188,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudRenderer.ForgeWindow.Vfx.SfxCue += _sound.OnForgeCue;
             _hudRenderer.AudioDevices = _flow.Audio.OutputDevices;
         }
-        _inventoryInput.AttachHud(_hudRenderer);
-        _repairAutomation = new RepairAutomation(_session, _hudRenderer.RepairWindow, _options);
-        _furnaceAutomation = new FurnaceAutomation(_session, _options);
         _nearbyStorage = new NearbyStorage(_session, _hudRenderer);
-        _mailAutomation = new MailAutomation(_session, _hudRenderer.MailWindow, _options);
         _tradeRequests = new TradeRequests(_session, _hudRenderer, TimeProvider.System, cue => _sound?.OnPlayerTradeCue(cue));
-        _playerTradeAutomation = new PlayerTradeCaptureAutomation(_session, _hudRenderer, _options.PlayerTradeAuto, TimeProvider.System);
         _targetFrame = new PlayerTargetFrame(_session, _hudRenderer);
         if (_sound is not null)
         {
@@ -217,36 +204,23 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         _guildWars = new GuildWarInteraction(_session, _hudRenderer, _options);
         _party = new PartyInteraction(_session, _hudRenderer, _options);
-        _riftAutomation = new RiftAutomation(_session, _hudRenderer, _options);
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
         TraderSearch traders = new(_session);
-        _tradeAutomation = new TradeAutomation(_session, _hudRenderer.TradeWindow, traders, _options);
-        _forge = new ForgeStation(_session, _hudState.Windows, _hudRenderer.ForgeWindow, _inventoryInput, _options);
-        _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _forge.Toggle);
-        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, traders,
-            new WindowOpener(_session, _hudRenderer, this.OpenForgeWindow));
-        _modalRouter = new WorldModalInputRouter(
-            _session,
-            _hudRenderer,
-            _hudState,
-            _inventoryInput,
-            _options,
-            _flow,
-            this.ApplyZoomPreset,
-            task => _pendingLogoutTask = task);
-        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter);
-        _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
-        _hudRenderer.ForgeWindow.IsPreview = _options.ForgePreview is not null || _options.EnchantPreview is not null;
+        _automation = new SceneAutomation(_session, _hudRenderer, traders, _options);
+        _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState);
+        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _interaction, traders,
+            new WindowOpener(_session, _hudRenderer));
+        LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow);
+        _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow, localWorld, this.ApplyZoomPreset, task => _pendingLogoutTask = task);
+        _modChoices = new ModPackChoices(_session, _hudRenderer, _options, _flow);
+        _wheel = new WheelInput(_session, _hudRenderer);
+        _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow);
-        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.SettingsWindow, _hudRenderer.Input, _hudRenderer.Settings);
         _pointer = new PointerOverHud(_session, _hudRenderer);
         _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _party, _guildWars, _duels, _tradeRequests, _targetFrame);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
-        if (!_options.MacroView)
-        {
-            this.ApplyZoomPreset(_hudRenderer.Settings.Display.CameraZoomPreset);
-        }
+        this.ApplyZoomPreset(_hudRenderer.Settings.Display.CameraZoomPreset);
 
         _worldRenderer.EnsureWorldBound(_session);
 
@@ -290,7 +264,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _boundTextInput?.EditingKeyTyped -= this.OnEditingKeyTyped;
         _boundTextInput = null;
         ArgumentNullException.ThrowIfNull(context);
-        _modalRouter?.SaveModChoicesOnLeave(leavingWorld: true);
+        _modChoices?.SaveOnLeave(leavingWorld: true);
         _hudRenderer?.SettingsWindow.ReleaseSlider();
         _telemetry.Release(context.Window);
 
@@ -370,12 +344,10 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             if (_hudState.Windows.HasOpen)
             {
                 _hudState.Windows.CloseAll();
-                _inventoryInput.ResetDragState();
                 _hudRenderer.SettingsWindow.ReleaseSlider();
 
                 // The frame ends here, so tell the server now rather than after the respawn.
                 _hudRenderer.FurnaceWindow.Sync(_session, (float)dt);
-                _furnaceAutomation?.Step(_frameCount);
             }
 
             // An offer can be answered for this player meanwhile; its buttons go with it.
@@ -389,10 +361,10 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             return;
         }
 
-        _accountPassword!.Update(in input, (float)dt);
+        _accountPassword!.Update(in input);
         bool wasSettingsOpen = _hudRenderer.SettingsWindow.IsOpen;
         _hotkeys!.RouteEscape(in input);
-        _modalRouter!.SaveModChoicesOnLeave();
+        _modChoices!.SaveOnLeave();
         // A held slider follows the pointer, and is written once its window is gone, whichever way it went.
         _hudRenderer.SettingsWindow.HoldSlider(context.Input, context.WindowWidth, context.WindowHeight);
         if (!wasSettingsOpen && _hudRenderer.SettingsWindow.IsOpen)
@@ -404,9 +376,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _hudRenderer.TradeWindow.Sync(_session, (float)dt);
-        _tradeAutomation?.Step(_frameCount);
         _hudRenderer.FurnaceWindow.Sync(_session, (float)dt);
-        _furnaceAutomation?.Step(_frameCount);
         _nearbyStorage?.Sync();
         _hudRenderer.ChestWindow.Sync(_session, (float)dt);
         if (!_hudState.IsSingleplayer)
@@ -418,27 +388,22 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hudState.TreasureConfirmingGiveUp = _treasure.IsConfirmingGiveUp(_hudState.FrameTime);
         _hudRenderer.BountyBoardWindow.Sync(_session, (float)dt);
         _hudRenderer.MailWindow.Sync(_session, (float)dt);
-        _mailAutomation?.Automate(_frameCount);
         if (!_hudState.IsSingleplayer)
         {
             _targetFrame?.Prune();
             _hudRenderer.PlayerTradeWindow.Sync(_session, (float)dt);
             _tradeRequests?.Sync(_hudRenderer.PlayerTradeWindow.Held);
-            _playerTradeAutomation?.Step(_frameCount, _hudRenderer.PlayerTradeWindow.Held);
             _duels?.Sync(_frameCount);
             _guildWars?.Sync(_frameCount);
             _party?.Sync(_frameCount);
-            _riftAutomation?.Step(_frameCount);
         }
 
-        _repairAutomation?.Step(_frameCount);
+        _automation?.Step(_frameCount);
         _hudRenderer.RepairWindow.Sync(_session, (float)dt);
         if (listens)
         {
-            _textEntry?.Step(context.Input.Keyboard, (float)dt);
+            _hudRenderer.Typing.Step(context.Input.Keyboard, (float)dt);
         }
-
-        _inventoryInput.RepeatDialogStep(in input, context.WindowWidth, context.WindowHeight, (float)dt);
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
         _ = _interaction.Refresh();
@@ -446,10 +411,10 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         if (_hudRenderer.SettingsWindow.IsOpen && _hudState.IsVisible)
         {
             _ = _hudRenderer.SettingsWindow.HandleSettingsScroll(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
-            _modalRouter!.HandleSettingsModalClick(in input, context.WindowWidth, context.WindowHeight);
+            _pauseMenu!.Click(in input, context.WindowWidth, context.WindowHeight);
             if (listens)
             {
-                _modalRouter.HandleModsPageKeys(context.Input, context.WindowWidth, context.WindowHeight);
+                _pauseMenu.HandleModsPageKeys(context.Input, context.WindowWidth, context.WindowHeight);
             }
 
             // Another window's key switches to it from the pause menu too; the HUD stays as it is under a menu.
@@ -467,8 +432,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hotkeys!.RouteToggles(in input);
         _worldInput!.TrackMoveDirection(input.MoveDirection);
 
-        _forge!.StartPreviewOnce();
-
         // A capture opens a window away from its station or character (CARBON_CAPTURE_MODAL), so nothing puts it away.
         if (_options.CaptureModal.Length == 0)
         {
@@ -477,7 +440,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         _hudRenderer.RiftWindow.Sync(_session, (float)dt);
 
-        _modalRouter!.HandleScrollWheel(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
+        _wheel!.Handle(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
         _hotbarKeys!.Handle(in input, context.WindowWidth, context.WindowHeight);
 
@@ -487,16 +450,12 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         // A covered frame is nobody's: its released buttons would end a drag or a build.
-        if (listens && !_windowInput!.Handle(in input, context.WindowWidth, context.WindowHeight) &&
+        HudWindowInput windowInput = WindowFrames.Of(in input, context.WindowWidth, context.WindowHeight, (float)dt, _hudState.IsCapturingText);
+        if (listens && !_hudRenderer!.Input.DeliverInput(_session, in windowInput) &&
             !_hudState.Chat.InputLine.IsTyping && !chatUsedClick &&
             !_hudButtons!.Handle(in input, context.WindowWidth, context.WindowHeight))
         {
             _worldInput!.Handle(in input, _mouseWorldPosition, context.WindowWidth, context.WindowHeight);
-        }
-
-        if (listens && _hudState.IsVisible)
-        {
-            _modalRouter.HandleCarriedDrop(in input);
         }
 
         if (!_hudState.IsCapturingText && input.ToggleDebugPressed)
@@ -651,11 +610,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         if (_worldCapture is not null)
         {
             bool interactionsWaiting =
-                _tradeAutomation?.IsCaptureWaiting(_frameCount) == true || _repairAutomation?.IsCaptureWaiting(_frameCount) == true ||
-                _furnaceAutomation?.IsCaptureWaiting(_frameCount) == true || _playerTradeAutomation?.IsCaptureWaiting(_frameCount) == true ||
-                _duels?.IsCaptureWaiting(_frameCount) == true || _guildWars?.IsCaptureWaiting(_frameCount) == true ||
-                _party?.IsCaptureWaiting(_frameCount) == true || _riftAutomation?.IsCaptureWaiting(_frameCount) == true ||
-                _mailAutomation?.IsCaptureWaiting(_frameCount) == true;
+                _automation?.IsCaptureWaiting(_frameCount) == true || _duels?.IsCaptureWaiting(_frameCount) == true ||
+                _guildWars?.IsCaptureWaiting(_frameCount) == true || _party?.IsCaptureWaiting(_frameCount) == true;
             _worldCapture.AfterFrame(
                 context,
                 _frameCount,
@@ -683,16 +639,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _cameraRig?.Resize(width, height);
     }
 
-    /// <summary>Opens the forge window from the world (<see cref="ForgeStation.Open"/>).</summary>
-    /// <returns><see langword="true"/> when the window is open; <see langword="false"/> when no forge station is in reach.</returns>
-    public bool OpenForgeWindow() => _forge?.Open() == true;
-
     /// <inheritdoc/>
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
-            _inventoryInput.AttachHud(null);
             _hudRenderer?.Dispose();
             _hudRenderer = null;
             _worldRenderer?.Dispose();
@@ -806,7 +757,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
     private void ApplyZoomPreset(int preset)
     {
-        if (_cameraRig is null)
+        // The macro view has its own zoom.
+        if (_cameraRig is null || _options.MacroView)
         {
             return;
         }
@@ -824,7 +776,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     {
         if (this.Listens)
         {
-            _textEntry?.Receive(ch);
+            _hudRenderer?.Typing.TypeChar(ch, _session.Death.View is not null);
         }
     }
 
@@ -832,7 +784,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     {
         if (this.Listens)
         {
-            _textEntry?.Press(press);
+            _hudRenderer?.Typing.Press(press);
         }
     }
 

@@ -52,9 +52,8 @@ public sealed class SkillMasterWindow : HudWindow
         _confirm.Draw(in f, _surface.State.PointerDown);
     }
 
-    /// <summary>Drops the open question on Escape, leaving the window.</summary>
-    /// <returns>Whether a question was open.</returns>
-    public bool HandleSkillMasterEscape()
+    // The question on top closes before its window.
+    internal override bool HandleEscape(IWorldSession session)
     {
         if (!_confirm.IsOpen)
         {

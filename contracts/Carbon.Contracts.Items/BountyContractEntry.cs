@@ -9,8 +9,8 @@ namespace Carbon.Contracts.Items;
 /// <param name="ObjectiveKind">Contract objective category.</param>
 /// <param name="State">Character's current state for this slot.</param>
 /// <param name="TargetId">Monster archetype id or item id, depending on <paramref name="ObjectiveKind"/>.</param>
-/// <param name="RequiredCount">Required kills or delivered item count.</param>
-/// <param name="CurrentCount">Current kill or delivery progress.</param>
+/// <param name="RequiredCount">Required kills.</param>
+/// <param name="CurrentCount">Kills counted so far.</param>
 /// <param name="RewardGold">Gold coins granted on claim.</param>
 /// <param name="RewardPotential">Power and Potential points granted on claim (ADR-080).</param>
 /// <param name="RewardItemId">Bonus reward item id (0 if none).</param>

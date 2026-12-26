@@ -256,9 +256,13 @@ public sealed partial class FarmingWorldTests
 
         f.State(Owner).IsInventoryDirty = false;
 
-        f.Act(FarmActionKind.Harvest, x, y, Fixture.CanSlot).Should().Be(fullBag ? OpStatus.InventoryFull : OpStatus.Ok);
+        // The harvest save needs the world lock to read the bag, so it cannot clear the mark before it is read here.
+        lock (f.World.Gate)
+        {
+            f.Act(FarmActionKind.Harvest, x, y, Fixture.CanSlot).Should().Be(fullBag ? OpStatus.InventoryFull : OpStatus.Ok);
 
-        f.State(Owner).IsInventoryDirty.Should().Be(!fullBag);
+            f.State(Owner).IsInventoryDirty.Should().Be(!fullBag);
+        }
     }
 
     [Theory]
@@ -281,10 +285,14 @@ public sealed partial class FarmingWorldTests
 
         PaymentPicture picture = PaymentPicture.Take(f.State(Owner), f.Sink);
 
-        OpStatus status = f.Act(FarmActionKind.Harvest, x, y, Fixture.CanSlot);
-        f.World.StepFixedTick();
+        // A harvest starts its save on another thread, which clears the mark; the world lock keeps it out until the read.
+        lock (f.World.Gate)
+        {
+            OpStatus status = f.Act(FarmActionKind.Harvest, x, y, Fixture.CanSlot);
+            f.World.StepFixedTick();
 
-        $"{status} {picture.Read()}".Should().Be(expected);
+            $"{status} {picture.Read()}".Should().Be(expected);
+        }
     }
 
     [Fact]

@@ -17,12 +17,14 @@ public sealed class PlayerWindow : HudWindow
     private readonly HudPlayerTab[] _tabs; // indexed by PlayerModalTab
     private readonly InventoryTab _inventory;
     private readonly CraftingTab _crafting;
+    private readonly CharacterTab _character;
     private readonly List<SkillDefinition> _skillScratch = new(8);
 
     internal PlayerWindow(InventoryTab inventory, CharacterTab character, CraftingTab crafting, SkillsTab skills)
     {
         _inventory = inventory;
         _crafting = crafting;
+        _character = character;
         _tabs = [inventory, character, crafting, skills];
         foreach (HudPlayerTab tab in _tabs)
         {
@@ -38,6 +40,65 @@ public sealed class PlayerWindow : HudWindow
 
     /// <inheritdoc/>
     public override bool IsCapturingText => this.IsOpen && this.Active.IsCapturingText;
+
+    /// <summary>Puts a stack carried over the bag back without a request.</summary>
+    public void PutDown() => _inventory.PutDown();
+
+    // The bag's page takes its own frame: a drag, a question, the catalog. The other pages hear it as any window does.
+    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    {
+        if (this.ActiveTab == PlayerModalTab.Inventory)
+        {
+            _inventory.HandleInput(session, in input);
+        }
+        else
+        {
+            base.HandleInput(session, in input);
+        }
+    }
+
+    // The bag's question, then a focused search box.
+    internal override bool TryEscapeBeforeDetails()
+    {
+        if (_inventory.Question.IsOpen)
+        {
+            _inventory.Question.Close();
+        }
+        else if (_crafting.IsCapturingText)
+        {
+            _crafting.Search.IsFocused = false;
+        }
+        else if (_inventory.IsCapturingText)
+        {
+            _inventory.Creative.SearchInput.IsFocused = false;
+        }
+        else
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    // The character sheet's questions, then a page opened from the bag goes back to it.
+    internal override bool HandleEscape(IWorldSession session)
+    {
+        if (this.ActiveTab == PlayerModalTab.Character && (_character.IsCharacterRespecPopupOpen || _character.IsCharacterUpgradePopupOpen))
+        {
+            _character.CloseCharacterRespecPopup();
+            _character.CloseCharacterUpgradePopup();
+            return true;
+        }
+
+        if (this.ActiveTab is PlayerModalTab.Character or PlayerModalTab.Skills && this.ReturnToInventoryOnClose)
+        {
+            this.ReturnToInventoryOnClose = false;
+            this.ActiveTab = PlayerModalTab.Inventory;
+            return true;
+        }
+
+        return false;
+    }
 
     internal override bool IsCarryingStack => _inventory.CarriedSlot >= 0 || _inventory.Creative.CarriedItemId != 0;
 
@@ -80,7 +141,7 @@ public sealed class PlayerWindow : HudWindow
         this.ActiveTab = tab;
         if (tab != PlayerModalTab.Inventory)
         {
-            _inventory.CarriedSlot = -1;
+            this.PutDown();
         }
 
         return true;
@@ -103,7 +164,7 @@ public sealed class PlayerWindow : HudWindow
     internal override void OnClosed()
     {
         this.ReturnToInventoryOnClose = false;
-        _inventory.CarriedSlot = -1;
+        this.PutDown();
     }
 
     internal override void Render(in HudWindowFrame f)

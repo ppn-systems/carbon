@@ -38,6 +38,21 @@ public sealed class SettingsWindow : HudWindow
 
     internal override bool StaysAbove => true;
 
+    // The Account page's form, not one field, takes the typing (ADR-127).
+    internal override bool TakesText => this.AccountForm.IsFocused;
+
+    internal override void TypeChar(char ch) => this.AccountForm.AppendChar(ch);
+
+    internal override void StepText(float dt) => this.AccountForm.Tick(dt);
+
+    internal override void PressTextKey(EditingKeyPress press)
+    {
+        if (press.Key == EditingKey.Backspace)
+        {
+            this.AccountForm.Backspace();
+        }
+    }
+
     // No typed password outlives the settings, and none stays behind another window that covers them (ADR-127).
     internal override void OnClosed() => this.AccountForm.Clear();
 
@@ -90,8 +105,8 @@ public sealed class SettingsWindow : HudWindow
         return true;
     }
 
-    /// <summary>Steps back inside the Pause/Options hierarchy on Escape; returns false when the root menu should close.</summary>
-    public bool HandleSettingsEscape() => _widget.HandleEscape();
+    // Steps back inside the pause and options pages; at the root the window closes.
+    internal override bool HandleEscape(IWorldSession session) => _widget.HandleEscape();
 
     /// <summary>Gets whether the shown window has a Controls row waiting for a key.</summary>
     public bool IsCapturingKey => _surface.State.IsVisible && this.IsOpen && _widget.Controls.Capturing is not null;

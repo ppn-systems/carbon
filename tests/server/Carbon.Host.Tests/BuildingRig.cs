@@ -51,7 +51,7 @@ internal sealed class BuildingRig
         ConstructionFeed feed = new(this.Engine, chunks, this.Outbound, this.DirtyChunks, static (_, _) => (0, 1));
         PlayerRegistry players = new();
         ChestService chests = new(
-            players, simulation, chunks, permissions, tileSize, 30, tables, this.Outbound, new BagReplicator(this.Outbound), loot.Drops,
+            players, new LivingPlayers(players, simulation), simulation, chunks, permissions, tileSize, 30, tables, this.Outbound, new BagReplicator(this.Outbound), loot.Drops,
             static (_, _) => { }, static _ => { }, entropy: TestGameplayEntropy.Create(1UL), clock: clock);
         WorldPersistenceFlusher flusher = new(chunks, Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), null, "test");
         FurnaceSpill furnaces = new(new FurnaceTiles(chunks), chunks, loot.Drops, tileSize, flusher);

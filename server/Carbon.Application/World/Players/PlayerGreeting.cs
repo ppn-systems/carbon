@@ -10,7 +10,7 @@ namespace Carbon.Application.World.Players;
 
 /// <summary>What the features of a world say to a player who has just been listed. Under the world lock.</summary>
 internal sealed class PlayerGreeting(
-    WorldBountyCoordinator bounties,
+    BountyArrivals bounties,
     CodexSaver codexSaver,
     CodexDiscoveries codex,
     QuestEntry quests,
@@ -19,7 +19,7 @@ internal sealed class PlayerGreeting(
     /// <summary>Greets one player who stands on <paramref name="biome"/>.</summary>
     public void GreetLocked(PlayerState state, BiomeKind biome)
     {
-        bounties.OnPlayerEntered(state.SourceCharacter.Id);
+        bounties.Entered(state.SourceCharacter.Id);
         codexSaver.OnPlayerEnteredLocked(state.SourceCharacter.Id);
         codex.SeedEntryStateLocked(state, biome);
         quests.EnterLocked(state);

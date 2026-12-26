@@ -39,15 +39,15 @@ public sealed partial class BountyStatusSync : PacketBase<BountyStatusSync>, IPa
     [SerializeOrder(4)]
     public byte[] SlotStates { get; set; } = [];
 
-    /// <summary>Target monster archetype id or item id per slot.</summary>
+    /// <summary>Target monster archetype id per slot.</summary>
     [SerializeOrder(5)]
     public ushort[] TargetIds { get; set; } = [];
 
-    /// <summary>Required kill or delivery count per slot.</summary>
+    /// <summary>Required kill count per slot.</summary>
     [SerializeOrder(6)]
     public ushort[] RequiredCounts { get; set; } = [];
 
-    /// <summary>Current kill or delivery progress per slot.</summary>
+    /// <summary>Kills counted so far per slot.</summary>
     [SerializeOrder(7)]
     public ushort[] CurrentCounts { get; set; } = [];
 
