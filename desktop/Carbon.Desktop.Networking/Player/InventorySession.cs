@@ -43,7 +43,7 @@ internal sealed class InventorySession(
             _filling.PushLocked(pkt.SlotIndex, in next);
             if (_bag.PutLocked(pkt.SlotIndex, in next) && _bag.HasArrived)
             {
-                _news.Touch();
+                _news.TouchLocked();
             }
         }
     }

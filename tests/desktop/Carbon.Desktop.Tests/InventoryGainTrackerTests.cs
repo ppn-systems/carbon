@@ -45,7 +45,7 @@ public sealed class InventoryGainTrackerTests
         this.Push(0, "raw_meat", 5);
         this.Push(1, "copper_ore", 2);
         this.Push(2, "leather_cap", 1);
-        _tracker.Rebase();
+        _tracker.RebaseLocked();
 
         this.Push(0, "copper_ore", 2); // swap
         this.Push(1, "raw_meat", 5);
@@ -63,7 +63,7 @@ public sealed class InventoryGainTrackerTests
     public void Step_AfterAPickup_AnnouncesTheNetGainOnce()
     {
         this.Push(0, "copper_ore", 2);
-        _tracker.Rebase();
+        _tracker.RebaseLocked();
 
         this.Push(0, "copper_ore", 4);
         this.Push(1, "copper_ore", 3);
@@ -83,7 +83,7 @@ public sealed class InventoryGainTrackerTests
     public void Step_WhenFoodSpoils_WarnsWhichFoodAndShowsNoGain()
     {
         this.Push(0, "raw_meat", 4);
-        _tracker.Rebase();
+        _tracker.RebaseLocked();
 
         this.Push(0, "rotten_food", 4);
         this.Settle();
@@ -96,9 +96,9 @@ public sealed class InventoryGainTrackerTests
     public void Step_WhenTheForgeRaisesALevel_ShowsTheForgeLine()
     {
         this.Push(0, "wood_sword", 1);
-        _tracker.Rebase();
+        _tracker.RebaseLocked();
 
-        _tracker.NoteForge(Id("wood_sword"), 1, rose: true);
+        _tracker.NoteForgeLocked(Id("wood_sword"), 1, rose: true);
         this.Push(0, "wood_sword", 1, level: 1);
         this.Settle();
 
@@ -114,11 +114,11 @@ public sealed class InventoryGainTrackerTests
     {
         this.Push(0, "wood_sword", 1, level: before);
         this.Push(1, "wood_sword", 1);
-        _tracker.Rebase();
+        _tracker.RebaseLocked();
 
         if (after < before)
         {
-            _tracker.NoteForge(Id("wood_sword"), after, rose: false);
+            _tracker.NoteForgeLocked(Id("wood_sword"), after, rose: false);
         }
 
         this.Push(0, "wood_sword", 1);
@@ -134,7 +134,7 @@ public sealed class InventoryGainTrackerTests
     public void Step_ATradedPieceOfAnotherLevel_IsAnOrdinaryGain(byte given, byte taken)
     {
         this.Push(0, "wood_sword", 1, level: given);
-        _tracker.Rebase();
+        _tracker.RebaseLocked();
 
         this.Push(0, "wood_sword", 1, level: taken);
         this.Settle();
@@ -145,7 +145,7 @@ public sealed class InventoryGainTrackerTests
     [Fact]
     public void Step_DuringASteadyStream_AnnouncesAboutEverySecondAndAHalf()
     {
-        _tracker.Rebase();
+        _tracker.RebaseLocked();
         List<float> announcedAt = [];
         float time = 0f;
 
@@ -176,7 +176,7 @@ public sealed class InventoryGainTrackerTests
     [Fact]
     public void Step_AtTheLimit_WaitsForTheRestOfTheAction()
     {
-        _tracker.Rebase();
+        _tracker.RebaseLocked();
         for (int i = 0; i < 12; i++)
         {
             this.Push(0, "copper_ore", i + 1);
@@ -225,7 +225,7 @@ public sealed class InventoryGainTrackerTests
         bool changed = _bag.PutLocked(pkt.SlotIndex, in next);
         if (changed)
         {
-            _tracker.Touch();
+            _tracker.TouchLocked();
         }
 
         return changed;

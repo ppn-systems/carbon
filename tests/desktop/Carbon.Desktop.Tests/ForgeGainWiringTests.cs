@@ -37,7 +37,7 @@ public sealed class ForgeGainWiringTests
         InventoryGainTracker gains = (InventoryGainTracker)typeof(MultiplayerSession).GetField("_gains", Private)!.GetValue(client)!;
         inventory.OnSlotChanged(plain);
         bag.ReplaceLocked(bag.Container);
-        gains.Rebase();
+        gains.RebaseLocked();
 
         inventory.OnSlotChanged(raised);
         if (replied)

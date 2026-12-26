@@ -60,7 +60,7 @@ internal sealed class InventoryGainTracker(
     public bool Pending { get; private set; }
 
     /// <summary>Takes what is in the bag as already known, so nothing in it is news: its arrival has changed.</summary>
-    public void Rebase()
+    public void RebaseLocked()
     {
         Count(_bag.Container, _baseline);
         _forged.Clear();
@@ -68,7 +68,7 @@ internal sealed class InventoryGainTracker(
     }
 
     /// <summary>Restarts the quiet window after a slot's item, forge level or quantity changed.</summary>
-    public void Touch()
+    public void TouchLocked()
     {
         if (!this.Pending)
         {
@@ -83,7 +83,7 @@ internal sealed class InventoryGainTracker(
     /// Takes a forge reply that moved <paramref name="itemId"/> one level to <paramref name="newLevel"/>: up when
     /// <paramref name="rose"/>. Without it a level change is an ordinary trade.
     /// </summary>
-    public void NoteForge(uint itemId, byte newLevel, bool rose)
+    public void NoteForgeLocked(uint itemId, byte newLevel, bool rose)
     {
         int from = rose ? newLevel - 1 : newLevel + 1;
         if (from is >= 0 and <= byte.MaxValue)

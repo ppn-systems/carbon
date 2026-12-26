@@ -34,7 +34,7 @@ internal sealed class InventoryFilling(InventoryBag bag, InventoryGainTracker ne
     public void ForgetLocked()
     {
         _bag.ForgetLocked();
-        _news.Rebase();
+        _news.RebaseLocked();
         _incoming = null;
     }
 
@@ -53,7 +53,7 @@ internal sealed class InventoryFilling(InventoryBag bag, InventoryGainTracker ne
         lock (_bag.Gate)
         {
             _bag.ExpectLocked();
-            _news.Rebase();
+            _news.RebaseLocked();
             _incoming = incoming;
         }
 
@@ -87,7 +87,7 @@ internal sealed class InventoryFilling(InventoryBag bag, InventoryGainTracker ne
 
             _incoming = null;
             _bag.ReplaceLocked(incoming.Items);
-            _news.Rebase();
+            _news.RebaseLocked();
         }
     }
 
