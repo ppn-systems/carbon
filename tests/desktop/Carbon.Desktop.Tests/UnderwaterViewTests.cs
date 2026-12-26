@@ -178,7 +178,7 @@ public sealed class UnderwaterViewTests
         using GeometryCapture capture = new();
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.LocalWater.Returns(Diving(0.15f));
-        world.AuthoritativeTimeHour.Returns(12f);
+        world.Sky.TimeHour.Returns(12f);
         UnderwaterVeilElement veil = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!));
         HudFrame frame = new(world, null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
 

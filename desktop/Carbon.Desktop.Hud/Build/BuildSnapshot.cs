@@ -39,9 +39,14 @@ internal sealed class BuildSnapshot
 
     public int Stored(int cost) => _stored[cost];
 
+    /// <summary>Gets whether building costs nothing (Creative Mode, ADR-078).</summary>
+    public bool FreeBuild { get; private set; }
+
     public void Refresh(
-        IWorldConstructionView construction, IWorldInventoryView inventory, BuildPaletteState state, in RectangleF panel, Vector2? mouse)
+        IWorldConstructionView construction, IWorldInventoryView inventory, BuildPaletteState state, in RectangleF panel, Vector2? mouse,
+        bool freeBuild)
     {
+        this.FreeBuild = freeBuild;
         this.Inspected = null;
         if (construction.StructureDefinitions is not { } catalog)
         {
@@ -62,8 +67,8 @@ internal sealed class BuildSnapshot
         for (int i = 0; i < this.Pieces.Shown.Count; i++)
         {
             StructureDefinition piece = this.Pieces.Shown[i];
-            _hammer[i] = CanBuild(inventory, slots, piece);
-            _materials[i] = inventory.IsCreativeBuildMode || BuildStock.Covers(inventory, slots, piece.Cost);
+            _hammer[i] = this.CanBuild(inventory, slots, piece);
+            _materials[i] = freeBuild || BuildStock.Covers(inventory, slots, piece.Cost);
             if (mouse is { } at && BuildPaletteLayout.GetCardRect(in panel, i).Contains(at))
             {
                 hovered = piece;
@@ -81,7 +86,7 @@ internal sealed class BuildSnapshot
         }
 
         this.Inspected = inspected;
-        this.InspectedHasHammer = CanBuild(inventory, slots, inspected);
+        this.InspectedHasHammer = this.CanBuild(inventory, slots, inspected);
         for (int c = 0; c < Math.Min(MaxCosts, inspected.Cost.Count); c++)
         {
             _carried[c] = BuildStock.Carried(inventory, slots, inspected.Cost[c].ItemId);
@@ -89,6 +94,6 @@ internal sealed class BuildSnapshot
         }
     }
 
-    private static bool CanBuild(IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, StructureDefinition piece) =>
-        inventory.Items.Rules.CanPlaceStructure(slots, inventory.SelectedHotbarSlot, piece.Type, piece.ToolTier, inventory.IsCreativeBuildMode);
+    private bool CanBuild(IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, StructureDefinition piece) =>
+        inventory.Items.Rules.CanPlaceStructure(slots, inventory.SelectedHotbarSlot, piece.Type, piece.ToolTier, this.FreeBuild);
 }

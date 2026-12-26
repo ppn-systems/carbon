@@ -73,9 +73,9 @@ internal sealed class JoinRunState(MultiplayerSession session, JoinRunFeatures f
         object local = JoinRunFeatures.Field(session, "_local");
         this.Line(text, "purse", $"{session.LocalPlayerGold}/{session.LocalPlayerDiamonds}",
             "walletNumber", JoinRunFeatures.Field(JoinRunFeatures.Field(local, "Purse"), "WalletSequence"),
-            "needs", $"{Number(session.LocalPlayerFood)}/{Number(session.LocalPlayerRest)}");
+            "needs", $"{Number(session.Needs.Food)}/{Number(session.Needs.Rest)}");
         this.Line(text, "health", Number(session.LocalPlayerHealth), "power", session.LocalPlayerPower,
-            "wait", Number(session.GetSkillCooldown(WaitingSkill)), "lock", Number(session.SkillActionLockRemaining));
+            "wait", Number(session.Waits.Cooldown(WaitingSkill)), "lock", Number(session.Waits.LockRemaining));
         object zone = JoinRunFeatures.Field(session, "_zone");
         object movement = JoinRunFeatures.Field(session, "_movement");
         this.Line(text, "generation", session.ReplicatedWorld.Generation - _generation,

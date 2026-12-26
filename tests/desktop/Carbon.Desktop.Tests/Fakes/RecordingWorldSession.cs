@@ -170,7 +170,9 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public bool TryFarm(FarmActionKind action, int tileX, int tileY) => this.Record($"Farm({action},{tileX},{tileY})");
 
-    public int? AuthoritativeDayNumber { get; set; }
+    public Carbon.Desktop.Abstractions.World.ISkyView Sky => new RecordingSky(this);
+
+    public int? DayNumber { get; set; }
 
     public int? BountyClockDay { get; set; }
 
@@ -217,15 +219,6 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public float LocalPlayerStaminaFlash => Unused<float>();
     public long LocalPlayerGold { get; set; }
     public long LocalPlayerDiamonds { get; set; }
-    public float LocalPlayerFood => Unused<float>();
-    public float LocalPlayerMaxFood => Unused<float>();
-    public byte LocalPlayerHungerState => Unused<byte>();
-    public bool LocalPlayerFoodPoisoned => Unused<bool>();
-    public float LocalPlayerEatProgress => Unused<float>();
-    public float LocalPlayerRest => Unused<float>();
-    public float LocalPlayerMaxRest => Unused<float>();
-    public byte LocalPlayerRestState => Unused<byte>();
-    public RestMode LocalPlayerRestMode => Unused<RestMode>();
     public HeroArchetypeClass LocalPlayerClass => Unused<HeroArchetypeClass>();
     public CharacterTraits LocalCharacterTraits => Unused<CharacterTraits>();
     public CharacterSkillMask LocalUnlockedSkillMask => Unused<CharacterSkillMask>();
@@ -241,7 +234,9 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public bool LastForgeSucceeded => Unused<bool>();
     public ConfigCatalog? GameConfig => Unused<ConfigCatalog?>();
 
-    public float GetSkillCooldown(ushort skillId) => Unused<float>();
+    public Carbon.Desktop.Abstractions.World.INeedsView Needs => Unused<Carbon.Desktop.Abstractions.World.INeedsView>();
+
+    public Carbon.Desktop.Abstractions.World.ISkillWaitsView Waits => new UnusedWaits();
     public uint GetAttributePoints(PrimaryAttributeId attribute) => Unused<uint>();
     public byte GetSkillRank(ushort skillId) => Unused<byte>();
     public global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession Forge => new RecordingForge(this);
@@ -341,11 +336,38 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public bool TryRespecAttributes() => Unused<bool>();
     public bool IsLocalPlayerCreative => false;
     public bool IsLocalPlayerCreativeFlying => false;
-    public bool IsCreativeBuildMode => false;
     public bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation) => this.Record($"Creative({operation})");
     public bool TrySetCreativeFlight(bool isFlying) => Unused<bool>();
     public bool TryToggleRest() => Unused<bool>();
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    private sealed class RecordingSky(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.ISkyView
+    {
+        public float? TimeHour => null;
+
+        public bool? IsNight => null;
+
+        public global::Carbon.Contracts.Maps.WeatherKind? Weather => null;
+
+        public float? RainIntensity => null;
+
+        public int? DayNumber => owner.DayNumber;
+
+        public global::Carbon.Contracts.Maps.MoonPhase? MoonPhase => null;
+
+        public global::Carbon.Contracts.Maps.NightEventKind NightEvent => default;
+
+        public global::Carbon.Contracts.Maps.NightEventPhase NightEventPhase => default;
+    }
+
+    private sealed class UnusedWaits : global::Carbon.Desktop.Abstractions.World.ISkillWaitsView
+    {
+        public float LockRemaining => 0f;
+
+        public float LockDuration => 0f;
+
+        public float Cooldown(ushort skillId) => Unused<float>();
+    }
 
     private sealed class RecordingBounties(RecordingWorldSession owner) : IBountySession
     {
