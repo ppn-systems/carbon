@@ -32,8 +32,6 @@ public sealed class ModDependenciesTests
     }
 
     [Fact]
-    public void FindLacking_WhatIsAlsoThereAndACycleCount()
-    {
+    public void FindLacking_WhatIsAlsoThereAndACycleCount() =>
         ModDependencies.FindLacking([Pack("addon", "server"), Pack("left", "right"), Pack("right", "left")], ["server"]).Should().BeEmpty();
-    }
 }
