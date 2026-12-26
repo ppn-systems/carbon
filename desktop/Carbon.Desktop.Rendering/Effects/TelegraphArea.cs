@@ -66,7 +66,7 @@ internal readonly record struct TelegraphArea(Vector2 Centre, float Radius, floa
     }
 
     /// <summary>The curved edge at <paramref name="radius"/>, <paramref name="thickness"/> pixels in from it.</summary>
-    public void Curve(GeometryBatch batch, float px, float radius, int thickness, ColorRgba color, bool dashed, float drift)
+    public void Curve(GeometryBatch batch, float px, float radius, int thickness, TelegraphNib nib, bool dashed, float drift)
     {
         for (int ring = 0; ring < thickness; ring++)
         {
@@ -85,7 +85,7 @@ internal readonly record struct TelegraphArea(Vector2 Centre, float Radius, floa
                 (int X, int Y) cell = ((int)MathF.Floor((this.Centre.X + (cos * r)) / px), (int)MathF.Floor((this.Centre.Y + (sin * r)) / px));
                 if (cell != previous && (!dashed || TelegraphMarks.Dash((angle * radius / px) - drift)))
                 {
-                    PixelGround.Block(batch, px, cell.X, cell.Y, 1, 1, color);
+                    nib.Block(batch, px, cell.X, cell.Y);
                 }
 
                 previous = cell;
@@ -94,7 +94,7 @@ internal readonly record struct TelegraphArea(Vector2 Centre, float Radius, floa
     }
 
     /// <summary>The two straight sides of a cone.</summary>
-    public void Sides(GeometryBatch batch, float px, int thickness, ColorRgba color, bool dashed, float drift)
+    public void Sides(GeometryBatch batch, float px, int thickness, TelegraphNib nib, bool dashed, float drift)
     {
         if (this.IsCircle)
         {
@@ -117,7 +117,7 @@ internal readonly record struct TelegraphArea(Vector2 Centre, float Radius, floa
                 for (int t = 0; t < thickness; t++)
                 {
                     Vector2 at = this.Centre + (along * (i * px)) + (inward * ((t + 0.5f) * px));
-                    PixelGround.Block(batch, px, (int)MathF.Floor(at.X / px), (int)MathF.Floor(at.Y / px), 1, 1, color);
+                    nib.Block(batch, px, (int)MathF.Floor(at.X / px), (int)MathF.Floor(at.Y / px));
                 }
             }
         }

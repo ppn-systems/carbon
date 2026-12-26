@@ -359,7 +359,10 @@ public sealed class AttackSystem : ISimulationSystem
         in AttackProfile profile,
         bool interrupted)
     {
-        float progress = state.Phase == AttackPhase.None && !interrupted ? 1f : state.TotalProgress;
+        // A word said again inside a wind-up counts through that phase: it is where a late viewer starts its clock.
+        float progress = state.Phase == AttackPhase.Windup && state.PhaseElapsedTicks > 0
+            ? (float)state.PhaseElapsedTicks / state.PhaseDurationTicks
+            : state.Phase == AttackPhase.None && !interrupted ? 1f : state.TotalProgress;
         world.Events.Publish(new AttackPhaseChangedEvent(
             attacker,
             state.Kind,

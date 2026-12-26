@@ -147,6 +147,8 @@ public sealed class AttackAimTests
 
         public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage) => true;
 
-        public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) => Entity.Null;
+        public void LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
+        {
+        }
     }
 }

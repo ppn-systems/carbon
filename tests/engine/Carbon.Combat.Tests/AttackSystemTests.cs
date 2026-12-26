@@ -241,7 +241,9 @@ public sealed class AttackSystemTests
         public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage) =>
             CombatDamage.Apply(world, attacker, victim, damage);
 
-        public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) => Entity.Null;
+        public void LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
+        {
+        }
     }
 
     private sealed class RecordingEffects : IAttackEffects
@@ -256,11 +258,8 @@ public sealed class AttackSystemTests
             return true;
         }
 
-        public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
-        {
+        public void LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
             this.Launches.Add(request);
-            return Entity.Null;
-        }
     }
 
     private sealed class Harness

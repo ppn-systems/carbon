@@ -12,7 +12,7 @@ The server announces each phase of an attack with `EntityAttackPhase`, but an at
 ## Decision
 
 - **D1 — Five ways, read from what is sent.** A *swing* is a wedge before the body. A *slam* is a `Melee` whose half angle is the full 180°. A *shot* is a line or a fan. A *spell* is a marked circle, or a cone from the caster. A *leap* is a circle where it lands. The client derives the way in one place (`AttackPhaseView.Way`). No new attack kind, packet or field.
-- **D2 — The aim is told when it locks.** On the tick on which an attack stops following its target, the running `Windup` is published again with the final aim: at most once per attack, and never for one that never followed. This amends ADR-013 D2: a `Windup` packet with `Progress` above 0 for the wind-up already shown changes only the aim and the direction. The client keeps the clock, and starts no second warning, voice or pose.
+- **D2 — The aim is told when it locks.** On the tick on which an attack stops following its target, the running `Windup` is published again with the final aim: at most once per attack, and never for one that never followed. This amends ADR-013 D2: a `Windup` packet with `Progress` above 0 for the wind-up already shown changes only the aim and the direction. In that second word `Progress` is the share of the wind-up already gone, not of the whole attack, so a player who comes into view between the two starts the clock where the server is. The client keeps the clock, and starts no second warning, voice or pose.
 - **D3 — When it locks.** A swing follows for 60 % of the wind-up. A slam has no side and never follows. A shot follows for 80 % and then flies where it aimed. A spell never follows: its circle or cone is marked at the start.
 - **D4 — A volley says how wide it is.** For a shot, `HalfAngleRadians` carries half the spread (0 for one shot); the client draws the two outer lines beside the middle one.
 - **D5 — Armour stops a slam.** The ground blows of `rock_golem`, `orc_warlord`, `moss_warden`, `tundra_yeti` and `gnoll_warchief` are slams, blows of the body, with damage multipliers that keep the time to kill and to die where it was. The catalog refuses a slam that reaches less far than the distance it starts from.
@@ -30,3 +30,7 @@ The server announces each phase of an attack with `EntityAttackPhase`, but an at
 ## Consequences
 
 An attack that follows its target costs one more packet of about 60 B per observer. A shipped slam that becomes heavy needs a strike sheet, and a new attack of a shipped monster needs a clip for its way; tests fail without them. Recorded fights with monsters changed where D2 to D6 change them.
+
+As a `Melee` attack a slam no longer gets the bonus a `Spell` gets from the attack picking below 80 % health, so a hurt `gnoll_warchief` or `orc_warlord` prefers its summons and slams while those wait. This is accepted and stays.
+
+Every line of a zone (rim, aim line, cracks, rune, brackets) has a dark art pixel under and beside it, on every preset, so that it reads on snow and dry grass.

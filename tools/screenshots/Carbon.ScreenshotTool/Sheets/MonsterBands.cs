@@ -79,7 +79,7 @@ internal static class MonsterBands
         StrikeBurstRenderer.DrawGround(surface.Geometry, foot, view, reduceMotion: false);
         VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot, Direction8.East, MonsterAttackAnimator.ResolveClip(rig, way), 0.55f,
             isNormalized: true, targetHeightOverride: RigHeight);
-        StrikeBurstRenderer.DrawHands(surface.Geometry, foot, RigHeight, view, rig.TryGetAnimation("attack_bow", out _), reduceMotion: false);
+        StrikeBurstRenderer.DrawHands(surface.Geometry, foot, RigHeight, view, MonsterAttackAnimator.DrawsBow(rig), reduceMotion: false);
         if (way is BlowWay.Swing or BlowWay.Leap)
         {
             ActionVfxRenderer.DrawActionTrail(surface.Geometry, foot + new Vector2(10f, -30f), ActionAnimationKind.MonsterStrike, Vector2.UnitX, 0.52f,

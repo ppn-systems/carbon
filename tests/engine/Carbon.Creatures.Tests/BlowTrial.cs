@@ -50,22 +50,8 @@ internal sealed class BlowTrial : IAttackEffects
     /// <summary>Gets the tick the hero was struck or shot at on; <see langword="null"/> when never.</summary>
     public int? HitTick { get; private set; }
 
-    /// <summary>Gets the tick of the last word that changed where the attack goes.</summary>
-    public int LastWordAboutThePlace()
-    {
-        (int tick, AttackPhaseChangedEvent last) = this.Words.FindLast(w => w.Word.Phase != AttackPhase.None);
-        for (int i = this.Words.Count - 1; i >= 0; i--)
-        {
-            AttackPhaseChangedEvent word = this.Words[i].Word;
-            if (word.Phase != AttackPhase.None && Vector2.DistanceSquared(word.TargetPosition, last.TargetPosition) < 0.01f &&
-                Vector2.DistanceSquared(word.Direction, last.Direction) < 1e-6f)
-            {
-                tick = this.Words[i].Tick;
-            }
-        }
-
-        return tick;
-    }
+    /// <summary>Gets the tick of the last wind-up word: the last time the attacker said where the blow goes.</summary>
+    public int LastWordAboutThePlace() => this.Words.FindLast(w => w.Word.Phase == AttackPhase.Windup).Tick;
 
     /// <summary>
     /// Runs the whole attack. The hero walks at <paramref name="velocity"/> from tick <paramref name="from"/> on.
@@ -100,11 +86,8 @@ internal sealed class BlowTrial : IAttackEffects
         return true;
     }
 
-    public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
-    {
+    public void LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) =>
         this.HitTick ??= (int)_tick;
-        return Entity.Null;
-    }
 
     private void Collect(int tick)
     {

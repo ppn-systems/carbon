@@ -113,7 +113,7 @@ internal sealed class AttackPhaseSheet(string[] ids, string title, string file, 
                 targetHeightOverride: AttackTimeline.RigHeight, hitFlash: ink ? 1f : 0f);
             if (!ink)
             {
-                StrikeBurstRenderer.DrawHands(surface.Geometry, foot, AttackTimeline.RigHeight, view, rig.TryGetAnimation("attack_bow", out _), reduceMotion: false);
+                StrikeBurstRenderer.DrawHands(surface.Geometry, foot, AttackTimeline.RigHeight, view, MonsterAttackAnimator.DrawsBow(rig), reduceMotion: false);
             }
         }
     }

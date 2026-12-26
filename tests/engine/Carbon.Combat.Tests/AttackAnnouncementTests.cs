@@ -54,7 +54,8 @@ public sealed class AttackAnnouncementTests
         AttackPhaseChangedEvent strike = fight.Words.Find(w => w.Phase == AttackPhase.Active);
         windups[1].Direction.Should().Be(strike.Direction);
         windups[1].Direction.Should().NotBe(windups[0].Direction, "it turned with the runner after the first word");
-        windups[1].Progress.Should().BeGreaterThan(0f);
+        windups[1].Progress.Should().BeApproximately(
+            (float)(fight.TickOf(windups[1]) + 1) / windups[1].PhaseDurationTicks, 1e-5f, "a share of the wind-up, not of the whole attack");
         windups[1].PhaseDurationTicks.Should().Be(s_swing.WindupTicks);
     }
 
@@ -175,11 +176,10 @@ public sealed class AttackAnnouncementTests
             return true;
         }
 
-        public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
+        public void LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
         {
             this.Launches.Add(request);
             this.LaunchTick = (int)_tick;
-            return Entity.Null;
         }
 
         private void Collect()

@@ -67,7 +67,7 @@ internal sealed class ProjectileAttackRule(IAttackEffects effects) : AttackKindR
                 lifetimeTicks,
                 profile.ProjectileRadius,
                 profile.ProjectileVisual);
-            _ = effects.LaunchProjectile(world, in request);
+            effects.LaunchProjectile(world, in request);
         }
 
         return state;

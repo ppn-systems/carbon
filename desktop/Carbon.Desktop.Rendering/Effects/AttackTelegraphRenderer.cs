@@ -33,7 +33,7 @@ public static class AttackTelegraphRenderer
     private const float FillEndAlpha = 90f;
     private const byte FillEdgeAlpha = 150;
     private const float FlashAlpha = 140f;
-    private const byte MarkAlpha = 130;
+    private const byte MarkAlpha = 190;
 
     private static readonly ColorRgba s_meleeColor = new(250, 204, 21, 255);
     private static readonly ColorRgba s_shotColor = new(248, 113, 113, 255);
@@ -105,14 +105,18 @@ public static class AttackTelegraphRenderer
         DrawArea(batch, ZoneOf(attackerPos, direction, in attack), fill, color, drift, plain, Warns(in attack, progress));
         if (attack.IsSlam)
         {
-            TelegraphMarks.SlamCracks(batch, attackerPos, attack.AreaRadius, fill, color.WithAlpha(RimAlpha));
+            ColorRgba crack = color.WithAlpha(RimAlpha);
+            TelegraphMarks.SlamCracks(batch, attackerPos, attack.AreaRadius, fill, TelegraphNib.Shade(crack));
+            TelegraphMarks.SlamCracks(batch, attackerPos, attack.AreaRadius, fill, TelegraphNib.Ink(crack));
         }
         else if (attack.AttackKind == AttackKind.Spell && attack.Shape == AttackAreaShape.Circle)
         {
-            TelegraphMarks.Dashes(batch, attackerPos, attack.Target, color.WithAlpha(MarkAlpha), drift);
+            DrawLine(batch, attackerPos, attack.Target, color.WithAlpha(MarkAlpha), drift);
             if (!plain)
             {
-                TelegraphMarks.Rune(batch, attack.Target, color.WithAlpha(RimAlpha));
+                ColorRgba rune = color.WithAlpha(RimAlpha);
+                TelegraphMarks.Rune(batch, attack.Target, TelegraphNib.Shade(rune));
+                TelegraphMarks.Rune(batch, attack.Target, TelegraphNib.Ink(rune));
             }
         }
     }
@@ -142,7 +146,7 @@ public static class AttackTelegraphRenderer
         float flight = attack.Phase == AttackPhase.Travel ? progress : 0f;
         float grow = 0.3f + (0.7f * flight);
         PixelGround.Disk(batch, attack.Target, attack.AreaRadius * grow, attack.AreaRadius * grow * PixelGround.Flatten, s_landingShadow);
-        TelegraphMarks.Dashes(batch, attackerPos, attack.Target, color.WithAlpha(MarkAlpha), drift);
+        DrawLine(batch, attackerPos, attack.Target, color.WithAlpha(MarkAlpha), drift);
         DrawArea(batch, TelegraphArea.Circle(attack.Target, attack.AreaRadius), flight, color, drift, plain, Warns(in attack, progress));
     }
 
@@ -169,14 +173,26 @@ public static class AttackTelegraphRenderer
             area.Fill(batch, px, radius, color.WithAlpha((byte)(FillStartAlpha + ((FillEndAlpha - FillStartAlpha) * fill))));
             if (!plain)
             {
-                area.Curve(batch, px, radius, 2, color.WithAlpha(FillEdgeAlpha), dashed: false, 0f);
+                area.Curve(batch, px, radius, 2, TelegraphNib.Ink(color.WithAlpha(FillEdgeAlpha)), dashed: false, 0f);
             }
         }
 
         ColorRgba rim = warning ? s_warning : color.WithAlpha(RimAlpha);
         int thickness = warning ? 2 : 1;
-        area.Curve(batch, px, area.Radius, thickness, rim, dashed: !plain, drift);
-        area.Sides(batch, px, thickness, rim, !plain, drift);
+        DrawRim(batch, in area, px, thickness, TelegraphNib.Shade(rim), !plain, drift);
+        DrawRim(batch, in area, px, thickness, TelegraphNib.Ink(rim), !plain, drift);
+    }
+
+    private static void DrawRim(GeometryBatch batch, in TelegraphArea area, float px, int thickness, TelegraphNib nib, bool dashed, float drift)
+    {
+        area.Curve(batch, px, area.Radius, thickness, nib, dashed, drift);
+        area.Sides(batch, px, thickness, nib, dashed, drift);
+    }
+
+    private static void DrawLine(GeometryBatch batch, Vector2 from, Vector2 to, ColorRgba color, float drift)
+    {
+        TelegraphMarks.Dashes(batch, from, to, TelegraphNib.Shade(color), drift);
+        TelegraphMarks.Dashes(batch, from, to, TelegraphNib.Ink(color), drift);
     }
 
     private static void DrawAim(GeometryBatch batch, Vector2 attackerPos, in AttackPhaseView attack, float progress, ColorRgba color, float drift)
@@ -188,20 +204,26 @@ public static class AttackTelegraphRenderer
 
         float px = PixelGround.Pixel(batch);
         ColorRgba line = color.WithAlpha((byte)(90 + (110 * progress)));
-        TelegraphMarks.Dashes(batch, attackerPos, attack.Target, line, drift);
+        DrawLine(batch, attackerPos, attack.Target, line, drift);
         if (attack.IsVolley)
         {
             // The outer shots of the fan, as long as the middle one.
             Vector2 aim = attack.Target - attackerPos;
-            TelegraphMarks.Dashes(batch, attackerPos, attackerPos + Rotate(aim, attack.HalfAngleRadians), line, drift);
-            TelegraphMarks.Dashes(batch, attackerPos, attackerPos + Rotate(aim, -attack.HalfAngleRadians), line, drift);
+            DrawLine(batch, attackerPos, attackerPos + Rotate(aim, attack.HalfAngleRadians), line, drift);
+            DrawLine(batch, attackerPos, attackerPos + Rotate(aim, -attack.HalfAngleRadians), line, drift);
         }
 
         // Four corner brackets close on the point aimed at, from 14 pixels out to 6.
         int reach = (int)MathF.Round(float.Lerp(14f, 6f, progress));
         ColorRgba ink = color.WithAlpha((byte)(150 + (90 * progress)));
-        int cx = (int)MathF.Round(attack.Target.X / px);
-        int cy = (int)MathF.Round(attack.Target.Y / px);
+        DrawBrackets(batch, px, attack.Target, reach, TelegraphNib.Shade(ink));
+        DrawBrackets(batch, px, attack.Target, reach, TelegraphNib.Ink(ink));
+    }
+
+    private static void DrawBrackets(GeometryBatch batch, float px, Vector2 target, int reach, TelegraphNib nib)
+    {
+        int cx = (int)MathF.Round(target.X / px);
+        int cy = (int)MathF.Round(target.Y / px);
         const int Arm = 4;
         for (int corner = 0; corner < 4; corner++)
         {
@@ -209,8 +231,8 @@ public static class AttackTelegraphRenderer
             int sy = (corner & 2) == 0 ? -1 : 1;
             int column = sx < 0 ? cx - reach : cx + reach - 1;
             int row = sy < 0 ? cy - reach : cy + reach - 1;
-            PixelGround.Block(batch, px, sx < 0 ? column : column - Arm + 1, row, Arm, 1, ink);
-            PixelGround.Block(batch, px, column, sy < 0 ? row + 1 : row - Arm + 1, 1, Arm - 1, ink);
+            nib.Block(batch, px, sx < 0 ? column : column - Arm + 1, row, Arm);
+            nib.Block(batch, px, column, sy < 0 ? row + 1 : row - Arm + 1, 1, Arm - 1);
         }
     }
 

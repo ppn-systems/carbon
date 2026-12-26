@@ -44,13 +44,21 @@ public static class MonsterAttackAnimator
         {
             BlowWay.Swing => rig.MeleeClip ?? FallbackClip,
             BlowWay.Slam => "attack_slam",
-            BlowWay.Shot => rig.TryGetAnimation("attack_bow", out _) ? "attack_bow" : "attack_cast",
+            BlowWay.Shot => DrawsBow(rig) ? "attack_bow" : "attack_cast",
             BlowWay.Spell => rig.TryGetAnimation("attack_spell", out _) ? "attack_spell" : "attack_cast",
             BlowWay.Leap => "attack_leap",
             _ => FallbackClip,
         };
 
         return rig.TryGetAnimation(preferred, out _) ? preferred : FallbackClip;
+    }
+
+    /// <summary>Gets whether <paramref name="rig"/> shoots with a bow: it has a clip for drawing one.</summary>
+    /// <param name="rig">Monster rig.</param>
+    public static bool DrawsBow(CompiledVectorRig rig)
+    {
+        ArgumentNullException.ThrowIfNull(rig);
+        return rig.TryGetAnimation("attack_bow", out _);
     }
 
     /// <summary>Share of the wind-up after which a rig with <see cref="CompiledVectorRig.WindupTremble"/> trembles.</summary>

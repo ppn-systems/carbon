@@ -31,5 +31,7 @@ internal sealed class AnnouncedBlow : IAttackEffects
 
     public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage) => false;
 
-    public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) => Entity.Null;
+    public void LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
+    {
+    }
 }

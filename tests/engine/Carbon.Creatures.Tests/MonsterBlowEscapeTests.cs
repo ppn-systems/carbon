@@ -112,7 +112,7 @@ public sealed class MonsterBlowEscapeTests(ITestOutputHelper output)
 
     private static Way WayOf(in AttackProfile profile) => profile.Kind switch
     {
-        AttackKind.Melee => profile.HalfAngleRadians >= MathF.PI - 0.01f ? Way.Slam : Way.Swing,
+        AttackKind.Melee => profile.Kind.IsSlam(profile.HalfAngleRadians) ? Way.Slam : Way.Swing,
         AttackKind.Projectile => Way.Shot,
         AttackKind.Leap => Way.Leap,
         AttackKind.Spell or _ => Way.Spell,

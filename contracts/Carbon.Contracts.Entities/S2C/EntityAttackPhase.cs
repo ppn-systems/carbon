@@ -69,7 +69,10 @@ public sealed partial class EntityAttackPhase : PacketBase<EntityAttackPhase>, I
     [SerializeOrder(10)]
     public ushort PhaseDurationTicks { get; set; }
 
-    /// <summary>Normalized progress <c>[0, 1]</c> through the whole attack when this phase starts.</summary>
+    /// <summary>
+    /// Normalized progress <c>[0, 1]</c> through the whole attack when this phase starts. When the aim of a running
+    /// wind-up is said again, the share of that wind-up already gone (ADR-158 D2).
+    /// </summary>
     [SerializeOrder(11)]
     public float Progress { get; set; }
 
