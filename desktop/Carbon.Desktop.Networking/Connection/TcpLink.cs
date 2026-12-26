@@ -19,9 +19,14 @@ namespace Carbon.Desktop.Networking.Connection;
 /// <param name="subscribe">Adds the packet handlers to a fresh session.</param>
 internal sealed class TcpLink(string? serverPublicKeyHex, Action<TcpSession, CompositeSubscription> subscribe) : IDisposable
 {
-    // A path that dies without a word is noticed by the pings alone: two missed ones, at most 8 s after the last answer.
-    private const int KeepAliveMilliseconds = 2_000;
+    // A link that has answered nothing for this long is lost: a path that dies without a word says so no other way.
+    // Long enough for a network that stalls and recovers; the package's ping, answered beside the world's tick, is what asks.
+    private const int SilenceMilliseconds = 10_000;
+
+    // How that time is spent: two pings, each sent after a pause and then waited for.
     private const int KeepAliveMisses = 2;
+    private const int KeepAliveIntervalMilliseconds = 2_000;
+    private const int KeepAliveTimeoutMilliseconds = (SilenceMilliseconds / KeepAliveMisses) - KeepAliveIntervalMilliseconds;
 
     private readonly Action<TcpSession, CompositeSubscription> _subscribe = subscribe ?? throw new ArgumentNullException(nameof(subscribe));
     private CompositeSubscription? _subscriptions;
@@ -72,8 +77,8 @@ internal sealed class TcpLink(string? serverPublicKeyHex, Action<TcpSession, Com
                 AllowTofu = string.IsNullOrWhiteSpace(serverPublicKeyHex),
                 PersistTofuKey = false,
                 EncryptRequestsByDefault = true,
-                KeepAliveIntervalMillis = KeepAliveMilliseconds,
-                KeepAliveTimeoutMillis = KeepAliveMilliseconds,
+                KeepAliveIntervalMillis = KeepAliveIntervalMilliseconds,
+                KeepAliveTimeoutMillis = KeepAliveTimeoutMilliseconds,
                 KeepAliveMissThreshold = KeepAliveMisses,
                 ResumeEnabled = false,
                 TimeSyncEnabled = true,

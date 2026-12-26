@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -112,7 +113,9 @@ public sealed class LinkCutLiveTests(ITestOutputHelper output)
                 return relay.Opened > opened && hero.Client.LinkState == SessionLinkState.Online && hero.Client.IsUdpActive
                     && hero.Notices.Count(IsReconnected) > told;
             },
-            "the hero is back").ConfigureAwait(true);
+            "the hero is back",
+            // A silent link is only known to be lost after 10 seconds without an answer.
+            limit: loss == Loss.Silent ? TimeSpan.FromSeconds(20) : null).ConfigureAwait(true);
 
         output.WriteLine($"{loss}: back after {clock.ElapsedMilliseconds} ms, {relay.Opened - opened} connection(s)");
         shown.Should().OnlyContain(

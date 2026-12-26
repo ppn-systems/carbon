@@ -11,7 +11,7 @@ What happens to a character right after they stand up, and when their connection
 
 ## Coming back after a lost connection
 
-A client that loses its connection in a world shows that it is reconnecting until the hero is back, and signs in again by itself, always over a new handshake. A path that dies without closing is noticed within 8 seconds.
+A client that loses its connection in a world shows that it is reconnecting until the hero is back, and signs in again by itself, always over a new handshake. A path that dies without closing is noticed after 10 seconds without an answer.
 
 ## Quitting in a fight
 

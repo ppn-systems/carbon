@@ -165,11 +165,12 @@ internal sealed class LiveWorld : IAsyncDisposable
         return device;
     }
 
-    /// <summary>Runs server ticks and client frames until <paramref name="until"/> holds, at least one of them; fails after 10 seconds.</summary>
+    /// <summary>Runs server ticks and client frames until <paramref name="until"/> holds, at least one of them; fails after <paramref name="limit"/>.</summary>
     /// <param name="until">The condition.</param>
     /// <param name="expected">What the failure says was expected.</param>
     /// <param name="ask">Sends a query again, at the start and then every half second, for an answer the server only gives when asked.</param>
-    public async Task UntilAsync(Func<bool> until, string expected, Action? ask = null)
+    /// <param name="limit">How long to wait; 10 seconds when not said.</param>
+    public async Task UntilAsync(Func<bool> until, string expected, Action? ask = null, TimeSpan? limit = null)
     {
         Stopwatch? asked = null;
         async Task AskAndRunFrameAsync()
@@ -184,7 +185,7 @@ internal sealed class LiveWorld : IAsyncDisposable
         }
 
         await AskAndRunFrameAsync().ConfigureAwait(true);
-        await Eventually.UntilAsync(until, expected, AskAndRunFrameAsync, pauseMilliseconds: 0, s_limit).ConfigureAwait(true);
+        await Eventually.UntilAsync(until, expected, AskAndRunFrameAsync, pauseMilliseconds: 0, limit ?? s_limit).ConfigureAwait(true);
     }
 
     /// <summary>Fails unless every one of <paramref name="packets"/> reached a handler of this server.</summary>
