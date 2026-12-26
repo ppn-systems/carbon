@@ -15,11 +15,11 @@ internal sealed class PlayerTradeDriver
     private readonly IWorldSession _session;
     private readonly HudOverlayRenderer _hud;
 
-    public PlayerTradeDriver(IWorldSession session, HudOverlayRenderer hud, TimeProvider? clock = null)
+    public PlayerTradeDriver(IWorldSession session, HudOverlayRenderer hud, TimeProvider clock)
     {
         _session = session;
         _hud = hud;
-        this.Requests = new TradeRequests(session, hud, clock ?? TimeProvider.System, cue => this.SfxCue?.Invoke(cue));
+        this.Requests = new TradeRequests(session, hud, clock, cue => this.SfxCue?.Invoke(cue));
         hud.PlayerTradeWindow.SfxCue += cue => this.SfxCue?.Invoke(cue);
     }
 

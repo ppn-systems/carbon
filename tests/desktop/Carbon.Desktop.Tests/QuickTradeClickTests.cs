@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Testing;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -40,7 +41,7 @@ public sealed class QuickTradeClickTests : IDisposable
         _world.Inventory[1] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state);
-        _interaction = new PlayerTradeDriver(_world, _hud);
+        _interaction = new PlayerTradeDriver(_world, _hud, new ManualClock());
         _hud.PlayerTradeWindow.Show(View());
     }
 

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Testing;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -123,7 +124,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         _hud.PlayerTradeWindow.Show(new PlayerTradeView(
             1U, PlayerTradePhase.Open, 2UL, "Ann", 1U, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []));
 
-        new PlayerTradeDriver(_session, _hud).HandleWindowInput(
+        new PlayerTradeDriver(_session, _hud, new ManualClock()).HandleWindowInput(
             this.Press(PlayerTradeLayout.For(this.CanvasWidth, this.CanvasHeight).Button(PlayerTradeTarget.Cancel)), Width, Height);
 
         _hud.PlayerTradeWindow.Content.Should().BeNull();
