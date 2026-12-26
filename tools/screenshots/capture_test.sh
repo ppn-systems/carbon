@@ -171,6 +171,11 @@ capture only <<<'alone | | STUB_CLIENT=fail'
 says "[capture] failed: alone" "$case_name"
 (( STATUS != 0 )) || fail "$case_name: the script succeeded"
 
+case_name="KEEP_LOGS=1"
+capture out KEEP_LOGS=1 <<<'good | |'
+has out/good.server.log "$case_name"
+has out/good.client.log "$case_name"
+
 case_name="a scenario that succeeds"
 for stale in server.log client.log companion.log crashreport.json dmp; do echo stale >"$TREE/out/good.$stale"; done
 capture out <<<'good | |'
