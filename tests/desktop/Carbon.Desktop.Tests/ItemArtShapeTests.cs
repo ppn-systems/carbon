@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -89,6 +90,25 @@ public sealed class ItemArtShapeTests
         }
 
         Groups(icons).Should().BeEquivalentTo(s_stillAlike, "a new twin needs its own shape; a removed one leaves the list");
+    }
+
+    [Theory]
+    [InlineData("ruby")]
+    [InlineData("emerald")]
+    [InlineData("sapphire")]
+    [InlineData("topaz")]
+    [InlineData("amethyst")]
+    public void A_gem_shows_its_grade_in_black(string cut)
+    {
+        using GeometryCapture capture = new();
+        ItemRules rules = ItemRules.LoadShippedDefaults();
+        for (int grade = 1; grade <= 3; grade++)
+        {
+            string id = string.Create(CultureInfo.InvariantCulture, $"{cut}_{grade}");
+            s_art.TryGetItem(rules.ItemCatalog.ResolveId(id), out CompiledItemVectorArt? art).Should().BeTrue(id);
+
+            ItemSilhouette.Pieces(ItemSilhouette.Of(capture, art!)).Should().Be(grade, "{0} counts its grade in stones", id);
+        }
     }
 
     [Fact]
