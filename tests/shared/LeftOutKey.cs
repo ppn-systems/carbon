@@ -21,9 +21,6 @@ internal static class LeftOutKey
     public static string Without(string fileName, string path) =>
         Edited(fileName, path, (owner, key) => owner.Remove(key).Should().BeTrue("'{0}' must name a shipped key", path));
 
-    /// <summary>Gets the shipped <paramref name="fileName"/> with an empty object at <paramref name="path"/>.</summary>
-    public static string Emptied(string fileName, string path) => Edited(fileName, path, (owner, key) => owner[key] = new JsonObject());
-
     /// <summary>Gets the value at <paramref name="path"/> of <paramref name="settings"/>.</summary>
     public static object At(object settings, string path)
     {
