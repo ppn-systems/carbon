@@ -86,12 +86,8 @@ public sealed class LuckyWheelWindow : HudWindow
         this.Registry.Open(this);
     }
 
-    /// <summary>Handles Escape while the Lucky Wheel modal is open (skips spin animation or dismisses reward card first).</summary>
-    public bool HandleLuckyWheelEscape(IWorldReadModel world)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        return this.IsOpen && _widget.HandleEscape(world);
-    }
+    // A running spin is skipped, or the reward put away, before the window closes (ADR-082).
+    internal override bool HandleEscape(IWorldSession session) => _widget.HandleEscape(session);
 
     /// <summary>Drains one-shot audio cues produced by the Lucky Wheel animation this frame (ADR-082).</summary>
     public void ConsumeLuckyWheelAudio(

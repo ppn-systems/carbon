@@ -21,7 +21,11 @@ internal readonly record struct HudWindowInput(
     bool Confirm = false,
     bool Tab = false,
     bool PingPressed = false,
-    PartyPingKind PingKind = default)
+    PartyPingKind PingKind = default,
+    bool Ctrl = false,
+    bool Alt = false,
+    bool Drop = false,
+    float Dt = 0f)
 {
     /// <summary>Gets which button the click being handled came from.</summary>
     public HudMouseButton Button { get; init; } = HudMouseButton.Left;

@@ -115,7 +115,7 @@ Windows: inventory drop dialog, social confirm dialog.
 Found by reading `desktop/Carbon.Desktop/Gameplay/Input/GameplayHotkeyRouter.cs`; no image.
 
 - With another window open, E, C, O and J switch to their window; M does nothing (the map opens only when no window is open).
-- No focus navigation in in-world windows: Tab locks a target, and only chat and social use it to move (`desktop/Carbon.Desktop/Scenes/WorldModalInputRouter.cs:96`). Trade, crafting, forge and the skill windows need the mouse.
+- No focus navigation in in-world windows: Tab locks a target, and only chat and social use it to move (`desktop/Carbon.Desktop.Hud/Windows/HudWindow.cs:119`). Trade, crafting, forge and the skill windows need the mouse.
 - Esc fails on the furnace (problem 1).
 - Fix: one written contract (Esc closes the top layer, a window's key toggles it, another window's key switches, Enter confirms a dialog) applied in the router.
 

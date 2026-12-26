@@ -4,6 +4,7 @@ using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
+using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -72,6 +73,19 @@ public abstract class HudWindow
     internal virtual void OnFadeEnded()
     {
     }
+
+    /// <summary>Gets whether the window takes input in a solo world: one only a server fills has none there.</summary>
+    internal virtual bool ServesSoloWorld => true;
+
+    /// <summary>
+    /// Takes Escape for a field or a question that goes before anything of the HUD closes; returns whether it used it.
+    /// </summary>
+    internal virtual bool TryEscapeBeforeDetails() => false;
+
+    /// <summary>
+    /// Takes Escape for what closes after the HUD's open details and before the window itself; returns whether it used it.
+    /// </summary>
+    internal virtual bool HandleEscape(IWorldSession session) => false;
 
     /// <summary>Gets a number that changes when another tab, page or dialog of the window is on top, so focus does not carry over.</summary>
     internal virtual int FocusPage => 0;
@@ -148,6 +162,24 @@ public abstract class HudWindow
 
     /// <summary>Gets the field of the window that typed letters go to while it has the focus, or <see langword="null"/>.</summary>
     internal virtual TextFieldBuffer? TextField => null;
+
+    /// <summary>Gets whether typed letters and editing keys are the window's now, not the chat line's.</summary>
+    internal virtual bool TakesText => this.TextField is { IsFocused: true };
+
+    /// <summary>Takes a typed letter while the window takes text.</summary>
+    internal virtual void TypeChar(char ch) => _ = this.TextField?.AppendChar(ch);
+
+    /// <summary>Takes an editing key while the window takes text; a window's field takes Backspace only.</summary>
+    internal virtual void PressTextKey(EditingKeyPress press)
+    {
+        if (press.Key == EditingKey.Backspace)
+        {
+            _ = this.TextField?.Backspace();
+        }
+    }
+
+    /// <summary>Blinks the caret of the field typed in.</summary>
+    internal virtual void StepText(float dt) => this.TextField?.Step(dt);
 
     /// <summary>Takes a wheel turn over the open window; returns whether it used it.</summary>
     internal virtual bool HandleWheel(IWorldSession session, in HudWindowInput pointer, int notches) => false;
