@@ -44,18 +44,11 @@ public sealed partial class FarmingWorldTests
     private static readonly string s_configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
     private static readonly GameEconomy s_economy = GameEconomy.LoadFromDirectory(s_configDir);
 
-    private static readonly GameEconomy s_treasureEconomy = GameEconomy.Load(
-        File.ReadAllText(Path.Combine(s_configDir, "items.json")),
-        File.ReadAllText(Path.Combine(s_configDir, "recipes.json")),
-        File.ReadAllText(Path.Combine(s_configDir, "economy.json")),
-        File.ReadAllText(Path.Combine(s_configDir, "crafting_fees.json")),
-        File.ReadAllText(Path.Combine(s_configDir, "loot.json")),
-        File.ReadAllText(Path.Combine(s_configDir, "enhancement.json")),
-        File.ReadAllText(Path.Combine(s_configDir, "repair.json")),
+    private static readonly GameEconomy s_treasureEconomy = GameEconomy.Load(ShippedDocuments.With(
         // Short distances keep the search for a site quick.
-        treasureJson: File.ReadAllText(Path.Combine(s_configDir, "treasure.json"))
+        ("treasure.json", File.ReadAllText(Path.Combine(s_configDir, "treasure.json"))
             .Replace("\"minDistanceTiles\": 300", "\"minDistanceTiles\": 30", StringComparison.Ordinal)
-            .Replace("\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60", StringComparison.Ordinal));
+            .Replace("\"maxDistanceTiles\": 1200", "\"maxDistanceTiles\": 60", StringComparison.Ordinal))));
 
     [Fact]
     public async Task Growth_WithNobodyInTheWorld_CountsTheWateredTimeOnly()

@@ -790,15 +790,7 @@ public sealed class TreasureWorldTests
                     .Replace("\"cryptChestMapChance\": 0.12", "\"cryptChestMapChance\": 1", StringComparison.Ordinal);
             }
 
-            GameEconomy economy = GameEconomy.Load(
-                Read("items.json"),
-                Read("recipes.json"),
-                Read("economy.json"),
-                Read("crafting_fees.json"),
-                Read("loot.json"),
-                Read("enhancement.json"),
-                Read("repair.json"),
-                treasureJson: treasure);
+            GameEconomy economy = GameEconomy.Load(ShippedDocuments.With(("treasure.json", treasure)));
             CreatureContent creatures = TestCreatures.WithoutWanderers(); // only guards: a wandering monster must not break a dig
             _creatures = creatures;
             this.Store = store ?? new InMemoryTreasureHuntStore();

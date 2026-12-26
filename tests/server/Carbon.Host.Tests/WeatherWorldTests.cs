@@ -460,9 +460,7 @@ public sealed class WeatherWorldTests
             // One rod that always waits six seconds.
             string fishing = File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, "fishing.json"))
                 .Replace("\"minWaitSeconds\": 6, \"maxWaitSeconds\": 12", "\"minWaitSeconds\": 6, \"maxWaitSeconds\": 6", StringComparison.Ordinal);
-            static string Read(string file) => File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, file));
-            GameEconomy economy = GameEconomy.Load(
-                Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"), fishingJson: fishing);
+            GameEconomy economy = GameEconomy.Load(ShippedDocuments.With(("fishing.json", fishing)));
 
             this.World = TestWorld.Create(this.Sink, d => d with
             {

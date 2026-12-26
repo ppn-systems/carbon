@@ -206,9 +206,7 @@ public sealed class WorldDirectoryLeftoverTests
         {
             string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
             string Read(string file) => File.ReadAllText(Path.Combine(config, file));
-            GameEconomy economy = GameEconomy.Load(
-                Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), Read("loot.json"), Read("enhancement.json"), Read("repair.json"),
-                worldBossJson: Read("world_boss.json"));
+            GameEconomy economy = GameEconomy.Load(ShippedDocuments.With(("world_boss.json", Read("world_boss.json"))));
             ICharacterStore characters = Substitute.For<ICharacterStore>();
             characters.When(s => s.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()))
                 .Do(call =>

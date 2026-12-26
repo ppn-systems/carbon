@@ -246,12 +246,7 @@ public sealed class KillLootPickupTests
         string dir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         string economyJson = File.ReadAllText(Path.Combine(dir, GameEconomy.EconomyFile));
         patchEconomy(economyJson).Should().NotBe(economyJson, "the patch must apply to the shipped economy.json");
-        return GameEconomy.Load(
-            File.ReadAllText(Path.Combine(dir, GameEconomy.ItemsFile)),
-            File.ReadAllText(Path.Combine(dir, GameEconomy.RecipesFile)),
-            patchEconomy(economyJson),
-            File.ReadAllText(Path.Combine(dir, GameEconomy.CraftingFeesFile)),
-            File.ReadAllText(Path.Combine(dir, GameEconomy.LootFile)));
+        return GameEconomy.Load(ShippedDocuments.With((GameEconomy.EconomyFile, patchEconomy(economyJson))));
     }
 
     private sealed class Harness
