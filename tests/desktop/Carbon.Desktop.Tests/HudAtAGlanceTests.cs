@@ -117,8 +117,9 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
         CraftingRecipe recipe = _world.Items.Rules.Recipes.All.ToArray().OrderByDescending(static r => r.Ingredients.Count).First();
         CharacterMarks marks = new();
         _ = marks.TryTogglePin(recipe.Id);
-        PinnedTrackerWidget tracker = new(marks);
-        tracker.Step(_world, null);
+        PinnedCards cards = new(marks);
+        PinnedTrackerWidget tracker = new(cards);
+        cards.Step(_world, null);
         VectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
         HudColumnFit fit = new();
         fit.SetPins([tracker.FullHeight(0)]);
@@ -132,9 +133,9 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
 
         vertices.Should().BePositive("every cell has its ingredient's icon");
         // A recipe with more ingredients than cells names the rest in its last cell, so none is lost.
-        ReadOnlySpan<PinnedIngredient> cells = tracker.Lines(0).Ingredients.Span;
-        cells.Length.Should().Be(PinnedTrackerWidget.MaxCells);
-        int hidden = recipe.Ingredients.Count - (PinnedTrackerWidget.MaxCells - 1);
+        ReadOnlySpan<PinnedIngredient> cells = cards.Lines(0).Ingredients.Span;
+        cells.Length.Should().Be(PinnedCards.MaxCells);
+        int hidden = recipe.Ingredients.Count - (PinnedCards.MaxCells - 1);
         cells[^1].Count.Should().Be("+" + hidden.ToString(CultureInfo.InvariantCulture));
         cells[^1].Name.Split('\n').Should().HaveCount(hidden);
         foreach (CraftingRecipe each in _world.Items.Rules.Recipes.All.ToArray())
@@ -358,7 +359,8 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
         CraftingRecipe recipe = _world.Items.Rules.Recipes.All.ToArray().OrderByDescending(static r => r.Ingredients.Count).First();
         CharacterMarks marks = new();
         _ = marks.TryTogglePin(recipe.Id);
-        PinnedTrackerWidget pinned = new(marks);
+        PinnedCards cards = new(marks);
+        PinnedTrackerWidget pinned = new(cards);
         WorldBossWidget boss = new();
         WorldBossView view = new(WorldBossPhase.Active, "monster.slime", default, s_now.AddSeconds(90), 500, 200, 3, 12, true, 40L, 2, 4);
         HudColumnFit fit = new();
@@ -369,7 +371,7 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
 
         void Frame(int _)
         {
-            pinned.Step(_world, null);
+            cards.Step(_world, null);
             fit.SetPins([pinned.FullHeight(0)]);
             fit.Arrange(100f, 600f, cardAboveTop: 40f);
             hover = PinnedTrackerWidget.CellRect(Width, 100f + PinnedTrackerWidget.Padding, 0).Center;
