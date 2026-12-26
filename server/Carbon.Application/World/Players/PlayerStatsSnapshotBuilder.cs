@@ -3,7 +3,7 @@
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
-using Carbon.Application.World.Actions;
+using Carbon.Application.World.Combat;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Progression;
 using Carbon.Combat.Cooldowns;
@@ -108,17 +108,17 @@ internal sealed class PlayerStatsSnapshotBuilder
         {
             (uint abilityId, uint remTicks) = active[i];
             float rem = (float)remTicks / _tickRate;
-            if (abilityId == PlayerActionService.ActionLockAbilityId)
+            if (abilityId == AbilityIds.ActionLock)
             {
                 sink.Add(new CooldownEntry(AbilityInputEncoding.ActionLockCooldownId, rem));
             }
-            else if (abilityId == PlayerActionService.ConsumableAbilityId)
+            else if (abilityId == AbilityIds.Consumable)
             {
                 sink.Add(new CooldownEntry(AbilityInputEncoding.PotionCooldownId, rem));
             }
-            else if (abilityId >= PlayerActionService.SkillAbilityIdBase)
+            else if (abilityId >= AbilityIds.SkillBase)
             {
-                uint rawSkillId = abilityId - PlayerActionService.SkillAbilityIdBase;
+                uint rawSkillId = abilityId - AbilityIds.SkillBase;
                 if (rawSkillId <= ushort.MaxValue && skillBook.TryGet((ushort)rawSkillId, out _))
                 {
                     sink.Add(new CooldownEntry((ushort)rawSkillId, rem));

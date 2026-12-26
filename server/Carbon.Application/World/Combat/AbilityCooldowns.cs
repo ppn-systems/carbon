@@ -26,6 +26,12 @@ internal sealed class AbilityCooldowns
         !_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(entity, out CooldownTracker? tracker) ||
         tracker.IsReady(abilityId, _clock.CurrentTick);
 
+    /// <summary>Gets how many ticks the ability still waits.</summary>
+    public uint RemainingTicks(Entity entity, uint abilityId) =>
+        _simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(entity, out CooldownTracker? tracker)
+            ? tracker.GetRemainingTicks(abilityId, _clock.CurrentTick)
+            : 0U;
+
     /// <summary>Remembers the entity's skill and potion cooldowns under the character who leaves it.</summary>
     public void Keep(CooldownLedger ledger, Guid characterId, Entity entity, int tickRate, DateTimeOffset now)
     {

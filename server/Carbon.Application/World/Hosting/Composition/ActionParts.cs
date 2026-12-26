@@ -20,15 +20,27 @@ internal sealed class ActionParts
             built.Ground.Players, built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Ground.Entropy, this.Damage, built.Ground.Clock, built.Conflict.Bouts, this.Blows, AuthoritativeWorld.DefaultEntityRadius);
         Combat.SkillStatusService skillStatuses = new(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
         PlayerActionContext actionContext = new(
-            built.Character.Changes, built.Character.Persistence, built.Environment.Survival, built.Hand.Protection, built.Hand.Boats, built.Hand.Mounts, built.Ground.Tables, built.Command.Building, built.Field.FastTravel, built.Defence.WarHorn,
-            built.Character.ProgressionService, built.Ground.Simulation, built.Character.Updates, built.Character.Combat, built.Pet.PetTaming, built.Treasure.MapUse, built.Character.Codex, built.Conflict.Bouts, skillStatuses);
+            built.Character.Changes, built.Character.Persistence, built.Environment.Survival, built.Hand.Protection, built.Hand.Boats, built.Hand.Mounts, built.Command.Building,
+            built.Conflict.Bouts, skillStatuses);
+        HeldItemUse held = new(built.Hand.Acts, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Codex, built.Character.Changes);
+        Progression.SkillScrollService scrolls = new(
+            built.Ground.Tables, built.Character.ProgressionService, built.Hand.Gear, held, built.Character.Combat, built.Ground.Simulation);
+        ConsumableUseService consumables = new(
+            built.Environment.Survival,
+            new FireworkLaunch(built.Ground.Cooldowns, built.Ground.Simulation, built.Character.Combat, built.Ground.Tables, held, built.Dependencies.TickRate),
+            new ConsumableWait(built.Ground.Cooldowns, built.Ground.Tables, built.Dependencies.TickRate),
+            new ScrollMapAndBaitUse(built.Pet.PetTaming, built.Treasure.MapUse, scrolls),
+            new ConsumablePurpose(
+                built.Character.ProgressionService, built.Character.Updates, built.Character.Combat, built.Ground.Simulation, built.Defence.WarHorn, built.Field.FastTravel,
+                built.Hand.Consumables),
+            held,
+            built.Ground.Tables);
         this.Actions = new PlayerActionService(
             built.Ground.Simulation,
             built.Dependencies.TickRate,
             WorldLayers.Monster,
             WorldLayers.Player,
             built.Ground.Tables,
-            built.Ground.Clock,
             built.Ground.BagReplicator,
             built.Character.Combat,
             built.Hand.Projectiles,
@@ -37,13 +49,14 @@ internal sealed class ActionParts
             built.Character.Inventory,
             built.Character.Needs,
             built.Hand.Stamina,
-            built.Hand.Consumables,
+            consumables,
+            held,
+            new Combat.CriticalRolls(built.Ground.Clock, built.Ground.Entropy, built.Character.ProgressionService),
+            built.Ground.Cooldowns,
             actionContext,
-            built.Ground.Entropy,
             built.Hand.Wear,
             built.Hand.Gear,
-            built.Hand.Acts,
-            () => built.Character.ProgressionService.Config);
+            built.Hand.Acts);
 
         this.Siege = new Construction.MonsterSiegeService(
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.ChunkWorld, built.Creature.Construction, built.Settlement.Defence, built.Character.Combat, built.Conflict.Deaths, built.Ground.Clock, built.Environment.WorldBoss, built.Dependencies.TickRate, built.Dependencies.TileSize);

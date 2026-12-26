@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Actions;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Players;
@@ -213,9 +212,9 @@ public sealed class PlayerActOrderTests
         _ = h.Attack();
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
-        h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeTrue();
-        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + SkillCatalog.WhirlwindId).Should().BeTrue();
-        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse("the client started the wait of a dose when it sent");
+        h.IsCooldownReady(AbilityIds.ActionLock).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.SkillBase + SkillCatalog.WhirlwindId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.Consumable).Should().BeFalse("the client started the wait of a dose when it sent");
     }
 
     [Theory]
@@ -233,7 +232,7 @@ public sealed class PlayerActOrderTests
 
         h.Player.CurrentMana.Should().Be(mana);
         h.Player.CurrentStamina.Should().Be(h.Player.Stats.MaxStamina);
-        h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.Attack).Should().BeTrue();
         h.IsProtected.Should().BeTrue();
     }
 
@@ -241,7 +240,7 @@ public sealed class PlayerActOrderTests
     public void WhileTheActionLockRuns_TheHotbarIsNotChanged()
     {
         ActionHarness h = new();
-        h.StartCooldown(PlayerActionService.ActionLockAbilityId, 10U);
+        h.StartCooldown(AbilityIds.ActionLock, 10U);
         h.Player.PendingAttackAbility = 1;
 
         _ = h.Attack();
@@ -261,13 +260,13 @@ public sealed class PlayerActOrderTests
         _ = h.Attack();
 
         h.IsProtected.Should().BeTrue("nothing is attacked from the saddle");
-        h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.Attack).Should().BeTrue();
 
         h.Player.PendingAttackAbility = 1;
         _ = h.Attack();
 
         h.Player.Session.SelectedHotbarSlot.Should().Be(1);
-        h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeFalse();
+        h.IsCooldownReady(AbilityIds.Attack).Should().BeFalse();
     }
 
     [Fact]
@@ -296,7 +295,7 @@ public sealed class PlayerActOrderTests
         _ = h.Attack();
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(2);
-        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.Consumable).Should().BeTrue();
         h.IsProtected.Should().BeTrue();
     }
 
@@ -310,14 +309,14 @@ public sealed class PlayerActOrderTests
 
         _ = h.Attack();
 
-        h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.Attack).Should().BeTrue();
         h.IsProtected.Should().BeTrue();
 
         h.Hold(new ItemSlot(h.Find(a => a.Firework > 0).Id, 2));
         _ = h.Attack();
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
-        h.IsCooldownReady(PlayerActionService.FireworkAbilityId).Should().BeFalse();
+        h.IsCooldownReady(AbilityIds.Firework).Should().BeFalse();
     }
 
     [Fact]
@@ -327,13 +326,13 @@ public sealed class PlayerActOrderTests
         ItemArchetype potion = h.Find(a => a.Category == ItemCategory.Consumable && a.HealHealth > 0f);
         h.Hold(new ItemSlot(potion.Id, 2));
         h.Simulation.Entities.SetHealth(h.Player.Entity, new HealthComponent(10f, 100f));
-        h.StartCooldown(PlayerActionService.ConsumableAbilityId, 5U);
+        h.StartCooldown(AbilityIds.Consumable, 5U);
 
         _ = h.Attack();
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(2);
         h.Simulation.Entities.GetHealth(h.Player.Entity).Current.Should().Be(10f);
-        h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.Attack).Should().BeTrue();
         h.IsProtected.Should().BeTrue();
     }
 
@@ -346,7 +345,7 @@ public sealed class PlayerActOrderTests
 
         h.Attack().Should().BeFalse();
 
-        h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.Attack).Should().BeTrue();
     }
 
     [Fact]
@@ -361,7 +360,7 @@ public sealed class PlayerActOrderTests
         _ = h.Attack();
 
         h.Player.CurrentMana.Should().Be(mana);
-        h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.ActionLock).Should().BeTrue();
     }
 
     private static SkillDefinition Skill(ushort id)

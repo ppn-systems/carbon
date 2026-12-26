@@ -6,7 +6,7 @@ using System.Numerics;
 using System;
 using Carbon.Contracts.Identity;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Actions;
+using Carbon.Application.World.Combat;
 using Carbon.Contracts.Common;
 using Carbon.Testing;
 using Carbon.Application.World.Players;
@@ -44,7 +44,7 @@ public sealed class PlayerActionServiceTests
         h.IsProtected.Should().BeTrue("drinking a potion keeps the protection");
         h.Simulation.Entities.GetHealth(h.Player.Entity).Current.Should().BeGreaterThan(10f);
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
-        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse();
+        h.IsCooldownReady(AbilityIds.Consumable).Should().BeFalse();
         h.Outbound.Pending.SlotChanges.Should().ContainSingle();
         h.IsResting.Should().BeTrue("using a consumable does not stand a resting player up");
     }
@@ -59,7 +59,7 @@ public sealed class PlayerActionServiceTests
         h.Attack();
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(2);
-        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse("the client started the wait when it sent");
+        h.IsCooldownReady(AbilityIds.Consumable).Should().BeFalse("the client started the wait when it sent");
     }
 
     [Theory]
@@ -84,7 +84,7 @@ public sealed class PlayerActionServiceTests
         h.Attack();
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
-        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse();
+        h.IsCooldownReady(AbilityIds.Consumable).Should().BeFalse();
     }
 
     // The client starts the wait of a dose when it sends, so a refused horn starts it too.
@@ -97,7 +97,7 @@ public sealed class PlayerActionServiceTests
         h.Attack();
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
-        h.IsCooldownReady(PlayerActionService.ConsumableAbilityId).Should().BeFalse();
+        h.IsCooldownReady(AbilityIds.Consumable).Should().BeFalse();
     }
 
     [Fact]
@@ -235,14 +235,14 @@ public sealed class PlayerActionServiceTests
         h.Attack();
         float manaAfterThunder = h.Player.CurrentMana;
 
-        h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeFalse();
+        h.IsCooldownReady(AbilityIds.ActionLock).Should().BeFalse();
 
         // Advance 5 ticks (~0.17s) inside lock: ShadowDash must be blocked, and normal attack must be blocked.
         h.Tick += 5;
         h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(TestSkillIds.ShadowDashId);
         h.Attack();
         h.Player.CurrentMana.Should().Be(manaAfterThunder, "chaining a second skill during cast lock must be rejected");
-        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + TestSkillIds.ShadowDashId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.SkillBase + TestSkillIds.ShadowDashId).Should().BeTrue();
 
         h.Player.PendingAttackAbility = 0;
         h.Attack();
@@ -250,12 +250,12 @@ public sealed class PlayerActionServiceTests
 
         // Advance past Thunderstrike's cast lock: normal attack and ShadowDash unlock cleanly.
         h.Tick += thunderLockTicks - 4;
-        h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.ActionLock).Should().BeTrue();
 
         h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(TestSkillIds.ShadowDashId);
         h.Attack();
         h.Player.CurrentMana.Should().BeLessThan(manaAfterThunder, "second skill succeeds once cast lock expires");
-        h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeFalse("ShadowDash starts its shorter 0.45s cast lock");
+        h.IsCooldownReady(AbilityIds.ActionLock).Should().BeFalse("ShadowDash starts its shorter 0.45s cast lock");
 
         // Advance past ShadowDash's shorter lock -> normal attack works again.
         h.Tick += dashLockTicks + 1;
@@ -278,7 +278,7 @@ public sealed class PlayerActionServiceTests
         h.Attack();
 
         h.Projectiles.Count.Should().Be(1);
-        h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeFalse();
+        h.IsCooldownReady(AbilityIds.Attack).Should().BeFalse();
         h.IsResting.Should().BeFalse();
         h.IsProtected.Should().BeFalse("a shot gives up the protection");
     }
@@ -313,7 +313,7 @@ public sealed class PlayerActionServiceTests
         h.Projectiles.Count.Should().Be(0);
         h.Player.CurrentMana.Should().Be(mana);
         h.Player.CurrentStamina.Should().Be(stamina);
-        h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.Attack).Should().BeTrue();
     }
 
     [Fact]
@@ -361,7 +361,7 @@ public sealed class PlayerActionServiceTests
     {
         ActionHarness h = new();
         h.Sit();
-        h.StartCooldown(PlayerActionService.AttackAbilityId, 100U);
+        h.StartCooldown(AbilityIds.Attack, 100U);
         ItemArchetype bow = h.Find(a => a.ProjectileSpeed > 0f && a.AttackManaCost <= 0f);
         h.Hold(new ItemSlot(bow.Id, 1, Durability: bow.MaxDurability));
 
@@ -581,7 +581,7 @@ public sealed class PlayerActionServiceTests
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(1000f, "a refused swing does not hit");
         h.Player.Inventory.GetSlot(0).Should().Be(held, "a refused swing does not wear the weapon");
         h.Player.CurrentStamina.Should().Be(StaminaTestConfig.MeleeCost - 1f);
-        h.IsCooldownReady(PlayerActionService.AttackAbilityId).Should().BeTrue("a refused swing does not start the cooldown");
+        h.IsCooldownReady(AbilityIds.Attack).Should().BeTrue("a refused swing does not start the cooldown");
         h.Player.StaminaRefusals.Should().Be(1U);
         h.Player.Stamina.IsExhausted.Should().BeTrue();
     }
@@ -713,7 +713,7 @@ public sealed class PlayerActionServiceTests
     public void Attack_DuringTheCooldown_IsHeldOnlyCloseToItsEnd(uint remainingTicks, bool held)
     {
         ActionHarness h = new();
-        h.StartCooldown(PlayerActionService.AttackAbilityId, remainingTicks);
+        h.StartCooldown(AbilityIds.Attack, remainingTicks);
 
         h.Attack().Should().Be(held);
     }
@@ -722,7 +722,7 @@ public sealed class PlayerActionServiceTests
     public void Attack_Held_IsDroppedWhenAnotherSlotIsSelected()
     {
         ActionHarness h = new();
-        h.StartCooldown(PlayerActionService.AttackAbilityId, 5U);
+        h.StartCooldown(AbilityIds.Attack, 5U);
         h.Attack().Should().BeTrue();
 
         h.Player.Session = h.Player.Session with { SelectedHotbarSlot = 1 };
@@ -818,8 +818,8 @@ public sealed class PlayerActionServiceTests
         h.Simulation.Entities.GetTransform(h.Player.Entity).Position.Should().Be(stood);
         h.Player.CurrentMana.Should().Be(mana);
         h.Player.CurrentStamina.Should().Be(stamina);
-        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + skillId).Should().BeTrue();
-        h.IsCooldownReady(PlayerActionService.ActionLockAbilityId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.SkillBase + skillId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.ActionLock).Should().BeTrue();
         h.IsProtected.Should().BeTrue("a press that casts nothing keeps the protection");
     }
 
@@ -835,7 +835,7 @@ public sealed class PlayerActionServiceTests
         h.Attack();
 
         h.Player.CurrentMana.Should().BeLessThan(mana);
-        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + SkillCatalog.WhirlwindId).Should().BeFalse();
+        h.IsCooldownReady(AbilityIds.SkillBase + SkillCatalog.WhirlwindId).Should().BeFalse();
     }
 
     public static TheoryData<ushort> DashSkills()
@@ -866,7 +866,7 @@ public sealed class PlayerActionServiceTests
         h.Attack();
 
         h.Player.CurrentMana.Should().Be(manaBefore, "unequipped skills cannot be triggered by packet spoofing");
-        h.IsCooldownReady(PlayerActionService.SkillAbilityIdBase + SkillCatalog.WhirlwindId).Should().BeTrue();
+        h.IsCooldownReady(AbilityIds.SkillBase + SkillCatalog.WhirlwindId).Should().BeTrue();
     }
 
     [Fact]

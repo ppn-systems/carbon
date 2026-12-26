@@ -14,7 +14,6 @@ using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Stamina;
 using Carbon.Combat.Attacks;
-using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Hitboxes;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities;
@@ -23,7 +22,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Progression.Characters;
-using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
@@ -35,27 +33,12 @@ namespace Carbon.Application.World.Actions;
 
 /// <summary>
 /// A player's primary action and skills (audit SOLID-1, extracted from <see cref="AuthoritativeWorld"/>): switching to the
-/// chosen hotbar slot, eating or drinking a consumable, placing a kit, shooting a ranged weapon (mana, wear, projectile),
+/// chosen hotbar slot, placing a kit, shooting a ranged weapon (mana, wear, projectile),
 /// a melee strike (arc query, explicit target fallback, crits, wear) or a tool swing at the world, and active skills
-/// (cost, cooldown, self-restore or arc damage). Also wears tools and armor. Runs inside the world tick lock.
+/// (cost, cooldown, self-restore or arc damage). Runs inside the world tick lock.
 /// </summary>
 internal sealed class PlayerActionService
 {
-    /// <summary>Cooldown slot of the primary attack / tool swing.</summary>
-    public const uint AttackAbilityId = 1U;
-
-    /// <summary>Shared action-lock cooldown set by active skills to block skill chaining and basic attacks until cast finishes.</summary>
-    public const uint ActionLockAbilityId = 2U;
-
-    /// <summary>Cooldown slot base for skills (<c>SkillAbilityIdBase + skillId</c>).</summary>
-    public const uint SkillAbilityIdBase = 100U;
-
-    /// <summary>Cooldown slot of consumables.</summary>
-    public const uint ConsumableAbilityId = 5U;
-
-    /// <summary>Cooldown slot of fireworks (ADR-109 D5).</summary>
-    public const uint FireworkAbilityId = 250U;
-
     /// <summary>Minimum melee reach; melee weapons may reach further (up to 96px).</summary>
     public const float MeleeStrikeRangePx = 56f;
 
@@ -64,7 +47,6 @@ internal sealed class PlayerActionService
     private readonly uint _monsterLayer;
     private readonly uint _playerLayer;
     private readonly WorldTables _tables;
-    private readonly IWorldClock _clock;
     private readonly BagReplicator _replicator;
     private readonly CombatService _combat;
     private readonly ProjectileService _projectiles;
@@ -74,12 +56,13 @@ internal sealed class PlayerActionService
     private readonly NeedsService _needs;
     private readonly StaminaService _stamina;
     private readonly IPlayerActionContext _host;
-    private readonly ConsumableEffects _consumables;
-    private readonly IGameplayEntropy _entropy;
+    private readonly ConsumableUseService _consumables;
+    private readonly HeldItemUse _held;
+    private readonly CriticalRolls _criticals;
+    private readonly AbilityCooldowns _cooldowns;
     private readonly EquipmentWearService _wear;
     private readonly IWornGear _gear;
     private readonly PlayerActs _acts;
-    private readonly Func<Carbon.Progression.Config.ProgressionConfig> _progression;
     private readonly Entity[] _hitScratch = new Entity[32];
     private readonly Entity[] _damagedScratch = new Entity[32];
 
@@ -90,7 +73,6 @@ internal sealed class PlayerActionService
         uint monsterLayer,
         uint playerLayer,
         WorldTables tables,
-        IWorldClock clock,
         BagReplicator replicator,
         CombatService combat,
         ProjectileService projectiles,
@@ -99,20 +81,20 @@ internal sealed class PlayerActionService
         InventoryService inventory,
         NeedsService needs,
         StaminaService stamina,
-        ConsumableEffects consumables,
+        ConsumableUseService consumables,
+        HeldItemUse held,
+        CriticalRolls criticals,
+        AbilityCooldowns cooldowns,
         IPlayerActionContext host,
-        IGameplayEntropy entropy,
         EquipmentWearService wear,
         IWornGear gear,
-        PlayerActs acts,
-        Func<Carbon.Progression.Config.ProgressionConfig>? progression = null)
+        PlayerActs acts)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tickRate = tickRate;
         _monsterLayer = monsterLayer;
         _playerLayer = playerLayer;
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-        _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _replicator = replicator;
         _combat = combat ?? throw new ArgumentNullException(nameof(combat));
         _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
@@ -123,38 +105,15 @@ internal sealed class PlayerActionService
         _stamina = stamina ?? throw new ArgumentNullException(nameof(stamina));
         _consumables = consumables ?? throw new ArgumentNullException(nameof(consumables));
         _host = host ?? throw new ArgumentNullException(nameof(host));
-        _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
+        _held = held ?? throw new ArgumentNullException(nameof(held));
+        _criticals = criticals ?? throw new ArgumentNullException(nameof(criticals));
+        _cooldowns = cooldowns ?? throw new ArgumentNullException(nameof(cooldowns));
         _wear = wear ?? throw new ArgumentNullException(nameof(wear));
         _gear = gear ?? throw new ArgumentNullException(nameof(gear));
         _acts = acts ?? throw new ArgumentNullException(nameof(acts));
-        _progression = progression ?? (static () => Carbon.Progression.Config.ProgressionConfig.LoadShippedDefaults());
     }
 
     private ItemRules Rules => _tables.ItemRules;
-
-    // The stats' chance is already capped; a skill tier's bonus comes on top of the cap.
-    private bool RollCritical(PlayerState state, float skillTierBonus = 0f) =>
-        this.RollCriticalAt(state, Math.Clamp(state.Stats.CritChance + skillTierBonus, 0f, 1f));
-
-    private bool RollMeleeCritical(PlayerState state, MeleeMasteryBonus mastery) =>
-        this.RollCriticalAt(state, mastery.TotalCritChance(state.Stats.CritChance, _progression().Caps.CritChance));
-
-    private bool RollCriticalAt(PlayerState state, float chance)
-    {
-        ulong tick = _clock.CurrentTick;
-        return CombatService.RollCriticalHit(chance, _entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++state.CombatRollNonce);
-    }
-
-    private ulong Tick => _clock.CurrentTick;
-
-    private bool IsCooldownReady(Entity entity, uint abilityId) =>
-        !_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(entity, out CooldownTracker? tracker) ||
-        tracker.IsReady(abilityId, this.Tick);
-
-    private void StartCooldown(Entity entity, uint abilityId, uint durationTicks) =>
-        _simulation.Entities.GetAttachmentStore<CooldownTracker>()
-            .GetOrAdd(entity, static () => new CooldownTracker())
-            .StartCooldown(abilityId, this.Tick, durationTicks);
 
     /// <summary>
     /// Carries out the pending attack input. Returns <see langword="true"/> when it has to stay pending: it came within
@@ -176,7 +135,7 @@ internal sealed class PlayerActionService
                 return false;
             }
 
-            if (!this.IsCooldownReady(state.Entity, AttackAbilityId))
+            if (!_cooldowns.IsReady(state.Entity, AbilityIds.Attack))
             {
                 return true;
             }
@@ -198,7 +157,7 @@ internal sealed class PlayerActionService
             return false;
         }
 
-        if (!this.IsCooldownReady(state.Entity, ActionLockAbilityId))
+        if (!_cooldowns.IsReady(state.Entity, AbilityIds.ActionLock))
         {
             return false;
         }
@@ -237,14 +196,8 @@ internal sealed class PlayerActionService
             return false;
         }
 
-        int eatingBefore = state.EatingSlot;
-        if (this.TryUseConsumable(state, in activeSlot))
+        if (_consumables.TryUse(state, in activeSlot))
         {
-            if (eatingBefore < 0 && state.EatingSlot >= 0)
-            {
-                this.ShowUse(state, in activeSlot, isMeal: true);
-            }
-
             return false;
         }
 
@@ -252,7 +205,7 @@ internal sealed class PlayerActionService
         _host.Wake(state);
         _host.EndProtection(state);
 
-        if (!this.IsCooldownReady(state.Entity, AttackAbilityId))
+        if (!_cooldowns.IsReady(state.Entity, AbilityIds.Attack))
         {
             return this.TryHoldAttack(state);
         }
@@ -266,10 +219,10 @@ internal sealed class PlayerActionService
         Vector2 attackerPos = _simulation.Entities.GetTransform(state.Entity).Position;
         if (placeable is not null)
         {
-            this.StartCooldown(state.Entity, AttackAbilityId, this.TakeAttackCooldownTicks(state));
+            _cooldowns.Start(state.Entity, AbilityIds.Attack, this.TakeAttackCooldownTicks(state));
             if (_host.UsePlaceable(state, attackerPos, activeSlot, placeable))
             {
-                this.ShowUse(state, in activeSlot, isMeal: false);
+                _held.Show(state, in activeSlot, isMeal: false);
             }
 
             return false;
@@ -310,12 +263,12 @@ internal sealed class PlayerActionService
         }
 
         _ = state.TrySpendMana(manaCost);
-        this.StartCooldown(state.Entity, AttackAbilityId, this.TakeAttackCooldownTicks(state));
+        _cooldowns.Start(state.Entity, AbilityIds.Attack, this.TakeAttackCooldownTicks(state));
 
         if (rangedDef is not null)
         {
             CombatStrikeEvaluation rangedEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus);
-            bool rangedCrit = this.RollCritical(state);
+            bool rangedCrit = _criticals.Roll(state);
 
             // Staffs (MagicFocus) scale with spell power + Arcane Focus; bows with physical attack + Bow Mastery (ADR-021 D4).
             float rangedScale = (rangedMastery.UsesSpellPower
@@ -369,7 +322,7 @@ internal sealed class PlayerActionService
         CombatStrikeEvaluation combatEval = ToolUsagePolicy.EvaluateCombatStrike(this.Rules, in activeSlot, state.Stats.DamageBonus);
         MeleeMasteryBonus meleeMastery = SkillMasteryPolicy.EvaluateMelee(this.Rules, _tables.Skills, in activeSlot, state.Progression);
         bool isCrit = combatEval.Outcome == ToolStrikeOutcome.Optimal &&
-            this.RollMeleeCritical(state, meleeMastery);
+            _criticals.RollMelee(state, meleeMastery);
         float finalDamage = CombatRoll.ApplyCritical(combatEval.Damage * state.Stats.AttackMultiplier * meleeMastery.DamageMultiplier, isCrit, state.Stats.CritDamage);
 
         if (state.Bout is not null)
@@ -395,18 +348,10 @@ internal sealed class PlayerActionService
     private void Show(PlayerState state, PlayerAct act, in ItemSlot held) =>
         _acts.Tell(state, act, state.PendingAttackAim, (ushort)held.ItemId);
 
-    private void ShowUse(PlayerState state, in ItemSlot held, bool isMeal)
-    {
-        _ = this.Rules.Items.TryGet(held.ItemId, out ItemArchetype? item);
-        _ = this.Rules.ItemCatalog.TryGet(held.ItemId, out ItemCatalogEntry? entry);
-        this.Show(state, ItemActRules.OfHeld(item, entry, isMeal), in held);
-    }
-
     private bool TryHoldAttack(PlayerState state)
     {
         uint window = (uint)MathF.Ceiling(AttackInputBuffer.Seconds * _tickRate);
-        if (!_simulation.Entities.GetAttachmentStore<CooldownTracker>().TryGet(state.Entity, out CooldownTracker? tracker) ||
-            tracker.GetRemainingTicks(AttackAbilityId, this.Tick) > window)
+        if (_cooldowns.RemainingTicks(state.Entity, AbilityIds.Attack) > window)
         {
             return false;
         }
@@ -548,227 +493,6 @@ internal sealed class PlayerActionService
             Vector2.DistanceSquared(origin, _simulation.Entities.GetTransform(target).Position) <= radius * radius;
     }
 
-    private void StartConsumableWait(Entity entity, ItemArchetype item)
-    {
-        if (this.Rules.ItemCatalog.TryGet(item.Id, out ItemCatalogEntry? entry))
-        {
-            float seconds = ConsumableCooldown.SecondsAfter(ConsumableRules.UseOf(item, entry));
-            if (seconds > 0f)
-            {
-                this.StartCooldown(entity, ConsumableAbilityId, (uint)Math.Max(15, (int)MathF.Round(_tickRate * seconds)));
-            }
-        }
-    }
-
-    private bool TryUseConsumable(PlayerState state, in ItemSlot activeSlot)
-    {
-        if (_host.TryBeginEating(state, in activeSlot))
-        {
-            return true;
-        }
-
-        if (activeSlot.IsEmpty || activeSlot.Quantity <= 0 ||
-            !this.Rules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? def) ||
-            def.Category != ItemCategory.Consumable)
-        {
-            return false;
-        }
-
-        if (def.Firework > 0)
-        {
-            this.LaunchFirework(state, def);
-            return true;
-        }
-
-        if (!this.IsCooldownReady(state.Entity, ConsumableAbilityId))
-        {
-            return true;
-        }
-
-        // Nothing happens and no wait starts; the client says why before it sends.
-        if (_host.IsTreasureMapOutOfPlace(def.Id))
-        {
-            return true;
-        }
-
-        // The client starts the wait when it sends, so it starts here whether the item is then used or refused.
-        this.StartConsumableWait(state.Entity, def);
-
-        if (_host.TryUseTamingTreat(state, def.Id))
-        {
-            return true;
-        }
-
-        if (_host.TryUseTreasureMap(state, def.Id))
-        {
-            // The map leaves the bag when a hiding place is found, not here (ADR-088).
-            return true;
-        }
-
-        if (def.UnlocksSkillId > 0)
-        {
-            _ = this.TryUseSkillScroll(state, def);
-            return true;
-        }
-
-        if (def.ResetsAttributes)
-        {
-            if (!_host.TryResetAttributesFromConsumable(state))
-            {
-                return true;
-            }
-        }
-        else if (def.StartsDefence)
-        {
-            if (!_host.TryStartDefence(state))
-            {
-                return true;
-            }
-        }
-        else if (def.TriggersHomeRecall)
-        {
-            if (!_host.TryRequestHomeRecall(state))
-            {
-                return true;
-            }
-        }
-        else
-        {
-            if (!_consumables.Apply(state, def))
-            {
-                return false;
-            }
-        }
-
-        state.IsStatsDirty = true;
-        this.ShowUse(state, in activeSlot, isMeal: false);
-
-        if (!state.IsCreative || !def.ResetsAttributes)
-        {
-            _ = state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out _);
-            _replicator.StageSlot(state, state.Session.SelectedHotbarSlot);
-        }
-
-        _host.RecordItemDiscovered(state, def.Id);
-        _host.MarkDirty(state, inventoryChanged: !state.IsCreative || !def.ResetsAttributes);
-        return true;
-    }
-
-    // ADR-109 D5: one-use, only for the eyes; everyone who can see the player sees it.
-    private void LaunchFirework(PlayerState state, ItemArchetype def)
-    {
-        if (!this.IsCooldownReady(state.Entity, FireworkAbilityId) ||
-            !state.Inventory.TryConsumeOne(state.Session.SelectedHotbarSlot, out _))
-        {
-            return;
-        }
-
-        this.StartCooldown(state.Entity, FireworkAbilityId, (uint)Math.Ceiling(_tickRate * _host.FireworkCooldownSeconds));
-        _replicator.StageSlot(state, state.Session.SelectedHotbarSlot);
-        _host.RecordItemDiscovered(state, def.Id);
-        _host.MarkDirty(state, inventoryChanged: true);
-        _combat.QueueSkillCast(
-            _simulation.Entities.GetTransform(state.Entity).Position,
-            -Vector2.UnitY,
-            state.Session.PlayerNetworkId,
-            AbilityInputEncoding.EncodeFireworkCast(def.Firework));
-    }
-
-    private bool TryUseSkillScroll(PlayerState state, ItemArchetype def)
-    {
-        ushort skillId = def.UnlocksSkillId;
-        if (skillId == 0 ||
-            (state.Progression.IsTrainingSkill && state.Progression.TrainingSkillId == skillId))
-        {
-            return false;
-        }
-
-        if (!_tables.Skills.TryGet(skillId, out SkillDefinition? skillDef) ||
-            !skillDef.IsAllowedForRace(state.SourceCharacter.Look.RaceId))
-        {
-            return false;
-        }
-
-        byte curRank = state.Progression.GetSkillRank(skillId);
-        SkillRankCheck next = SkillRankRequirement.Check(_progression().SkillTraining, skillDef, curRank, state.Power, state.IsCreative);
-        if (next.Verdict != SkillRankVerdict.Met)
-        {
-            return false;
-        }
-
-        int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
-        if (!state.IsCreative)
-        {
-            int available = 0;
-            for (int i = 0; i < bagLimit; i++)
-            {
-                ItemSlot slot = state.Inventory.GetSlot(i);
-                if (!slot.IsEmpty && slot.ItemId == def.Id)
-                {
-                    available += slot.Quantity;
-                }
-            }
-
-            if (available < next.ScrollCount)
-            {
-                return false;
-            }
-
-            int remaining = next.ScrollCount;
-            ushort heldIdx = state.Session.SelectedHotbarSlot;
-            if (heldIdx < bagLimit)
-            {
-                remaining -= this.ConsumeScrollsFromSlot(state, heldIdx, def.Id, remaining);
-            }
-
-            for (ushort i = 0; i < bagLimit && remaining > 0; i++)
-            {
-                if (i == heldIdx)
-                {
-                    continue;
-                }
-
-                remaining -= this.ConsumeScrollsFromSlot(state, i, def.Id, remaining);
-            }
-        }
-
-        state.Progression.SetSkillRank(skillId, next.NextRank);
-        if (curRank == 0 && !skillDef.IsPassive)
-        {
-            _ = state.Progression.TryAutoAssignSkill(skillId);
-        }
-
-        _gear.RecomputeDerivedStats(state);
-        state.IsStatsDirty = true;
-
-        _host.RecordItemDiscovered(state, def.Id);
-        _host.MarkDirty(state, inventoryChanged: !state.IsCreative);
-
-        if (_simulation.Entities.HasTransform(state.Entity))
-        {
-            Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-            _combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)skillId, skillRank: next.NextRank);
-        }
-
-        return true;
-    }
-
-    private int ConsumeScrollsFromSlot(PlayerState state, ushort slotIndex, uint itemId, int needed)
-    {
-        ItemSlot slot = state.Inventory.GetSlot(slotIndex);
-        if (slot.IsEmpty || slot.ItemId != itemId || needed <= 0)
-        {
-            return 0;
-        }
-
-        int take = Math.Min(needed, slot.Quantity);
-        int left = slot.Quantity - take;
-        ItemSlot updated = left > 0 ? slot with { Quantity = left } : ItemSlot.Empty;
-        state.Inventory.SetSlot(slotIndex, in updated);
-        _replicator.StageSlot(state, slotIndex);
-        return take;
-    }
-
     private void UseSkill(PlayerState state, ushort skillId)
     {
         if (state.Bout is { IsFighting: false })
@@ -782,9 +506,9 @@ internal sealed class PlayerActionService
             return;
         }
 
-        uint abilityId = SkillAbilityIdBase + skillId;
-        if (!this.IsCooldownReady(state.Entity, ActionLockAbilityId) ||
-            !this.IsCooldownReady(state.Entity, abilityId))
+        uint abilityId = AbilityIds.SkillBase + skillId;
+        if (!_cooldowns.IsReady(state.Entity, AbilityIds.ActionLock) ||
+            !_cooldowns.IsReady(state.Entity, abilityId))
         {
             return;
         }
@@ -815,9 +539,9 @@ internal sealed class PlayerActionService
         // A skill that is cast stands the player up and gives up protection; a press that casts nothing does neither (ADR-124 D3).
         _host.Wake(state);
         _host.EndProtection(state);
-        this.StartCooldown(state.Entity, abilityId, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
+        _cooldowns.Start(state.Entity, abilityId, (uint)Math.Max(1, MathF.Ceiling(spec.CooldownSeconds * _tickRate)));
         uint castLockTicks = (uint)Math.Max(1, MathF.Ceiling(spec.CastLockSeconds * _tickRate));
-        this.StartCooldown(state.Entity, ActionLockAbilityId, castLockTicks);
+        _cooldowns.Start(state.Entity, AbilityIds.ActionLock, castLockTicks);
 
         Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
         Vector2 rawAim = state.PendingAttackAim - pos;
@@ -895,7 +619,7 @@ internal sealed class PlayerActionService
                 float t = count == 1 ? 0f : ((p / (float)(count - 1)) - 0.5f);
                 float angle = baseAngle + (t * spreadTotal);
                 Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle));
-                bool projCrit = this.RollCritical(state, skillBonusCrit);
+                bool projCrit = _criticals.Roll(state, skillBonusCrit);
                 float projDamage = CombatRoll.ApplyCritical(skillDamage, projCrit, state.Stats.CritDamage);
                 _ = _projectiles.Spawn(
                     state.Session.PlayerNetworkId,
@@ -926,7 +650,7 @@ internal sealed class PlayerActionService
         {
             if (this.CollectOpponentsInArc(state, castCenter, aimDir, spec.Radius, hitAngle) > 0)
             {
-                bool duelCrit = this.RollCritical(state, skillBonusCrit);
+                bool duelCrit = _criticals.Roll(state, skillBonusCrit);
                 DamageKind kind = skillDef.ScalingMode == SkillScalingMode.ArcaneSpell ? DamageKind.Magical : DamageKind.Physical;
                 int struck = this.StrikeOpponentsInArc(
                     state, castCenter, aimDir, spec.Radius, hitAngle,
@@ -945,7 +669,7 @@ internal sealed class PlayerActionService
         if (hitCount > 0)
         {
             ReadOnlySpan<Entity> hits = _hitScratch.AsSpan(0, hitCount);
-            bool hitCrit = this.RollCritical(state, skillBonusCrit);
+            bool hitCrit = _criticals.Roll(state, skillBonusCrit);
             float hitDamage = CombatRoll.ApplyCritical(skillDamage, hitCrit, state.Stats.CritDamage);
             _ = _combat.ApplyMonsterHits(state, castCenter, aimDir, hits, hitDamage, isCritical: hitCrit, knockbackSpeed: skillDef.KnockbackSpeed, _damagedScratch, out int damagedCount);
             if (damagedCount > 0)
