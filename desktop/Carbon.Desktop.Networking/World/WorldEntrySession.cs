@@ -51,7 +51,6 @@ internal sealed class WorldEntrySession : SessionFeature
     private readonly PendingCorrection _correction;
     private readonly InventorySession _inventory;
     private readonly LocomotionSession _locomotion;
-    private readonly RemoteEntitySession _remotes;
     private readonly LocalActionState _action;
     private readonly StatusEffectSession _statusEffects;
     private readonly ForgeSession _forge;
@@ -78,7 +77,6 @@ internal sealed class WorldEntrySession : SessionFeature
     /// <param name="correction">The server's correction still to replay.</param>
     /// <param name="inventory">The bag.</param>
     /// <param name="locomotion">Stamina.</param>
-    /// <param name="remotes">The other entities.</param>
     /// <param name="action">The player's pose.</param>
     /// <param name="statusEffects">The effects on the player.</param>
     /// <param name="forge">The anvil's results.</param>
@@ -104,7 +102,6 @@ internal sealed class WorldEntrySession : SessionFeature
         PendingCorrection correction,
         InventorySession inventory,
         LocomotionSession locomotion,
-        RemoteEntitySession remotes,
         LocalActionState action,
         StatusEffectSession statusEffects,
         ForgeSession forge,
@@ -130,7 +127,6 @@ internal sealed class WorldEntrySession : SessionFeature
         _correction = correction ?? throw new ArgumentNullException(nameof(correction));
         _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
-        _remotes = remotes ?? throw new ArgumentNullException(nameof(remotes));
         _action = action ?? throw new ArgumentNullException(nameof(action));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _forge = forge ?? throw new ArgumentNullException(nameof(forge));
@@ -216,8 +212,7 @@ internal sealed class WorldEntrySession : SessionFeature
         // wallet and needs, which the server pushes on entry.
         lock (_world.Gate)
         {
-            _world.ClearEntities();
-            _remotes.InvalidateLocked();
+            _world.Entities.ForgetEverybody();
             _local.ResetWalletAndNeeds();
         }
 
@@ -284,8 +279,7 @@ internal sealed class WorldEntrySession : SessionFeature
         // Both are pushed again on entry, possibly before the reply.
         lock (_world.Gate)
         {
-            _world.ClearEntities();
-            _remotes.InvalidateLocked();
+            _world.Entities.ForgetEverybody();
             _local.ResetWalletAndNeeds();
         }
 
@@ -313,13 +307,13 @@ internal sealed class WorldEntrySession : SessionFeature
 
     private void ApplyLocalCharacterEntryLocked(CharacterEnterWorld enter)
     {
-        _ = _world.RemoteEntities.Remove(enter.PlayerNetworkId);
-        _world.MonsterDeaths.Clear();
+        _world.Entities.ForgetAllButTheFigures(enter.PlayerNetworkId);
         _ = _world.AdvanceGeneration();
         _zone.ResetRequests();
         _world.DirtyChunks.Clear();
         _world.ChangedMapChunks.Clear();
         _world.ChangedMeshChunks.Clear();
+        _world.ChangedTileChunks.Clear();
         _movement.RestartLocked();
         _clock.Time = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
         _correction.Consume();
@@ -327,7 +321,6 @@ internal sealed class WorldEntrySession : SessionFeature
         _inventory.SelectedSlot = enter.SelectedHotbarSlot < 9 ? enter.SelectedHotbarSlot : (byte)0;
         _locomotion.Stamina.Reset(enter.CurrentStamina);
         _local.ApplyEnterWorld(enter);
-        _remotes.ResetLocked();
         _avatar.TileSize = enter.TileSize > 0f ? enter.TileSize : 32f;
         _clock.TickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
         _avatar.NetworkId = enter.PlayerNetworkId;
@@ -389,8 +382,7 @@ internal sealed class WorldEntrySession : SessionFeature
         lock (_world.Gate)
         {
             _avatar.NetworkId = transfer.PlayerNetworkId;
-            _world.ClearEntities();
-            _remotes.InvalidateLocked();
+            _world.Entities.ForgetEverybody();
             generation = _world.AdvanceGeneration();
         }
 
@@ -415,20 +407,19 @@ internal sealed class WorldEntrySession : SessionFeature
             _avatar.NetworkId = evt.PlayerNetworkId;
             if (evt.WorldGeneration == 0)
             {
-                _world.ClearEntities();
+                _world.Entities.ForgetEverybody();
                 _ = _world.AdvanceGeneration();
             }
             else
             {
-                _ = _world.RemoteEntities.Remove(evt.PlayerNetworkId);
-                _world.MonsterDeaths.Clear();
+                _world.Entities.ForgetAllButTheFigures(evt.PlayerNetworkId);
             }
 
-            _remotes.InvalidateLocked();
             _zone.ResetRequests();
             _world.DirtyChunks.Clear();
             _world.ChangedMapChunks.Clear();
             _world.ChangedMeshChunks.Clear();
+            _world.ChangedTileChunks.Clear();
             _correction.Discard();
             if (evt.ServerTick > 0UL && _clock.TickRate > 0)
             {

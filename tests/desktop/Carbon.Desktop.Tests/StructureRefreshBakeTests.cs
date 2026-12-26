@@ -55,7 +55,7 @@ public sealed class StructureRefreshBakeTests
             ushort tcpPort = FreeTcpPort();
             HostRuntimeOptions file = new();
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
-            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(sink, d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TileSize = file.TileSize,
@@ -64,9 +64,10 @@ public sealed class StructureRefreshBakeTests
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
                 CharacterStore = characters,
             });
+            AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             NetworkApplication app = Startup.Build(
-                listeners, auth, world, registry, NullLogger.Instance,
+                listeners, auth, worlds, registry, NullLogger.Instance,
                 GameConfigStore.Load(Carbon.Economy.GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!));
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
             MultiplayerSession client = new(new DesktopOptions
@@ -84,12 +85,13 @@ public sealed class StructureRefreshBakeTests
 
                 List<(int, int)> maps = [];
                 List<(int, int)> meshes = [];
+                List<(int, int)> tiles = [];
                 List<(int, int)> whole = [];
                 void Frame()
                 {
                     client.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
                     world.StepFixedTick();
-                    client.DrainChangedChunks(maps, meshes);
+                    client.DrainChangedChunks(maps, meshes, tiles);
                     client.DrainDirtyChunks(whole);
                 }
 
@@ -114,6 +116,7 @@ public sealed class StructureRefreshBakeTests
                 world.Chunks.Buildings.TryGetStructure(toldX, toldY, out _).Should().BeFalse();
                 world.Chunks.Buildings.TryGetStructure(silentX, toldY, out _).Should().BeFalse();
                 meshes.Clear();
+                tiles.Clear();
                 whole.Clear();
 
                 world.Chunks.Buildings.ForcePlaceStructure(toldX, toldY, StructureKind.WoodWall);
@@ -122,7 +125,9 @@ public sealed class StructureRefreshBakeTests
 
                 Frame(); // applies the push and asks
                 meshes.Should().Equal((cx, cy));
+                tiles.Should().Equal((cx, cy));
                 meshes.Clear();
+                tiles.Clear();
 
                 _ = await Eventually.HoldsAsync(() => client.ChunkWorld!.Buildings.TryGetStructure(silentX, toldY, out _), Frame).ConfigureAwait(true);
 

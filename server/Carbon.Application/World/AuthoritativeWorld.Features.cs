@@ -20,14 +20,11 @@ using Carbon.Application.World.Creative;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Defence;
 using Carbon.Application.World.Duels;
-using Carbon.Application.World.Farming;
 using Carbon.Application.World.FastTravel;
-using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Parties;
-using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Rift;
@@ -146,29 +143,8 @@ public sealed partial class AuthoritativeWorld :
     internal Seasons.SeasonService Seasons => _parts.Seasons;
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
-        _parts.Commands.SubmitEntityCommandAsync(WorldCommandKind.SeasonExchange, connectionId, keeperNetworkId, itemId, quantity);
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, SeasonKind? season) =>
-        _parts.Commands.SubmitAsync(
-            WorldCommandKind.SeasonSwitch, connectionId, arg0: season is { } forced ? (ushort)forced : Application.World.Seasons.SeasonService.FollowsCalendar);
-
-    /// <inheritdoc cref="Application.World.Seasons.SeasonService.TrySwitch"/>
-    public OpStatus TrySeasonSwitch(ushort season) => _parts.Seasons.TrySwitch(season);
-
-    /// <inheritdoc cref="Application.World.Seasons.SeasonService.TryExchange"/>
-    public OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
-        _parts.Seasons.TryExchange(connectionId, keeperNetworkId, itemId, quantity);
-
-    // Treasure maps.
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.TreasureDig, connectionId, arg0: (ushort)action);
-
-    /// <inheritdoc cref="TreasureRequests.TryTreasureAction"/>
-    public OpStatus TryTreasureAction(ulong connectionId, TreasureAction action) => _parts.TreasureRequests.TryTreasureAction(connectionId, action);
+        _parts.SeasonRequests.SubmitSeasonSwitchAsync(connectionId, season);
 
     /// <summary>Tests: the item of every stack on the ground.</summary>
     internal IEnumerable<uint> GroundLootItemIds
@@ -188,22 +164,6 @@ public sealed partial class AuthoritativeWorld :
     /// <summary>The crypt chest seeder, so a test can fill a chest without building a cavern.</summary>
     internal Caverns.CavernCryptCoordinator Crypts => _parts.Crypts;
 
-    // Fishing.
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitFishingCastAsync(ulong connectionId, int tileX, int tileY) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.FishingCast, connectionId, tileX: tileX, tileY: tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.FishingReel, connectionId, tileX: 0, tileY: 0);
-
-    /// <inheritdoc cref="FishingCast.TryFishingCast"/>
-    public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => _parts.Cast.TryFishingCast(connectionId, tileX, tileY);
-
-    /// <inheritdoc cref="FishingReel.TryFishingReel"/>
-    public OpStatus TryFishingReel(ulong connectionId) => _parts.Reel.TryFishingReel(connectionId);
-
     // Weather.
 
     /// <summary>Test seam: the weather right now.</summary>
@@ -219,12 +179,6 @@ public sealed partial class AuthoritativeWorld :
     }
 
     internal float DetectionScaleAt(Vector2 position) => _parts.Weather.DetectionScaleAt(position);
-
-    // Lucky wheel.
-
-    /// <inheritdoc/>
-    public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
-        _parts.LuckyWheel.SubmitAsync(connectionId, npcNetworkId, spinCount);
 
     // Fast travel.
 
@@ -295,21 +249,6 @@ public sealed partial class AuthoritativeWorld :
             return _parts.Players.TryGetByConnection(connectionId, out PlayerState? state)
                 ? _parts.Travel.Check(state, purpose)
                 : OpStatus.NotFound;
-        }
-    }
-
-    // Shrines (ADR-126).
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitShrinePrayAsync(ulong connectionId, int tileX, int tileY) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.ShrinePray, connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public OpStatus TryPray(ulong connectionId, int tileX, int tileY)
-    {
-        lock (_gate)
-        {
-            return _parts.Shrines.TryPrayLocked(connectionId, tileX, tileY);
         }
     }
 
@@ -430,10 +369,6 @@ public sealed partial class AuthoritativeWorld :
     // Building, harvesting and chunk changes.
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitHarvestPropAsync(ulong connectionId, int tileX, int tileY) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.HarvestProp, connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
         _parts.Commands.SubmitAsync(WorldCommandKind.PlaceStructure, connectionId, tileX, tileY, structureType, rotation);
 
@@ -470,9 +405,6 @@ public sealed partial class AuthoritativeWorld :
         ArgumentNullException.ThrowIfNull(targetCharacterName);
         return _parts.Commands.SubmitPayloadFlagAsync(WorldCommandKind.UpdateBuildPermission, connectionId, targetCharacterName, allow);
     }
-
-    /// <inheritdoc cref="Props.PropHarvestCommandService.TryHarvestProp"/>
-    public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => _parts.Harvest.TryHarvestProp(connectionId, tileX, tileY);
 
     /// <inheritdoc cref="Construction.BuildingService.TryPlaceStructure"/>
     public WorldMutationOutcome TryPlaceStructure(
@@ -622,16 +554,6 @@ public sealed partial class AuthoritativeWorld :
         }
     }
 
-    // Pets.
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.PetCommand, connectionId, (ushort)action, slot, bagSlot);
-
-    /// <inheritdoc cref="PetStable.TryCommand"/>
-    public OpStatus TryPetCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
-        _parts.PetStable.TryCommand(connectionId, action, slot, bagSlot);
-
     // Prop regrowth.
 
     /// <inheritdoc cref="Props.SaplingPlanting.TryPlantSapling"/>
@@ -734,29 +656,6 @@ public sealed partial class AuthoritativeWorld :
     /// <summary>Gets the save started by the latest harvest.</summary>
     internal Task HarvestSave => _parts.Fields?.Pace?.HarvestSave ?? Task.CompletedTask;
 
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, FarmActionKind action, int tileX, int tileY)
-    {
-        Commands.WorldCommandKind kind = FarmHand.CommandOf(action);
-        return kind == default
-            ? ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Invalid, 0))
-            : _parts.Commands.SubmitAsync(kind, connectionId, tileX: tileX, tileY: tileY);
-    }
-
-    /// <summary>
-    /// Plants, waters, harvests or clears the plot with the held item. Synchronous form used by the tick and tests;
-    /// handlers use <see cref="SubmitFarmActionAsync"/>. A refused request changes nothing.
-    /// </summary>
-    public OpStatus TryFarmAction(ulong connectionId, FarmActionKind action, int tileX, int tileY) =>
-        _parts.Fields?.Hand.Act(connectionId, action, tileX, tileY) ?? OpStatus.Forbidden;
-
-    /// <inheritdoc/>
-    public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotSync packet)
-    {
-        ArgumentNullException.ThrowIfNull(packet);
-        return _parts.Fields?.Chunks.TryPopulate(connectionId, chunkX, chunkY, start, packet) ?? false;
-    }
-
     // Base defence.
 
     /// <summary>Holds or releases the saves of a character, as a guild vault commit does (test seam).</summary>
@@ -813,25 +712,6 @@ public sealed partial class AuthoritativeWorld :
 
     // Quests.
 
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.QuestAccept, connectionId, arg0: 0);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId) =>
-        _parts.Commands.SubmitEntityCommandAsync(WorldCommandKind.QuestTurnIn, connectionId, npcNetworkId, 0);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.QuestTrack, connectionId, arg0: tracked ? (ushort)1 : (ushort)0);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.QuestSkip, connectionId, arg0: 0);
-
-    /// <inheritdoc cref="QuestRequests.TrySkip"/>
-    public OpStatus TrySkipQuest(ulong connectionId) => _parts.QuestRequests.TrySkip(connectionId);
-
     /// <summary>Gets the last read of a stored tower or rift best that a quest started (tests wait on it).</summary>
     internal Task QuestBestRead => _parts.QuestBest.LastRead;
 
@@ -852,15 +732,6 @@ public sealed partial class AuthoritativeWorld :
             return _parts.WorldBounties.TryActLocked(connectionId, action, slotIndex, tileX, tileY, dayNumber);
         }
     }
-
-    /// <inheritdoc cref="QuestRequests.TryAccept"/>
-    public OpStatus TryAcceptQuest(ulong connectionId) => _parts.QuestRequests.TryAccept(connectionId);
-
-    /// <inheritdoc cref="QuestRequests.TryTurnIn"/>
-    public OpStatus TryTurnInQuest(ulong connectionId, ulong npcNetworkId) => _parts.QuestRequests.TryTurnIn(connectionId, npcNetworkId);
-
-    /// <inheritdoc cref="QuestRequests.TryTrack"/>
-    public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => _parts.QuestRequests.TryTrack(connectionId, tracked);
 
     // Chat.
 
@@ -905,9 +776,6 @@ public sealed partial class AuthoritativeWorld :
     public bool IsPlayerDead(ulong connectionId) => _parts.Death.IsPlayerDead(connectionId);
 
     // Duels and bouts.
-
-    /// <inheritdoc/>
-    public IWorldDuelService Duels => _parts.Duels;
 
     internal DuelService DuelRules => _parts.Duels;
 

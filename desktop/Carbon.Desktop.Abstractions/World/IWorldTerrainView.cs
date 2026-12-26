@@ -92,10 +92,10 @@ public interface IWorldTerrainView
     void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination);
 
     /// <summary>
-    /// Drains what live changes altered: chunks whose map picture changed, and chunks whose terrain mesh, and no
-    /// neighbour's, has to be baked again.
+    /// Drains what live changes altered: chunks whose map picture changed, chunks whose terrain mesh, and no
+    /// neighbour's, has to be baked again, and those of the latter in which a drawn tile itself changed.
     /// </summary>
-    void DrainChangedChunks(List<(int ChunkX, int ChunkY)> maps, List<(int ChunkX, int ChunkY)> meshes)
+    void DrainChangedChunks(List<(int ChunkX, int ChunkY)> maps, List<(int ChunkX, int ChunkY)> meshes, List<(int ChunkX, int ChunkY)> tiles)
     {
     }
 

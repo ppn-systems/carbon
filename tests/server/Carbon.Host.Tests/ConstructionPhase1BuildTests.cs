@@ -114,7 +114,7 @@ public sealed class ConstructionPhase1BuildTests
             ISessionTransportRegistry transports = Substitute.For<ISessionTransportRegistry>();
             _ = transports.ResolveLogicalConnectionId(Arg.Any<IConnection>()).Returns(Conn);
 
-            MapHandlers handlers = new(world, transports);
+            MapHandlers handlers = new(world, transports, Substitute.For<IConnectionPort<IWorldFarmingService>>());
             using SynchronousConnection conn = new(Conn);
 
             List<OpStatus> statuses = [];

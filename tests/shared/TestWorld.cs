@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Text.Json;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
@@ -126,6 +127,30 @@ internal static class TestWorld
     {
         AuthoritativeWorldDependencies dependencies = Dependencies(sinks);
         return new AuthoritativeWorld(configure?.Invoke(dependencies) ?? dependencies);
+    }
+
+    /// <summary>A directory of the one world <see cref="Create"/> would make: what a test that hosts a server needs.</summary>
+    public static WorldDirectory CreateDirectoryOfOne(
+        WorldSinks sinks, Func<AuthoritativeWorldDependencies, AuthoritativeWorldDependencies>? configure = null)
+    {
+        AuthoritativeWorldDependencies dependencies = Dependencies(sinks);
+        dependencies = configure?.Invoke(dependencies) ?? dependencies;
+        string template = JsonSerializer.Serialize(new
+        {
+            worlds = new[]
+            {
+                new
+                {
+                    worldId = dependencies.WorldId,
+                    worldKind = dependencies.WorldKind.ToString(),
+                    generatorKind = dependencies.GeneratorKind,
+                    worldSeed = dependencies.WorldSeed,
+                    tileSize = dependencies.TileSize,
+                    frequency = dependencies.Frequency,
+                },
+            },
+        });
+        return new(WorldTemplateCatalog.LoadFromJson(template), _ => dependencies);
     }
 
     /// <summary>Every world of the shipped catalog.</summary>
