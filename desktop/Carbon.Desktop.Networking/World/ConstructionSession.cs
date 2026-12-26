@@ -81,7 +81,7 @@ internal sealed class ConstructionSession
         if (marker.Stage is ConstructionStage.Blueprint or ConstructionStage.Frame)
         {
             float work = catalog is not null && catalog.TryGet(marker.Type, out StructureDefinition definition) ? definition.WorkAmount : 0f;
-            world.Construction.ImportSite(marker.AnchorX, marker.AnchorY, marker.Type, marker.Rotation, marker.Width, marker.Height, marker.Stage, marker.Progress * work);
+            world.Construction.ImportSite(marker.Type, marker.Rotation, new Footprint(marker.AnchorX, marker.AnchorY, marker.Width, marker.Height), marker.Stage, marker.Progress * work);
         }
         else
         {

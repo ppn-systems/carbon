@@ -169,7 +169,7 @@ public sealed class ConstructionPhase2BuildTests
         StructureTile holdOpenDoor = doorDef.CreateTile().WithDoorState(DoorState.HoldOpen);
         original.Buildings.SetStructure(2, 3, in holdOpenDoor);
 
-        ConstructionSite site = new(StructureKind.StoneWall, StructureRotation.East, 99UL, 1, 1)
+        ConstructionSite site = new(StructureKind.StoneWall, StructureRotation.East, 99UL, Footprint.Tile(37, -58))
         {
             Stage = ConstructionStage.Frame,
             IsReplacement = true,

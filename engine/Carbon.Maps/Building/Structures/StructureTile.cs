@@ -54,8 +54,8 @@ public readonly record struct StructureTile(
     /// </summary>
     public bool SupportsRoof => (this.Category is StructureCategory.Wall or StructureCategory.Pillar) && !this.Destructibility.IsDestroyed;
 
-    /// <summary>Gets a value indicating whether this structure closes a room: a wall or a door that still stands.</summary>
-    public bool ClosesRoom => (this.Category is StructureCategory.Wall or StructureCategory.Door) && !this.Destructibility.IsDestroyed;
+    /// <summary>Gets whether this structure closes a room: a wall or a door that still stands.</summary>
+    public bool ClosesRoom() => (this.Category is StructureCategory.Wall or StructureCategory.Door) && !this.Destructibility.IsDestroyed;
 
     /// <summary>
     /// Gets a value indicating whether this structure has been reduced to rubble or destroyed.

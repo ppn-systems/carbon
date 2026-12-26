@@ -524,7 +524,7 @@ public sealed class StructureQuadRecordTests
             if ((mask & (1 << side)) != 0)
             {
                 world.Construction.ImportSite(
-                    x + s_sides[side].X, y + s_sides[side].Y, kinds[side], StructureRotation.North, 1, 1, ConstructionStage.Frame, 1f);
+                    kinds[side], StructureRotation.North, Footprint.Tile(x + s_sides[side].X, y + s_sides[side].Y), ConstructionStage.Frame, 1f);
             }
         }
     }

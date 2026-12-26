@@ -196,7 +196,7 @@ internal sealed class MapMutationApplier
             }
 
             bool boundary = world.Buildings.IsRoomBoundaryAt(x, y) !=
-                (has && after.ClosesRoom);
+                (has && after.ClosesRoom());
             bool support = world.Buildings.Roofs.SupportsRoofAt(x, y) != (has && after.SupportsRoof);
             // Furniture on a bridge keeps the bridge beneath it, and the run is read through it.
             bool alongRuns = (had && IsReadAlongRuns(before.Type)) || (has && IsReadAlongRuns(after.Type)) ||

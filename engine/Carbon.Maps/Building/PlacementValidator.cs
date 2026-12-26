@@ -81,18 +81,16 @@ internal sealed class PlacementValidator
 
         (int width, int height) = definition.GetFootprint(rotation);
         byte anchorHeight = _environment.GetTerrain(worldTileX, worldTileY).HeightLevel;
-        for (int dy = 0; dy < height; dy++)
+        Footprint footprint = new(worldTileX, worldTileY, width, height);
+        foreach ((int x, int y) in footprint)
         {
-            for (int dx = 0; dx < width; dx++)
+            BuildOutcomeCode code = this.ValidateTile(definition, x, y, anchorHeight, width, height, actor, out bool tileReplacement);
+            if (code != BuildOutcomeCode.Ok)
             {
-                BuildOutcomeCode code = this.ValidateTile(definition, worldTileX + dx, worldTileY + dy, anchorHeight, width, height, actor, out bool tileReplacement);
-                if (code != BuildOutcomeCode.Ok)
-                {
-                    return code;
-                }
-
-                isReplacement |= tileReplacement;
+                return code;
             }
+
+            isReplacement |= tileReplacement;
         }
 
         if (definition.RequiresWallsOnSides && !this.HasWallsOnOppositeSides(worldTileX, worldTileY, width, height))
@@ -106,16 +104,13 @@ internal sealed class PlacementValidator
     public bool IsFactionProtected(int worldTileX, int worldTileY) =>
         _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord record) && StructureOwners.IsFaction(record.OwnerId);
 
-    public bool IsAnyEntityInside(int anchorX, int anchorY, int width, int height)
+    public bool IsAnyEntityInside(in Footprint footprint)
     {
-        for (int dy = 0; dy < height; dy++)
+        foreach ((int x, int y) in footprint)
         {
-            for (int dx = 0; dx < width; dx++)
+            if (_environment.IsOccupiedByEntity(x, y))
             {
-                if (_environment.IsOccupiedByEntity(anchorX + dx, anchorY + dy))
-                {
-                    return true;
-                }
+                return true;
             }
         }
 
@@ -146,16 +141,16 @@ internal sealed class PlacementValidator
             return false;
         }
 
-        BuildOutcomeCode right = _authority.Judge(actor, site.OwnerId, anchorX, anchorY, site.Width, site.Height);
+        BuildOutcomeCode right = _authority.Judge(actor, site.OwnerId, site.Footprint);
         if (right != BuildOutcomeCode.Ok)
         {
-            failure = new BuildMutationOutcome(right, site.Stage, anchorX, anchorY, site.Width, site.Height, 0f);
+            failure = new BuildMutationOutcome(right, site.Stage, site.Footprint, 0f);
             return false;
         }
 
-        if (!IsWithinReach(actor, anchorX, anchorY, site.Width, site.Height, reach))
+        if (site.Footprint.DistanceTo(actor.TileX, actor.TileY) > reach)
         {
-            failure = new BuildMutationOutcome(BuildOutcomeCode.OutOfReach, site.Stage, anchorX, anchorY, site.Width, site.Height, 0f);
+            failure = new BuildMutationOutcome(BuildOutcomeCode.OutOfReach, site.Stage, site.Footprint, 0f);
             return false;
         }
 
@@ -175,15 +170,8 @@ internal sealed class PlacementValidator
         bool hasRecord = _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord record);
         StructureDefinition? definition = _catalog.TryGet(tile.Type, out StructureDefinition def) ? def : null;
         (int width, int height) = definition is not null && hasRecord ? definition.GetFootprint(record.Rotation) : (1, 1);
-        resolved = new ResolvedStructure(worldTileX - record.AnchorOffsetX, worldTileY - record.AnchorOffsetY, width, height, record, definition);
+        resolved = new ResolvedStructure(new Footprint(worldTileX - record.AnchorOffsetX, worldTileY - record.AnchorOffsetY, width, height), record, definition);
         return true;
-    }
-
-    public static bool IsWithinReach(in BuildActor actor, int anchorX, int anchorY, int width, int height, int reach)
-    {
-        int dx = Math.Max(Math.Max(anchorX - actor.TileX, actor.TileX - (anchorX + width - 1)), 0);
-        int dy = Math.Max(Math.Max(anchorY - actor.TileY, actor.TileY - (anchorY + height - 1)), 0);
-        return Math.Max(dx, dy) <= reach;
     }
 
     private BuildOutcomeCode ValidateTile(
@@ -309,7 +297,7 @@ internal sealed class PlacementValidator
 
         if (actor is { } changer && _ledger.TryGetRecord(x, y, out StructureRecord rec))
         {
-            denyCode = _authority.Judge(changer, rec.OwnerId, x, y, 1, 1);
+            denyCode = _authority.Judge(changer, rec.OwnerId, Footprint.Tile(x, y));
         }
 
         return true;

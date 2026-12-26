@@ -108,7 +108,8 @@ public sealed class ConstructionEngine
 
         StructureDefinition definition = this.Definition(type);
         (int width, int height) = definition.GetFootprint(rotation);
-        if (!PlacementValidator.IsWithinReach(actor, worldTileX, worldTileY, width, height, _catalog.Rules.PlacementReachTiles))
+        Footprint footprint = new(worldTileX, worldTileY, width, height);
+        if (footprint.DistanceTo(actor.TileX, actor.TileY) > _catalog.Rules.PlacementReachTiles)
         {
             return BuildMutationOutcome.Fail(BuildOutcomeCode.OutOfReach);
         }
@@ -117,7 +118,7 @@ public sealed class ConstructionEngine
         ulong owner = isReplacement && _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord replaced) && replaced.OwnerId != 0UL
             ? replaced.OwnerId
             : actor.ActorId;
-        ConstructionSite site = new(type, rotation, owner, width, height)
+        ConstructionSite site = new(type, rotation, owner, footprint)
         {
             IsReplacement = isReplacement,
         };
@@ -127,7 +128,7 @@ public sealed class ConstructionEngine
         }
 
         _ledger.AddSite(worldTileX, worldTileY, site);
-        return SiteOutcome(site, worldTileX, worldTileY, definition);
+        return SiteOutcome(site, definition);
     }
 
     /// <summary>
@@ -149,7 +150,7 @@ public sealed class ConstructionEngine
 
         if (site.Stage != ConstructionStage.Blueprint)
         {
-            return SiteOutcome(site, ax, ay, definition);
+            return SiteOutcome(site, definition);
         }
 
         int moved = 0;
@@ -169,7 +170,7 @@ public sealed class ConstructionEngine
 
         if (moved == 0)
         {
-            return new BuildMutationOutcome(BuildOutcomeCode.InsufficientMaterials, site.Stage, ax, ay, site.Width, site.Height, 0f);
+            return new BuildMutationOutcome(BuildOutcomeCode.InsufficientMaterials, site.Stage, site.Footprint, 0f);
         }
 
         if (site.IsPaidFor(definition))
@@ -178,7 +179,7 @@ public sealed class ConstructionEngine
         }
 
         _ledger.NotifySiteChanged(ax, ay, site);
-        return SiteOutcome(site, ax, ay, definition);
+        return SiteOutcome(site, definition);
     }
 
     /// <summary>
@@ -191,9 +192,9 @@ public sealed class ConstructionEngine
     /// <param name="type">The piece the actor asks for.</param>
     /// <returns>The site's outcome, or <see cref="BuildOutcomeCode.NotFound"/> when there is none to take up.</returns>
     public BuildMutationOutcome FindFrame(in BuildActor actor, int worldTileX, int worldTileY, StructureKind type) =>
-        _validator.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out _) &&
+        _validator.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out _, out _, out ConstructionSite site, out StructureDefinition definition, out _) &&
         site.Type == type
-            ? SiteOutcome(site, ax, ay, definition)
+            ? SiteOutcome(site, definition)
             : BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
 
     /// <summary>Takes a site away without a refund: the placement that made it is refused after all.</summary>
@@ -291,29 +292,29 @@ public sealed class ConstructionEngine
 
         if (site.Stage != ConstructionStage.Frame)
         {
-            return new BuildMutationOutcome(BuildOutcomeCode.MaterialsNotDelivered, site.Stage, ax, ay, site.Width, site.Height, 0f);
+            return new BuildMutationOutcome(BuildOutcomeCode.MaterialsNotDelivered, site.Stage, site.Footprint, 0f);
         }
 
         if (actor.ToolTier < definition.ToolTier)
         {
-            return new BuildMutationOutcome(BuildOutcomeCode.ToolTierTooLow, site.Stage, ax, ay, site.Width, site.Height, Progress(site, definition));
+            return new BuildMutationOutcome(BuildOutcomeCode.ToolTierTooLow, site.Stage, site.Footprint, Progress(site, definition));
         }
 
         site.WorkDone = MathF.Min(definition.WorkAmount, site.WorkDone + workPoints);
         if (site.WorkDone < definition.WorkAmount)
         {
             _ledger.NotifySiteChanged(ax, ay, site);
-            return SiteOutcome(site, ax, ay, definition);
+            return SiteOutcome(site, definition);
         }
 
-        if (definition.IsSolid && _validator.IsAnyEntityInside(ax, ay, site.Width, site.Height))
+        if (definition.IsSolid && _validator.IsAnyEntityInside(site.Footprint))
         {
             _ledger.NotifySiteChanged(ax, ay, site);
-            return new BuildMutationOutcome(BuildOutcomeCode.BlockedByEntity, site.Stage, ax, ay, site.Width, site.Height, 1f);
+            return new BuildMutationOutcome(BuildOutcomeCode.BlockedByEntity, site.Stage, site.Footprint, 1f);
         }
 
-        this.CompleteSite(ax, ay, site, definition, replaceRefundSink);
-        return new BuildMutationOutcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, ax, ay, site.Width, site.Height, 1f);
+        this.CompleteSite(site, definition, replaceRefundSink);
+        return new BuildMutationOutcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, site.Footprint, 1f);
     }
 
     /// <summary>
@@ -338,7 +339,7 @@ public sealed class ConstructionEngine
         }
 
         _ = _ledger.RemoveSite(ax, ay);
-        return new BuildMutationOutcome(BuildOutcomeCode.Ok, ConstructionStage.Removed, ax, ay, site.Width, site.Height, 0f);
+        return new BuildMutationOutcome(BuildOutcomeCode.Ok, ConstructionStage.Removed, site.Footprint, 0f);
     }
 
     /// <summary>
@@ -417,7 +418,7 @@ public sealed class ConstructionEngine
     /// <returns><see cref="BuildOutcomeCode.Ok"/> also when nothing stands there.</returns>
     public BuildOutcomeCode JudgeStructure(in BuildActor actor, int worldTileX, int worldTileY) =>
         _validator.TryResolveStructure(worldTileX, worldTileY, out ResolvedStructure resolved)
-            ? _authority.Judge(actor, resolved.Record.OwnerId, resolved.AnchorX, resolved.AnchorY, resolved.Width, resolved.Height)
+            ? _authority.Judge(actor, resolved.Record.OwnerId, resolved.Footprint)
             : BuildOutcomeCode.Ok;
 
     /// <summary>Judges whether the actor may set or clear the no-roof mark on a tile (<see cref="RoofMarkRight"/>).</summary>
@@ -457,17 +458,18 @@ public sealed class ConstructionEngine
             return false;
         }
 
-        anchorX = resolved.AnchorX;
-        anchorY = resolved.AnchorY;
-        CoveredFloor[] floors = new CoveredFloor[resolved.Width * resolved.Height];
-        for (int i = 0; i < floors.Length; i++)
+        anchorX = resolved.Footprint.AnchorX;
+        anchorY = resolved.Footprint.AnchorY;
+        CoveredFloor[] floors = new CoveredFloor[resolved.Footprint.Width * resolved.Footprint.Height];
+        int at = 0;
+        foreach ((int x, int y) in resolved.Footprint)
         {
-            floors[i] = _ledger.TryGetRecord(anchorX + (i % resolved.Width), anchorY + (i / resolved.Width), out StructureRecord below)
+            floors[at++] = _ledger.TryGetRecord(x, y, out StructureRecord below)
                 ? new CoveredFloor(below.FloorBeneath, below.FloorOwnerId)
                 : default;
         }
 
-        ruin = new DefenceRuin(resolved.Definition.Type, resolved.Record.Rotation, resolved.Record.OwnerId, resolved.Width, resolved.Height, floors, default);
+        ruin = new DefenceRuin(resolved.Definition.Type, resolved.Record.Rotation, resolved.Record.OwnerId, resolved.Footprint, floors, default);
         return true;
     }
 
@@ -475,12 +477,10 @@ public sealed class ConstructionEngine
     /// Builds a broken structure again at a share of its durability, with its owner, rotation and floor beneath. Refused
     /// while anything but a floor stands on its footprint.
     /// </summary>
-    /// <param name="anchorX">Anchor tile X.</param>
-    /// <param name="anchorY">Anchor tile Y.</param>
     /// <param name="ruin">The broken structure.</param>
     /// <param name="durabilityFraction">Share of maximum durability, in (0, 1].</param>
     /// <returns><see langword="true"/> when it stands again.</returns>
-    public bool TryRestoreRuin(int anchorX, int anchorY, DefenceRuin ruin, float durabilityFraction)
+    public bool TryRestoreRuin(DefenceRuin ruin, float durabilityFraction)
     {
         ArgumentNullException.ThrowIfNull(ruin);
         if (!_catalog.TryGet(ruin.Type, out StructureDefinition definition))
@@ -488,9 +488,9 @@ public sealed class ConstructionEngine
             return false;
         }
 
-        for (int i = 0; i < ruin.Width * ruin.Height; i++)
+        foreach ((int x, int y) in ruin.Footprint)
         {
-            if (_grid.TryGetStructure(anchorX + (i % ruin.Width), anchorY + (i / ruin.Width), out StructureTile standing) &&
+            if (_grid.TryGetStructure(x, y, out StructureTile standing) &&
                 standing.IsOccupied && standing.Category != StructureCategory.Floor)
             {
                 return false;
@@ -499,63 +499,58 @@ public sealed class ConstructionEngine
 
         StructureTile tile = definition.CreateTile();
         tile = tile.ApplyDamage(tile.MaxDurability * (1f - durabilityFraction));
-        for (int i = 0; i < ruin.Width * ruin.Height; i++)
+        int at = 0;
+        foreach ((int x, int y) in ruin.Footprint)
         {
-            int dx = i % ruin.Width;
-            int dy = i / ruin.Width;
-            _grid.PlaceStructure(anchorX + dx, anchorY + dy, in tile);
-            _ledger.SetRecord(anchorX + dx, anchorY + dy, new StructureRecord(ruin.OwnerId, (byte)dx, (byte)dy, ruin.Rotation, ruin.Floors[i].Type, ruin.Floors[i].OwnerId));
+            CoveredFloor floor = ruin.Floors[at++];
+            _grid.PlaceStructure(x, y, in tile);
+            _ledger.SetRecord(x, y, new StructureRecord(ruin.OwnerId, (byte)(x - ruin.Footprint.AnchorX), (byte)(y - ruin.Footprint.AnchorY), ruin.Rotation, floor.Type, floor.OwnerId));
         }
 
         return true;
     }
 
-    private void CompleteSite(int ax, int ay, ConstructionSite site, StructureDefinition definition, IMaterialSink? replaceRefundSink)
+    private void CompleteSite(ConstructionSite site, StructureDefinition definition, IMaterialSink? replaceRefundSink)
     {
-        _ = _ledger.RemoveSite(ax, ay);
+        _ = _ledger.RemoveSite(site.Footprint.AnchorX, site.Footprint.AnchorY);
         StructureTile tile = definition.CreateTile();
-        for (int dy = 0; dy < site.Height; dy++)
+        foreach ((int tx, int ty) in site.Footprint)
         {
-            for (int dx = 0; dx < site.Width; dx++)
+            StructureKind floorBeneath = StructureKind.None;
+            ulong floorOwner = 0UL;
+            if (site.IsReplacement && _grid.TryGetStructure(tx, ty, out StructureTile replacedTile) && replacedTile.IsOccupied)
             {
-                int tx = ax + dx;
-                int ty = ay + dy;
-                StructureKind floorBeneath = StructureKind.None;
-                ulong floorOwner = 0UL;
-                if (site.IsReplacement && _grid.TryGetStructure(tx, ty, out StructureTile replacedTile) && replacedTile.IsOccupied)
+                if (definition.Category != StructureCategory.Floor && _ledger.TryGetRecord(tx, ty, out StructureRecord prevRecord))
                 {
-                    if (definition.Category != StructureCategory.Floor && _ledger.TryGetRecord(tx, ty, out StructureRecord prevRecord))
-                    {
-                        floorBeneath = prevRecord.FloorBeneath;
-                        floorOwner = prevRecord.FloorOwnerId;
-                    }
+                    floorBeneath = prevRecord.FloorBeneath;
+                    floorOwner = prevRecord.FloorOwnerId;
+                }
 
-                    if (replaceRefundSink is not null && _catalog.TryGet(replacedTile.Type, out StructureDefinition oldDefinition))
+                if (replaceRefundSink is not null && _catalog.TryGet(replacedTile.Type, out StructureDefinition oldDefinition))
+                {
+                    foreach (MaterialCost cost in oldDefinition.Cost)
                     {
-                        foreach (MaterialCost cost in oldDefinition.Cost)
+                        int quantity = cost.Refund(_catalog.Rules.DeconstructRefundFraction);
+                        if (quantity > 0)
                         {
-                            int quantity = cost.Refund(_catalog.Rules.DeconstructRefundFraction);
-                            if (quantity > 0)
-                            {
-                                replaceRefundSink.Add(cost.ItemId, quantity);
-                            }
+                            replaceRefundSink.Add(cost.ItemId, quantity);
                         }
                     }
                 }
-                else if (_grid.TryGetStructure(tx, ty, out StructureTile existing) && existing.Category == StructureCategory.Floor)
-                {
-                    floorBeneath = existing.Type;
-                    floorOwner = _ledger.TryGetRecord(tx, ty, out StructureRecord floorRecord) ? floorRecord.OwnerId : 0UL;
-                }
-
-                _grid.PlaceStructure(tx, ty, in tile);
-                _ledger.SetRecord(tx, ty, new StructureRecord(site.OwnerId, (byte)dx, (byte)dy, site.Rotation, floorBeneath, floorOwner));
             }
+            else if (_grid.TryGetStructure(tx, ty, out StructureTile existing) && existing.Category == StructureCategory.Floor)
+            {
+                floorBeneath = existing.Type;
+                floorOwner = _ledger.TryGetRecord(tx, ty, out StructureRecord floorRecord) ? floorRecord.OwnerId : 0UL;
+            }
+
+            _grid.PlaceStructure(tx, ty, in tile);
+            _ledger.SetRecord(tx, ty, new StructureRecord(site.OwnerId, (byte)(tx - site.Footprint.AnchorX), (byte)(ty - site.Footprint.AnchorY), site.Rotation, floorBeneath, floorOwner));
         }
     }
 
-    private static BuildMutationOutcome SiteOutcome(ConstructionSite site, int anchorX, int anchorY, StructureDefinition definition) =>
-        new(BuildOutcomeCode.Ok, site.Stage, anchorX, anchorY, site.Width, site.Height, Progress(site, definition));
+    private static BuildMutationOutcome SiteOutcome(ConstructionSite site, StructureDefinition definition) =>
+        new(BuildOutcomeCode.Ok, site.Stage, site.Footprint, Progress(site, definition));
 
     private static float Progress(ConstructionSite site, StructureDefinition definition) =>
         definition.WorkAmount > 0f ? site.WorkDone / definition.WorkAmount : 0f;

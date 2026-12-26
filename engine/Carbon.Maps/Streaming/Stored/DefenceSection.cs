@@ -29,7 +29,7 @@ internal static class DefenceSection
         int size = 2 + 2 + (battle.MarkEntries.Count * MarkSize);
         foreach (DefenceRuin ruin in battle.RuinEntries.Values)
         {
-            size += RuinSize + (ruin.Width * ruin.Height * FloorSize);
+            size += RuinSize + (ruin.Footprint.Width * ruin.Footprint.Height * FloorSize);
         }
 
         return size;
@@ -46,9 +46,9 @@ internal static class DefenceSection
         WriteMarks(ref writer, battle, currentTick);
     }
 
-    public static void Read(ref ChunkReader reader, BattleTraces battle, ulong currentTick)
+    public static void Read(ref ChunkReader reader, BattleTraces battle, int chunkX, int chunkY, ulong currentTick)
     {
-        ReadRuins(ref reader, battle);
+        ReadRuins(ref reader, battle, chunkX, chunkY);
         ReadMarks(ref reader, battle, currentTick);
     }
 
@@ -63,10 +63,10 @@ internal static class DefenceSection
             writer.Byte((byte)ruin.Type);
             writer.Byte((byte)ruin.Rotation);
             writer.UInt64(ruin.OwnerId);
-            writer.Byte((byte)ruin.Width);
-            writer.Byte((byte)ruin.Height);
+            writer.Byte((byte)ruin.Footprint.Width);
+            writer.Byte((byte)ruin.Footprint.Height);
             FurnaceForm.Write(ref writer, ruin.Furnace);
-            for (int i = 0; i < ruin.Width * ruin.Height; i++)
+            for (int i = 0; i < ruin.Footprint.Width * ruin.Footprint.Height; i++)
             {
                 writer.Byte((byte)ruin.Floors[i].Type);
                 writer.UInt64(ruin.Floors[i].OwnerId);
@@ -90,7 +90,7 @@ internal static class DefenceSection
         }
     }
 
-    private static void ReadRuins(ref ChunkReader reader, BattleTraces battle)
+    private static void ReadRuins(ref ChunkReader reader, BattleTraces battle, int chunkX, int chunkY)
     {
         int count = reader.UInt16();
         for (int i = 0; i < count; i++)
@@ -113,7 +113,7 @@ internal static class DefenceSection
                 floors[f] = new CoveredFloor((StructureKind)reader.Byte(), reader.UInt64());
             }
 
-            battle.RestoreRuin(key, new DefenceRuin(type, rotation, owner, width, height, floors, furnace));
+            battle.RestoreRuin(key, new DefenceRuin(type, rotation, owner, ChunkDelta.FootprintAt(chunkX, chunkY, key, width, height), floors, furnace));
         }
     }
 

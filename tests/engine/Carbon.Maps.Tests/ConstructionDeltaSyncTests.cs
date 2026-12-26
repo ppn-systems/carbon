@@ -62,7 +62,7 @@ public sealed class ConstructionDeltaSyncTests
     public void ChunkDeltaPacketMapper_RoundTrip_PreservesSitesAndRecords()
     {
         ChunkDelta delta = new(-2, 3);
-        ConstructionSite site = new(StructureKind.WoodBed, StructureRotation.East, OwnerId, width: 2, height: 1);
+        ConstructionSite site = new(StructureKind.WoodBed, StructureRotation.East, OwnerId, new Footprint(-60, 101, 2, 1));
         site.WorkDone.Should().Be(0f);
         delta.Buildings.SetSite(4, 5, site);
         delta.Buildings.SetStructure(10, 10, TestStructures.Blueprint(StructureKind.Stove));
@@ -78,7 +78,7 @@ public sealed class ConstructionDeltaSyncTests
         ConstructionSite decodedSite = decoded.Buildings.Sites[ChunkDelta.ToLocalIndex(4, 5)];
         decodedSite.Type.Should().Be(StructureKind.WoodBed);
         decodedSite.Rotation.Should().Be(StructureRotation.East);
-        (decodedSite.Width, decodedSite.Height).Should().Be((2, 1));
+        decodedSite.Footprint.Should().Be(new Footprint(-60, 101, 2, 1));
         decodedSite.OwnerId.Should().Be(OwnerId);
         decodedSite.Stage.Should().Be(ConstructionStage.Blueprint);
         decoded.Buildings.StructureRecords.Should().BeEquivalentTo(delta.Buildings.StructureRecords);

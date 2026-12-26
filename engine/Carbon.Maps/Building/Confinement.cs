@@ -90,7 +90,7 @@ internal sealed class Confinement
     // What the player may take down themselves holds nobody: walling oneself in against another's house gives no right.
     private bool MayChange(in BuildActor actor, int tileX, int tileY) =>
         _structures.TryResolveStructure(tileX, tileY, out ResolvedStructure piece) &&
-        _authority.Judge(actor, piece.Record.OwnerId, piece.AnchorX, piece.AnchorY, piece.Width, piece.Height) == BuildOutcomeCode.Ok;
+        _authority.Judge(actor, piece.Record.OwnerId, piece.Footprint) == BuildOutcomeCode.Ok;
 
     private struct Walls : IAreaBoundary
     {

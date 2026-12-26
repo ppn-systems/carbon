@@ -55,7 +55,7 @@ internal sealed class StructureMaintenance
         float required = resolved.Definition is null
             ? 0f
             : resolved.Definition.WorkAmount * _catalog.Rules.DeconstructWorkFraction;
-        (int X, int Y) key = (resolved.AnchorX, resolved.AnchorY);
+        (int X, int Y) key = (resolved.Footprint.AnchorX, resolved.Footprint.AnchorY);
         float done = (_deconstructProgress.TryGetValue(key, out float previous) ? previous : 0f) + workPoints;
         if (done < required)
         {
@@ -79,7 +79,7 @@ internal sealed class StructureMaintenance
             return failure;
         }
 
-        if (!_grid.TryGetStructure(resolved.AnchorX, resolved.AnchorY, out StructureTile anchorTile) || !anchorTile.Destructibility.IsDestructible)
+        if (!_grid.TryGetStructure(resolved.Footprint.AnchorX, resolved.Footprint.AnchorY, out StructureTile anchorTile) || !anchorTile.Destructibility.IsDestructible)
         {
             return resolved.Outcome(BuildOutcomeCode.InvalidArgument, ConstructionStage.Complete, 1f);
         }
@@ -92,14 +92,11 @@ internal sealed class StructureMaintenance
         float workCost = resolved.Definition is not null && resolved.Definition.WorkAmount > 0f ? resolved.Definition.WorkAmount : 20f;
         float healAmount = MathF.Max(1f, anchorTile.MaxDurability * (workPoints / MathF.Max(1f, workCost * 0.5f)));
         StructureTile updatedAnchor = anchorTile;
-        for (int dy = 0; dy < resolved.Height; dy++)
+        foreach ((int x, int y) in resolved.Footprint)
         {
-            for (int dx = 0; dx < resolved.Width; dx++)
+            if (_grid.RepairStructure(x, y, healAmount, out StructureTile updated) && resolved.IsAnchor(x, y))
             {
-                if (_grid.RepairStructure(resolved.AnchorX + dx, resolved.AnchorY + dy, healAmount, out StructureTile updated) && dx == 0 && dy == 0)
-                {
-                    updatedAnchor = updated;
-                }
+                updatedAnchor = updated;
             }
         }
 
@@ -145,14 +142,11 @@ internal sealed class StructureMaintenance
         }
 
         StructureTile anchorTile = StructureTile.Empty;
-        for (int dy = 0; dy < resolved.Height; dy++)
+        foreach ((int x, int y) in resolved.Footprint)
         {
-            for (int dx = 0; dx < resolved.Width; dx++)
+            if (_grid.ApplyDamage(x, y, damage, out StructureTile updated) && resolved.IsAnchor(x, y))
             {
-                if (_grid.ApplyDamage(resolved.AnchorX + dx, resolved.AnchorY + dy, damage, out StructureTile updated) && dx == 0 && dy == 0)
-                {
-                    anchorTile = updated;
-                }
+                anchorTile = updated;
             }
         }
 
@@ -180,14 +174,14 @@ internal sealed class StructureMaintenance
             return false;
         }
 
-        BuildOutcomeCode right = _authority.Judge(actor, resolved.Record.OwnerId, resolved.AnchorX, resolved.AnchorY, resolved.Width, resolved.Height);
+        BuildOutcomeCode right = _authority.Judge(actor, resolved.Record.OwnerId, resolved.Footprint);
         if (right != BuildOutcomeCode.Ok)
         {
             failure = resolved.Outcome(right, ConstructionStage.Complete, progressOnDeny);
             return false;
         }
 
-        if (!PlacementValidator.IsWithinReach(actor, resolved.AnchorX, resolved.AnchorY, resolved.Width, resolved.Height, _catalog.Rules.BuilderReachTiles))
+        if (resolved.Footprint.DistanceTo(actor.TileX, actor.TileY) > _catalog.Rules.BuilderReachTiles)
         {
             failure = resolved.Outcome(BuildOutcomeCode.OutOfReach, ConstructionStage.Complete, progressOnDeny);
             return false;
@@ -199,23 +193,18 @@ internal sealed class StructureMaintenance
 
     private void RemoveStructure(in ResolvedStructure resolved, IMaterialSink? sink, float refundFraction)
     {
-        _ = _deconstructProgress.Remove((resolved.AnchorX, resolved.AnchorY));
-        for (int dy = 0; dy < resolved.Height; dy++)
+        _ = _deconstructProgress.Remove((resolved.Footprint.AnchorX, resolved.Footprint.AnchorY));
+        foreach ((int tx, int ty) in resolved.Footprint)
         {
-            for (int dx = 0; dx < resolved.Width; dx++)
+            StructureKind floorBeneath = _ledger.TryGetRecord(tx, ty, out StructureRecord record) ? record.FloorBeneath : StructureKind.None;
+            ulong floorOwner = record.FloorOwnerId;
+            _ = _grid.TryDemolishStructure(tx, ty);
+            _ledger.RemoveRecord(tx, ty);
+            if (floorBeneath != StructureKind.None && _catalog.TryGet(floorBeneath, out StructureDefinition floor))
             {
-                int tx = resolved.AnchorX + dx;
-                int ty = resolved.AnchorY + dy;
-                StructureKind floorBeneath = _ledger.TryGetRecord(tx, ty, out StructureRecord record) ? record.FloorBeneath : StructureKind.None;
-                ulong floorOwner = record.FloorOwnerId;
-                _ = _grid.TryDemolishStructure(tx, ty);
-                _ledger.RemoveRecord(tx, ty);
-                if (floorBeneath != StructureKind.None && _catalog.TryGet(floorBeneath, out StructureDefinition floor))
-                {
-                    StructureTile floorTile = floor.CreateTile();
-                    _grid.PlaceStructure(tx, ty, in floorTile);
-                    _ledger.SetRecord(tx, ty, new StructureRecord(floorOwner, 0, 0, StructureRotation.North, StructureKind.None));
-                }
+                StructureTile floorTile = floor.CreateTile();
+                _grid.PlaceStructure(tx, ty, in floorTile);
+                _ledger.SetRecord(tx, ty, new StructureRecord(floorOwner, 0, 0, StructureRotation.North, StructureKind.None));
             }
         }
 

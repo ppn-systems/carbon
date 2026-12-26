@@ -532,7 +532,7 @@ public sealed class MapMutationApplierTests
     [Fact]
     public void ApplyChunkRefresh_SiteTheClientOnlyLearnsOfHere_BakesAcrossItsBorder()
     {
-        _world.Construction.ImportSite(31, 16, StructureKind.WoodWall, StructureRotation.North, 1, 1, ConstructionStage.Blueprint, 0f);
+        _world.Construction.ImportSite(StructureKind.WoodWall, StructureRotation.North, Footprint.Tile(31, 16), ConstructionStage.Blueprint, 0f);
         ChunkDelta answer = this.ServerDelta(static server => server.Buildings.ForcePlaceStructure(16, 16, StructureKind.WoodFloor));
         answer.Buildings.RemoveSite(31, 16); // cancelled on the server
 

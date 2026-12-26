@@ -348,7 +348,7 @@ public sealed class ConstructionLifecycleTests
         BuildMutationOutcome removed = _service.ApplyDeconstructionWork(Owner(), 1, 1, 1000f, refund);
 
         removed.Stage.Should().Be(ConstructionStage.Removed);
-        (removed.AnchorX, removed.AnchorY, removed.Width, removed.Height).Should().Be((1, 0, 1, 2));
+        removed.Footprint.Should().Be(new Footprint(1, 0, 1, 2));
         _grid.StructureCount.Should().Be(0);
         refund.CountOf("wood_log").Should().Be(4, "75% of 6 wood logs, rounded down");
     }
@@ -356,7 +356,7 @@ public sealed class ConstructionLifecycleTests
     [Fact]
     public void ImportSite_PushedSite_ReservesFootprintForPreviewUntilForgotten()
     {
-        _ledger.ImportSite(1, 0, StructureKind.Workbench, StructureRotation.North, 2, 1, ConstructionStage.Frame, 30f);
+        _ledger.ImportSite(StructureKind.Workbench, StructureRotation.North, new Footprint(1, 0, 2, 1), ConstructionStage.Frame, 30f);
 
         _service.ValidatePlacement(2, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByConstructionSite);
         _ledger.ForgetSite(1, 0).Should().BeTrue();

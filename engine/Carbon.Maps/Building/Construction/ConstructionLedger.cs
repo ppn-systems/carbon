@@ -167,34 +167,29 @@ public sealed class ConstructionLedger
     /// Applies a site pushed by the server (client side) without firing persistence callbacks, replacing any site
     /// anchored at the same tile. Delivered quantities are not tracked on clients.
     /// </summary>
-    /// <param name="anchorX">Anchor world tile X.</param>
-    /// <param name="anchorY">Anchor world tile Y.</param>
     /// <param name="type">Structure type being built.</param>
     /// <param name="rotation">Placement rotation.</param>
-    /// <param name="width">Rotated footprint width.</param>
-    /// <param name="height">Rotated footprint height.</param>
+    /// <param name="footprint">The tiles it takes, rotated.</param>
     /// <param name="stage">Site stage (<see cref="ConstructionStage.Blueprint"/> or <see cref="ConstructionStage.Frame"/>).</param>
     /// <param name="workDone">Accumulated work points.</param>
-    public void ImportSite(int anchorX, int anchorY, StructureKind type, StructureRotation rotation, int width, int height, ConstructionStage stage, float workDone)
+    public void ImportSite(StructureKind type, StructureRotation rotation, Footprint footprint, ConstructionStage stage, float workDone)
     {
         if (stage is not (ConstructionStage.Blueprint or ConstructionStage.Frame))
         {
             throw new ArgumentOutOfRangeException(nameof(stage), stage, "Only blueprints and frames are construction sites.");
         }
 
+        (int anchorX, int anchorY) = (footprint.AnchorX, footprint.AnchorY);
         _ = this.RemoveSiteSilently(anchorX, anchorY);
-        ConstructionSite site = new(type, rotation, ownerId: 0, width, height)
+        ConstructionSite site = new(type, rotation, ownerId: 0, footprint)
         {
             Stage = stage,
             WorkDone = workDone
         };
         this.PutSite(anchorX, anchorY, site);
-        for (int dy = 0; dy < height; dy++)
+        foreach ((int x, int y) in footprint)
         {
-            for (int dx = 0; dx < width; dx++)
-            {
-                _reservations[(anchorX + dx, anchorY + dy)] = (anchorX, anchorY);
-            }
+            _reservations[(x, y)] = (anchorX, anchorY);
         }
     }
 
@@ -207,12 +202,9 @@ public sealed class ConstructionLedger
     internal void AddSite(int anchorX, int anchorY, ConstructionSite site)
     {
         this.PutSite(anchorX, anchorY, site);
-        for (int dy = 0; dy < site.Height; dy++)
+        foreach ((int x, int y) in site.Footprint)
         {
-            for (int dx = 0; dx < site.Width; dx++)
-            {
-                _reservations[(anchorX + dx, anchorY + dy)] = (anchorX, anchorY);
-            }
+            _reservations[(x, y)] = (anchorX, anchorY);
         }
 
         _onSiteChanged?.Invoke(anchorX, anchorY, site);
@@ -275,12 +267,9 @@ public sealed class ConstructionLedger
                 {
                     ConstructionSite copy = site.Clone();
                     this.PutSite(wx, wy, copy);
-                    for (int dy = 0; dy < copy.Height; dy++)
+                    foreach ((int x, int y) in copy.Footprint)
                     {
-                        for (int dx = 0; dx < copy.Width; dx++)
-                        {
-                            _reservations[(wx + dx, wy + dy)] = (wx, wy);
-                        }
+                        _reservations[(x, y)] = (wx, wy);
                     }
                 }
 
@@ -328,12 +317,9 @@ public sealed class ConstructionLedger
         }
 
         this.CountEntry(anchorX, anchorY, -1);
-        for (int dy = 0; dy < site.Height; dy++)
+        foreach ((int x, int y) in site.Footprint)
         {
-            for (int dx = 0; dx < site.Width; dx++)
-            {
-                _ = _reservations.Remove((anchorX + dx, anchorY + dy));
-            }
+            _ = _reservations.Remove((x, y));
         }
 
         return true;
