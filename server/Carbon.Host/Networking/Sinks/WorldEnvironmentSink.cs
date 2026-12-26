@@ -1,0 +1,86 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Maps.S2C;
+using Nalix.Abstractions.Networking;
+using Nalix.Codec.Pooling;
+
+namespace Carbon.Host.Networking.Sinks;
+
+/// <summary>The sky and zone transfers.</summary>
+internal sealed class WorldEnvironmentSink : IWorldEnvironmentSink
+{
+    private readonly StreamSender _sender;
+
+    public WorldEnvironmentSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
+    /// <inheritdoc/>
+    public void SendWorldEnvironment(ulong connectionId, in WorldEnvironmentSnapshot environment)
+    {
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            StreamSender.Forget(DispatchWorldEnvironmentAsync(conn, environment, _sender));
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer)
+    {
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            StreamSender.Forget(DispatchWorldZoneTransferAsync(conn, transfer, _sender));
+        }
+    }
+
+    private static async ValueTask DispatchWorldEnvironmentAsync(
+        IConnection connection,
+        WorldEnvironmentSnapshot environment,
+        StreamSender sender)
+    {
+        using PacketScope<WorldEnvironmentSync> lease = PacketFactory<WorldEnvironmentSync>.Acquire();
+        WorldEnvironmentSync pkt = lease.Value;
+        pkt.TimeOffsetTicks = environment.TimeOffsetTicks;
+        pkt.IsTimeFrozen = environment.IsTimeFrozen;
+        pkt.FrozenHour = environment.FrozenHour;
+        pkt.Weather = environment.Weather;
+        pkt.RainIntensity = environment.RainIntensity;
+        pkt.ServerTick = environment.ServerTick;
+        pkt.ActiveNightEvent = environment.ActiveNightEvent;
+        pkt.NightEventPhase = environment.NightEventPhase;
+        pkt.MoonPhaseOverride = environment.MoonPhaseOverride;
+        pkt.ScheduleRains = environment.ScheduleRains;
+        await sender.SendAsync(connection, pkt, nameof(WorldEnvironmentSync)).ConfigureAwait(false);
+    }
+
+    private static async ValueTask DispatchWorldZoneTransferAsync(
+        IConnection connection,
+        WorldTransferOutcome transfer,
+        StreamSender sender)
+    {
+        using PacketScope<WorldZoneTransfer> lease = PacketFactory<WorldZoneTransfer>.Acquire();
+        WorldZoneTransfer pkt = lease.Value;
+        pkt.PlayerNetworkId = transfer.PlayerNetworkId;
+        pkt.WorldId = transfer.WorldId;
+        pkt.WorldKind = transfer.WorldKind;
+        pkt.GeneratorKind = transfer.GeneratorKind;
+        pkt.WorldSeed = transfer.WorldSeed;
+        pkt.TileSize = transfer.TileSize;
+        pkt.Frequency = transfer.Frequency;
+        pkt.PositionX = transfer.PositionX;
+        pkt.PositionY = transfer.PositionY;
+        pkt.ServerTick = transfer.ServerTick;
+        try
+        {
+            await sender.SendAsync(connection, pkt, nameof(WorldZoneTransfer)).ConfigureAwait(false);
+        }
+        finally
+        {
+            pkt.WorldId = string.Empty;
+            pkt.GeneratorKind = string.Empty;
+        }
+    }
+}

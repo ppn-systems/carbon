@@ -13,7 +13,6 @@ using Carbon.Application.World.Players;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Host.Tests;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -44,7 +43,7 @@ public sealed class StandingDisplacementTests
     [InlineData(30, 5)]
     public async Task AWalkAStopAndAShove_OnlyTheShoveCorrectsTheClient(int walked, int latency)
     {
-        AuthoritativeWorld server = TestWorld.Create(new NullOutboundSink(), d => d with
+        AuthoritativeWorld server = TestWorld.Create(new TestSinks(), d => d with
         {
             WorldSeed = Seed,
             TileSize = Tile,

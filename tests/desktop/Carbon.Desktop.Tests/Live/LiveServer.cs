@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Simulation.Clock;
 using System;
 using System.IO;
@@ -24,6 +25,7 @@ using Carbon.Host;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
+using Carbon.Host.Networking.Sinks;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence;
@@ -140,7 +142,8 @@ internal sealed class LiveServer : IAsyncDisposable
         await _stores.Schema.EnsureAsync().ConfigureAwait(true);
         _characters = characters?.Invoke(_stores.Characters) ?? _stores.Characters;
         SessionTransportRegistry transports = _transports;
-        WorldOutboundSink sink = new(transports, NullLogger<WorldOutboundSink>.Instance);
+        StreamSender sender = new(transports, NullLogger<StreamSender>.Instance);
+        WorldSinks sinks = global::Carbon.Host.Program.CreateWorldSinks(sender, NullLogger.Instance);
         this.TcpPort = FreeTcpPort();
         ListenerSettings listeners = new()
         {
@@ -160,7 +163,7 @@ internal sealed class LiveServer : IAsyncDisposable
         ChatProfanityMask nameMask = new(chatRules.MaskedWords);
         SharedWorldState shared = new(new SharedBounties(
             _stores.Bounties, GameplayEntropy.CreateEphemeral(FixedTickClock.WorldTickRate), creatures, data.Economy.Items));
-        this.Worlds = new WorldDirectory(templates, template => TestWorld.Dependencies(template, sink) with
+        this.Worlds = new WorldDirectory(templates, template => TestWorld.Dependencies(template, sinks) with
         {
             TileSize = TileSize,
             TickRate = FixedTickClock.WorldTickRate,
@@ -189,11 +192,11 @@ internal sealed class LiveServer : IAsyncDisposable
             Time = new TickClock(ManualClock.DefaultStart, FixedTickClock.WorldTickRate, () => this.Worlds?.CurrentTick ?? 0UL, ClockTicks),
         });
 
-        ChatParts chat = new(chatRules, sink, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);
+        ChatParts chat = new(chatRules, sinks.Chat, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);
         _roster = chat.Roster;
         _social = new SocialParts(
             new SocialRules(),
-            sink,
+            new SocialOutboundSink(sender),
             chat.Notices,
             nameMask,
             _stores.Social,
@@ -204,13 +207,13 @@ internal sealed class LiveServer : IAsyncDisposable
             vaultWorld: this.Worlds,
             vaultConfig: () => this.Worlds.DefaultWorld.GuildConfig);
         PartyParts party = new(
-            new PartyRules(), sink, chat.Notices, connectionId => this.Worlds.ResolveForConnection(connectionId).WorldId, chat.BlockLists);
+            new PartyRules(), new PartyOutboundSink(sender), chat.Notices, connectionId => this.Worlds.ResolveForConnection(connectionId).WorldId, chat.BlockLists);
         this.Worlds.Shared.JoinParties(party.Roster, party.Heartbeat);
-        AuctionService auction = new(_stores.Auction, this.Worlds, sink, () => this.Worlds.DefaultWorld.AuctionTerms, NullLogger.Instance);
+        AuctionService auction = new(_stores.Auction, this.Worlds, new AuctionOutboundSink(sender), () => this.Worlds.DefaultWorld.AuctionTerms, NullLogger.Instance);
         MailService mail = new(
             _stores.Mail,
             this.Worlds,
-            sink,
+            new MailOutboundSink(sender),
             chat.Moderation,
             chatRules.MaskedWords,
             () => this.Worlds.DefaultWorld.MailTerms,

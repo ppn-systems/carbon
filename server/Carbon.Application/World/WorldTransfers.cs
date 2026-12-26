@@ -183,8 +183,8 @@ internal sealed class WorldTransfers : IWorldJourneys
             entered.ServerTick);
         if (notifyOutbound)
         {
-            target.OutboundSink.SendWorldZoneTransfer(connectionId, in transfer);
-            target.OutboundSink.SendWorldEnvironment(connectionId, target.GetEnvironmentSnapshot());
+            target.Sinks.Environment.SendWorldZoneTransfer(connectionId, in transfer);
+            target.Sinks.Environment.SendWorldEnvironment(connectionId, target.GetEnvironmentSnapshot());
             target.RefreshPlayerVisibility(connectionId);
         }
 

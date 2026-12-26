@@ -508,7 +508,7 @@ public sealed class SaveAtomicityTests
         _ = stored.TryDiscoverItem(999);
         FlakyCodexStore codex = new(CodexBinaryCodec.Serialize(characterId, stored, DateTimeOffset.UnixEpoch)) { Fails = true };
         using F f = await F.CreateAsync().ConfigureAwait(true);
-        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
         {
             ChunkDeltaStore = NSubstitute.Substitute.For<IChunkDeltaStore>(),
             CharacterStore = NSubstitute.Substitute.For<ICharacterStore>(),
@@ -542,7 +542,7 @@ public sealed class SaveAtomicityTests
     {
         FlakyCodexStore codex = new(CodexBinaryCodec.Serialize(Guid.NewGuid(), new PlayerCodexState(), DateTimeOffset.UnixEpoch)) { Fails = true };
         using F f = await F.CreateAsync().ConfigureAwait(true);
-        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
         {
             ChunkDeltaStore = NSubstitute.Substitute.For<IChunkDeltaStore>(),
             CharacterStore = NSubstitute.Substitute.For<ICharacterStore>(),

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
@@ -50,7 +51,7 @@ public sealed class StructureRefreshBakeTests
             SqlCharacterStore characters = new(new SqliteDatabase(database));
             using AuthService auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry registry = new();
-            WorldOutboundSink sink = new(registry, NullLogger<WorldOutboundSink>.Instance);
+            WorldSinks sink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             ushort tcpPort = FreeTcpPort();
             HostRuntimeOptions file = new();
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
@@ -83,12 +84,13 @@ public sealed class StructureRefreshBakeTests
 
                 List<(int, int)> maps = [];
                 List<(int, int)> meshes = [];
+                List<(int, int)> tiles = [];
                 List<(int, int)> whole = [];
                 void Frame()
                 {
                     client.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
                     world.StepFixedTick();
-                    client.DrainChangedChunks(maps, meshes);
+                    client.DrainChangedChunks(maps, meshes, tiles);
                     client.DrainDirtyChunks(whole);
                 }
 
@@ -113,6 +115,7 @@ public sealed class StructureRefreshBakeTests
                 world.Chunks.Buildings.TryGetStructure(toldX, toldY, out _).Should().BeFalse();
                 world.Chunks.Buildings.TryGetStructure(silentX, toldY, out _).Should().BeFalse();
                 meshes.Clear();
+                tiles.Clear();
                 whole.Clear();
 
                 world.Chunks.Buildings.ForcePlaceStructure(toldX, toldY, StructureKind.WoodWall);
@@ -121,7 +124,9 @@ public sealed class StructureRefreshBakeTests
 
                 Frame(); // applies the push and asks
                 meshes.Should().Equal((cx, cy));
+                tiles.Should().Equal((cx, cy));
                 meshes.Clear();
+                tiles.Clear();
 
                 _ = await Eventually.HoldsAsync(() => client.ChunkWorld!.Buildings.TryGetStructure(silentX, toldY, out _), Frame).ConfigureAwait(true);
 

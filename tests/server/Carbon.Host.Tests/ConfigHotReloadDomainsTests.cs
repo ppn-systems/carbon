@@ -18,9 +18,7 @@ using Carbon.Maps.Hydrology;
 using Carbon.Infrastructure.Config;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
-using NSubstitute;
 using Xunit;
-using Carbon.Abstractions.World.Sinks;
 using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Config;
 using Carbon.Testing;
@@ -52,7 +50,7 @@ public sealed partial class ConfigHotReloadDomainsTests : IDisposable
         _db = new SqliteConnectionFactory($"Data Source={Path.Combine(_root, "world.db")}");
         _config = GameConfigStore.Load(_configDir);
         ServerGameConfig data = ServerGameConfig.Load(_config.Catalog);
-        _world = TestWorld.Create(Substitute.For<IWorldOutboundSink>(), d => d with
+        _world = TestWorld.Create(new TestSinks(), d => d with
         {
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(_db)),
             CharacterStore = new SqlCharacterStore(new SqliteDatabase(_db)),

@@ -158,7 +158,7 @@ public sealed class MonsterFightWorldTests
 
         public Fight()
         {
-            this.World = TestWorld.Create(new NullOutboundSink(), d => d with
+            this.World = TestWorld.Create(new TestSinks(), d => d with
             {
                 TileSize = Tile,
                 Creatures = _content,
