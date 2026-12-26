@@ -20,6 +20,7 @@ using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -47,6 +48,7 @@ public sealed class WorldSceneRenderer : IDisposable
     private readonly WorldSky _sky;
     private readonly LoadedArt _art;
     private readonly BoundWorld _bound = new();
+    private readonly WeatherMarks _marks = new();
     private readonly CombatFeedbackTracker _feedback = new();
     private readonly ImpactPresenter _impact = new();
     private readonly PropImpactPresenter _propImpacts;
@@ -92,7 +94,7 @@ public sealed class WorldSceneRenderer : IDisposable
         ArgumentNullException.ThrowIfNull(options);
         ModAssetRoots mods = modAssets ?? ClientModPacks.Discover(options.ResolveEffectiveModsDirectory());
         _preset = new WorldPreset(options.GraphicsQualityOverride);
-        _sky = new WorldSky(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride);
+        _sky = new WorldSky(options.StartHour, options.DayLengthSeconds, options.WeatherRainOverride, options.WeatherPast);
         _art = new LoadedArt(artRepository ?? VectorArtLibrary.LoadOrDefault(overlayDirectories: mods.Art), _loot);
         _propImpacts = new PropImpactPresenter(_feedback, _impact, _art.Library, _loot);
         _vfx = new SpriteVfxPass(device);
@@ -105,16 +107,16 @@ public sealed class WorldSceneRenderer : IDisposable
         _props = new PropsInView(_art, _propImpacts);
         _figures = new FiguresInView(_art, _loot, _impact, grass);
         _figurePainter = new FiguresPainter(_art, _figures, _impact, new FestivalHatPainter(_art));
-        _land = new LandPass(_sky, _townSky, _impact, _bound);
-        _shadows = new ShadowPass(_props, _art);
+        _land = new LandPass(_sky, _townSky, _impact, _bound, _marks);
+        _shadows = new ShadowPass(_props, _art, _marks);
         _aim = new AimPass(_art);
         _effects = new WorldEffectsPass(_feedback, _townSky, sight);
         _groundEffects = new GroundEffectsPass(this.DuelRing, this.WarFlags, _effects);
         _ground = new GroundPass(_loot, _art);
         _houses = new HousesPass(_bound, _art);
         _decorations = new FestivalDecorationPainter(_art);
-        _standing = new StandingPass(new PropsPainter(_art, _props, _propImpacts, grass, sight), _figurePainter, _houses, sight, _art, grass);
-        _canopies = new CanopyPass(_props, _art, sight);
+        _standing = new StandingPass(new PropsPainter(_art, _props, _propImpacts, grass, sight, _marks), _figurePainter, _houses, sight, _art, grass);
+        _canopies = new CanopyPass(_props, _art, sight, _marks);
         _weather = new WeatherPass(_art, _sky);
         _overlays = new WorldEntityOverlayRenderer(_loot, _art, _feedback);
         _screen = new ScreenPass(_art, _sky, _overlays, _bound, _props, _figures, _aim);
@@ -230,6 +232,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _bound.Houses!.Renderer.ReduceMotion = this.Feel.ReduceMotion;
         _effects.Reset();
         _loot.Reset();
+        _marks.Clear();
         _impact.Stains.Clear();
         _propImpacts.Clear();
         this.DuelRing.Clear();
@@ -318,6 +321,7 @@ public sealed class WorldSceneRenderer : IDisposable
         FrameSettings settings = new(_feel, _preset, this.PixelArtMode, this.PixelScaleChoice, this.PreviewDowned, this.ShowDebugOverlay);
         WorldFrame frame = _composer.Compose(_geometryBatch, world, chunks, cameraRig, in step, in settings);
         _vfx.Present(frame.Feel.ReduceFlashes, frame.ArtPixel);
+        _marks.Advance(in frame, _art.Library);
         TerrainMeshPass.Draw(in frame, _terrainRenderer);
 
         PlacementPreview preview = PlacementPreview.Resolve(world, aim.Position, aim.Palette, frame.Hero, frame.TileSize);
@@ -342,6 +346,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _art.Actors.DrawActCells(_geometryBatch, _bound.Houses?.Cover); // over what is worked and who works it
         _aim.DrawSites(in frame, _geometryBatch, _bound.Houses?.Cover);
         _canopies.Draw(in frame, _geometryBatch);
+        _marks.DrawAir(in frame, _geometryBatch, _bound.Houses);
         _effects.Draw(in frame, _geometryBatch, _lights, _bound.Houses?.InView);
         _weather.Draw(in frame, _geometryBatch, _lights);
         _geometryBatch.End();

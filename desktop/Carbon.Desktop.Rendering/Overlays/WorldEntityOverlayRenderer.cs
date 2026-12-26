@@ -48,7 +48,7 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt
             frame.World, art.Library, feedback, cameraRig, font, text.Fonts, frame.Width, frame.Height, frame.Time, frame.Light.Darkness, lights,
             text.RealmTitles, buildings, indoors.Houses, indoors.ActiveBuilding, heroBadge, frame.Feel.ReduceMotion);
         _plates.DrawGeometry(batch, frame.Time, frame.Feel.ReduceFlashes);
-        _lootLabels.Layout(font, text.Fonts, cameraRig, frame.World, buildings, indoors.Houses, indoors.ActiveBuilding, frame.Time, frame.Feel.ReduceMotion);
+        _lootLabels.Layout(font, text.Fonts, cameraRig, frame.World, buildings, indoors.Houses, indoors.ActiveBuilding, frame.Time, frame.Feel.ReduceMotion, frame.Plain);
         _lootLabels.DrawGeometry(batch, font, text.Fonts, frame.World);
         if (text.CombatNumbers)
         {

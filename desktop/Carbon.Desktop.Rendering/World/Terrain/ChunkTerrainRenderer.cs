@@ -3,6 +3,7 @@
 using System;
 using System.Diagnostics;
 using System.Numerics;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -76,6 +77,9 @@ public sealed class ChunkTerrainRenderer : IDisposable
     /// <param name="strength">The wind strength, 0 for still plants.</param>
     /// <param name="artPixel">World size of an art pixel, or 0 when the world is drawn at window resolution.</param>
     public void SetWind(float time, float strength, float artPixel) => _pass.SetWind(time, strength, artPixel);
+
+    /// <summary>Sets what the weather has left on the ground from the next <see cref="Begin"/> on.</summary>
+    internal void SetWeather(in GroundWeather ground) => _pass.SetWeather(in ground);
 
     /// <summary>
     /// Bakes the chunks this frame needs: every chunk in view without a mesh, and within the budget those around it.

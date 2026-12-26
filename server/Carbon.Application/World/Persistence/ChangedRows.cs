@@ -17,17 +17,6 @@ internal sealed class ChangedRows<TRow>(Lock gate)
 {
     private readonly Dictionary<Guid, TRow> _rows = [];
 
-    public bool Any
-    {
-        get
-        {
-            lock (gate)
-            {
-                return _rows.Count > 0;
-            }
-        }
-    }
-
     public bool TryGet(Guid id, out TRow row)
     {
         lock (gate)

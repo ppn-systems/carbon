@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -251,7 +252,7 @@ public sealed class WeatherPictureTests
     [Fact]
     public void Snow_FallsOnlyInTheTwoSnowBiomes()
     {
-        Enum.GetValues<BiomeKind>().Where(Precipitation.IsSnowBiome)
+        Enum.GetValues<BiomeKind>().Where(SnowLand.Is)
             .Should().BeEquivalentTo([BiomeKind.FrozenTundra, BiomeKind.AlpinePeaks]);
         (int x, int y) = TileOf(BiomeKind.FrozenTundra);
         Vector2 tundra = new(x * TileSize, y * TileSize);

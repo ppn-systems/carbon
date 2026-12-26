@@ -46,7 +46,7 @@ public sealed class PersonLookupTests
         Fixture f = new();
         ulong keeper = f.Person(WorldActorCatalog.RiftKeeper);
 
-        f.World.Features.Rift.ValidateRiftKeeper(f.Arrange(who), keeper).ToString().Should().Be(expected);
+        f.World.Features.RiftDesk.ValidateRiftKeeper(f.Arrange(who), keeper).ToString().Should().Be(expected);
     }
 
     [Theory]

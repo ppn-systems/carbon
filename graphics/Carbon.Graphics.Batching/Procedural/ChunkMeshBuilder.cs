@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -179,6 +180,62 @@ public sealed class ChunkMeshBuilder
         {
             float weight = shape[i].Position.Y < foot - footTolerance ? 1f : 0f;
             shape[i] = shape[i] with { Mark = weight };
+        }
+    }
+
+    /// <summary>
+    /// Moves the marks of the vertices added since <paramref name="firstVertex"/> into band <paramref name="band"/>
+    /// (<see cref="GroundVertex.BandStride"/>); band 0 leaves them as they are.
+    /// </summary>
+    /// <param name="firstVertex">The first vertex of the shape.</param>
+    /// <param name="band">The band, 0 or more.</param>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    public void LiftToBand(int firstVertex, int band)
+    {
+        // Band 0 is where every vertex starts. The loop is compiled fully on first call, like the bake loops that feed it.
+        if (band == 0)
+        {
+            return;
+        }
+
+        Span<GroundVertex> shape = CollectionsMarshal.AsSpan(_vertices)[firstVertex..];
+        float lift = band * GroundVertex.BandStride;
+        for (int i = 0; i < shape.Length; i++)
+        {
+            shape[i] = shape[i] with { Mark = shape[i].Mark + lift };
+        }
+    }
+
+    /// <summary>
+    /// Like <see cref="LiftToBand"/>, but only the vertices in the upper <paramref name="share"/> of the shape go to
+    /// <paramref name="band"/>; those below go to <paramref name="below"/>.
+    /// </summary>
+    /// <param name="firstVertex">The first vertex of the shape.</param>
+    /// <param name="band">The band of the upper part.</param>
+    /// <param name="below">The band of the rest.</param>
+    /// <param name="share">The upper part of the shape's height, 0..1.</param>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    public void LiftTop(int firstVertex, int band, int below, float share)
+    {
+        if (band == 0 && below == 0)
+        {
+            return;
+        }
+
+        Span<GroundVertex> shape = CollectionsMarshal.AsSpan(_vertices)[firstVertex..];
+        float top = float.MaxValue;
+        float foot = float.MinValue;
+        foreach (GroundVertex vertex in shape)
+        {
+            top = MathF.Min(top, vertex.Position.Y);
+            foot = MathF.Max(foot, vertex.Position.Y);
+        }
+
+        float line = top + ((foot - top) * share);
+        for (int i = 0; i < shape.Length; i++)
+        {
+            int to = shape[i].Position.Y <= line ? band : below;
+            shape[i] = shape[i] with { Mark = shape[i].Mark + (to * GroundVertex.BandStride) };
         }
     }
 
