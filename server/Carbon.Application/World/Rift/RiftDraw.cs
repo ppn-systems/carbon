@@ -19,6 +19,8 @@ internal sealed class RiftDraw(GameplayEntropy entropy, IWorldClock clock, TimeP
 
     public DateTimeOffset Now => time.GetUtcNow();
 
+    public TimeProvider Time => time;
+
     /// <summary>Two different rules from the server's secret key (ADR-106 D5).</summary>
     public (RiftModifier First, RiftModifier Second) Roll()
     {

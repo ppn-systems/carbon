@@ -3,14 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.Persistence;
 using Carbon.Application.Parties;
@@ -18,7 +14,6 @@ using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
-using Carbon.Contracts.Social;
 using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
 using Carbon.Progression.Rewards;
@@ -42,15 +37,13 @@ internal sealed class RiftOfferService
     private readonly RiftKeeperDesk _hub;
     private readonly RiftLedger _ledger;
     private readonly RiftDraw _draw;
-    private readonly IRiftOutboundSink _outbound;
-    private readonly Func<ISystemNoticeService?> _notices;
     private readonly string _riftWorldId;
     private readonly string _hubWorldId;
     private readonly ArenaTicks _ticks;
     private readonly ShutdownDoors _doors;
     private readonly Late<PartyRoster> _parties;
     private readonly ILogger? _logger;
-    private readonly ConditionalWeakTable<RiftOffer, (ulong Connection, RiftStatusSnapshot Status)[]> _sent = [];
+    private readonly RiftTelling _telling;
 
     /// <summary>Initializes the offers of one rift world.</summary>
     /// <param name="journeys">Takes the party into the rift.</param>
@@ -58,8 +51,7 @@ internal sealed class RiftOfferService
     /// <param name="hub">Where offers are made: the Rift Keeper and the players of Skyhaven.</param>
     /// <param name="ledger">The rift world's progress and held pairs.</param>
     /// <param name="draw">What an offer is made from.</param>
-    /// <param name="outbound">Where offer states go.</param>
-    /// <param name="notices">The chat lines, attached after the worlds are built.</param>
+    /// <param name="telling">What players are told of offers.</param>
     /// <param name="riftWorldId">The rift world.</param>
     /// <param name="hubWorldId">Skyhaven.</param>
     /// <param name="ticks">The time of the rift world.</param>
@@ -72,8 +64,7 @@ internal sealed class RiftOfferService
         RiftKeeperDesk hub,
         RiftLedger ledger,
         RiftDraw draw,
-        IRiftOutboundSink outbound,
-        Func<ISystemNoticeService?> notices,
+        RiftTelling telling,
         string riftWorldId,
         string hubWorldId,
         ArenaTicks ticks,
@@ -87,8 +78,7 @@ internal sealed class RiftOfferService
         _hub = hub;
         _ledger = ledger;
         _draw = draw;
-        _outbound = outbound;
-        _notices = notices;
+        _telling = telling;
         _riftWorldId = riftWorldId;
         _hubWorldId = hubWorldId;
         _ticks = ticks;
@@ -162,19 +152,11 @@ internal sealed class RiftOfferService
         {
             if (this.FindRiftOfferLocked(characterId, out int self) is { } offer)
             {
-                return this.RiftOfferStatusLocked(offer, self) with { IsReply = true };
+                return _telling.StatusLocked(offer, self) with { IsReply = true };
             }
         }
 
-        RiftProgressRecord row = _ledger.Get(characterId);
-        return new RiftStatusSnapshot
-        {
-            Status = OpStatus.Ok,
-            IsReply = true,
-            BestTier = (byte)row.BestTier,
-            MaxTier = (byte)RiftRules.OpenTierFor(row.BestTier),
-            RewardsToday = (byte)Math.Min(row.TakenOn(RiftRules.DayOf(_draw.Now)), byte.MaxValue),
-        };
+        return _telling.Progress(characterId);
     }
 
     private async ValueTask<RiftStatusSnapshot> OpenRiftAsync(ulong connectionId, Guid leaderId, byte tier, RiftTable table)
@@ -246,16 +228,9 @@ internal sealed class RiftOfferService
             offer.Agree(leaderId, connectionId);
             _riftOffers.Add(offer);
             int self = offer.IndexOf(leaderId);
-            for (int i = 0; i < offer.Count; i++)
-            {
-                if (i != self)
-                {
-                    _notices()?.Notify(offer[i].ConnectionId, SystemNoticeKind.RiftOffered, offer[self].Name);
-                }
-            }
-
-            this.PushRiftOfferLocked(offer);
-            return this.RiftOfferStatusLocked(offer, self) with { IsReply = true };
+            _telling.OfferedLocked(offer);
+            _telling.PushLocked(offer);
+            return _telling.StatusLocked(offer, self) with { IsReply = true };
         }
     }
 
@@ -377,8 +352,8 @@ internal sealed class RiftOfferService
                     break;
                 case RiftDecision.Wait:
                 default:
-                    reply = this.RiftOfferStatusLocked(offer, self) with { IsReply = true };
-                    this.PushRiftOfferLocked(offer);
+                    reply = _telling.StatusLocked(offer, self) with { IsReply = true };
+                    _telling.PushLocked(offer);
                     break;
             }
         }
@@ -442,7 +417,7 @@ internal sealed class RiftOfferService
                         break;
                     case RiftDecision.Wait:
                     default:
-                        this.PushRiftOfferLocked(offer);
+                        _telling.PushLocked(offer);
                         break;
                 }
             }
@@ -480,8 +455,7 @@ internal sealed class RiftOfferService
             if (member.ConnectionId != 0UL && connection == 0UL)
             {
                 // Still online somewhere (left the party or Skyhaven): their window must not stay open.
-                RiftStatusSnapshot closed = new() { Status = OpStatus.Ok, Phase = RiftPhase.Ended, EndReason = RiftEndReason.Cancelled };
-                _outbound.SendRiftStatus(member.ConnectionId, in closed);
+                _telling.Closed(member.ConnectionId);
             }
 
             offer.Seen(member.CharacterId, connection);
@@ -514,7 +488,7 @@ internal sealed class RiftOfferService
             int zone = going.Count < RiftRules.MinMembers ? -1 : _rift.TryReserveRift(offer.PartyId, offer.Tier, offer.First, offer.Second, going, out entries);
             if (zone < 0)
             {
-                this.SendRiftOfferEnd(offer, going.Count < RiftRules.MinMembers ? RiftEndReason.Cancelled : RiftEndReason.Full);
+                _telling.End(offer, going.Count < RiftRules.MinMembers ? RiftEndReason.Cancelled : RiftEndReason.Full);
                 return;
             }
 
@@ -534,13 +508,13 @@ internal sealed class RiftOfferService
             }
 
             // Those offered who did not arrive see the offer closed.
-            this.SendRiftOfferEnd(offer, RiftEndReason.Cancelled, arrived);
+            _telling.End(offer, RiftEndReason.Cancelled, arrived);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             // Nobody awaits a start: whoever is not in the rift learns here that the offer is over.
             _logger?.LogError(ex, "Starting a rift for party {PartyId} failed.", offer.PartyId);
-            this.SendRiftOfferEnd(offer, RiftEndReason.Cancelled, arrived.Count == 0 ? null : arrived);
+            _telling.End(offer, RiftEndReason.Cancelled, arrived.Count == 0 ? null : arrived);
         }
         finally
         {
@@ -554,89 +528,7 @@ internal sealed class RiftOfferService
     private void CancelRiftOfferLocked(RiftOffer offer, RiftEndReason reason)
     {
         _ = _riftOffers.Remove(offer);
-        this.SendRiftOfferEnd(offer, reason);
-    }
-
-    private void SendRiftOfferEnd(RiftOffer offer, RiftEndReason reason, List<Guid>? except = null)
-    {
-        RiftStatusSnapshot status = new()
-        {
-            Status = OpStatus.Ok,
-            Phase = RiftPhase.Ended,
-            EndReason = reason,
-            Tier = (byte)offer.Tier,
-        };
-        for (int i = 0; i < offer.Count; i++)
-        {
-            RiftCandidate member = offer[i];
-            if (member.ConnectionId == 0UL || except?.Contains(member.CharacterId) == true)
-            {
-                continue;
-            }
-
-            _outbound.SendRiftStatus(member.ConnectionId, in status);
-            if (except is null)
-            {
-                _notices()?.Notify(member.ConnectionId, reason == RiftEndReason.Full ? SystemNoticeKind.RiftFull : SystemNoticeKind.RiftCancelled);
-            }
-        }
-    }
-
-    private RiftStatusSnapshot RiftOfferStatusLocked(RiftOffer offer, int self)
-    {
-        int agreed = 0;
-        int away = 0;
-        for (int i = 0; i < offer.Count; i++)
-        {
-            agreed |= offer[i].HasAgreed ? 1 << i : 0;
-            away |= offer[i].ConnectionId == 0UL || offer[i].HasDeclined ? 1 << i : 0;
-        }
-
-        RiftProgressRecord row = _ledger.Get(offer[self].CharacterId);
-        return new RiftStatusSnapshot
-        {
-            Status = OpStatus.Ok,
-            Phase = RiftPhase.Offer,
-            Tier = (byte)offer.Tier,
-            Level = (byte)RiftRules.LevelOf(offer.Tier),
-            FirstModifier = offer.First,
-            SecondModifier = offer.Second,
-            SecondsLeft = (ushort)_ticks.SecondsUntil(offer.ExpiresTick),
-            BestTier = (byte)row.BestTier,
-            MaxTier = (byte)RiftRules.OpenTierFor(row.BestTier),
-            RewardsToday = (byte)Math.Min(row.TakenOn(RiftRules.DayOf(_draw.Now)), byte.MaxValue),
-            SelfIndex = (byte)self,
-            MemberCount = (byte)offer.Count,
-            AgreedMask = (byte)agreed,
-            AwayMask = (byte)away,
-            Member0 = offer[0].Name,
-            Member1 = offer.Count > 1 ? offer[1].Name : null,
-            Member2 = offer.Count > 2 ? offer[2].Name : null,
-            Member3 = offer.Count > 3 ? offer[3].Name : null,
-            Member4 = offer.Count > 4 ? offer[4].Name : null,
-        };
-    }
-
-    private void PushRiftOfferLocked(RiftOffer offer)
-    {
-        (ulong Connection, RiftStatusSnapshot Status)[] sent =
-            _sent.GetValue(offer, static o => new (ulong, RiftStatusSnapshot)[o.Count]);
-        for (int i = 0; i < offer.Count; i++)
-        {
-            ulong connection = offer[i].ConnectionId;
-            if (connection == 0UL)
-            {
-                sent[i] = default;
-                continue;
-            }
-
-            RiftStatusSnapshot status = this.RiftOfferStatusLocked(offer, i);
-            if (sent[i] != (connection, status))
-            {
-                sent[i] = (connection, status);
-                _outbound.SendRiftStatus(connection, in status);
-            }
-        }
+        _telling.End(offer, reason);
     }
 
     private bool IsIn(ulong connectionId, string worldId) =>
