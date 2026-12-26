@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -47,9 +46,6 @@ public static class ModDiscovery
 
         string fullModsDir = Path.GetFullPath(modsDirectory);
         ModToggleDocument toggle = ModToggleStore.Read(fullModsDir);
-        FrozenSet<string> disabled = toggle.DisabledMods.Count == 0
-            ? FrozenSet<string>.Empty
-            : toggle.DisabledMods.ToFrozenSet(StringComparer.Ordinal);
         IReadOnlyDictionary<string, int>? priorityOverrides = ModToggleStore.BuildPriorityOverrides(toggle);
 
         string cacheRoot = string.IsNullOrWhiteSpace(archiveCacheRoot)
@@ -61,7 +57,7 @@ public static class ModDiscovery
         for (int i = 0; i < all.Count; i++)
         {
             ModPack pack = all[i];
-            if (pack.Manifest.Enabled && !disabled.Contains(pack.Manifest.Id))
+            if (toggle.IsOn(pack.Manifest))
             {
                 active.Add(pack);
             }
@@ -123,9 +119,6 @@ public static class ModDiscovery
             toggle = new ModToggleDocument();
         }
 
-        FrozenSet<string> disabledSet = toggle.DisabledMods.Count == 0
-            ? FrozenSet<string>.Empty
-            : toggle.DisabledMods.ToFrozenSet(StringComparer.Ordinal);
         IReadOnlyDictionary<string, int>? priorityOverrides = ModToggleStore.BuildPriorityOverrides(toggle);
 
         string cacheRoot = string.IsNullOrWhiteSpace(archiveCacheRoot)
@@ -138,7 +131,7 @@ public static class ModDiscovery
         for (int i = 0; i < all.Count; i++)
         {
             ModPack pack = all[i];
-            if (pack.Manifest.Enabled && !disabledSet.Contains(pack.Manifest.Id))
+            if (toggle.IsOn(pack.Manifest))
             {
                 enabled.Add(pack);
             }

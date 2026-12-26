@@ -1,0 +1,229 @@
+== choice
+-- load
+available gamma 'gamma' []
+chosen uses_realm 'uses_realm' []
+chosen right 'right' []
+chosen needy 'Missing dependency: gamma' [DEP!]
+chosen left 'left' []
+chosen chained 'Missing dependency: needy' [DEP!]
+chosen beta 'beta' []
+chosen alpha 'alpha' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,chained:MissingDependency,left:DependencyCycle,right:DependencyCycle
+dirty False
+order alpha,beta,chained,left,needy,right,uses_realm
+disabled gamma
+-- on gamma
+chosen uses_realm 'uses_realm' []
+chosen right 'right' []
+chosen needy 'needy' []
+chosen left 'left' []
+chosen chained 'chained' []
+chosen beta 'beta' []
+chosen alpha 'alpha' []
+chosen gamma 'gamma' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,chained:MissingDependency,left:DependencyCycle,right:DependencyCycle
+dirty True
+order gamma,alpha,beta,chained,left,needy,right,uses_realm
+disabled 
+-- on gamma again
+chosen uses_realm 'uses_realm' []
+chosen right 'right' []
+chosen needy 'needy' []
+chosen left 'left' []
+chosen chained 'chained' []
+chosen beta 'beta' []
+chosen alpha 'alpha' []
+chosen gamma 'gamma' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,chained:MissingDependency,left:DependencyCycle,right:DependencyCycle
+dirty True
+order gamma,alpha,beta,chained,left,needy,right,uses_realm
+disabled 
+-- off alpha
+available alpha 'alpha' []
+chosen uses_realm 'uses_realm' []
+chosen right 'right' []
+chosen needy 'needy' []
+chosen left 'left' []
+chosen chained 'chained' []
+chosen beta 'beta' []
+chosen gamma 'gamma' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,chained:MissingDependency,left:DependencyCycle,right:DependencyCycle
+dirty True
+order gamma,beta,chained,left,needy,right,uses_realm
+disabled alpha
+-- on alpha
+chosen uses_realm 'uses_realm' []
+chosen right 'right' []
+chosen needy 'needy' []
+chosen left 'left' []
+chosen chained 'chained' []
+chosen beta 'beta' []
+chosen gamma 'gamma' []
+chosen alpha 'alpha' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,chained:MissingDependency,left:DependencyCycle,right:DependencyCycle
+dirty True
+order alpha,gamma,beta,chained,left,needy,right,uses_realm
+disabled 
+-- up alpha twice
+chosen uses_realm 'uses_realm' []
+chosen right 'right' []
+chosen needy 'needy' []
+chosen left 'left' []
+chosen chained 'chained' []
+chosen alpha 'alpha' []
+chosen beta 'beta' []
+chosen gamma 'gamma' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,chained:MissingDependency,left:DependencyCycle,right:DependencyCycle
+dirty True
+order gamma,beta,alpha,chained,left,needy,right,uses_realm
+disabled 
+-- up of the first
+chosen uses_realm 'uses_realm' []
+chosen right 'right' []
+chosen needy 'needy' []
+chosen left 'left' []
+chosen alpha 'alpha' []
+chosen chained 'chained' []
+chosen beta 'beta' []
+chosen gamma 'gamma' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,chained:MissingDependency,left:DependencyCycle,right:DependencyCycle
+dirty True
+order gamma,beta,chained,alpha,left,needy,right,uses_realm
+disabled 
+-- down beta
+chosen uses_realm 'uses_realm' []
+chosen right 'right' []
+chosen needy 'needy' []
+chosen left 'left' []
+chosen alpha 'alpha' []
+chosen chained 'chained' []
+chosen gamma 'gamma' []
+chosen beta 'beta' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,chained:MissingDependency,left:DependencyCycle,right:DependencyCycle
+dirty True
+order beta,gamma,chained,alpha,left,needy,right,uses_realm
+disabled 
+-- off gamma
+available gamma 'gamma' []
+chosen uses_realm 'uses_realm' []
+chosen right 'right' []
+chosen needy 'Missing dependency: gamma' [DEP!]
+chosen left 'left' []
+chosen alpha 'alpha' []
+chosen chained 'Missing dependency: needy' [DEP!]
+chosen beta 'beta' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,chained:MissingDependency,left:DependencyCycle,right:DependencyCycle
+dirty True
+order beta,chained,alpha,left,needy,right,uses_realm
+disabled gamma
+-- off right
+available right 'Missing dependency: left' [DEP!]
+available gamma 'gamma' []
+chosen uses_realm 'uses_realm' []
+chosen needy 'Missing dependency: gamma' [DEP!]
+chosen left 'Missing dependency: right' [DEP!]
+chosen alpha 'alpha' []
+chosen chained 'Missing dependency: needy' [DEP!]
+chosen beta 'beta' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,chained:MissingDependency,left:DependencyCycle,right:DependencyCycle
+dirty True
+order beta,chained,alpha,left,needy,uses_realm
+disabled right,gamma
+-- on an unknown one
+available right 'Missing dependency: left' [DEP!]
+available gamma 'gamma' []
+chosen uses_realm 'uses_realm' []
+chosen needy 'Missing dependency: gamma' [DEP!]
+chosen left 'Missing dependency: right' [DEP!]
+chosen alpha 'alpha' []
+chosen chained 'Missing dependency: needy' [DEP!]
+chosen beta 'beta' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,chained:MissingDependency,left:DependencyCycle,right:DependencyCycle
+dirty True
+order beta,chained,alpha,left,needy,uses_realm
+disabled right,gamma
+-- refresh with one gone and two new
+available right 'Missing dependency: left' [DEP!]
+available gamma 'gamma' []
+available epsilon 'epsilon' []
+chosen uses_realm 'uses_realm' []
+chosen needy 'Missing dependency: gamma' [DEP!]
+chosen left 'Missing dependency: right' [DEP!]
+chosen alpha 'alpha' []
+chosen chained 'Missing dependency: needy' [DEP!]
+chosen delta 'delta' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,chained:MissingDependency,left:DependencyCycle,right:DependencyCycle
+dirty True
+order delta,chained,alpha,left,needy,uses_realm
+disabled right,gamma,epsilon
+-- saved and loaded
+available epsilon 'epsilon' []
+available gamma 'gamma' []
+available right 'Missing dependency: left' [DEP!]
+chosen uses_realm 'uses_realm' []
+chosen needy 'Missing dependency: gamma' [DEP!]
+chosen left 'Missing dependency: right' [DEP!]
+chosen alpha 'alpha' []
+chosen chained 'Missing dependency: needy' [DEP!]
+chosen delta 'delta' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,left:MissingDependency,chained:MissingDependency
+dirty False
+order delta,chained,alpha,left,needy,uses_realm
+disabled epsilon,gamma,right
+-- refresh unchanged
+available epsilon 'epsilon' []
+available gamma 'gamma' []
+available right 'Missing dependency: left' [DEP!]
+chosen uses_realm 'uses_realm' []
+chosen needy 'Missing dependency: gamma' [DEP!]
+chosen left 'Missing dependency: right' [DEP!]
+chosen alpha 'alpha' []
+chosen chained 'Missing dependency: needy' [DEP!]
+chosen delta 'delta' []
+chosen realm! 'Server resource pack (locked)' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,left:MissingDependency,chained:MissingDependency
+dirty False
+order delta,chained,alpha,left,needy,uses_realm
+disabled epsilon,gamma,right
+-- the server leaves
+available epsilon 'epsilon' []
+available gamma 'gamma' []
+available right 'Missing dependency: left' [DEP!]
+chosen uses_realm 'Missing dependency: realm' [DEP!]
+chosen needy 'Missing dependency: gamma' [DEP!]
+chosen left 'Missing dependency: right' [DEP!]
+chosen alpha 'alpha' []
+chosen chained 'Missing dependency: needy' [DEP!]
+chosen delta 'delta' []
+chosen carbon_default! 'Built-in base textures, audio & configs' []
+left out broken:Broken,uses_realm:MissingDependency,needy:MissingDependency,left:MissingDependency,chained:MissingDependency
+dirty False
+order delta,chained,alpha,left,needy,uses_realm
+disabled epsilon,gamma,right

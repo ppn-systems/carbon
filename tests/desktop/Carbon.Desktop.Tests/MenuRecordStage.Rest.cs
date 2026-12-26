@@ -54,6 +54,9 @@ internal sealed partial class MenuRecordStage
         return new WorldLoadingScene(this.Flow, this.Worlds.List()[0]);
     }
 
+    /// <summary>Gets the folder the stage keeps its packs in.</summary>
+    public string ModsDirectory => Path.Combine(_dir, "mods");
+
     /// <summary>Writes <paramref name="count"/> packs into the mods folder, the first half enabled.</summary>
     public void Packs(int count)
     {
