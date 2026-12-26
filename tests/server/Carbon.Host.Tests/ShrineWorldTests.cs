@@ -271,7 +271,7 @@ public sealed class ShrineWorldTests
 
         public int Today => (int)(this.Time.GetUtcNow().ToUnixTimeSeconds() / 86_400L);
 
-        public string ExpectedBlessing => ShrineBlessings.ForBiome(this.World.Chunks.GetTileAtWorld(this.ShrineX, this.ShrineY).Biome);
+        public string ExpectedBlessing => ShrineBlessings.ForBiome(this.World.Chunks.Chunks.LoadTile(this.ShrineX, this.ShrineY).Biome);
 
         public PlayerState Hero
         {
@@ -303,13 +303,13 @@ public sealed class ShrineWorldTests
             {
                 for (int chunkX = -4; chunkX <= 4; chunkX++)
                 {
-                    foreach (MapProp prop in world.Chunks.GetOrCreateChunk(chunkX, chunkY).Props)
+                    foreach (MapProp prop in world.Chunks.Chunks.GetOrCreate(chunkX, chunkY).Props)
                     {
                         if (prop.Type == MapPropKind.AncientShrine)
                         {
                             int x = (int)MathF.Floor(prop.WorldPositionX / 32f);
                             int y = (int)MathF.Floor(prop.WorldPositionY / 32f);
-                            if (world.Chunks.TryGetPropAt(x, y, out MapProp found) && found.Type == MapPropKind.AncientShrine)
+                            if (world.Chunks.Props.TryGetPropAt(x, y, out MapProp found) && found.Type == MapPropKind.AncientShrine)
                             {
                                 return (x, y);
                             }

@@ -69,7 +69,7 @@ internal sealed class ScriptedMap
         {
             for (int x = -90; x < 90; x++)
             {
-                if (_world.TryGetPropAt(x, y, out MapProp prop) && matches(prop))
+                if (_world.Props.TryGetPropAt(x, y, out MapProp prop) && matches(prop))
                 {
                     return (x, y);
                 }

@@ -70,11 +70,11 @@ public sealed class SitePrewarmTests
             Walk(without, cold, step);
         }
 
-        with.ActiveChunks.Length.Should().Be(without.ActiveChunks.Length);
-        for (int i = 0; i < with.ActiveChunks.Length; i++)
+        with.Chunks.Active.Length.Should().Be(without.Chunks.Active.Length);
+        for (int i = 0; i < with.Chunks.Active.Length; i++)
         {
-            Chunk2D a = with.ActiveChunks[i];
-            Chunk2D b = without.ActiveChunks[i];
+            Chunk2D a = with.Chunks.Active[i];
+            Chunk2D b = without.Chunks.Active[i];
             a.Key.Should().Be(b.Key);
             for (int y = 0; y < Chunk2D.Size; y++)
             {

@@ -95,7 +95,7 @@ public sealed class ChunkTerrainRenderer : IDisposable
         while (_queue.TryTake(out ChunkBake bake))
         {
             (int x, int y) = Chunk2D.UnpackKey(bake.Key);
-            if (!world.TryGetChunk(x, y, out Chunk2D? chunk))
+            if (!world.Chunks.TryGet(x, y, out Chunk2D? chunk))
             {
                 continue;
             }
@@ -229,6 +229,6 @@ public sealed class ChunkTerrainRenderer : IDisposable
     private bool IsLoaded(long key)
     {
         (int x, int y) = Chunk2D.UnpackKey(key);
-        return _world!.TryGetChunk(x, y, out _);
+        return _world!.Chunks.TryGet(x, y, out _);
     }
 }

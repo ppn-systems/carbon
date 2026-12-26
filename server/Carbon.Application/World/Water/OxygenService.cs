@@ -21,7 +21,7 @@ namespace Carbon.Application.World.Water;
 /// tier under a player sets their swim state; diving uses up the oxygen pool and anything else refills it. With the pool
 /// empty the player drowns: the <c>drowning</c> status effect (ADR-029) pulses lethal damage until they surface, and a
 /// lethal pulse takes the normal death path. The rules are the world's current <c>water.json</c>
-/// (<see cref="ChunkWorld2D.WaterRules"/>, hot-reloadable). Called only under the world lock.
+/// (<see cref="WorldWater.Rules"/>, hot-reloadable). Called only under the world lock.
 /// </summary>
 internal sealed class OxygenService
 {
@@ -60,7 +60,7 @@ internal sealed class OxygenService
     public float OxygenOf(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return float.IsNaN(state.OxygenSeconds) ? _chunkWorld.WaterRules.MaxOxygenSeconds : state.OxygenSeconds;
+        return float.IsNaN(state.OxygenSeconds) ? _chunkWorld.Water.Rules.MaxOxygenSeconds : state.OxygenSeconds;
     }
 
     /// <summary>Gives a player a full breath (a respawn at the sanctuary).</summary>
@@ -77,7 +77,7 @@ internal sealed class OxygenService
     public void Step(PlayerRegistry players, float dt)
     {
         ArgumentNullException.ThrowIfNull(players);
-        WaterRules rules = _chunkWorld.WaterRules;
+        WaterRules rules = _chunkWorld.Water.Rules;
         foreach (KeyValuePair<ulong, PlayerState> kvp in players)
         {
             PlayerState state = kvp.Value;
@@ -90,7 +90,7 @@ internal sealed class OxygenService
             // A sailor is out of the water (ADR-094 D3): breathing, not swimming.
             WaterDepthTier tier = state.IsCreativeFlying || (_isAboard?.Invoke(state) ?? false)
                 ? WaterDepthTier.Dry
-                : _chunkWorld.GetWaterTierAt(position);
+                : _chunkWorld.Water.GetWaterTierAt(position);
             state.WaterTier = tier;
             state.SwimState = state.IsCreativeFlying ? SwimState.Walking : WaterRules.SwimStateOf(tier);
             _ = _statusEffects.ExtinguishInWater(state.Entity, tier); // ADR-036 D9: water puts out burning.
@@ -109,7 +109,7 @@ internal sealed class OxygenService
     /// <summary>Returns whether <paramref name="effectId"/> is the drowning effect (a death by it is a drowning).</summary>
     /// <param name="effectId">Status effect id.</param>
     public bool IsDrowningEffect(ushort effectId) =>
-        this.TryGetDrowningDefinition(_chunkWorld.WaterRules.DrowningEffect, out StatusEffectDefinition? definition) &&
+        this.TryGetDrowningDefinition(_chunkWorld.Water.Rules.DrowningEffect, out StatusEffectDefinition? definition) &&
         definition.Id == effectId;
 
     /// <summary>Sends the owner's swim state and oxygen when the state or tier changes or the oxygen crosses a whole percent.</summary>
@@ -117,7 +117,7 @@ internal sealed class OxygenService
     public void QueueSync(PlayerState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        WaterRules rules = _chunkWorld.WaterRules;
+        WaterRules rules = _chunkWorld.Water.Rules;
         float oxygen = this.OxygenOf(state);
         int percent = (int)MathF.Ceiling(oxygen / rules.MaxOxygenSeconds * 100f);
         int water = ((int)state.SwimState << 8) | (int)state.WaterTier;

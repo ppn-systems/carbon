@@ -60,7 +60,7 @@ internal sealed class ActContactEffects(IVectorArtLibrary? art)
             return (PropChipColors.OfStructure(tile.Material, 0), PropChipColors.OfStructure(tile.Material, 1));
         }
 
-        ColorRgba ground = art is not null && art.TryGetBiome((byte)world.GetTileAtWorld(x, y).Biome, out CompiledBiomeArt? biome)
+        ColorRgba ground = art is not null && art.TryGetBiome((byte)world.Chunks.LoadTile(x, y).Biome, out CompiledBiomeArt? biome)
             ? biome.GroundColor
             : s_soil;
         return (Mixed(ground, s_soil), Mixed(s_soil, new ColorRgba(40, 26, 18, 255)));

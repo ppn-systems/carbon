@@ -285,7 +285,7 @@ public sealed class MapRecordedRunTests : IAsyncDisposable
 
     private float Durability(int x, int y)
     {
-        _session.ChunkWorld.TryGetPropAt(x, y, out MapProp prop).Should().BeTrue("the generator put a prop here");
+        _session.ChunkWorld.Props.TryGetPropAt(x, y, out MapProp prop).Should().BeTrue("the generator put a prop here");
         return prop.Destructibility.CurrentDurability;
     }
 
@@ -321,7 +321,7 @@ public sealed class MapRecordedRunTests : IAsyncDisposable
         {
             string tile = world.Buildings.TryGetStructure(x, y, out StructureTile s) && s.IsOccupied ? $"{s.Type} {s.DoorState}" : "bare";
             string site = world.SiteBook.TryGetSiteAt(x, y, out _, out _, out ConstructionSite? there) ? $" site {there.Type} {there.Stage}" : string.Empty;
-            string prop = world.TryGetPropAt(x, y, out MapProp p) && p.Type != MapPropKind.None
+            string prop = world.Props.TryGetPropAt(x, y, out MapProp p) && p.Type != MapPropKind.None
                 ? string.Create(CultureInfo.InvariantCulture, $" prop {p.Type} {p.Destructibility.CurrentDurability:0.##} {p.GrowthStage}")
                 : string.Empty;
             this.Line($"tile {x} {y}: {tile}{(world.Buildings.Roofs.IsNoRoofAt(x, y) ? " open to sky" : string.Empty)}{site}{prop}");

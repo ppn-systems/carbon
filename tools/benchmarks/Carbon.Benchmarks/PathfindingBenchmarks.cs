@@ -26,7 +26,7 @@ public class PathfindingBenchmarks
     public void Setup()
     {
         ChunkWorld2D open = Loaded();
-        _open = new TileWalkabilityGrid(open);
+        _open = open.NavGrid;
         _inTheOpen = this.PickOpen(open);
 
         // Twenty-five closed houses of five tiles by five, a lane of two tiles between them, built around the spawn.
@@ -45,7 +45,7 @@ public class PathfindingBenchmarks
             }
         }
 
-        _village = new TileWalkabilityGrid(village);
+        _village = village.NavGrid;
 
         // From a lane in the north-west to a lane past the middle, and into a closed house.
         (int X, int Y) from = (spawnX - 12, spawnY - 12);

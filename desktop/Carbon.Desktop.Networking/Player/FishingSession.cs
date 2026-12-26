@@ -78,7 +78,7 @@ internal sealed class FishingSession(
         float tileSize = world.TileSize;
         int tileX = (int)MathF.Floor(aim.X / tileSize);
         int tileY = (int)MathF.Floor(aim.Y / tileSize);
-        if (world.GetWaterTierAt(new Vector2((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize)) == WaterDepthTier.Dry)
+        if (world.Water.GetWaterTierAt(new Vector2((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize)) == WaterDepthTier.Dry)
         {
             return false;
         }

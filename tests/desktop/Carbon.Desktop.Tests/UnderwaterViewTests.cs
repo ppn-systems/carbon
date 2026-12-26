@@ -397,7 +397,7 @@ public sealed class UnderwaterViewTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(99UL), tileSize: Tile);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
         _ = chunk.Props.RemoveAll(static _ => true);
         for (int y = 2; y <= 14; y++)
         {

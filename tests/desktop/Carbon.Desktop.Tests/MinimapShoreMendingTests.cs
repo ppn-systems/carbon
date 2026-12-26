@@ -26,7 +26,7 @@ public sealed class MinimapShoreMendingTests
     {
         (int x, int y) = s_shore;
         ChunkWorld2D world = World();
-        _ = world.GetOrCreateChunk(x, y);
+        _ = world.Chunks.GetOrCreate(x, y);
         MinimapTerrainCache cache = new();
         Sink sink = new();
         _ = Prepare(cache, world, sink, x, y);
@@ -42,7 +42,7 @@ public sealed class MinimapShoreMendingTests
     {
         (int x, int y) = s_shore;
         ChunkWorld2D world = World();
-        _ = world.GetOrCreateChunk(x, y);
+        _ = world.Chunks.GetOrCreate(x, y);
         LoadSides(world, x, y);
         MinimapTerrainCache cache = new();
         Sink sink = new();
@@ -55,7 +55,7 @@ public sealed class MinimapShoreMendingTests
         // The eastern neighbour leaves and comes back.
         float chunk = Chunk2D.Size * TileSize;
         world.UpdateAroundPosition(new Vector2((x - 1 + 0.5f) * chunk, (y + 0.5f) * chunk), chunkRadius: 0, evictionRadius: 1);
-        world.TryGetChunk(x + 1, y, out _).Should().BeFalse("the case needs the neighbour gone");
+        world.Chunks.TryGet(x + 1, y, out _).Should().BeFalse("the case needs the neighbour gone");
         _ = Prepare(cache, world, sink, x, y);
         LoadSides(world, x, y);
         _ = Prepare(cache, world, sink, x, y);
@@ -68,7 +68,7 @@ public sealed class MinimapShoreMendingTests
     {
         (int x, int y) = s_shore;
         ChunkWorld2D world = World();
-        _ = world.GetOrCreateChunk(x, y);
+        _ = world.Chunks.GetOrCreate(x, y);
         MinimapTerrainCache cache = new();
         Sink sink = new();
         _ = Prepare(cache, world, sink, x, y);
@@ -90,16 +90,16 @@ public sealed class MinimapShoreMendingTests
 
     private static void LoadSides(ChunkWorld2D world, int x, int y)
     {
-        _ = world.GetOrCreateChunk(x - 1, y);
-        _ = world.GetOrCreateChunk(x + 1, y);
-        _ = world.GetOrCreateChunk(x, y - 1);
-        _ = world.GetOrCreateChunk(x, y + 1);
+        _ = world.Chunks.GetOrCreate(x - 1, y);
+        _ = world.Chunks.GetOrCreate(x + 1, y);
+        _ = world.Chunks.GetOrCreate(x, y - 1);
+        _ = world.Chunks.GetOrCreate(x, y + 1);
     }
 
     private static byte[] BakedWithEverySide(int x, int y)
     {
         ChunkWorld2D world = World();
-        _ = world.GetOrCreateChunk(x, y);
+        _ = world.Chunks.GetOrCreate(x, y);
         LoadSides(world, x, y);
         Sink sink = new();
         _ = Prepare(new MinimapTerrainCache(), world, sink, x, y);
@@ -113,7 +113,7 @@ public sealed class MinimapShoreMendingTests
             for (int x = 0; x < 12; x++)
             {
                 ChunkWorld2D lone = World();
-                _ = lone.GetOrCreateChunk(x, y);
+                _ = lone.Chunks.GetOrCreate(x, y);
                 Sink alone = new();
                 _ = Prepare(new MinimapTerrainCache(), lone, alone, x, y);
                 if (!alone.Last.AsSpan().SequenceEqual(BakedWithEverySide(x, y)))

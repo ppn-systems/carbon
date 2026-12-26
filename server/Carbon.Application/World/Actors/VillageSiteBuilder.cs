@@ -73,7 +73,7 @@ internal sealed class VillageSiteBuilder
     {
         int cx = Chunk2D.ToChunkCoord(tileX);
         int cy = Chunk2D.ToChunkCoord(tileY);
-        if (!_chunkWorld.TryGetChunk(cx, cy, out _))
+        if (!_chunkWorld.Chunks.TryGet(cx, cy, out _))
         {
             return false;
         }

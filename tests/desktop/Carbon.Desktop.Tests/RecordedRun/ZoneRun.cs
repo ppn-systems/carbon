@@ -111,7 +111,7 @@ internal sealed class ZoneRun : IAsyncDisposable
     {
         for (int x = 8; ; x++)
         {
-            if (!_session.ChunkWorld.TryGetPropAt(x, 20, out _))
+            if (!_session.ChunkWorld.Props.TryGetPropAt(x, 20, out _))
             {
                 return (x, 20);
             }
@@ -279,14 +279,14 @@ internal sealed class ZoneRun : IAsyncDisposable
         ChunkWorld2D world = _session.ChunkWorld;
         foreach ((int x, int y) in _watched.Distinct())
         {
-            if (!world.TryGetChunk(x >> 5, y >> 5, out _))
+            if (!world.Chunks.TryGet(x >> 5, y >> 5, out _))
             {
                 this.Line($"tile {x} {y}: not loaded");
                 continue;
             }
 
             string tile = world.Buildings.TryGetStructure(x, y, out StructureTile s) && s.IsOccupied ? $"{s.Type}" : "bare";
-            string prop = world.TryGetPropAt(x, y, out MapProp p) && p.Type != MapPropKind.None
+            string prop = world.Props.TryGetPropAt(x, y, out MapProp p) && p.Type != MapPropKind.None
                 ? string.Create(CultureInfo.InvariantCulture, $" prop {p.Type} {p.Destructibility.CurrentDurability:0.##}")
                 : string.Empty;
             this.Line($"tile {x} {y}: {tile}{prop}");

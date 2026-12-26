@@ -15,31 +15,31 @@ namespace Carbon.Maps.Streaming;
 /// </summary>
 internal readonly struct SightBarrier : IRayBarrier
 {
-    private readonly ChunkWorld2D _world;
+    private readonly RayTerrain _terrain;
     private readonly (int X, int Y) _start;
     private readonly (int X, int Y) _end;
     private readonly byte _startHeight;
     private readonly byte _endHeight;
 
-    public SightBarrier(ChunkWorld2D world, in Ray2D ray)
+    public SightBarrier(RayTerrain terrain, in Ray2D ray)
     {
-        _world = world;
+        _terrain = terrain;
         Vector2 end = float.IsFinite(ray.MaxDistance) ? ray.GetPoint(MathF.Max(0f, ray.MaxDistance)) : ray.Origin;
-        _start = TileAt(ray.Origin, world.TileSize);
-        _end = TileAt(end, world.TileSize);
-        _startHeight = world.SampleSurfaceHeightLevel(ray.Origin);
-        _endHeight = world.SampleSurfaceHeightLevel(end);
+        _start = TileAt(ray.Origin, terrain.Ground.TileSize);
+        _end = TileAt(end, terrain.Ground.TileSize);
+        _startHeight = terrain.Surface.HeightLevelAt(ray.Origin);
+        _endHeight = terrain.Surface.HeightLevelAt(end);
     }
 
     public bool Closes(int fromX, int fromY, int x, int y)
     {
-        if (_world.Buildings.IsSolidAt(x, y))
+        if (_terrain.Pieces.IsSolidAt(x, y))
         {
             return true;
         }
 
-        bool deck = _world.IsBridgeAtWorld(x, y);
-        MapTile tile = _world.PeekTileAtWorld(x, y);
+        bool deck = _terrain.Decks.IsBridgeAt(x, y);
+        MapTile tile = _terrain.Ground.PeekTile(x, y);
         if (!deck && tile.IsRock)
         {
             return true;
@@ -51,9 +51,9 @@ internal readonly struct SightBarrier : IRayBarrier
             return (x, y) == _start && (x, y) == _end && _startHeight != _endHeight && !deck;
         }
 
-        return _world.HasSolidPropAt(x, y) ||
-            (this.HeightOf(x, y, tile.HeightLevel) != this.HeightOf(fromX, fromY, _world.PeekTileAtWorld(fromX, fromY).HeightLevel) &&
-                !DeckRule.CrossesADeck(_world, fromX, fromY, x, y));
+        return _terrain.Props.HasSolidPropAt(x, y) ||
+            (this.HeightOf(x, y, tile.HeightLevel) != this.HeightOf(fromX, fromY, _terrain.Ground.PeekTile(fromX, fromY).HeightLevel) &&
+                !DeckRule.CrossesADeck(_terrain.Decks, fromX, fromY, x, y));
     }
 
     private static (int X, int Y) TileAt(Vector2 point, float tileSize) =>

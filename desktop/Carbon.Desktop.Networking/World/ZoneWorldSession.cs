@@ -63,7 +63,8 @@ internal sealed class ZoneWorldSession
         _world.Seed = worldSeed;
 
         IWorldGenerator generator = this.Generators.CreateZoneGenerator(_world.GeneratorKind, worldSeed, frequency, _avatar.TileSize);
-        _world.ChunkWorld = new ChunkWorld2D(generator, _avatar.TileSize, frequency) { WaterRules = _locomotion.WaterRules };
+        _world.ChunkWorld = new ChunkWorld2D(generator, _avatar.TileSize, frequency);
+        _world.ChunkWorld.Water.Rules = _locomotion.WaterRules;
         if (string.Equals(_world.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase))
         {
             Carbon.Maps.Worlds.SkyhavenLayout.MaterializeSkyhaven(_world.ChunkWorld, generator.Structures);
@@ -78,7 +79,7 @@ internal sealed class ZoneWorldSession
         this.Surroundings.RecentreLocked(initialPos);
         _world.Simulation = new WorldSimulation(_clock.TickRate, _avatar.TileSize)
         {
-            WorldPhysics = _world.ChunkWorld,
+            WorldPhysics = _world.ChunkWorld.Physics,
         };
         _avatar.Entity = _world.Simulation.SpawnNetworkEntity(_avatar.NetworkId, initialPos, radius: 7f);
         _locomotion.SyncCreativePhysicsLocked();

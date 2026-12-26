@@ -121,7 +121,7 @@ public sealed class VillagerRestsTests
     private static (WorldSimulation Simulation, List<Entity> Villagers) SpawnVillagers(int count, ChunkWorld2D? built = null)
     {
         ChunkWorld2D chunks = built ?? new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
-        WorldSimulation simulation = new(TickRate) { WorldPhysics = chunks };
+        WorldSimulation simulation = new(TickRate) { WorldPhysics = chunks.Physics };
         simulation.RegisterSystem(new AiBehaviorSystem(new UnhinderedBody(), chunks.NavGrid));
         Dictionary<ulong, NpcActorProfile> actors = [];
         VillagerSpawner spawner = new(

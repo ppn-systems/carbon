@@ -92,7 +92,7 @@ public sealed class TerrainBakeTests
     {
         Vector2 pos = new((tile.X + 0.5f) * world.TileSize, (tile.Y + 0.5f) * world.TileSize);
         world.UpdateAroundPosition(pos, chunkRadius: 1, evictionRadius: 400);
-        world.TryGetChunk(Chunk2D.ToChunkCoord(tile.X), Chunk2D.ToChunkCoord(tile.Y), out Chunk2D? chunk).Should().BeTrue();
+        world.Chunks.TryGet(Chunk2D.ToChunkCoord(tile.X), Chunk2D.ToChunkCoord(tile.Y), out Chunk2D? chunk).Should().BeTrue();
         return chunk!;
     }
 }

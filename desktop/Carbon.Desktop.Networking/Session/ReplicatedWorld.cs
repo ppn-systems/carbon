@@ -125,7 +125,7 @@ internal sealed class ReplicatedWorld
                     case WorldInboxEventKind.ChunkAnswered:
                         if (evt.WorldGeneration == 0 || evt.WorldGeneration == this.Generation)
                         {
-                            this.ChunkWorld?.NoteAuthorityState(evt.TileX, evt.TileY);
+                            this.ChunkWorld?.Told.Note(evt.TileX, evt.TileY);
                         }
 
                         break;

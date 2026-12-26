@@ -49,7 +49,7 @@ public sealed class StructureEffectIndexTests
         second.Buildings.ForcePlaceStructure(5, 5, StructureKind.StandingTorch);
         second.Buildings.ForcePlaceStructure(6, 5, StructureKind.Campfire);
         second.Buildings.Revision.Should().Be(first.Buildings.Revision, "the case the world has to be told apart by");
-        second.ResidencyRevision.Should().Be(first.ResidencyRevision);
+        second.Chunks.ResidencyRevision.Should().Be(first.Chunks.ResidencyRevision);
         VisibleStructureEffectIndex index = new(StructureKind.StandingTorch);
 
         index.Refresh(first).Should().BeTrue();

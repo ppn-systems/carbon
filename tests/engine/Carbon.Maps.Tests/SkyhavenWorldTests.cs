@@ -90,7 +90,7 @@ public sealed class SkyhavenWorldTests
         {
             for (int cx = -3; cx <= 2; cx++)
             {
-                Chunk2D chunk = world.GetOrCreateChunk(cx, cy);
+                Chunk2D chunk = world.Chunks.GetOrCreate(cx, cy);
                 for (int i = 0; i < chunk.Props.Count; i++)
                 {
                     foundProps.Add(chunk.Props[i].Type);

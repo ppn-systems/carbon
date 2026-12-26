@@ -103,7 +103,7 @@ internal sealed class Drips
             return;
         }
 
-        bool snowed = SnowLand.Is(world.PeekTileAtWorld(
+        bool snowed = SnowLand.Is(world.Ground.PeekTile(
             (int)MathF.Floor(tree.WorldPositionX / world.TileSize), (int)MathF.Floor(tree.WorldPositionY / world.TileSize)).Biome);
         if (!snowed)
         {
