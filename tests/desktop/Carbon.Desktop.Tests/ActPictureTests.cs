@@ -102,7 +102,8 @@ public sealed class ActPictureTests
     [InlineData(ActionAnimationKind.Dig)]
     public void WalkingAway_EndsTheAct_AndStoppingDoesNotBringItBack(ActionAnimationKind kind)
     {
-        LocalActionState state = new() { Action = new ActionState(kind, 0.70f, 0.70f, Vector2.UnitX, 0U, 0) };
+        LocalActionState state = new();
+        state.Begin(kind, Vector2.UnitX, 0U);
         ActContactClock clock = new();
         int bursts = 0;
         for (int frame = 0; frame < 240; frame++)
@@ -186,7 +187,8 @@ public sealed class ActPictureTests
     [Fact]
     public void Dig_IsDrawnForTheThreeSecondsItLasts_AndEndsOnWalkingAway()
     {
-        LocalActionState state = new() { Action = Dig() };
+        LocalActionState state = new();
+        Dig();
         int frames = 0;
         for (; state.Action.IsActive; frames++)
         {
@@ -195,12 +197,12 @@ public sealed class ActPictureTests
 
         (frames / 60f).Should().BeApproximately(2.8f, 0.1f);
 
-        state.Action = Dig();
+        Dig();
         state.TickAction(1f / 60f, walking: false);
         state.TickAction(1f / 60f, walking: true);
         state.Action.IsActive.Should().BeFalse();
 
-        static ActionState Dig() => new(ActionAnimationKind.Dig, 0.70f, 0.70f, Vector2.UnitX, 0U, 0);
+        void Dig() => state.Begin(ActionAnimationKind.Dig, Vector2.UnitX, 0U);
     }
 
     [Theory]
