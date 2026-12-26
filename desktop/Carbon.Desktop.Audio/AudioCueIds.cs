@@ -106,6 +106,7 @@ internal static class AudioCueIds
     public const string AmbienceSnow = "amb_snow";
     public const string AmbienceVolcanic = "amb_volcanic";
     public const string AmbienceSky = "amb_sky";
+    public const string AmbienceCave = "amb_cave";
     public const string MusicMenu = "music_menu";
     public const string MusicTown = "music_town";
     public const string MusicCombat = "music_combat";

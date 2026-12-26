@@ -21,9 +21,9 @@ internal static class CaveLandmarks
     /// <summary>Finds the landmark of a square of the tile grid.</summary>
     /// <param name="squareX">Column of the square.</param>
     /// <param name="squareY">Row of the square.</param>
-    /// <param name="isRock">Whether a tile is rock.</param>
+    /// <param name="rock">Which tiles are rock.</param>
     /// <param name="landmark">The landmark.</param>
-    public static bool TryFind<TRock>(int squareX, int squareY, in TRock isRock, out CaveLandmark landmark)
+    public static bool TryFind<TRock>(int squareX, int squareY, in TRock rock, out CaveLandmark landmark)
         where TRock : struct, IRockMap
     {
         int left = squareX * Square;
@@ -36,7 +36,7 @@ internal static class CaveLandmarks
             int run = 0;
             for (int x = left; x < left + Square; x++)
             {
-                run = isRock.IsRock(x, y) && !isRock.IsRock(x, y + 1) && isRock.IsRock(x, y - 1) ? run + 1 : 0;
+                run = rock.IsRock(x, y) && !rock.IsRock(x, y + 1) && rock.IsRock(x, y - 1) ? run + 1 : 0;
                 if (run > best)
                 {
                     best = run;

@@ -1,9 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.IO;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
@@ -21,6 +26,32 @@ public sealed class UndergroundLightTests
         SkyLightRule.For(Under(0f, arena: false)).Ambient.Should().Be(noon.Ambient);
         SkyLightRule.For(Under(19f, arena: false)).Ambient.Should().Be(noon.Ambient);
         SkyLightRule.For(Under(12f, arena: true)).Ambient.X.Should().BeGreaterThan(noon.Ambient.X);
+    }
+
+    [Fact]
+    public void A_cave_is_graded_alike_at_every_hour()
+    {
+        ColorGrade noon = TimeOfDayGrading.For(underground: true, 12f, 0f, 1f, 0f, 0f);
+
+        TimeOfDayGrading.For(underground: true, 0f, 1f, 0f, 1f, 1f).Should().Be(noon);
+        TimeOfDayGrading.For(underground: false, 0f, 0f, 1f, 0f, 0f).Should()
+            .NotBe(TimeOfDayGrading.For(underground: false, 12f, 0f, 1f, 0f, 0f));
+    }
+
+    [Fact]
+    public void A_soul_flame_and_its_light_have_one_colour()
+    {
+        string source = Path.Combine(
+            DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "resources", "art", "props", "soul_brazier.cvg.json");
+        CompiledPropLight light = PropArtCompiler.Compile(source).Light!.Value;
+        Span<ColorRgba> layers = stackalloc ColorRgba[4];
+
+        light.Colors.Should().HaveCountGreaterThan(1).And.OnlyHaveUniqueItems();
+        foreach (ColorRgba colour in light.Colors)
+        {
+            SoulFlame.LayersOf(colour, layers);
+            layers[1].Should().Be(colour);
+        }
     }
 
     [Theory]

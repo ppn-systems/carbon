@@ -2,7 +2,9 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Maps.Biomes;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Audio;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Graphics.Batching.Common;
@@ -31,6 +33,32 @@ public sealed class UndergroundFrameTests
         BiomeParticles.ShedUnder(UndergroundPlace.TowerArena)[0].Kind.Should().Be(AmbientParticleKind.TorchDust);
         BiomeParticles.ShedUnder(UndergroundPlace.RiftRoom).Length.Should().Be(0);
         BiomeParticles.ShedUnder(UndergroundPlace.None).Length.Should().Be(0);
+    }
+
+    [Fact]
+    public void A_cave_does_not_sound_like_a_volcano()
+    {
+        WorldSoundCues.AmbienceCue(BiomeKind.Cavern, night: false).Should().Be(AudioCueIds.AmbienceCave);
+        WorldSoundCues.AmbienceCue(BiomeKind.Cavern, night: true).Should().Be(AudioCueIds.AmbienceCave);
+        WorldSoundCues.AmbienceCue(BiomeKind.VolcanicAshland, night: false).Should().Be(AudioCueIds.AmbienceVolcanic);
+    }
+
+    [Fact]
+    public void Reduce_motion_halves_the_air_and_low_holds_a_third_of_it()
+    {
+        BiomeParticles.CountFor(30, GraphicsQuality.High, reduceMotion: true).Should().Be(15f);
+        BiomeParticles.CountFor(30, GraphicsQuality.Low, reduceMotion: false).Should().Be(10f);
+    }
+
+    [Fact]
+    public void A_landmark_takes_the_longest_south_facing_wall_of_four_tiles_or_more()
+    {
+        DrawnRock short3 = new(Row: 5, From: 2, Length: 3);
+        DrawnRock long7 = new(Row: 5, From: 2, Length: 7);
+
+        CaveLandmarks.TryFind(0, 0, in short3, out _).Should().BeFalse();
+        CaveLandmarks.TryFind(0, 0, in long7, out CaveLandmark landmark).Should().BeTrue();
+        (landmark.TileX, landmark.TileY, landmark.Width).Should().Be((3, 5, CaveLandmarks.Width));
     }
 
     [Fact]
@@ -95,5 +123,12 @@ public sealed class UndergroundFrameTests
         });
 
         window.Bytes.Should().Be(0);
+    }
+
+    // One wall two tiles thick with open floor south of it.
+    private readonly record struct DrawnRock(int Row, int From, int Length) : IRockMap
+    {
+        public bool IsRock(int tileX, int tileY) =>
+            tileX >= this.From && tileX < this.From + this.Length && (tileY == this.Row || tileY == this.Row - 1);
     }
 }

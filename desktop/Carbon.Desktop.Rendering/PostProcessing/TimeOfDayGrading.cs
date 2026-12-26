@@ -50,6 +50,10 @@ public static class TimeOfDayGrading
     internal static ColorGrade Sample(float hour, float rain) =>
         Sample(hour, rain, moonIllumination: 1f, bloodMoon: 0f, bloodWarning: 0f);
 
+    /// <summary>Gets the grade of a frame: the one grade under the ground, or that of the hour above it.</summary>
+    public static ColorGrade For(bool underground, float hour, float rain, float moonIllumination, float bloodMoon, float bloodWarning) =>
+        underground ? Underground : Sample(hour, rain, moonIllumination, bloodMoon, bloodWarning);
+
     /// <summary>Gets the grade for an hour of day, rain intensity, lunar illumination, and Blood Moon strength (ADR-068).</summary>
     public static ColorGrade Sample(float hour, float rain, float moonIllumination, float bloodMoon, float bloodWarning = 0f)
     {
