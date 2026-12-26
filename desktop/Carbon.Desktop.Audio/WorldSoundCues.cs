@@ -208,4 +208,7 @@ internal static class WorldSoundCues
 
     /// <summary>Cue of a boss at a turning point: in a rage, or not.</summary>
     public static string BossCue(bool rage) => rage ? AudioCueIds.BossEnrage : AudioCueIds.BossRoar;
+
+    /// <summary>Cue of a window that changed: one opened, or the last one closed.</summary>
+    public static string WindowCue(bool open) => open ? AudioCueIds.UiOpen : AudioCueIds.UiClose;
 }

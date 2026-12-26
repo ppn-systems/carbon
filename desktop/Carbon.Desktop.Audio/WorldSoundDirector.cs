@@ -49,6 +49,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly HeroMovementVoice _movement;
     private readonly ActVoice _act;
     private readonly SpoilsVoice _spoils;
+    private readonly ResultsVoice _results;
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
     private BiomeBed _bed;
@@ -63,6 +64,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _movement = new HeroMovementVoice(audio);
         _act = new ActVoice(audio);
         _spoils = new SpoilsVoice(audio);
+        _results = new ResultsVoice(audio);
         _voices = new ActorVoices(audio);
         _bossVoice = new BossEntranceVoice(audio);
         _arrows = new ArrowVoice(audio);
@@ -118,17 +120,17 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     /// <summary>Voices a forge animation beat (replaces the old <c>[ForgeSfx]</c> console line).</summary>
     /// <param name="cue">Forge beat.</param>
-    public void OnForgeCue(ForgeSfxCue cue) => _audio.Play(WorldSoundCues.ForgeCue(cue));
+    public void OnForgeCue(ForgeSfxCue cue) => _results.Forge(cue);
 
     /// <summary>Voices a player-to-player trade moment.</summary>
     /// <param name="cue">Trade moment.</param>
-    public void OnPlayerTradeCue(PlayerTradeSfxCue cue) => _audio.Play(WorldSoundCues.PlayerTradeCue(cue));
+    public void OnPlayerTradeCue(PlayerTradeSfxCue cue) => _results.PlayerTrade(cue);
 
     /// <summary>Voices a HUD toast.</summary>
-    public void OnNotification() => _audio.Play(AudioCueIds.UiNotify);
+    public void OnNotification() => _results.Notify();
 
     /// <summary>Voices a refused action (no text needed: the sound says "no").</summary>
-    public void OnRefused() => _audio.Play(AudioCueIds.UiError);
+    public void OnRefused() => _results.Refuse();
 
     /// <inheritdoc />
     public void OnStrikeContact(in StrikeImpactEvent hit)
@@ -244,26 +246,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
         _spoils.Update(frame.Purse, _previous.Purse, frame.Results);
 
-        if (frame.Results.WindowSerial != _previous.Results.WindowSerial)
-        {
-            _audio.Play(frame.Results.Open ? AudioCueIds.UiOpen : AudioCueIds.UiClose);
-        }
-
-        if (frame.Results.PingSerial != _previous.Results.PingSerial)
-        {
-            _audio.Play(AudioCueIds.UiNotify);
-        }
-
-        if (frame.Results.EnchantSerial != _previous.Results.EnchantSerial)
-        {
-            _audio.Play(AudioCueIds.EnchantRoll);
-            _audio.Play(WorldSoundCues.EnchantCue(frame.Results.Enchanted));
-        }
-
-        if (frame.Results.RepairSerial != _previous.Results.RepairSerial)
-        {
-            _audio.Play(WorldSoundCues.RepairCue(frame.Results.Repaired));
-        }
+        _results.Update(frame.Results, _previous.Results);
 
         foreach (DoorMove door in frame.Around.DoorsMoved.Span)
         {

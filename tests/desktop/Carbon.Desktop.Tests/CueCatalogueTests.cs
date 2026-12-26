@@ -198,6 +198,7 @@ public sealed partial class CueCatalogueTests
             yield return WorldSoundCues.WheelCue(yes);
             yield return WorldSoundCues.ThunderCue(yes);
             yield return WorldSoundCues.BossCue(yes);
+            yield return WorldSoundCues.WindowCue(yes);
         }
     }
 }
