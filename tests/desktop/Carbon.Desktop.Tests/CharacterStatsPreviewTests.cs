@@ -43,8 +43,12 @@ public sealed class CharacterStatsPreviewTests
         preview.Preview.Should().Be(server, "the client preview runs the same calculator the server runs");
         preview.PreviewAttribute.Should().Be(PrimaryAttributeId.MaxHealth);
         (preview.Preview.MaxHealth - preview.Current.MaxHealth).Should().BeApproximately(s_config.Attributes.MaxHealth.MaxHealth, 1e-3f);
-        preview.PreviewChanges(0).Should().BeTrue("Max HP changes with a MaxHealth point");
-        preview.PreviewChanges(7).Should().BeFalse("crit does not change with MaxHealth");
+        SheetValueTexts texts = new();
+        texts.Refresh(preview);
+        _ = texts.Get(Index("stat.max_hp"), out bool health);
+        _ = texts.Get(Index("stat.crit"), out bool crit);
+        health.Should().BeTrue("max health changes with a MaxHealth point");
+        crit.Should().BeFalse("crit does not change with MaxHealth");
     }
 
     [Fact]
@@ -83,36 +87,35 @@ public sealed class CharacterStatsPreviewTests
     {
         CharacterStatsPreview preview = new();
         Run(preview, null, 5, 3, PrimaryAttributeId.Attack).Should().BeFalse();
-        preview.DescribePerPoint(PrimaryAttributeId.MaxHealth).Should().BeEmpty();
+        preview.Config.Should().BeNull();
     }
 
     [Fact]
-    public void DescribePerPoint_ShippedConfig_ListsEveryNonZeroEffect()
+    public void Gain_ShippedConfig_ListsEveryNonZeroEffect()
     {
-        CharacterStatsPreview preview = new();
-        _ = Run(preview, s_config, 5, 3, null);
-
-        preview.DescribePerPoint(PrimaryAttributeId.MaxHealth).Should().Contain("HP");
-        preview.DescribePerPoint(PrimaryAttributeId.Attack).Should().Contain("%");
+        StatText.Gain(s_config.Attributes.Get(PrimaryAttributeId.Attack)!).Should().Contain("%");
         foreach (PrimaryAttributeId attr in CharacterStatsPreview.Attributes)
         {
-            preview.DescribePerPoint(attr).Should().NotBeEmpty($"{attr} must show what a point does");
+            StatText.Gain(s_config.Attributes.Get(attr)!).Should().NotBeEmpty($"{attr} must show what a point does");
         }
     }
 
     [Fact]
-    public void FormatStat_EveryLine_HasLabelAndValue()
+    public void SheetValues_EveryOne_HasWordsAValueAndATip()
     {
         CharacterStatsPreview preview = new();
         _ = Run(preview, s_config, 30, 0, null, maxHealth: 20);
+        SheetReading reading = new(preview.Current, s_config, preview.Level);
 
-        for (int i = 0; i < CharacterStatsPreview.DisplayRowCount; i++)
+        SheetValues.All.Should().HaveCount(14);
+        foreach (SheetValue value in SheetValues.All)
         {
-            CharacterStatsPreview.StatLabel(i).Should().NotBeEmpty();
-            preview.FormatStat(i, preview.Current).Should().NotBeEmpty();
+            value.LabelKey.Should().StartWith("stat.");
+            value.Write(reading).Should().NotBeEmpty();
+            value.Tip(reading).Should().NotBeEmpty();
         }
 
-        preview.FormatStat(5, preview.Current).Should().EndWith("%)", "defense shows its reduction against a same-level monster");
+        SheetValues.All[Index("stat.def")].Write(reading).Should().EndWith("%)", "defense shows its reduction against a same-level monster");
     }
 
     [Fact]
@@ -145,6 +148,19 @@ public sealed class CharacterStatsPreviewTests
         float ofTheMod = MaxHealthOnSheet(synced, Drake);
 
         ofTheMod.Should().BeApproximately(human + 250f, 0.5f);
+    }
+
+    private static int Index(string key)
+    {
+        for (int i = 0; i < SheetValues.All.Length; i++)
+        {
+            if (SheetValues.All[i].LabelKey == key)
+            {
+                return i;
+            }
+        }
+
+        throw new ArgumentOutOfRangeException(nameof(key), key, "Not a value of the sheet.");
     }
 
     private static float MaxHealthOnSheet(SyncedRaceCatalog races, ushort raceId)

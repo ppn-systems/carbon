@@ -26,8 +26,8 @@ internal sealed class InventoryHeroCard
     private readonly CharacterStatsPreview _stats = new();
     private readonly CachedLabel<(ulong Power, int Version)> _power = new();
     private readonly CachedText _health = new();
-    private readonly CachedLabel<(int Attack, int Version)> _attack = new();
-    private readonly CachedLabel<(int Defense, int Version)> _defense = new();
+    private readonly CachedLabel<(float Attack, int Version)> _attack = new();
+    private readonly CachedLabel<(float Defense, int Version)> _defense = new();
     private readonly CachedLabel<(float Crit, int Version)> _crit = new();
 
     /// <summary>Draws the card, the coin and the diamond in a skin pass.</summary>
@@ -91,11 +91,9 @@ internal sealed class InventoryHeroCard
             "inventory.value.health",
             new TextArg("hp", (long)MathF.Ceiling(world.LocalPlayerHealth)),
             new TextArg("max_hp", (long)MathF.Ceiling(world.LocalPlayerMaxHealth)));
-        string attack = _attack.Get(((int)MathF.Round(now.AttackMultiplier * 100f), GameText.Current.Version), static k =>
-            GameText.Numbers.Percent(k.Attack, 0));
-        string defense = _defense.Get(((int)MathF.Round(now.Defense), GameText.Current.Version), static k => GameText.Numbers.Quantity(k.Defense));
-        string crit = _crit.Get((now.CritChance, GameText.Current.Version), static k =>
-            GameText.Numbers.Percent(k.Crit * 100f, 1));
+        string attack = _attack.Get((now.AttackMultiplier, GameText.Current.Version), static k => StatText.Multiplier(k.Attack));
+        string defense = _defense.Get((now.Defense, GameText.Current.Version), static k => StatText.Whole(k.Defense));
+        string crit = _crit.Get((now.CritChance, GameText.Current.Version), static k => StatText.Chance(k.Crit));
 
         DrawValue(spriteBatch, fonts, health, in card, 0);
         DrawValue(spriteBatch, fonts, attack, in card, 1);
