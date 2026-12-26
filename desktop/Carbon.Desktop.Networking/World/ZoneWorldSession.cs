@@ -2,30 +2,21 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Numerics;
-using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.World.Farming;
-using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Networking;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using Nalix.Codec.Pooling;
-using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -35,68 +26,53 @@ namespace Carbon.Desktop.Networking.World;
 /// The streamed map of the zone the player is in: the local generator, building the world on entry, keeping the chunks
 /// around the player loaded and in step with the server's deltas, and applying its prop and structure changes.
 /// </summary>
-internal sealed class ZoneWorldSession : SessionFeature, IDisposable
+internal sealed class ZoneWorldSession : SessionFeature
 {
-    private const int MaxConcurrentChunkSyncs = 4;
-
     private readonly PropNews _props;
     private readonly PieceNews _pieces;
-    private readonly ChunkRefresh _refresh;
     private readonly HeroBlowNotices _blows;
-    private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
-    private readonly HashSet<long> _structureChunks = [];
     private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
-    private readonly ChunkRingStreamer _ring = new();
+    private readonly ChunkRingStreamer _ring;
+    private readonly ChunkDeltaFetch _fetch;
     private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
 
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
     private readonly ServerClock _clock;
-    private readonly SyncedStructureCatalog _structures;
     private readonly LocomotionSession _locomotion;
     private readonly ConstructionSession _construction;
-    private readonly ServerConnection _connection;
     private readonly SessionFeedback _feedback;
-    private readonly FarmPlotStore _farmPlots;
-    private readonly CancellationToken _disposed;
 
     /// <summary>Initializes the session.</summary>
     public ZoneWorldSession(
         ReplicatedWorld world,
         LocalAvatar avatar,
         ServerClock clock,
-        SyncedStructureCatalog structures,
+        ZoneGenerators generators,
         SyncedItemCatalog items,
         InventoryBag bag,
         LocomotionSession locomotion,
         ConstructionSession construction,
-        ServerConnection connection,
         SessionFeedback feedback,
-        FarmPlotStore farmPlots,
-        CancellationToken disposed)
+        ChunkRingStreamer ring,
+        ChunkDeltaFetch fetch)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
-        _structures = structures ?? throw new ArgumentNullException(nameof(structures));
-        this.Generators = new ZoneGenerators(structures);
+        this.Generators = generators ?? throw new ArgumentNullException(nameof(generators));
+        _ring = ring ?? throw new ArgumentNullException(nameof(ring));
+        _fetch = fetch ?? throw new ArgumentNullException(nameof(fetch));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
         _construction = construction ?? throw new ArgumentNullException(nameof(construction));
-        _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
-        _farmPlots = farmPlots ?? throw new ArgumentNullException(nameof(farmPlots));
-        _disposed = disposed;
         _props = new PropNews(world, feedback);
         _pieces = new PieceNews(world, feedback);
-        _refresh = new ChunkRefresh(world);
         _blows = new HeroBlowNotices(bag, items, feedback);
     }
 
     /// <summary>Gets the local generators of the zones.</summary>
     public ZoneGenerators Generators { get; }
-
-    /// <summary>Gets which chunk deltas are asked for.</summary>
-    public ChunkDeltaRequests ChunkRequests { get; } = new();
 
     public void InitializeZoneWorldLocked(
         string worldId,
@@ -156,39 +132,12 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         this.MaterializeCavePortalsLocked();
     }
 
-    /// <summary>Forgets the chunk requests: the world they were for is being left.</summary>
-    public void ResetRequests() => this.ChunkRequests.Reset();
-
     /// <summary>Forgets the streamed world.</summary>
     public void ResetLocked()
     {
-        this.ChunkRequests.Reset();
+        _fetch.Requests.Reset();
         _cavePortals = null;
         _ring.Reset();
-    }
-
-    /// <inheritdoc/>
-    public void Dispose() => _chunkSyncGate.Dispose();
-
-    /// <summary>
-    /// Asks again for the delta of every chunk a structure appeared, changed or vanished in since the last call: the push
-    /// names no anchor, rotation or floor beneath, the delta does. Call on the main thread after the inbox is applied, so
-    /// a burst of pushes costs one request per chunk.
-    /// </summary>
-    public void RequestChangedStructureChunks()
-    {
-        if (_structureChunks.Count == 0)
-        {
-            return;
-        }
-
-        foreach (long key in _structureChunks)
-        {
-            (int cx, int cy) = Chunk2D.UnpackKey(key);
-            _ = this.SyncChunkDeltaAsync(cx, cy, isStructureRefresh: true);
-        }
-
-        _structureChunks.Clear();
     }
 
     private void MaterializeCavePortalsLocked()
@@ -209,7 +158,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
 
     public void RequestMissingChunkDeltasAround(Vector2 pos)
     {
-        if (_connection.Tcp is not { IsConnected: true } || _world.ChunkWorld is null)
+        if (!_fetch.CanAsk)
         {
             return;
         }
@@ -217,128 +166,11 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         int cx0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _avatar.TileSize));
         int cy0 = Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _avatar.TileSize));
         Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
-        int count = this.ChunkRequests.Collect(cx0, cy0, NowSeconds(), keys);
+        int count = _fetch.Requests.Collect(cx0, cy0, ChunkDeltaFetch.NowSeconds(), keys);
         for (int i = 0; i < count; i++)
         {
             (int cx, int cy) = Chunk2D.UnpackKey(keys[i]);
-            _ = this.SyncChunkDeltaAsync(cx, cy);
-        }
-    }
-
-    private static double NowSeconds() => Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency;
-
-    private async Task SyncChunkDeltaAsync(int cx, int cy, bool isStructureRefresh = false)
-    {
-        long key = Chunk2D.PackKey(cx, cy);
-        int generation = _world.Generation;
-        bool gateAcquired = false;
-        try
-        {
-            await _chunkSyncGate.WaitAsync(_disposed).ConfigureAwait(false);
-            gateAcquired = true;
-            if (_world.Generation != generation)
-            {
-                return;
-            }
-
-            if (ReferenceEquals(_ring.World, _world.ChunkWorld))
-            {
-                int curCx = _ring.CentreX;
-                int curCy = _ring.CentreY;
-                if (Math.Abs(cx - curCx) > ChunkDeltaRequests.Radius || Math.Abs(cy - curCy) > ChunkDeltaRequests.Radius)
-                {
-                    this.ChunkRequests.Completed(key, ChunkRequestOutcome.NoDelta, NowSeconds());
-                    return;
-                }
-            }
-
-            TcpSession? tcp = _connection.Tcp;
-            if (tcp is null || !tcp.IsConnected)
-            {
-                if (_world.Generation == generation)
-                {
-                    this.ChunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
-                }
-
-                return;
-            }
-
-            StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
-            bool receivedDelta = false;
-            RequestOptions reqOpts = RequestOptions.Default.WithTimeout(1500).WithEncrypt(tcp.State.EncryptionEnabled);
-            using PacketScope<MapChunkRequest> reqLease = PacketFactory<MapChunkRequest>.Acquire();
-            reqLease.Value.ChunkX = cx;
-            reqLease.Value.ChunkY = cy;
-            reqLease.Value.KnownRevision = this.ChunkRequests.KnownRevision(key);
-
-            // Plots the server no longer has are never named: those the reply does not mention are dropped after it.
-            long plotMark = _farmPlots.Mark();
-            bool completed = false;
-
-            await foreach (MapChunkDelta packet in tcp.StreamAnsweredAsync<MapChunkDelta>(
-                reqLease.Value,
-                reqOpts,
-                _disposed).ConfigureAwait(false))
-            {
-                if (packet.IsTerminator)
-                {
-                    completed = true;
-                    continue;
-                }
-
-                if (_world.Generation != generation)
-                {
-                    return;
-                }
-
-                ChunkDelta domainDelta = ChunkDeltaPacketMapper.FromPacket(packet, structures);
-                receivedDelta = true;
-                this.ChunkRequests.Received(key, packet.Revision);
-
-                // Imported on the main thread so the renderer never reads a chunk mid-import (audit TS-2).
-                _world.Post(WorldInboxEvent.ForChunkDelta(cx, cy, domainDelta, generation, isStructureRefresh));
-            }
-
-            if (_world.Generation == generation)
-            {
-                // The plot packets came before the terminator on the receive loop, so they are all in the store.
-                if (completed)
-                {
-                    _farmPlots.ForgetUnseen(cx, cy, plotMark);
-                    _world.Post(WorldInboxEvent.ForChunkAnswered(cx, cy, generation));
-                }
-
-                this.ChunkRequests.Completed(key, receivedDelta ? ChunkRequestOutcome.Delta : ChunkRequestOutcome.NoDelta, NowSeconds());
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            if (_world.Generation == generation)
-            {
-                this.ChunkRequests.Completed(key, ChunkRequestOutcome.Failed, NowSeconds());
-            }
-        }
-        finally
-        {
-            if (gateAcquired)
-            {
-                try
-                {
-                    _ = _chunkSyncGate.Release();
-                }
-                catch (ObjectDisposedException)
-                {
-                }
-            }
-        }
-    }
-
-    /// <summary>Imports the answer to a structure push. Call under the world lock.</summary>
-    public void ImportRefreshedChunk(ChunkDelta delta)
-    {
-        if (_world.ChunkWorld is not null)
-        {
-            _refresh.ApplyLocked(delta);
+            _fetch.Ask(cx, cy);
         }
     }
 
@@ -364,11 +196,11 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
             }
 
             // Taken at the first news of the tile, whether or not it can be shown.
-            bool answersHarvest = _avatar.TryAnswerHarvest(tileX, tileY, NowSeconds());
+            bool answersHarvest = _avatar.TryAnswerHarvest(tileX, tileY, ChunkDeltaFetch.NowSeconds());
             if (!_world.ChunkWorld.TryGetPropAt(tileX, tileY, out _))
             {
                 // A prop the client does not have yet: a tree a player just planted (ADR-040). Its chunk delta carries it.
-                _ = this.SyncChunkDeltaAsync(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY));
+                _fetch.Ask(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY));
                 return;
             }
 
@@ -407,7 +239,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
             byte before = _world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile existing) && !existing.IsDestroyed
                 ? (byte)existing.Type
                 : (byte)0;
-            double now = NowSeconds();
+            double now = ChunkDeltaFetch.NowSeconds();
             bool answersBlow = _avatar.TryAnswerSwing(tileX, tileY, _world.ChunkWorld.TileSize, now);
             if (_pieces.ApplyLocked(in news) &&
                 answersBlow)
@@ -416,7 +248,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
             }
             if (before != structureType)
             {
-                _ = _structureChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
+                _fetch.MarkStructureChanged(tileX, tileY);
             }
         }
     }

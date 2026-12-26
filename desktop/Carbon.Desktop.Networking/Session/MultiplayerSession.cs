@@ -139,6 +139,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly RemoteFrameSession _remoteFrames;
     private readonly FramePictures _pictures;
     private readonly ZoneWorldSession _zone;
+    private readonly ChunkDeltaFetch _chunkFetch;
     private readonly ConstructionSession _construction;
     private readonly RoomComfort _comfort;
     private readonly BuildingRequests _buildingRequests;
@@ -347,9 +348,11 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         });
         CombatHitSession blows = new(_world, _avatar, _clock, _pictures, _statusEffects, _feedback, ownBlows);
         _construction = new ConstructionSession(_world, _avatar, _gameData.Structures, () => _pictures.Views);
+        ChunkRingStreamer ring = new();
+        _chunkFetch = new ChunkDeltaFetch(_world, ring, _connection, _gameData.Structures, _farming.Plots, _disposeCts.Token);
         _zone = new ZoneWorldSession(
-            _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _bag, _locomotion, _construction, _connection, _feedback,
-            _farming.Plots, _disposeCts.Token);
+            _world, _avatar, _clock, new ZoneGenerators(_gameData.Structures), _gameData.Items, _bag, _locomotion, _construction, _feedback,
+            ring, _chunkFetch);
         _comfort = new RoomComfort(_world, _avatar, _gameData.Structures);
         PlacementChecks placementChecks = new(
             _world, _gameData.Structures, _gameData.Items, _bag, _local.Growth, _construction, () => _worldBoss.View);
@@ -461,7 +464,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Locked("drawn", Partings.SignOut | Partings.Entry | Partings.Journey, _feedback.ForgetDrawnLocked)
             .Locked("notices", Partings.SignOut | Partings.Entry, _feedback.ForgetNoticesLocked)
             .Locked("changedChunks", Partings.SignOut | Partings.Arrival | Partings.Answer, _world.Changed.Clear)
-            .Locked("chunkRequests", Partings.Arrival | Partings.Answer, _zone.ResetRequests)
+            .Locked("chunkRequests", Partings.Arrival | Partings.Answer, _chunkFetch.Requests.Reset)
             .Locked("bag", Partings.SignOut | Partings.Entry, _filling.ForgetLocked)
             .Locked("prediction", Partings.SignOut, _movement.ResetLocked)
             .Locked("world", Partings.SignOut, _world.LeaveLocked)
@@ -483,6 +486,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
     /// <summary>Gets the way into a world (tests).</summary>
     internal WorldEntry Entry => _entry;
+
+    /// <summary>Gets what asks for the chunks (tests).</summary>
+    internal ChunkDeltaFetch ChunkFetch => _chunkFetch;
 
     /// <summary>Gets who forgets when (tests).</summary>
     internal SessionPartings PartingList => _partings;
@@ -809,7 +815,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private void DrainWorldInbox()
     {
         _world.Drain(this);
-        _zone.RequestChangedStructureChunks();
+        _chunkFetch.RequestChangedStructureChunks();
     }
 
     private void StepConnection()
@@ -892,7 +898,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
         await _connection.ShutDownAsync(this.ForgetWorld).ConfigureAwait(false);
         await _connection.DisposeAsync().ConfigureAwait(false);
-        _zone.Dispose();
+        _chunkFetch.Dispose();
         _disposeCts.Dispose();
     }
 

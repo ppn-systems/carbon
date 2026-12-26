@@ -93,13 +93,13 @@ public sealed class MultiplayerSessionTests
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
 
                 Span<long> keys = stackalloc long[ChunkDeltaRequests.MaxPerCollect];
-                _ = session.Feature<ZoneWorldSession>().ChunkRequests.Collect(0, 0, keys);
+                _ = session.ChunkFetch.Requests.Collect(0, 0, keys);
                 long chunk00 = Chunk2D.PackKey(0, 0);
                 long chunk11 = Chunk2D.PackKey(1, 1);
-                session.Feature<ZoneWorldSession>().ChunkRequests.Completed(chunk00, ChunkRequestOutcome.Delta);
-                session.Feature<ZoneWorldSession>().ChunkRequests.Completed(chunk11, ChunkRequestOutcome.Delta);
+                session.ChunkFetch.Requests.Completed(chunk00, ChunkRequestOutcome.Delta);
+                session.ChunkFetch.Requests.Completed(chunk11, ChunkRequestOutcome.Delta);
 
-                int beforeTransferCount = session.Feature<ZoneWorldSession>().ChunkRequests.Collect(1, 0, keys);
+                int beforeTransferCount = session.ChunkFetch.Requests.Collect(1, 0, keys);
                 ContainsKey(keys, beforeTransferCount, chunk00).Should().BeFalse("Skyhaven chunks completed with Delta are cached as loaded");
                 ContainsKey(keys, beforeTransferCount, chunk11).Should().BeFalse("Skyhaven chunks completed with Delta are cached as loaded");
 
@@ -115,7 +115,7 @@ public sealed class MultiplayerSessionTests
 
                 session.ReplicatedWorld.Generation.Should().BeGreaterThan(generationBefore);
 
-                int afterTransferCount = session.Feature<ZoneWorldSession>().ChunkRequests.Collect(0, 0, keys);
+                int afterTransferCount = session.ChunkFetch.Requests.Collect(0, 0, keys);
                 afterTransferCount.Should().Be(ChunkDeltaRequests.MaxPerCollect);
                 ContainsKey(keys, afterTransferCount, chunk00).Should().BeTrue("Overworld must re-request chunk (0,0) even though Skyhaven already loaded it");
                 ContainsKey(keys, afterTransferCount, chunk11).Should().BeTrue("Overworld must re-request chunk (1,1) even though Skyhaven already loaded it");

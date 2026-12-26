@@ -35,7 +35,7 @@ public sealed partial class MultiplayerSession
 
     void IWorldInboxSink.ImportRefreshedChunkLocked(Carbon.Maps.Streaming.ChunkDelta delta)
     {
-        _zone.ImportRefreshedChunk(delta);
+        _chunkFetch.ImportRefreshedLocked(delta);
         _construction.OnChunkDeltaImportedLocked(delta);
     }
 

@@ -48,8 +48,8 @@ internal sealed class JoinRunState(MultiplayerSession session, JoinRunFeatures f
         feedback.Vfx.Add(default);
         feedback.Notify(HudNotice.Info("filled"));
 
-        object zone = JoinRunFeatures.Field(session, "_zone");
-        Call(JoinRunFeatures.Field(zone, "ChunkRequests"), "Received", ChunkKey, 7U);
+        object fetch = JoinRunFeatures.Field(session, "_chunkFetch");
+        Call(JoinRunFeatures.Field(fetch, "Requests"), "Received", ChunkKey, 7U);
         session.ReplicatedWorld.Changed.AddWhole(900, 900);
         object movement = JoinRunFeatures.Field(session, "_movement");
         Call(JoinRunFeatures.Field(JoinRunFeatures.Field(movement, "_replay"), "Reconciler"), "RecordPredictedTick", Activator.CreateInstance<Carbon.Prediction.Reconciliation.PredictedTickRecord>());
@@ -76,10 +76,10 @@ internal sealed class JoinRunState(MultiplayerSession session, JoinRunFeatures f
             "needs", $"{Number(session.Needs.Food)}/{Number(session.Needs.Rest)}");
         this.Line(text, "health", Number(session.LocalPlayerHealth), "power", session.LocalPlayerPower,
             "wait", Number(session.Waits.Cooldown(WaitingSkill)), "lock", Number(session.Waits.LockRemaining));
-        object zone = JoinRunFeatures.Field(session, "_zone");
+        object fetch = JoinRunFeatures.Field(session, "_chunkFetch");
         object movement = JoinRunFeatures.Field(session, "_movement");
         this.Line(text, "generation", session.ReplicatedWorld.Generation - _generation,
-            "chunkRequests", Call(JoinRunFeatures.Field(zone, "ChunkRequests"), "KnownRevision", ChunkKey),
+            "chunkRequests", Call(JoinRunFeatures.Field(fetch, "Requests"), "KnownRevision", ChunkKey),
             "changedChunk", session.ReplicatedWorld.Changed.Whole.Contains((900, 900)),
             "predicted", JoinRunFeatures.Field(JoinRunFeatures.Field(JoinRunFeatures.Field(movement, "_replay"), "Reconciler"), "BufferedTickCount"),
             "correction", JoinRunFeatures.Field(JoinRunFeatures.Field(session, "_correction"), "IsPending"));
