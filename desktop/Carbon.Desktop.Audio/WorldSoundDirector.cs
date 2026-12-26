@@ -50,6 +50,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly ActVoice _act;
     private readonly SpoilsVoice _spoils;
     private readonly ResultsVoice _results;
+    private readonly DoorVoice _doors;
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
     private BiomeBed _bed;
@@ -65,6 +66,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _act = new ActVoice(audio);
         _spoils = new SpoilsVoice(audio);
         _results = new ResultsVoice(audio);
+        _doors = new DoorVoice(audio);
         _voices = new ActorVoices(audio);
         _bossVoice = new BossEntranceVoice(audio);
         _arrows = new ArrowVoice(audio);
@@ -248,10 +250,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
         _results.Update(frame.Results, _previous.Results);
 
-        foreach (DoorMove door in frame.Around.DoorsMoved.Span)
-        {
-            _audio.PlayAt(WorldSoundCues.DoorCue(door.Opened), door.Position);
-        }
+        _doors.Update(frame.Around.DoorsMoved);
 
         if (!string.Equals(frame.Around.WorldId, _previous.Around.WorldId, StringComparison.Ordinal))
         {
