@@ -121,8 +121,8 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
         _glowTexture?.Dispose();
     }
 
-    // The lamp's falloff on the left, the plain ring's on the right.
-    private static Texture2D CreateGlowTexture(IGraphicsDevice device)
+    // The lamp's falloff on the left, the plain ring's on the right; the sheets light their rooms with the same one.
+    internal static Texture2D CreateGlowTexture(IGraphicsDevice device)
     {
         const int size = LampQuads.GlowSize;
         const int width = size * 2;

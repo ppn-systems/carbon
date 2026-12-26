@@ -86,7 +86,7 @@ internal sealed class UndergroundSheet : IShowcaseSheet
         surface.Save("underground.bmp");
     }
 
-    private static void Render(ChunkTerrainRenderer terrain, ChunkWorld2D world, in RectangleF view)
+    internal static void Render(ChunkTerrainRenderer terrain, ChunkWorld2D world, in RectangleF view)
     {
         int x0 = Chunk2D.ToChunkCoord((int)MathF.Floor(view.X / TileSize));
         int y0 = Chunk2D.ToChunkCoord((int)MathF.Floor(view.Y / TileSize));
@@ -132,7 +132,7 @@ internal sealed class UndergroundSheet : IShowcaseSheet
     }
 
     // The chest of the first great hall east of the origin.
-    private static Vector2? CryptChest(ChunkWorld2D caves)
+    internal static Vector2? CryptChest(ChunkWorld2D caves)
     {
         ICavernPocketSites sites = (ICavernPocketSites)caves.Generator;
         for (int cellY = 0; cellY < SearchSquares; cellY++)
@@ -149,6 +149,6 @@ internal sealed class UndergroundSheet : IShowcaseSheet
         return null;
     }
 
-    private static ChunkWorld2D Arenas(bool rift) =>
+    internal static ChunkWorld2D Arenas(bool rift) =>
         new(new TowerGenerator(1337UL, 0.0008f, TileSize, StructureCatalog.LoadEmbedded(), rift), tileSize: TileSize);
 }

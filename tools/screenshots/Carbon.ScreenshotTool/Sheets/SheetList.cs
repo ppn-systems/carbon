@@ -30,6 +30,8 @@ internal static class SheetList
         new ActorsLootFilmstrip(),
         new FireWeatherSheet(),
         new UndergroundSheet(),
+        new ArrivalSecondSheet(),
+        new CaveDwellersSheet(),
         new ArenaFilmstrip(),
         new FlightSheet(),
         new MountsFilmstrip(),
