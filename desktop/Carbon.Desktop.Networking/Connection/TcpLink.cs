@@ -19,14 +19,17 @@ namespace Carbon.Desktop.Networking.Connection;
 /// <param name="subscribe">Adds the packet handlers to a fresh session.</param>
 internal sealed class TcpLink(string? serverPublicKeyHex, Action<TcpSession, CompositeSubscription> subscribe) : IDisposable
 {
-    // A link that has answered nothing for this long is lost: a path that dies without a word says so no other way.
-    // Long enough for a network that stalls and recovers; the package's ping, answered beside the world's tick, is what asks.
-    private const int SilenceMilliseconds = 10_000;
+    // A link that has answered nothing for this long while the hero is in a world is lost: a path that dies without a
+    // word says so no other way, and the hero is brought back by itself. Long enough for a network that stalls and
+    // recovers; the package's ping, answered beside the world's tick, is what asks.
+    private const int WorldSilenceMilliseconds = 10_000;
 
-    // How that time is spent: two pings, each sent after a pause and then waited for.
-    private const int KeepAliveMisses = 2;
+    // How that time is spent: two pings, each sent after a pause and then waited for. Outside a world nothing brings a
+    // lost link back, so it is given twice as many.
+    private const int WorldMisses = 2;
+    private const int MissesElsewhere = 2 * WorldMisses;
     private const int KeepAliveIntervalMilliseconds = 2_000;
-    private const int KeepAliveTimeoutMilliseconds = (SilenceMilliseconds / KeepAliveMisses) - KeepAliveIntervalMilliseconds;
+    private const int KeepAliveTimeoutMilliseconds = (WorldSilenceMilliseconds / WorldMisses) - KeepAliveIntervalMilliseconds;
 
     private readonly Action<TcpSession, CompositeSubscription> _subscribe = subscribe ?? throw new ArgumentNullException(nameof(subscribe));
     private CompositeSubscription? _subscriptions;
@@ -79,7 +82,7 @@ internal sealed class TcpLink(string? serverPublicKeyHex, Action<TcpSession, Com
                 EncryptRequestsByDefault = true,
                 KeepAliveIntervalMillis = KeepAliveIntervalMilliseconds,
                 KeepAliveTimeoutMillis = KeepAliveTimeoutMilliseconds,
-                KeepAliveMissThreshold = KeepAliveMisses,
+                KeepAliveMissThreshold = MissesElsewhere,
                 ResumeEnabled = false,
                 TimeSyncEnabled = true,
             },
@@ -104,6 +107,18 @@ internal sealed class TcpLink(string? serverPublicKeyHex, Action<TcpSession, Com
         _port = port;
         _operations = new CancellationTokenSource();
         return tcp;
+    }
+
+    /// <summary>Gets how many pings the session may miss before it counts as lost; 0 with no session.</summary>
+    public int Misses => _session?.Options.KeepAliveMissThreshold ?? 0;
+
+    /// <summary>The hero is in a world, or left it: how long a silent link is waited for follows.</summary>
+    public void HeroInWorld(bool inWorld)
+    {
+        if (_session is { } session)
+        {
+            session.Options.KeepAliveMissThreshold = inWorld ? WorldMisses : MissesElsewhere;
+        }
     }
 
     /// <summary>Releases what <see cref="CloseAsync"/> left; the link is closed first.</summary>

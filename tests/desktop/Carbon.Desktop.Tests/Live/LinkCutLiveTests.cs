@@ -15,6 +15,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
@@ -67,9 +68,19 @@ public sealed class LinkCutLiveTests(ITestOutputHelper output)
                 for (int cut = 0; cut < cuts; cut++)
                 {
                     await this.CutAndReturnAsync(live, relay, hero, loss).ConfigureAwait(true);
+                    hero.Client.Connection.MissesBeforeLoss.Should().Be(2, "in a world a silent link is given up soon");
                     hero.Client.WorldId.Should().Be(world);
                     hero.Position.Should().Be(stood);
                     hero.Count(log).Should().Be(7);
+                }
+
+                if (loss == Loss.WithDatagrams)
+                {
+                    hero.Client.IsUdpActive.Should().BeFalse("no bind gets through: the hero is back over TCP alone");
+                    int answered = relay.DatagramAnswers;
+                    relay.PassDatagrams();
+                    await live.UntilAsync(
+                        () => hero.Client.IsUdpActive && relay.DatagramAnswers > answered, "UDP comes back", limit: Eventually.Limit).ConfigureAwait(true);
                 }
 
                 hero.Notices.Count(IsReconnected).Should().Be(cuts, "the player is told once for every return");
@@ -78,6 +89,8 @@ public sealed class LinkCutLiveTests(ITestOutputHelper output)
                 await live.UntilAsync(static () => true, "the tick that applies it").ConfigureAwait(true);
                 await live.Worlds.FlushDirtyPersistenceAsync().ConfigureAwait(true);
                 Stored(store!.LastSaved!).GetSlot(5).ItemId.Should().Be(log, "the server did what the returned hero asked");
+                await hero.Client.LogoutAsync().ConfigureAwait(true);
+                hero.Client.Connection.MissesBeforeLoss.Should().Be(4, "signed out, nothing brings a lost link back");
             }
         }
     }
@@ -97,7 +110,7 @@ public sealed class LinkCutLiveTests(ITestOutputHelper output)
                 relay.CutClientSide();
                 break;
             case Loss.WithDatagrams:
-                relay.CutDatagrams();
+                relay.LoseDatagrams();
                 relay.Cut();
                 break;
             case Loss.BothEndsTwice:
@@ -110,12 +123,13 @@ public sealed class LinkCutLiveTests(ITestOutputHelper output)
             () =>
             {
                 shown.Add(hero.Client.LinkState);
-                return relay.Opened > opened && hero.Client.LinkState == SessionLinkState.Online && hero.Client.IsUdpActive
+                return relay.Opened > opened && hero.Client.LinkState == SessionLinkState.Online
+                    && (loss == Loss.WithDatagrams || hero.Client.IsUdpActive)
                     && hero.Notices.Count(IsReconnected) > told;
             },
             "the hero is back",
             // A silent link is only known to be lost after 10 seconds without an answer.
-            limit: loss == Loss.Silent ? TimeSpan.FromSeconds(20) : null).ConfigureAwait(true);
+            limit: loss == Loss.Silent ? Eventually.Limit : null).ConfigureAwait(true);
 
         output.WriteLine($"{loss}: back after {clock.ElapsedMilliseconds} ms, {relay.Opened - opened} connection(s)");
         shown.Should().OnlyContain(

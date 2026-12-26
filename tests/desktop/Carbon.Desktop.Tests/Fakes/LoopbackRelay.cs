@@ -26,6 +26,7 @@ internal sealed class LoopbackRelay : IAsyncDisposable
     private readonly List<Task> _pumps = [];
     private readonly Task _accepting;
     private long _serverDelayTicks;
+    private volatile TaskCompletionSource _serverHeld = Released();
 
     public LoopbackRelay(string fromAddress, ushort serverPort, ushort datagramPort = 0)
     {
@@ -75,8 +76,20 @@ internal sealed class LoopbackRelay : IAsyncDisposable
     /// <summary>Closes the client's end of the links that stand and keeps the server's: a loss the server has not seen.</summary>
     public void CutClientSide() => this.ForEachLink(static link => link.CutClientSide());
 
-    /// <summary>Loses the datagrams of the flows that stand.</summary>
-    public void CutDatagrams() => _datagrams?.Silence();
+    /// <summary>Gets how many datagrams of the server reached a client.</summary>
+    public int DatagramAnswers => _datagrams?.Answers ?? 0;
+
+    /// <summary>Loses every datagram, on new flows too, until <see cref="PassDatagrams"/>.</summary>
+    public void LoseDatagrams() => _datagrams?.Lose(true);
+
+    /// <summary>Passes datagrams again.</summary>
+    public void PassDatagrams() => _datagrams?.Lose(false);
+
+    /// <summary>Holds what the server sends until <see cref="ReleaseServer"/>: a link that is still and then moves again.</summary>
+    public void HoldServer() => _serverHeld = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Passes on what was held.</summary>
+    public void ReleaseServer() => _serverHeld.TrySetResult();
 
     public async ValueTask DisposeAsync()
     {
@@ -91,6 +104,23 @@ internal sealed class LoopbackRelay : IAsyncDisposable
 
         _listener.Dispose();
         _stop.Dispose();
+    }
+
+    private static TaskCompletionSource Released()
+    {
+        TaskCompletionSource released = new();
+        released.SetResult();
+        return released;
+    }
+
+    // What a chunk from the server waits for before it is passed on.
+    private async Task HoldAsync(CancellationToken stop)
+    {
+        await _serverHeld.Task.WaitAsync(stop).ConfigureAwait(false);
+        if (this.ServerDelay > TimeSpan.Zero)
+        {
+            await Task.Delay(this.ServerDelay, stop).ConfigureAwait(false);
+        }
     }
 
     private void ForEachLink(Action<RelayedLink> act)
@@ -112,7 +142,7 @@ internal sealed class LoopbackRelay : IAsyncDisposable
             {
                 Socket client = await _listener.AcceptSocketAsync(_stop.Token).ConfigureAwait(false);
                 RelayedLink link = await RelayedLink
-                    .OpenAsync(client, _from, _serverPort, () => this.ServerDelay, _stop.Token).ConfigureAwait(false);
+                    .OpenAsync(client, _from, _serverPort, this.HoldAsync, _stop.Token).ConfigureAwait(false);
                 lock (_lock)
                 {
                     _links.Add(link);

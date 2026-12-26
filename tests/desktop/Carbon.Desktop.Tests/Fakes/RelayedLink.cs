@@ -13,23 +13,23 @@ internal sealed class RelayedLink : IDisposable
 {
     private readonly Socket _client;
     private readonly Socket _server;
-    private readonly Func<TimeSpan> _serverDelay;
+    private readonly Func<CancellationToken, Task> _holdServer;
     private readonly CancellationToken _stop;
     private volatile bool _silent;
 
-    private RelayedLink(Socket client, IPAddress from, Func<TimeSpan> serverDelay, CancellationToken stop)
+    private RelayedLink(Socket client, IPAddress from, Func<CancellationToken, Task> holdServer, CancellationToken stop)
     {
         _client = client;
         _server = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
         _server.Bind(new IPEndPoint(from, 0));
-        _serverDelay = serverDelay;
+        _holdServer = holdServer;
         _stop = stop;
     }
 
     public static async Task<RelayedLink> OpenAsync(
-        Socket client, IPAddress from, ushort serverPort, Func<TimeSpan> serverDelay, CancellationToken stop)
+        Socket client, IPAddress from, ushort serverPort, Func<CancellationToken, Task> holdServer, CancellationToken stop)
     {
-        RelayedLink link = new(client, from, serverDelay, stop);
+        RelayedLink link = new(client, from, holdServer, stop);
         await link._server.ConnectAsync(new IPEndPoint(IPAddress.Loopback, serverPort), stop).ConfigureAwait(false);
         return link;
     }
@@ -85,10 +85,9 @@ internal sealed class RelayedLink : IDisposable
             int read;
             while ((read = await source.ReceiveAsync(buffer.AsMemory(), _stop).ConfigureAwait(false)) > 0)
             {
-                TimeSpan delay = fromServer ? _serverDelay() : TimeSpan.Zero;
-                if (delay > TimeSpan.Zero)
+                if (fromServer)
                 {
-                    await Task.Delay(delay, _stop).ConfigureAwait(false);
+                    await _holdServer(_stop).ConfigureAwait(false);
                 }
 
                 // A silent link reads what comes, so that neither side is held up, and passes none of it on.

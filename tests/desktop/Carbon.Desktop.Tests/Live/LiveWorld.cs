@@ -115,6 +115,12 @@ internal sealed class LiveWorld : IAsyncDisposable
         LiveHeroClient hero = new(name, this.NewClient(name, port));
         _heroes.Add(hero);
         MultiplayerSession client = hero.Client;
+        if (through is ushort relayPort)
+        {
+            // The server's ticket names its own port, past the relay.
+            client.Connection.DatagramPortForTesting = relayPort;
+        }
+
         Guid id = await LiveHeroClient.CreateCharacterAsync(client, port, account, name).ConfigureAwait(true);
         CharacterRecord record = (await _server.Characters.FindByIdAsync(id).ConfigureAwait(true))!;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);

@@ -144,6 +144,7 @@ internal sealed class ServerConnection : IAsyncDisposable
     public async Task HeroEnteredAsync(TcpSession tcp, CancellationToken ct)
     {
         _ = this.State.EnteredWorld();
+        _links.Tcp.HeroInWorld(true);
         await _datagrams.BindNowAsync(tcp, ct).ConfigureAwait(false);
     }
 
@@ -186,6 +187,7 @@ internal sealed class ServerConnection : IAsyncDisposable
 
         bool signedIn = this.State.IsSignedIn;
         _ = this.State.SignOut();
+        _links.Tcp.HeroInWorld(false);
         if (signedIn && this.Tcp is { IsConnected: true } tcp)
         {
             await SignOutRequest.SendAsync(tcp, ct).ConfigureAwait(false);
@@ -221,6 +223,15 @@ internal sealed class ServerConnection : IAsyncDisposable
             await this.ShutDownAsync(static () => { }).ConfigureAwait(false);
         }
     }
+
+    /// <summary>Sends UDP to another port than the server names, for tests.</summary>
+    internal ushort DatagramPortForTesting
+    {
+        set => _links.Udp.Port = value;
+    }
+
+    /// <summary>Gets how many pings the link may miss before it counts as lost.</summary>
+    internal int MissesBeforeLoss => _links.Tcp.Misses;
 
     /// <summary>Cuts UDP as a lost path would, so that tests see it come back.</summary>
     internal async Task CutDatagramForTestingAsync()

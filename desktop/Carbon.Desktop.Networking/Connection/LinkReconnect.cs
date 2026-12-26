@@ -107,7 +107,13 @@ internal sealed class LinkReconnect(
             }
 
             rejoined = await hero.RejoinAsync(tcp, reqOpts, deadline.Token).ConfigureAwait(false) && _state.Rejoined();
-            return rejoined ? tcp : null;
+            if (!rejoined)
+            {
+                return null;
+            }
+
+            _links.Tcp.HeroInWorld(true);
+            return tcp;
         }
         finally
         {

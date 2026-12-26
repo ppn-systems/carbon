@@ -29,6 +29,15 @@ internal sealed class LoopbackDatagramRelay : IAsyncDisposable
         _receiving = this.ReceiveAsync();
     }
 
+    private volatile bool _losing;
+
+    private int _answers;
+
+    /// <summary>Gets how many datagrams of the server reached a client.</summary>
+    public int Answers => Volatile.Read(ref _answers);
+
+    public void Lose(bool all) => _losing = all;
+
     public void Silence()
     {
         lock (_lock)
@@ -64,7 +73,7 @@ internal sealed class LoopbackDatagramRelay : IAsyncDisposable
                 SocketReceiveFromResult got = await _listener
                     .ReceiveFromAsync(buffer, SocketFlags.None, new IPEndPoint(IPAddress.Any, 0), _stop.Token).ConfigureAwait(false);
                 Flow flow = this.FlowFrom(got.RemoteEndPoint);
-                if (!flow.Silent)
+                if (!flow.Silent && !_losing)
                 {
                     _ = await flow.Up.SendToAsync(buffer.AsMemory(0, got.ReceivedBytes), SocketFlags.None, _server, _stop.Token).ConfigureAwait(false);
                 }
@@ -100,9 +109,10 @@ internal sealed class LoopbackDatagramRelay : IAsyncDisposable
             {
                 SocketReceiveFromResult got = await flow.Up
                     .ReceiveFromAsync(buffer, SocketFlags.None, new IPEndPoint(IPAddress.Any, 0), _stop.Token).ConfigureAwait(false);
-                if (!flow.Silent)
+                if (!flow.Silent && !_losing)
                 {
                     _ = await _listener.SendToAsync(buffer.AsMemory(0, got.ReceivedBytes), SocketFlags.None, client, _stop.Token).ConfigureAwait(false);
+                    _ = Interlocked.Increment(ref _answers);
                 }
             }
             catch (Exception ex) when (ex is OperationCanceledException or SocketException)

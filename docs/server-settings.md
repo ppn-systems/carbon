@@ -97,7 +97,7 @@ first. `/save` and `/backup` say that they have begun when they take longer than
 ## Limits per client address
 
 Every player of one house, cafe or mobile operator reaches the server from the same address. What one player sends is
-therefore limited per connection, and the connection limits leave room for 32 players at one address.
+therefore limited per connection, and the connection limits leave room for 64 players at one address.
 
 | Setting | Default | Meaning |
 | :--- | ---: | :--- |

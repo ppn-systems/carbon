@@ -19,7 +19,7 @@ namespace Carbon.Host.Tests;
 /// </summary>
 public sealed class NetworkLimitDefaultsTests
 {
-    private const int Players = 32;
+    private const int Players = 64;
 
     [Fact]
     public void Seed_AFreshFile_LimitsRequestsPerConnection()
@@ -81,25 +81,13 @@ public sealed class NetworkLimitDefaultsTests
         return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"198.18.{bytes[0]}.{bytes[1]}");
     }
 
-    /// <summary>
-    /// Two attempts from each client, the first closed at once: a restart costs one, and this leaves room for a second try.
-    /// </summary>
+    /// <summary>One attempt from each client, all at once: what a restart costs.</summary>
     private static bool ReconnectAll(ConnectionGuard guard, string address)
     {
         bool accepted = true;
         for (int i = 0; i < Players; i++)
         {
-            IPEndPoint first = new(IPAddress.Parse(address), 40_000 + (i * 2));
-            if (guard.TryAccept(first))
-            {
-                guard.Release(first);
-            }
-            else
-            {
-                accepted = false;
-            }
-
-            accepted &= guard.TryAccept(new IPEndPoint(first.Address, first.Port + 1));
+            accepted &= guard.TryAccept(new IPEndPoint(IPAddress.Parse(address), 40_000 + i));
         }
 
         return accepted;
