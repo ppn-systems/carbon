@@ -171,7 +171,7 @@ internal sealed class CodexLoader(
         }
 
         // What was found and killed while the codex was being read is added to it.
-        CharacterCodexRecord visit = CodexBinaryCodec.Serialize(player.SourceCharacter.Id, player.Codex, loaded.UpdatedAtUtc);
+        CharacterCodexRecord visit = CodexBinaryCodec.Serialize(player.SourceCharacter.Id, player.Codex);
         bool hadDirty = player.Codex.IsDirty;
         CodexBinaryCodec.DeserializeInto(loaded, player.Codex);
         if (earlier is not null)

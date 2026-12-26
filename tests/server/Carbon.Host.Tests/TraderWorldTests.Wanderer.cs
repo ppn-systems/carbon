@@ -13,6 +13,7 @@ using Carbon.Application.World.Commerce;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Trading;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Containers;
@@ -138,7 +139,7 @@ public sealed partial class TraderWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             (int fx, int fy) = MerchantFrontTile();
             PointOfInterest village = VillageNear(fx, fy);
@@ -178,7 +179,7 @@ public sealed partial class TraderWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             (int fx, int fy) = MerchantFrontTile();
             PointOfInterest village = VillageNear(fx, fy);

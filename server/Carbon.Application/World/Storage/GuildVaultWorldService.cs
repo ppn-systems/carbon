@@ -38,7 +38,8 @@ internal sealed class GuildVaultWorldService
     private readonly PlayerRegistry _players;
     private readonly LivingPlayers _living;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly CharacterPersistenceService _persistence;
+    private readonly CharacterSaveQueue _saves;
+    private readonly CharacterSaveHolds _holds;
     private readonly WorldTables _tables;
     private readonly Action<PlayerState> _markInventoryDirty;
     private readonly Func<ulong, bool> _isBagLocked;
@@ -54,7 +55,8 @@ internal sealed class GuildVaultWorldService
         PlayerRegistry players, LivingPlayers living,
         ChunkWorld2D chunkWorld,
         float tileSize,
-        CharacterPersistenceService persistence,
+        CharacterSaveQueue saves,
+        CharacterSaveHolds holds,
         HeldCharacterSettlement settlement,
         BagReplicator replicator,
         WorldTables tables,
@@ -67,7 +69,8 @@ internal sealed class GuildVaultWorldService
         _living = living;
         _chunkWorld = chunkWorld;
         _tileSize = tileSize;
-        _persistence = persistence;
+        _saves = saves;
+        _holds = holds;
         _tables = tables;
         _markInventoryDirty = markInventoryDirty;
         _isBagLocked = isBagLocked;
@@ -87,7 +90,7 @@ internal sealed class GuildVaultWorldService
 
     /// <summary>Gets whether a vault operation of this player is waiting for its commit. Call under the world lock.</summary>
     public bool IsBusy(ulong connectionId) =>
-        _players.TryGetByConnection(connectionId, out PlayerState? state) && _persistence.IsHeld(state.SourceCharacter.Id);
+        _players.TryGetByConnection(connectionId, out PlayerState? state) && _holds.IsHeld(state.SourceCharacter.Id);
 
     /// <summary>Gets the tick queue; the world completes, drains and closes it.</summary>
     public HeldCommitQueue<GuildVaultTicket> Commits => _queue;
@@ -161,7 +164,7 @@ internal sealed class GuildVaultWorldService
         }
 
         // _isBagLocked: a trade, a duel or an earlier vault commit. OwesSave: this hold would split a save from its pair.
-        if (_isBagLocked(ticket.ConnectionId) || _persistence.OwesSave(ticket.CharacterId))
+        if (_isBagLocked(ticket.ConnectionId) || _saves.OwesSave(ticket.CharacterId))
         {
             return GuildVaultResult.Unavailable;
         }
@@ -263,7 +266,7 @@ internal sealed class GuildVaultWorldService
         }
         else
         {
-            ticket.Character = _persistence.BuildRecord(state, serializeInventory: true);
+            ticket.Character = _settlement.BuildRecord(state);
             _ = _replicator.Stage(state, bagBefore);
             _markInventoryDirty(state);
         }

@@ -102,6 +102,6 @@ internal sealed class CodexUnsaved
         PlayerCodexState state = new();
         CodexBinaryCodec.DeserializeInto(into, state);
         CodexBinaryCodec.Add(visit, state);
-        return CodexBinaryCodec.Serialize(into.CharacterId, state, visit.UpdatedAtUtc);
+        return CodexBinaryCodec.Serialize(into.CharacterId, state);
     }
 }

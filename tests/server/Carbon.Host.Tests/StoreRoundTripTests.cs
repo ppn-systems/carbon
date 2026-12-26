@@ -3,7 +3,6 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Contracts.Common;
@@ -163,8 +162,8 @@ public sealed class StoreRoundTripTests
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-        ChunkDeltaRecord first = new(int.MinValue, int.MaxValue, 1U, 1, [1], s_time);
-        ChunkDeltaRecord second = first with { Revision = uint.MaxValue, GeneratorVersion = ushort.MaxValue, Payload = [], UpdatedAtUtc = s_time.AddDays(1) };
+        ChunkDeltaRecord first = new(int.MinValue, int.MaxValue, 1U, 1, [1]);
+        ChunkDeltaRecord second = first with { Revision = uint.MaxValue, GeneratorVersion = ushort.MaxValue, Payload = [] };
         ChunkDeltaRecord elsewhere = first with { WorldId = "skyhaven" };
 
         await stores.ChunkDeltas.SaveBatchAsync([first, elsewhere]).ConfigureAwait(true);
@@ -284,50 +283,14 @@ public sealed class StoreRoundTripTests
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         Guid character = await CharacterAsync(stores).ConfigureAwait(true);
-        CharacterCodexRecord latest = new(character, [7, 0, 255], uint.MaxValue, [1, 0], s_time);
+        CharacterCodexRecord latest = new(character, [7, 0, 255], uint.MaxValue, [1, 0]);
 
-        await stores.Codex.UpsertAsync(new CharacterCodexRecord(character, [], 1U, [9], s_time)).ConfigureAwait(true);
-        DateTimeOffset before = DateTimeOffset.UtcNow;
+        await stores.Codex.UpsertAsync(new CharacterCodexRecord(character, [], 1U, [9])).ConfigureAwait(true);
         await stores.Codex.UpsertAsync(latest).ConfigureAwait(true);
 
         using PersistenceStores restarted = database.Open();
-        CharacterCodexRecord read = (await restarted.Codex.LoadAsync(character).ConfigureAwait(true))!;
-        read.Should().BeEquivalentTo(latest, o => o.ComparingByMembers<CharacterCodexRecord>().Excluding(r => r.UpdatedAtUtc));
-        // The store stamps the row itself, whatever the record says.
-        read.UpdatedAtUtc.Should().BeCloseTo(before, TimeSpan.FromMinutes(1));
-    }
-
-    [Theory]
-    [OnEachProvider]
-    public async Task Stores_StampTheTimeOfTheWrite(DatabaseProvider provider)
-    {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-        Guid character = await CharacterAsync(stores).ConfigureAwait(true);
-        DateTimeOffset before = DateTimeOffset.UtcNow.AddSeconds(-1);
-
-        await stores.TraderStocks.SaveBatchAsync([new TraderStockRecord(1L, 1L, [1])]).ConfigureAwait(true);
-        await stores.BuildPermissions.GrantAsync(1UL, 2UL).ConfigureAwait(true);
-        _ = await stores.GameplaySecrets.GetOrCreateAsync(new byte[] { 1 }).ConfigureAwait(true);
-        _ = await stores.WorldSettings.GetOrCreateAsync(new WorldSettingsRecord(1UL, 1f, 1f)).ConfigureAwait(true);
-        await stores.ChatModeration.SaveAsync(new ChatModerationRecord(character, ["Ann"], s_time, 1)).ConfigureAwait(true);
-        await stores.Bounties.UpsertAsync(new BountyProgressRecord(character, 1, 1, BountySlotState.Accepted, 1)).ConfigureAwait(true);
-
-        foreach ((string table, string column) in new[]
-        {
-            ("trader_stock", "updated_at_utc"),
-            ("build_permissions", "updated_at_utc"),
-            ("gameplay_secret", "created_at_utc"),
-            ("world_settings", "created_at_utc"),
-            ("chat_moderation", "updated_at_utc"),
-            ("character_bounties", "updated_at_utc"),
-        })
-        {
-            // SQLite and chat moderation keep Unix milliseconds; PostgreSQL otherwise keeps TIMESTAMPTZ.
-            object? value = await database.ValueAsync($"SELECT {column} FROM {table};").ConfigureAwait(true);
-            DateTimeOffset written = value is DateTime stamp ? new DateTimeOffset(stamp) : DateTimeOffset.FromUnixTimeMilliseconds((long)value!);
-            written.Should().BeOnOrAfter(before, table).And.BeOnOrBefore(DateTimeOffset.UtcNow.AddSeconds(1), table);
-        }
+        (await restarted.Codex.LoadAsync(character).ConfigureAwait(true))
+            .Should().BeEquivalentTo(latest, o => o.ComparingByMembers<CharacterCodexRecord>());
     }
 
     private static AccountRecord Account(string username) =>

@@ -13,8 +13,8 @@ internal readonly record struct VitalsRatios(float Hp, float Mp, float Stamina, 
         Ratio(world.LocalPlayerHealth, world.LocalPlayerMaxHealth),
         Ratio(world.LocalPlayerMana, world.LocalPlayerMaxMana),
         Ratio(world.LocalPlayerStamina, world.LocalPlayerMaxStamina),
-        Ratio(world.LocalPlayerFood, world.LocalPlayerMaxFood),
-        Ratio(world.LocalPlayerRest, world.LocalPlayerMaxRest),
+        Ratio(world.Needs.Food, world.Needs.MaxFood),
+        Ratio(world.Needs.Rest, world.Needs.MaxRest),
         MathF.Max(1f, world.LocalPlayerMaxHealth));
 
     /// <summary>Gets the health itself, in points.</summary>

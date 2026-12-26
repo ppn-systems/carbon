@@ -25,7 +25,7 @@ internal sealed class ConsumablePurpose(
     CombatService combat,
     WorldSimulation simulation,
     WarHorn warHorn,
-    FastTravelService fastTravel,
+    HomeRecalls recalls,
     ConsumableEffects effects)
 {
     private readonly CharacterProgressionService _progression = progression ?? throw new ArgumentNullException(nameof(progression));
@@ -33,7 +33,7 @@ internal sealed class ConsumablePurpose(
     private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
     private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
     private readonly WarHorn _warHorn = warHorn ?? throw new ArgumentNullException(nameof(warHorn));
-    private readonly FastTravelService _fastTravel = fastTravel ?? throw new ArgumentNullException(nameof(fastTravel));
+    private readonly HomeRecalls _recalls = recalls ?? throw new ArgumentNullException(nameof(recalls));
     private readonly ConsumableEffects _effects = effects ?? throw new ArgumentNullException(nameof(effects));
 
     /// <summary>Does what the item is for; <see cref="ConsumableOutcome.Done"/> means the item is used up.</summary>
@@ -51,7 +51,7 @@ internal sealed class ConsumablePurpose(
 
         if (item.TriggersHomeRecall)
         {
-            return _fastTravel.QueueHomeRecallLocked(state) ? ConsumableOutcome.Done : ConsumableOutcome.Refused;
+            return _recalls.QueueLocked(state) ? ConsumableOutcome.Done : ConsumableOutcome.Refused;
         }
 
         return _effects.Apply(state, item) ? ConsumableOutcome.Done : ConsumableOutcome.Nothing;

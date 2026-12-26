@@ -14,21 +14,21 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlAccountStore : IAccountStore
 {
     private const string FindByUsernameSql = """
-        SELECT id, username, normalized_username, password_verifier, created_at_utc, is_banned, role_id
+        SELECT id, username, normalized_username, password_verifier, created_at_ms, is_banned, role_id
         FROM accounts
         WHERE normalized_username = @norm
         LIMIT 1;
         """;
 
     private const string FindByIdSql = """
-        SELECT id, username, normalized_username, password_verifier, created_at_utc, is_banned, role_id
+        SELECT id, username, normalized_username, password_verifier, created_at_ms, is_banned, role_id
         FROM accounts
         WHERE id = @id
         LIMIT 1;
         """;
 
     private const string InsertSql = """
-        INSERT INTO accounts (id, username, normalized_username, password_verifier, created_at_utc, is_banned, role_id)
+        INSERT INTO accounts (id, username, normalized_username, password_verifier, created_at_ms, is_banned, role_id)
         VALUES (@id, @name, @norm, @verifier, @created, @banned, @role)
         ON CONFLICT (normalized_username) DO NOTHING;
         """;
@@ -71,7 +71,7 @@ public sealed class SqlAccountStore : IAccountStore
             ("@name", account.Username),
             ("@norm", account.NormalizedUsername),
             ("@verifier", account.PasswordVerifier.Stored),
-            ("@created", _database.TimeValue(account.CreatedAtUtc)),
+            ("@created", account.CreatedAtUtc.ToUnixTimeMilliseconds()),
             ("@banned", account.IsBanned),
             ("@role", account.RoleId)).ConfigureAwait(false) == 1;
     }
@@ -101,14 +101,12 @@ public sealed class SqlAccountStore : IAccountStore
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
 
         // The new password and the end of every remembered sign-in are one change.
-        DbCommand update = SqlStatements.Command(conn, tx, SetPasswordSql, this.PasswordParameters(accountId, expected, verifier));
-        await using ConfiguredAsyncDisposable updateScope = update.ConfigureAwait(false);
-        if (await update.ExecuteNonQueryAsync(ct).ConfigureAwait(false) != 1)
+        if (await SqlStatements.ExecuteAsync(conn, tx, SetPasswordSql, ct, this.PasswordParameters(accountId, expected, verifier)).ConfigureAwait(false) != 1)
         {
             return false;
         }
 
-        await SqlStatements.ExecuteAsync(conn, tx, SqlRememberTokenStore.RevokeAccountSql, ct, ("@account", _database.IdValue(accountId)))
+        _ = await SqlStatements.ExecuteAsync(conn, tx, SqlRememberTokenStore.RevokeAccountSql, ct, ("@account", _database.IdValue(accountId)))
             .ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
         return true;
@@ -126,23 +124,15 @@ public sealed class SqlAccountStore : IAccountStore
     private (string Name, object Value)[] PasswordParameters(Guid accountId, PasswordVerifier expected, PasswordVerifier verifier) =>
         [("@id", _database.IdValue(accountId)), ("@verifier", verifier.Stored), ("@expected", expected.Stored)];
 
-    private async Task<AccountRecord?> FindAsync(string sql, CancellationToken ct, params (string Name, object Value)[] parameters)
-    {
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, sql, parameters);
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-        return await reader.ReadAsync(ct).ConfigureAwait(false)
-            ? new AccountRecord(
-                SqlStatements.ReadId(reader, 0),
-                reader.GetString(1),
-                reader.GetString(2),
-                new PasswordVerifier(reader.GetString(3)),
-                _database.ReadTime(reader, 4),
-                reader.GetBoolean(5),
-                reader.GetString(6))
-            : null;
-    }
+    private Task<AccountRecord?> FindAsync(string sql, CancellationToken ct, params (string Name, object Value)[] parameters) =>
+        _database.FirstAsync<AccountRecord>(sql, ReadAccount, ct, parameters);
+
+    private static AccountRecord ReadAccount(DbDataReader reader) => new(
+        reader.ReadId(0),
+        reader.GetString(1),
+        reader.GetString(2),
+        new PasswordVerifier(reader.GetString(3)),
+        DateTimeOffset.FromUnixTimeMilliseconds(reader.Number(4)),
+        reader.GetBoolean(5),
+        reader.GetString(6));
 }

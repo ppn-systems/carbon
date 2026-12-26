@@ -100,7 +100,7 @@ public sealed class HudFrameStepper
         HudElementPasses.Prepare(composition.WorldReadOrder, in step);
         _elements.Invitations.Arrange(frameDt);
         _elements.Column.ApplyInset(
-            DayNightClockWidget.ExtraHeight(world.AuthoritativeTimeHour, world.AuthoritativeIsNight, world.AuthoritativeNightEvent, world.AuthoritativeNightEventPhase));
+            DayNightClockWidget.ExtraHeight(world.Sky.TimeHour, world.Sky.IsNight, world.Sky.NightEvent, world.Sky.NightEventPhase));
 
         state.Windows.Transition.ReduceMotion = _surface.Settings.Display.ReduceMotion;
         if (state.Windows.HasOpen)

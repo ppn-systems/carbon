@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Networking.Player;
 /// <summary>The own hero's part of a blow: the one taken and the kill made.</summary>
 internal sealed class OwnBlows
 {
-    private readonly LocalPlayerState _local;
+    private readonly HeroVitals _local;
     private readonly LocalActionState _action;
     private readonly SessionFeedback _feedback;
     private readonly Action _killedByLocalPlayer;
@@ -24,7 +24,7 @@ internal sealed class OwnBlows
     /// <param name="action">The player's pose, which flashes.</param>
     /// <param name="feedback">Where the word of the death goes.</param>
     /// <param name="killedByLocalPlayer">What follows a kill the hero made.</param>
-    public OwnBlows(LocalPlayerState local, LocalActionState action, SessionFeedback feedback, Action killedByLocalPlayer)
+    public OwnBlows(HeroVitals local, LocalActionState action, SessionFeedback feedback, Action killedByLocalPlayer)
     {
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _action = action ?? throw new ArgumentNullException(nameof(action));

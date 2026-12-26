@@ -14,7 +14,7 @@ namespace Carbon.Application.World.Codex;
 internal static class CodexBinaryCodec
 {
     /// <summary>Serializes <paramref name="state"/> into a compact persistence record.</summary>
-    public static CharacterCodexRecord Serialize(Guid characterId, PlayerCodexState state, DateTimeOffset updatedAtUtc)
+    public static CharacterCodexRecord Serialize(Guid characterId, PlayerCodexState state)
     {
         ArgumentNullException.ThrowIfNull(state);
 
@@ -74,8 +74,7 @@ internal static class CodexBinaryCodec
             characterId,
             killsBlob,
             state.DiscoveredBiomeMask,
-            itemsBlob,
-            updatedAtUtc);
+            itemsBlob);
     }
 
     /// <summary>Hydrates <paramref name="destination"/> from a persisted <paramref name="record"/>.</summary>

@@ -49,6 +49,6 @@ public sealed class ScheduledRainTests
 
         farming.Plots.TryGet(1, 2, Stopwatch.GetElapsedTime(0).TotalSeconds, out FarmPlotView view).Should().BeTrue();
         view.Rained.Should().Be(rains);
-        sky.AuthoritativeWeather.Should().Be(shown);
+        sky.Weather.Should().Be(shown);
     }
 }

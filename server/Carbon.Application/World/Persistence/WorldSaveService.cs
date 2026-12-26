@@ -27,7 +27,8 @@ internal sealed class WorldSaveService
     private readonly PlayerRegistry _players;
     private readonly TraderSalesLedger _sales;
     private readonly TreasureHuntLedger _treasureLedger;
-    private readonly CharacterPersistenceService _persistence;
+    private readonly CharacterSaveQueue _queue;
+    private readonly CharacterExchanges _exchanges;
     private readonly WorldPersistenceFlusher _flusher;
     private readonly BountyProgressBook? _bounties;
     private readonly CodexSaver _codex;
@@ -35,7 +36,6 @@ internal sealed class WorldSaveService
     private readonly RiftProgressSaves? _rift;
     private readonly OwedCharacters _owed;
     private readonly IWorldClock _clock;
-    private readonly TimeProvider _time;
     private readonly WarfieldService _warfield;
     private readonly ILogger _logger;
     private Task _exchangeSave = Task.CompletedTask;
@@ -47,7 +47,8 @@ internal sealed class WorldSaveService
         PlayerRegistry players,
         TraderSalesLedger traderSales,
         TreasureHuntLedger treasureLedger,
-        CharacterPersistenceService persistence,
+        CharacterSaveQueue queue,
+        CharacterExchanges exchanges,
         WorldPersistenceFlusher flusher,
         BountyProgressBook? bounties,
         CodexSaver codex,
@@ -55,7 +56,6 @@ internal sealed class WorldSaveService
         RiftProgressSaves? rift,
         OwedCharacters owedCharacters,
         IWorldClock clock,
-        TimeProvider time,
         WarfieldService warfield,
         ILogger logger)
     {
@@ -63,7 +63,8 @@ internal sealed class WorldSaveService
         _players = players;
         _sales = traderSales;
         _treasureLedger = treasureLedger;
-        _persistence = persistence;
+        _queue = queue;
+        _exchanges = exchanges;
         _flusher = flusher;
         _bounties = bounties;
         _codex = codex;
@@ -71,7 +72,6 @@ internal sealed class WorldSaveService
         _rift = rift;
         _owed = owedCharacters;
         _clock = clock;
-        _time = time;
         _warfield = warfield;
         _logger = logger;
     }
@@ -101,17 +101,17 @@ internal sealed class WorldSaveService
             {
                 if (_players.FindByCharacter(id) is null)
                 {
-                    _persistence.DiscardPending(id);
+                    _ = _queue.Discard(id);
                 }
             }
 
-            batch = _flusher.CollectLocked(_persistence, _players.Values, _clock.CurrentTick, _time.GetUtcNow());
+            batch = _flusher.CollectLocked(_queue, _players.Values, _clock.CurrentTick);
             _owed.Cover(batch);
 
             // Leavers included: a hunt that is not saved holds back a whole exchange.
             foreach (CharacterRecord record in batch.Characters)
             {
-                if (hunts.HasHuntOf(record.Id) && _persistence.OwesExchange(record.Id))
+                if (hunts.HasHuntOf(record.Id) && _exchanges.OwesExchange(record.Id))
                 {
                     traded.Add(record.Id);
                 }
@@ -166,7 +166,7 @@ internal sealed class WorldSaveService
             {
                 HashSet<Guid> held = [];
                 foreach (CharacterRecord deferred in WorldPersistenceFlusher.DeferUnsavedHunts(
-                    _persistence, batch, hunts, traded, holdAll: traded.Count > 0 || owedTravellerHunts))
+                    _queue, _exchanges, batch, hunts, traded, holdAll: traded.Count > 0 || owedTravellerHunts))
                 {
                     _ = held.Add(deferred.Id);
                 }
@@ -198,7 +198,7 @@ internal sealed class WorldSaveService
 
             _owed.PlotsSaving = false;
 
-            _flusher.CompleteLocked(_persistence, batch);
+            _flusher.CompleteLocked(_queue, batch);
         }
 
         if (batch.Failures.Count > 0)

@@ -61,13 +61,13 @@ internal sealed class FrameClocks
         _sky.Scene.Depth = DepthLight.For(in water);
         _sky.Advance(
             new ServerSky(
-                world.AuthoritativeTimeHour,
-                world.AuthoritativeWeather,
-                world.AuthoritativeRainIntensity,
-                world.AuthoritativeMoonPhase,
-                world.AuthoritativeNightEvent,
-                world.AuthoritativeNightEventPhase,
-                world.AuthoritativeIsNight),
+                world.Sky.TimeHour,
+                world.Sky.Weather,
+                world.Sky.RainIntensity,
+                world.Sky.MoonPhase,
+                world.Sky.NightEvent,
+                world.Sky.NightEventPhase,
+                world.Sky.IsNight),
             step.Dt,
             step.TimeScale);
 

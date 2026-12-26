@@ -7,7 +7,7 @@ using Carbon.Application.World.War;
 namespace Carbon.Application.World.Players;
 
 /// <summary>Whether a player's bag may change, and whether it may trade with a place saved apart from it. Call under the world lock.</summary>
-internal sealed class BagLocks(PlayerRegistry players, PlayerTradeTable trades, CharacterPersistenceService persistence)
+internal sealed class BagLocks(PlayerRegistry players, PlayerTradeTable trades, CharacterSaveHolds holds)
 {
     /// <summary>Gets whether nothing in the bag may be used up or changed: a running trade, or a guild war.</summary>
     public bool IsBagFrozen(ulong connectionId) =>
@@ -22,6 +22,5 @@ internal sealed class BagLocks(PlayerRegistry players, PlayerTradeTable trades, 
     /// </summary>
     public bool IsBagLocked(ulong connectionId) =>
         trades.IsBagFrozen(connectionId) ||
-        (players.TryGetByConnection(connectionId, out PlayerState? state) && (state.Bout is not null || persistence.IsHeld(state.SourceCharacter.Id) ||
-            persistence.IsOwedElsewhere(state.SourceCharacter.Id)));
+        (players.TryGetByConnection(connectionId, out PlayerState? state) && (state.Bout is not null || holds.IsHeldOrOwedElsewhere(state.SourceCharacter.Id)));
 }

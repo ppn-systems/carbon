@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Generators;
 using System.Collections.Concurrent;
 using System.Threading;
 using Carbon.Contracts.Common;
@@ -26,6 +27,9 @@ internal sealed class ReplicatedWorld
     /// <summary>Advances the world-generation counter so stale background chunk deltas are ignored.</summary>
     public int AdvanceGeneration() => Interlocked.Increment(ref _generation);
 
+    /// <summary>Gets <paramref name="name"/>, or the home world when there is none.</summary>
+    public static string Named(string? name) => string.IsNullOrWhiteSpace(name) ? WorldGeneratorFactory.SkyhavenKind : name;
+
     /// <summary>Gets the world lock. Every read or write of the members below holds it.</summary>
     public Lock Gate { get; } = new();
 
@@ -47,13 +51,13 @@ internal sealed class ReplicatedWorld
     public ulong Seed { get; set; }
 
     /// <summary>Gets or sets the world id.</summary>
-    public string Id { get; set; } = "skyhaven";
+    public string Id { get; set; } = WorldGeneratorFactory.SkyhavenKind;
 
     /// <summary>Gets or sets the world kind.</summary>
     public WorldKind Kind { get; set; } = WorldKind.TownHub;
 
     /// <summary>Gets or sets the terrain generator key (ADR-050).</summary>
-    public string GeneratorKind { get; set; } = "skyhaven";
+    public string GeneratorKind { get; set; } = WorldGeneratorFactory.SkyhavenKind;
 
     /// <summary>Queues a world change from any thread.</summary>
     public void Post(in WorldInboxEvent evt) => _inbox.Enqueue(evt);
@@ -64,6 +68,14 @@ internal sealed class ReplicatedWorld
         while (_inbox.TryDequeue(out _))
         {
         }
+    }
+
+    /// <summary>Lets go of the world's chunks, simulation and seed; the caller holds the lock.</summary>
+    public void LeaveLocked()
+    {
+        this.ChunkWorld = null;
+        this.Simulation = null;
+        this.Seed = 0UL;
     }
 
     /// <summary>

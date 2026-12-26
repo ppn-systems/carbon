@@ -8,6 +8,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
@@ -105,7 +106,7 @@ public sealed class ItemBreakWorldTests
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-item-break-{Guid.NewGuid():N}.db");
             SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(false);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(false);
 
             SqlAccountStore accounts = new(new SqliteDatabase(factory));
             SqlCharacterStore characters = new(new SqliteDatabase(factory));

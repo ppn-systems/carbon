@@ -201,12 +201,12 @@ public sealed partial class TreasureAndCatchRecordingTests
         text.Append("# won while a commit holds the bag\n");
         await held.StartHuntAsync().ConfigureAwait(true);
         await held.RaiseGuardsAsync().ConfigureAwait(true);
-        held.World.Persistence.Hold(held.CharacterId);
+        held.World.SaveHolds.Hold(held.CharacterId);
         held.KillGuards();
         await held.StepAsync(2, "guards down").ConfigureAwait(true);
         await held.FlushAsync("flushed").ConfigureAwait(true);
         await held.StepAsync(2, "nothing paid").ConfigureAwait(true);
-        held.World.Persistence.Unhold(held.CharacterId);
+        held.World.SaveHolds.Release(held.CharacterId);
         await held.StepAsync(1, "commit over").ConfigureAwait(true);
         await held.FlushAsync("flushed").ConfigureAwait(true);
         await held.StepAsync(2, "paid").ConfigureAwait(true);

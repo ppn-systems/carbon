@@ -31,7 +31,6 @@ public sealed class TestClockGuardTests
         ["tests/desktop/Carbon.Desktop.Tests/Live/TradeLiveTests.cs"] = "the client's session opens Confirm on the machine's clock and takes no other",
         ["tests/desktop/Carbon.Desktop.Tests/WindowAllocationTests.cs"] = "the social window words how long ago on the machine's clock and takes no other",
         ["tests/desktop/Carbon.Desktop.Tests/HudFrameAllocationTests.cs"] = "the trader and trade windows count down on the machine's clock and take no other",
-        ["tests/server/Carbon.Host.Tests/StoreRoundTripTests.cs"] = "the store stamps a row with the machine's clock and takes no other",
         ["tests/desktop/Carbon.Desktop.Tests/AnsweredInvitationTests.cs"] = "the chat panel of a HudUiState and the duel card run on the machine's clock and take no other",
         ["tests/desktop/Carbon.Desktop.Tests/SkillMasterWindowTests.cs"] = "the training window counts down on the machine's clock and takes no other",
     };

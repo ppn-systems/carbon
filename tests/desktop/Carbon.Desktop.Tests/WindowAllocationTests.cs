@@ -764,7 +764,7 @@ public sealed class WindowAllocationTests : IDisposable
         RespecQuestion reset = new();
         if (respec)
         {
-            this.Private<LocalPlayerState>("_local").Progression.AddAttribute(PrimaryAttributeId.Attack, 3U);
+            this.Private<LocalPlayerState>("_local").Growth.Progression.AddAttribute(PrimaryAttributeId.Attack, 3U);
             reset.Open(now: 0.0);
         }
         else
@@ -822,7 +822,7 @@ public sealed class WindowAllocationTests : IDisposable
         this.Allocated(() =>
         {
             _sprites.Begin(DepthSortMode.Immediate);
-            palette.DrawSkin(_sprites, _skin, _world, _world, state, Width, Height, mouse);
+            palette.DrawSkin(_sprites, _skin, _world, _world, state, Width, Height, mouse, freeBuild: false);
             _sprites.End();
             _geometry.Begin(Matrix4x4.Identity);
             palette.DrawGeometry(_geometry, null, state, Width, Height);

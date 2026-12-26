@@ -49,33 +49,6 @@ internal sealed class SessionFeatures(params SessionFeature[] ordered)
         }
     }
 
-    /// <inheritdoc cref="SessionFeature.OnConnectionLost"/>
-    public void OnConnectionLost()
-    {
-        foreach (SessionFeature feature in _ordered)
-        {
-            feature.OnConnectionLost();
-        }
-    }
-
-    /// <inheritdoc cref="SessionFeature.OnWorldLeft"/>
-    public void OnWorldLeft()
-    {
-        foreach (SessionFeature feature in _ordered)
-        {
-            feature.OnWorldLeft();
-        }
-    }
-
-    /// <inheritdoc cref="SessionFeature.OnZoneLeft"/>
-    public void OnZoneLeft()
-    {
-        foreach (SessionFeature feature in _ordered)
-        {
-            feature.OnZoneLeft();
-        }
-    }
-
     /// <inheritdoc cref="SessionFeature.OnConfigApplied"/>
     public void OnConfigApplied(ConfigCatalog catalog)
     {

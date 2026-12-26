@@ -10,6 +10,7 @@ using Nalix.Abstractions.Networking.Packets;
 namespace Carbon.Desktop.Tests.Live;
 
 /// <summary>Remembers the type of every packet the live host dispatches, so a scenario proves what it sent.</summary>
+/// <remarks>A type is remembered before its handler runs: what the handler does is waited for on its own.</remarks>
 [MiddlewareOrder(0)]
 internal sealed class SentPackets : IPacketMiddleware<IPacket>
 {

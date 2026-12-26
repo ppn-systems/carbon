@@ -34,6 +34,7 @@ using Carbon.Graphics.Batching.Procedural;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -152,7 +153,7 @@ public sealed class MultiplayerSessionTests
         try
         {
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(dbFactory);
+            DatabaseSchema schema = new(dbFactory);
             await schema.EnsureAsync().ConfigureAwait(true);
 
             SqlAccountStore accounts = new(new SqliteDatabase(dbFactory));
@@ -308,7 +309,7 @@ public sealed class MultiplayerSessionTests
 
                 // 4. Drive UDP movement + fixed server ticks until peer spawns and moves over AoI.
                 await Eventually.UntilAsync(
-                    () => clientB.RemoteEntities.Any(e => e.Name == "heroa" && e.Position.X > initialX + 32f) && clientA.LocalPlayerFood < 100f,
+                    () => clientB.RemoteEntities.Any(e => e.Name == "heroa" && e.Position.X > initialX + 32f) && clientA.Needs.Food < 100f,
                     "clientB sees heroa walk away and clientA's needs are synced",
                     () =>
                     {
@@ -317,10 +318,10 @@ public sealed class MultiplayerSessionTests
                     },
                     pauseMilliseconds: 15).ConfigureAwait(true);
 
-                clientA.LocalPlayerMaxFood.Should().Be(100f);
-                clientA.LocalPlayerFood.Should().BeLessThan(100f, "the server's hunger decay is synced in PlayerStatsSync").And.BeGreaterThan(99f);
-                clientA.LocalPlayerHungerState.Should().Be(0, "a fresh hero is fed");
-                clientA.LocalPlayerEatProgress.Should().BeLessThan(0f);
+                clientA.Needs.MaxFood.Should().Be(100f);
+                clientA.Needs.Food.Should().BeLessThan(100f, "the server's hunger decay is synced in PlayerStatsSync").And.BeGreaterThan(99f);
+                clientA.Needs.HungerState.Should().Be(0, "a fresh hero is fed");
+                clientA.Needs.EatProgress.Should().BeLessThan(0f);
 
                 clientB.RemoteEntities.Should().Contain(
                     e => e.Name == "heroa",
@@ -611,7 +612,7 @@ public sealed class MultiplayerSessionTests
                 WorldSeed = 50501UL,
                 Frequency = 0.02f,
             };
-            session.Feature<WorldEntrySession>().OnWorldZoneTransfer(home);
+            session.Feature<WorldJourney>().OnWorldZoneTransfer(home);
 
             session.Tower.View.IsRunning.Should().BeFalse();
         }
@@ -651,7 +652,7 @@ public sealed class MultiplayerSessionTests
                     PositionY = 100f,
                     ServerTick = 50UL,
                 };
-                session.Feature<WorldEntrySession>().OnWorldZoneTransfer(transfer);
+                session.Feature<WorldJourney>().OnWorldZoneTransfer(transfer);
 
                 using Contracts.Entities.S2C.EntitySpawn spawn = new()
                 {

@@ -172,10 +172,4 @@ internal sealed class AchievementSession(PacketOutbox outbox, SyncedAchievementC
         subscriptions.Add(tcp.On<AchievementStatus>(this.OnStatus));
         subscriptions.Add(tcp.On<PlayerTitleSync>(this.OnTitles));
     }
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
 }
