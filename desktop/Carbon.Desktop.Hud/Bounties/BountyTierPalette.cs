@@ -9,7 +9,7 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Hud.Bounties;
 
 /// <summary>
-/// Dark-fantasy metallic palettes and zero-allocation procedural vector emblems for 8 bounty tiers (ADR-077).
+/// The accent colour of each of the 8 bounty ranks (ADR-077), and the coin and diamond pips the lucky wheel also draws.
 /// </summary>
 internal static class BountyTierPalette
 {
