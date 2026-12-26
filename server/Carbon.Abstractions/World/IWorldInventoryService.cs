@@ -87,13 +87,6 @@ public interface IWorldInventoryService
     ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex);
 
     /// <summary>
-    /// Queues spinning the Fortune Teller's Lucky Wheel (<c>1x</c> or <c>10x</c>; ADR-082) near <paramref name="npcNetworkId"/>;
-    /// completes after the next tick (ADR-017) with the server-rolled wedge indices.
-    /// </summary>
-    ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
-        ValueTask.FromResult(LuckyWheelSpinReceipt.Refused(OpStatus.Invalid, Carbon.Contracts.Items.LuckyWheelError.InvalidRequest));
-
-    /// <summary>
     /// Queries, opens, answers or leaves a rift offer or run (ADR-106) next to the Rift Keeper
     /// <paramref name="npcNetworkId"/>.
     /// </summary>

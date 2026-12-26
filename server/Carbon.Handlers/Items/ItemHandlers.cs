@@ -275,39 +275,6 @@ public sealed partial class ItemHandlers
         await PacketReplies.SendMutationAsync(sender, outcome.Status, ItemOpCode.SocketItemRequest, ct).ConfigureAwait(false);
     }
 
-    /// <summary>Opcode <c>0x40F0</c>. Queues a <c>1x</c> or <c>10x</c> Lucky Wheel spin and answers with <see cref="LuckyWheelSpinResult"/> (ADR-082).</summary>
-    [PacketOpcode(ItemOpCode.LuckyWheelSpinRequest)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    [PacketTimeout(5_000)]
-    public async ValueTask HandleLuckyWheelSpinRequestAsync(IPacketContext<LuckyWheelSpinRequest> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        IPacketSender sender = context.Sender;
-        CancellationToken ct = context.CancellationToken;
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        LuckyWheelSpinRequest request = context.Packet;
-        ulong npcNetworkId = request.NpcNetworkId;
-        byte spinCount = request.SpinCount;
-        LuckyWheelSpinReceipt receipt = await _world.SubmitLuckyWheelSpinAsync(
-            connectionId,
-            npcNetworkId,
-            spinCount).ConfigureAwait(false);
-
-        using PacketScope<LuckyWheelSpinResult> lease = PacketFactory<LuckyWheelSpinResult>.Acquire();
-        LuckyWheelSpinResult reply = lease.Value;
-        reply.Status = receipt.Status;
-        reply.Error = receipt.IsOk
-            ? LuckyWheelError.None
-            : receipt.Error == LuckyWheelError.None
-                ? LuckyWheelError.InvalidRequest
-                : receipt.Error;
-        reply.SpinCount = receipt.IsOk ? receipt.SpinCount : (byte)0;
-        reply.WedgeIndices = receipt.IsOk ? receipt.WedgeIndices : ReadOnlyMemory<byte>.Empty;
-        await sender.ReplyAsync(reply, ct).ConfigureAwait(false);
-    }
-
     /// <summary>Opcode <c>0x40D8</c>. Queries, enters, leaves or claims from the challenge tower (ADR-095).</summary>
     [PacketOpcode(ItemOpCode.TowerCommand)]
     [PacketPermission(PermissionLevel.USER)]

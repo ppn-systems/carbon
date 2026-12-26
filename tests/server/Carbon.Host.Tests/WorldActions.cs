@@ -97,4 +97,8 @@ internal static class WorldActions
 
     public static WorldMutationOutcome TryHarvestProp(this AuthoritativeWorld world, ulong connectionId, int tileX, int tileY) =>
         world.Features.Harvest.TryHarvestProp(connectionId, tileX, tileY);
+
+
+    public static ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, byte spinCount) =>
+        world.Features.LuckyWheel.SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
 }

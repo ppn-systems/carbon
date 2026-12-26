@@ -660,10 +660,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         this.ResolveForConnection(connectionId).SubmitSocketItemAsync(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
 
     /// <inheritdoc/>
-    public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
-        this.ResolveForConnection(connectionId).SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
-
-    /// <inheritdoc/>
     public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
         this.ResolveForConnection(connectionId).TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
 

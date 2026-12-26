@@ -26,6 +26,8 @@ internal sealed class WorldPorts(WorldDirectory worlds)
 
     public IConnectionPort<IWorldHarvestService> Harvest { get; } = Port<IWorldHarvestService>(worlds, static world => world.Harvest);
 
+    public IConnectionPort<IWorldLuckyWheelService> LuckyWheel { get; } = Port<IWorldLuckyWheelService>(worlds, static world => world.LuckyWheel);
+
     private static ConnectionPort<TPort> Port<TPort>(WorldDirectory worlds, Func<WorldFeatures, TPort> select)
         where TPort : class => new(worlds.Sessions, select);
 }

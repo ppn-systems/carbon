@@ -184,10 +184,6 @@ public sealed partial class AuthoritativeWorld :
 
     // Lucky wheel.
 
-    /// <inheritdoc/>
-    public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
-        _parts.LuckyWheel.SubmitAsync(connectionId, npcNetworkId, spinCount);
-
     // Fast travel.
 
     /// <inheritdoc/>
