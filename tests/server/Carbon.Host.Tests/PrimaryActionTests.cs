@@ -1,33 +1,33 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System;
-using Carbon.Application.World;
-using Carbon.Contracts.Identity;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World;
 using Carbon.Application.World.Combat;
-using Carbon.Contracts.Common;
-using Carbon.Testing;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Combat.Statuses;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Identity;
 using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Simulation.ECS.Components;
+using Carbon.Progression.Skills;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Survival.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Progression.Skills;
 
 namespace Carbon.Host.Tests;
 
-public sealed class PlayerActionServiceTests
+public sealed class PrimaryActionTests
 {
     [Fact]
     public void Attack_HealingConsumableWhileHurt_HealsUsesOneAndStartsTheConsumableCooldown()

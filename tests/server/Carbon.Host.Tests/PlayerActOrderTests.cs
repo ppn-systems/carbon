@@ -17,6 +17,7 @@ using Carbon.Items.Definitions;
 using Carbon.Progression.Skills;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -363,6 +364,98 @@ public sealed class PlayerActOrderTests
         h.IsCooldownReady(AbilityIds.ActionLock).Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(0f, 0f, 0U)]
+    [InlineData(100f, 0f, 1U)]
+    public void Shot_AsksForTheManaBeforeItAsksForTheStamina(float mana, float stamina, uint refusals)
+    {
+        ItemArchetype staff = new ActionHarness().Find(a => a.ProjectileSpeed > 0f && a.AttackManaCost > 0f);
+        ActionHarness h = new(itemSwingCosts: new Dictionary<string, float> { [staff.Code] = StaminaTestConfig.RangedCost });
+        h.Hold(new ItemSlot(staff.Id, 1, Durability: staff.MaxDurability));
+        h.Player.CurrentMana = mana;
+        h.Player.CurrentStamina = stamina;
+
+        _ = h.Attack();
+
+        h.Player.StaminaRefusals.Should().Be(refusals);
+    }
+
+    [Fact]
+    public void Swings_CarryTheShareOfATickToTheNextOne()
+    {
+        ActionHarness h = new();
+        // Half a second at 30 Hz, twice as fast: seven and a half ticks.
+        h.Player.Stats = h.Player.Stats with { AttackSpeedMultiplier = 2f };
+        List<uint> waits = [];
+
+        for (int swing = 0; swing < 4; swing++)
+        {
+            h.Tick += 1000;
+            _ = h.Attack();
+            waits.Add(h.RemainingTicks(AbilityIds.Attack));
+        }
+
+        waits.Should().Equal(7U, 8U, 7U, 8U);
+    }
+
+    [Fact]
+    public void Kit_ThatPlacesNothing_StillStartsTheWait()
+    {
+        ActionHarness h = new();
+        ItemArchetype kit = h.Find(a => a.Category == ItemCategory.Placeable);
+        h.Hold(new ItemSlot(kit.Id, 1));
+        h.Player.PendingAttackAim = new Vector2(10_000f, 0f);
+
+        _ = h.Attack();
+
+        h.IsCooldownReady(AbilityIds.Attack).Should().BeFalse();
+        h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
+        h.Outbound.Pending.PlayerActs.Should().BeEmpty();
+        h.IsProtected.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Duel_Volley_EveryArrowBelongsToTheDuel()
+    {
+        SkillDefinition volley = SkillCatalog.Skills.All.ToArray().First(s => s.EffectKind == SkillEffectKind.ProjectileVolley);
+        ActionHarness h = new();
+        h.Ready(volley.Id);
+        Duel(h, fighting: true);
+        h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(volley.Id);
+
+        _ = h.Attack();
+
+        Arrows(h).Should().NotBeEmpty().And.OnlyContain(a => a.BoutId == 1U);
+    }
+
+    [Fact]
+    public void Duel_AreaSkill_PutsItsProcOnTheOpponentAndNotOnAMonsterBesideThem()
+    {
+        SkillDefinition burst = Skill(TestSkillIds.FlameBurstId);
+        ActionHarness h = new();
+        h.Ready(burst.Id);
+        h.Player.Stats = h.Player.Stats with { MaxMana = 10_000f, MaxStamina = 10_000f };
+        Entity mob = h.SpawnMonster(1_000_000f);
+        PlayerState opponent = Duel(h, fighting: true);
+        h.Simulation.Entities.SetTransform(mob, new Transform2D(new Vector2(22f, 0f)));
+
+        for (int cast = 0; cast < 20 && Effects(h, opponent.Entity) == 0; cast++)
+        {
+            h.Tick += 1000;
+            h.Player.RefillVitals();
+            h.Simulation.Entities.SetHealth(opponent.Entity, new HealthComponent(1_000_000f, 1_000_000f));
+            h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(burst.Id);
+            _ = h.Attack();
+        }
+
+        Effects(h, opponent.Entity).Should().BeGreaterThan(0);
+        Effects(h, mob).Should().Be(0);
+        h.Simulation.Entities.GetHealth(mob).Current.Should().Be(1_000_000f);
+    }
+
+    private static int Effects(ActionHarness h, Entity entity) =>
+        h.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(entity, out StatusEffectBuffer? buffer) ? buffer.Count : 0;
+
     private static SkillDefinition Skill(ushort id)
     {
         SkillCatalog.Skills.TryGet(id, out SkillDefinition? skill).Should().BeTrue();
@@ -415,12 +508,13 @@ public sealed class PlayerActOrderTests
     }
 
     // A second player as the other side, both of them past or before the countdown.
-    private static void Duel(ActionHarness h, bool fighting)
+    private static PlayerState Duel(ActionHarness h, bool fighting)
     {
         PlayerState opponent = h.Join(new Vector2(20f, 0f));
         opponent.Bout = new Fighter(opponent, h.Player, fighting);
         h.Player.Bout = new Fighter(h.Player, opponent, fighting);
         h.Player.PendingAttackAim = new Vector2(20f, 0f);
+        return opponent;
     }
 
     private sealed class Fighter(PlayerState state, PlayerState opponent, bool fighting) : BoutFighter(state)
