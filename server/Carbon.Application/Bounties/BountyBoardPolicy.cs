@@ -19,26 +19,19 @@ namespace Carbon.Application.Bounties;
 public sealed class BountyBoardPolicy
 {
     private const int MythrilLevel = 35;
-    private const ushort DefaultBossRewardItemId = 362;
     private const ushort DefaultLuckyTicketItemId = 369;
 
     /// <summary>Default fallback policy used when catalogs are omitted in unit tests.</summary>
     public static BountyBoardPolicy Default { get; } = new(
         [101, 102, 103, 104, 105],
         [141, 142, 143, 144],
-        [6, 7, 102, 105, 254],
-        [108, 109, 114, 115, 116, 145],
-        [160, 161, 356, 357, 358, 359, 362],
-        DefaultBossRewardItemId);
+        [108, 109, 114, 115, 116, 145]);
 
     /// <summary>Initializes a new instance of the <see cref="BountyBoardPolicy"/> class.</summary>
     public BountyBoardPolicy(
         ImmutableArray<ushort> overworldTargets,
         ImmutableArray<ushort> cavernTargets,
-        ImmutableArray<ushort> materialTargets,
-        ImmutableArray<ushort> bossOrEliteTargets,
-        ImmutableArray<ushort> bonusRewardItems,
-        ushort bossRewardItemId)
+        ImmutableArray<ushort> bossOrEliteTargets)
         : this(
             overworldTargets,
             overworldTargets,
@@ -50,10 +43,7 @@ public sealed class BountyBoardPolicy
             bossOrEliteTargets,
             overworldTargets,
             cavernTargets,
-            materialTargets,
             bossOrEliteTargets,
-            bonusRewardItems,
-            bossRewardItemId,
             DefaultLuckyTicketItemId)
     {
     }
@@ -69,10 +59,7 @@ public sealed class BountyBoardPolicy
         ImmutableArray<ushort> mythicTargets,
         ImmutableArray<ushort> overworldTargets,
         ImmutableArray<ushort> cavernTargets,
-        ImmutableArray<ushort> materialTargets,
         ImmutableArray<ushort> bossOrEliteTargets,
-        ImmutableArray<ushort> bonusRewardItems,
-        ushort bossRewardItemId,
         ushort luckyTicketItemId)
     {
         if (woodTargets.IsDefaultOrEmpty)
@@ -125,19 +112,9 @@ public sealed class BountyBoardPolicy
             throw new ArgumentException("Cavern targets must not be empty.", nameof(cavernTargets));
         }
 
-        if (materialTargets.IsDefaultOrEmpty)
-        {
-            throw new ArgumentException("Material targets must not be empty.", nameof(materialTargets));
-        }
-
         if (bossOrEliteTargets.IsDefaultOrEmpty)
         {
             throw new ArgumentException("Boss/elite targets must not be empty.", nameof(bossOrEliteTargets));
-        }
-
-        if (bonusRewardItems.IsDefaultOrEmpty)
-        {
-            throw new ArgumentException("Bonus reward items must not be empty.", nameof(bonusRewardItems));
         }
 
         this.WoodTargets = woodTargets;
@@ -150,10 +127,7 @@ public sealed class BountyBoardPolicy
         this.MythicTargets = mythicTargets;
         this.OverworldTargets = overworldTargets;
         this.CavernTargets = cavernTargets;
-        this.MaterialTargets = materialTargets;
         this.BossOrEliteTargets = bossOrEliteTargets;
-        this.BonusRewardItems = bonusRewardItems;
-        this.BossRewardItemId = bossRewardItemId != 0 ? bossRewardItemId : DefaultBossRewardItemId;
         this.LuckyTicketItemId = luckyTicketItemId != 0 ? luckyTicketItemId : DefaultLuckyTicketItemId;
     }
 
@@ -187,17 +161,8 @@ public sealed class BountyBoardPolicy
     /// <summary>Gets the cavern monster archetype IDs.</summary>
     public ImmutableArray<ushort> CavernTargets { get; }
 
-    /// <summary>Gets the deliverable material item IDs.</summary>
-    public ImmutableArray<ushort> MaterialTargets { get; }
-
     /// <summary>Gets the boss or elite monster archetype IDs.</summary>
     public ImmutableArray<ushort> BossOrEliteTargets { get; }
-
-    /// <summary>Gets the bonus consumable/material reward item IDs.</summary>
-    public ImmutableArray<ushort> BonusRewardItems { get; }
-
-    /// <summary>Gets the fixed bonus reward item ID for boss/elite contracts.</summary>
-    public ushort BossRewardItemId { get; }
 
     /// <summary>Gets the Lucky Spin Ticket item ID rolled by mystery bounty payouts.</summary>
     public ushort LuckyTicketItemId { get; }
@@ -328,65 +293,18 @@ public sealed class BountyBoardPolicy
             mythic = mythicSet.Count > 0 ? ToSortedImmutableArray(mythicSet) : bosses;
         }
 
-        ImmutableArray<ushort> materials = Default.MaterialTargets;
-        ImmutableArray<ushort> rewards = Default.BonusRewardItems;
-        ushort bossRewardId = Default.BossRewardItemId;
         ushort luckyTicketId = DefaultLuckyTicketItemId;
 
         if (items is not null)
         {
-            HashSet<ushort> materialSet = [];
-            HashSet<ushort> rewardSet = [];
-            ushort foundBossReward = 0;
-
             ReadOnlySpan<ItemCatalogEntry> allItems = items.All;
             for (int i = 0; i < allItems.Length; i++)
             {
                 ItemCatalogEntry entry = allItems[i];
-                if (entry.Id == 0U || entry.Id > ushort.MaxValue)
+                if (entry.Id is > 0U and <= ushort.MaxValue && string.Equals(entry.Code, "lucky_spin_ticket", StringComparison.Ordinal))
                 {
-                    continue;
+                    luckyTicketId = (ushort)entry.Id;
                 }
-
-                ushort id = (ushort)entry.Id;
-                if (entry.Category == ItemCategory.Resource && entry.MaxStack > 1)
-                {
-                    _ = materialSet.Add(id);
-                }
-
-                if (entry.Category is ItemCategory.Consumable or ItemCategory.Resource && entry.MaxStack > 1)
-                {
-                    _ = rewardSet.Add(id);
-                }
-
-                if (id == DefaultBossRewardItemId)
-                {
-                    foundBossReward = id;
-                }
-
-                if (string.Equals(entry.Code, "lucky_spin_ticket", StringComparison.Ordinal))
-                {
-                    luckyTicketId = id;
-                }
-            }
-
-            if (materialSet.Count > 0)
-            {
-                materials = ToSortedImmutableArray(materialSet);
-            }
-
-            if (rewardSet.Count > 0)
-            {
-                rewards = ToSortedImmutableArray(rewardSet);
-                if (foundBossReward == 0)
-                {
-                    foundBossReward = rewards[0];
-                }
-            }
-
-            if (foundBossReward != 0)
-            {
-                bossRewardId = foundBossReward;
             }
         }
 
@@ -401,10 +319,7 @@ public sealed class BountyBoardPolicy
             mythic,
             overworld,
             cavern,
-            materials,
             bosses,
-            rewards,
-            bossRewardId,
             luckyTicketId);
     }
 

@@ -273,7 +273,9 @@ internal sealed class WorldFeatures
     public required TreasureRequests TreasureRequests { get; init; }
     public required Commerce.PlayerWalletService Wallets { get; init; }
     public required WarReadiness WarReadiness { get; init; }
-    public required WorldBountyCoordinator WorldBounties { get; init; }
+    public required BountyProgressBook? BountyBook { get; init; }
+    public required BountyKillCounter BountyKills { get; init; }
+    public required BountyBoardService WorldBounties { get; init; }
 
     public required MonsterCatalog CreatureCatalog { get; init; }
 

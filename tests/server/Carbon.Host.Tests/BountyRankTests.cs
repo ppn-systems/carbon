@@ -11,6 +11,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Bounties;
 
 namespace Carbon.Host.Tests;
 
@@ -42,7 +43,7 @@ public sealed class BountyRankTests
     [Fact]
     public void Hunt_IsACavernContract_ExactlyWhenItsSpeciesLivesThere()
     {
-        BountyService service = new(TestGameplayEntropy.Create(1UL), TestGameplayEntropy.Key(1UL), new InMemoryBountyStore(), s_policy);
+        BountyService service = new(TestGameplayEntropy.Create(1UL), TestGameplayEntropy.Key(1UL), s_policy);
         BountyContractTemplate[] hunts = [.. Enumerable.Range(0, 200)
             .SelectMany(i => service.GetCharacterContracts(new Guid(i, 0, 0, new byte[8]), 1).Take((int)BountyTier.Platinum))];
 

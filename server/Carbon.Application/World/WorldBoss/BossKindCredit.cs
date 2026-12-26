@@ -10,7 +10,7 @@ namespace Carbon.Application.World.WorldBoss;
 /// A paid share of the event boss counts as a kill of the boss's kind, for the Codex and the contracts that name it
 /// (ADR-102). Runs inside the world tick lock.
 /// </summary>
-internal sealed class BossKindCredit(CodexDiscoveries codex, WorldBountyCoordinator bounties)
+internal sealed class BossKindCredit(CodexDiscoveries codex, BountyKillCounter bounties)
 {
     /// <summary>Credits <paramref name="state"/> with a kill of <paramref name="archetype"/>.</summary>
     public void CountLocked(PlayerState state, ushort archetype)

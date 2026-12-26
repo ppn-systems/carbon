@@ -3,27 +3,20 @@
 using System;
 using System.Buffers.Binary;
 using System.Collections.Immutable;
-using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
+using Carbon.Economy.Bounties;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Application.Bounties;
 
 /// <summary>
 /// Server-authoritative daily bounty board service (ADR-077).
-/// Generates the deterministic daily contracts of a character with <see cref="IGameplayEntropy"/> and carries the
-/// <see cref="IBountyStore"/>; the board's rules live in <c>WorldBountyCoordinator</c>.
+/// Generates the deterministic daily contracts of a character with <see cref="IGameplayEntropy"/>; the board's rules live
+/// in <see cref="BountyDay"/>.
 /// </summary>
-public sealed class BountyService
+public sealed class BountyService : IBountyDealer
 {
-    /// <summary>Number of contract rank slots offered on the daily bounty board.</summary>
-    public const int DailySlotCount = BountyTierCatalog.TierCount;
-
-    /// <summary>Maximum number of bounty contracts a character may accept per world day.</summary>
-    public const byte MaxDailyTurns = BountyTierCatalog.MaxDailyTurns;
-
     private readonly IGameplayEntropy _entropy;
-    private readonly IBountyStore _store;
     private readonly GameplayKey _rollKey;
     private volatile BountyBoardPolicy _policy;
 
@@ -33,18 +26,13 @@ public sealed class BountyService
     /// The key the contracts are rolled with. It must be the same in every run, unlike <see cref="IGameplayEntropy.KeyAt"/>:
     /// an accepted contract outlives a restart (<c>GameplayEntropy.BountyKey</c>).
     /// </param>
-    /// <param name="store">Persistent per-character bounty progress store.</param>
     /// <param name="policy">Optional catalog-driven target and reward ID policy.</param>
-    public BountyService(IGameplayEntropy entropy, GameplayKey rollKey, IBountyStore store, BountyBoardPolicy? policy = null)
+    public BountyService(IGameplayEntropy entropy, GameplayKey rollKey, BountyBoardPolicy? policy = null)
     {
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _store = store ?? throw new ArgumentNullException(nameof(store));
         _policy = policy ?? BountyBoardPolicy.Default;
         _rollKey = rollKey.IsZero ? throw new ArgumentException("The bounty roll key must not be all zero.", nameof(rollKey)) : rollKey;
     }
-
-    /// <summary>Gets the underlying persistence store.</summary>
-    internal IBountyStore Store => _store;
 
     /// <summary>Replaces the active bounty board policy (for example on config hot-reload).</summary>
     public void UpdatePolicy(BountyBoardPolicy policy) =>
@@ -54,7 +42,7 @@ public sealed class BountyService
     /// The contract of <paramref name="slot"/> as it was accepted: <paramref name="rolled"/> with the target and count its
     /// hunter took on, whatever the pools offer now.
     /// </summary>
-    internal BountyContractTemplate AsAccepted(int slot, BountyContractTemplate rolled, ushort targetId, ushort requiredCount) =>
+    public BountyContractTemplate AsAccepted(int slot, BountyContractTemplate rolled, ushort targetId, ushort requiredCount) =>
         rolled with
         {
             ObjectiveKind = _policy.ObjectiveFor(BountyTierCatalog.ForSlot(slot).ObjectiveKind, targetId),
@@ -75,9 +63,9 @@ public sealed class BountyService
     /// </summary>
     public void FillCharacterContracts(Guid characterId, int dayNumber, int turnNumber, ushort stamp, Span<BountyContractTemplate> destination)
     {
-        if (destination.Length < DailySlotCount)
+        if (destination.Length < BountyDay.SlotCount)
         {
-            throw new ArgumentException($"Destination must hold at least {DailySlotCount} contracts.", nameof(destination));
+            throw new ArgumentException($"Destination must hold at least {BountyDay.SlotCount} contracts.", nameof(destination));
         }
 
         ulong charLo = 0UL;
@@ -97,7 +85,7 @@ public sealed class BountyService
         DeterministicRandom rng = _rollKey.CreateRandom(GameplayDomain.Bounty, turnAndCharacter, characterKey, stamp);
         BountyBoardPolicy policy = _policy;
 
-        for (int slot = 0; slot < DailySlotCount; slot++)
+        for (int slot = 0; slot < BountyDay.SlotCount; slot++)
         {
             BountyTierSpec spec = BountyTierCatalog.ForSlot(slot);
             ImmutableArray<ushort> pool = policy.GetTargetsForTier(spec.Tier);
@@ -129,7 +117,6 @@ public sealed class BountyService
                 targetId,
                 reqCount,
                 rolledGold,
-                RewardPotential: 0UL,
                 rewardItem,
                 rewardItemCount,
                 rolledDiamonds);
@@ -139,7 +126,7 @@ public sealed class BountyService
     /// <summary>Generates the 8 tiered bounty contracts for (<paramref name="characterId"/>, <paramref name="dayNumber"/>, <paramref name="turnNumber"/>).</summary>
     internal BountyContractTemplate[] GetCharacterContracts(Guid characterId, int dayNumber, int turnNumber = 1)
     {
-        BountyContractTemplate[] templates = new BountyContractTemplate[DailySlotCount];
+        BountyContractTemplate[] templates = new BountyContractTemplate[BountyDay.SlotCount];
         this.FillCharacterContracts(characterId, dayNumber, turnNumber, this.StampFor(dayNumber), templates);
         return templates;
     }

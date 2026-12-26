@@ -25,8 +25,7 @@ internal sealed class RequestParts
                 built.Character.ProgressionService,
                 built.Character.Updates,
                 built.Ground.Time,
-                built.Ground.ActorsByNetworkId,
-                built.Ground.Npcs),
+                built.Ground.NpcReach),
             new(
                 built.Gate,
                 built.Ground.Players,
@@ -49,7 +48,7 @@ internal sealed class RequestParts
             this.BuildingRequests,
             this.BuildRightsRequests,
             this.WaystoneRequests,
-            built.Settlement.WorldBounties,
+            built.Settlement.BountyCommands,
             this.InventoryRequests,
             this.ForgeRequests,
             this.CreativeRequests,

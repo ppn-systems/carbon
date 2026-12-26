@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -19,6 +20,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Quests;
 using Carbon.Testing;
+using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
 using Xunit;
 
@@ -202,7 +204,12 @@ public sealed class QuestRuleTests
 
         f.World.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.OutOfRange);
         f.World.TryTurnInQuest(Conn, f.SpawnNpc(204)).Should().Be(OpStatus.OutOfRange, "the smith is not the elder");
-        f.World.TryTurnInQuest(Conn, f.SpawnNpc(215)).Should().Be(OpStatus.Ok);
+        ulong elder = f.SpawnNpc(215);
+        Vector2 beside = f.Position();
+        f.World.Simulation.Entities.SetTransform(f.Hero.Entity, new Transform2D(beside + new Vector2(600f, 0f)));
+        f.World.TryTurnInQuest(Conn, elder).Should().Be(OpStatus.OutOfRange, "the elder is too far away");
+        f.World.Simulation.Entities.SetTransform(f.Hero.Entity, new Transform2D(beside));
+        f.World.TryTurnInQuest(Conn, elder).Should().Be(OpStatus.Ok);
     }
 
     [Fact]

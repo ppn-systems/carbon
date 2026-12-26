@@ -13,7 +13,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
 using Carbon.Progression.Quests;
-using Carbon.Simulation.World;
 using Carbon.Economy.Gems;
 using Carbon.Application.World.WorldChat;
 using System;
@@ -24,8 +23,7 @@ namespace Carbon.Application.World.Sockets;
 internal sealed class SocketService
 {
     private readonly Lock _gate;
-    private readonly PlayerRegistry _players;
-    private readonly WorldSimulation _simulation;
+    private readonly LivingPlayers _living;
     private readonly InventoryService _inventory;
     private readonly PlayerUpdateReplicator _updates;
     private readonly BagReplicator _replicator;
@@ -37,8 +35,7 @@ internal sealed class SocketService
     /// <summary>Initializes a new instance of the <see cref="SocketService"/> class.</summary>
     public SocketService(
         Lock gate,
-        PlayerRegistry players,
-        WorldSimulation simulation,
+        LivingPlayers living,
         InventoryService inventory,
         PlayerUpdateReplicator updates,
         BagReplicator replicator,
@@ -48,8 +45,7 @@ internal sealed class SocketService
         WorldChatService notices)
     {
         _gate = gate;
-        _players = players;
-        _simulation = simulation;
+        _living = living;
         _inventory = inventory;
         _updates = updates;
         _replicator = replicator;
@@ -70,14 +66,11 @@ internal sealed class SocketService
 
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !_simulation.Entities.HasTransform(state.Entity))
+            if (!_living.TryGet(connectionId, out PlayerState? state, out Vector2 playerPos))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0U);
             }
 
-            Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
             Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
             state.Inventory.Slots.CopyTo(before);
             attempt = _inventory.Socket(state, action, slotIndex, socketIndex, gemSlotIndex, playerPos);

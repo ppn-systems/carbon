@@ -9,7 +9,6 @@ using Carbon.Contracts.Items;
 using Carbon.Economy.LuckyWheel;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.LuckyWheel;
 
@@ -18,8 +17,7 @@ namespace Carbon.Application.World.LuckyWheel;
 /// fortune teller, tickets, bag, purse. A refused spin changes nothing. Called under the world lock.
 /// </summary>
 internal sealed class LuckyWheelSpin(
-    PlayerRegistry players,
-    WorldSimulation simulation,
+    LivingPlayers living,
     BagLocks bags,
     WorldTables tables,
     FortuneTellerReach teller,
@@ -28,10 +26,7 @@ internal sealed class LuckyWheelSpin(
 {
     public LuckyWheelSpinReceipt SpinLocked(ulong connectionId, ulong npcNetworkId, byte spinCount)
     {
-        if (!players.TryGetByConnection(connectionId, out PlayerState? state) ||
-            state.IsDead ||
-            !simulation.Entities.IsAlive(state.Entity) ||
-            !simulation.Entities.HasTransform(state.Entity))
+        if (!living.TryGet(connectionId, out PlayerState? state, out _))
         {
             return LuckyWheelSpinReceipt.Refused(OpStatus.Forbidden, LuckyWheelError.InvalidRequest);
         }
