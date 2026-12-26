@@ -16,6 +16,7 @@ using Carbon.Items.Definitions;
 using Carbon.Simulation.World;
 
 using Carbon.Application.World.Needs;
+using Carbon.Application.World.Replication;
 
 namespace Carbon.Application.World.Auction;
 
@@ -28,6 +29,7 @@ internal sealed class AuctionWorldService
 {
     private readonly HeldCommitQueue<AuctionTicket> _queue;
     private readonly HeldCharacterSettlement _settlement;
+    private readonly BagReplicator _replicator;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly CharacterPersistenceService _persistence;
@@ -43,6 +45,7 @@ internal sealed class AuctionWorldService
         WorldSimulation simulation,
         CharacterPersistenceService persistence,
         HeldCharacterSettlement settlement,
+        BagReplicator replicator,
         WorldTables tables,
         Func<Vector2, bool> isNearAuctioneer,
         NeedsService needs,
@@ -54,6 +57,7 @@ internal sealed class AuctionWorldService
         _simulation = simulation;
         _persistence = persistence;
         _settlement = settlement;
+        _replicator = replicator;
         _tables = tables;
         _isNearAuctioneer = isNearAuctioneer;
         _needs = needs;
@@ -219,7 +223,7 @@ internal sealed class AuctionWorldService
         ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
         ticket.Character = _settlement.BuildRecord(state, listing.Item, bagSlot: -1, gold: 0L);
         _settlement.KeepGoldRoom(state, ticket.Price);
-        _settlement.QueueWallet(state);
+        _replicator.StageWallet(state);
         _markInventoryDirty(state);
         return AuctionResultCode.Ok;
     }
@@ -254,8 +258,8 @@ internal sealed class AuctionWorldService
         ticket.Held = true;
         ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
         ticket.Character = _persistence.BuildRecord(state, serializeInventory: true);
-        _settlement.QueueBagChanges(ticket.ConnectionId, before, state.Inventory);
-        _settlement.QueueWallet(state);
+        _ = _replicator.Stage(state, before);
+        _replicator.StageWallet(state);
         _markInventoryDirty(state);
         return AuctionResultCode.Ok;
     }

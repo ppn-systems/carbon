@@ -677,9 +677,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     /// <inheritdoc/>
     public string WorldId => _world.Id;
 
-    /// <inheritdoc />
-    public bool HasServerState(int chunkX, int chunkY) => _world.HasServerState(chunkX, chunkY);
-
     /// <inheritdoc/>
     public IReadOnlyList<string> KnownWorldIds => _gameData.KnownWorldIds;
 

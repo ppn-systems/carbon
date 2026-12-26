@@ -366,18 +366,24 @@ public static class Program
         // Sign-in and password change count wrong passwords together and hash behind one gate.
         LoginAttemptGate signInAttempts = new(new LoginRateLimiter(launch.Accounts.MaxRegistrationsPerAddress), TimeProvider.System);
         using PasswordHashGate hashGate = new();
-        using AuthService authService = new(
+        PasswordChecker passwordChecker = new(hasher, hashGate);
+        KickedAccounts kicked = new(TimeProvider.System);
+        AccountServices accounts = AccountServices.Create(
             stores.Accounts,
             stores.Characters,
-            hasher, time: null,
+            stores.RememberTokens,
+            hasher,
+            hashGate,
+            passwordChecker,
+            signInAttempts,
+            singleplayerAuth,
+            doors,
+            kicked,
+            TimeProvider.System,
             () => world.DefaultWorld.ItemRules,
             () => world.DefaultWorld.Progression,
-            stores.RememberTokens,
-            () => world.DefaultWorld.Races, singleplayerAuth,
-            launch.Accounts.MaxRegistrationsPerAddress, signInAttempts, hashGate, logger)
-        {
-            Doors = doors,
-            DebugKit = new DebugStarterKit
+            () => world.DefaultWorld.Races,
+            new DebugStarterKit
             {
                 ForgeKit = launch.Debug.UseForgeKit,
                 PetKit = launch.Debug.UsePetKit,
@@ -387,7 +393,7 @@ public static class Program
                 ArmorFxLevel = launch.Debug.ArmorFxLevel,
                 ArmorFxLines = launch.Debug.ArmorFxLines,
             },
-        };
+            logger);
 
         if (launch.Debug.IsActive)
         {
@@ -492,7 +498,7 @@ public static class Program
             cts,
             logger,
             modding,
-            authService.Kicked,
+            kicked,
             countdown,
             status,
             backups,
@@ -506,17 +512,19 @@ public static class Program
         PasswordChangeService passwords = new(
             stores.Accounts,
             hasher,
+            passwordChecker,
             stores.RememberTokens,
             signInAttempts,
             hashGate,
-            authService.Kicked,
+            kicked,
             transportRegistry,
-            logger: logger,
-            singleplayer: singleplayerAuth);
+            TimeProvider.System,
+            logger,
+            singleplayerAuth);
 
         NetworkApplication app = Startup.Build(
             launch.Listeners,
-            authService,
+            accounts,
             world,
             transportRegistry,
             logger,

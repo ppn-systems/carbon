@@ -1,0 +1,89 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Numerics;
+using Carbon.Abstractions.Identity;
+using Carbon.Abstractions.World;
+using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.C2S;
+using Carbon.Contracts.Identity.S2C;
+using Nalix.Abstractions.Networking;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Security;
+using Nalix.Codec.Extensions;
+using Nalix.Codec.Pooling;
+
+namespace Carbon.Handlers.Identity;
+
+/// <summary>The packet handler that says, before anyone signs in, whether a name is free (ADR-075).</summary>
+[PacketHandler("Carbon.Identity.ProfileStatus")]
+public sealed class ProfileStatusHandlers
+{
+    private readonly IAccountRegistration _registration;
+    private readonly IWorldSessionGateway _world;
+    private readonly LoopbackRule _loopback;
+
+    /// <summary>Initializes a new instance of the <see cref="ProfileStatusHandlers"/> class.</summary>
+    /// <param name="registration">Knows the names.</param>
+    /// <param name="world">The world's terrain and who is in it.</param>
+    /// <param name="loopback">Which addresses may ask.</param>
+    public ProfileStatusHandlers(IAccountRegistration registration, IWorldSessionGateway world, LoopbackRule loopback)
+    {
+        _registration = registration ?? throw new ArgumentNullException(nameof(registration));
+        _world = world ?? throw new ArgumentNullException(nameof(world));
+        _loopback = loopback ?? throw new ArgumentNullException(nameof(loopback));
+    }
+
+    /// <summary>Opcode <c>0x010A</c>. Probes whether a unified profile name is available, registered, or online (ADR-075).</summary>
+    [PacketOpcode(IdentityOpCode.ProfileStatusRequest)]
+    [PacketPermission(PermissionLevel.NONE)]
+    [PacketEncryption(true)]
+    [PacketRateLimit(10, 5)]
+    [PacketTimeout(5_000)]
+    public async ValueTask HandleProfileStatusAsync(IPacketContext<ProfileStatusRequest> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        // Captured before the first await: the pooled context may be recycled while persistence runs (audit TS-4).
+        IConnection connection = context.Connection;
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        string profileName = context.Packet.ProfileName;
+        ushort protocolVersion = context.Packet.ClientProtocolVersion;
+        if (_loopback.Refuses(connection.NetworkEndpoint?.Address))
+        {
+            await this.SendProfileStatusReplyAsync(sender, ProfileAvailability.Locked, ct).ConfigureAwait(false);
+            return;
+        }
+
+        ProfileAvailability availability = await _registration
+            .CheckProfileStatusAsync(profileName, protocolVersion, connection.NetworkEndpoint?.Address, _world.IsAccountOnline, ct)
+            .ConfigureAwait(false);
+
+        await this.SendProfileStatusReplyAsync(sender, availability, ct).ConfigureAwait(false);
+    }
+
+    private ValueTask SendProfileStatusReplyAsync(IPacketSender sender, ProfileAvailability availability, CancellationToken ct)
+    {
+        PacketScope<ProfileStatusReply> lease = PacketFactory<ProfileStatusReply>.Acquire();
+        try
+        {
+            ProfileStatusReply reply = lease.Value;
+            Vector2 spawn = _world.DefaultSpawnWorldPosition;
+            reply.Availability = availability;
+            reply.WorldSeed = _world.WorldSeed;
+            reply.TileSize = _world.TileSize;
+            reply.Frequency = _world.Frequency;
+            reply.SpawnX = spawn.X;
+            reply.SpawnY = spawn.Y;
+            return sender.ReplyAsync(reply, ct).DisposeOnCompletionAsync(lease);
+        }
+        catch
+        {
+            lease.Dispose();
+            throw;
+        }
+    }
+}

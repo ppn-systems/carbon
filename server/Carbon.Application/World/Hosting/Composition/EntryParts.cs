@@ -9,7 +9,7 @@ internal sealed class EntryParts
 {
     public EntryParts(WorldBlueprint built)
     {
-        PlayerEntryService entry = new(built.Ground.Simulation, built.Ground.Tables, built.Character.ProgressionService, built.Character.Needs, built.Character.StatusEffects, built.Character.Inventory, built.Character.Commerce);
+        PlayerEntryService entry = new(built.Ground.Simulation, built.Ground.Tables, built.Character.ProgressionService, built.Character.Needs, built.Character.StatusEffects, built.Character.Inventory, built.Ground.BagReplicator);
         AdmissionGate admission = new(built.Ground.Players, built.Lifecycle.Record, built.Lifecycle.Departure, built.Arena.Arenas);
         LookChoice looks = new(built.Ground.Tables, built.Ground.Time);
         PlayerExploration exploration = new(built.Ground.Traits, built.Ground.ChunkWorld, built.Character.Codex, built.Character.QuestGoals, built.Settlement.Population, built.Dependencies.TileSize);
@@ -30,7 +30,7 @@ internal sealed class EntryParts
             built.Ground.Environment, built.Ground.Clock, built.Lifecycle.Night, built.Ground.Sinks.Environment, built.Character.CodexLoader, built.Treasure.HuntLoads,
             new EntryAnnouncement(built.Character.ProgressionService, () => built.Ground.Shared.LifecycleObserver.OrNull, built.Dependencies.WorldId));
         LingerRefresh refresh = new(
-            exploration, built.Character.Commerce, built.Character.QuestEntry, built.Command.Shrines, new LookChange(looks, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes));
+            exploration, built.Ground.BagReplicator, built.Character.QuestEntry, built.Command.Shrines, new LookChange(looks, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes));
 
         this.Admission = new PlayerAdmissionService(built.Gate, looks, admission, arrival, joining, description, welcome);
         this.Resume = new PlayerResumeService(

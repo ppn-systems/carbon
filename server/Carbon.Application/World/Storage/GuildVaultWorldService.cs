@@ -18,6 +18,7 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 using Carbon.Simulation.World;
+using Carbon.Application.World.Replication;
 
 namespace Carbon.Application.World.Storage;
 
@@ -33,6 +34,7 @@ internal sealed class GuildVaultWorldService
 
     private readonly HeldCommitQueue<GuildVaultTicket> _queue;
     private readonly HeldCharacterSettlement _settlement;
+    private readonly BagReplicator _replicator;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
@@ -55,6 +57,7 @@ internal sealed class GuildVaultWorldService
         float tileSize,
         CharacterPersistenceService persistence,
         HeldCharacterSettlement settlement,
+        BagReplicator replicator,
         WorldTables tables,
         Action<PlayerState> markInventoryDirty,
         Func<ulong, bool> isBagLocked,
@@ -71,6 +74,7 @@ internal sealed class GuildVaultWorldService
         _isBagLocked = isBagLocked;
         _clock = clock;
         _settlement = settlement;
+        _replicator = replicator;
         _queue = new HeldCommitQueue<GuildVaultTicket>(ticket => ticket.Result = this.PrepareLocked(ticket), this.CompleteLocked);
     }
 
@@ -237,7 +241,7 @@ internal sealed class GuildVaultWorldService
                 }
 
                 _settlement.KeepGoldRoom(state, ticket.Gold);
-                _settlement.QueueWallet(state);
+                _replicator.StageWallet(state);
                 break;
 
             case GuildVaultAction.Open:
@@ -262,7 +266,7 @@ internal sealed class GuildVaultWorldService
         else
         {
             ticket.Character = _persistence.BuildRecord(state, serializeInventory: true);
-            _settlement.QueueBagChanges(ticket.ConnectionId, bagBefore, bag);
+            _ = _replicator.Stage(state, bagBefore);
             _markInventoryDirty(state);
         }
 

@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -86,10 +85,10 @@ public sealed class CharacterLookTests : IDisposable
     [InlineData((ushort)1, (byte)0, new byte[] { 0, 0, 0, 4 })]
     public async Task CreateCharacterAsync_LookNotInRacesJson_IsRejectedAndNothingIsStored(ushort raceId, byte bodyType, byte[] options)
     {
-        using AuthService auth = this.CreateAuth(RaceCatalog.LoadShippedDefaults());
+        using TestAccounts auth = this.CreateAuth(RaceCatalog.LoadShippedDefaults());
         Guid account = await RegisterAsync(auth, "looker").ConfigureAwait(true);
 
-        CharacterCreateOutcome result = await auth.CreateCharacterAsync(account, "badlook", new CharacterLook(raceId, bodyType, options), 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome result = await auth.Characters.CreateCharacterAsync(account, "badlook", new CharacterLook(raceId, bodyType, options), 0f, 0f).ConfigureAwait(true);
 
         result.Succeeded.Should().BeFalse();
         result.FailureReason.Should().Be("invalid_look");
@@ -107,10 +106,10 @@ public sealed class CharacterLookTests : IDisposable
     [InlineData("abcdefghijklmnopqrstu")]
     public async Task CreateCharacterAsync_InvalidCharacterName_IsRejectedWithInvalidName(string badName)
     {
-        using AuthService auth = this.CreateAuth(RaceCatalog.LoadShippedDefaults());
+        using TestAccounts auth = this.CreateAuth(RaceCatalog.LoadShippedDefaults());
         Guid account = await RegisterAsync(auth, "namer").ConfigureAwait(true);
 
-        CharacterCreateOutcome result = await auth.CreateCharacterAsync(account, badName, TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome result = await auth.Characters.CreateCharacterAsync(account, badName, TestLooks.Human, 0f, 0f).ConfigureAwait(true);
 
         result.Succeeded.Should().BeFalse();
         result.FailureReason.Should().Be("invalid_name");
@@ -121,14 +120,14 @@ public sealed class CharacterLookTests : IDisposable
     public async Task ConfigOnlyRace_CreateStoreEnterAndReplicate_WorksWithoutCodeChanges()
     {
         RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
-        using AuthService auth = this.CreateAuth(races);
+        using TestAccounts auth = this.CreateAuth(races);
         Guid accountKin = await RegisterAsync(auth, "kinfolk").ConfigureAwait(true);
         Guid accountPlain = await RegisterAsync(auth, "plainfolk").ConfigureAwait(true);
         CharacterLook kin = new(4242, 5, [1, 2]);
         CharacterLook human = new(1, 0, [0]);
 
-        CharacterCreateOutcome created = await auth.CreateCharacterAsync(accountKin, "kinling", kin, 0f, 0f).ConfigureAwait(true);
-        CharacterCreateOutcome plain = await auth.CreateCharacterAsync(accountPlain, "plainly", human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(accountKin, "kinling", kin, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome plain = await auth.Characters.CreateCharacterAsync(accountPlain, "plainly", human, 0f, 0f).ConfigureAwait(true);
 
         created.Succeeded.Should().BeTrue("race 4242 is defined by config alone");
         plain.Succeeded.Should().BeTrue();
@@ -170,12 +169,12 @@ public sealed class CharacterLookTests : IDisposable
     public async Task CreateCharacterAsync_SecondCharacterOnSameAccount_IsRejectedWithCharacterLimitReached()
     {
         RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
-        using AuthService auth = this.CreateAuth(races);
+        using TestAccounts auth = this.CreateAuth(races);
         Guid account = await RegisterAsync(auth, "solo_owner").ConfigureAwait(true);
 
         CharacterLook human = new(1, 0, [0]);
-        CharacterCreateOutcome first = await auth.CreateCharacterAsync(account, "firsthero", human, 0f, 0f).ConfigureAwait(true);
-        CharacterCreateOutcome second = await auth.CreateCharacterAsync(account, "secondhero", human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome first = await auth.Characters.CreateCharacterAsync(account, "firsthero", human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome second = await auth.Characters.CreateCharacterAsync(account, "secondhero", human, 0f, 0f).ConfigureAwait(true);
 
         first.Succeeded.Should().BeTrue();
         second.Succeeded.Should().BeFalse();
@@ -186,9 +185,9 @@ public sealed class CharacterLookTests : IDisposable
     public async Task TryEnterWorld_WithANewLook_SavesItWithTheCharacterAndIgnoresAnInvalidOne()
     {
         RaceCatalog races = RaceCatalog.LoadFromJson(TestRaceJson);
-        using AuthService auth = this.CreateAuth(races);
+        using TestAccounts auth = this.CreateAuth(races);
         Guid account = await RegisterAsync(auth, "skin_owner").ConfigureAwait(true);
-        CharacterCreateOutcome created = await auth.CreateCharacterAsync(account, "skinheroo", new CharacterLook(1, 0, [0]), 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(account, "skinheroo", new CharacterLook(1, 0, [0]), 0f, 0f).ConfigureAwait(true);
         created.Succeeded.Should().BeTrue();
         AuthoritativeWorld world = await this.CreateWorldAsync(new RecordingOutboundSink(), races).ConfigureAwait(true);
 
@@ -216,9 +215,9 @@ public sealed class CharacterLookTests : IDisposable
     private static CharacterRecord Character(Guid account, string name, CharacterLook look) =>
         new(Guid.NewGuid(), account, name, 1, look, 16f * 32f, 16f * 32f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
 
-    private static async Task<Guid> RegisterAsync(AuthService auth, string username)
+    private static async Task<Guid> RegisterAsync(TestAccounts auth, string username)
     {
-        AuthOutcome registered = await auth.RegisterAsync(username, "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome registered = await auth.Registration.RegisterAsync(username, "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         registered.Status.Should().Be(AuthStatus.Ok);
         return registered.AccountId;
     }
@@ -233,11 +232,11 @@ public sealed class CharacterLookTests : IDisposable
 
     private async Task<Guid> AccountAsync(string username)
     {
-        using AuthService auth = this.CreateAuth(RaceCatalog.LoadShippedDefaults());
+        using TestAccounts auth = this.CreateAuth(RaceCatalog.LoadShippedDefaults());
         return await RegisterAsync(auth, username).ConfigureAwait(true);
     }
 
-    private AuthService CreateAuth(RaceCatalog races) =>
+    private TestAccounts CreateAuth(RaceCatalog races) =>
         new(new SqlAccountStore(new SqliteDatabase(_factory)), _characters, new Pbkdf2PasswordHasher(), races: () => races);
 
     private async Task<AuthoritativeWorld> CreateWorldAsync(RecordingOutboundSink sink, RaceCatalog races)

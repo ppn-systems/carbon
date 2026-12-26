@@ -1,11 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Items.Catalog;
@@ -27,7 +25,7 @@ internal sealed class FurnaceHand(
     BurningFurnaces burning,
     FurnaceChanges changes,
     WorldTables tables,
-    OutboundTickBuffer outbound,
+    BagReplicator replicator,
     Action<PlayerState> markInventoryDirty)
 {
     private readonly FurnaceReach _reach = reach ?? throw new ArgumentNullException(nameof(reach));
@@ -35,9 +33,8 @@ internal sealed class FurnaceHand(
     private readonly BurningFurnaces _burning = burning ?? throw new ArgumentNullException(nameof(burning));
     private readonly FurnaceChanges _changes = changes ?? throw new ArgumentNullException(nameof(changes));
     private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-    private readonly OutboundTickBuffer _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
+    private readonly BagReplicator _replicator = replicator ?? throw new ArgumentNullException(nameof(replicator));
     private readonly Action<PlayerState> _markInventoryDirty = markInventoryDirty ?? throw new ArgumentNullException(nameof(markInventoryDirty));
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modified = new(8);
 
     /// <summary>
     /// Moves items between the bag and a furnace slot (synchronous form for the tick and tests). Call under the world lock.
@@ -90,12 +87,7 @@ internal sealed class FurnaceHand(
             _burning.Activate(key, in furnace);
         }
 
-        _modified.Clear();
-        InventorySlotRules.CollectModifiedSlots(before, bag.Slots, _modified);
-        for (int i = 0; i < _modified.Count; i++)
-        {
-            _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, _modified[i].SlotIndex, _modified[i].Slot));
-        }
+        _ = _replicator.Stage(state, before);
 
         _markInventoryDirty(state);
         _changes.PublishTransfer(connectionId, tileX, tileY, in furnace);

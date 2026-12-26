@@ -112,10 +112,12 @@ public sealed class SeparationAgainstWallsTests
             return true;
         }
 
-        public bool Raycast(in Ray2D ray, out RaycastHit2D hit)
+        public bool RaycastSight(in Ray2D ray, out RaycastHit2D hit)
         {
             hit = RaycastHit2D.None;
             return false;
         }
+
+        public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit) => this.RaycastSight(in ray, out hit);
     }
 }

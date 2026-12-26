@@ -88,12 +88,6 @@ public interface IWorldTerrainView
     /// <summary>Gets the lifecycle stage of <see cref="AuthoritativeNightEvent"/> (ADR-068).</summary>
     NightEventPhase AuthoritativeNightEventPhase => NightEventPhase.None;
 
-    /// <summary>
-    /// Gets whether the client holds the server's state of a chunk, not only what it generated: only then does a tile
-    /// that holds nothing mean that nothing stands there.
-    /// </summary>
-    bool HasServerState(int chunkX, int chunkY) => false;
-
     /// <summary>Drains chunk coordinates invalidated by incoming network prop/structure/delta updates.</summary>
     void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination);
 

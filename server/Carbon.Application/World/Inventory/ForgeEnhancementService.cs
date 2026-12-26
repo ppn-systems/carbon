@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Deeds;
-using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.World;
@@ -17,20 +16,20 @@ using Carbon.Items.Containers;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.World;
 using Carbon.Economy.Enhancement;
+using System;
 
 namespace Carbon.Application.World.Inventory;
 
 /// <summary>One enhancement attempt at a forge (ADR-024), with the news of a great success or a broken item.</summary>
 internal sealed class ForgeEnhancementService
 {
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
-
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly InventoryService _inventory;
     private readonly PlayerUpdateReplicator _updates;
     private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly WorldTables _tables;
     private readonly CharacterProgressionService _progression;
     private readonly ICharacterChanges _changes;
@@ -45,6 +44,7 @@ internal sealed class ForgeEnhancementService
         InventoryService inventory,
         PlayerUpdateReplicator updates,
         OutboundTickBuffer outbound,
+        BagReplicator replicator,
         WorldTables tables,
         CharacterProgressionService progression,
         ICharacterChanges changes,
@@ -57,6 +57,7 @@ internal sealed class ForgeEnhancementService
         _inventory = inventory;
         _updates = updates;
         _outbound = outbound;
+        _replicator = replicator;
         _tables = tables;
         _progression = progression;
         _changes = changes;
@@ -82,8 +83,10 @@ internal sealed class ForgeEnhancementService
             }
 
             Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
+            Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
+            state.Inventory.Slots.CopyTo(before);
             OpStatus status = _inventory.Upgrade(
-                state, slotIndex, protectionItemId, playerPos, deterministicRollSeed, _slotScratch, out attempt, out uint experience);
+                state, slotIndex, protectionItemId, playerPos, deterministicRollSeed, out attempt, out uint experience);
             if (status != OpStatus.Ok)
             {
                 return new WorldMutationOutcome(status, 0U);
@@ -111,7 +114,7 @@ internal sealed class ForgeEnhancementService
             bool announce = _tables.ItemRules.Enhancement.IsAnnounced(attempt.Outcome, attempt.NewLevel);
             byte announceLevel = attempt.IsDestroyed ? attempt.PreviousLevel : attempt.NewLevel;
 
-            _updates.StageSlots(connectionId, _slotScratch);
+            _ = _replicator.Stage(state, before);
             _updates.StageStats(state, leveledUp: state.HasLeveledUpPending);
             if (equipmentVisible)
             {
@@ -120,7 +123,7 @@ internal sealed class ForgeEnhancementService
 
             if (attempt.GoldSpent > 0L)
             {
-                _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+                _replicator.StageWallet(state);
             }
 
             if (announce)

@@ -26,13 +26,13 @@ internal sealed class HandParts
         this.PropNotice = new(built.Ground.Outbound, built.Ground.Area.AppendTileRecipients);
         this.PropRegrowth = new PropRegrowthService(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.PropRegrowth, built.Dependencies.TileSize, built.Dependencies.TickRate,
-            built.Ground.Tables, built.Ground.Outbound, built.Ground.Flusher.MarkTileDirty, this.PropNotice, this.Reach.IsWithinRange, built.Ground.Clock, built.Character.Changes);
+            built.Ground.Tables, built.Ground.BagReplicator, built.Ground.Flusher.MarkTileDirty, this.PropNotice, this.Reach.IsWithinRange, built.Ground.Clock, built.Character.Changes);
         this.Gear = new WornGear(built.Character.ProgressionService, built.Ground.Simulation, built.Character.Updates);
-        this.Wear = new EquipmentWearService(built.Ground.Tables, built.Ground.Outbound, built.Character.Changes, this.Gear);
-        this.Boats = new Boats.BoatService(built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Outbound, built.Ground.Tables, this.Wear);
+        this.Wear = new EquipmentWearService(built.Ground.Tables, built.Ground.Outbound, built.Ground.BagReplicator, built.Character.Changes, this.Gear);
+        this.Boats = new Boats.BoatService(built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.BagReplicator, built.Ground.Tables, this.Wear);
 
         this.Mounts = new Mounts.MountService(
-            built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Tables, built.Dependencies.WorldKind, built.Dependencies.GeneratorKind, this.Wear, built.Character.Chat);
+            built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Ground.BagReplicator, built.Ground.Tables, built.Dependencies.WorldKind, built.Dependencies.GeneratorKind, this.Wear, built.Character.Chat);
         this.Vehicles = new PlayerVehicles(this.Boats, this.Mounts);
         this.SwingTarget = new(built.Ground.ChunkWorld, built.Dependencies.TileSize, this.Reach.IsInSight);
         this.PropStrikes = new(
@@ -52,7 +52,7 @@ internal sealed class HandParts
                     ? held.HarvestYieldMultiplier(built.Character.StatusEffects.Catalog)
                     : 1f));
         this.PropSwing = new PropSwing(
-            built.Ground.Simulation, this.SwingTarget, this.PropStrikes, this.PropNotice, built.Ground.Outbound, new StructureBlowService(built.Creature.Construction, built.Ground.Tables, built.Ground.Outbound));
+            built.Ground.Simulation, this.SwingTarget, this.PropStrikes, this.PropNotice, built.Ground.BagReplicator, new StructureBlowService(built.Creature.Construction, built.Ground.Tables, built.Ground.Outbound));
         this.Projectiles = new ProjectileService(built.Ground.Simulation, built.Ground.ChunkWorld, WorldLayers.Monster, built.Ground.Ids);
 
         this.Stamina = new StaminaService(built.Ground.Simulation, built.Dependencies.Stamina, built.Ground.Outbound);

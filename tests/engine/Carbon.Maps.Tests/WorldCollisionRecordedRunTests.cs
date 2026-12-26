@@ -47,7 +47,7 @@ public sealed class WorldCollisionRecordedRunTests
     [InlineData("open-12345", "walks=1b36379f00b80dc4", "pushes=501c18bfce940b30", "rays=42f795fd20fc5387", "surface=e45a7d48c78c1a85")]
     [InlineData("open-777", "walks=00e757f46028c45c", "pushes=27e119d5b9610f03", "rays=f621a170c6e29606", "surface=87c4edf1f59ac135")]
     [InlineData("cavern", "walks=18a4330c4f21e02c", "pushes=cf3acef000c21aeb", "rays=bf62ffbc58aa633c", "surface=0467d5ceaaf15b05")]
-    [InlineData("skyhaven", "walks=f0607e794954eb8e", "pushes=59b161feeb1bdbbd", "rays=3698e4676c3e0f12", "surface=a0f2815562286ff6")]
+    [InlineData("skyhaven", "walks=f0607e794954eb8e", "pushes=59b161feeb1bdbbd", "rays=0a31f8db7e6864f7", "surface=a0f2815562286ff6")]
     [InlineData("village", "walks=7b9c7e9ddd47909d", "pushes=3ca216f6a1110a56", "rays=5311c158bf87b673", "surface=bd23921f44adad25")]
     public void Collision_OverARecordedRun_KeepsEveryBit(string name, string walks, string pushes, string rays, string surface)
     {
@@ -74,7 +74,8 @@ public sealed class WorldCollisionRecordedRunTests
             Vector2 position = sites[i % sites.Count];
             _ = world.ResolveCircleCollision(ref position, s_radii[i % s_radii.Length], s_masks[i % s_masks.Length], out _);
             Ray2D ray = new(sites[i % sites.Count], i % 2 == 0 ? direction : -direction, 200f);
-            _ = world.Raycast(in ray, out _);
+            _ = world.RaycastWay(in ray, uint.MaxValue, out _);
+            _ = world.RaycastSight(in ray, out _);
         });
 
         result.Bytes.Should().Be(0, result.ToString());
@@ -347,7 +348,7 @@ public sealed class WorldCollisionRecordedRunTests
                 float length = i % 97 == 0 ? float.PositiveInfinity : 8f + (_random.NextSingle() * 400f);
                 Vector2 direction = i % 11 == 0 ? Vector2.UnitX : (i % 13 == 0 ? -Vector2.UnitY : this.Direction());
                 Ray2D ray = new(this.Near(), direction, length);
-                bool hit = world.Raycast(in ray, out RaycastHit2D found);
+                bool hit = world.RaycastWay(in ray, uint.MaxValue, out RaycastHit2D found);
                 this.Hits += hit ? 1 : 0;
                 _rays = Add(_rays, hit ? 1 : 0);
                 if (hit)

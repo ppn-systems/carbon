@@ -9,7 +9,6 @@ using System.Numerics;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
@@ -27,7 +26,7 @@ namespace Carbon.Application.World.Admin;
 internal sealed class WorldAdminInventoryService
 {
     private readonly WorldSimulation _simulation;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly WorldTables _tables;
     private readonly GroundLootService _groundLoot;
     private readonly IAdminTargets _targets;
@@ -39,7 +38,7 @@ internal sealed class WorldAdminInventoryService
 
     public WorldAdminInventoryService(
         WorldSimulation simulation,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         WorldTables tables,
         GroundLootService groundLoot,
         IAdminTargets targets,
@@ -50,7 +49,7 @@ internal sealed class WorldAdminInventoryService
         PlayerUpdateReplicator updates)
     {
         _simulation = simulation;
-        _outbound = outbound;
+        _replicator = replicator;
         _tables = tables;
         _groundLoot = groundLoot;
         _targets = targets;
@@ -149,11 +148,7 @@ internal sealed class WorldAdminInventoryService
         }
 
         target.IsPersistenceDirty = true;
-        _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(
-            target.Session.ConnectionId,
-            target.Wallet.Gold,
-            target.Wallet.Diamonds,
-            target.Wallet.Sequence));
+        _replicator.StageWallet(target);
 
         long newBalance = kind == CurrencyKind.Gold ? target.Wallet.Gold : target.Wallet.Diamonds;
         return new WorldAdminOutcome(
@@ -344,18 +339,7 @@ internal sealed class WorldAdminInventoryService
 
     private void StageAdminSlotDiffsLocked(PlayerState state, ReadOnlySpan<ItemSlot> before)
     {
-        ReadOnlySpan<ItemSlot> after = state.Inventory.Slots;
-        bool changed = false;
-        for (int i = 0; i < after.Length; i++)
-        {
-            if (before[i] != after[i])
-            {
-                _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)i, after[i]));
-                changed = true;
-            }
-        }
-
-        if (changed)
+        if (_replicator.Stage(state, before) > 0)
         {
             _characters.MarkDirty(state, inventoryChanged: true);
         }

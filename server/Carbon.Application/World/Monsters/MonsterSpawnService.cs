@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Physics.Shapes;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -300,7 +301,8 @@ internal sealed class MonsterSpawnService
                     : _creatures.Spawner.Scaling.Compute(Vector2.Distance(center, _chunkWorld.SpawnWorldPosition), _creatures.Spawner.IsNight, summonDef);
                 // Placed by the ground the summoned species can stand on: the base grid is the walker's, to which deep water
                 // is a wall and the shore is open.
-                ITileWalkabilityGrid? ground = _chunkWorld.NavGrid?.ForTerrainMask(MonsterFactory.TerrainMaskOf(summonDef));
+                uint summonTerrain = MonsterFactory.TerrainMaskOf(summonDef);
+                ITileWalkabilityGrid? ground = _chunkWorld.NavGrid?.ForTerrainMask(summonTerrain);
                 Entity quarry = _simulation.Entities.TryGetComponent(util.Attacker, out AiBrainComponent callerBrain) &&
                     _simulation.Entities.IsAlive(callerBrain.TargetEntity)
                         ? callerBrain.TargetEntity
@@ -309,7 +311,9 @@ internal sealed class MonsterSpawnService
                 {
                     float angle = s / (float)toSpawn * MathF.Tau;
                     Vector2 spawnPos = center + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 46f);
-                    if (!this.CanStand(ground, spawnPos))
+                    // Beside its caller only where the caller has a way to as the summoned moves (ADR-144).
+                    Ray2D way = new(center, spawnPos - center, Vector2.Distance(center, spawnPos));
+                    if (!this.CanStand(ground, spawnPos) || _chunkWorld.RaycastWay(in way, summonTerrain, out _))
                     {
                         if (!this.CanStand(ground, center))
                         {

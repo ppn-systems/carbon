@@ -160,7 +160,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
                 break;
             case Ending.MonsterHit:
                 Vector2 at = f.Position(ConnA);
-                _ = f.World.Projectiles.Spawn(999_999UL, 0UL, fromPlayer: false, at - new Vector2(6f, 0f), new Vector2(90f, 0f), 1, 20f, false, 30U);
+                _ = f.World.Projectiles.Spawn(999_999UL, 0UL, fromPlayer: false, shooter: at - new Vector2(6f, 0f), at - new Vector2(6f, 0f), new Vector2(90f, 0f), 1, 20f, false, 30U);
                 for (int i = 0; i < 20 && f.World.DuelTable.Count > 0; i++)
                 {
                     f.Step(1);
@@ -479,7 +479,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
             _ = f.World.EnqueueAttackInput(ConnA, 0UL, f.Position(ConnB), 0);
             _ = f.World.EnqueueAttackInput(ConnC, f.Player(ConnA).Session.PlayerNetworkId, f.Position(ConnA), 0);
             _ = f.World.Projectiles.Spawn(
-                f.Player(ConnA).Session.PlayerNetworkId, ConnA, fromPlayer: true, f.Position(ConnA), new Vector2(240f, 0f), 1, 0f, false, 20U);
+                f.Player(ConnA).Session.PlayerNetworkId, ConnA, fromPlayer: true, shooter: f.Position(ConnA), f.Position(ConnA), new Vector2(240f, 0f), 1, 0f, false, 20U);
             f.Step(1);
         }
 

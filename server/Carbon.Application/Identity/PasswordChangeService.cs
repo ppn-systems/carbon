@@ -20,18 +20,20 @@ public sealed class PasswordChangeService : IPasswordChangeService
 {
     private readonly IAccountStore _accounts;
     private readonly IPasswordHasher _hasher;
+    private readonly PasswordChecker _passwords;
     private readonly IRememberTokenStore _rememberTokens;
     private readonly LoginAttemptGate _attempts;
     private readonly PasswordHashGate _hashGate;
     private readonly KickedAccounts _heldOut;
     private readonly IConnectionDisconnectPort _disconnect;
     private readonly TimeProvider _time;
-    private readonly ILogger? _logger;
+    private readonly ILogger _logger;
     private readonly bool _singleplayer;
 
     /// <summary>Initializes a new instance of the <see cref="PasswordChangeService"/> class.</summary>
     /// <param name="accounts">The account store.</param>
-    /// <param name="hasher">The password hasher.</param>
+    /// <param name="hasher">Hashes the new password.</param>
+    /// <param name="passwords">Compares the current password, as sign-in does.</param>
     /// <param name="rememberTokens">The remembered sign-ins.</param>
     /// <param name="attempts">The throttle sign-in uses.</param>
     /// <param name="hashGate">The gate sign-in hashes behind.</param>
@@ -43,25 +45,27 @@ public sealed class PasswordChangeService : IPasswordChangeService
     public PasswordChangeService(
         IAccountStore accounts,
         IPasswordHasher hasher,
+        PasswordChecker passwords,
         IRememberTokenStore rememberTokens,
         LoginAttemptGate attempts,
         PasswordHashGate hashGate,
         KickedAccounts heldOut,
         IConnectionDisconnectPort disconnect,
-        TimeProvider? time = null,
-        ILogger? logger = null,
-        SingleplayerAuthOptions? singleplayer = null)
+        TimeProvider time,
+        ILogger logger,
+        SingleplayerAuthOptions singleplayer)
     {
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));
+        _passwords = passwords ?? throw new ArgumentNullException(nameof(passwords));
         _rememberTokens = rememberTokens ?? throw new ArgumentNullException(nameof(rememberTokens));
         _attempts = attempts ?? throw new ArgumentNullException(nameof(attempts));
         _hashGate = hashGate ?? throw new ArgumentNullException(nameof(hashGate));
         _heldOut = heldOut ?? throw new ArgumentNullException(nameof(heldOut));
         _disconnect = disconnect ?? throw new ArgumentNullException(nameof(disconnect));
-        _time = time ?? TimeProvider.System;
-        _logger = logger;
-        _singleplayer = singleplayer?.Enabled == true;
+        _time = time ?? throw new ArgumentNullException(nameof(time));
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _singleplayer = (singleplayer ?? throw new ArgumentNullException(nameof(singleplayer))).Enabled;
     }
 
     /// <inheritdoc/>
@@ -107,7 +111,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         }
 
         PasswordVerifier expected = account.PasswordVerifier;
-        PasswordCheck check = await _hashGate.RunAsync(() => _hasher.Verify(currentPassword, expected), ct).ConfigureAwait(false);
+        PasswordCheck check = await _passwords.CheckAsync(currentPassword, expected, ct).ConfigureAwait(false);
         if (check == PasswordCheck.Wrong)
         {
             throttle.RecordAccountFailure(accountId, address, now);
@@ -141,7 +145,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
 
         // A session being closed may have asked for a remember-me token meanwhile.
         _ = await _rememberTokens.RevokeAccountAsync(accountId, CancellationToken.None).ConfigureAwait(false);
-        if (_logger is not null && _logger.IsEnabled(LogLevel.Information))
+        if (_logger.IsEnabled(LogLevel.Information))
         {
             _logger.LogInformation(
                 "[Account] {Event} AccountId={AccountId}",
@@ -167,7 +171,7 @@ public sealed class PasswordChangeService : IPasswordChangeService
         }
 
         PasswordVerifier renewed = stored.PasswordVerifier;
-        PasswordCheck check = await _hashGate.RunAsync(() => _hasher.Verify(currentPassword, renewed), ct).ConfigureAwait(false);
+        PasswordCheck check = await _passwords.CheckAsync(currentPassword, renewed, ct).ConfigureAwait(false);
         return check != PasswordCheck.Wrong &&
             await _accounts.TryChangePasswordAsync(accountId, renewed, verifier, ct).ConfigureAwait(false);
     }

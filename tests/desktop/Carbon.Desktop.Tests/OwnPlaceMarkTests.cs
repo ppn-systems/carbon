@@ -15,7 +15,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -82,7 +81,7 @@ public sealed class OwnPlaceMarkTests : IDisposable
     private void Answer(int chunkX, int chunkY)
     {
         _world.ReplicatedWorld.Post(WorldInboxEvent.ForChunkAnswered(chunkX, chunkY));
-        _world.ReplicatedWorld.Drain(Substitute.For<IWorldInboxSink>());
+        _world.ReplicatedWorld.Drain(_world);
     }
 
     private void Tell(WaystoneDestinationKind kind, string worldId, int tileX, int tileY)

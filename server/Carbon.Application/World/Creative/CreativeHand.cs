@@ -23,7 +23,7 @@ internal sealed class CreativeHand(
     Lock gate,
     PlayerRegistry players,
     WorldTables tables,
-    OutboundTickBuffer outbound,
+    BagReplicator replicator,
     ICharacterChanges characters,
     CharacterProgressionService progression,
     IWornGear gear)
@@ -62,7 +62,7 @@ internal sealed class CreativeHand(
 
             if (_changed.Count > 0)
             {
-                this.Tell(connectionId, state);
+                this.Tell(state);
             }
         }
 
@@ -93,12 +93,16 @@ internal sealed class CreativeHand(
         }
     }
 
-    private void Tell(ulong connectionId, PlayerState state)
+    private void Tell(PlayerState state)
     {
         characters.MarkDirty(state, inventoryChanged: true);
         progression.RecomputeDerivedStats(state);
         state.IsStatsDirty = true;
-        outbound.StageSlotChanges(connectionId, _changed);
+        for (int i = 0; i < _changed.Count; i++)
+        {
+            replicator.StageSlot(state, _changed[i].SlotIndex);
+        }
+
         for (int i = 0; i < _changed.Count; i++)
         {
             ushort slot = _changed[i].SlotIndex;

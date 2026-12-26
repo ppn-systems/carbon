@@ -63,7 +63,7 @@ internal static class OwnPlaceMarks
     {
         int chunkX = Chunk2D.ToChunkCoord(tileX);
         int chunkY = Chunk2D.ToChunkCoord(tileY);
-        return world.HasServerState(chunkX, chunkY) &&
+        return world.ChunkWorld.HasAuthorityState(chunkX, chunkY) &&
             world.ChunkWorld.TryGetChunk(chunkX, chunkY, out _) &&
             !(world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) && structure.Type == kind);
     }

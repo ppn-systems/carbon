@@ -14,8 +14,6 @@ internal sealed class WorldBlueprint
 
     public required Lock Gate { get; init; }
 
-    /// <summary>Gets what runs the commands of the players.</summary>
-
     public GroundParts Ground { get; set; } = null!;
 
     public CreatureParts Creature { get; set; } = null!;
@@ -42,6 +40,7 @@ internal sealed class WorldBlueprint
 
     public ConflictParts Conflict { get; set; } = null!;
 
+    /// <summary>Gets what runs the commands of the players.</summary>
     public CommandParts Command { get; set; } = null!;
 
     public ActionParts Action { get; set; } = null!;
