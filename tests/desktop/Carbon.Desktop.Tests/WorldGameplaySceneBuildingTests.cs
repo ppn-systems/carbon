@@ -55,7 +55,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 this.Frame();
 
                 _session.Received(1).TryPlaceStructure(Arg.Any<int>(), Arg.Any<int>(), piece.Type, expected);
-                BuildOutcomeCode code = validator.ValidatePlacement(tileX, tileY, piece.Type, expected);
+                BuildOutcomeCode code = validator.Placement.Validate(tileX, tileY, piece.Type, expected);
                 code.Should().NotBe(BuildOutcomeCode.RotationNotAllowed, "{0} turned {1}", piece.Type, expected);
                 // An open frame of the same piece is not in the way: the order takes up the work on it (prompt 227 D2).
                 if (server.Chunks.Construction.TryGetSiteAt(tileX, tileY, out _, out _, out ConstructionSite frame) && frame.Type == piece.Type)

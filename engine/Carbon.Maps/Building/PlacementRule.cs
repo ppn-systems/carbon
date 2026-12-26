@@ -7,13 +7,15 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Maps.Building;
 
 /// <summary>
-/// Placement validation, footprint resolution, reach checks, and wall-continuity queries for <see cref="ConstructionEngine"/>.
+/// Whether a piece may be placed: the one rule the server enforces and the client previews with. Reading only; the
+/// server calls it under the world lock.
 /// </summary>
-internal sealed class PlacementValidator
+public sealed class PlacementRule
 {
     private readonly BuildingGrid _grid;
     private readonly ConstructionLedger _ledger;
@@ -21,7 +23,7 @@ internal sealed class PlacementValidator
     private readonly IConstructionEnvironment _environment;
     private readonly BuildAuthority _authority;
 
-    public PlacementValidator(
+    internal PlacementRule(
         BuildingGrid grid,
         ConstructionLedger ledger,
         StructureCatalog catalog,
@@ -35,7 +37,39 @@ internal sealed class PlacementValidator
         _authority = authority;
     }
 
-    public StructureRotation AdjustDoorRotation(int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation)
+    /// <summary>Creates the rule over a streamed world, for who only asks and never builds.</summary>
+    /// <param name="world">The chunk world.</param>
+    /// <param name="catalog">Structure definitions and rules.</param>
+    /// <param name="permissions">Ownership policy.</param>
+    /// <param name="isEntityAt">Optional predicate reporting live entities on a tile.</param>
+    /// <returns>The rule.</returns>
+    public static PlacementRule ForWorld(
+        ChunkWorld2D world,
+        StructureCatalog catalog,
+        IBuildPermissions permissions,
+        Func<int, int, bool>? isEntityAt = null)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(permissions);
+        return new PlacementRule(
+            world.Buildings,
+            world.Construction,
+            catalog,
+            new ChunkConstructionEnvironment(world, isEntityAt),
+            new BuildAuthority(world.Buildings, world.Construction, permissions));
+    }
+
+    /// <summary>Judges a placement without changing anything.</summary>
+    /// <param name="worldTileX">Anchor (top-left) world tile X.</param>
+    /// <param name="worldTileY">Anchor (top-left) world tile Y.</param>
+    /// <param name="type">Structure type.</param>
+    /// <param name="rotation">Placement rotation.</param>
+    /// <returns><see cref="BuildOutcomeCode.Ok"/> or the first violated rule.</returns>
+    public BuildOutcomeCode Validate(int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation) =>
+        this.Validate(worldTileX, worldTileY, type, rotation, actor: null, out _);
+
+    internal StructureRotation AdjustDoorRotation(int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation)
     {
         if (_catalog.TryGet(type, out StructureDefinition doorDef) && doorDef.Category == StructureCategory.Door)
         {
@@ -55,7 +89,7 @@ internal sealed class PlacementValidator
         return rotation;
     }
 
-    public BuildOutcomeCode ValidatePlacement(
+    internal BuildOutcomeCode Validate(
         int worldTileX,
         int worldTileY,
         StructureKind type,
@@ -101,7 +135,7 @@ internal sealed class PlacementValidator
         return BuildOutcomeCode.Ok;
     }
 
-    public bool IsAnyEntityInside(in Footprint footprint)
+    internal bool IsAnyEntityInside(in Footprint footprint)
     {
         foreach ((int x, int y) in footprint)
         {
@@ -114,7 +148,7 @@ internal sealed class PlacementValidator
         return false;
     }
 
-    public bool TryResolveSite(
+    internal bool TryResolveSite(
         in BuildActor actor,
         int worldTileX,
         int worldTileY,

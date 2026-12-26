@@ -16,14 +16,14 @@ namespace Carbon.Desktop.Networking.World;
 
 /// <summary>
 /// Client-side construction view: the site and deconstruction markers the server pushes, and placement previews run
-/// with the same <see cref="ConstructionEngine"/> rules the server uses. Every member runs under the session's world
+/// with the same <see cref="PlacementRule"/> the server uses. Every member runs under the session's world
 /// lock (the <c>Locked</c> suffix); nothing here mutates authoritative state.
 /// </summary>
 internal sealed class ConstructionSession
 {
     private readonly ConstructionMarkerBook _markers = new();
     private readonly BuildPermissionTable _previewPermissions = new();
-    private ConstructionEngine? _previewService;
+    private PlacementRule? _previewRule;
     private ChunkWorld2D? _previewWorld;
     private StructureCatalog? _previewCatalog;
     private IReadOnlyList<RemoteEntityView> _previewRemotes = [];
@@ -52,18 +52,18 @@ internal sealed class ConstructionSession
         StructureKind type,
         StructureRotation rotation)
     {
-        if (!ReferenceEquals(_previewWorld, world) || !ReferenceEquals(_previewCatalog, catalog) || _previewService is null)
+        if (!ReferenceEquals(_previewWorld, world) || !ReferenceEquals(_previewCatalog, catalog) || _previewRule is null)
         {
             _previewWorld = world;
             _previewCatalog = catalog;
-            _previewService = ConstructionEngine.ForWorld(world, catalog, _previewPermissions, this.IsEntityOnTile);
+            _previewRule = PlacementRule.ForWorld(world, catalog, _previewPermissions, this.IsEntityOnTile);
         }
 
         _previewRemotes = remotes;
         _previewTileSize = tileSize;
         _previewLocalTileX = (int)MathF.Floor(localPosition.X / tileSize);
         _previewLocalTileY = (int)MathF.Floor(localPosition.Y / tileSize);
-        return _previewService.ValidatePlacement(tileX, tileY, type, rotation);
+        return _previewRule.Validate(tileX, tileY, type, rotation);
     }
 
     /// <summary>

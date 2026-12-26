@@ -23,7 +23,6 @@ public sealed class ConstructionEngine
     private readonly ConstructionLedger _ledger;
     private readonly StructureCatalog _catalog;
     private readonly BuildAuthority _authority;
-    private readonly PlacementValidator _validator;
     private readonly StructureMaintenance _maintenance;
 
     /// <summary>Initializes a new instance of the <see cref="ConstructionEngine"/> class.</summary>
@@ -46,12 +45,15 @@ public sealed class ConstructionEngine
         ArgumentNullException.ThrowIfNull(permissions);
         _authority = new BuildAuthority(_grid, _ledger, permissions);
         this.Rights = new StructureRights(_grid, _ledger, _catalog, environment, _authority);
-        _validator = new PlacementValidator(_grid, _ledger, _catalog, environment, _authority);
+        this.Placement = new PlacementRule(_grid, _ledger, _catalog, environment, _authority);
         _maintenance = new StructureMaintenance(_grid, _ledger, _catalog, _authority, this.Rights);
     }
 
     /// <summary>Gets the structure catalog.</summary>
     public StructureCatalog Catalog => _catalog;
+
+    /// <summary>Gets whether a piece may be placed.</summary>
+    public PlacementRule Placement { get; }
 
     /// <summary>Gets what covers a tile and who may change it.</summary>
     public StructureRights Rights { get; }
@@ -78,17 +80,6 @@ public sealed class ConstructionEngine
     }
 
     /// <summary>
-    /// Validates a placement without mutating anything (used for client-side previews and by <see cref="PlaceBlueprint"/>).
-    /// </summary>
-    /// <param name="worldTileX">Anchor (top-left) world tile X.</param>
-    /// <param name="worldTileY">Anchor (top-left) world tile Y.</param>
-    /// <param name="type">Structure type.</param>
-    /// <param name="rotation">Placement rotation.</param>
-    /// <returns><see cref="BuildOutcomeCode.Ok"/> or the first violated rule.</returns>
-    public BuildOutcomeCode ValidatePlacement(int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation) =>
-        _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actor: null, out _);
-
-    /// <summary>
     /// Places a validated blueprint owned by the actor. No materials are consumed yet.
     /// </summary>
     /// <param name="actor">Server-resolved acting player.</param>
@@ -99,8 +90,8 @@ public sealed class ConstructionEngine
     /// <returns>The result; <see cref="ConstructionStage.Blueprint"/> on success (or Frame for free structures).</returns>
     public BuildMutationOutcome PlaceBlueprint(in BuildActor actor, int worldTileX, int worldTileY, StructureKind type, StructureRotation rotation)
     {
-        rotation = _validator.AdjustDoorRotation(worldTileX, worldTileY, type, rotation);
-        BuildOutcomeCode code = _validator.ValidatePlacement(worldTileX, worldTileY, type, rotation, actor, out bool isReplacement);
+        rotation = this.Placement.AdjustDoorRotation(worldTileX, worldTileY, type, rotation);
+        BuildOutcomeCode code = this.Placement.Validate(worldTileX, worldTileY, type, rotation, actor, out bool isReplacement);
         if (code != BuildOutcomeCode.Ok)
         {
             return BuildMutationOutcome.Fail(code);
@@ -143,7 +134,7 @@ public sealed class ConstructionEngine
     public BuildMutationOutcome DeliverMaterials(in BuildActor actor, IMaterialSource source, int worldTileX, int worldTileY)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (!_validator.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.BuilderReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out BuildMutationOutcome failure))
+        if (!this.Placement.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.BuilderReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out BuildMutationOutcome failure))
         {
             return failure;
         }
@@ -192,7 +183,7 @@ public sealed class ConstructionEngine
     /// <param name="type">The piece the actor asks for.</param>
     /// <returns>The site's outcome, or <see cref="BuildOutcomeCode.NotFound"/> when there is none to take up.</returns>
     public BuildMutationOutcome FindFrame(in BuildActor actor, int worldTileX, int worldTileY, StructureKind type) =>
-        _validator.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out _, out _, out ConstructionSite site, out StructureDefinition definition, out _) &&
+        this.Placement.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out _, out _, out ConstructionSite site, out StructureDefinition definition, out _) &&
         site.Type == type
             ? SiteOutcome(site, definition)
             : BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
@@ -214,7 +205,7 @@ public sealed class ConstructionEngine
     public bool SettleSite(in BuildActor actor, int anchorX, int anchorY, IMaterialSink beside)
     {
         ArgumentNullException.ThrowIfNull(beside);
-        if (!_validator.TryResolveSite(actor, anchorX, anchorY, _catalog.Rules.BuilderReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out _))
+        if (!this.Placement.TryResolveSite(actor, anchorX, anchorY, _catalog.Rules.BuilderReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out _))
         {
             return false;
         }
@@ -285,7 +276,7 @@ public sealed class ConstructionEngine
             return BuildMutationOutcome.Fail(BuildOutcomeCode.InvalidArgument);
         }
 
-        if (!_validator.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.BuilderReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out BuildMutationOutcome failure))
+        if (!this.Placement.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.BuilderReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out BuildMutationOutcome failure))
         {
             return failure;
         }
@@ -307,7 +298,7 @@ public sealed class ConstructionEngine
             return SiteOutcome(site, definition);
         }
 
-        if (definition.IsSolid && _validator.IsAnyEntityInside(site.Footprint))
+        if (definition.IsSolid && this.Placement.IsAnyEntityInside(site.Footprint))
         {
             _ledger.NotifySiteChanged(ax, ay, site);
             return new BuildMutationOutcome(BuildOutcomeCode.BlockedByEntity, site.Stage, site.Footprint, 1f);
@@ -328,7 +319,7 @@ public sealed class ConstructionEngine
     public BuildMutationOutcome CancelBlueprint(in BuildActor actor, int worldTileX, int worldTileY, IMaterialSink refundSink)
     {
         ArgumentNullException.ThrowIfNull(refundSink);
-        if (!_validator.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out int ax, out int ay, out ConstructionSite site, out _, out BuildMutationOutcome failure))
+        if (!this.Placement.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out int ax, out int ay, out ConstructionSite site, out _, out BuildMutationOutcome failure))
         {
             return failure;
         }

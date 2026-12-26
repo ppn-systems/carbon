@@ -565,7 +565,7 @@ public sealed class VillageGenerationTests
                 if (template.CellAt(x, y) == VillageBuildingTemplate.FloorCell &&
                     world.Buildings.TryGetStructure(fx, fy, out StructureTile floor) && floor.Category == StructureCategory.Floor)
                 {
-                    Assert.Equal(BuildOutcomeCode.ProtectedSettlement, service.ValidatePlacement(fx, fy, StructureKind.WoodChest, StructureRotation.North));
+                    Assert.Equal(BuildOutcomeCode.ProtectedSettlement, service.Placement.Validate(fx, fy, StructureKind.WoodChest, StructureRotation.North));
                     return;
                 }
             }

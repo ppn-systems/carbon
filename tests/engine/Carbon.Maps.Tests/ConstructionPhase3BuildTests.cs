@@ -73,16 +73,16 @@ public sealed class ConstructionPhase3BuildTests
         env.SetBiome(2, 0, BiomeKind.DeepOcean);
 
         // Shallow water allows WoodBridge, rejects WoodWall until bridge is built; DeepOcean rejects WoodBridge.
-        service.ValidatePlacement(1, 0, StructureKind.WoodBridge, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
-        service.ValidatePlacement(2, 0, StructureKind.WoodBridge, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByWater);
-        service.ValidatePlacement(1, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByWater);
+        service.Placement.Validate(1, 0, StructureKind.WoodBridge, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
+        service.Placement.Validate(2, 0, StructureKind.WoodBridge, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByWater);
+        service.Placement.Validate(1, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByWater);
 
         service.PlaceBlueprint(actor, 1, 0, StructureKind.WoodBridge, StructureRotation.North).IsSuccess.Should().BeTrue();
         service.DeliverMaterials(actor, inv, 1, 0).IsSuccess.Should().BeTrue();
         service.ApplyConstructionWork(actor, 1, 0, 1_000f).Stage.Should().Be(ConstructionStage.Complete);
 
         // Now a structure may be constructed right on top of the completed bridge.
-        service.ValidatePlacement(1, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
+        service.Placement.Validate(1, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
 
         // Verify fence, barricade, and spike trap passability / speed / trap damage definitions.
         ConstructionFixtures.Catalog.TryGet(StructureKind.WoodFence, out StructureDefinition fence).Should().BeTrue();

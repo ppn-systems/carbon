@@ -95,8 +95,8 @@ public sealed class ConstructionDeltaSyncTests
                 {
                     int x = spawnX + dx;
                     int y = spawnY + dy;
-                    if (service.ValidatePlacement(x, y, StructureKind.WoodWall, StructureRotation.North) == BuildOutcomeCode.Ok &&
-                        service.ValidatePlacement(x + 1, y, StructureKind.Workbench, StructureRotation.North) == BuildOutcomeCode.Ok &&
+                    if (service.Placement.Validate(x, y, StructureKind.WoodWall, StructureRotation.North) == BuildOutcomeCode.Ok &&
+                        service.Placement.Validate(x + 1, y, StructureKind.Workbench, StructureRotation.North) == BuildOutcomeCode.Ok &&
                         Chunk2D.ToChunkCoord(x) == Chunk2D.ToChunkCoord(x + 2))
                     {
                         return (x, y, x + 1, y);

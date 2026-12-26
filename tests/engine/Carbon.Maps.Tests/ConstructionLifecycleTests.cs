@@ -358,9 +358,9 @@ public sealed class ConstructionLifecycleTests
     {
         _ledger.ImportSite(StructureKind.Workbench, StructureRotation.North, new Footprint(1, 0, 2, 1), ConstructionStage.Frame, 30f);
 
-        _service.ValidatePlacement(2, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByConstructionSite);
+        _service.Placement.Validate(2, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.BlockedByConstructionSite);
         _ledger.ForgetSite(1, 0).Should().BeTrue();
-        _service.ValidatePlacement(2, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
+        _service.Placement.Validate(2, 0, StructureKind.WoodWall, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
     }
 
     [Fact]

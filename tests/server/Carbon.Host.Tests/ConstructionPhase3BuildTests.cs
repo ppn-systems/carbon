@@ -210,7 +210,7 @@ public sealed class ConstructionPhase3BuildTests
 
                 int tx = originX + dx;
                 int ty = originY + dy;
-                if (checker.ValidatePlacement(tx, ty, type, StructureRotation.North) == BuildOutcomeCode.Ok)
+                if (checker.Placement.Validate(tx, ty, type, StructureRotation.North) == BuildOutcomeCode.Ok)
                 {
                     return (tx, ty);
                 }
