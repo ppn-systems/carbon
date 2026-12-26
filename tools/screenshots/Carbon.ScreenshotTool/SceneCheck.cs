@@ -107,6 +107,7 @@ internal static class SceneCheck
         "tower" => state.ShowTowerModal,
         "waystone" => state.ShowWaystoneModal,
         "map_pins" or "map_far" or "map_panned" => state.ShowWorldMapModal,
+        "map_legend" => state.ShowWorldMapModal && state.WorldMap.ShowLegend,
         "gems" => state.ShowForgeModal,
         "skill_master" => state.ShowSkillMasterModal,
         "build" => state.BuildPalette.IsOpen,

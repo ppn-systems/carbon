@@ -29,7 +29,7 @@ namespace Carbon.ScreenshotTool;
 /// <summary>
 /// Opens the windows a player reaches only at a place or through a character, with sample contents where the server would
 /// send them: <c>vault</c>, <c>vault_log</c>, <c>wheel</c>, <c>codex_compendium</c>, <c>codex_bestiary</c>, <c>bounty</c>,
-/// <c>tower</c>, <c>waystone</c>, <c>map_pins</c>, <c>map_far</c>, <c>map_panned</c>, <c>gems</c> and <c>skill_master</c>.
+/// <c>tower</c>, <c>waystone</c>, <c>map_pins</c>, <c>map_far</c>, <c>map_panned</c>, <c>map_legend</c>, <c>gems</c> and <c>skill_master</c>.
 /// </summary>
 internal static class CaptureWindowSamples
 {
@@ -75,6 +75,10 @@ internal static class CaptureWindowSamples
             case "map_far":
                 hud.Input.OpenWorldMapModal(world);
                 state.WorldMap.RadiusTiles = WorldMapUiState.MaxRadiusTiles;
+                return true;
+            case "map_legend":
+                hud.Input.OpenWorldMapModal(world);
+                state.WorldMap.ShowLegend = true;
                 return true;
             case "map_panned":
                 ShowPannedMap(hud, world);
