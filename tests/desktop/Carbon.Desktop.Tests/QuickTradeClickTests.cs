@@ -108,18 +108,18 @@ public sealed class QuickTradeClickTests : IDisposable
 
         public bool TryRespond(ulong requesterNetworkId, bool accept) => false;
 
-        public bool TrySetOffer(long gold, ReadOnlySpan<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines)
+        public bool TrySetOffer(PlayerTradeView shown, long gold, ReadOnlySpan<PlayerTradeLine> lines)
         {
             string[] offer = new string[lines.Length];
             for (int i = 0; i < lines.Length; i++)
             {
-                offer[i] = $"{lines[i].BagSlot}x{lines[i].Quantity}";
+                offer[i] = $"{lines[i].BagSlot}x{lines[i].Item.Quantity}";
             }
 
             sent.Add(string.Join(' ', offer));
             return true;
         }
 
-        public bool TrySend(PlayerTradeAction action) => false;
+        public bool TrySend(PlayerTradeView shown, PlayerTradeAction action) => false;
     }
 }

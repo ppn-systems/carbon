@@ -14,8 +14,8 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Connection;
 
 /// <summary>
-/// The two requests that sign in on an open link. The pooled request keeps no secret: the token is wiped here, and the
-/// pool's reset empties a password. Any thread calls them.
+/// The two requests that sign in on an open link. The pooled request keeps no secret: its password or token is wiped
+/// before it goes back, also after a failure. Any thread calls them.
 /// </summary>
 internal static class SignInRequests
 {
@@ -26,7 +26,14 @@ internal static class SignInRequests
         lease.Value.Username = username;
         lease.Value.Password = password;
         lease.Value.ClientProtocolVersion = WireProtocol.Version;
-        return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
+        try
+        {
+            return await tcp.RequestAsync<AuthResult>(lease.Value, reqOpts, predicate: null, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            lease.Value.Password = string.Empty; // the pooled request must not keep the secret
+        }
     }
 
     /// <summary>Signs in with a remember-me token.</summary>

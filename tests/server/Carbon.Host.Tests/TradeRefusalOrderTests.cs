@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Application.World.Duels;
 using Carbon.Application.World.PlayerTrade;
+using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using FluentAssertions;
 using Xunit;
@@ -112,6 +114,22 @@ public sealed class TradeRefusalOrderTests
 
             trades.RemovePlayerLocked(Alice);
         }
+    }
+
+    [Theory]
+    [InlineData(Alice, Bob)]
+    [InlineData(Alice, Carol)]
+    [InlineData(Bob, Alice)]
+    [InlineData(Carol, Alice)]
+    public void Request_ToOrFromAPlayerWithADuelInvitationWaiting_IsBusyAndTheDuelCanStillBeAccepted(ulong asker, ulong asked)
+    {
+        AgreementFixture f = new();
+        DuelService duels = f.World.DuelRules;
+        duels.ApplyLocked(Carol, DuelAction.Invite, f.NetworkId(Bob)).Should().Be(DuelResult.None);
+
+        f.World.PlayerTrades.RequestLocked(asker, f.NetworkId(asked)).Should().Be(PlayerTradeResult.Busy);
+
+        duels.ApplyLocked(Bob, DuelAction.Accept, f.NetworkId(Carol)).Should().Be(DuelResult.None);
     }
 
     [Fact]

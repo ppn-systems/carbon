@@ -3,7 +3,7 @@
 - **Date**: 2026-12-01
 - **Status**: Accepted
 - **Amends**: [ADR-017](ADR-017-tick-queued-world-commands.md) (a third command queue, drained on the same tick), [ADR-025](ADR-025-villages-from-real-structures-and-trader-npcs.md) (traders refuse a bag frozen by a trade)
-- **Scope**: `contracts/Carbon.Contracts.Items/` (trade packets and enums), `server/Carbon.Application/World/PlayerTrade/`, `server/Carbon.Handlers/Items/ItemHandlers.PlayerTrade.cs`, `server/Carbon.Host/Networking/WorldOutboundSink.PlayerTrade.cs`, `desktop/` (player target frame, request notice, trade window), `resources/localization/`
+- **Scope**: `contracts/Carbon.Contracts.Items/` (trade packets and enums), `server/Carbon.Application/World/PlayerTrade/`, `server/Carbon.Handlers/Items/ItemHandlers.PlayerTrade.cs`, `server/Carbon.Host/Networking/Sinks/PlayerTradeOutboundSink.cs`, `desktop/` (player target frame, request notice, trade window), `resources/localization/`
 
 ## Context
 
@@ -49,6 +49,7 @@ game to duplicate either: the design must make a dupe impossible, not unlikely.
   (`RateLimited`); a refused request (too far, busy, in combat, cooldown) is not charged, and the handlers' packet rate
   limit bounds how often a player can try. One waiting request per target; a decline blocks the same requester toward
   that player for **30 s** (`Cooldown`).
+  [ADR-147](ADR-147-one-question-at-a-time.md) adds: a waiting duel invitation makes a player busy too.
 - **D6 — Revisions.** Every offer change raises the trade's revision. Lock and Confirm carry the revision the window
   showed; a press on an older revision is refused. A player can never lock or confirm an offer they did not see.
 - **D7 — Bound and quest items.** The item tables have no bound or quest-item flag today, so nothing is rejected on

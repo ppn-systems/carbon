@@ -64,12 +64,21 @@ internal sealed class RememberTokens(ServerConnection connection, Action onNewCo
             using PacketScope<PasswordChangeRequest> lease = PacketFactory<PasswordChangeRequest>.Acquire();
             lease.Value.CurrentPassword = currentPassword;
             lease.Value.NewPassword = newPassword;
-            using PasswordChangeResult reply = await tcp.RequestAsync<PasswordChangeResult>(
-                lease.Value,
-                reqOpts,
-                predicate: null,
-                ct).ConfigureAwait(false);
-            code = reply.Code;
+            try
+            {
+                using PasswordChangeResult reply = await tcp.RequestAsync<PasswordChangeResult>(
+                    lease.Value,
+                    reqOpts,
+                    predicate: null,
+                    ct).ConfigureAwait(false);
+                code = reply.Code;
+            }
+            finally
+            {
+                // The pooled request must not keep the secrets.
+                lease.Value.CurrentPassword = string.Empty;
+                lease.Value.NewPassword = string.Empty;
+            }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {

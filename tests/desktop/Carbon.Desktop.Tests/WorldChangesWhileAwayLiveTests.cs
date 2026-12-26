@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using Carbon.Host.Tests;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;

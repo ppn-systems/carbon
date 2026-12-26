@@ -17,11 +17,15 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
 
     internal PlayerTradeWindow(HudSurface surface) => _surface = surface;
 
+    /// <summary>Gets the open trade as it was last drawn: what a press in the window was aimed at.</summary>
+    public PlayerTradeView? Drawn { get; private set; }
+
     internal override bool HoldsItsPlace => true;
 
     internal override void Render(in HudWindowFrame f)
     {
         HudUiState state = _surface.State;
+        this.Drawn = this.Displayed;
         if (this.Displayed is PlayerTradeView trade)
         {
             _widget.Render(in f, trade, state.FrameTime, state.PointerDown);

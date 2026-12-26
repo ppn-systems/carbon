@@ -11,13 +11,13 @@ using Carbon.Contracts.Items;
 namespace Carbon.Application.World.LuckyWheel;
 
 /// <summary>The spins of one world waiting for the tick (ADR-082). Submitting never takes the world lock.</summary>
-internal sealed class LuckyWheelQueue(LuckyWheelSpin spin)
+internal sealed class LuckyWheelQueue(LuckyWheelSpin spin) : IWorldLuckyWheelService
 {
     private readonly ConcurrentQueue<Pending> _spins = new();
     private readonly WaitingRequests _waiting = new();
 
     /// <summary>Queues a spin for the next tick, or refuses it at once when the connection has too many waiting.</summary>
-    public ValueTask<LuckyWheelSpinReceipt> SubmitAsync(ulong connectionId, ulong npcNetworkId, byte spinCount)
+    public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount)
     {
         if (!_waiting.TryTake(connectionId))
         {

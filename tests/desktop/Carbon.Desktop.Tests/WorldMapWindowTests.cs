@@ -62,14 +62,14 @@ public sealed class WorldMapWindowTests : IDisposable
     [Fact]
     public void TheWheelOverTheMap_Zooms()
     {
-        float opened = this.Map.RadiusTiles;
+        float opened = this.Map.Camera.Radius;
 
         this.Wheel(1, Layout.MapViewport.Center).Should().BeTrue();
-        float far = this.Map.RadiusTiles;
+        float far = this.Map.Camera.Radius;
         this.Wheel(-1, Layout.MapViewport.Center).Should().BeTrue();
 
         far.Should().BeGreaterThan(opened, "a turn toward the player steps back from the map");
-        this.Map.RadiusTiles.Should().BeLessThan(far);
+        this.Map.Camera.Radius.Should().BeLessThan(far);
     }
 
     [Fact]

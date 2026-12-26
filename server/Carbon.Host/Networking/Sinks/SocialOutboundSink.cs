@@ -9,7 +9,6 @@ using Carbon.Host.Networking.Columns;
 using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
-using Nalix.Framework.Memory.Pools;
 
 namespace Carbon.Host.Networking.Sinks;
 
@@ -229,7 +228,7 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            StreamSender.Release(targets);
         }
     }
 
@@ -311,7 +310,7 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            StreamSender.Release(targets);
         }
     }
 
@@ -331,7 +330,7 @@ internal sealed class SocialOutboundSink : ISocialOutboundSink
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            StreamSender.Release(targets);
         }
     }
 }

@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Hud.Minimap.Land;
 internal static class ChunkBaker
 {
     /// <summary>
-    /// Bakes one chunk to RGBA pixels: the biome colour with ledges as rock bands (also across chunk edges when
+    /// Bakes one chunk to RGBA pixels: the biome colour with ledges as cliffs (also across chunk edges when
     /// the neighbouring chunk is loaded in <paramref name="world"/>), a dark shoreline on land touching water, a light rim
     /// on water touching land, darker tree canopies, and buildings (roofs, walls, floors and streets) from
     /// <paramref name="world"/>'s building grid. Allocation-free.
@@ -62,8 +62,8 @@ internal static class ChunkBaker
                     Neighbour(chunk, north, south, west, east, lx - 2, ly).HeightLevel,
                     s.HeightLevel,
                     e.HeightLevel);
-                ColorRgba c = LedgeShading.Shade(MinimapPalette.GetTileColor(in tile, art), tile.HeightLevel, in heights, baseX + lx, baseY + ly);
                 bool water = WaterWading.IsWater(tile.Biome);
+                ColorRgba c = LedgeShading.Shade(MinimapPalette.GetTileColor(in tile, art), tile.HeightLevel, in heights, water, baseX + lx, baseY + ly);
                 bool touchesOther = WaterWading.IsWater(n.Biome) != water || WaterWading.IsWater(s.Biome) != water ||
                     WaterWading.IsWater(w.Biome) != water || WaterWading.IsWater(e.Biome) != water;
                 if (touchesOther)

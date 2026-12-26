@@ -78,10 +78,10 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
     }
 
     /// <inheritdoc/>
-    public bool TrySetOffer(long gold, ReadOnlySpan<(ushort BagSlot, ushort ItemId, ushort Quantity)> lines)
+    public bool TrySetOffer(PlayerTradeView shown, long gold, ReadOnlySpan<PlayerTradeLine> lines)
     {
-        if (this.Active is not { IsWindowOpen: true } trade || lines.Length > PlayerTradeOffer.MaxLines || gold < 0 ||
-            this.Connected() is not TcpSession session)
+        ArgumentNullException.ThrowIfNull(shown);
+        if (!shown.IsWindowOpen || lines.Length > PlayerTradeOffer.MaxLines || gold < 0 || this.Connected() is not TcpSession session)
         {
             return false;
         }
@@ -91,12 +91,13 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
         ushort[] quantities = new ushort[lines.Length];
         for (int i = 0; i < lines.Length; i++)
         {
-            (slots[i], items[i], quantities[i]) = lines[i];
+            (ushort slot, ItemSlot item) = lines[i];
+            (slots[i], items[i], quantities[i]) = (slot, (ushort)item.ItemId, (ushort)Math.Clamp(item.Quantity, 0, ushort.MaxValue));
         }
 
         _ = PacketOutbox.SendAsync<PlayerTradeOffer>(session, p =>
         {
-            p.SessionId = trade.SessionId;
+            p.SessionId = shown.SessionId;
             p.Gold = gold;
             p.BagSlots = slots;
             p.ItemIds = items;
@@ -106,18 +107,19 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
     }
 
     /// <inheritdoc/>
-    public bool TrySend(PlayerTradeAction action)
+    public bool TrySend(PlayerTradeView shown, PlayerTradeAction action)
     {
-        if (this.Active is not PlayerTradeView trade || this.Connected() is not TcpSession session)
+        ArgumentNullException.ThrowIfNull(shown);
+        if (this.Connected() is not TcpSession session)
         {
             return false;
         }
 
         _ = PacketOutbox.SendAsync<PlayerTradeCommand>(session, p =>
         {
-            p.SessionId = trade.SessionId;
+            p.SessionId = shown.SessionId;
             p.Action = action;
-            p.Revision = trade.Revision;
+            p.Revision = shown.Revision;
         });
         return true;
     }
@@ -156,14 +158,18 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
             lock (_gate)
             {
                 _lastEnd = (pkt.Result, now);
-                // A refusal (session 0) is about what was just asked, never about the trade or request already held.
                 if (_active is { } held && held.SessionId == pkt.SessionId)
                 {
                     Volatile.Write(ref _active, null);
                 }
             }
 
-            this.DropInvite(pkt.PartnerNetworkId);
+            // A refusal (session 0) is about what was just asked, never about the trade or request already held.
+            if (pkt.SessionId != 0U)
+            {
+                this.DropInvite(pkt.PartnerNetworkId);
+            }
+
             return;
         }
 
@@ -195,13 +201,13 @@ internal sealed class PlayerTradeSession(PacketOutbox outbox, TimeProvider? cloc
         ArgumentNullException.ThrowIfNull(pkt);
         int count = Math.Min(pkt.ItemIds?.Length ?? 0, Math.Min(pkt.BagSlots?.Length ?? 0, pkt.Quantities?.Length ?? 0));
         int mine = Math.Min(pkt.MyLineCount, count);
-        PlayerTradeLineView[] myLines = new PlayerTradeLineView[mine];
-        PlayerTradeLineView[] theirLines = new PlayerTradeLineView[count - mine];
+        PlayerTradeLine[] myLines = new PlayerTradeLine[mine];
+        PlayerTradeLine[] theirLines = new PlayerTradeLine[count - mine];
         ItemSlotColumns columns = new(pkt.Durabilities, pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts, pkt.Sockets);
         for (int i = 0; i < count; i++)
         {
             ItemSlot item = columns.Read(i, pkt.ItemIds![i], pkt.Quantities![i]);
-            PlayerTradeLineView line = new(pkt.BagSlots![i], item);
+            PlayerTradeLine line = new(pkt.BagSlots![i], item);
             if (i < mine)
             {
                 myLines[i] = line;

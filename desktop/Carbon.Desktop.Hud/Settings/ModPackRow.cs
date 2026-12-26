@@ -31,6 +31,9 @@ internal sealed record ModPackRow(
     bool HasScripts = false,
     string? IconPath = null)
 {
+    /// <summary>Gets what tells the pack from every other: a server's pack and a local one can share an id.</summary>
+    public (string Id, ModPackEmblemKind Kind) Identity => (this.Id, this.Kind);
+
     /// <summary>Gets whether something keeps the pack from being used as it is.</summary>
     public bool IsWarning => this.WarnBadge is not null;
 

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
@@ -82,19 +83,10 @@ internal sealed class LanguageScene : MenuScene
     internal RectangleF DoneButtonBounds => _doneButton.Bounds;
 
     /// <inheritdoc/>
-    protected override bool UseFullWidthBandLayout => true;
-
-    /// <inheritdoc/>
-    protected override float BandTop => 108f;
-
-    /// <inheritdoc/>
-    protected override float BandBottom(int canvasHeight) => canvasHeight - 104f;
+    protected override MenuShape Shape => MenuShape.Bands(108f, 104f);
 
     /// <inheritdoc/>
     protected override string? Header => GameText.Get("menu.language.header");
-
-    /// <inheritdoc/>
-    protected override string? FooterHint => null;
 
     /// <inheritdoc/>
     public override void Enter(SceneContext context)
@@ -112,8 +104,8 @@ internal sealed class LanguageScene : MenuScene
         float searchW = 460f;
         _searchField.Bounds = new RectangleF(MathF.Floor((width - searchW) * 0.5f), 54f, searchW, 38f);
 
-        float bandTop = this.BandTop;
-        float bandBottom = this.BandBottom(height);
+        float bandTop = this.Shape.BandTop;
+        float bandBottom = this.Shape.BandBottom(height);
         float listX = MathF.Floor((width - ListWidth) * 0.5f);
         float startY = bandTop + 18f;
 
@@ -134,7 +126,7 @@ internal sealed class LanguageScene : MenuScene
         MouseSnapshot mouse = context.Input.Mouse;
         bool leftDown = mouse.IsButtonDown(MouseButton.Left);
         bool leftPressed = mouse.IsButtonPressed(MouseButton.Left);
-        Vector2 mousePos = this.PointerPosition(in mouse);
+        Vector2 mousePos = this.Screen.PointerPosition(in mouse);
         _pointer = mousePos;
 
         bool enter = kb.IsKeyPressed(Key.Enter) || kb.IsKeyPressed(Key.KeypadEnter);
@@ -234,7 +226,7 @@ internal sealed class LanguageScene : MenuScene
             _settings.Take(_settings.Settings.General);
         }
 
-        ChangeTo(context, next);
+        MenuSwitch.To(context, next);
     }
 
     /// <summary>Applies <paramref name="locale"/> immediately and persists the player's language preference (tests &amp; UI).</summary>
@@ -297,7 +289,7 @@ internal sealed class LanguageScene : MenuScene
             UiText.DrawCenteredText(spriteBatch, font, _filtered[i].NativeName, in row, color, black, 1f);
         }
 
-        RectangleF noteRect = new(0f, this.BandBottom(this.CanvasHeight) + 4f, this.CanvasWidth, 22f);
+        RectangleF noteRect = new(0f, this.Shape.BandBottom(this.Screen.CanvasHeight) + 4f, this.Screen.CanvasWidth, 22f);
         UiText.DrawCenteredText(spriteBatch, font, GameText.Get("menu.language.note"), in noteRect, UiPalette.TextMuted, black, 1f);
         _doneButton.DrawText(spriteBatch, font);
     }

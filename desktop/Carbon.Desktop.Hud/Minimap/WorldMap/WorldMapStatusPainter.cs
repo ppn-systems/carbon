@@ -34,7 +34,8 @@ internal sealed class WorldMapStatusPainter
     ];
 
     private readonly CachedLabel<(int X, int Y, byte Biome, byte Zone, bool Explored, bool IsProc, int Version)> _readout = new();
-    private readonly CachedText _scaleText = new();
+    // One label for each length the bar takes, so a zoom crossing from one to the next and back writes none anew.
+    private readonly CachedText?[] _scaleTexts = new CachedText?[32];
 
     /// <summary>Picks the scale bar's length in tiles: the power of two that draws between 60 and 140 pixels.</summary>
     public static int ScaleBarTiles(float pixelsPerTile)
@@ -91,12 +92,14 @@ internal sealed class WorldMapStatusPainter
         UiText.DrawCenteredText(
             spriteBatch,
             fonts.Numeric,
-            _scaleText.Format("world_map.scale_bar", new TextArg("count", tiles)),
+            this.ScaleText(tiles).Format("world_map.scale_bar", new TextArg("count", tiles)),
             new RectangleF(bar.X - LabelRoom, layout.MapStatusStrip.Y + 5f, LabelRoom - 6f, 14f),
             UiPalette.TextPrimary,
             UiPalette.TextOutline,
             UiMetrics.CaptionScale);
     }
+    private CachedText ScaleText(int tiles) => _scaleTexts[BitOperations.Log2((uint)tiles)] ??= new CachedText();
+
     /// <summary>Names the tile under the cursor: its place, the land there and, on a made world, how wild it is.</summary>
     internal string Readout(IWorldTerrainView world, ExploredChunks chunks, (float X, float Y) tile, out bool explored)
     {

@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Hud.Trade;
 internal readonly record struct TradeModalLayout(Vector2 Origin, int Stock, int FirstStock, int SaleLines, int FirstSale)
 {
     public const float Width = 816f;
-    public const float Height = 520f;
+    public const float Height = 532f;
 
     /// <summary>Goods shown at once before the list scrolls.</summary>
     public const int MaxStockRows = 8;
@@ -26,10 +26,15 @@ internal readonly record struct TradeModalLayout(Vector2 Origin, int Stock, int 
     public const int MaxSaleRows = 5;
 
     private const float GoodsWidth = 324f;
-    private const float SaleHeight = 208f;
+    private const float SaleHeight = 220f;
     private const float CardInset = UiMetrics.CardInset;
     private const float ScrollGutter = 14f;
     private const float FootHeight = 26f;
+
+    // Under a row of buttons, to the edge of its card.
+    private const float FootInset = 10f;
+    private const float FootGap = 4f;
+    private const float SaleFootGap = 2f;
     private const float StatusHeight = 16f;
     private const float ClearWidth = 64f;
     private const float ActionWidth = 96f;
@@ -61,23 +66,23 @@ internal readonly record struct TradeModalLayout(Vector2 Origin, int Stock, int 
         }
     }
 
-    public RectangleF GoodsCaption => new(this.Goods.X + CardInset, this.Goods.Y + 8f, GoodsWidth - (2f * CardInset), CaptionLine.Height);
+    public RectangleF GoodsCaption => new(this.Goods.X + CardInset, this.Goods.Y + CardInset, GoodsWidth - (2f * CardInset), CaptionLine.Height);
 
-    public RectangleF GoodsStatus => new(this.Goods.X + CardInset, this.GoodsCaption.Bottom + (MaxStockRows * ItemRow.Pitch) + 2f, this.GoodsCaption.Width, StatusHeight);
+    public RectangleF GoodsStatus => new(this.Goods.X + CardInset, this.Goods.Bottom - FootInset - FootHeight - FootGap - StatusHeight, this.GoodsCaption.Width, StatusHeight);
 
-    public RectangleF Buy => new(this.Goods.Right - CardInset - ActionWidth, this.GoodsStatus.Bottom + 4f, ActionWidth, FootHeight);
+    public RectangleF Buy => new(this.Goods.Right - CardInset - ActionWidth, this.GoodsStatus.Bottom + FootGap, ActionWidth, FootHeight);
 
     public RectangleF ClearBuy => new(this.Buy.X - UiMetrics.Space2 - ClearWidth, this.Buy.Y, ClearWidth, FootHeight);
 
     public RectangleF BuyTotal => new(this.GoodsCaption.X, this.Buy.Y, this.ClearBuy.X - UiMetrics.Space2 - this.GoodsCaption.X, FootHeight);
 
-    public RectangleF SaleCaption => new(this.Sale.X + CardInset, this.Sale.Y + 6f, this.Sale.Width - (2f * CardInset), CaptionLine.Height);
+    public RectangleF SaleCaption => new(this.Sale.X + CardInset, this.Sale.Y + CardInset, this.Sale.Width - (2f * CardInset), CaptionLine.Height);
 
     public RectangleF Materials => new(this.SaleCaption.Right - 130f, this.SaleCaption.Y, 130f, UiChip.Height - 2f);
 
-    public RectangleF SaleStatus => new(this.SaleCaption.X, this.SaleCaption.Bottom + (MaxSaleRows * ItemRow.CompactPitch), this.SaleCaption.Width, StatusHeight);
+    public RectangleF SaleStatus => new(this.SaleCaption.X, this.Sale.Bottom - FootInset - FootHeight - SaleFootGap - StatusHeight, this.SaleCaption.Width, StatusHeight);
 
-    public RectangleF Sell => new(this.Sale.Right - CardInset - ActionWidth, this.SaleStatus.Bottom + 2f, ActionWidth, FootHeight);
+    public RectangleF Sell => new(this.Sale.Right - CardInset - ActionWidth, this.SaleStatus.Bottom + SaleFootGap, ActionWidth, FootHeight);
 
     public RectangleF ClearSale => new(this.Sell.X - UiMetrics.Space2 - ClearWidth, this.Sell.Y, ClearWidth, FootHeight);
 

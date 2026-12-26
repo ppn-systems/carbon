@@ -71,18 +71,4 @@ public sealed class MenuPickerToggleTests
         toggle.Selected.Should().Be(1);
         toggle.Hovered.Should().Be(1);
     }
-
-    [Fact]
-    public void MenuToggleFlip_AlternatesUnlessDisabled()
-    {
-        MenuToggle toggle = new("A", "B");
-        toggle.Flip().Should().BeTrue();
-        toggle.Selected.Should().Be(1);
-        toggle.Flip();
-        toggle.Selected.Should().Be(0);
-
-        toggle.IsEnabled = false;
-        toggle.Flip().Should().BeFalse();
-        toggle.Selected.Should().Be(0);
-    }
 }

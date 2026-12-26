@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Economy.Trading;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
@@ -17,7 +18,7 @@ internal readonly record struct PlayerTradeLayout(Vector2 Origin)
     public const float Width = 484f;
     public const float Height = 608f;
     public const int OfferColumns = 3;
-    public const int OfferLines = OfferColumns * OfferColumns;
+    public const int OfferLines = TradeAgreement.MaxLines;
 
     private const float OfferWidth = 222f;
     private const float OfferHeight = 220f;

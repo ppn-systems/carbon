@@ -29,7 +29,7 @@ namespace Carbon.ScreenshotTool;
 /// <summary>
 /// Opens the windows a player reaches only at a place or through a character, with sample contents where the server would
 /// send them: <c>vault</c>, <c>vault_log</c>, <c>wheel</c>, <c>codex_compendium</c>, <c>codex_bestiary</c>, <c>bounty</c>,
-/// <c>tower</c>, <c>waystone</c>, <c>map_pins</c>, <c>map_far</c>, <c>map_panned</c>, <c>gems</c> and <c>skill_master</c>.
+/// <c>tower</c>, <c>waystone</c>, <c>map_pins</c>, <c>map_far</c>, <c>map_panned</c>, <c>map_legend</c>, <c>gems</c> and <c>skill_master</c>.
 /// </summary>
 internal static class CaptureWindowSamples
 {
@@ -72,7 +72,11 @@ internal static class CaptureWindowSamples
                 return true;
             case "map_far":
                 hud.Input.OpenWorldMapModal(world);
-                hud.WorldMapWindow.Map.RadiusTiles = WorldMapUiState.MaxRadiusTiles;
+                hud.WorldMapWindow.Map.Camera.SetRadius(WorldMapCamera.MaxRadiusTiles);
+                return true;
+            case "map_legend":
+                hud.Input.OpenWorldMapModal(world);
+                hud.WorldMapWindow.Map.ShowLegend = true;
                 return true;
             case "map_panned":
                 ShowPannedMap(hud, world);
@@ -195,7 +199,7 @@ internal static class CaptureWindowSamples
     {
         hud.Input.OpenWorldMapModal(world);
         WorldMapUiState map = hud.WorldMapWindow.Map;
-        map.CenterOnTile(map.CenterTileX + 150f, map.CenterTileY + 60f);
+        map.Camera.Place(map.Camera.Centre + new Vector2(150f, 60f));
     }
 
     // The map with a few pins, one of them chosen, so the side panel shows.

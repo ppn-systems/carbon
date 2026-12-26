@@ -25,7 +25,7 @@ Generated tile-built settlements, deterministic restocking traders, and village 
   - C2S: `TraderOpen` (`0x4040`), `TraderSellBatch` (`0x4052`), `TraderBuyBatch` (`0x4053`) — atomic batch validation with `PricesChanged` / `Conflict` guards.
   - S2C: `TraderStock` (`0x4048`), `TraderBatchResult` (`0x4054`).
 - **Blacksmith Repair & Forge**: Repairs use `RepairItemRequest` (`0x4050`, [ADR-028](adr/ADR-028-material-repair-per-item.md)); **Enhance…** opens the forge window (`U`, [ADR-024](adr/ADR-024-forge-enhancement-outcomes.md)).
-- **Desktop**: `TradeModalWidget` + `TradeBasket` + `TraderSession`.
+- **Desktop**: `TradeModalWidget` + `TradeBasket` (its `SaleBasket` and `PurchaseCart`) + `TraderSession`.
 
 ## 3. Wandering Trader ([ADR-089](adr/ADR-089-wandering-trader.md))
 

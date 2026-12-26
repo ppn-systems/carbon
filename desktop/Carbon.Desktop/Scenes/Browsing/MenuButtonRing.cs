@@ -37,10 +37,18 @@ internal sealed class MenuButtonRing<TStop>
     /// <summary>Gets whether <paramref name="id"/> has the focus.</summary>
     public bool Is(TStop id) => EqualityComparer<TStop>.Default.Equals(this.Current, id);
 
-    /// <summary>Moves the focus to the next stop, or the previous one, that can be stopped on, going round.</summary>
+    /// <summary>
+    /// Moves the focus to the next stop, or the previous one, that can be stopped on, going round. From no stop,
+    /// backwards goes to the last one.
+    /// </summary>
     public void Move(bool reverse)
     {
         int at = this.IndexOf(this.Current);
+        if (at < 0 && reverse)
+        {
+            at = 0;
+        }
+
         int step = reverse ? _stops.Length - 1 : 1;
         do
         {

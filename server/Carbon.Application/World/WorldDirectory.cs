@@ -52,12 +52,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     private readonly WorldSessions _sessions;
     private readonly Parties.PartyPulse _partyPulse;
     private readonly WorldTransfers _transfers;
-    private readonly WorldDirectoryTradeRouter _tradeRouter;
-    private readonly WorldDirectorySmeltingRouter _smeltingRouter;
-    private readonly WorldDirectoryStorageRouter _storageRouter;
-    private readonly WorldDirectoryPlayerTradeRouter _playerTradeRouter;
-    private readonly WorldDirectoryDuelRouter _duelRouter;
-    private readonly WorldDirectoryBountyRouter _bountyRouter;
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly Persistence.FlushTurns _flushes = new();
     private readonly WorldTickQueue _onTick = new();
@@ -170,12 +164,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         }
 
         _worldIds = ids;
-        _tradeRouter = new WorldDirectoryTradeRouter(this);
-        _smeltingRouter = new WorldDirectorySmeltingRouter(this);
-        _storageRouter = new WorldDirectoryStorageRouter(this);
-        _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
-        _duelRouter = new WorldDirectoryDuelRouter(this);
-        _bountyRouter = new WorldDirectoryBountyRouter(this);
         _loader = new WorldLoader(_worldList, this.Shared.Bounties);
         _shutdown = new WorldShutdown(_worldList, _onTick);
     }
@@ -204,7 +192,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         if (_riftWorld is { } rift)
         {
             _riftOffers = new RiftOfferService(
-                _transfers, rift.Rifts, this.DefaultWorld.Rifts, rift.Sinks.Players, () => this.Shared.Notices.OrNull,
+                _transfers, rift.Rifts, this.DefaultWorld.Rifts, rift.Sinks.Rifts, () => this.Shared.Notices.OrNull,
                 rift.WorldId, _defaultWorldId, rift.TileSize, this.TickRate, _shutdownDoors, this.Shared.PartyRoster, _logger);
         }
     }
@@ -326,24 +314,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
 
     /// <inheritdoc/>
     public ulong CurrentTick => this.DefaultWorld.CurrentTick;
-
-    /// <inheritdoc/>
-    public IWorldTradeService Trade => _tradeRouter;
-
-    /// <inheritdoc/>
-    public IWorldSmeltingService Smelting => _smeltingRouter;
-
-    /// <inheritdoc/>
-    public IWorldStorageService Storage => _storageRouter;
-
-    /// <inheritdoc/>
-    public IWorldPlayerTradeService PlayerTrade => _playerTradeRouter;
-
-    /// <inheritdoc/>
-    public IWorldDuelService Duels => _duelRouter;
-
-    /// <inheritdoc/>
-    public IWorldBountyService Bounties => _bountyRouter;
 
     /// <summary>Loads what every world starts with from the store.</summary>
     public Task InitializeAllFromStoreAsync(CancellationToken ct = default) => _loader.LoadAsync(ct);
@@ -501,10 +471,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         _fastTravelRouter.ExecuteWaystoneCommandAsync(connectionId, kind, tileX, tileY, name);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitShrinePrayAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitShrinePrayAsync(connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
     public ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
         ulong connectionId,
         string targetWorldId,
@@ -568,10 +534,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         this.ResolveForConnection(connectionId).SubmitSetRestingAsync(connectionId, rest);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(ulong connectionId, Carbon.Contracts.Entities.PetAction action, byte slot, byte bagSlot) =>
-        this.ResolveForConnection(connectionId).SubmitPetCommandAsync(connectionId, action, slot, bagSlot);
-
-    /// <inheritdoc/>
     public async ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, RespawnMode mode = RespawnMode.Sanctuary)
     {
         AuthoritativeWorld current = this.ResolveForConnection(connectionId);
@@ -596,38 +558,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         this.ResolveForConnection(connectionId).TryGetInventorySnapshot(connectionId, output);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitFarmActionAsync(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitFarmActionAsync(connectionId, action, tileX, tileY);
-
-    /// <inheritdoc/>
-    public bool TryPopulateFarmPlotSync(ulong connectionId, int chunkX, int chunkY, int start, Carbon.Contracts.Maps.S2C.FarmPlotSync packet) =>
-        this.ResolveForConnection(connectionId).TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, packet);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitFishingCastAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitFishingCastAsync(connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId) =>
-        this.ResolveForConnection(connectionId).SubmitFishingReelAsync(connectionId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId) =>
-        this.ResolveForConnection(connectionId).SubmitQuestAcceptAsync(connectionId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestTurnInAsync(ulong connectionId, ulong npcNetworkId) =>
-        this.ResolveForConnection(connectionId).SubmitQuestTurnInAsync(connectionId, npcNetworkId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestTrackAsync(ulong connectionId, bool tracked) =>
-        this.ResolveForConnection(connectionId).SubmitQuestTrackAsync(connectionId, tracked);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(ulong connectionId) =>
-        this.ResolveForConnection(connectionId).SubmitQuestSkipAsync(connectionId);
-
-    /// <inheritdoc/>
     public ValueTask<RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier) =>
         _riftOffers?.SubmitAsync(connectionId, action, npcNetworkId, tier)
             ?? ValueTask.FromResult(RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable));
@@ -644,16 +574,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
             : ValueTask.FromResult(new WorldMutationOutcome(OpStatus.NotFound, 0));
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
-        this.ResolveForConnection(connectionId).SubmitSeasonExchangeAsync(connectionId, keeperNetworkId, itemId, quantity);
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, Carbon.Contracts.Common.SeasonKind? season) =>
         this.ResolveForConnection(connectionId).SubmitSeasonSwitchAsync(connectionId, season);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitTreasureActionAsync(ulong connectionId, TreasureAction action) =>
-        this.ResolveForConnection(connectionId).SubmitTreasureActionAsync(connectionId, action);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSelectHotbarSlotAsync(ulong connectionId, byte slotIndex) =>
@@ -708,16 +630,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         this.ResolveForConnection(connectionId).SubmitSocketItemAsync(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
 
     /// <inheritdoc/>
-    public ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(ulong connectionId, ulong npcNetworkId, byte spinCount) =>
-        this.ResolveForConnection(connectionId).SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
-
-    /// <inheritdoc/>
     public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
         this.ResolveForConnection(connectionId).TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitHarvestPropAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitHarvestPropAsync(connectionId, tileX, tileY);
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
@@ -825,6 +739,9 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         // The periodic flush, the save command and the last flush of a shutdown never run side by side.
         _flushes.RunAsync(this.FlushObservedAsync, ct);
 
+    /// <summary>Gets who plays in which world, for the ports of the worlds.</summary>
+    internal WorldSessions Sessions => _sessions;
+
     /// <summary>Gets the doors a stopping server closes.</summary>
     internal ShutdownDoors Doors => _shutdownDoors;
 
@@ -930,91 +847,4 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     /// <inheritdoc/>
     public void Handle(ulong connectionId, AchievementAction action, string titleId) =>
         this.Shared.Achievements.OrNull?.Handle(connectionId, action, titleId);
-
-    private sealed class WorldDirectoryTradeRouter(WorldDirectory directory) : IWorldTradeService
-    {
-        public ValueTask<WorldMutationOutcome> SubmitTraderOpenAsync(ulong connectionId, ulong traderNetworkId) =>
-            directory.ResolveForConnection(connectionId).Trade.SubmitTraderOpenAsync(connectionId, traderNetworkId);
-
-        public ValueTask<WorldMutationOutcome> SubmitTraderSellBatchAsync(ulong connectionId, ulong traderNetworkId, ushort[] slotIndices, ushort[] itemIds, ushort[] quantities, long expectedGold) =>
-            directory.ResolveForConnection(connectionId).Trade.SubmitTraderSellBatchAsync(connectionId, traderNetworkId, slotIndices, itemIds, quantities, expectedGold);
-
-        public ValueTask<WorldMutationOutcome> SubmitTraderBuyBatchAsync(ulong connectionId, ulong traderNetworkId, long epoch, byte[] stockSlots, ushort[] itemIds, ushort[] quantities, long expectedGold) =>
-            directory.ResolveForConnection(connectionId).Trade.SubmitTraderBuyBatchAsync(connectionId, traderNetworkId, epoch, stockSlots, itemIds, quantities, expectedGold);
-    }
-
-    private sealed class WorldDirectorySmeltingRouter(WorldDirectory directory) : IWorldSmeltingService
-    {
-        public ValueTask<WorldMutationOutcome> SubmitFurnaceOpenAsync(ulong connectionId, int tileX, int tileY, bool open) =>
-            directory.ResolveForConnection(connectionId).Smelting.SubmitFurnaceOpenAsync(connectionId, tileX, tileY, open);
-
-        public ValueTask<WorldMutationOutcome> SubmitFurnaceTransferAsync(
-            ulong connectionId,
-            int tileX,
-            int tileY,
-            FurnaceSlot slot,
-            bool take,
-            ushort bagSlot,
-            ushort quantity,
-            ushort expectedItemId) =>
-            directory.ResolveForConnection(connectionId).Smelting.SubmitFurnaceTransferAsync(connectionId, tileX, tileY, slot, take, bagSlot, quantity, expectedItemId);
-    }
-
-    private sealed class WorldDirectoryStorageRouter(WorldDirectory directory) : IWorldStorageService
-    {
-        public ValueTask<WorldMutationOutcome> SubmitQuickStackAsync(ulong connectionId, ulong excludedSlots) =>
-            directory.ResolveForConnection(connectionId).Storage.SubmitQuickStackAsync(connectionId, excludedSlots);
-
-        public ValueTask<WorldMutationOutcome> SubmitStorageWatchAsync(ulong connectionId, StorageWatchPurpose purpose) =>
-            directory.ResolveForConnection(connectionId).Storage.SubmitStorageWatchAsync(connectionId, purpose);
-
-        public ValueTask<WorldMutationOutcome> SubmitChestOpenAsync(ulong connectionId, int tileX, int tileY, bool open) =>
-            directory.ResolveForConnection(connectionId).Storage.SubmitChestOpenAsync(connectionId, tileX, tileY, open);
-
-        public ValueTask<WorldMutationOutcome> SubmitChestTransferAsync(
-            ulong connectionId,
-            int tileX,
-            int tileY,
-            byte chestSlot,
-            bool take,
-            ushort bagSlot,
-            ushort quantity,
-            ushort expectedItemId) =>
-            directory.ResolveForConnection(connectionId).Storage.SubmitChestTransferAsync(connectionId, tileX, tileY, chestSlot, take, bagSlot, quantity, expectedItemId);
-    }
-
-    // A trade is between two players of one world: each request goes to the requester's world, which only finds the
-    // other player there (ADR-059).
-    private sealed class WorldDirectoryDuelRouter(WorldDirectory directory) : IWorldDuelService
-    {
-        public ValueTask<WorldMutationOutcome> SubmitDuelCommandAsync(ulong connectionId, Carbon.Contracts.Entities.DuelAction action, ulong targetNetworkId) =>
-            directory.ResolveForConnection(connectionId).Duels.SubmitDuelCommandAsync(connectionId, action, targetNetworkId);
-    }
-
-    private sealed class WorldDirectoryPlayerTradeRouter(WorldDirectory directory) : IWorldPlayerTradeService
-    {
-        public ValueTask<WorldMutationOutcome> SubmitTradeRequestAsync(ulong connectionId, ulong targetNetworkId) =>
-            directory.ResolveForConnection(connectionId).PlayerTrade.SubmitTradeRequestAsync(connectionId, targetNetworkId);
-
-        public ValueTask<WorldMutationOutcome> SubmitTradeRespondAsync(ulong connectionId, ulong requesterNetworkId, bool accept) =>
-            directory.ResolveForConnection(connectionId).PlayerTrade.SubmitTradeRespondAsync(connectionId, requesterNetworkId, accept);
-
-        public ValueTask<WorldMutationOutcome> SubmitTradeOfferAsync(ulong connectionId, uint sessionId, long gold, ushort[] bagSlots, ushort[] itemIds, ushort[] quantities) =>
-            directory.ResolveForConnection(connectionId).PlayerTrade.SubmitTradeOfferAsync(connectionId, sessionId, gold, bagSlots, itemIds, quantities);
-
-        public ValueTask<WorldMutationOutcome> SubmitTradeCommandAsync(ulong connectionId, uint sessionId, PlayerTradeAction action, uint revision) =>
-            directory.ResolveForConnection(connectionId).PlayerTrade.SubmitTradeCommandAsync(connectionId, sessionId, action, revision);
-    }
-
-    private sealed class WorldDirectoryBountyRouter(WorldDirectory directory) : IWorldBountyService
-    {
-        public ValueTask<WorldBountyOutcome> SubmitBountyActionAsync(
-            ulong connectionId,
-            BountyActionKind action,
-            byte slotIndex,
-            int tileX,
-            int tileY,
-            CancellationToken ct = default) =>
-            directory.ResolveForConnection(connectionId).Bounties.SubmitBountyActionAsync(connectionId, action, slotIndex, tileX, tileY, ct);
-    }
 }

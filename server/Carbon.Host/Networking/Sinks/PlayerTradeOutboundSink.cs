@@ -84,7 +84,6 @@ internal sealed class PlayerTradeOutboundSink : IPlayerTradeOutboundSink
                 bagSlots[i] = lines[i].BagSlot;
                 quantities[i] = (ushort)Math.Clamp(item.Quantity, 0, ushort.MaxValue);
                 columns.Set(i, in item);
-                columns.ItemIds[i] = (ushort)Math.Min(item.ItemId, ushort.MaxValue);
             }
 
             pkt.BagSlots = bagSlots;

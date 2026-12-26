@@ -2,13 +2,14 @@
 
 using System;
 using Carbon.Desktop.Hud.Minimap.Land;
+using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 
 /// <summary>
 /// What each slot of the World Map's terrain atlas holds: which chunk, baked which time and composed with which explored
-/// neighbours. Composes and uploads the pictures that are missing or stale, nearest to the middle of the view first.
+/// neighbours and marked places. Composes and uploads the pictures that are missing or stale, nearest to the middle of the view first.
 /// </summary>
 internal sealed class WorldMapAtlasSlots
 {
@@ -23,6 +24,9 @@ internal sealed class WorldMapAtlasSlots
     private readonly long[] _keys = new long[RingSize * RingSize];
     private readonly int[] _versions = new int[RingSize * RingSize];
     private readonly ExploredNeighbours[] _neighbours = new ExploredNeighbours[RingSize * RingSize];
+    private readonly int[] _placeCounts = new int[RingSize * RingSize];
+    private readonly ulong[] _placeStamps = new ulong[RingSize * RingSize];
+    private readonly MapLandmark[] _near = new MapLandmark[32];
     private readonly byte[] _picture = new byte[ChunkPicture.PixelByteCount];
     private object? _boundWorld;
     private int _boundMapVersion = -1;
@@ -91,16 +95,40 @@ internal sealed class WorldMapAtlasSlots
         int slot = (slotY * RingSize) + slotX;
         long key = Chunk2D.PackKey(chunkX, chunkY);
         ExploredNeighbours neighbours = chunks.ExploredAround(chunkX, chunkY);
-        if (_keys[slot] == key && _versions[slot] == snapshot.BakeVersion && _neighbours[slot] == neighbours)
+        bool held = _keys[slot] == key && _versions[slot] == snapshot.BakeVersion && _neighbours[slot] == neighbours;
+        int places = chunks.Landmarks.Count;
+        if (held && _placeCounts[slot] == places)
         {
             return false;
         }
 
-        ChunkPicture.Compose(new ChunkGround(snapshot.RgbaPixels, snapshot.Biomes, chunkX, chunkY, neighbours), _picture);
+        // Places only matter where the paint ends; they are looked for again when one was found anywhere.
+        int near = neighbours == ExploredNeighbours.All ? 0 : PlaceClearance.Gather(chunks.Landmarks, chunkX, chunkY, _near);
+        ulong stamp = Stamp(_near.AsSpan(0, near));
+        _placeCounts[slot] = places;
+        if (held && _placeStamps[slot] == stamp)
+        {
+            return false;
+        }
+
+        ChunkPicture.Compose(
+            new ChunkGround(snapshot.RgbaPixels, snapshot.Biomes, chunkX, chunkY, neighbours, _near.AsSpan(0, near)), _picture);
         sink.UploadChunk(slotX, slotY, _picture);
         _keys[slot] = key;
         _versions[slot] = snapshot.BakeVersion;
         _neighbours[slot] = neighbours;
+        _placeStamps[slot] = stamp;
         return true;
+    }
+
+    private static ulong Stamp(ReadOnlySpan<MapLandmark> places)
+    {
+        ulong stamp = (ulong)places.Length;
+        for (int i = 0; i < places.Length; i++)
+        {
+            stamp = unchecked((stamp * 0x100000001B3UL) ^ (ulong)Chunk2D.PackKey(places[i].TileX, places[i].TileY));
+        }
+
+        return stamp;
     }
 }

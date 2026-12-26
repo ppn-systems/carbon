@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
@@ -9,7 +10,7 @@ using Xunit;
 
 namespace Carbon.Architecture.Tests;
 
-/// <summary>A handler class is registered with the dispatcher once: a second <c>MapHandlers</c> of it is a mistake.</summary>
+/// <summary>A handler class is registered with the dispatcher once: none is left out, and a second <c>MapHandlers</c> of it is a mistake.</summary>
 public sealed class HandlerMappingTests
 {
     [Fact]
@@ -19,6 +20,17 @@ public sealed class HandlerMappingTests
 
         mapped.Should().NotBeEmpty();
         Violations.ShouldBeEmpty(Repeated(mapped), "these handler classes are mapped more than once");
+    }
+
+    [Fact]
+    public void MapHandlers_MapsEveryHandlerClass()
+    {
+        SyntaxTree[] trees = [.. LocalizationStore.ParseSources("server").Select(static s => s.Tree)];
+        string[] handlers = [.. Handlers(trees)];
+
+        handlers.Should().NotBeEmpty();
+        Violations.ShouldBeEmpty(
+            handlers.Except(Mapped(trees), StringComparer.Ordinal), "a handler class nobody maps leaves its opcodes unanswered");
     }
 
     [Fact]
@@ -32,6 +44,12 @@ public sealed class HandlerMappingTests
 
     private static IEnumerable<string> Repeated(IEnumerable<string> names) =>
         names.GroupBy(static n => n).Where(static g => g.Count() > 1).Select(static g => g.Key);
+
+    private static IEnumerable<string> Handlers(IEnumerable<SyntaxTree> trees) =>
+        trees
+            .SelectMany(static t => t.GetRoot().DescendantNodes().OfType<ClassDeclarationSyntax>())
+            .Where(static c => c.AttributeLists.SelectMany(static l => l.Attributes).Any(static a => a.Name.ToString() == "PacketHandler"))
+            .Select(static c => c.Identifier.ValueText);
 
     private static IEnumerable<string> Mapped(IEnumerable<SyntaxTree> trees) =>
         trees

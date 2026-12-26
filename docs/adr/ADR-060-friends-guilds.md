@@ -6,7 +6,7 @@
 - **Amends**: [ADR-058](ADR-058-chat.md) D6 (the Guild channel opens), [ADR-014](ADR-014-server-authoritative-config.md) D10 (one more server-only economy value)
 - **Scope**: `contracts/Carbon.Contracts.Social/`, `server/Carbon.Abstractions/Social/`, `server/Carbon.Application/Social/`,
   `server/Carbon.Application/Chat/`, `server/Carbon.Application/World/WorldChat/WorldChatService.cs`,
-  `server/Carbon.Handlers/Social/SocialHandlers.cs`, `server/Carbon.Host/Networking/WorldOutboundSink.Social.cs`,
+  `server/Carbon.Handlers/Social/SocialHandlers.cs`, `server/Carbon.Host/Networking/Sinks/SocialOutboundSink.cs`,
   `server/Carbon.Infrastructure/Persistence/` (`friends`, `guilds`, `guild_members`), `desktop/` (Social panel, target
   frame and chat name menu actions, guild tags on name plates), `resources/config/economy.json`, `resources/localization/`
 

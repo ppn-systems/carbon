@@ -337,6 +337,9 @@ worldmap_snow      | CARBON_DEBUG_SPAWN_POI=SnowVillage CARBON_DEBUG_START_HOUR=
 worldmap_pins      | CARBON_DEBUG_SPAWN_POI=SnowVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=map_pins
 worldmap_far       | CARBON_DEBUG_SPAWN_POI=SnowVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=map_far
 worldmap_panned    | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=map_panned
+worldmap_desert    | CARBON_DEBUG_SPAWN_POI=DesertVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=map
+worldmap_swamp     | CARBON_WORLD_SEED=2 CARBON_DEBUG_SPAWN_POI=SwampVillage CARBON_DEBUG_START_HOUR=11 | CARBON_SEED=2 CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=map
+worldmap_legend    | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=map_legend
 
 # --- farming (ADR-103): every crop at four stages, in sun and in rain; the ripe row beside the player shows the prompt ---
 farm_field_sun     | CARBON_DEBUG_FARM=1 CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear

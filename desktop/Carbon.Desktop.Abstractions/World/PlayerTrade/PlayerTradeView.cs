@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Items;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Abstractions.World.PlayerTrade;
 
@@ -38,8 +39,8 @@ public sealed record PlayerTradeView(
     bool TheirConfirmed,
     long MyGold,
     long TheirGold,
-    IReadOnlyList<PlayerTradeLineView> MyLines,
-    IReadOnlyList<PlayerTradeLineView> TheirLines,
+    IReadOnlyList<PlayerTradeLine> MyLines,
+    IReadOnlyList<PlayerTradeLine> TheirLines,
     PlayerTradeResult Refusal = PlayerTradeResult.None)
 {
     /// <summary>Gets whether the trade window is open (the partner accepted).</summary>

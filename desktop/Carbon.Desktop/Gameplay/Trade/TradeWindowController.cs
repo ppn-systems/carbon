@@ -108,7 +108,7 @@ internal sealed class TradeWindowController(TradeBasket basket, TimeProvider? ti
             if ((uint)slot < (uint)bag.Length && (dragged ? hit.IsSellCard : hit.Target == TradeWindowTarget.Bag && hit.Index == slot))
             {
                 // A drop moves the whole stack; a click one unit, or the whole stack with Shift.
-                _ = _basket.AddFromBag(slot, bag[slot], trader, wholeStack: dragged || shift);
+                _ = _basket.Sale.AddFromBag(slot, bag[slot], trader, wholeStack: dragged || shift);
             }
         }
 
@@ -127,27 +127,27 @@ internal sealed class TradeWindowController(TradeBasket basket, TimeProvider? ti
                 _dragging = false;
                 return null;
             case TradeWindowTarget.Stock:
-                _ = _basket.AddFromStock(hit.Index, trader, shift ? BulkBuy : 1);
+                _ = _basket.Cart.AddFromStock(hit.Index, trader, shift ? BulkBuy : 1);
                 return null;
-            case TradeWindowTarget.SellMinus or TradeWindowTarget.SellPlus when hit.Index < _basket.SellLines.Count:
-                int bagSlot = _basket.SellLines[hit.Index].Slot;
-                _ = _basket.AdjustSell(hit.Index, hit.Target == TradeWindowTarget.SellPlus ? step : -step, (uint)bagSlot < (uint)bag.Length ? bag[bagSlot] : ItemSlot.Empty);
+            case TradeWindowTarget.SellMinus or TradeWindowTarget.SellPlus when hit.Index < _basket.Sale.Lines.Count:
+                int bagSlot = _basket.Sale.Lines[hit.Index].Slot;
+                _ = _basket.Sale.Adjust(hit.Index, hit.Target == TradeWindowTarget.SellPlus ? step : -step, (uint)bagSlot < (uint)bag.Length ? bag[bagSlot] : ItemSlot.Empty);
                 return null;
             case TradeWindowTarget.BuyMinus or TradeWindowTarget.BuyPlus:
                 _ = hit.Target == TradeWindowTarget.BuyPlus
-                    ? _basket.AddFromStock(hit.Index, trader, step)
-                    : _basket.AdjustBuy(hit.Index, -step, trader);
+                    ? _basket.Cart.AddFromStock(hit.Index, trader, step)
+                    : _basket.Cart.Adjust(hit.Index, -step, trader);
                 return null;
             case TradeWindowTarget.ClearSell:
-                _basket.ClearSell();
+                _basket.Sale.Clear();
                 return null;
             case TradeWindowTarget.ClearBuy:
-                _basket.ClearBuy();
+                _basket.Cart.Clear();
                 return null;
             case TradeWindowTarget.SellButton:
-                return Describe(_basket.PressSell(session, trader.TraderNetworkId, _time.GetElapsedTime(0).TotalSeconds), trader);
+                return Describe(_basket.Sale.Press(session, trader.TraderNetworkId, _time.GetElapsedTime(0).TotalSeconds), trader);
             case TradeWindowTarget.BuyButton:
-                return Describe(_basket.PressBuy(session, trader, gold, _time.GetElapsedTime(0).TotalSeconds), trader);
+                return Describe(_basket.Cart.Press(session, trader, gold, _time.GetElapsedTime(0).TotalSeconds), trader);
             case TradeWindowTarget.None or TradeWindowTarget.SellArea or TradeWindowTarget.BuyArea or TradeWindowTarget.SellMinus or
                 TradeWindowTarget.SellPlus or TradeWindowTarget.Repair or TradeWindowTarget.Enhance or
                 TradeWindowTarget.SellMaterials:
@@ -159,7 +159,7 @@ internal sealed class TradeWindowController(TradeBasket basket, TimeProvider? ti
 
     private static string? Describe(TradeBasketStep step, TraderView trader) => step switch
     {
-        TradeBasketStep.NotEnoughGold => TradeBasket.DescribeTooLittle(trader.UsesDiamonds),
+        TradeBasketStep.NotEnoughGold => TradeRefusalTexts.TooLittle(trader.UsesDiamonds),
         TradeBasketStep.Nothing or TradeBasketStep.Sent or TradeBasketStep.ConfirmPrices or TradeBasketStep.ConfirmEnhanced or
         TradeBasketStep.ConfirmFavorite or
         TradeBasketStep.Busy => null,

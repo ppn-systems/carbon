@@ -229,7 +229,7 @@ public abstract class JoinTestsStage : IDisposable
     /// <summary>The calls, the account file, the status line (errors marked) and where the player is now.</summary>
     private protected string Outcome(ServerJoinScene scene)
     {
-        string status = scene.CurrentStatusMessage.Length == 0 ? "-" : scene.CurrentStatusMessage;
+        string status = scene.Status.Message.Length == 0 ? "-" : scene.Status.Message;
         string next = _changes.Count > 0 ? string.Join('+', _changes.Select(s => s.GetType().Name)) : scene.Mode.ToString();
         return $"{this.Calls()} | {this.AccountOnDisk()} | {status} | {next}";
     }

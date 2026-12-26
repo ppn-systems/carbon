@@ -21,9 +21,18 @@ internal static class WorldMapRim
             at.X = plot.Panel.X - inset;
         }
 
-        if (plot.Legend.Contains(at))
+        // The arrow reaches the inset around its point. Along the top it moves right of the legend, down a side below it.
+        RectangleF legend = plot.Legend;
+        if (at.X - inset < legend.Right && at.X + inset > legend.X && at.Y - inset < legend.Bottom && at.Y + inset > legend.Y)
         {
-            at.X = plot.Legend.Right + inset;
+            if (at.Y <= area.Y + inset && at.X > area.X + inset)
+            {
+                at.X = legend.Right + inset;
+            }
+            else
+            {
+                at.Y = legend.Bottom + inset;
+            }
         }
 
         return at;

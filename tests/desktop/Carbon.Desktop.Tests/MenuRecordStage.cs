@@ -42,7 +42,7 @@ namespace Carbon.Desktop.Tests;
 /// it keys and clicks, hashes what a frame sends to the headless device and tells where the screen stands. What the tests
 /// expect does not depend on it.
 /// </summary>
-internal sealed class MenuRecordStage : IDisposable
+internal sealed partial class MenuRecordStage : IDisposable
 {
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
 
@@ -55,6 +55,7 @@ internal sealed class MenuRecordStage : IDisposable
     private readonly List<string> _calls = [];
     private readonly List<MenuScene> _opened = [];
     private readonly Probe _probe;
+    private readonly NamedAudio _sounds = NamedAudio.Create();
     private KeyboardSnapshot _keyboard = new(new bool[512], new bool[512]);
     private MouseSnapshot _mouse = new(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]);
     private string _changed = "-";
@@ -92,6 +93,7 @@ internal sealed class MenuRecordStage : IDisposable
             Session = this.Session,
             Options = new DesktopOptions { ModsDirectory = Path.Combine(_dir, "mods"), MenuMotion = false },
             Camera = _context.Camera,
+            Audio = _sounds.Audio,
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = directory,
             Probe = _probe,
@@ -132,6 +134,8 @@ internal sealed class MenuRecordStage : IDisposable
         this.Flow.Dispose();
         _sprites.Dispose();
         _device.Dispose();
+        _sounds.Audio.Dispose();
+        _sounds.Dispose();
         _director.Dispose();
         Directory.Delete(_dir, recursive: true);
     }
@@ -150,6 +154,7 @@ internal sealed class MenuRecordStage : IDisposable
     public void Frame(MenuScene scene, double dt = 1d / 60d)
     {
         scene.Update(_context, dt);
+        _sounds.Audio.Engine.Update((float)dt);
         scene.Render(_context, _sprites, dt);
         _keyboard = new KeyboardSnapshot(new bool[512], new bool[512]);
         _mouse = new MouseSnapshot(_mouse.Position, _mouse.Position, Vector2.Zero, new bool[8], new bool[8]);
@@ -294,7 +299,7 @@ internal sealed class MenuRecordStage : IDisposable
             }
         }
 
-        _ = state.Append(" status='").Append(scene.CurrentStatusMessage).Append("' scene=").Append(_changed)
+        _ = state.Append(" status='").Append(scene.Status.Message).Append("' scene=").Append(_changed)
             .Append(" calls=").Append(this.TakeCalls());
         _changed = "-";
         return state.ToString();
