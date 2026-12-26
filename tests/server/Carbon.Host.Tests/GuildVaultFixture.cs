@@ -103,7 +103,7 @@ internal sealed class GuildVaultFixture : IDisposable
         return f;
     }
 
-    public WorldDirectory NewDirectory() => new(this.Catalog(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
+    public WorldDirectory NewDirectory() => new(this.Catalog(), template => TestWorld.Dependencies(template, new TestSinks()) with
     {
         ChunkDeltaStore = this.Stores.ChunkDeltas,
         CharacterStore = this.Characters,

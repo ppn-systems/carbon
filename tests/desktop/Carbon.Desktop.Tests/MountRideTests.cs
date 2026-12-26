@@ -17,7 +17,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Host.Tests;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -52,7 +51,7 @@ public sealed class MountRideTests
     [Fact]
     public async Task ARideWithMountingDismountingAndAHit_IsPredicted_AndTheHitCorrectsItOnce()
     {
-        AuthoritativeWorld server = TestWorld.Create(new NullOutboundSink(), d => d with
+        AuthoritativeWorld server = TestWorld.Create(new TestSinks(), d => d with
         {
             WorldSeed = Seed,
             TileSize = Tile,
@@ -178,7 +177,7 @@ public sealed class MountRideTests
     [InlineData("poisoned and mounted", 100f, 100f, true, true)]
     public async Task FiveSecondsSlowedByNeeds_ClientAndServerStayTogether(string name, float food, float rest, bool poisoned, bool mounted)
     {
-        AuthoritativeWorld server = TestWorld.Create(new NullOutboundSink(), d => d with
+        AuthoritativeWorld server = TestWorld.Create(new TestSinks(), d => d with
         {
             WorldSeed = Seed,
             TileSize = Tile,
@@ -246,7 +245,7 @@ public sealed class MountRideTests
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);
         Lay(map);
         Vector2 at = new(FieldX * Tile, FieldY * Tile);
-        AuthoritativeWorld rules = TestWorld.Create(new NullOutboundSink(), d => d with
+        AuthoritativeWorld rules = TestWorld.Create(new TestSinks(), d => d with
         {
             WorldSeed = Seed,
             TileSize = Tile,

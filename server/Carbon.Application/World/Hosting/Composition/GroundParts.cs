@@ -50,7 +50,7 @@ internal sealed class GroundParts
 
         this.ChunkDeltaStore = built.Dependencies.ChunkDeltaStore;
         this.BuildPermissionStore = built.Dependencies.BuildPermissions;
-        this.OutboundSink = built.Dependencies.OutboundSink;
+        this.Sinks = built.Dependencies.Sinks;
         this.Time = built.Dependencies.Time;
         this.Tables = new WorldTables(
             built.Dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults(), built.Dependencies.Economy, built.Dependencies.Skills,
@@ -134,7 +134,7 @@ internal sealed class GroundParts
 
     internal OutboundTickBuffer Outbound { get; }
 
-    internal IWorldOutboundSink OutboundSink { get; }
+    internal WorldSinks Sinks { get; }
 
     internal PartyShare PartyShare { get; }
 

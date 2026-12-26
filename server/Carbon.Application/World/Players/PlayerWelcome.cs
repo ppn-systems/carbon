@@ -18,7 +18,7 @@ internal sealed class PlayerWelcome(
     WorldEnvironmentState environment,
     IWorldClock clock,
     NightState night,
-    IWorldOutboundSink sink,
+    IWorldEnvironmentSink sink,
     CodexLoader codex,
     HuntLoads hunts,
     EntryAnnouncement announcement)

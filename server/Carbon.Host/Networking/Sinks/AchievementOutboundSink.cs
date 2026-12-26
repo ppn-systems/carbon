@@ -6,22 +6,25 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Achievements;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Achievements and titles (ADR-108).
-internal sealed partial class WorldOutboundSink : IAchievementOutboundSink
+/// <summary>Achievements and titles (ADR-108).</summary>
+internal sealed class AchievementOutboundSink : IAchievementOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public AchievementOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendAchievementStatus(ulong connectionId, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchAchievementStatusAsync(conn, isReply, result, titleId, counters, earnedIds, _logger);
+            _ = DispatchAchievementStatusAsync(conn, isReply, result, titleId, counters, earnedIds, _sender);
         }
     }
 
@@ -31,17 +34,17 @@ internal sealed partial class WorldOutboundSink : IAchievementOutboundSink
         List<IConnection> targets = ListPool<IConnection>.Instance.Rent(connectionIds.Length);
         for (int i = 0; i < connectionIds.Length; i++)
         {
-            if (this.TryResolveConnection(connectionIds[i], out IConnection? conn) && conn is not null)
+            if (_sender.TryResolveConnection(connectionIds[i], out IConnection? conn) && conn is not null)
             {
                 targets.Add(conn);
             }
         }
 
-        _ = DispatchPlayerTitlesAsync(targets, replace, names, titleIds, _logger);
+        _ = DispatchPlayerTitlesAsync(targets, replace, names, titleIds, _sender);
     }
 
     private static async Task DispatchAchievementStatusAsync(
-        IConnection connection, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds, ILogger logger)
+        IConnection connection, bool isReply, AchievementResult result, string titleId, uint[] counters, string[] earnedIds, StreamSender sender)
     {
         try
         {
@@ -52,15 +55,15 @@ internal sealed partial class WorldOutboundSink : IAchievementOutboundSink
             pkt.TitleId = titleId;
             pkt.Counters = counters;
             pkt.EarnedIds = earnedIds;
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(AchievementStatus), ex);
+            sender.Report(nameof(AchievementStatus), ex);
         }
     }
 
-    private static async Task DispatchPlayerTitlesAsync(List<IConnection> targets, bool replace, string[] names, string[] titleIds, ILogger logger)
+    private static async Task DispatchPlayerTitlesAsync(List<IConnection> targets, bool replace, string[] names, string[] titleIds, StreamSender sender)
     {
         try
         {
@@ -68,11 +71,11 @@ internal sealed partial class WorldOutboundSink : IAchievementOutboundSink
             lease.Value.Replace = replace;
             lease.Value.Names = names;
             lease.Value.TitleIds = titleIds;
-            await BroadcastToTargetsAsync(targets, lease.Value, nameof(PlayerTitleSync), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, lease.Value, nameof(PlayerTitleSync)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(PlayerTitleSync), ex);
+            sender.Report(nameof(PlayerTitleSync), ex);
         }
         finally
         {

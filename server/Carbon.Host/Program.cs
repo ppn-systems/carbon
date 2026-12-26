@@ -18,6 +18,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Hosting;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World.Entropy;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding;
@@ -28,6 +29,7 @@ using Carbon.Host.Configuration;
 using Carbon.Host.Identity;
 using Carbon.Host.Lifecycle;
 using Carbon.Host.Networking;
+using Carbon.Host.Networking.Sinks;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Infrastructure.Persistence;
@@ -54,6 +56,33 @@ public static class Program
 
     /// <summary>Documents that are the operator's own: a mod cannot overlay them.</summary>
     internal static readonly string[] OperatorDocuments = ["roles"];
+
+    /// <summary>The sinks a world sends through, over the live connections of <paramref name="sender"/>.</summary>
+    /// <param name="sender">The live connections.</param>
+    /// <param name="datagramLogger">Datagram send failures.</param>
+    internal static WorldSinks CreateWorldSinks(StreamSender sender, ILogger datagramLogger)
+    {
+        return new WorldSinks
+        {
+            Entities = new EntityReplicationSink(sender, new DatagramSender(datagramLogger, TimeProvider.System)),
+            Mutations = new WorldMutationSink(sender),
+            Combat = new CombatEventSink(sender),
+            Statuses = new StatusEffectSink(sender),
+            Players = new PlayerStateSink(sender),
+            Commerce = new CommerceOutboundSink(sender),
+            Furnaces = new FurnaceOutboundSink(sender),
+            Chests = new ChestOutboundSink(sender),
+            Trades = new PlayerTradeOutboundSink(sender),
+            Duels = new DuelOutboundSink(sender),
+            Pets = new PetOutboundSink(sender),
+            GuildWars = new GuildWarOutboundSink(sender),
+            WorldBoss = new WorldBossOutboundSink(sender),
+            Chat = new ChatOutboundSink(sender),
+            Commands = new CommandOutboundSink(sender),
+            Environment = new WorldEnvironmentSink(sender),
+            Codex = new CodexOutboundSink(sender),
+        };
+    }
 
     /// <summary>Checks the database schema, initializes the authoritative world, and runs listeners until shutdown.</summary>
     public static Task<int> Main(string[] args) => RunAsync(args, static world => world);
@@ -149,7 +178,9 @@ public static class Program
 
         Pbkdf2PasswordHasher hasher = new();
         SessionTransportRegistry transportRegistry = new();
-        WorldOutboundSink outboundSink = new(transportRegistry, loggerFactory.CreateLogger<WorldOutboundSink>());
+        StreamSender streamSender = new(transportRegistry, loggerFactory.CreateLogger<StreamSender>());
+        ILogger datagramLogger = loggerFactory.CreateLogger<DatagramSender>();
+        WorldSinks sinks = CreateWorldSinks(streamSender, datagramLogger);
 
         // Gameplay config is server-authoritative (ADR-014): the server builds its domains from the same snapshot it
         // serves to clients, so both sides always run on identical bytes. Community mods (ADR-069) overlay cleanly on top.
@@ -191,7 +222,7 @@ public static class Program
             TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = stores.Characters,
-            OutboundSink = outboundSink,
+            Sinks = sinks,
             NeedsConfig = gameData.Needs,
             FoodCatalog = gameData.Food,
             Economy = gameData.Economy,
@@ -233,7 +264,7 @@ public static class Program
         ChatEvidenceLog chatEvidence = new();
         ChatParts chat = new(
             chatRules,
-            outboundSink,
+            sinks.Chat,
             stores.ChatModeration,
             () => world.CurrentTick,
             logger: logger,
@@ -244,7 +275,7 @@ public static class Program
         // the Guild chat channel asks them for its recipients. The founding cost comes from economy.json.
         using SocialParts social = new(
             new SocialRules(),
-            outboundSink,
+            new SocialOutboundSink(streamSender),
             chat.Notices,
             nameMask,
             stores.Social,
@@ -266,7 +297,7 @@ public static class Program
         // ADR-101: parties live in memory and span every world; the directory steps them after the worlds.
         Carbon.Application.Parties.PartyParts party = new(
             new Carbon.Application.Parties.PartyRules(),
-            outboundSink,
+            new PartyOutboundSink(streamSender),
             chat.Notices,
             connectionId => world.ResolveForConnection(connectionId).WorldId,
             chat.BlockLists);
@@ -276,7 +307,7 @@ public static class Program
         Carbon.Application.Auction.AuctionService auction = new(
             stores.Auction,
             world,
-            outboundSink,
+            new AuctionOutboundSink(streamSender),
             () => world.DefaultWorld.AuctionTerms,
             logger);
 
@@ -285,7 +316,7 @@ public static class Program
             ? AchievementCatalog.LoadFromJson(System.Text.Encoding.UTF8.GetString(achievementsEntry.Utf8.Span))
             : AchievementCatalog.LoadEmbedded();
         AchievementBook achievementBook = new(achievementCatalog);
-        AchievementAnnouncer achievementAnnouncer = new(outboundSink, chat.Notices, social.GuildChannel);
+        AchievementAnnouncer achievementAnnouncer = new(new AchievementOutboundSink(streamSender), chat.Notices, social.GuildChannel);
         AchievementStorage achievementStorage = new(
             achievementBook,
             achievementAnnouncer,
@@ -303,7 +334,7 @@ public static class Program
         Carbon.Application.Mail.MailService mail = new(
             stores.Mail,
             world,
-            outboundSink,
+            new MailOutboundSink(streamSender),
             chat.Moderation,
             chatRules.MaskedWords,
             () => world.DefaultWorld.MailTerms,
@@ -316,7 +347,7 @@ public static class Program
         ChatRouter chatRouter = chat.Router(world, social.GuildChannel, party.Roster);
         shared.Presence.Set(new PlayerPresenceFanout(chat.Presence, social.Presence, achievements, party.Presence));
 
-        HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat.Notices, outboundSink, entropy, logger);
+        HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat.Notices, sinks.Commands, entropy, logger);
 
         ServerGameConfig.BindHotReload(config, world);
         SingleplayerAuthOptions singleplayerAuth = singleplayer is not null
@@ -442,7 +473,7 @@ public static class Program
             launch.ParentPid,
             world,
             chat,
-            outboundSink,
+            sinks.Commands,
             commandAuthorization,
             roleTracker,
             stores.Accounts,
@@ -491,7 +522,7 @@ public static class Program
             party.Service,
             mail,
             passwords: passwords,
-            commandAnswers: outboundSink,
+            commandAnswers: new CommandAnswerPort(streamSender),
             loopbackOnly: singleplayer is not null);
         await using ConfiguredAsyncDisposable appScope = app.ConfigureAwait(false);
 
