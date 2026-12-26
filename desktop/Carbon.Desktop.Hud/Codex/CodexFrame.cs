@@ -22,7 +22,8 @@ internal readonly record struct CodexFrame(
     Vector2? Mouse,
     bool PointerDown,
     float Time,
-    GraphicsQuality Quality)
+    GraphicsQuality Quality,
+    bool ReduceMotion = false)
 {
     public BitmapFont Font => this.Fonts.Ui;
 }
