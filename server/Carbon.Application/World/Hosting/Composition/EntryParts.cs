@@ -27,7 +27,7 @@ internal sealed class EntryParts
             new PlayerGreeting(built.Settlement.WorldBounties, built.Character.CodexSaver, built.Character.Codex, built.Character.QuestEntry, built.Command.Shrines),
             built.Character.Changes);
         PlayerWelcome welcome = new(
-            built.Ground.Environment, built.Ground.Clock, built.Lifecycle.Night, built.Ground.OutboundSink, built.Character.CodexLoader, built.Treasure.HuntLoads,
+            built.Ground.Environment, built.Ground.Clock, built.Lifecycle.Night, built.Ground.Sinks.Environment, built.Character.CodexLoader, built.Treasure.HuntLoads,
             new EntryAnnouncement(built.Character.ProgressionService, () => built.Ground.Shared.LifecycleObserver.OrNull, built.Dependencies.WorldId));
         LingerRefresh refresh = new(
             exploration, built.Character.Commerce, built.Character.QuestEntry, built.Command.Shrines, new LookChange(looks, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes));
@@ -35,7 +35,7 @@ internal sealed class EntryParts
         this.Admission = new PlayerAdmissionService(built.Gate, looks, admission, arrival, joining, description, welcome);
         this.Resume = new PlayerResumeService(
             built.Gate, built.Lifecycle.Linger, admission, new LingerReattach(built.Lifecycle.Linger, built.Ground.ChunkWorld, built.Settlement.Replication, built.Ground.Simulation), refresh, description,
-            new PlayerReturn(built.Ground.Environment, built.Ground.Clock, built.Ground.OutboundSink, built.Character.CodexSender));
+            new PlayerReturn(built.Ground.Environment, built.Ground.Clock, built.Ground.Sinks.Environment, built.Character.CodexSender));
     }
 
     internal PlayerAdmissionService Admission { get; }

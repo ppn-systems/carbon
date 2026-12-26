@@ -85,7 +85,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         ArgumentNullException.ThrowIfNull(dependencies);
         ArgumentNullException.ThrowIfNull(dependencies.ChunkDeltaStore);
         ArgumentNullException.ThrowIfNull(dependencies.CharacterStore);
-        ArgumentNullException.ThrowIfNull(dependencies.OutboundSink);
+        ArgumentNullException.ThrowIfNull(dependencies.Sinks);
 
         this.WorldId = dependencies.WorldId;
         this.WorldSeed = dependencies.WorldSeed;

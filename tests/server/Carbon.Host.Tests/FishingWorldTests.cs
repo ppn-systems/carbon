@@ -9,7 +9,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Abstractions.Configuration;
@@ -283,7 +282,7 @@ public sealed class FishingWorldTests
         string longWait = File.ReadAllText(Path.Combine(s_configDir, FishingTable.FileName))
             .Replace("\"minWaitSeconds\": 6, \"maxWaitSeconds\": 12", "\"minWaitSeconds\": 60, \"maxWaitSeconds\": 60", StringComparison.Ordinal);
         // The recording sink allocates on every push, so the measured world gets the one that drops everything.
-        Fixture f = new(fishingJson: longWait, anglers: 8, sink: new NullOutboundSink());
+        Fixture f = new(fishingJson: longWait, anglers: 8, sink: new TestSinks());
         // Past the world's own warm-up (streaming, first spawns) before anyone casts.
         f.Step(1800);
         foreach (ulong connection in f.Anglers)
@@ -318,7 +317,7 @@ public sealed class FishingWorldTests
 
     private sealed class Fixture
     {
-        public Fixture(bool partner = false, bool fillBag = false, string? fishingJson = null, int anglers = 1, IWorldOutboundSink? sink = null, string? treasureJson = null)
+        public Fixture(bool partner = false, bool fillBag = false, string? fishingJson = null, int anglers = 1, TestSinks? sink = null, string? treasureJson = null)
         {
             GameEconomy economy = fishingJson is null && treasureJson is null
                 ? s_economy

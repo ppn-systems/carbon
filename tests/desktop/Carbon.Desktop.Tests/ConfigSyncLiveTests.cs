@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
@@ -63,7 +64,7 @@ public sealed class ConfigSyncLiveTests
             SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             using AuthService authService = new(accounts, characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry transportRegistry = new();
-            WorldOutboundSink outboundSink = new(transportRegistry, NullLogger<WorldOutboundSink>.Instance);
+            WorldSinks outboundSink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             HostRuntimeOptions file = new();
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             AuthoritativeWorld world = TestWorld.Create(outboundSink, d => d with

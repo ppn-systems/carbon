@@ -103,7 +103,7 @@ internal sealed class WorldTickOrder
 
         _unlocked =
         [
-            new("outbound", () => world.Outbound.Dispatch(world.OutboundSink)),
+            new("outbound", () => world.Outbound.Dispatch(world.Sinks)),
             new("chat-invitations", () => world.Invitations.Send(world.Notices.Service)),
             new("guild-war", world.Warfield.DispatchGuildWar),
             new("world-boss", world.WorldBoss.Dispatch),

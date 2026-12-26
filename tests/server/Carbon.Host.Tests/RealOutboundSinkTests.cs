@@ -3,10 +3,12 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Host.Tests.Fakes;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Host.Networking;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
 using Xunit;
@@ -15,7 +17,7 @@ using Xunit.Abstractions;
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// Audit round 3, ALLOC-1 and ADR-043: the steady-state tick through the real <see cref="WorldOutboundSink"/>, not a null
+/// Audit round 3, ALLOC-1 and ADR-043: the steady-state tick through the real sinks of <c>Program.CreateWorldSinks</c>, not a null
 /// sink. Each player has a <see cref="SynchronousConnection"/>, so every send completes synchronously, without a socket:
 /// every send arrives, none fails, and the tick stays within the same allocation budget as with the null sink now that
 /// Nalix's <see cref="PacketRegistry"/> is configured with an <see cref="ObjectPoolManager"/>.
@@ -69,8 +71,7 @@ public sealed class RealOutboundSinkTests(ITestOutputHelper output)
             PacketRegistry.Configure(_pool);
             SessionTransportRegistry registry = new();
             registry.AttachHub(_hub);
-            WorldOutboundSink sink = new(registry, this.Logger);
-            sink.AttachHub(_hub);
+            WorldSinks sink = Carbon.Host.Program.CreateWorldSinks(new StreamSender(registry, this.Logger), NullLogger.Instance);
             for (int i = 0; i < Players; i++)
             {
                 SynchronousConnection connection = new(1_000UL + (ulong)i);
@@ -79,11 +80,11 @@ public sealed class RealOutboundSinkTests(ITestOutputHelper output)
             }
 
             ReadOnlySpan<ulong> warmupRecipients = [1_000UL];
-            sink.SendCombatHit(warmupRecipients, 1UL, 2UL, 1f, 99f, false, false);
-            sink.SendInventorySlotChanged(1_000UL, 0, 1U, 1, 100f);
-            sink.SendPlayerStatsSync(1_000UL, default);
-            sink.SendEntityAttackPhase(warmupRecipients, default);
-            sink.SendItemDurabilityAlert(1_000UL, default, 1U, 0);
+            sink.Combat.SendCombatHit(warmupRecipients, 1UL, 2UL, 1f, 99f, false, false, 0, 0);
+            sink.Players.SendInventorySlotChanged(1_000UL, 0, 1U, 1, 100f);
+            sink.Players.SendPlayerStatsSync(1_000UL, default);
+            sink.Combat.SendEntityAttackPhase(warmupRecipients, default);
+            sink.Players.SendItemDurabilityAlert(1_000UL, default, 1U, 0);
 
             this.Harness = TickAllocationHarness.Create(Players, sink);
             for (int i = 0; i < WarmupTicks; i++)
@@ -107,7 +108,7 @@ public sealed class RealOutboundSinkTests(ITestOutputHelper output)
         }
     }
 
-    private sealed class FailureLogger : ILogger<WorldOutboundSink>
+    private sealed class FailureLogger : ILogger<StreamSender>
     {
         public List<string> Failures { get; } = [];
 

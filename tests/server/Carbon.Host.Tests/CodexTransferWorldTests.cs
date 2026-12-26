@@ -89,7 +89,7 @@ public sealed class CodexTransferWorldTests
     private static async Task<AuthoritativeWorld> WorldAsync(
         string id, TestDatabase database, PersistenceStores stores, ICodexStore codex, SharedWorldState shared)
     {
-        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
         {
             WorldSeed = 0UL,
             WorldId = id,

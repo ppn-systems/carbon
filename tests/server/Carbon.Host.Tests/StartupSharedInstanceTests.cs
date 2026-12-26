@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Infrastructure.Configuration;
@@ -60,8 +61,8 @@ public sealed class StartupSharedInstanceTests
                 hub!.RegisterConnection(connection);
                 try
                 {
-                    WorldOutboundSink sink = new(secondRegistry, NullLogger<WorldOutboundSink>.Instance);
-                    sink.SendInventorySlotChanged(connection.ConnectionId, 0, 1U, 1, 100f);
+                    WorldSinks sink = global::Carbon.Host.Program.CreateWorldSinks(new StreamSender(secondRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+                    sink.Players.SendInventorySlotChanged(connection.ConnectionId, 0, 1U, 1, 100f);
 
                     connection.Frames.Should().Be(1);
                 }

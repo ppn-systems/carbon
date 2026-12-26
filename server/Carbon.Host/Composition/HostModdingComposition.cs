@@ -13,7 +13,6 @@ using Carbon.Application.World;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Host.Configuration;
-using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Primitives.Random;
 using Microsoft.Extensions.Logging;
@@ -55,7 +54,7 @@ internal static class HostModdingComposition
         GameConfigStore config,
         WorldDirectory world,
         ISystemNoticeService notices,
-        WorldOutboundSink outboundSink,
+        ICommandOutboundSink outboundSink,
         IGameplayEntropy entropy,
         ILogger logger)
     {
