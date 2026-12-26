@@ -1,0 +1,18 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Desktop.Abstractions.Events;
+
+namespace Carbon.Desktop.Audio;
+
+/// <summary>The effect sheets that are heard where they appear.</summary>
+internal sealed class SheetVoice(GameAudio audio)
+{
+    /// <summary>Voices a sheet, if it has a sound.</summary>
+    public void Appeared(in WorldVfxEvent sheet)
+    {
+        if (WorldSoundCues.VfxCue(sheet.ClipId) is { } cue)
+        {
+            audio.PlayAt(cue, sheet.Position);
+        }
+    }
+}

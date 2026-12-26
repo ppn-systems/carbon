@@ -47,6 +47,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly HeartbeatVoice _heart;
     private readonly HearthVoice _hearth;
     private readonly WreckVoice _wreck;
+    private readonly SheetVoice _sheets;
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
     private BiomeBed _bed;
@@ -65,6 +66,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _heart = new HeartbeatVoice(audio);
         _hearth = new HearthVoice(audio);
         _wreck = new WreckVoice(audio);
+        _sheets = new SheetVoice(audio);
         _voices = new ActorVoices(audio);
         _bossVoice = new BossEntranceVoice(audio);
         _arrows = new ArrowVoice(audio);
@@ -185,14 +187,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     public void OnItemBreak(in ItemBreakEvent itemBreak) => _wreck.ItemBroke(in itemBreak);
 
     /// <inheritdoc />
-    public void OnWorldVfx(in WorldVfxEvent vfx)
-    {
-        string? cue = WorldSoundCues.VfxCue(vfx.ClipId);
-        if (cue is not null)
-        {
-            _audio.PlayAt(cue, vfx.Position);
-        }
-    }
+    public void OnWorldVfx(in WorldVfxEvent vfx) => _sheets.Appeared(in vfx);
 
     private void ForgetSighted()
     {
