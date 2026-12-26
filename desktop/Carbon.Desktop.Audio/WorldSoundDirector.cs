@@ -98,7 +98,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _movement.Update(frame.Stance, _previous.Stance, frame.Health.Dead, dt);
         this.UpdateEdges(in frame);
         _cast.Update(_audio, frame.Line, _previous.Line.View.Phase, frame.Stance.Position, dt);
-        this.UpdateThunder(in frame, dt);
+        _thunder.Follow(_audio, frame.Around, _previous.Around, frame.Stance.Position, dt);
         _heart.Update(frame.Health, frame.Results.Open, dt);
         _voices.Advance(dt);
         _hearth.Update(frame.Around, frame.Stance.Position);
@@ -208,17 +208,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         }
 
         _statuses.HearHero(frame.Stance.Effects, _previous.Stance.Effects);
-    }
-
-    // ADR-091: a warned strike landed; its thunder arrives later the farther it fell.
-    private void UpdateThunder(in WorldSoundFrame frame, float dt)
-    {
-        _thunder.Update(_audio, dt);
-        if (frame.Around.LandedStrikes != _previous.Around.LandedStrikes)
-        {
-            _thunder.Add(frame.Around.StrikePosition, Vector2.Distance(frame.Around.StrikePosition, frame.Stance.Position) / frame.Around.TileSize);
-            _thunder.Update(_audio, 0f);
-        }
     }
 
     private void UpdateRemotes(in WorldSoundFrame frame, IReadOnlyList<RemoteEntityView> remotes)

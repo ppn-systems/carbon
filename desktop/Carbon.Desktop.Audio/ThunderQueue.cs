@@ -22,6 +22,17 @@ internal sealed class ThunderQueue
     private readonly Clap[] _claps = new Clap[Capacity];
     private int _next;
 
+    /// <summary>Plays what has arrived and takes up a strike that has just landed (ADR-091).</summary>
+    public void Follow(GameAudio audio, in Surroundings now, in Surroundings before, Vector2 hero, float dt)
+    {
+        this.Update(audio, dt);
+        if (now.LandedStrikes != before.LandedStrikes)
+        {
+            this.Add(now.StrikePosition, Vector2.Distance(now.StrikePosition, hero) / now.TileSize);
+            this.Update(audio, 0f);
+        }
+    }
+
     /// <summary>Queues the thunder of a strike <paramref name="tiles"/> away.</summary>
     public void Add(Vector2 position, float tiles)
     {
