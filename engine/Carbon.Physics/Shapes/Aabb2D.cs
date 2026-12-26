@@ -18,33 +18,6 @@ public readonly record struct Aabb2D(Vector2 Min, Vector2 Max)
     public Vector2 Center => (this.Min + this.Max) * 0.5f;
 
     /// <summary>
-    /// Gets the width of the bounding box.
-    /// </summary>
-    public float Width => this.Max.X - this.Min.X;
-
-    /// <summary>
-    /// Gets the height of the bounding box.
-    /// </summary>
-    public float Height => this.Max.Y - this.Min.Y;
-
-    /// <summary>
-    /// Determines whether a point lies within this bounding box.
-    /// </summary>
-    /// <param name="point">The 2D point to test.</param>
-    /// <returns><see langword="true"/> if inside; otherwise, <see langword="false"/>.</returns>
-    public bool Contains(Vector2 point) =>
-        point.X >= this.Min.X && point.X <= this.Max.X &&
-        point.Y >= this.Min.Y && point.Y <= this.Max.Y;
-
-    /// <summary>
-    /// Offsets this bounding box by a displacement vector.
-    /// </summary>
-    /// <param name="offset">Displacement translation.</param>
-    /// <returns>A new translated AABB.</returns>
-    public Aabb2D Offset(Vector2 offset) =>
-        new(this.Min + offset, this.Max + offset);
-
-    /// <summary>
     /// Creates an AABB from a center point and full width/height size.
     /// </summary>
     /// <param name="center">World center position.</param>

@@ -9,7 +9,7 @@ using Carbon.Physics.Shapes;
 namespace Carbon.Maps.Streaming;
 
 /// <summary>
-/// Casts a ray against what would stop a walker: solid tiles, steps in height, built structures and the trunks of loaded
+/// Walks a ray over the tiles it crosses, up to the first the barrier closes, and tests it against the trunks of loaded
 /// chunks. Reads the world without generating chunks.
 /// </summary>
 internal sealed class WorldRaycast
@@ -28,7 +28,9 @@ internal sealed class WorldRaycast
     /// <summary>Gets the first thing a ray hits. Allocation-free.</summary>
     /// <param name="ray">The ray; an endless one is followed for 128 tiles, a long one for 512.</param>
     /// <param name="hit">Where it hit.</param>
-    public bool Cast(in Ray2D ray, out RaycastHit2D hit)
+    /// <param name="barrier">Which tiles end it.</param>
+    public bool Cast<TBarrier>(in Ray2D ray, TBarrier barrier, out RaycastHit2D hit)
+        where TBarrier : struct, IRayBarrier
     {
         float maxDist = float.IsInfinity(ray.MaxDistance) ? (128f * _tileSize) : MathF.Min(ray.MaxDistance, 512f * _tileSize);
         if (maxDist <= 0f)
@@ -40,13 +42,14 @@ internal sealed class WorldRaycast
         Ray2D bounded = new(ray.Origin, ray.Direction, maxDist);
         hit = RaycastHit2D.None;
         float bestDist = maxDist;
-        bool found = this.CastTiles(in bounded, ref hit, ref bestDist);
+        bool found = this.CastTiles(in bounded, barrier, ref hit, ref bestDist);
         found |= this.CastTrunks(in bounded, ref hit, ref bestDist);
         return found;
     }
 
     // A walk over the tiles the ray crosses, up to the first that blocks.
-    private bool CastTiles(in Ray2D ray, ref RaycastHit2D bestHit, ref float bestDist)
+    private bool CastTiles<TBarrier>(in Ray2D ray, TBarrier barrier, ref RaycastHit2D bestHit, ref float bestDist)
+        where TBarrier : struct, IRayBarrier
     {
         int tx = (int)MathF.Floor(ray.Origin.X / _tileSize);
         int ty = (int)MathF.Floor(ray.Origin.Y / _tileSize);
@@ -65,23 +68,17 @@ internal sealed class WorldRaycast
         float tMaxX = stepX != 0 ? (nextBoundaryX - ray.Origin.X) / ray.Direction.X : float.PositiveInfinity;
         float tMaxY = stepY != 0 ? (nextBoundaryY - ray.Origin.Y) / ray.Direction.Y : float.PositiveInfinity;
 
+        // Where the walk came into the tile it asks about, and through which face.
+        float entered = 0f;
+        Vector2 face = -ray.Direction;
+
         for (int step = 0; step < MaxSteps; step++)
         {
-            bool blocked = _world.PeekTileAtWorld(tx, ty).IsSolid || _world.Buildings.IsSolidAt(tx, ty) ||
-                ((tx != prevTx || ty != prevTy) && !_world.NavGrid.CanTraverse(prevTx, prevTy, tx, ty));
-            if (blocked)
+            if (barrier.Closes(prevTx, prevTy, tx, ty))
             {
-                Aabb2D tileBox = new(
-                    new Vector2(tx * _tileSize, ty * _tileSize),
-                    new Vector2((tx + 1) * _tileSize, (ty + 1) * _tileSize));
-                if (Raycaster2D.IntersectAabb(in ray, in tileBox, out RaycastHit2D tileHit) && tileHit.Distance <= bestDist)
-                {
-                    bestHit = tileHit;
-                    bestDist = tileHit.Distance;
-                    return true;
-                }
-
-                return false;
+                bestHit = this.HitOn(in ray, tx, ty, entered, face, bestDist);
+                bestDist = bestHit.Distance;
+                return true;
             }
 
             prevTx = tx;
@@ -95,6 +92,8 @@ internal sealed class WorldRaycast
                 }
 
                 tx += stepX;
+                entered = tMaxX;
+                face = new Vector2(-stepX, 0f);
                 tMaxX += tDeltaX;
             }
             else
@@ -105,11 +104,24 @@ internal sealed class WorldRaycast
                 }
 
                 ty += stepY;
+                entered = tMaxY;
+                face = new Vector2(0f, -stepY);
                 tMaxY += tDeltaY;
             }
         }
 
         return false;
+    }
+
+    // The exact test of the tile's box, and where that misses by rounding, the point at which the walk entered it.
+    private RaycastHit2D HitOn(in Ray2D ray, int tx, int ty, float entered, Vector2 face, float farthest)
+    {
+        Aabb2D tileBox = new(
+            new Vector2(tx * _tileSize, ty * _tileSize),
+            new Vector2((tx + 1) * _tileSize, (ty + 1) * _tileSize));
+        return Raycaster2D.IntersectAabb(in ray, in tileBox, out RaycastHit2D hit) && hit.Distance <= farthest
+            ? hit
+            : new RaycastHit2D(true, entered, ray.GetPoint(entered), face);
     }
 
     private bool CastTrunks(in Ray2D ray, ref RaycastHit2D bestHit, ref float bestDist)
