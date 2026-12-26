@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
+
 namespace Carbon.Progression.Config;
 
 /// <summary>
@@ -8,10 +10,12 @@ namespace Carbon.Progression.Config;
 public sealed class PowerRealmTierConfig
 {
     /// <summary>Ordinal tier (<c>1..N</c>), strictly ascending.</summary>
-    public byte Tier { get; init; } = 1;
+    [JsonInclude]
+    public byte Tier { get; internal set; } = 1;
 
     /// <summary>Stable lower_snake identifier used for localization (<c>power_realm.&lt;code&gt;.name</c>).</summary>
-    public string Code { get; init; } = "forsaken_stray";
+    [JsonInclude]
+    public string Code { get; internal set; } = string.Empty;
 
     /// <summary>Minimum cumulative Power (SM) required to enter this realm.</summary>
     public ulong MinPower { get; init; }

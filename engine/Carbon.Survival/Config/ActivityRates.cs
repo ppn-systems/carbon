@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
 using Carbon.Primitives.Validation;
 using Carbon.Survival.Components;
 
@@ -11,22 +12,28 @@ namespace Carbon.Survival.Config;
 public sealed class ActivityRates
 {
     /// <summary>Gets the multiplier while idle.</summary>
-    public float Idle { get; init; } = 1f;
+    [JsonInclude]
+    public float Idle { get; internal set; } = 1f;
 
     /// <summary>Gets the multiplier while walking.</summary>
-    public float Walking { get; init; } = 1f;
+    [JsonInclude]
+    public float Walking { get; internal set; } = 1f;
 
     /// <summary>Gets the multiplier while sprinting.</summary>
-    public float Sprinting { get; init; } = 1f;
+    [JsonInclude]
+    public float Sprinting { get; internal set; } = 1f;
 
     /// <summary>Gets the multiplier while fighting.</summary>
-    public float Fighting { get; init; } = 1f;
+    [JsonInclude]
+    public float Fighting { get; internal set; } = 1f;
 
     /// <summary>Gets the multiplier while swimming.</summary>
-    public float Swimming { get; init; } = 1f;
+    [JsonInclude]
+    public float Swimming { get; internal set; } = 1f;
 
     /// <summary>Gets the multiplier while resting.</summary>
-    public float Resting { get; init; } = 1f;
+    [JsonInclude]
+    public float Resting { get; internal set; } = 1f;
 
     /// <summary>
     /// Returns the multiplier for <paramref name="activity"/>.

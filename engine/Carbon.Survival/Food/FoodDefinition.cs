@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
+
 namespace Carbon.Survival.Food;
 
 /// <summary>
@@ -9,7 +11,8 @@ namespace Carbon.Survival.Food;
 public sealed class FoodDefinition
 {
     /// <summary>Gets the item id this entry applies to (e.g. <c>cooked_meat</c>).</summary>
-    public string ItemId { get; init; } = string.Empty;
+    [JsonInclude]
+    public string ItemId { get; internal set; } = string.Empty;
 
     /// <summary>Gets the food points restored, in the same units as <see cref="Config.NeedsConfig.FoodMax"/>.</summary>
     public float Nutrition { get; init; }
@@ -35,7 +38,8 @@ public sealed class FoodDefinition
     /// <summary>
     /// Gets the item id a spoiled stack turns into (e.g. <c>rotten_food</c>), or empty to remove the stack.
     /// </summary>
-    public string SpoilsInto { get; init; } = string.Empty;
+    [JsonRequired, JsonInclude]
+    public string SpoilsInto { get; internal set; } = string.Empty;
 
     /// <summary>Gets a value indicating whether this food spoils.</summary>
     public bool IsPerishable => this.SpoilSeconds > 0f;
