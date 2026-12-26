@@ -3,124 +3,68 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Auction;
-using Carbon.Desktop.Input;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Economy.Auction;
 using Carbon.Economy.Config;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
-using Carbon.Progression.Actors;
 
-namespace Carbon.Desktop.Gameplay.Auction;
+namespace Carbon.Desktop.Hud.Auction;
 
-/// <summary>
-/// Scene-side controller of the auction window (ADR-086), like the guild vault's: mirrors what the server pushed into the
-/// HUD, closes on another window or on walking away, and turns clicks and typing into requests.
-/// </summary>
-internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRenderer hud, TimeProvider? time = null)
+/// <summary>The mouse and the typing in the auction window (ADR-086): clicks and typed words become requests.</summary>
+/// <param name="window">The auction window.</param>
+/// <param name="toasts">Where a refusal is said.</param>
+/// <param name="time">The clock the questions are asked by.</param>
+internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts, TimeProvider time)
 {
-    private const float CloseSlackPx = 16f;
     private const byte HighestTier = 6;
 
-    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
-    private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
-    private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly AskFirst<(AuctionTarget Action, ulong Id, long Gold, int Slot, int Quantity)> _ask = new();
-    private bool _shown;
-    private bool _listening;
+    private IWorldSession? _session;
 
-    private AuctionViewState View => _hud.AuctionWindow.View;
+    private AuctionViewState View => window.View;
 
-    /// <summary>Once per frame: shows what the server pushed, or closes.</summary>
-    public void Sync()
+    private IWorldSession Session => _session ?? throw new InvalidOperationException("The auction window has not followed a session.");
+
+    /// <summary>
+    /// Takes the session the requests go to, and listens to the typed boxes once: typing in the name box searches again,
+    /// typing a price prices the letter again.
+    /// </summary>
+    public void Follow(IWorldSession session)
     {
-        this.ListenToFields();
-        IAuctionSession auction = _session.Auction;
-        if (auction.TryTakeReply(out AuctionReply reply))
+        if (_session is null)
         {
-            _hud.PushNotification(AuctionText.Reply(reply), reply.Result == AuctionResultCode.Ok ? NoticeTone.Info : NoticeTone.Warning);
-        }
-
-        AuctionContents? active = auction.Active;
-        if (active is not null &&
-            ((_shown && _hud.AuctionWindow.Content is null) ||
-             _hud.PlayerWindow.IsOpen ||
-             _hud.ForgeWindow.IsOpen ||
-             _hud.TradeWindow.Content is not null ||
-             _hud.RepairWindow.IsOpen ||
-             _hud.FurnaceWindow.Content is not null ||
-             _hud.ChestWindow.Content is not null ||
-             !this.IsNear()))
-        {
-            auction.Close();
-            active = null;
-        }
-
-        if (active is not null && !_shown)
-        {
-            this.View.Reset();
-        }
-        else if (active is null && _shown)
-        {
-            // The boxes let go of the keyboard at once; the rest stays for the closing animation.
-            this.View.Name.IsFocused = false;
-            this.View.Price.IsFocused = false;
-        }
-
-        _hud.AuctionWindow.Show(active);
-        _shown = active is not null;
-    }
-
-    // Typing in the name box searches again; typing a price prices the letter again.
-    private void ListenToFields()
-    {
-        if (!_listening)
-        {
-            _listening = true;
             this.View.Name.Typed += this.SearchFromFirstPage;
             this.View.Price.Typed += this.Reprice;
         }
+
+        _session = session;
     }
 
-    /// <summary>Handles the mouse and the wheel for the open window once per frame.</summary>
-    /// <param name="input">This frame's input.</param>
-    /// <param name="width">Viewport width.</param>
-    /// <param name="height">Viewport height.</param>
-    public void HandleWindowInput(in DesktopInputFrame input, int width, int height)
+    /// <summary>Handles the pointer and the wheel over the open window, once a frame.</summary>
+    public void Handle(AuctionContents contents, in HudWindowInput input)
     {
-        if (_hud.AuctionWindow.Content is not AuctionContents contents)
+        if (this.View.Tab == AuctionTab.Search && input.Wheel != 0)
+        {
+            this.Turn(contents, Math.Sign(input.Wheel));
+        }
+
+        if (!input.LeftPressed)
         {
             return;
         }
 
-        if (this.View.Tab == AuctionTab.Search && input.ScrollSlotDelta != 0)
+        AuctionLayout layout = AuctionLayout.For(input.ViewportWidth, input.ViewportHeight);
+        AuctionTarget target = layout.HitTest(input.Mouse, this.View.Tab, out int index);
+        if (target == AuctionTarget.Close || !layout.Window.Contains(input.Mouse))
         {
-            this.Turn(contents, Math.Sign(input.ScrollSlotDelta));
-        }
-
-        if (!input.LeftClickPressed)
-        {
-            return;
-        }
-
-        CanvasPointer canvas = CanvasPointer.Of(_hud, input.MouseScreenPosition, width, height);
-        AuctionLayout layout = AuctionLayout.For(canvas.Width, canvas.Height);
-        AuctionTarget target = layout.HitTest(canvas.Mouse, this.View.Tab, out int index);
-        if (target == AuctionTarget.Close || !layout.Window.Contains(canvas.Mouse))
-        {
-            _hud.AuctionWindow.Show(null);
+            window.Show(null);
             return;
         }
 
@@ -174,16 +118,16 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
             case AuctionTarget.Buy when index < contents.Found.Count && !contents.Found[index].Own:
                 AuctionEntry found = contents.Found[index];
 
-                if (found.Gold > _session.LocalPlayerGold)
+                if (found.Gold > this.Session.LocalPlayerGold)
                 {
-                    _hud.PushNotification(GameText.Get("auction.error.not_enough_gold"), NoticeTone.Warning);
+                    toasts.Push(GameText.Get("auction.error.not_enough_gold"), NoticeTone.Warning);
                     break;
                 }
 
                 // Gold leaves the wallet for good: the first click asks, the second buys, at the price on screen.
                 if (this.Confirmed((AuctionTarget.Buy, found.Id, found.Gold, 0, 0)))
                 {
-                    _ = _session.Auction.TryBuy(found.Id, found.Gold);
+                    _ = this.Session.Auction.TryBuy(found.Id, found.Gold);
                 }
                 else
                 {
@@ -195,7 +139,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
                 // The listing fee is not given back: the first click asks, the second cancels.
                 if (this.Confirmed((AuctionTarget.Cancel, contents.Mine[index].Id, 0L, 0, 0)))
                 {
-                    _ = _session.Auction.TryCancel(contents.Mine[index].Id);
+                    _ = this.Session.Auction.TryCancel(contents.Mine[index].Id);
                 }
                 else
                 {
@@ -203,14 +147,14 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
                 }
 
                 break;
-            case AuctionTarget.BagSlot when !BagSlots.Read(_session, index).IsEmpty:
+            case AuctionTarget.BagSlot when !BagSlots.Read(this.Session, index).IsEmpty:
                 this.View.SellSlot = index;
                 break;
             case AuctionTarget.Sell:
                 this.Sell(contents);
                 break;
             case AuctionTarget.Claim when index < contents.Claims.Count:
-                _ = _session.Auction.TryClaim(contents.Claims[index].Id);
+                _ = this.Session.Auction.TryClaim(contents.Claims[index].Id);
                 break;
             case AuctionTarget.None:
             case AuctionTarget.Close:
@@ -228,11 +172,11 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
     }
 
     private bool Confirmed((AuctionTarget Action, ulong Id, long Gold, int Slot, int Quantity) subject) =>
-        _ask.Press(subject, _time.GetElapsedTime(0).TotalSeconds);
+        _ask.Press(subject, time.GetElapsedTime(0).TotalSeconds);
 
     private void Sell(AuctionContents contents)
     {
-        ItemSlot item = this.View.SellSlot < 0 ? ItemSlot.Empty : BagSlots.Read(_session, this.View.SellSlot);
+        ItemSlot item = this.View.SellSlot < 0 ? ItemSlot.Empty : BagSlots.Read(this.Session, this.View.SellSlot);
         // The button is disabled, with the reason beside it, until the sale can be listed.
         if (AuctionSale.Check(in item, this.View.Price.Text, contents.Terms) != AuctionSaleState.Ready)
         {
@@ -248,7 +192,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
             return;
         }
 
-        if (_session.Auction.TryCreate((ushort)this.View.SellSlot, (ushort)item.ItemId, item.Quantity, price))
+        if (this.Session.Auction.TryCreate((ushort)this.View.SellSlot, (ushort)item.ItemId, item.Quantity, price))
         {
             this.View.SellSlot = -1;
             this.View.Price.Clear();
@@ -263,7 +207,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
         this.View.SellTax = 0L;
         this.View.SellProceeds = 0L;
         long price = AuctionSale.Price(this.View.Price.Text);
-        if (_hud.AuctionWindow.Content is { } contents && price >= contents.Terms.MinPrice && price <= contents.Terms.MaxPrice)
+        if (window.Content is { } contents && price >= contents.Terms.MinPrice && price <= contents.Terms.MaxPrice)
         {
             // The server's arithmetic on the server's terms, so the window shows what will be charged.
             AuctionConfig terms = new() { FeePercent = contents.Terms.FeePercent, TaxPercent = contents.Terms.TaxPercent, MinFee = contents.Terms.MinFee };
@@ -292,7 +236,7 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
     }
 
     private void Search(ushort page) =>
-        _ = _session.Auction.TrySearch(new AuctionSearch(page, this.View.Category, this.View.Tier, this.View.Sort, this.Matching(this.View.Name.Text)));
+        _ = this.Session.Auction.TrySearch(new AuctionSearch(page, this.View.Category, this.View.Tier, this.View.Sort, this.Matching(this.View.Name.Text)));
 
     // Names are the client's language, so the client turns the typed words into item ids; id 0 matches nothing.
     private IReadOnlyList<ushort> Matching(string text)
@@ -304,10 +248,10 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
 
         List<ushort> ids = new(AuctionLimits.MaxSearchItemIds);
         CompareInfo compare = CultureInfo.InvariantCulture.CompareInfo;
-        foreach (ItemCatalogEntry item in _session.Items.Rules.ItemCatalog.All)
+        foreach (ItemCatalogEntry item in this.Session.Items.Rules.ItemCatalog.All)
         {
             if (item.Id <= ushort.MaxValue &&
-                compare.IndexOf(_session.Items.GetDisplayName(item.Id), text.Trim(), CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)
+                compare.IndexOf(this.Session.Items.GetDisplayName(item.Id), text.Trim(), CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)
             {
                 ids.Add((ushort)item.Id);
                 if (ids.Count == AuctionLimits.MaxSearchItemIds)
@@ -318,23 +262,5 @@ internal sealed class AuctionInteraction(IWorldSession session, HudOverlayRender
         }
 
         return ids.Count == 0 ? [0] : ids;
-    }
-
-    private bool IsNear()
-    {
-        Vector2 me = _session.LocalPlayerInterpolatedPosition;
-        IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
-        float reach = StationReach.NpcPx + CloseSlackPx;
-        for (int i = 0; i < remotes.Count; i++)
-        {
-            RemoteEntityView entity = remotes[i];
-            if (entity.Kind == EntityKind.Npc && (_session.GetNpcCapabilities(entity.ArchetypeId) & NpcCapabilities.Auction) != 0 &&
-                Vector2.DistanceSquared(me, entity.Position) <= reach * reach)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 }

@@ -15,7 +15,6 @@ using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Trade;
@@ -141,8 +140,7 @@ public sealed class GoodsWindowClickTests : IDisposable
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1, [], [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)], []));
         _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
 
-        new AuctionInteraction(_session, _hud).HandleWindowInput(
-            this.Press(AuctionLayout.For(this.CanvasWidth, this.CanvasHeight).Cancel(0)), Width, Height);
+        this.Deliver(this.Press(AuctionLayout.For(this.CanvasWidth, this.CanvasHeight).Cancel(0)));
 
         _hud.AuctionWindow.View.ConfirmCancel.Should().Be(7UL);
     }

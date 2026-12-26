@@ -17,7 +17,6 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
-using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Gameplay.Input;
@@ -88,7 +87,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private TradeInteraction? _trade;
     private FurnaceAutomation? _furnaceAutomation;
     private NearbyStorage? _nearbyStorage;
-    private AuctionInteraction? _auction;
     private MailInteraction? _mail;
     private BountyBoardInteraction? _bountyBoard;
     private PlayerTradeInteraction? _playerTrade;
@@ -198,7 +196,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _repair = new RepairInteraction(_session, _hudState.Windows, _hudRenderer.RepairWindow, _options, _flow.Ui);
         _furnaceAutomation = new FurnaceAutomation(_session, _options);
         _nearbyStorage = new NearbyStorage(_session, _hudRenderer);
-        _auction = new AuctionInteraction(_session, _hudRenderer);
         _mail = new MailInteraction(_session, _hudRenderer, _options);
         _bountyBoard = new BountyBoardInteraction(_session, _hudRenderer);
         _playerTrade = new PlayerTradeInteraction(_session, _hudRenderer, _options);
@@ -231,7 +228,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _flow,
             this.ApplyZoomPreset,
             task => _pendingLogoutTask = task);
-        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _repair, _auction, _mail, _bountyBoard, _playerTrade);
+        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _repair, _mail, _bountyBoard, _playerTrade);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
         _windowReach = new WindowReach(_session, _hudRenderer, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
@@ -411,7 +408,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         if (!_hudState.IsSingleplayer)
         {
             _hudRenderer.GuildVaultWindow.Sync(_session, (float)dt);
-            _auction?.Sync();
+            _hudRenderer.AuctionWindow.Sync(_session, (float)dt);
         }
 
         _hudState.TreasureConfirmingGiveUp = _treasure.IsConfirmingGiveUp(_hudState.FrameTime);

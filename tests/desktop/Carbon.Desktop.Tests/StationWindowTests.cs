@@ -10,7 +10,6 @@ using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
-using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Hud.Windows;
@@ -196,7 +195,7 @@ public sealed class StationWindowTests : IDisposable
     {
         _session.Inner.Auction.Active.Returns(Auction());
 
-        new AuctionInteraction(_session, _hud).Sync();
+        this.Sync(_hud.AuctionWindow);
 
         _session.Inner.Auction.Received(1).Close();
         _hud.AuctionWindow.IsOpen.Should().BeFalse();

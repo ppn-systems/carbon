@@ -9,7 +9,6 @@ using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Abstractions.World.Treasure;
-using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud;
@@ -54,6 +53,8 @@ public sealed class ConfirmationTests : IDisposable
             Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
     }
 
+    private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(_session, StationFrames.Of(in input, Width, Height));
+
     public void Dispose()
     {
         _hud.Dispose();
@@ -63,14 +64,13 @@ public sealed class ConfirmationTests : IDisposable
     [Fact]
     public void AuctionBuyCancelAndSell_DoubleClick_DoNotAct()
     {
-        AuctionInteraction auction = new(_session, _hud, _clock);
         _session.Inventory[0] = new ItemSlot(4U, 3);
         _hud.AuctionWindow.Show(new AuctionContents(
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1,
             [new AuctionEntry(9UL, 50L, 60, "Ann", false, ItemSlot.Empty)],
             [new AuctionEntry(7UL, 50L, 60, "Me", true, ItemSlot.Empty)], []));
         AuctionLayout layout = AuctionLayout.For(Width, Height);
-        void Click(RectangleF rect) => auction.HandleWindowInput(At(rect), Width, Height);
+        void Click(RectangleF rect) => this.Deliver(At(rect));
 
         this.DoubleClick(() => Click(layout.Buy(0)));
         _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
@@ -91,7 +91,6 @@ public sealed class ConfirmationTests : IDisposable
     [Fact]
     public void AuctionSell_AChangedPrice_AsksAgain()
     {
-        AuctionInteraction auction = new(_session, _hud, _clock);
         _session.Inventory[0] = new ItemSlot(4U, 3);
         _hud.AuctionWindow.Show(new AuctionContents(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []));
         _hud.AuctionWindow.View.Tab = AuctionTab.Mine;
@@ -99,10 +98,10 @@ public sealed class ConfirmationTests : IDisposable
         AuctionLayout layout = AuctionLayout.For(Width, Height);
         _hud.AuctionWindow.View.Price.SetText("40");
 
-        auction.HandleWindowInput(At(layout.Sell), Width, Height);
+        this.Deliver(At(layout.Sell));
         _clock.Advance(TimeSpan.FromSeconds(1.0));
         _hud.AuctionWindow.View.Price.SetText("400");
-        auction.HandleWindowInput(At(layout.Sell), Width, Height);
+        this.Deliver(At(layout.Sell));
 
         _session.Inner.Auction.DidNotReceiveWithAnyArgs().TryCreate(default, default, default, default);
         _hud.AuctionWindow.View.ConfirmSell.Should().BeTrue();
@@ -157,7 +156,7 @@ public sealed class ConfirmationTests : IDisposable
         _hud.GuildVaultWindow.Show(Vault(next: 35_000L));
         GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
         // The next level's button asks; Confirm, across the first two places, answers.
-        void Click() => _hud.Input.DeliverInput(_session, StationFrames.Of(At(_hud.GuildVaultWindow.View.ConfirmDonate < 0 ? layout.Donate(2) : layout.Confirm), Width, Height));
+        void Click() => this.Deliver(At(_hud.GuildVaultWindow.View.ConfirmDonate < 0 ? layout.Donate(2) : layout.Confirm));
 
         this.DoubleClick(Click);
         _hud.GuildVaultWindow.Show(Vault(next: 90_000L));

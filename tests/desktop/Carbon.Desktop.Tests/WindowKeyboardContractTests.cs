@@ -26,7 +26,6 @@ using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Repair;
@@ -86,6 +85,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     private readonly HudUiState _state = new();
     private readonly WindowKeyboard _keyboard = new();
     private readonly UiScaleState _uiScale = new(() => null);
+    private readonly ManualClock _clock = new();
     private readonly HudOverlayRenderer _hud;
     private readonly GameplayHotkeyRouter _router;
 
@@ -94,7 +94,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _fake.Inner.Items.Returns(new SyncedItemCatalog());
         _fake.Inner.Monsters.Returns(new SyncedMonsterCatalog());
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state);
+            Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
         InventoryInputController inventory = new(_fake);
         RepairInteraction repair = new(_fake, _state.Windows, _hud.RepairWindow, new DesktopOptions(), _uiScale);
         _router = new GameplayHotkeyRouter(_fake, _hud, _state, inventory, repair, () =>
@@ -254,7 +254,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         RectangleF cell = GuildVaultLayout.For(Width, Height).Bag.SlotRect(0);
         Vector2 mouse = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
 
-        this.Vault(_fake,
+        this.Deliver(_fake,
             default(DesktopInputFrame) with { MouseScreenPosition = mouse, RightClickPressed = true, ShiftHeld = shift });
 
         social.Vault.Received(1).TryDeposit(byte.MaxValue, 0, (ushort)StarterGameCatalog.IronSword, (ushort)quantity);
@@ -273,10 +273,10 @@ public sealed class WindowKeyboardContractTests : IDisposable
         void DragTo(int room)
         {
             Vector2 to = layout.Rooms.SlotRect(room).Center;
-            this.Vault(_fake,
+            this.Deliver(_fake,
                 default(DesktopInputFrame) with { MouseScreenPosition = from, LeftClickPressed = true, LeftMouseDown = true });
-            this.Vault(_fake, default(DesktopInputFrame) with { MouseScreenPosition = to, LeftMouseDown = true });
-            this.Vault(_fake, default(DesktopInputFrame) with { MouseScreenPosition = to });
+            this.Deliver(_fake, default(DesktopInputFrame) with { MouseScreenPosition = to, LeftMouseDown = true });
+            this.Deliver(_fake, default(DesktopInputFrame) with { MouseScreenPosition = to });
         }
 
         DragTo(30);
@@ -343,7 +343,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             {
                 DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
                 pressed += input.LeftClickPressed ? 1 : 0;
-                this.Vault(session, input);
+                this.Deliver(session, input);
             }
         }
 
@@ -373,7 +373,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     }
 
     // What the scene does with a frame while a window the server holds is open.
-    private void Vault(IWorldSession session, DesktopInputFrame input) => _hud.Input.DeliverInput(session, StationFrames.Of(in input, Width, Height));
+    private void Deliver(IWorldSession session, DesktopInputFrame input) => _hud.Input.DeliverInput(session, StationFrames.Of(in input, Width, Height));
 
     // What the scene does with a click while a pointer-only window is open.
     private bool RouteWindowClick(in DesktopInputFrame input) =>
@@ -426,8 +426,6 @@ public sealed class WindowKeyboardContractTests : IDisposable
         IAuctionSession auction = Substitute.For<IAuctionSession>();
         _fake.Inner.Auction.Returns(auction);
         _fake.Inner.LocalPlayerGold.Returns(50L);
-        ManualClock clock = new();
-        AuctionInteraction interaction = new(_fake, _hud, clock);
         _hud.AuctionWindow.Show(new AuctionContents(
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1,
             [new AuctionEntry(9UL, 50L, 60, "Seller", false, new ItemSlot(StarterGameCatalog.IronSword, 1))], [], []));
@@ -438,11 +436,11 @@ public sealed class WindowKeyboardContractTests : IDisposable
             _ = this.Apply(default(DesktopInputFrame) with { ChatTabPressed = true });
         }
 
-        this.PressEnter(interaction);
+        this.PressEnter();
         auction.DidNotReceiveWithAnyArgs().TryBuy(default, default);
 
-        clock.Advance(TimeSpan.FromSeconds(0.5));
-        this.PressEnter(interaction);
+        _clock.Advance(TimeSpan.FromSeconds(0.5));
+        this.PressEnter();
         auction.Received(1).TryBuy(9UL, 50L);
     }
 
@@ -480,12 +478,12 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _hud.SocialWindow.State.HasConfirmDialog.Should().Be(!confirms);
     }
 
-    private void PressEnter(AuctionInteraction interaction)
+    private void PressEnter()
     {
         for (int frame = 0; frame < 3; frame++)
         {
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
-            interaction.HandleWindowInput(input, Width, Height);
+            this.Deliver(_fake, input);
         }
     }
 
