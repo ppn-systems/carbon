@@ -42,8 +42,7 @@ internal sealed class RoomFinder
                 {
                     for (int wx = wxStart; wx <= wxEnd; wx++)
                     {
-                        if (grid.TryGetStructure(wx, wy, out StructureTile st) && !st.IsDestroyed &&
-                            st.Category is StructureCategory.Wall or StructureCategory.Door)
+                        if (grid.IsRoomBoundaryAt(wx, wy))
                         {
                             this.FindBeside(grid, wx, wy, houses);
                         }
@@ -98,7 +97,7 @@ internal sealed class RoomFinder
             }
 
             _floor.Add((cx, cy));
-            hasNoRoof |= grid.IsNoRoofAt(cx, cy);
+            hasNoRoof |= grid.Roofs.IsNoRoofAt(cx, cy);
             minX = Math.Min(minX, cx);
             maxX = Math.Max(maxX, cx);
             minY = Math.Min(minY, cy);
@@ -137,7 +136,7 @@ internal sealed class RoomFinder
                     continue;
                 }
 
-                hasNoRoof |= grid.IsNoRoofAt(nx, ny);
+                hasNoRoof |= grid.Roofs.IsNoRoofAt(nx, ny);
                 if (!grid.TryGetStructure(nx, ny, out StructureTile w))
                 {
                     continue;

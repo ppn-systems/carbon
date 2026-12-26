@@ -364,11 +364,11 @@ public sealed class MapMutationApplierTests
             _world.Buildings.ForcePlaceStructure(45, y, StructureKind.WoodWall);
         }
 
-        _world.Buildings.IsRoofedAt(40, 11).Should().BeTrue();
+        _world.Buildings.Roofs.IsRoofedAt(40, 11).Should().BeTrue();
 
         _applier.ApplyStructureChanged(_world, 4, 11, structureType: 0, doorState: 0);
 
-        _world.Buildings.IsRoofedAt(40, 11).Should().BeFalse();
+        _world.Buildings.Roofs.IsRoofedAt(40, 11).Should().BeFalse();
         _meshChunks.Should().Contain((1, 0));
         _meshChunks.Clear();
 
@@ -426,7 +426,7 @@ public sealed class MapMutationApplierTests
     {
         _applier.ApplyStructureChanged(_world, 31, 16, (byte)kind, doorState: 0);
         _world.Buildings.TryGetStructure(31, 16, out StructureTile built).Should().BeTrue();
-        _ = _world.Buildings.ApplyDamage(31, 16, built.MaxDurability * 0.99f, byte.MaxValue, out _);
+        _ = _world.Buildings.ApplyDamage(31, 16, built.MaxDurability * 0.99f, out _);
         _meshChunks.Clear();
 
         // Every step of a repair sends the structure again with its new health, which no mesh draws.
@@ -539,7 +539,7 @@ public sealed class MapMutationApplierTests
 
         _applier.ApplyChunkRefresh(_world, this.ServerDelta(static server => server.Buildings.TryDemolishStructure(4, 11).Should().BeTrue()));
 
-        _world.Buildings.IsRoofedAt(40, 11).Should().BeFalse();
+        _world.Buildings.Roofs.IsRoofedAt(40, 11).Should().BeFalse();
         _meshChunks.Should().Contain((0, 0)).And.Contain((1, 0));
         foreach (((int, int) chunk, GroundVertex[] mesh) in this.BakeAround())
         {
@@ -553,7 +553,7 @@ public sealed class MapMutationApplierTests
     [Fact]
     public void ApplyChunkRefresh_SiteTheClientOnlyLearnsOfHere_BakesAcrossItsBorder()
     {
-        _world.Construction.ImportSite(31, 16, StructureKind.WoodWall, StructureRotation.North, 1, 1, ConstructionStage.Blueprint, 0f);
+        _world.Construction.ImportSite(StructureKind.WoodWall, StructureRotation.North, Footprint.Tile(31, 16), ConstructionStage.Blueprint, 0f);
         ChunkDelta answer = this.ServerDelta(static server => server.Buildings.ForcePlaceStructure(16, 16, StructureKind.WoodFloor));
         answer.Buildings.RemoveSite(31, 16); // cancelled on the server
 
@@ -687,12 +687,12 @@ public sealed class MapMutationApplierTests
 
         _applier.ApplyStructureChanged(_world, x, y, structureType: 0, doorState: 0, noRoof: true);
 
-        _world.Buildings.IsNoRoofAt(x, y).Should().BeTrue();
+        _world.Buildings.Roofs.IsNoRoofAt(x, y).Should().BeTrue();
         _meshChunks.Should().NotBeEmpty("the roof picture changes at once");
 
         _applier.ApplyStructureChanged(_world, x, y, structureType: 0, doorState: 0, noRoof: false);
 
-        _world.Buildings.IsNoRoofAt(x, y).Should().BeFalse();
+        _world.Buildings.Roofs.IsNoRoofAt(x, y).Should().BeFalse();
     }
 
     private (int X, int Y) FindEmptyTile()

@@ -73,7 +73,7 @@ internal sealed class MonsterSiegeService
         }
 
         bool checkSiegeThisTick = (_clock.CurrentTick % _tickRate) == 0UL;
-        bool hasTraps = _chunkWorld.Buildings.HasActiveTraps;
+        bool hasTraps = _chunkWorld.Buildings.FiresAndTraps.HasActiveTraps;
         if (!checkSiegeThisTick && !hasTraps)
         {
             return;

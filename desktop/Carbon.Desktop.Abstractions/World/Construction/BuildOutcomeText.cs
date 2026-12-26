@@ -8,7 +8,7 @@ namespace Carbon.Desktop.Abstractions.World.Construction;
 
 /// <summary>
 /// Short localized labels for <see cref="BuildOutcomeCode"/>s (<c>build.result.*</c>, ADR-023), shown next to the placement
-/// ghost and in toasts. The codes come from the same <see cref="ConstructionEngine"/> rules the server enforces.
+/// ghost and in toasts. The codes come from the same <see cref="PlacementRule"/> the server enforces.
 /// </summary>
 public static class BuildOutcomeText
 {

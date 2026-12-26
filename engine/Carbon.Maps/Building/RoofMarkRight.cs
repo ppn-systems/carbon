@@ -64,7 +64,7 @@ internal sealed class RoofMarkRight
             if (_right._ledger.TryGetRecord(toX, toY, out StructureRecord record) && record.OwnerId != 0UL)
             {
                 this.Owned++;
-                if (_right._authority.Judge(_actor, record.OwnerId, toX, toY, 1, 1) == BuildOutcomeCode.Ok)
+                if (_right._authority.Judge(_actor, record.OwnerId, Footprint.Tile(toX, toY)) == BuildOutcomeCode.Ok)
                 {
                     this.Permitted++;
                 }

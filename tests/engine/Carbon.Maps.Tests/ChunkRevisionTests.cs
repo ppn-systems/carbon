@@ -25,7 +25,7 @@ public sealed class ChunkRevisionTests
         Raises(delta, () => delta.Props.SetPlanted(1, 1, MapPropKind.OakTree));
         Raises(delta, () => delta.Props.SetPropState(1, 1, default, 0UL, default));
         Raises(delta, () => delta.Buildings.SetStructure(2, 2, TestStructures.Blueprint(StructureKind.WoodWall)));
-        Raises(delta, () => delta.Buildings.SetSite(3, 3, new ConstructionSite(StructureKind.WoodBed, StructureRotation.East, 1UL, width: 2, height: 1)));
+        Raises(delta, () => delta.Buildings.SetSite(3, 3, new ConstructionSite(StructureKind.WoodBed, StructureRotation.East, 1UL, new Footprint(3, 3, 2, 1))));
         Raises(delta, () => delta.Buildings.SetStructureRecord(4, 4, new StructureRecord(1UL, 0, 0, StructureRotation.North, StructureKind.None)));
         Raises(delta, () => delta.Buildings.SetNoRoof(5, 5, noRoof: true));
         Raises(delta, () => delta.Buildings.RemoveStructureRecord(4, 4));
@@ -41,7 +41,7 @@ public sealed class ChunkRevisionTests
         delta.Contents.SetFurnace(1, 1, new FurnaceState { InputItemId = 7, InputCount = 1 });
         delta.Contents.SetChest(2, 2, new ChestState());
         delta.Contents.SetStructureName(3, 3, "Home");
-        delta.Battle.SetRuin(4, 4, new DefenceRuin(StructureKind.WoodWall, StructureRotation.North, 1UL, 1, 1, [default], default));
+        delta.Battle.SetRuin(4, 4, new DefenceRuin(StructureKind.WoodWall, StructureRotation.North, 1UL, Footprint.Tile(4, 4), [default], default));
         delta.Battle.SetDefenceMark(5, 5, new DefenceMark(1UL, Guid.NewGuid(), IsActive: true, IsHornOwed: false, 0UL));
         _ = delta.Battle.RemoveRuin(4, 4);
 
