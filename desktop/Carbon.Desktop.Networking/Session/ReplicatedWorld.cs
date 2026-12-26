@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Threading;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Networking.Replication;
@@ -35,17 +34,8 @@ internal sealed class ReplicatedWorld
     /// <summary>Gets who is here; under <see cref="Gate"/>.</summary>
     public EntityRoster Entities { get; }
 
-    /// <summary>Gets the chunks that arrived or changed whole: their maps and the terrain around them are rebuilt.</summary>
-    public List<(int ChunkX, int ChunkY)> DirtyChunks { get; } = new(16);
-
-    /// <summary>Gets the chunks whose map picture a live change altered.</summary>
-    public List<(int ChunkX, int ChunkY)> ChangedMapChunks { get; } = new(16);
-
-    /// <summary>Gets the chunks whose terrain mesh, and no other, a live change altered.</summary>
-    public List<(int ChunkX, int ChunkY)> ChangedMeshChunks { get; } = new(16);
-
-    /// <summary>Gets those of <see cref="ChangedMeshChunks"/> in which a drawn tile itself changed.</summary>
-    public List<(int ChunkX, int ChunkY)> ChangedTileChunks { get; } = new(4);
+    /// <summary>Gets the chunks to draw again; under <see cref="Gate"/>.</summary>
+    public ChangedChunks Changed { get; } = new();
 
     /// <summary>Gets or sets the streamed chunk world, or <see langword="null"/> outside a world.</summary>
     public ChunkWorld2D? ChunkWorld { get; set; }
@@ -114,7 +104,7 @@ internal sealed class ReplicatedWorld
                             handler.OnChunkDeltaImportedLocked(evt.Delta);
                         }
 
-                        this.DirtyChunks.Add((evt.TileX, evt.TileY));
+                        this.Changed.AddWhole(evt.TileX, evt.TileY);
                         break;
                     case WorldInboxEventKind.ChunkAnswered:
                         if (evt.WorldGeneration == 0 || evt.WorldGeneration == this.Generation)
@@ -124,10 +114,10 @@ internal sealed class ReplicatedWorld
 
                         break;
                     case WorldInboxEventKind.MapPropChanged:
-                        handler.ApplyMapPropChanged(evt.TileX, evt.TileY, evt.Durability, evt.IsDestroyed, evt.GrowthStage);
+                        handler.ApplyMapPropChanged(in evt);
                         break;
                     case WorldInboxEventKind.MapStructureChanged:
-                        handler.ApplyMapStructureChanged(evt.TileX, evt.TileY, evt.StructureType, evt.DoorState, evt.IsDamaged, evt.NoRoof);
+                        handler.ApplyMapStructureChanged(in evt);
                         break;
                     case WorldInboxEventKind.ConstructionMarker:
                         handler.ApplyConstructionMarker(evt.Marker);

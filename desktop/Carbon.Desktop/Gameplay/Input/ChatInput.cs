@@ -39,7 +39,7 @@ internal sealed class ChatInput
 
     /// <summary>
     /// Chat input (ADR-058): drains pushed lines, Enter sends the input line (and opens it on the Whisper tab), a held editing key repeats
-    /// (<see cref="TextEntry"/> takes the press), and clicks on the panel (tabs, names, offers) are used before the world sees them. The Social panel and the social
+    /// (<see cref="HudTyping"/> takes the press), and clicks on the panel (tabs, names, offers) are used before the world sees them. The Social panel and the social
     /// buttons under a player target (ADR-060) take their clicks first.
     /// </summary>
     /// <returns><see langword="true"/> when the chat panel used this frame's left click.</returns>
@@ -97,7 +97,7 @@ internal sealed class ChatInput
         string typed = chat.InputLine.Take();
         chat.View.ToNewest();
         chat.History.Record(typed);
-        _ = session.TryUpdateBuildPermission(name, allow);
+        _ = session.Building.TryUpdateBuildPermission(name, allow);
         return true;
     }
 }

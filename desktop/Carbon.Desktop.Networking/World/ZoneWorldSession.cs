@@ -39,7 +39,10 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
 {
     private const int MaxConcurrentChunkSyncs = 4;
 
-    private readonly MapMutationApplier _mapMutations;
+    private readonly PropNews _props;
+    private readonly PieceNews _pieces;
+    private readonly ChunkRefresh _refresh;
+    private readonly HeroBlowNotices _blows;
     private readonly SemaphoreSlim _chunkSyncGate = new(MaxConcurrentChunkSyncs, MaxConcurrentChunkSyncs);
     private readonly HashSet<long> _structureChunks = [];
     private readonly HashSet<long> _touchedCaveChunksScratch = new(4);
@@ -57,8 +60,6 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
     private readonly LocalAvatar _avatar;
     private readonly ServerClock _clock;
     private readonly SyncedStructureCatalog _structures;
-    private readonly SyncedItemCatalog _items;
-    private readonly InventoryBag _bag;
     private readonly LocomotionSession _locomotion;
     private readonly ConstructionSession _construction;
     private readonly ServerConnection _connection;
@@ -85,15 +86,16 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _structures = structures ?? throw new ArgumentNullException(nameof(structures));
-        _items = items ?? throw new ArgumentNullException(nameof(items));
-        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
         _construction = construction ?? throw new ArgumentNullException(nameof(construction));
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _farmPlots = farmPlots ?? throw new ArgumentNullException(nameof(farmPlots));
         _disposed = disposed;
-        _mapMutations = new MapMutationApplier(world.ChangedMapChunks, world.ChangedMeshChunks, world.ChangedTileChunks, feedback.PropImpacts, feedback.Combat, feedback.Notices);
+        _props = new PropNews(world, feedback);
+        _pieces = new PieceNews(world, feedback);
+        _refresh = new ChunkRefresh(world);
+        _blows = new HeroBlowNotices(bag, items, feedback);
     }
 
     /// <summary>Gets which chunk deltas are asked for.</summary>
@@ -186,12 +188,15 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
             this.MaterializeCavePortalsLocked();
         }
 
+        _construction.FollowLocked(
+            Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _avatar.TileSize)), Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _avatar.TileSize)));
         this.RequestMissingChunkDeltasAround(pos);
     }
 
     /// <summary>Moves a loaded world to where the player entered or rejoined it.</summary>
     public void RecentreLocked(Vector2 pos)
     {
+        _construction.ForgetDeconstructionsLocked();
         _ring.Recentre(_world.ChunkWorld!, pos);
         this.MaterializeCavePortalsLocked();
     }
@@ -243,7 +248,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         foreach (long packedKey in _touchedCaveChunksScratch)
         {
             (int dirtyCx, int dirtyCy) = Chunk2D.UnpackKey(packedKey);
-            _world.DirtyChunks.Add((dirtyCx, dirtyCy));
+            _world.Changed.AddWhole(dirtyCx, dirtyCy);
         }
     }
 
@@ -376,9 +381,9 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
     /// <summary>Imports the answer to a structure push. Call under the world lock.</summary>
     public void ImportRefreshedChunk(ChunkDelta delta)
     {
-        if (_world.ChunkWorld is { } chunkWorld)
+        if (_world.ChunkWorld is not null)
         {
-            _mapMutations.ApplyChunkRefresh(chunkWorld, delta);
+            _refresh.ApplyLocked(delta);
         }
     }
 
@@ -393,8 +398,9 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         _world.Post(WorldInboxEvent.ForPropChanged(tileX, tileY, durability, isDestroyed, stage));
     }
 
-    public void ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage)
+    public void ApplyMapPropChanged(in WorldInboxEvent news)
     {
+        (int tileX, int tileY) = (news.TileX, news.TileY);
         lock (_world.Gate)
         {
             if (_world.ChunkWorld is null)
@@ -412,8 +418,10 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
             // Props change for players far off too; a warning about the held item is only the hero's for a tile in reach.
             bool heroCouldStrike = _avatar.HarvestTarget == (tileX, tileY) ||
                 ToolReach.IsWithin(_avatar.PositionLocked, tileX, tileY, _world.ChunkWorld.TileSize);
-            _mapMutations.ApplyPropChanged(
-                _world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _bag.Container, _bag.SelectedSlot, _items, heroCouldStrike);
+            if (_props.ApplyLocked(in news) is { } impact && heroCouldStrike)
+            {
+                _blows.OnPropStruckLocked(in impact);
+            }
         }
     }
 
@@ -429,8 +437,9 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         _world.Post(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState, isDamaged, noRoof));
     }
 
-    public void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof)
+    public void ApplyMapStructureChanged(in WorldInboxEvent news)
     {
+        (int tileX, int tileY, byte structureType) = (news.TileX, news.TileY, news.StructureType);
         lock (_world.Gate)
         {
             if (_world.ChunkWorld is null)
@@ -443,8 +452,11 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
                 : (byte)0;
             double now = NowSeconds();
             bool answersBlow = _avatar.TryAnswerSwing(tileX, tileY, _world.ChunkWorld.TileSize, now);
-            _mapMutations.ApplyStructureChanged(
-                _world.ChunkWorld, tileX, tileY, structureType, doorState, isDamaged, answersBlow ? now : null, noRoof);
+            if (_pieces.ApplyLocked(in news) &&
+                answersBlow)
+            {
+                _blows.OnPieceResistedLocked(now);
+            }
             if (before != structureType)
             {
                 _ = _structureChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));

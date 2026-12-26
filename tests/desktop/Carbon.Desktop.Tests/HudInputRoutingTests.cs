@@ -4,12 +4,15 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Hud.Windows;
 using System;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Numerics;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Hud;
+using Carbon.Items.Containers;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -76,19 +79,23 @@ public sealed class HudInputRoutingTests : IDisposable
         hits.FindAll(p => _hud.MinimapPanel.TryHitTestMinimap(p, Width)).Should().BeEmpty();
     }
 
-    [Fact]
-    public void TryHitTestInventorySlot_OnlyOnTheInventoryTab()
+    [Theory]
+    [InlineData(PlayerModalTab.Inventory, true, true)]
+    [InlineData(PlayerModalTab.Character, true, false)]
+    [InlineData(PlayerModalTab.Inventory, false, false)]
+    public async Task BagPress_PicksUpOnlyOnTheBagPageOfAShownHud(PlayerModalTab page, bool shown, bool picks)
     {
+        RecordingWorldSession session = new();
+        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        session[0] = new ItemSlot(session.Items.Rules.ItemCatalog.All[0].Id, 1);
         _hud.State.Windows.Open(_hud.PlayerWindow);
-        _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
-        List<Vector2> hits = Hits(p => _hud.InventoryTab.TryHitTestInventorySlot(p, Width, Height, out _));
-        hits.Should().NotBeEmpty();
+        _hud.PlayerWindow.ActiveTab = page;
+        _state.IsVisible = shown;
+        HudWindowInput press = new(_hud.GetInventorySlotCenter(0, Width, Height), Width, Height, LeftPressed: true, LeftHeld: true);
 
-        _hud.PlayerWindow.ActiveTab = PlayerModalTab.Character;
-        hits.FindAll(p => _hud.InventoryTab.TryHitTestInventorySlot(p, Width, Height, out _)).Should().BeEmpty();
-        _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
-        _state.IsVisible = false;
-        hits.FindAll(p => _hud.InventoryTab.TryHitTestInventorySlot(p, Width, Height, out _)).Should().BeEmpty();
+        _hud.Input.DeliverInput(session, in press);
+
+        _hud.InventoryTab.CarriedSlot.Should().Be(picks ? 0 : -1);
     }
 
     [Fact]
@@ -106,26 +113,31 @@ public sealed class HudInputRoutingTests : IDisposable
     public void ModalHitTests_HiddenHud_HitNothing()
     {
         _hud.State.Windows.Open(_hud.ForgeWindow);
-        List<Vector2> close = Hits(p => _hud.Input.TryHitTestModalCloseButton(p, Width, Height));
+        List<Vector2> close = Hits(p => _hud.ForgeWindow.HitCloseButton(p, Width, Height));
         List<Vector2> inside = Hits(p => _hud.Input.IsPointInActiveModal(p, Width, Height));
         close.Should().NotBeEmpty();
         inside.Should().NotBeEmpty();
 
         _state.IsVisible = false;
-        close.FindAll(p => _hud.Input.TryHitTestModalCloseButton(p, Width, Height)).Should().BeEmpty();
+        HudWindowInput press = new(close[0], Width, Height, LeftPressed: true);
+        _hud.Input.DeliverInput(QuietWorld.For<IWorldSession>(), in press).Should().BeFalse("a hidden HUD gives the press to no window");
+        _hud.ForgeWindow.IsOpen.Should().BeTrue();
         inside.FindAll(p => _hud.Input.IsPointInActiveModal(p, Width, Height)).Should().BeEmpty();
     }
 
     [Fact]
-    public void HitTests_AtDoubleWindowSize_MapWindowPixelsOntoTheCanvas()
+    public async Task BagPress_AtDoubleWindowSize_MapsWindowPixelsOntoTheCanvas()
     {
+        RecordingWorldSession session = new();
+        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        session[7] = new ItemSlot(session.Items.Rules.ItemCatalog.All[0].Id, 1);
         _hud.State.Windows.Open(_hud.PlayerWindow);
-        foreach (Vector2 p in Grid())
-        {
-            _hud.InventoryTab.TryHitTestInventorySlot(p * 2f, Width * 2, Height * 2, out ushort large).Should().Be(
-                _hud.InventoryTab.TryHitTestInventorySlot(p, Width, Height, out ushort small), $"slot hit at {p}");
-            large.Should().Be(small);
-        }
+        Vector2 centre = _hud.GetInventorySlotCenter(7, Width, Height);
+        HudWindowInput press = new(centre * 2f, Width * 2, Height * 2, LeftPressed: true, LeftHeld: true);
+
+        _hud.Input.DeliverInput(session, in press);
+
+        _hud.InventoryTab.CarriedSlot.Should().Be(7);
     }
 
     private static List<Vector2> Hits(Func<Vector2, bool> hitTest)

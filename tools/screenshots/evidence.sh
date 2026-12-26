@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Sourced by capture.sh: what a failed scenario leaves beside where its picture would be.
+# Sourced by capture.sh: what a failed scenario (with KEEP_LOGS=1 every scenario) leaves beside where its picture would be.
 # Reads WORK and OUT_DIR. The accounts and the database stay in WORK: they are never kept.
 
 evidence_discard() { # $1 = scenario name

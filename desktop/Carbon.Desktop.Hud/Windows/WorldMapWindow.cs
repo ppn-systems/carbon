@@ -102,6 +102,17 @@ public sealed class WorldMapWindow : HudWindow
         this.Map.IsEditingPinName = false;
     }
 
+    internal override bool HandleEscape(IWorldSession session)
+    {
+        if (!this.IsCapturingText)
+        {
+            return false;
+        }
+
+        this.ConfirmWorldMapPinName();
+        return true;
+    }
+
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         WorldMapLayout layout = WorldMapLayout.Compute(width, height);

@@ -87,14 +87,14 @@ internal sealed class BossPageSheet(BossEntry[] bosses, string title, string fil
         for (int row = 0; row < bosses.Length; row++)
         {
             BossEntry boss = bosses[row];
-            if (!surface.Vfx.TryGet(boss.Vfx, out SpriteVfxLibrary.LoadedClip clip) || clip.DefaultAdditive != additivePass ||
+            if (!surface.Vfx.TryGet(boss.Blow.Vfx, out SpriteVfxLibrary.LoadedClip clip) || clip.DefaultAdditive != additivePass ||
                 !surface.Art.TryGetMonster(boss.ArchetypeId, out _))
             {
                 continue;
             }
 
             Vector2 foot = new(FirstColX + (4 * ColWidth), FootY(row, rowHeight));
-            Vector2 impact = BossCells.SignatureTarget(foot, boss.Kind, BossCells.SheetRadius(in boss));
+            Vector2 impact = BossCells.SignatureTarget(foot, boss.Blow.Kind, BossCells.SheetRadius(in boss));
             RectangleF src = clip.Frames[clip.Frames.Length / 2];
             float scale = MathF.Min(1.6f, 120f / MathF.Max(1f, src.Width));
             sprites.Draw(clip.Texture, impact, src, ColorRgba.White, 0f, clip.Origin, new Vector2(scale, scale), 0f);

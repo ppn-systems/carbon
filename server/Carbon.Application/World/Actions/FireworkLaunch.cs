@@ -1,0 +1,46 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Application.World.Combat;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Players;
+using Carbon.Contracts.Entities;
+using Carbon.Items.Definitions;
+using Carbon.Simulation.World;
+
+namespace Carbon.Application.World.Actions;
+
+/// <summary>Lights a firework: one-use, only for the eyes, seen by everyone who sees the player (ADR-109 D5).</summary>
+internal sealed class FireworkLaunch(
+    AbilityCooldowns cooldowns,
+    WorldSimulation simulation,
+    CombatService combat,
+    WorldTables tables,
+    HeldItemUse held,
+    int tickRate)
+{
+    private readonly AbilityCooldowns _cooldowns = cooldowns ?? throw new ArgumentNullException(nameof(cooldowns));
+    private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
+    private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+    private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
+    private readonly HeldItemUse _held = held ?? throw new ArgumentNullException(nameof(held));
+
+    /// <summary>Launches the firework in hand unless the player's last one is too recent.</summary>
+    public void Launch(PlayerState state, ItemArchetype item)
+    {
+        if (!_cooldowns.IsReady(state.Entity, AbilityIds.Firework) || !_held.TryTakeOne(state))
+        {
+            return;
+        }
+
+        float pause = _tables.Economy?.Festivals?.FireworkCooldownSeconds ?? 3f;
+        _cooldowns.Start(state.Entity, AbilityIds.Firework, (uint)Math.Ceiling(tickRate * pause));
+        _held.Used(state, item.Id, inventoryChanged: true);
+        _combat.QueueSkillCast(
+            _simulation.Entities.GetTransform(state.Entity).Position,
+            -Vector2.UnitY,
+            state.Session.PlayerNetworkId,
+            AbilityInputEncoding.EncodeFireworkCast(item.Firework));
+    }
+}

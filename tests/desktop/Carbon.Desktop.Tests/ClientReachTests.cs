@@ -35,7 +35,7 @@ public sealed class ClientReachTests
     [InlineData(16f, 16f, 145f, 31f, true)] // aim point 129.9 px away but the tile centre 128 px: the server places it
     [InlineData(10f, 16f, 132f, 16f, false)] // aim point 122 px away but tile (4,0)'s centre 134 px: the server refuses it
     public void IsPlacementInReach_AimedTile_MatchesTheServersTileCentreReach(float px, float py, float ax, float ay, bool expected) =>
-        BuildingSession.IsPlacementInReach(new Vector2(px, py), new Vector2(ax, ay), TileSize, reachTiles: 4f).Should().Be(expected);
+        ActionSession.IsPlacementInReach(new Vector2(px, py), new Vector2(ax, ay), TileSize, reachTiles: 4f).Should().Be(expected);
 
     [Theory]
     [InlineData(5, true)]

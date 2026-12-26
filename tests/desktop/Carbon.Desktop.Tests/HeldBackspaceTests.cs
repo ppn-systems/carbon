@@ -4,7 +4,6 @@ using System;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Ui.Skin;
@@ -55,8 +54,7 @@ public sealed class HeldBackspaceTests : IDisposable
             buffer.AppendChar('1').Should().BeTrue();
         }
 
-        _hud.Input.TextField.Should().BeSameAs(buffer, "the window on top takes the typing");
-        TextEntry entry = new(_world, _state, _hud.SettingsWindow, _hud.Input, new UiSettings());
+        HudTyping entry = _hud.Typing;
 
         entry.Press(new EditingKeyPress(EditingKey.Backspace));
         bool[] down = new bool[512];
@@ -73,12 +71,12 @@ public sealed class HeldBackspaceTests : IDisposable
     [Fact]
     public void KeyHeldFromBeforeTheChatLineOpened_DoesNotRepeatIntoIt()
     {
-        TextEntry entry = new(_world, _state, _hud.SettingsWindow, _hud.Input, new UiSettings());
+        HudTyping entry = _hud.Typing;
         bool[] down = new bool[512];
         down[(int)Key.Left] = true;
         entry.Step(new KeyboardSnapshot(down, new bool[512]), 0.016f);
 
-        entry.Receive('/');
+        entry.TypeChar('/', dead: false);
         for (float held = 0f; held < KeyRepeat.Delay * 2f; held += 0.016f)
         {
             entry.Step(new KeyboardSnapshot(down, down), 0.016f);

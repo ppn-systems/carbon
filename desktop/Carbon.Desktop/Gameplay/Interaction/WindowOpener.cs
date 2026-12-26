@@ -16,15 +16,10 @@ namespace Carbon.Desktop.Gameplay.Interaction;
 /// </summary>
 /// <param name="session">World session.</param>
 /// <param name="hud">HUD that draws the windows.</param>
-/// <param name="openForge">Opens the forge window; returns whether it opened.</param>
-internal sealed class WindowOpener(
-    IWorldSession session,
-    HudOverlayRenderer hud,
-    Func<bool> openForge) : IWindowOpener
+internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud) : IWindowOpener
 {
     private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
-    private readonly Func<bool> _openForge = openForge ?? throw new ArgumentNullException(nameof(openForge));
 
     /// <summary>
     /// Gets what an NPC offers, or <see cref="InteractionKind.None"/>. The first that holds wins: the talk a quest asks
@@ -56,7 +51,7 @@ internal sealed class WindowOpener(
         switch (target.Kind)
         {
             case InteractionKind.Forge:
-                return _openForge();
+                return _hud.ForgeWindow.TryOpen(_session);
             case InteractionKind.Auction:
                 return _session.Auction.TryOpen();
             case InteractionKind.BountyBoard:

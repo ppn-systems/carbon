@@ -28,8 +28,9 @@ public sealed class ConstructionUxTests
         book.Apply(Site(3, 4, ConstructionStage.Frame, 0.5f));
         book.CopyTo(markers);
         markers.Should().ContainSingle().Which.Progress.Should().Be(0.5f);
-        book.CoversSite(4, 4).Should().BeTrue("the 2x1 footprint covers (4,4)");
-        book.CoversSite(5, 4).Should().BeFalse();
+        book.HasSite(4, 4, StructureKind.Workbench).Should().BeTrue("the 2x1 footprint covers (4,4)");
+        book.HasSite(5, 4, StructureKind.Workbench).Should().BeFalse();
+        book.HasSite(4, 4, StructureKind.WoodWall).Should().BeFalse("another kind of piece has no frame here");
 
         book.Apply(Site(3, 4, ConstructionStage.Removed));
         book.CopyTo(markers);
@@ -45,8 +46,9 @@ public sealed class ConstructionUxTests
 
         book.Apply(Site(3, 4, ConstructionStage.Blueprint));
         book.Apply(deconstruct);
-        book.DeconstructionCount.Should().Be(1);
-        book.SiteCount.Should().Be(1);
+        book.CopyTo(markers);
+        markers.Should().ContainSingle(m => m.IsDeconstruction);
+        markers.Should().ContainSingle(m => !m.IsDeconstruction);
 
         book.Apply(deconstruct with { Stage = ConstructionStage.Removed });
         book.CopyTo(markers);
