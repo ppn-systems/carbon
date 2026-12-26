@@ -33,7 +33,7 @@ internal sealed class WorldBossPayability(
         }
 
         stage = progression.Config.StagePower.GetEquivalentStage(state.Power);
-        budget = economy.EstimateBandKillGoldPerHour(stage, stage) * table.Settings.RewardHuntingHours;
+        budget = economy.HunterIncome.GoldPerHour(stage, stage) * table.Settings.RewardHuntingHours;
 
         // The roll is made once, when it is paid, so the wallet is asked for the most it can pay: the budget.
         long most = WorldBossTable.MostGold(budget);

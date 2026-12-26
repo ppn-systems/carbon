@@ -76,6 +76,7 @@ public sealed class ServerFeatureCostTests
         WorldDirectory directory = new(Carbon.Maps.Worlds.WorldTemplateCatalog.LoadEmbedded(), _ => TestWorld.Dependencies(new RecordingOutboundSink()) with
         {
             ChunkDeltaStore = chunks,
+            WorldRows = new InMemoryWorldRowsStore(chunks: chunks),
             Entropy = TestGameplayEntropy.Create(1337UL),
         });
 

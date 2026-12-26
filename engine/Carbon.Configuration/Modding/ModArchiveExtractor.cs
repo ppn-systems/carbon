@@ -46,7 +46,7 @@ public static class ModArchiveExtractor
             throw new FileNotFoundException($"Mod archive '{archivePath}' was not found.", archivePath);
         }
 
-        if (info.Length > ModDiscovery.MaxArchiveUncompressedBytes)
+        if (info.Length > ModPackFormat.MaxArchiveUncompressedBytes)
         {
             throw new InvalidDataException($"Mod archive '{Path.GetFileName(archivePath)}' exceeds 32 MiB compressed size cap.");
         }
@@ -76,9 +76,9 @@ public static class ModArchiveExtractor
 
         using MemoryStream ms = new(archiveBytes, writable: false);
         using ZipArchive zip = new(ms, ZipArchiveMode.Read, leaveOpen: false);
-        if (zip.Entries.Count > ModDiscovery.MaxArchiveEntries)
+        if (zip.Entries.Count > ModPackFormat.MaxArchiveEntries)
         {
-            throw new InvalidDataException($"Mod archive '{Path.GetFileName(archivePath)}' exceeds max {ModDiscovery.MaxArchiveEntries} entries.");
+            throw new InvalidDataException($"Mod archive '{Path.GetFileName(archivePath)}' exceeds max {ModPackFormat.MaxArchiveEntries} entries.");
         }
 
         long totalBytes = 0;
@@ -93,7 +93,7 @@ public static class ModArchiveExtractor
                 continue;
             }
 
-            if (entry.Length < 0 || totalBytes + entry.Length > ModDiscovery.MaxArchiveUncompressedBytes)
+            if (entry.Length < 0 || totalBytes + entry.Length > ModPackFormat.MaxArchiveUncompressedBytes)
             {
                 throw new InvalidDataException($"Mod archive '{archiveName}' exceeds 32 MiB uncompressed size cap.");
             }
@@ -123,7 +123,7 @@ public static class ModArchiveExtractor
             while ((read = entryStream.Read(buffer, 0, buffer.Length)) > 0)
             {
                 totalBytes += read;
-                if (totalBytes > ModDiscovery.MaxArchiveUncompressedBytes)
+                if (totalBytes > ModPackFormat.MaxArchiveUncompressedBytes)
                 {
                     throw new InvalidDataException($"Mod archive '{archiveName}' exceeds 32 MiB uncompressed size cap.");
                 }

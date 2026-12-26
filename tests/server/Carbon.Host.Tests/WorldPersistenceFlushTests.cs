@@ -43,10 +43,14 @@ public sealed class WorldPersistenceFlushTests
 
         Func<Task> first = () => world.FlushDirtyPersistenceAsync();
         (await first.Should().ThrowAsync<AggregateException>().ConfigureAwait(true))
-            .Which.InnerExceptions.Should().HaveCount(3, "the chunk, character and permission stores each failed once");
+            .Which.InnerExceptions.Should().HaveCount(2, "chunks and characters are one commit, and the permission store failed beside it");
         stores.SavedChunks.Should().BeEmpty();
         stores.SavedCharacters.Should().BeEmpty();
         stores.Grants.Should().BeEmpty();
+
+        // The character store is reached only once the chunks of the same commit went through, and fails then.
+        await first.Should().ThrowAsync<InvalidOperationException>().WithMessage("character store down").ConfigureAwait(true);
+        stores.SavedCharacters.Should().BeEmpty();
 
         await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
@@ -81,6 +85,7 @@ public sealed class WorldPersistenceFlushTests
             TileSize = TileSize,
             ChunkDeltaStore = stores.Chunks,
             CharacterStore = stores.Characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: stores.Characters, chunks: stores.Chunks),
             Entropy = TestGameplayEntropy.Create(1337UL),
             BuildPermissions = stores.Permissions,
         });

@@ -44,6 +44,7 @@ public sealed partial class WorldMessageStreamTests
         {
             WorldKind = Carbon.Contracts.Common.WorldKind.Overworld,
             CharacterStore = _characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: _characters),
             Economy = s_economy.Value,
             Creatures = creatures,
             PropRegrowth = regrowth ?? d.PropRegrowth,

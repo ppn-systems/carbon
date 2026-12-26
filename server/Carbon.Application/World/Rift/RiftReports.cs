@@ -2,16 +2,16 @@
 
 using System;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Items.Rift;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.Rift;
 
 /// <summary>What the members are told of a run. Call under the rift world's lock.</summary>
-internal sealed class RiftReports(OutboundTickBuffer outbound, ArenaTicks ticks)
+internal sealed class RiftReports(OutboundTickBuffer outbound, WorldTicks ticks)
 {
     /// <summary>Sends each member who is here the run's state when it changed for them.</summary>
     public void Push(RiftRun run)

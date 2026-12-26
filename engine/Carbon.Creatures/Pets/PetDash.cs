@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Primitives.Hashing;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Creatures.Pets;
 
@@ -41,5 +42,5 @@ public static class PetDash
         return PetHabits.DashShortestPixels + (uint)((draw >> 40) % spread);
     }
 
-    private static ulong Ticks(float seconds, int tickRate) => (ulong)(seconds * tickRate);
+    private static ulong Ticks(float seconds, int tickRate) => SimulationTicks.CutOff(seconds, tickRate);
 }

@@ -8,11 +8,12 @@ using Carbon.Contracts.Items;
 using Carbon.Items.Tower;
 using Carbon.Maps.Tower;
 using Carbon.Primitives.Random;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.Tower;
 
 /// <summary>The monsters of a floor: raised into an arena and swept out of it. Call under the tower world's lock.</summary>
-internal sealed class TowerWaves(ArenaGrounds grounds, GameplayEntropy entropy, ArenaTicks ticks)
+internal sealed class TowerWaves(ArenaGrounds grounds, GameplayEntropy entropy, WorldTicks ticks)
 {
     private ulong _ordinal;
 
@@ -47,7 +48,7 @@ internal sealed class TowerWaves(ArenaGrounds grounds, GameplayEntropy entropy, 
         grounds.BindSpawned();
         run.Floor = floor;
         run.Phase = TowerPhase.Fighting;
-        run.DeadlineTick = ticks.Now + ticks.In(table.FloorSeconds);
+        run.DeadlineTick = ticks.Now + ticks.Of(table.FloorSeconds);
         run.MonstersLeft = ordinal;
         run.SentSecondsLeft = -1;
     }

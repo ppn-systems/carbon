@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Players;
 using Carbon.Simulation.World;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.Rift;
 
@@ -15,7 +15,7 @@ internal sealed class RiftMemberStep(
     RiftBodies bodies,
     RiftModifierEffects effects,
     WorldSimulation simulation,
-    ArenaTicks ticks)
+    WorldTicks ticks)
 {
     /// <summary>Gets whether any member is here. Call under the world lock.</summary>
     public bool AnyPresent(RiftRun run)

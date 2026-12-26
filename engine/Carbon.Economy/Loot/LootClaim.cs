@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Economy.Config;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Economy.Loot;
 
@@ -60,8 +61,8 @@ public readonly record struct LootClaim(Guid OwnerCharacterId, ulong OwnerNetwor
         ushort tickRate,
         bool clearOwnerWhenUnprotected = true)
     {
-        ulong protectionTicks = (ulong)Math.Max(0, ownerProtectionSeconds) * tickRate;
-        ulong lifetimeTicks = (ulong)Math.Max(1, lifetimeSeconds) * Math.Max((ushort)1, tickRate);
+        ulong protectionTicks = SimulationTicks.Whole((ulong)Math.Max(0, ownerProtectionSeconds), tickRate);
+        ulong lifetimeTicks = SimulationTicks.Whole((ulong)Math.Max(1, lifetimeSeconds), Math.Max((ushort)1, tickRate));
         return clearOwnerWhenUnprotected && protectionTicks == 0UL
             ? new LootClaim(Guid.Empty, 0UL, currentTick, lifetimeTicks)
             : new LootClaim(ownerCharacterId, ownerNetworkId, currentTick + protectionTicks, lifetimeTicks);

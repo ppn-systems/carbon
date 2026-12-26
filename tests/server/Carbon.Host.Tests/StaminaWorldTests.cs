@@ -240,6 +240,7 @@ public sealed class StaminaWorldTests
                 TickRate = TicksPerSecond,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Time = new ManualClock(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero)),
                 Entropy = TestGameplayEntropy.Create(Seed),
                 Stamina = StaminaTestConfig.Create(),

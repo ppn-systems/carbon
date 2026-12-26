@@ -512,6 +512,7 @@ public sealed class SaveAtomicityTests
         {
             ChunkDeltaStore = NSubstitute.Substitute.For<IChunkDeltaStore>(),
             CharacterStore = NSubstitute.Substitute.For<ICharacterStore>(),
+            WorldRows = new InMemoryWorldRowsStore(characters: NSubstitute.Substitute.For<ICharacterStore>(), chunks: NSubstitute.Substitute.For<IChunkDeltaStore>()),
             CodexStore = codex,
         });
         CharacterRecord record = await f.CreateCharacterAsync("Alda", (0, f.Log, 3)).ConfigureAwait(true) with { Id = characterId };
@@ -546,6 +547,7 @@ public sealed class SaveAtomicityTests
         {
             ChunkDeltaStore = NSubstitute.Substitute.For<IChunkDeltaStore>(),
             CharacterStore = NSubstitute.Substitute.For<ICharacterStore>(),
+            WorldRows = new InMemoryWorldRowsStore(characters: NSubstitute.Substitute.For<ICharacterStore>(), chunks: NSubstitute.Substitute.For<IChunkDeltaStore>()),
             CodexStore = codex,
         });
         world.TryEnterWorld(ConnA, await f.CreateCharacterAsync("Alda").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);

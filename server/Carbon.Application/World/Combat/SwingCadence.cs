@@ -4,6 +4,7 @@ using System;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Attacks;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Combat;
 
@@ -28,7 +29,7 @@ internal sealed class SwingCadence(AbilityCooldowns cooldowns, NeedsService need
     /// </summary>
     public bool TryHold(PlayerState state)
     {
-        uint window = (uint)MathF.Ceiling(AttackInputBuffer.Seconds * tickRate);
+        uint window = (uint)SimulationTicks.RoundedUp(AttackInputBuffer.Seconds, tickRate);
         if (_cooldowns.RemainingTicks(state.Entity, AbilityIds.Attack) > window)
         {
             return false;

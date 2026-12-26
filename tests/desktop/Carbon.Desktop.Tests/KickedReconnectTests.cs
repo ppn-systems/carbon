@@ -109,6 +109,7 @@ public sealed class KickedReconnectTests
             TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
             CharacterStore = characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(database))),
         });
         AuthoritativeWorld world = worlds.DefaultWorld;
         await world.InitializeFromStoreAsync().ConfigureAwait(true);

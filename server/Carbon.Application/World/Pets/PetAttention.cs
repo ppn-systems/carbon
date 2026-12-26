@@ -5,6 +5,7 @@ using Carbon.Application.World.Players;
 using Carbon.Creatures.Pets;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Pets;
 
@@ -34,5 +35,5 @@ internal sealed class PetAttention
     /// <summary>A monster struck at the owner.</summary>
     public void NoteAttackerLocked(PlayerState owner, Entity attacker) => owner.Companion.Aim.NoteAttacker(attacker, this.RememberedUntil());
 
-    private ulong RememberedUntil() => _clock.CurrentTick + (_tickRate * PetHabits.TargetMemorySeconds);
+    private ulong RememberedUntil() => _clock.CurrentTick + SimulationTicks.Whole(PetHabits.TargetMemorySeconds, _tickRate);
 }

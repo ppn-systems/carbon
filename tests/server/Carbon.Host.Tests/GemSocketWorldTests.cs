@@ -203,6 +203,7 @@ public sealed class GemSocketWorldTests
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = this.Characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: stores.ChunkDeltas),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1UL),
             });

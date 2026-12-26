@@ -41,7 +41,7 @@ alchemy (Mana Crystal + 2 Slime Jelly → 3), and from the Gatherer's Luck tool 
 counter survives a cleanse. A cleanse or a reroll pays the item's **current** grown cost (`serviceGoldPercent` 100),
 so cleanse-and-retry loops get very expensive. Every action also spends its scroll.
 
-Targets come from the real gold faucet (`Enchant_CostCurve_MeetsGrindTargets`, [ADR-081](../adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)). Gold per hour per tier band (`GameEconomy.EstimateBandKillGoldPerHour`) is the expected gold per normal kill (`loot.json` `goldBase x level^0.6`, 70% drop chance) averaged across the tier's full stage band (`1–7`, `8–19`, `20–34`, `35–54`, `55–74`, `75–100`) at `playerModel.stages` combat cadence. Hours include the cheapest scroll that reaches the tier, at its base price (Minor 80, Greater 700, Ancient 2,500). "Perfect" adds 4 rerolls and 2 cleanse + re-enchant cycles at the grown cost.
+Targets come from the real gold faucet (`Enchant_CostCurve_MeetsGrindTargets`, [ADR-081](../adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md)). Gold per hour per tier band (`HunterIncome.GoldPerHour`) is the expected gold per normal kill (`loot.json` `goldBase x level^0.6`, 70% drop chance) averaged across the tier's full stage band (`1–7`, `8–19`, `20–34`, `35–54`, `55–74`, `75–100`) at `playerModel.stages` combat cadence. Hours include the cheapest scroll that reaches the tier, at its base price (Minor 80, Greater 700, Ancient 2,500). "Perfect" adds 4 rerolls and 2 cleanse + re-enchant cycles at the grown cost.
 
 | Tier | Band | Gold/h | 1st | 2nd | 3rd | 4th | 5th | First enchant | Full item | Toward perfect |
 | ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

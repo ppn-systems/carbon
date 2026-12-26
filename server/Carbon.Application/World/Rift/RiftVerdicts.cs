@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Arenas;
 using Carbon.Contracts.Items;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.Rift;
 
@@ -15,7 +15,7 @@ internal sealed class RiftVerdicts(
     RiftAttendance attendance,
     RiftTelling telling,
     ShutdownDoors doors,
-    ArenaTicks ticks)
+    WorldTicks ticks)
 {
     /// <summary>Calls the offer off if its party is gone, its leader left it or the server is closing.</summary>
     /// <returns>Whether it did apply.</returns>

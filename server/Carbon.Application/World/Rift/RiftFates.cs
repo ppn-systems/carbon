@@ -1,13 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Rift;
 
 /// <summary>What a fall does to a member's run (ADR-106 D3). Call under the rift world's lock.</summary>
-internal sealed class RiftFates(RiftRuns runs, RiftBodies bodies, WorldTables tables, ArenaTicks ticks)
+internal sealed class RiftFates(RiftRuns runs, RiftBodies bodies, WorldTables tables, WorldTicks ticks)
 {
     /// <summary>A fallen member loses nothing but time, and stands up where the party fights.</summary>
     public void DieInRiftLocked(PlayerState victim)
@@ -19,8 +18,8 @@ internal sealed class RiftFates(RiftRuns runs, RiftBodies bodies, WorldTables ta
             return;
         }
 
-        member.RespawnTick = ticks.Now + ticks.In(table.RespawnSeconds);
-        run.Penalize(ticks.In(table.DeathPenaltySeconds), ticks.Now);
+        member.RespawnTick = ticks.Now + ticks.Of(table.RespawnSeconds);
+        run.Penalize(ticks.Of(table.DeathPenaltySeconds), ticks.Now);
         bodies.LayDown(victim);
     }
 }

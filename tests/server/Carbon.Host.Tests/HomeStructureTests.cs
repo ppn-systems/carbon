@@ -202,6 +202,7 @@ public sealed class HomeStructureTests
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = database.Characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: database.Characters, chunks: stores.ChunkDeltas),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });

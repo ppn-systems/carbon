@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Hosting;
 using Carbon.Combat;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Players;
 
@@ -38,7 +39,7 @@ internal sealed class LingerService(
         // Connection ids come nowhere near the top of the range.
         ulong lingerId = ulong.MaxValue - state.Session.PlayerNetworkId;
         detach.DetachLocked(state, connectionId, lingerId);
-        state.LingerUntilTick = clock.CurrentTick + ((ulong)FairFightRules.LingerSeconds * tickRate);
+        state.LingerUntilTick = clock.CurrentTick + SimulationTicks.Whole(FairFightRules.LingerSeconds, tickRate);
         this.Rebind(state, lingerId);
         return true;
     }

@@ -348,11 +348,11 @@ public sealed class ModPackTests : IDisposable
         string modRoot = this.WriteUnpackedMod(modsDir, "icon_pack", """
             {"id":"icon_pack","name":"Icon Pack","version":"1.0.0","carbonApiVersion":"1.0"}
             """);
-        File.WriteAllBytes(Path.Combine(modRoot, ModDiscovery.PackIconFileName), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+        File.WriteAllBytes(Path.Combine(modRoot, ModPackFormat.PackIconFileName), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
 
         DiscoveredModEntry[] entries = ModDiscovery.DiscoverAll(modsDir);
         entries.Should().ContainSingle(e => e.Manifest.Id == "icon_pack");
-        entries[0].PackIconPath.Should().Be(Path.Combine(modRoot, ModDiscovery.PackIconFileName));
+        entries[0].PackIconPath.Should().Be(Path.Combine(modRoot, ModPackFormat.PackIconFileName));
 
         ModManifest.IsSupportedApiVersion("1.0").Should().BeTrue();
         ModManifest.IsSupportedApiVersion("2.0").Should().BeFalse();

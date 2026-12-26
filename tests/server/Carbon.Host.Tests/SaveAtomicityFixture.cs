@@ -10,10 +10,18 @@ using Carbon.Abstractions.Auction;
 using Carbon.Contracts.Items;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Economy.Bounties;
+using Carbon.Application.World.Bounties;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Entropy;
+using Carbon.Application.Mail;
+using Carbon.Application.Chat;
+using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.Auction;
 using Carbon.Application.World;
+using Carbon.Application.World.Players;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
@@ -28,6 +36,7 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Maps.Worlds;
+using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -46,8 +55,12 @@ internal sealed class SaveAtomicityFixture : IDisposable
     private readonly PersistenceStores _stores;
     private readonly Dictionary<ulong, (Guid Id, ulong NetworkId)> _players = [];
 
-    private SaveAtomicityFixture(TestDatabase database, PersistenceStores stores)
+    private readonly bool _bounties;
+    private SharedBounties? _shared;
+
+    private SaveAtomicityFixture(TestDatabase database, PersistenceStores stores, bool bounties)
     {
+        _bounties = bounties;
         _database = database;
         _stores = stores;
         this.Power = new PowerSwitch();
@@ -74,10 +87,11 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
     public int ChestY => (int)MathF.Floor(this.TownWorld.DefaultSpawnWorldPosition.Y / this.TownWorld.TileSize);
 
-    public static async Task<SaveAtomicityFixture> CreateAsync()
+    /// <summary>With <paramref name="bounties"/> every world has the bounty board of the database.</summary>
+    public static async Task<SaveAtomicityFixture> CreateAsync(bool bounties = false)
     {
         TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        SaveAtomicityFixture fixture = new(database, await database.OpenWithSchemaAsync().ConfigureAwait(true));
+        SaveAtomicityFixture fixture = new(database, await database.OpenWithSchemaAsync().ConfigureAwait(true), bounties);
         await fixture.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
         return fixture;
     }
@@ -92,6 +106,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
     public async Task RestartAsync()
     {
         this.Power.WritesLeft = int.MaxValue;
+        this.Power.FailsOnce = false;
         _players.Clear();
         this.World = this.NewCrashingWorld();
         await this.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
@@ -256,13 +271,24 @@ internal sealed class SaveAtomicityFixture : IDisposable
     public async Task<int> SavedChestLogsAsync()
     {
         using PersistenceStores fresh = _database.Open();
-        WorldDirectory reloaded = this.NewWorld(fresh.Characters, fresh.ChunkDeltas, fresh.FarmPlots);
+        WorldDirectory reloaded = this.NewWorld(fresh, fresh.Characters, fresh.ChunkDeltas, fresh.WorldRows);
         await reloaded.InitializeAllFromStoreAsync().ConfigureAwait(true);
         reloaded.TryGetWorld(Town, out AuthoritativeWorld? town).Should().BeTrue();
         return this.ChestDelta(town!).Contents.TryGetChest(Chunk2D.ToLocalCoord(this.ChestX), Chunk2D.ToLocalCoord(this.ChestY), out ChestState? chest)
             ? chest!.GetSlot(0).Quantity
             : 0;
     }
+
+    /// <summary>The contract the saved board of a character holds, or null.</summary>
+    public async Task<BountyHeldContract?> SavedContractAsync(Guid characterId)
+    {
+        using PersistenceStores fresh = _database.Open();
+        return (await fresh.Bounties.LoadBoardAsync(characterId).ConfigureAwait(true))?.Held;
+    }
+
+    /// <summary>The gold the contract in a slot of a hero's board would pay, before any cap.</summary>
+    public int RewardGold(PlayerState hero, WorldBountyOutcome board, int slot) =>
+        _shared!.Service.GetCharacterContracts(hero.SourceCharacter.Id, board.DayNumber, board.DailyTurnsUsed)[slot].RewardGold;
 
     public Task<long> ScalarAsync(string sql) => _database.ScalarAsync(sql);
 
@@ -281,18 +307,48 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
     private WorldDirectory NewCrashingWorld() =>
         this.NewWorld(
+            _stores,
             new CrashingCharacters(_stores.Characters, this.Power),
             new CrashingChunks(_stores.ChunkDeltas, this.Power),
-            new CrashingFarm(_stores.FarmPlots, this.Power));
+            new CrashingRows(_stores.WorldRows, this.Power));
 
-    private WorldDirectory NewWorld(ICharacterStore characters, IChunkDeltaStore chunks, IFarmPlotStore farm) =>
-        new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, this.Outbound) with
+    /// <summary>A letter from a player, sent from the mailbox placed beside them.</summary>
+    public async Task<MailResultCode> SendLetterAsync(ulong connection, string to)
+    {
+        MailFixture.MailSink sink = new();
+        MailFixture.LogLines log = new();
+        ManualClock time = new();
+        ChatParts chat = new(new ChatRules(), new SocialDesk.Recorder(), _stores.ChatModeration, () => 1UL, time);
+        MailService mail = new(
+            new CrashingMail(_stores.Mail, this.Power), this.World.MailSteps, new MailPost(sink, _ => 0UL),
+            new MailChatRules(chat.Moderation, []), () => this.Economy.Config.Mail, log, time);
+        this.TownWorld.Chunks.Buildings.ForcePlaceStructure(this.ChestX - 1, this.ChestY - 1, StructureKind.Mailbox);
+        await this.PumpAsync(mail.SendAsync(connection, to, "hello", 0L, []).AsTask()).ConfigureAwait(true);
+        return sink.Last(connection).Result;
+    }
+
+    private WorldDirectory NewWorld(PersistenceStores stores, ICharacterStore characters, IChunkDeltaStore chunks, IWorldRowsStore rows)
+    {
+        GameplayEntropy entropy = TestGameplayEntropy.Create(1UL);
+        _shared = _bounties
+            ? new SharedBounties(
+                new CrashingBounties(_stores.Bounties, this.Power), entropy, TestWorld.Dependencies(this.Outbound).Creatures,
+                this.Economy.Items)
+            : null;
+        SharedWorldState? shared = _shared is null ? null : new SharedWorldState(new InMemoryTowerStore(), _shared);
+        return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template =>
         {
-            ChunkDeltaStore = chunks,
-            CharacterStore = characters,
-            FarmPlots = farm,
-            Economy = this.Economy,
+            AuthoritativeWorldDependencies dependencies = TestWorld.Dependencies(template, this.Outbound) with
+            {
+                ChunkDeltaStore = chunks,
+                CharacterStore = characters,
+                FarmPlots = stores.FarmPlots,
+                WorldRows = rows,
+                Economy = this.Economy,
+            };
+            return shared is null ? dependencies : dependencies with { Entropy = entropy, Shared = shared };
         });
+    }
 
     private PlayerTradeStatusSnapshot LastTrade(ulong connection) =>
         this.Outbound.PlayerTradeStatuses.Last(s => s.ConnectionId == connection).Status;
@@ -307,6 +363,56 @@ internal sealed class SaveAtomicityFixture : IDisposable
     {
         Task<WorldMutationOutcome> task = pending.AsTask();
         await this.PumpAsync(task).ConfigureAwait(true);
+    }
+
+    private sealed class CrashingBounties(IBountyStore inner, PowerSwitch power) : IBountyStore
+    {
+        public Task<BountyBoardState?> LoadBoardAsync(Guid characterId, CancellationToken ct = default) => inner.LoadBoardAsync(characterId, ct);
+
+        public async Task SaveBoardsAsync(IReadOnlyList<BountyBoardRecord> boards, CancellationToken ct = default)
+        {
+            await power.PassBoardGateAsync().ConfigureAwait(false);
+            power.Write();
+            await inner.SaveBoardsAsync(boards, ct).ConfigureAwait(false);
+        }
+
+        public Task ForgetBoardsWithoutContractAsync(CancellationToken ct = default) => inner.ForgetBoardsWithoutContractAsync(ct);
+    }
+
+    private sealed class CrashingMail(IMailStore inner, PowerSwitch power) : IMailStore
+    {
+        public Task ExpireAsync(long nowUnixMs, long keepMs, CancellationToken ct = default) => inner.ExpireAsync(nowUnixMs, keepMs, ct);
+
+        public Task SweepAsync(long finishedBeforeUnixMs, CancellationToken ct = default) => inner.SweepAsync(finishedBeforeUnixMs, ct);
+
+        public Task<MailRecipient?> FindRecipientAsync(string name, CancellationToken ct = default) => inner.FindRecipientAsync(name, ct);
+
+        public Task<MailInbox> ListAsync(Guid characterId, int page, int pageSize, long nowUnixMs, CancellationToken ct = default) =>
+            inner.ListAsync(characterId, page, pageSize, nowUnixMs, ct);
+
+        public Task<int> CountUnreadAsync(Guid characterId, long nowUnixMs, CancellationToken ct = default) =>
+            inner.CountUnreadAsync(characterId, nowUnixMs, ct);
+
+        public Task<MailRecord?> FindAsync(Guid characterId, long mailId, long nowUnixMs, CancellationToken ct = default) =>
+            inner.FindAsync(characterId, mailId, nowUnixMs, ct);
+
+        public Task<bool> MarkReadAsync(Guid characterId, long mailId, CancellationToken ct = default) =>
+            inner.MarkReadAsync(characterId, mailId, ct);
+
+        public Task<MailResultCode> DeleteAsync(Guid characterId, long mailId, CancellationToken ct = default) =>
+            inner.DeleteAsync(characterId, mailId, ct);
+
+        public Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default) => inner.DeliverAsync(mail, nowUnixMs, ct);
+
+        public async Task<MailResultCode> SendAsync(MailSendCommit send, CancellationToken ct = default)
+        {
+            power.Write();
+            return await inner.SendAsync(send, ct).ConfigureAwait(false);
+        }
+
+        public Task<MailResultCode> ClaimAsync(MailClaimCommit claim, CancellationToken ct = default) => inner.ClaimAsync(claim, ct);
+
+        public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) => inner.IsCommittedAsync(operationId, ct);
     }
 
     /// <summary>The server's power: it lets <see cref="WritesLeft"/> more writes through.</summary>
@@ -329,10 +435,33 @@ internal sealed class SaveAtomicityFixture : IDisposable
             }
         }
 
+        /// <summary>Set to make the next write of boards alone wait: <see cref="BoardsWaiting"/> completes once it does.</summary>
+        public TaskCompletionSource? BoardGate { get; set; }
+
+        public TaskCompletionSource BoardsWaiting { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task PassBoardGateAsync()
+        {
+            if (this.BoardGate is { } gate)
+            {
+                this.BoardGate = null;
+                this.BoardsWaiting.SetResult();
+                await gate.Task.ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>Set to make the store fail once and work again, instead of staying gone.</summary>
+        public bool FailsOnce { get; set; }
+
         public void Write()
         {
             if (this.WritesLeft <= 0)
             {
+                if (this.FailsOnce)
+                {
+                    this.WritesLeft = int.MaxValue;
+                }
+
                 throw new IOException("The server is gone.");
             }
 
@@ -369,11 +498,9 @@ internal sealed class SaveAtomicityFixture : IDisposable
         }
     }
 
-    private sealed class CrashingFarm(IFarmPlotStore inner, PowerSwitch power) : IFarmPlotStore
+    private sealed class CrashingRows(IWorldRowsStore inner, PowerSwitch power) : IWorldRowsStore
     {
-        public Task<IReadOnlyList<FarmPlotRecord>> LoadAsync(string worldId, CancellationToken ct = default) => inner.LoadAsync(worldId, ct);
-
-        public async Task CommitAsync(FarmCommit commit, CancellationToken ct = default)
+        public async Task CommitAsync(WorldRowsCommit commit, CancellationToken ct = default)
         {
             await power.PassGateAsync().ConfigureAwait(false);
             power.Write();
@@ -384,6 +511,8 @@ internal sealed class SaveAtomicityFixture : IDisposable
     private sealed class CrashingAuction(IAuctionStore inner, PowerSwitch power) : IAuctionStore
     {
         public Task ExpireAsync(long nowUnixMs, CancellationToken ct = default) => inner.ExpireAsync(nowUnixMs, ct);
+
+        public Task SweepAsync(long finishedBeforeUnixMs, CancellationToken ct = default) => inner.SweepAsync(finishedBeforeUnixMs, ct);
 
         public Task<AuctionSearchResult> SearchAsync(AuctionFilter filter, long nowUnixMs, CancellationToken ct = default) =>
             inner.SearchAsync(filter, nowUnixMs, ct);

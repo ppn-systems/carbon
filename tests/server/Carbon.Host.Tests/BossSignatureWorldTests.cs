@@ -106,8 +106,6 @@ public sealed class BossSignatureWorldTests
         string certain = shipped.Replace(
             $"\"item\": \"{Piece}\", \"chancePpm\": 20000", $"\"item\": \"{Piece}\", \"chancePpm\": 1000000", StringComparison.Ordinal);
         certain.Should().NotBe(shipped);
-        return GameEconomy.Load(
-            Read("items.json"), Read("recipes.json"), Read("economy.json"), Read("crafting_fees.json"), certain,
-            Read("enhancement.json"), Read("repair.json"), treasureJson: Read("treasure.json"));
+        return GameEconomy.Load(ShippedDocuments.With(("loot.json", certain), ("treasure.json", Read("treasure.json"))));
     }
 }

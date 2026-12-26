@@ -109,6 +109,7 @@ public sealed class TownHubSafeZoneTests
                 Frequency = isHub ? 0.02f : 0.0008f,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
