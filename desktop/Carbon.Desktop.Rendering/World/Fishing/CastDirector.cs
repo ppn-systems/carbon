@@ -8,7 +8,9 @@ using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Rendering.World.Fishing;
 
-/// <summary>Follows one fisher's cast from what the server says and resolves it frame by frame.</summary>
+/// <summary>
+/// Resolves a cast frame by frame: one's own, followed from what the server says, and another's from what was told of it.
+/// </summary>
 internal sealed class CastDirector
 {
     private readonly CastLog _log = new();
@@ -30,6 +32,21 @@ internal sealed class CastDirector
     public CastScene Prepare(in FishingView view, Vector2 fisher, float tileSize, bool hasRod, ImpactFeelOptions feel, float time)
     {
         CastReport report = _log.Note(in view, fisher, time);
+        return Scene(in report, fisher, tileSize, hasRod, feel, time);
+    }
+
+    /// <summary>Resolves another player's cast for this frame (ADR-153).</summary>
+    public static CastScene OfAnother(in RemoteCast cast, Vector2 fisher, float tileSize, bool hasRod, ImpactFeelOptions feel, float time)
+    {
+        CastReport report = SeenCastStory.Of(in cast, feel.ReduceMotion);
+        return Scene(in report, fisher, tileSize, hasRod, feel, time);
+    }
+
+    /// <summary>Gets where the float lies on a water tile: the middle of it.</summary>
+    public static Vector2 WaterOf(int tileX, int tileY, float tileSize) => new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+
+    private static CastScene Scene(in CastReport report, Vector2 fisher, float tileSize, bool hasRod, ImpactFeelOptions feel, float time)
+    {
         CastBeat beat = CastStory.Of(
             report.Before, report.Now, report.Age, NibbleSchedule.SeedOf(report.TileX, report.TileY), feel.ReduceMotion);
         if (!hasRod || beat.Moment == CastMoment.None)
@@ -37,7 +54,7 @@ internal sealed class CastDirector
             return default;
         }
 
-        Vector2 water = new((report.TileX + 0.5f) * tileSize, (report.TileY + 0.5f) * tileSize);
+        Vector2 water = WaterOf(report.TileX, report.TileY, tileSize);
         // A catch is shown to the one who looks on.
         Direction8 facing = beat.Moment == CastMoment.Hold
             ? Direction8.South

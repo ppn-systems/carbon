@@ -181,6 +181,7 @@ companion_gets "CARBON_COMPANION_DUEL=invite" CARBON_DUEL=invite
 companion_gets "CARBON_COMPANION_PARTY=invite:aria" CARBON_PARTY=invite:aria
 grep -q '^CARBON_RIFT=' "$TREE/seen/shots_kind_b" 2>/dev/null && fail "a party without a rift: the companion got CARBON_RIFT"
 companion_gets "CARBON_COMPANION_PARTY=accept CARBON_COMPANION_RIFT=agree" CARBON_PARTY=accept CARBON_RIFT=agree
+companion_gets "CARBON_COMPANION_FISHING=catch,shore" CARBON_CAPTURE_FISHING=catch,shore,again CARBON_AUTO_WALK=0,0
 companion_gets "CARBON_COMPANION=1" CARBON_AUTO_WALK=1,0
 grep -qE '^CARBON_(EQUIP_ARMOR|UI_PREVIEW)=' "$TREE/seen/shots_kind_b" 2>/dev/null && fail "a plain companion: it got armour or a title"
 companion_gets "CARBON_COMPANION=1 CARBON_COMPANION_WALK=0,-1 CARBON_EQUIP_ARMOR=1 CARBON_COMPANION_TITLE=ascendant" \

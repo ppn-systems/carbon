@@ -29,9 +29,10 @@ internal sealed class EnvironmentParts
             built.Hand.WeatherRules, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Environment, built.Character.StatusEffects, built.Character.Combat, built.Ground.ActorsByNetworkId, built.Ground.Entropy,
             built.Ground.Outbound, built.Ground.Time, built.Dependencies.WorldKind, built.Dependencies.TileSize, built.Dependencies.TickRate, WorldLayers.Player | WorldLayers.Monster, built.Ground.Clock, built.Ground.Area, this.WorldBoss, built.Treasure.TreasureGuards);
         built.Hand.LateWeather.Set(this.Weather);
-        Fishing.FishingStatuses fishingStatuses = new(built.Ground.Outbound);
+        Fishing.LineNews lineNews = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Onlookers);
+        built.Settlement.Replication.Entered += lineNews.ArrivedLocked;
         Fishing.FishingRolls fishingRolls = new(built.Ground.Entropy, built.Ground.Clock);
-        this.FishingLines = new Fishing.FishingLines(built.Ground.Players, built.Ground.Simulation, built.Ground.Tables, built.Character.BagLocks, built.Ground.Clock, fishingStatuses, built.Dependencies.TickRate);
+        this.FishingLines = new Fishing.FishingLines(built.Ground.Players, built.Ground.Simulation, built.Ground.Tables, built.Character.BagLocks, built.Ground.Clock, lineNews, built.Dependencies.TickRate);
         this.Cast = new Fishing.FishingCast(
             built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, new Fishing.CastTarget(built.Ground.ChunkWorld, built.Character.Combat, built.Dependencies.TileSize),
             new Fishing.BiteWait(fishingRolls, built.Ground.ChunkWorld, this.Weather, built.Hand.WeatherRules?.RainFishingWaitMultiplier ?? 1f, built.Dependencies.TileSize, built.Dependencies.TickRate));
