@@ -114,7 +114,7 @@ internal sealed class ActCaptureDriver
     private bool Fell()
     {
         Vector2 aim = new Vector2(_tileX + 0.5f, _tileY + 0.5f) * _session.ChunkWorld.TileSize;
-        return _session.TryDemolishStructure(aim, out _);
+        return _session.TryDemolishStructure(aim);
     }
 
     // The door of the house the scenario stands in front of is a step or two north of the spawn.

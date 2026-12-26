@@ -23,7 +23,6 @@ using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
@@ -155,10 +154,9 @@ internal sealed class BuildingSession : SessionFeature
     }
 
     /// <inheritdoc/>
-    public bool TryDemolishStructure(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) modifiedChunk)
+    public bool TryDemolishStructure(Vector2 aimWorldPosition)
     {
-        modifiedChunk = default;
-        if (!_avatar.IsReady || _world.ChunkWorld is null)
+        if (!_outbox.CanSend || _world.ChunkWorld is null)
         {
             return false;
         }
@@ -174,24 +172,9 @@ internal sealed class BuildingSession : SessionFeature
             return false;
         }
 
-        modifiedChunk = (Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
-        if (_outbox.IsUp)
-        {
-            _acts.BeginAtTile(PlayerAct.Fell, tx, ty);
-            _ = _commands.SendStructureDemolishAsync(tx, ty);
-            return true;
-        }
-
-        lock (_world.Gate)
-        {
-            if (_world.ChunkWorld.Buildings.TryDemolishStructure(tx, ty))
-            {
-                _world.DirtyChunks.Add(modifiedChunk);
-                return true;
-            }
-        }
-
-        return false;
+        _acts.BeginAtTile(PlayerAct.Fell, tx, ty);
+        _ = _commands.SendStructureDemolishAsync(tx, ty);
+        return true;
     }
 
     /// <inheritdoc/>

@@ -255,11 +255,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, IFarm
     public System.Threading.Tasks.Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
         System.Threading.Tasks.Task.CompletedTask;
 
-    public bool TryDemolishStructure(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) modifiedChunk)
-    {
-        modifiedChunk = default;
-        return false;
-    }
+    public bool TryDemolishStructure(Vector2 aimWorldPosition) => false;
 
     public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
 

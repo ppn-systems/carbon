@@ -75,8 +75,8 @@ public sealed class BuildRequestsLiveTests
             await this.AskAsync(live, hero, "roof", () => client.TryToggleNoRoof(x + 2, y, noRoof: true)).ConfigureAwait(true);
             await this.AskAsync(live, hero, "trust", () => client.TryUpdateBuildPermission("bea", allow: true)).ConfigureAwait(true);
             this.Held(hero, "trust of nobody", () => client.TryUpdateBuildPermission(" ", allow: true));
-            await this.AskAsync(live, hero, "demolish", () => client.TryDemolishStructure(Centre(x + 2, y), out _)).ConfigureAwait(true);
-            this.Held(hero, "demolish of bare ground", () => client.TryDemolishStructure(Centre(x - 4, y), out _));
+            await this.AskAsync(live, hero, "demolish", () => client.TryDemolishStructure(Centre(x + 2, y))).ConfigureAwait(true);
+            this.Held(hero, "demolish of bare ground", () => client.TryDemolishStructure(Centre(x - 4, y)));
 
             // The boss's ground: the tile x + 6 and two around it.
             using (WorldBossStatus boss = new()
@@ -105,7 +105,7 @@ public sealed class BuildRequestsLiveTests
             this.Held(hero, "uninstall outside the world", () => device.TryUninstallStructure(x, y));
             this.Held(hero, "roof outside the world", () => device.TryToggleNoRoof(x, y, noRoof: true));
             this.Held(hero, "trust outside the world", () => device.TryUpdateBuildPermission("bea", allow: true));
-            this.Held(hero, "demolish outside the world", () => device.TryDemolishStructure(Centre(x, y), out _));
+            this.Held(hero, "demolish outside the world", () => device.TryDemolishStructure(Centre(x, y)));
 
             _asked.Should().Equal(
                 "place: sent",

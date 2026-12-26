@@ -13,7 +13,7 @@ internal sealed class OrderToolPress(IWorldSession session, BuildPaletteState pa
         switch (palette.ToolMode)
         {
             case BuildToolMode.Demolish:
-                _ = session.TryDemolishStructure(press.Cursor, out _);
+                _ = session.TryDemolishStructure(press.Cursor);
                 return true;
             case BuildToolMode.Repair:
                 _ = session.TryRepairStructure(press.TileX, press.TileY);

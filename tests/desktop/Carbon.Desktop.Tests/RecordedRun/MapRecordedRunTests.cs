@@ -241,7 +241,7 @@ public sealed class MapRecordedRunTests : IAsyncDisposable
         this.Piece(48, 16, StructureKind.WoodWall);
         _ = _session.DrainAll();
         Vector2 aim = new(48.5f * _server.TileSize, 16.5f * _server.TileSize);
-        this.Line($"demolish {_session.TryDemolishStructure(aim, out _)}");
+        this.Line($"demolish {_session.TryDemolishStructure(aim)}");
         this.Line($"place {_session.TryPlaceStructure(48, 18, StructureKind.WoodWall)}");
         this.Line($"batch {_session.TryPlaceStructureBatch([(48, 18), (49, 18)], StructureKind.WoodWall)}");
         this.Line($"door {_session.TryToggleDoor(48, 16)}");

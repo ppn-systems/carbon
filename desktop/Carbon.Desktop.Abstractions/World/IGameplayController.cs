@@ -85,8 +85,8 @@ public interface IGameplayController
     /// </summary>
     bool TryToggleDoor(int tileX, int tileY);
 
-    /// <summary>Attempts to demolish a placed structure at <paramref name="aimWorldPosition"/>.</summary>
-    bool TryDemolishStructure(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) modifiedChunk);
+    /// <summary>Asks the server to demolish what stands at <paramref name="aimWorldPosition"/>; without a link nothing changes.</summary>
+    bool TryDemolishStructure(Vector2 aimWorldPosition);
 
     /// <summary>Requests starting or continuing repairs on the owned structure at the tile.</summary>
     bool TryRepairStructure(int tileX, int tileY);

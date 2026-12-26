@@ -398,7 +398,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
             Arg.Any<int>(),
             Arg.Any<StructureKind>(),
             Arg.Any<StructureRotation>());
-        _session.Received(1).TryDemolishStructure(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.Received(1).TryDemolishStructure(Arg.Any<Vector2>());
     }
 
     [Fact]
@@ -418,7 +418,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
             Arg.Any<int>(),
             Arg.Any<StructureKind>(),
             Arg.Any<StructureRotation>());
-        _session.DidNotReceive().TryDemolishStructure(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryDemolishStructure(Arg.Any<Vector2>());
     }
 
     [Fact]
@@ -550,7 +550,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Right, cursor);
 
         Vector2 aim = _camera.ScreenToWorld(in cursor);
-        _session.Received(1).TryDemolishStructure(aim, out Arg.Any<(int, int)>());
+        _session.Received(1).TryDemolishStructure(aim);
     }
 
     [Fact]
@@ -573,7 +573,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Click(MouseButton.Right, new Vector2(640f, 300f));
 
-        _session.DidNotReceive().TryDemolishStructure(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+        _session.DidNotReceive().TryDemolishStructure(Arg.Any<Vector2>());
         _session.Received(1).TryHarvestNearbyProp(out Arg.Any<(int, int)>());
     }
 

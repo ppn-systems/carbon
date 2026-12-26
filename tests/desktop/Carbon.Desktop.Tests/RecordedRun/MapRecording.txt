@@ -384,7 +384,7 @@ tile 32 80: WoodBridge Closed
 tile 31 95: WoodChest Closed
 cosiness 0
 maps 0,2
-demolish True
+demolish False
 place False
 batch False
 door False
@@ -393,6 +393,5 @@ uninstall False
 roof False
 trust False
 == every request without a link
-tile 48 16: bare
+tile 48 16: WoodWall Closed
 cosiness 0
-chunks 1,0

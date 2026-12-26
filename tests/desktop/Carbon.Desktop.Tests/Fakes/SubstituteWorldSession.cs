@@ -335,7 +335,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleDoor(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.TryToggleDoor(tileX, tileY);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryDemolishStructure(global::System.Numerics.Vector2 aimWorldPosition, out (global::System.Int32, global::System.Int32) modifiedChunk) => this.Inner.TryDemolishStructure(aimWorldPosition, out modifiedChunk);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryDemolishStructure(global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryDemolishStructure(aimWorldPosition);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRepairStructure(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.TryRepairStructure(tileX, tileY);
 

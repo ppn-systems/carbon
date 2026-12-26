@@ -55,7 +55,7 @@ public sealed class BuildLiveTests
             await live.UntilAsync(() => SeesWall(alice, wallX, wallY) && SeesWall(bob, wallX, wallY) && alice.Count(log) == 7, "both see the wall").ConfigureAwait(true);
 
             Vector2 aim = new((wallX + 0.5f) * LiveWorld.TileSize, (wallY + 0.5f) * LiveWorld.TileSize);
-            bob.Client.TryDemolishStructure(aim, out _).Should().BeTrue();
+            bob.Client.TryDemolishStructure(aim).Should().BeTrue();
             HudNotice notYours = HudNotice.Warning(GameText.Get("refusal.structure.forbidden"));
             await live.UntilAsync(() => bob.Notices.Contains(notYours), "bob is refused").ConfigureAwait(true);
             SeesWall(alice, wallX, wallY).Should().BeTrue();

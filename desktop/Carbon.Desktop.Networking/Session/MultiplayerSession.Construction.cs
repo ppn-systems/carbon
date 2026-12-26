@@ -28,8 +28,7 @@ public sealed partial class MultiplayerSession
     public byte LocalPlayerCosinessLevel => _building.CosinessLevel;
 
     /// <inheritdoc/>
-    public bool TryDemolishStructure(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) modifiedChunk) =>
-        _building.TryDemolishStructure(aimWorldPosition, out modifiedChunk);
+    public bool TryDemolishStructure(Vector2 aimWorldPosition) => _building.TryDemolishStructure(aimWorldPosition);
 
     /// <inheritdoc/>
     public bool TryPlaceStructure(int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
