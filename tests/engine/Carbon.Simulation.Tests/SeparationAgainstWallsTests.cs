@@ -84,7 +84,7 @@ public sealed class SeparationAgainstWallsTests
         // A swimmer's mask lets it through deep water; the world resolution after separation must see that mask too.
         WorldSimulation world = new(tickRate: 20) { WorldPhysics = new WaterAtTheRight() };
         Entity swimmer = world.SpawnEntity(new Vector2(WallLeft - Radius - 0.1f, 16f), Radius);
-        world.Entities.SetCollider(swimmer, new Collider2D(ColliderKind.Circle, Radius, default, false, 1U, WaterAtTheRight.SwimBit | 1U));
+        world.Entities.SetCollider(swimmer, new Collider2D(ColliderKind.Circle, Radius, false, 1U, WaterAtTheRight.SwimBit | 1U));
         _ = world.SpawnEntity(new Vector2(WallLeft - Radius - 7f, 16f), Radius);
 
         _ = world.Update(0.05);
@@ -99,9 +99,6 @@ public sealed class SeparationAgainstWallsTests
 
         public float GetMoveSpeedMultiplier(Vector2 worldPosition) => 1f;
 
-        public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal) =>
-            this.ResolveCircleCollision(ref position, radius, 0U, out pushNormal);
-
         public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal)
         {
             pushNormal = Vector2.Zero;
@@ -113,12 +110,6 @@ public sealed class SeparationAgainstWallsTests
             position.X = WallLeft - radius;
             pushNormal = -Vector2.UnitX;
             return true;
-        }
-
-        public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal)
-        {
-            pushNormal = Vector2.Zero;
-            return false;
         }
 
         public bool Raycast(in Ray2D ray, out RaycastHit2D hit)

@@ -200,7 +200,7 @@ public sealed class MmorpgWorldGenV12Tests
 
         Vector2 bridgeCenter = new(10.5f * 32f, 10.5f * 32f);
         Assert.Equal(1.0f, world.GetMoveSpeedMultiplier(bridgeCenter));
-        Assert.False(world.ResolveEntityCollision(ref bridgeCenter, 8f, out _));
+        Assert.False(world.ResolveCircleCollision(ref bridgeCenter, 8f, uint.MaxValue, out _));
     }
 
     [Fact]
