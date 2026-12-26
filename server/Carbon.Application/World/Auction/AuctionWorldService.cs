@@ -30,7 +30,7 @@ internal sealed class AuctionWorldService
     private readonly HeldCharacterSettlement _settlement;
     private readonly BagReplicator _replicator;
     private readonly LivingPlayers _living;
-    private readonly CharacterPersistenceService _persistence;
+    private readonly CharacterSaveQueue _saves;
     private readonly WorldTables _tables;
     private readonly Func<Vector2, bool> _isNearAuctioneer;
     private readonly NeedsService _needs;
@@ -40,7 +40,7 @@ internal sealed class AuctionWorldService
 
     public AuctionWorldService(
         LivingPlayers living,
-        CharacterPersistenceService persistence,
+        CharacterSaveQueue saves,
         HeldCharacterSettlement settlement,
         BagReplicator replicator,
         WorldTables tables,
@@ -51,7 +51,7 @@ internal sealed class AuctionWorldService
         IWorldClock clock)
     {
         _living = living;
-        _persistence = persistence;
+        _saves = saves;
         _settlement = settlement;
         _replicator = replicator;
         _tables = tables;
@@ -131,7 +131,7 @@ internal sealed class AuctionWorldService
         }
 
         // _isBagLocked: a trade, a duel or an earlier held commit. OwesSave: this hold would split a save from its pair.
-        if (_isBagLocked(ticket.ConnectionId) || _persistence.OwesSave(ticket.CharacterId))
+        if (_isBagLocked(ticket.ConnectionId) || _saves.OwesSave(ticket.CharacterId))
         {
             return AuctionResultCode.Unavailable;
         }
@@ -252,7 +252,7 @@ internal sealed class AuctionWorldService
     {
         ticket.Held = true;
         ticket.PriorWrites = _settlement.HoldAsync(ticket.CharacterId);
-        ticket.Character = _persistence.BuildRecord(state, serializeInventory: true);
+        ticket.Character = _settlement.BuildRecord(state);
         _ = _replicator.Stage(state, before);
         _replicator.StageWallet(state);
         _markInventoryDirty(state);

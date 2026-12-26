@@ -106,7 +106,7 @@ internal sealed class WorldTickOrder
             {
                 world.Outbound.Swap();
                 world.Power.SwapLocked();
-                world.FastTravel.SwapLocked();
+                world.HomeRecalls.SwapLocked();
                 world.LifecycleEvents.SwapBuffers();
                 world.Arenas.SwapLocked();
             }),
@@ -119,7 +119,7 @@ internal sealed class WorldTickOrder
             new("guild-war", world.Warfield.DispatchGuildWar),
             new("world-boss", world.WorldBossAnnouncements.Dispatch),
             new("level-changes", () => world.Power.DispatchLevelChanges(world.Presence())),
-            new("fast-travel", world.FastTravel.Dispatch),
+            new("fast-travel", world.HomeRecalls.Dispatch),
             new("arenas", world.ArenaDispatch.Dispatch),
             new("lifecycle-events", () => world.LifecycleEvents.DrainAndDispatch(world.LifecycleObserver())),
         ];

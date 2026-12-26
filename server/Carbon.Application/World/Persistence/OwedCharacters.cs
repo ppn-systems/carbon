@@ -16,19 +16,22 @@ namespace Carbon.Application.World.Persistence;
 internal sealed class OwedCharacters
 {
     private readonly FarmPlotBook? _plots;
-    private readonly CharacterPersistenceService _persistence;
+    private readonly CharacterSaveHolds _holds;
+    private readonly CharacterSaveQueue _saves;
     private readonly PlayerRegistry _players;
     private readonly WorldPersistenceFlusher _flusher;
     private readonly Dictionary<Guid, CharacterRecord> _owed = [];
 
     /// <param name="plots">The plots whose unsaved rows owe a leaver, or null where plots are not stored.</param>
-    /// <param name="persistence">The character saves of this world.</param>
+    /// <param name="holds">What this world alone may save.</param>
+    /// <param name="saves">The records waiting to be saved.</param>
     /// <param name="players">The players in this world.</param>
     /// <param name="flusher">The batch of a world save.</param>
-    public OwedCharacters(FarmPlotBook? plots, CharacterPersistenceService persistence, PlayerRegistry players, WorldPersistenceFlusher flusher)
+    public OwedCharacters(FarmPlotBook? plots, CharacterSaveHolds holds, CharacterSaveQueue saves, PlayerRegistry players, WorldPersistenceFlusher flusher)
     {
         _plots = plots;
-        _persistence = persistence;
+        _holds = holds;
+        _saves = saves;
         _players = players;
         _flusher = flusher;
     }
@@ -66,7 +69,7 @@ internal sealed class OwedCharacters
         if (exchanged || (_plots is not null && (_plots.HasChanges || this.PlotsSaving)))
         {
             _owed[character.Id] = character;
-            _persistence.Owe(character.Id);
+            _holds.Owe(character.Id);
         }
     }
 
@@ -111,7 +114,7 @@ internal sealed class OwedCharacters
             else if (batch.Characters.Find(c => c.Id == id) is not { } collected)
             {
                 // Back in this world, the live state is the newer one.
-                added.Add(_persistence.TryGetPending(_players.Values, id, out CharacterRecord? live) ? live! : left);
+                added.Add(_saves.TryGetPending(_players.Values, id, out CharacterRecord? live) ? live! : left);
                 batch.CoveredOwed.Add(left);
             }
             else if (ReferenceEquals(collected, left))
@@ -141,7 +144,7 @@ internal sealed class OwedCharacters
             if (_owed.TryGetValue(saved.Id, out CharacterRecord? owed) && ReferenceEquals(owed, saved))
             {
                 _ = _owed.Remove(saved.Id);
-                _persistence.Settle(saved.Id);
+                _holds.Settle(saved.Id);
             }
         }
     }

@@ -5,7 +5,7 @@ using Carbon.Application.World.Persistence;
 namespace Carbon.Application.World.Players;
 
 /// <summary>Marks a bag that gave or took something that is saved apart from the character.</summary>
-internal sealed class BagExchanges(CharacterChanges changes, CharacterPersistenceService persistence)
+internal sealed class BagExchanges(CharacterChanges changes, CharacterExchanges exchanges)
 {
     /// <summary>The bag changed, and what it exchanged with is a chunk.</summary>
     public void WithChunkLocked(PlayerState state)
@@ -14,5 +14,5 @@ internal sealed class BagExchanges(CharacterChanges changes, CharacterPersistenc
         this.MarkLocked(state);
     }
 
-    private void MarkLocked(PlayerState state) => persistence.MarkExchanged(state.SourceCharacter.Id);
+    private void MarkLocked(PlayerState state) => exchanges.MarkExchanged(state.SourceCharacter.Id);
 }

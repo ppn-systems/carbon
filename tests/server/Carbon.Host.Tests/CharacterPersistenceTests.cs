@@ -3,6 +3,7 @@
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -36,7 +37,7 @@ public sealed class CharacterPersistenceTests
         CharacterRecord fresh = Character() with { InventoryBlob = [], Flags = CharacterTraits.None };
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
 
-        CharacterRecord loaded = CharacterPersistenceService.LoadInventory(fresh, inventory);
+        CharacterRecord loaded = StoredCharacter.LoadInventory(fresh, inventory);
 
         loaded.Flags.HasFlag(CharacterTraits.StarterLoadoutGranted).Should().BeTrue();
         inventory.Slots.ToArray().Should().Contain(s => !s.IsEmpty);
@@ -55,7 +56,7 @@ public sealed class CharacterPersistenceTests
         CharacterRecord old = Character() with { InventoryBlob = blob, Flags = CharacterTraits.None };
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
 
-        CharacterRecord loaded = CharacterPersistenceService.LoadInventory(old, inventory);
+        CharacterRecord loaded = StoredCharacter.LoadInventory(old, inventory);
 
         loaded.Flags.HasFlag(CharacterTraits.StarterLoadoutGranted).Should().BeTrue("the old row is reset, not crashed on");
         inventory.Slots.ToArray().Should().Contain(s => !s.IsEmpty);
@@ -67,7 +68,7 @@ public sealed class CharacterPersistenceTests
         CharacterRecord fresh = Character() with { InventoryBlob = [], Flags = CharacterTraits.None, Class = HeroArchetypeClass.None };
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
 
-        CharacterRecord loaded = CharacterPersistenceService.LoadInventory(fresh, inventory);
+        CharacterRecord loaded = StoredCharacter.LoadInventory(fresh, inventory);
 
         loaded.Flags.HasFlag(CharacterTraits.StarterLoadoutGranted).Should().BeTrue();
         inventory.Slots.ToArray().Should().OnlyContain(s => s.IsEmpty, "a classless character has no starter kit to fall back to (ADR-030)");
@@ -81,7 +82,7 @@ public sealed class CharacterPersistenceTests
         CharacterRecord record = Character() with { InventoryBlob = InventoryBinaryCodec.Serialize(saved), Flags = CharacterTraits.None };
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
 
-        CharacterRecord loaded = CharacterPersistenceService.LoadInventory(record, inventory);
+        CharacterRecord loaded = StoredCharacter.LoadInventory(record, inventory);
 
         loaded.Should().BeSameAs(record);
         inventory.GetSlot(3).Should().Be(new ItemSlot(4U, 7));
@@ -102,7 +103,7 @@ public sealed class CharacterPersistenceTests
         CharacterRecord record = Character() with { InventoryBlob = InventoryBinaryCodec.Serialize(saved), Flags = CharacterTraits.None };
         InventoryContainer inventory = new(PlayerInventoryLayout.TotalCapacity);
 
-        _ = CharacterPersistenceService.LoadInventory(record, inventory);
+        _ = StoredCharacter.LoadInventory(record, inventory);
 
         ItemSlot loaded = inventory.GetSlot(PlayerInventoryLayout.HeadSlot);
         loaded.Should().Be(sword);
@@ -123,7 +124,7 @@ public sealed class CharacterPersistenceTests
         inventory.SetSlot(2, ItemEnhancementPolicy.WithUpgradeLevel(new ItemSlot(StarterGameCatalog.WoodAxe, 1, 0, axeMax), 5) with { Durability = axeMax * 1.25f });
         inventory.SetSlot(3, new ItemSlot(StarterGameCatalog.WoodLog, 12));
 
-        int clamped = CharacterPersistenceService.ClampDurability(rules, inventory);
+        int clamped = StoredCharacter.ClampDurability(rules, inventory);
 
         clamped.Should().Be(1);
         inventory.GetSlot(0).Durability.Should().Be(axeMax, "an axe saved under a higher max loads as full, not above 100 %");
@@ -139,9 +140,9 @@ public sealed class CharacterPersistenceTests
         PlayerState player = h.Join(new Vector2(40f, 0f));
         player.Power = 7_000UL;
 
-        h.Persistence.MarkDirty(player, inventoryChanged: true);
+        player.MarkDirty(inventoryChanged: true);
         List<CharacterRecord> batch = [];
-        h.Persistence.CollectBatch(h.Players.Values, batch);
+        h.Saves.CollectBatch(h.Players.Values, batch);
 
         CharacterRecord saved = batch.Should().ContainSingle().Subject;
         saved.Power.Should().Be(7_000UL);
@@ -150,11 +151,11 @@ public sealed class CharacterPersistenceTests
         player.IsInventoryDirty.Should().BeFalse();
 
         h.Players.Clear();
-        h.Persistence.TryGetPending(h.Players.Values, saved.Id, out CharacterRecord? pending).Should().BeTrue("the save has not committed yet");
+        h.Saves.TryGetPending(h.Players.Values, saved.Id, out CharacterRecord? pending).Should().BeTrue("the save has not committed yet");
         pending.Should().BeSameAs(saved);
 
-        h.Persistence.Release(batch);
-        h.Persistence.TryGetPending(h.Players.Values, saved.Id, out _).Should().BeFalse();
+        h.Saves.Release(batch);
+        h.Saves.TryGetPending(h.Players.Values, saved.Id, out _).Should().BeFalse();
     }
 
     [Fact]
@@ -165,13 +166,13 @@ public sealed class CharacterPersistenceTests
         PlayerState player = h.Join(new Vector2(40f, 0f));
         player.Power = 7_000UL;
 
-        h.Persistence.MarkDirty(player, inventoryChanged: false);
+        player.MarkDirty(inventoryChanged: false);
         player.SourceCharacter.Power.Should().Be(1UL, "the mark only flags the player");
         player.IsPersistenceDirty.Should().BeTrue();
 
         player.Power = 8_000UL;
         List<CharacterRecord> batch = [];
-        h.Persistence.CollectBatch(h.Players.Values, batch);
+        h.Saves.CollectBatch(h.Players.Values, batch);
         batch.Should().ContainSingle().Which.Power.Should().Be(8_000UL, "the flush saves the state at flush time");
     }
 
@@ -185,11 +186,11 @@ public sealed class CharacterPersistenceTests
         h.Simulation.Entities.SetTransform(player.Entity, new Transform2D(new Vector2(90f, 12f)));
         player.Inventory.SetSlot(0, new ItemSlot(1U, 3));
 
-        h.Persistence.SnapshotOnLeave(player);
+        h.Saves.SnapshotOnLeave(player);
         h.Simulation.DespawnEntity(player.Entity);
         h.Players.Clear();
         List<CharacterRecord> batch = [];
-        h.Persistence.CollectBatch(h.Players.Values, batch);
+        h.Saves.CollectBatch(h.Players.Values, batch);
 
         CharacterRecord saved = batch.Should().ContainSingle().Subject;
         (saved.Power, saved.PositionX, saved.PositionY).Should().Be((7_000UL, 90f, 12f));
@@ -203,14 +204,14 @@ public sealed class CharacterPersistenceTests
     {
         Harness h = new();
         PlayerState player = h.Join(Vector2.Zero);
-        h.Persistence.MarkDirty(player, inventoryChanged: false);
+        player.MarkDirty(inventoryChanged: false);
         List<CharacterRecord> failed = [];
-        h.Persistence.CollectBatch(h.Players.Values, failed);
+        h.Saves.CollectBatch(h.Players.Values, failed);
         h.Players.Clear();
 
-        h.Persistence.Requeue(failed);
+        h.Saves.Requeue(failed);
         List<CharacterRecord> retry = [];
-        h.Persistence.CollectBatch(h.Players.Values, retry);
+        h.Saves.CollectBatch(h.Players.Values, retry);
 
         retry.Should().ContainSingle().Which.Should().BeSameAs(failed[0]);
     }
@@ -222,11 +223,11 @@ public sealed class CharacterPersistenceTests
         PlayerState player = h.Join(Vector2.Zero);
         h.Simulation.Entities.SetTransform(player.Entity, new Transform2D(new Vector2(3f, 0f)));
         List<CharacterRecord> batch = [];
-        h.Persistence.CollectBatch(h.Players.Values, batch);
+        h.Saves.CollectBatch(h.Players.Values, batch);
         batch.Should().BeEmpty("3px is below the save threshold");
 
         h.Simulation.Entities.SetTransform(player.Entity, new Transform2D(new Vector2(4f, 0f)));
-        h.Persistence.CollectBatch(h.Players.Values, batch);
+        h.Saves.CollectBatch(h.Players.Values, batch);
 
         batch.Should().ContainSingle().Which.PositionX.Should().Be(4f);
     }
@@ -237,9 +238,110 @@ public sealed class CharacterPersistenceTests
         Harness h = new();
         PlayerState player = h.Join(new Vector2(12f, 34f));
 
-        h.Persistence.TryGetPending(h.Players.Values, player.SourceCharacter.Id, out CharacterRecord? live).Should().BeTrue();
+        h.Saves.TryGetPending(h.Players.Values, player.SourceCharacter.Id, out CharacterRecord? live).Should().BeTrue();
 
         (live!.PositionX, live.PositionY).Should().Be((12f, 34f));
+    }
+
+    [Fact]
+    public void Requeue_FailedSaveOfAnExchange_IsStillOwedAndGoesIntoTheNextBatch()
+    {
+        Harness h = new();
+        PlayerState player = h.Join(Vector2.Zero);
+        player.MarkDirty(inventoryChanged: true);
+        h.Exchanges.MarkExchanged(player.SourceCharacter.Id);
+        List<CharacterRecord> failed = [];
+        h.Saves.CollectBatch(h.Players.Values, failed);
+
+        h.Saves.Requeue(failed);
+
+        h.Exchanges.OwesExchange(player.SourceCharacter.Id).Should().BeTrue("the store does not hold the exchange");
+        List<CharacterRecord> retry = [];
+        h.Saves.CollectBatch(h.Players.Values, retry);
+        h.Exchanges.OwesExchange(player.SourceCharacter.Id).Should().BeTrue("the retry has not committed");
+        h.Saves.Release(retry);
+        h.Exchanges.OwesExchange(player.SourceCharacter.Id).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Requeue_RecordDiscardedWhileBeingSaved_DoesNotReturn()
+    {
+        Harness h = new();
+        PlayerState player = h.Join(Vector2.Zero);
+        player.MarkDirty(inventoryChanged: true);
+        h.Exchanges.MarkExchanged(player.SourceCharacter.Id);
+        List<CharacterRecord> failed = [];
+        h.Saves.CollectBatch(h.Players.Values, failed);
+        h.Players.Clear();
+
+        _ = h.Saves.Discard(player.SourceCharacter.Id);
+        h.Saves.Requeue(failed);
+
+        h.Saves.PendingCount.Should().Be(0, "a record handed on is no longer this world's to write");
+        h.Exchanges.OwesExchange(player.SourceCharacter.Id).Should().BeFalse();
+        List<CharacterRecord> retry = [];
+        h.Saves.CollectBatch(h.Players.Values, retry);
+        retry.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Release_OfAnEqualCopy_KeepsTheRecordThatIsInFlight()
+    {
+        Harness h = new();
+        PlayerState player = h.Join(Vector2.Zero);
+        player.MarkDirty(inventoryChanged: true);
+        h.Exchanges.MarkExchanged(player.SourceCharacter.Id);
+        List<CharacterRecord> batch = [];
+        h.Saves.CollectBatch(h.Players.Values, batch);
+        h.Players.Clear();
+
+        h.Saves.Release([batch[0] with { }]);
+
+        h.Saves.TryGetPending(h.Players.Values, batch[0].Id, out CharacterRecord? pending).Should().BeTrue();
+        pending.Should().BeSameAs(batch[0]);
+        h.Exchanges.OwesExchange(batch[0].Id).Should().BeTrue();
+    }
+
+    [Fact]
+    public void TryPatchPending_TheWaitingRecord_GetsALaterStampThanTheOneItReplaces()
+    {
+        Harness h = new();
+        PlayerState player = h.Join(Vector2.Zero);
+        h.Saves.SnapshotOnLeave(player);
+        h.Players.Clear();
+        DateTimeOffset before = player.SourceCharacter.UpdatedAtUtc;
+
+        h.Saves.TryPatchPending(player.SourceCharacter.Id, record => record with { Gold = record.Gold + 5L }).Should().BeTrue();
+
+        h.Saves.TryGetPending(h.Players.Values, player.SourceCharacter.Id, out CharacterRecord? patched).Should().BeTrue();
+        patched!.Gold.Should().Be(player.SourceCharacter.Gold + 5L);
+        patched.UpdatedAtUtc.Should().BeAfter(before, "the clock stands still, and the copy read before must be known as older");
+    }
+
+    [Fact]
+    public void CollectBatch_BothSidesOfATrade_GoIntoOneBatchAlsoAfterAFailedSave()
+    {
+        Harness h = new();
+        PlayerState ann = h.Join(Vector2.Zero);
+        PlayerState bo = h.Join(new Vector2(32f, 0f));
+        foreach (PlayerState side in (PlayerState[])[ann, bo])
+        {
+            side.MarkDirty(inventoryChanged: true);
+            h.Exchanges.MarkTraded(side.SourceCharacter.Id);
+            h.Saves.OwesSave(side.SourceCharacter.Id).Should().BeTrue();
+        }
+
+        List<CharacterRecord> batch = [];
+        h.Saves.CollectBatch(h.Players.Values, batch);
+        batch.Select(r => r.Id).Should().BeEquivalentTo([ann.SourceCharacter.Id, bo.SourceCharacter.Id]);
+        h.Saves.OwesSave(ann.SourceCharacter.Id).Should().BeFalse("its partner is in the same batch");
+
+        h.Saves.Requeue(batch);
+        h.Saves.OwesSave(ann.SourceCharacter.Id).Should().BeTrue("a failed save waits to be retried");
+        List<CharacterRecord> retry = [];
+        h.Saves.CollectBatch(h.Players.Values, retry);
+
+        retry.Should().BeEquivalentTo(batch);
     }
 
     private static CharacterRecord Character() => new(
@@ -256,14 +358,19 @@ public sealed class CharacterPersistenceTests
             StatusEffectService? statusEffects = null;
             StatusSaveCodec savedStatuses = new(() => statusEffects!.Catalog, 30);
             statusEffects = new StatusEffectService(this.Simulation, 30, null, savedStatuses);
-            this.Persistence = new CharacterPersistenceService(this.Simulation, needs, statusEffects, savedStatuses, new ManualClock());
+            CharacterWriteLedger writes = new();
+            ManualClock time = new();
+            CharacterRecords records = new(this.Simulation, needs, statusEffects, savedStatuses, time, writes);
+            this.Saves = new CharacterSaveQueue(records, new CharacterSaveHolds(writes), this.Exchanges, this.Simulation, writes, time);
         }
 
         public WorldSimulation Simulation { get; } = new();
 
         public Dictionary<ulong, PlayerState> Players { get; } = new();
 
-        public CharacterPersistenceService Persistence { get; }
+        public CharacterSaveQueue Saves { get; }
+
+        public CharacterExchanges Exchanges { get; } = new();
 
         public PlayerState Join(Vector2 position)
         {

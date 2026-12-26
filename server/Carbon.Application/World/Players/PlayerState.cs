@@ -212,6 +212,21 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the derived status signature last sent to the owner; -1 forces a send.</summary>
     public int StatusSyncedDerived { get; set; }
     public bool IsInventoryDirty { get; set; }
+
+    /// <summary>
+    /// Flags the player for saving. The record is built once, by the next save that collects them (audit ALLOC-13), or when
+    /// they leave first.
+    /// </summary>
+    public void MarkDirty(bool inventoryChanged)
+    {
+        if (inventoryChanged)
+        {
+            this.IsInventoryDirty = true;
+        }
+
+        this.IsPersistenceDirty = true;
+    }
+
     public int EatingSlot { get; set; } = -1;
 
     /// <summary>Gets or sets the last act the others were told (ADR-135).</summary>
