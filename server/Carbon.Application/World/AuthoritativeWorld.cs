@@ -421,9 +421,10 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         PlayerBlocks blocks = new(() => _shared.BlockList.OrNull);
         PlayerTradeTable trades = _tradeTable = new PlayerTradeTable(this.TickRate);
         TradePairCheck tradePair = new(proximity, _persistence, _players);
+        Duels.DuelTable duels = _duelTable = new Duels.DuelTable(this.TickRate);
         PlayerTradeAnnouncer tradeAnnouncer = new(_players, _outbound, _clock, this.TickRate);
         PlayerTradeSwap swap = new(_tables, _outbound, this.OnPlayerTradedLocked, _logger);
-        _playerTrade = new PlayerTradeService(_players, _clock, trades, tradePair, new PlayerTradeRequestRule(trades, blocks, tradePair, this.TickRate),
+        _playerTrade = new PlayerTradeService(_players, _clock, trades, tradePair, new PlayerTradeRequestRule(trades, duels, blocks, tradePair, this.TickRate),
             new PlayerTradeWindow(trades, _players, _clock, tradePair, swap, tradeAnnouncer), _invitations, tradeAnnouncer);
         _bagLocks = new BagLocks(_players, _tradeTable, _persistence);
         _commerce = new EconomyService(_entropy, this.TickRate, _tables, _clock, _groundLoot, _outbound);
@@ -757,7 +758,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
             Opened = connectionId => _acts.TellOpening(
                 WorldCommandKind.GuildVaultOpen, connectionId, GuildVaultWorldService.ChestTile.X, GuildVaultWorldService.ChestTile.Y),
         };
-        Duels.DuelTable duels = _duelTable = new Duels.DuelTable(this.TickRate);
         Duels.DuelPairCheck duelPair = new(proximity, !_traits.IsTown && !_traits.IsArena,
             connectionId => trades.TryGet(connectionId, out _) || _guildVault.IsBusy(connectionId), blocks);
         Duels.DuelRing ring = new(_simulation, proximity, this.TileSize);
