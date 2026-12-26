@@ -30,7 +30,7 @@ internal static class HostCommandComposition
         int? parentPid,
         WorldDirectory world,
         ChatParts chat,
-        WorldOutboundSink outboundSink,
+        ICommandOutboundSink outboundSink,
         RoleCommandAuthorization authorization,
         ConnectionRoleTracker roleTracker,
         IAccountStore accounts,

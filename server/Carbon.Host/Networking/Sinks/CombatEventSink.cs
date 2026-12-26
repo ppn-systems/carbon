@@ -4,26 +4,24 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Codec.Pooling;
-using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
-using Nalix.Network.Connections;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Host.Networking.Columns;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-internal sealed partial class WorldOutboundSink
+/// <summary>Hits, casts, acts and attack phases; hits go by datagram when the player has one.</summary>
+internal sealed class CombatEventSink : ICombatEventSink
 {
-    /// <inheritdoc/>
-    public void SendCombatHit(ReadOnlySpan<ulong> recipientConnectionIds, ulong attackerNetworkId, ulong defenderNetworkId, float damage, float remainingHealth, bool isCritical, bool isKilled) =>
-        this.SendCombatHit(recipientConnectionIds, attackerNetworkId, defenderNetworkId, damage, remainingHealth, isCritical, isKilled, statusEffectId: 0, statusEffectLevel: 0);
+    private readonly StreamSender _sender;
+
+    public CombatEventSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
     public void SendCombatHit(
@@ -47,13 +45,11 @@ internal sealed partial class WorldOutboundSink
         for (int i = 0; i < recipientConnectionIds.Length; i++)
         {
             ulong recipientId = recipientConnectionIds[i];
-            if (_transportRegistry.TryGetDatagramConnection(recipientId, out DatagramConnection? dg) &&
-                dg is not null &&
-                dg.Transport is IDatagramTransport dgramTransport)
+            if (_sender.TryResolveDatagram(recipientId, out IDatagramTransport? dgramTransport))
             {
-                datagramTargets.Add(dgramTransport);
+                datagramTargets.Add(dgramTransport!);
             }
-            else if (this.TryResolveConnection(recipientId, out IConnection? conn) && conn is not null)
+            else if (_sender.TryResolveConnection(recipientId, out IConnection? conn) && conn is not null)
             {
                 streamTargets.Add(conn);
             }
@@ -77,49 +73,18 @@ internal sealed partial class WorldOutboundSink
             isKilled,
             statusEffectId,
             statusEffectLevel,
-            this.ResolveBufferPool(),
-            _logger);
+            _sender.ResolveBufferPool(),
+            _sender);
     }
 
     /// <inheritdoc/>
     public void SendEntityAttackPhase(ReadOnlySpan<ulong> recipientConnectionIds, in AttackPhaseSnapshot snapshot)
     {
-        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchAttackPhaseAsync(targets!, snapshot, _logger);
+            _ = DispatchAttackPhaseAsync(targets!, snapshot, _sender);
         }
     }
-
-    /// <inheritdoc/>
-    public void SendStatusEffects(ulong connectionId, ReadOnlySpan<StatusEffectEntry> entries)
-    {
-        if (!this.TryResolveConnection(connectionId, out IConnection? conn) || conn is null)
-        {
-            return;
-        }
-
-        StatusEffectColumns columns;
-        if (entries.Length == 0)
-        {
-            columns = StatusEffectColumns.Empty;
-        }
-        else
-        {
-            columns = _statusEffectColumns.Get();
-            columns.CopyFrom(entries);
-        }
-
-        _ = DispatchStatusEffectsAsync(conn, columns, _statusEffectColumns, _logger);
-    }
-
-    /// <inheritdoc/>
-    public void SendSkillCastBroadcast(
-        ReadOnlySpan<ulong> recipientConnectionIds,
-        ulong casterNetworkId,
-        byte abilitySlot,
-        float aimX,
-        float aimY) =>
-        this.SendSkillCastBroadcast(recipientConnectionIds, casterNetworkId, abilitySlot, aimX, aimY, skillRank: 1);
 
     /// <inheritdoc/>
     public void SendSkillCastBroadcast(
@@ -130,9 +95,9 @@ internal sealed partial class WorldOutboundSink
         float aimY,
         byte skillRank)
     {
-        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchSkillCastAsync(targets!, casterNetworkId, abilitySlot, aimX, aimY, skillRank, _logger);
+            _ = DispatchSkillCastAsync(targets!, casterNetworkId, abilitySlot, aimX, aimY, skillRank, _sender);
         }
     }
 
@@ -145,9 +110,9 @@ internal sealed partial class WorldOutboundSink
         float aimX,
         float aimY)
     {
-        if (this.TryCollectStreamTargets(recipientConnectionIds, out List<IConnection>? targets))
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
         {
-            _ = DispatchPlayerActedAsync(targets!, networkId, act, itemId, aimX, aimY, _logger);
+            _ = DispatchPlayerActedAsync(targets!, networkId, act, itemId, aimX, aimY, _sender);
         }
     }
 
@@ -158,7 +123,7 @@ internal sealed partial class WorldOutboundSink
         ushort itemId,
         float aimX,
         float aimY,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -169,11 +134,11 @@ internal sealed partial class WorldOutboundSink
             pkt.ItemId = itemId;
             pkt.AimX = aimX;
             pkt.AimY = aimY;
-            await BroadcastToTargetsAsync(targets, pkt, nameof(PlayerActed), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(PlayerActed)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(PlayerActed), ex);
+            sender.Report(nameof(PlayerActed), ex);
         }
         finally
         {
@@ -184,7 +149,7 @@ internal sealed partial class WorldOutboundSink
     private static async Task DispatchAttackPhaseAsync(
         List<IConnection> targets,
         AttackPhaseSnapshot snapshot,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -203,11 +168,11 @@ internal sealed partial class WorldOutboundSink
             pkt.PhaseDurationTicks = snapshot.PhaseDurationTicks;
             pkt.Progress = snapshot.Progress;
             pkt.VisualVfxId = snapshot.VisualVfxId;
-            await BroadcastToTargetsAsync(targets, pkt, nameof(EntityAttackPhase), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(EntityAttackPhase)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(EntityAttackPhase), ex);
+            sender.Report(nameof(EntityAttackPhase), ex);
         }
         finally
         {
@@ -222,7 +187,7 @@ internal sealed partial class WorldOutboundSink
         float aimX,
         float aimY,
         byte skillRank,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -233,11 +198,11 @@ internal sealed partial class WorldOutboundSink
             pkt.AimX = aimX;
             pkt.AimY = aimY;
             pkt.SkillRank = skillRank;
-            await BroadcastToTargetsAsync(targets, pkt, nameof(SkillCastBroadcast), logger).ConfigureAwait(false);
+            await sender.BroadcastAsync(targets, pkt, nameof(SkillCastBroadcast)).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(SkillCastBroadcast), ex);
+            sender.Report(nameof(SkillCastBroadcast), ex);
         }
         finally
         {
@@ -257,7 +222,7 @@ internal sealed partial class WorldOutboundSink
         ushort statusEffectId,
         byte statusEffectLevel,
         IBufferPoolManager? bufferPool,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -269,23 +234,23 @@ internal sealed partial class WorldOutboundSink
             if (datagramTargets.Count > 0)
             {
                 int length = pkt.Length;
-                byte[] buffer = RentBuffer(bufferPool, length);
+                byte[] buffer = StreamSender.RentBuffer(bufferPool, length);
                 try
                 {
                     int written = pkt.Serialize(buffer.AsSpan(0, length));
                     ReadOnlyMemory<byte> payload = buffer.AsMemory(0, written);
                     if (totalTargets == 1)
                     {
-                        await SendSingleDatagramAsync(datagramTargets[0], payload, nameof(CombatHit), logger).ConfigureAwait(false);
+                        await SendSingleDatagramAsync(datagramTargets[0], payload, nameof(CombatHit), sender).ConfigureAwait(false);
                     }
                     else
                     {
-                        await FanOutCombatHitAsync(datagramTargets, streamTargets, payload, pkt, logger).ConfigureAwait(false);
+                        await FanOutCombatHitAsync(datagramTargets, streamTargets, payload, pkt, sender).ConfigureAwait(false);
                     }
                 }
                 finally
                 {
-                    ReturnBuffer(bufferPool, buffer);
+                    StreamSender.ReturnBuffer(bufferPool, buffer);
                 }
 
                 return;
@@ -293,16 +258,16 @@ internal sealed partial class WorldOutboundSink
 
             if (totalTargets == 1)
             {
-                await SendSingleStreamAsync(streamTargets[0], pkt, nameof(CombatHit), logger).ConfigureAwait(false);
+                await sender.SendAsync(streamTargets[0], pkt, nameof(CombatHit)).ConfigureAwait(false);
             }
             else
             {
-                await FanOutCombatHitAsync(datagramTargets, streamTargets, ReadOnlyMemory<byte>.Empty, pkt, logger).ConfigureAwait(false);
+                await FanOutCombatHitAsync(datagramTargets, streamTargets, ReadOnlyMemory<byte>.Empty, pkt, sender).ConfigureAwait(false);
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(CombatHit), ex);
+            sender.Report(nameof(CombatHit), ex);
         }
         finally
         {
@@ -316,13 +281,13 @@ internal sealed partial class WorldOutboundSink
         List<IConnection> streamTargets,
         ReadOnlyMemory<byte> datagramPayload,
         CombatHit pkt,
-        ILogger logger)
+        StreamSender sender)
     {
         List<Task>? pending = null;
         int total = datagramTargets.Count + streamTargets.Count;
         for (int i = 0; i < datagramTargets.Count; i++)
         {
-            ValueTask vt = SendSingleDatagramAsync(datagramTargets[i], datagramPayload, nameof(CombatHit), logger);
+            ValueTask vt = SendSingleDatagramAsync(datagramTargets[i], datagramPayload, nameof(CombatHit), sender);
             if (!vt.IsCompletedSuccessfully)
             {
                 pending ??= ListPool<Task>.Instance.Rent(total - i);
@@ -332,7 +297,7 @@ internal sealed partial class WorldOutboundSink
 
         for (int i = 0; i < streamTargets.Count; i++)
         {
-            ValueTask vt = SendSingleStreamAsync(streamTargets[i], pkt, nameof(CombatHit), logger);
+            ValueTask vt = sender.SendAsync(streamTargets[i], pkt, nameof(CombatHit));
             if (!vt.IsCompletedSuccessfully)
             {
                 pending ??= ListPool<Task>.Instance.Rent(streamTargets.Count - i);
@@ -340,14 +305,14 @@ internal sealed partial class WorldOutboundSink
             }
         }
 
-        return pending is null ? ValueTask.CompletedTask : AwaitPendingAsync(pending);
+        return pending is null ? ValueTask.CompletedTask : StreamSender.AwaitAllAsync(pending);
     }
 
     private static ValueTask SendSingleDatagramAsync(
         IDatagramTransport transport,
         ReadOnlyMemory<byte> payload,
         string packetName,
-        ILogger logger)
+        StreamSender sender)
     {
         try
         {
@@ -357,11 +322,11 @@ internal sealed partial class WorldOutboundSink
                 return ValueTask.CompletedTask;
             }
 
-            return AwaitStreamWithLogAsync(vt, packetName, logger);
+            return sender.ObserveAsync(vt, packetName);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, packetName, ex);
+            sender.Report(packetName, ex);
             return ValueTask.CompletedTask;
         }
     }
@@ -386,76 +351,5 @@ internal sealed partial class WorldOutboundSink
         pkt.RemainingHealth = remainingHealth;
         pkt.IsCritical = isCritical;
         pkt.IsKilled = isKilled;
-    }
-
-    /// <summary>Copies the owner's effect list (ADR-029 D9, with levels per ADR-036 D4) into the packet's parallel columns.</summary>
-    internal static void PopulateStatusEffectSync(StatusEffectSync pkt, ReadOnlySpan<StatusEffectEntry> entries)
-    {
-        if (entries.Length == 0)
-        {
-            PopulateStatusEffectSync(pkt, StatusEffectColumns.Empty);
-            return;
-        }
-
-        StatusEffectColumns columns = new();
-        columns.CopyFrom(entries);
-        PopulateStatusEffectSync(pkt, columns);
-    }
-
-    /// <summary>Assigns pre-populated <paramref name="columns"/> to the packet's parallel columns.</summary>
-    internal static void PopulateStatusEffectSync(StatusEffectSync pkt, StatusEffectColumns columns)
-    {
-        pkt.EffectIds = columns.EffectIds;
-        pkt.Stacks = columns.Stacks;
-        pkt.RemainingMs = columns.RemainingMs;
-        pkt.DurationMs = columns.DurationMs;
-        pkt.Magnitudes = columns.Magnitudes;
-        pkt.SourceKinds = columns.SourceKinds;
-        pkt.SourceIds = columns.SourceIds;
-        pkt.Levels = columns.Levels;
-    }
-
-    internal static void ClearStatusEffectColumns(StatusEffectSync pkt)
-    {
-        pkt.EffectIds = ReadOnlyMemory<ushort>.Empty;
-        pkt.Stacks = ReadOnlyMemory<byte>.Empty;
-        pkt.RemainingMs = ReadOnlyMemory<uint>.Empty;
-        pkt.DurationMs = ReadOnlyMemory<uint>.Empty;
-        pkt.Magnitudes = ReadOnlyMemory<float>.Empty;
-        pkt.SourceKinds = ReadOnlyMemory<byte>.Empty;
-        pkt.SourceIds = ReadOnlyMemory<ushort>.Empty;
-        pkt.Levels = ReadOnlyMemory<byte>.Empty;
-    }
-
-    private static async Task DispatchStatusEffectsAsync(
-        IConnection connection,
-        StatusEffectColumns columns,
-        TypedObjectPool<StatusEffectColumns> pool,
-        ILogger logger)
-    {
-        try
-        {
-            using PacketScope<StatusEffectSync> lease = PacketFactory<StatusEffectSync>.Acquire();
-            PopulateStatusEffectSync(lease.Value, columns);
-            try
-            {
-                await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
-            }
-            finally
-            {
-                ClearStatusEffectColumns(lease.Value);
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            LogSendFailure(logger, nameof(StatusEffectSync), ex);
-        }
-        finally
-        {
-            if (!ReferenceEquals(columns, StatusEffectColumns.Empty))
-            {
-                pool.Return(columns);
-            }
-        }
     }
 }

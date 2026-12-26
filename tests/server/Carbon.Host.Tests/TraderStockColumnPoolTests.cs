@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Host.Networking.Sinks;
 using System;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
-using Carbon.Host.Networking;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Framework.Memory.Objects;
@@ -122,7 +122,7 @@ public sealed class TraderStockColumnPoolTests(ITestOutputHelper output)
             ref readonly TraderStockSnapshot snapshot = ref snapshots[i];
             TraderStockColumns columns = pool.Get();
             columns.CopyFrom(in snapshot);
-            WorldOutboundSink.PopulateTraderStock(
+            CommerceOutboundSink.PopulateTraderStock(
                 packet,
                 snapshot.TraderNetworkId,
                 snapshot.Kind,
@@ -131,7 +131,7 @@ public sealed class TraderStockColumnPoolTests(ITestOutputHelper output)
                 snapshot.CanRepair,
                 currency: 1,
                 columns);
-            WorldOutboundSink.ClearTraderStockColumns(packet);
+            CommerceOutboundSink.ClearTraderStockColumns(packet);
             pool.Return(columns);
         }
     }

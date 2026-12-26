@@ -68,7 +68,7 @@ public sealed class WorldDirectoryTransferTests
             _ = await characters.TryCreateAsync(starter);
 
             WorldTemplateCatalog catalog = WorldTemplateCatalog.LoadEmbedded();
-            WorldDirectory directory = new(catalog, template => TestWorld.Dependencies(template, new NullOutboundSink()) with
+            WorldDirectory directory = new(catalog, template => TestWorld.Dependencies(template, new TestSinks()) with
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
@@ -126,7 +126,7 @@ public sealed class WorldDirectoryTransferTests
             await new SqliteSchema(factory).EnsureAsync();
 
             // Mirrors Program.cs: CARBON_WORLD_SEED replaces the overworld template seed.
-            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()) with
             {
                 WorldSeed = template.WorldId == "overworld" ? 42UL : template.WorldSeed,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
@@ -187,7 +187,7 @@ public sealed class WorldDirectoryTransferTests
                 WorldId: "overworld");
             _ = await characters.TryCreateAsync(starter);
 
-            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()) with
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
@@ -337,7 +337,7 @@ public sealed class WorldDirectoryTransferTests
             _ = await characters.TryCreateAsync(starter);
 
             WorldTemplateCatalog catalog = WorldTemplateCatalog.LoadEmbedded();
-            WorldDirectory directory = new(catalog, template => TestWorld.Dependencies(template, new NullOutboundSink()) with
+            WorldDirectory directory = new(catalog, template => TestWorld.Dependencies(template, new TestSinks()) with
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,

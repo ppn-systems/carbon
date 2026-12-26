@@ -11,7 +11,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerReturn(
     WorldEnvironmentState environment,
     IWorldClock clock,
-    IWorldOutboundSink sink,
+    IWorldEnvironmentSink sink,
     CodexSender codex)
 {
     /// <summary>Reads the sky. Under the world lock.</summary>

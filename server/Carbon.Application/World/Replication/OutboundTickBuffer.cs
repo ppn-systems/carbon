@@ -15,7 +15,7 @@ namespace Carbon.Application.World.Replication;
 /// <summary>
 /// Double-buffered outbound replication queue (audit SOLID-1, extracted from <see cref="AuthoritativeWorld"/>). The tick
 /// stages messages into <see cref="Pending"/> under the world lock; <see cref="Swap"/> hands them to the dispatch side,
-/// and <see cref="Dispatch"/> sends them through <see cref="IWorldOutboundSink"/> after the lock is released, in a
+/// and <see cref="Dispatch"/> sends them through the <see cref="WorldSinks"/> after the lock is released, in a
 /// fixed order. No allocations in steady state.
 /// </summary>
 internal sealed class OutboundTickBuffer
@@ -43,17 +43,17 @@ internal sealed class OutboundTickBuffer
         _pending.Clear();
     }
 
-    /// <summary>Sends the swapped batch through <paramref name="sink"/>, then clears it. Call after the world lock is released.</summary>
-    public void Dispatch(IWorldOutboundSink sink)
+    /// <summary>Sends the swapped batch through <paramref name="sinks"/>, then clears it. Call after the world lock is released.</summary>
+    public void Dispatch(WorldSinks sinks)
     {
-        ArgumentNullException.ThrowIfNull(sink);
+        ArgumentNullException.ThrowIfNull(sinks);
         OutboundBatch batch = _dispatching;
 
         for (int i = 0; i < batch.Spawns.Count; i++)
         {
             OutboundSpawn item = batch.Spawns[i];
             EntitySpawnSnapshot snap = item.Snapshot;
-            sink.SendEntitySpawn(item.ConnectionId, in snap);
+            sinks.Entities.SendEntitySpawn(item.ConnectionId, in snap);
         }
 
         Span<ulong> recipientsSpan = CollectionsMarshal.AsSpan(batch.Recipients);
@@ -61,7 +61,7 @@ internal sealed class OutboundTickBuffer
         for (int i = 0; i < batch.SkillCasts.Count; i++)
         {
             OutboundSkillCast cast = batch.SkillCasts[i];
-            sink.SendSkillCastBroadcast(
+            sinks.Combat.SendSkillCastBroadcast(
                 recipientsSpan.Slice(cast.RecipientsOffset, cast.RecipientsCount),
                 cast.CasterNetworkId,
                 cast.AbilitySlot,
@@ -73,7 +73,7 @@ internal sealed class OutboundTickBuffer
         for (int i = 0; i < batch.PlayerActs.Count; i++)
         {
             OutboundPlayerAct act = batch.PlayerActs[i];
-            sink.SendPlayerActed(
+            sinks.Combat.SendPlayerActed(
                 recipientsSpan.Slice(act.RecipientsOffset, act.RecipientsCount),
                 act.NetworkId,
                 act.Act,
@@ -87,7 +87,7 @@ internal sealed class OutboundTickBuffer
         for (int i = 0; i < batch.CombatHits.Count; i++)
         {
             OutboundCombatHit hit = batch.CombatHits[i];
-            sink.SendCombatHit(
+            sinks.Combat.SendCombatHit(
                 recipientsSpan.Slice(hit.RecipientsOffset, hit.RecipientsCount),
                 hit.AttackerNetworkId,
                 hit.DefenderNetworkId,
@@ -102,14 +102,14 @@ internal sealed class OutboundTickBuffer
         for (int i = 0; i < batch.Despawns.Count; i++)
         {
             OutboundDespawn item = batch.Despawns[i];
-            sink.SendEntityDespawn(item.ConnectionId, item.NetworkId);
+            sinks.Entities.SendEntityDespawn(item.ConnectionId, item.NetworkId);
         }
 
         Span<EntityDeltaEntry> deltaSpan = CollectionsMarshal.AsSpan(batch.DeltaEntries);
         for (int i = 0; i < batch.Deltas.Count; i++)
         {
             OutboundDelta item = batch.Deltas[i];
-            sink.SendEntityDeltaBatch(
+            sinks.Entities.SendEntityDeltaBatch(
                 item.ConnectionId,
                 item.ServerTick,
                 item.LastClientTick,
@@ -122,7 +122,7 @@ internal sealed class OutboundTickBuffer
         {
             OutboundSlotChange change = batch.SlotChanges[i];
             ItemSlot slotCopy = change.Slot;
-            sink.SendInventorySlotChanged(
+            sinks.Players.SendInventorySlotChanged(
                 change.ConnectionId,
                 change.SlotIndex,
                 slotCopy.ItemId,
@@ -139,74 +139,74 @@ internal sealed class OutboundTickBuffer
         for (int i = 0; i < batch.TreasureStatuses.Count; i++)
         {
             OutboundTreasureStatus status = batch.TreasureStatuses[i];
-            sink.SendTreasureStatus(status.ConnectionId, status.Event, status.Tier, status.CentreX, status.CentreY, status.RadiusTiles);
+            sinks.Players.SendTreasureStatus(status.ConnectionId, status.Event, status.Tier, status.CentreX, status.CentreY, status.RadiusTiles);
         }
 
         for (int i = 0; i < batch.DefenceStatuses.Count; i++)
         {
             OutboundDefenceStatus defence = batch.DefenceStatuses[i];
-            sink.SendDefenceStatus(defence.ConnectionId, defence.Status);
+            sinks.Players.SendDefenceStatus(defence.ConnectionId, defence.Status);
         }
 
         for (int i = 0; i < batch.QuestStatuses.Count; i++)
         {
             OutboundQuestStatus quest = batch.QuestStatuses[i];
-            sink.SendQuestStatus(quest.ConnectionId, quest.Quest);
+            sinks.Players.SendQuestStatus(quest.ConnectionId, quest.Quest);
         }
 
         for (int i = 0; i < batch.FishingStatuses.Count; i++)
         {
             OutboundFishingStatus status = batch.FishingStatuses[i];
-            sink.SendFishingStatus(status.ConnectionId, status.Phase, status.TileX, status.TileY, status.ItemId);
+            sinks.Players.SendFishingStatus(status.ConnectionId, status.Phase, status.TileX, status.TileY, status.ItemId);
         }
 
         for (int i = 0; i < batch.RiftStatuses.Count; i++)
         {
             (ulong connectionId, RiftStatusSnapshot status) = batch.RiftStatuses[i];
-            sink.SendRiftStatus(connectionId, in status);
+            sinks.Players.SendRiftStatus(connectionId, in status);
         }
 
         for (int i = 0; i < batch.TowerStatuses.Count; i++)
         {
             (ulong connectionId, TowerStatusSnapshot status) = batch.TowerStatuses[i];
-            sink.SendTowerStatus(connectionId, in status);
+            sinks.Players.SendTowerStatus(connectionId, in status);
         }
 
         for (int i = 0; i < batch.WorldBossStatuses.Count; i++)
         {
             OutboundWorldBossStatus boss = batch.WorldBossStatuses[i];
             WorldBossStatusSnapshot snapshot = boss.Status;
-            sink.SendWorldBossStatus(boss.ConnectionId, in snapshot);
+            sinks.WorldBoss.SendWorldBossStatus(boss.ConnectionId, in snapshot);
         }
 
         for (int i = 0; i < batch.SeasonStatuses.Count; i++)
         {
             OutboundSeasonStatus status = batch.SeasonStatuses[i];
-            sink.SendSeasonStatus(status.ConnectionId, status.Season, status.EndsAtUnixSeconds);
+            sinks.Players.SendSeasonStatus(status.ConnectionId, status.Season, status.EndsAtUnixSeconds);
         }
 
         for (int i = 0; i < batch.ShrineStatuses.Count; i++)
         {
             OutboundShrineStatus shrine = batch.ShrineStatuses[i];
-            sink.SendShrineStatus(shrine.ConnectionId, shrine.Phase, shrine.BlessingId, shrine.TileXs, shrine.TileYs);
+            sinks.Players.SendShrineStatus(shrine.ConnectionId, shrine.Phase, shrine.BlessingId, shrine.TileXs, shrine.TileYs);
         }
 
         for (int i = 0; i < batch.LightningWarnings.Count; i++)
         {
             OutboundLightningWarning warning = batch.LightningWarnings[i];
-            sink.SendLightningWarning(warning.ConnectionId, warning.X, warning.Y, warning.StrikeTick);
+            sinks.Players.SendLightningWarning(warning.ConnectionId, warning.X, warning.Y, warning.StrikeTick);
         }
 
         for (int i = 0; i < batch.DurabilityAlerts.Count; i++)
         {
             OutboundDurabilityAlert alert = batch.DurabilityAlerts[i];
-            sink.SendItemDurabilityAlert(alert.ConnectionId, alert.Kind, alert.ItemId, alert.UpgradeLevel);
+            sinks.Players.SendItemDurabilityAlert(alert.ConnectionId, alert.Kind, alert.ItemId, alert.UpgradeLevel);
         }
 
         for (int i = 0; i < batch.PropChanges.Count; i++)
         {
             OutboundPropChange prop = batch.PropChanges[i];
-            sink.SendPropChanged(
+            sinks.Mutations.SendPropChanged(
                 recipientsSpan.Slice(prop.RecipientsOffset, prop.RecipientsCount),
                 prop.TileX,
                 prop.TileY,
@@ -218,7 +218,7 @@ internal sealed class OutboundTickBuffer
         for (int i = 0; i < batch.StructureChanges.Count; i++)
         {
             OutboundStructureChange st = batch.StructureChanges[i];
-            sink.SendStructureChanged(
+            sinks.Mutations.SendStructureChanged(
                 recipientsSpan.Slice(st.RecipientsOffset, st.RecipientsCount),
                 st.TileX,
                 st.TileY,
@@ -230,19 +230,19 @@ internal sealed class OutboundTickBuffer
 
         for (int i = 0; i < batch.BuildRefusals.Count; i++)
         {
-            sink.SendBuildRefusal(batch.BuildRefusals[i].ConnectionId, batch.BuildRefusals[i].Status);
+            sinks.Mutations.SendBuildRefusal(batch.BuildRefusals[i].ConnectionId, batch.BuildRefusals[i].Status);
         }
 
         for (int i = 0; i < batch.FarmPlots.Count; i++)
         {
             OutboundFarmPlot farm = batch.FarmPlots[i];
-            sink.SendFarmPlot(recipientsSpan.Slice(farm.RecipientsOffset, farm.RecipientsCount), farm.Plot);
+            sinks.Mutations.SendFarmPlot(recipientsSpan.Slice(farm.RecipientsOffset, farm.RecipientsCount), farm.Plot);
         }
 
         for (int i = 0; i < batch.EquipmentChanges.Count; i++)
         {
             OutboundEquipmentChange eq = batch.EquipmentChanges[i];
-            sink.SendEntityEquipmentChanged(
+            sinks.Entities.SendEntityEquipmentChanged(
                 recipientsSpan.Slice(eq.RecipientsOffset, eq.RecipientsCount),
                 eq.NetworkId,
                 eq.HeadId,
@@ -262,39 +262,39 @@ internal sealed class OutboundTickBuffer
         {
             OutboundStatsSync sync = batch.StatsSyncs[i];
             PlayerStatsSnapshot statsSnap = sync.Snapshot;
-            sink.SendPlayerStatsSync(sync.ConnectionId, in statsSnap, cooldownSpan.Slice(sync.CooldownOffset, sync.CooldownCount));
+            sinks.Players.SendPlayerStatsSync(sync.ConnectionId, in statsSnap, cooldownSpan.Slice(sync.CooldownOffset, sync.CooldownCount));
         }
 
         for (int i = 0; i < batch.StaminaStatuses.Count; i++)
         {
             OutboundStaminaStatus stamina = batch.StaminaStatuses[i];
-            sink.SendStaminaStatus(stamina.ConnectionId, stamina.Exhausted, stamina.RefusalCount);
+            sinks.Players.SendStaminaStatus(stamina.ConnectionId, stamina.Exhausted, stamina.RefusalCount);
         }
 
         for (int i = 0; i < batch.WalletSyncs.Count; i++)
         {
             OutboundWalletSync wallet = batch.WalletSyncs[i];
-            sink.SendWalletSync(wallet.ConnectionId, wallet.Gold, wallet.Diamonds, wallet.Sequence);
+            sinks.Commerce.SendWalletSync(wallet.ConnectionId, wallet.Gold, wallet.Diamonds, wallet.Sequence);
         }
 
         for (int i = 0; i < batch.EnvironmentSyncs.Count; i++)
         {
             (ulong connId, WorldEnvironmentSnapshot env) = batch.EnvironmentSyncs[i];
-            sink.SendWorldEnvironment(connId, in env);
+            sinks.Environment.SendWorldEnvironment(connId, in env);
         }
 
         Span<StatusEffectEntry> statusSpan = CollectionsMarshal.AsSpan(batch.StatusEntries);
         for (int i = 0; i < batch.StatusSyncs.Count; i++)
         {
             OutboundStatusSync status = batch.StatusSyncs[i];
-            sink.SendStatusEffects(status.ConnectionId, statusSpan.Slice(status.Offset, status.Count));
+            sinks.Statuses.SendStatusEffects(status.ConnectionId, statusSpan.Slice(status.Offset, status.Count));
         }
 
         for (int i = 0; i < batch.OxygenSyncs.Count; i++)
         {
             OutboundOxygenSync oxygen = batch.OxygenSyncs[i];
             PlayerOxygenSnapshot snapshot = oxygen.Oxygen;
-            sink.SendPlayerOxygen(oxygen.ConnectionId, in snapshot);
+            sinks.Players.SendPlayerOxygen(oxygen.ConnectionId, in snapshot);
         }
 
         // After the slot changes, so a window that just took ingots already holds them in the bag (ADR-053).
@@ -302,7 +302,7 @@ internal sealed class OutboundTickBuffer
         {
             OutboundFurnaceStatus furnace = batch.FurnaceStatuses[i];
             FurnaceStatusSnapshot snapshot = furnace.Status;
-            sink.SendFurnaceStatus(furnace.ConnectionId, in snapshot);
+            sinks.Furnaces.SendFurnaceStatus(furnace.ConnectionId, in snapshot);
         }
 
         // After the slot changes, so a window that just moved items already shows the updated bag (ADR-072).
@@ -310,18 +310,18 @@ internal sealed class OutboundTickBuffer
         {
             OutboundChestStatus chest = batch.ChestStatuses[i];
             ChestStatusSnapshot snapshot = chest.Status;
-            sink.SendChestStatus(chest.ConnectionId, in snapshot);
+            sinks.Chests.SendChestStatus(chest.ConnectionId, in snapshot);
         }
 
         for (int i = 0; i < batch.QuickStacks.Count; i++)
         {
-            sink.SendQuickStack(batch.QuickStacks[i].ConnectionId, batch.QuickStacks[i].Moved);
+            sinks.Chests.SendQuickStack(batch.QuickStacks[i].ConnectionId, batch.QuickStacks[i].Moved);
         }
 
         for (int i = 0; i < batch.NearbyStorages.Count; i++)
         {
             OutboundNearbyStorage storage = batch.NearbyStorages[i];
-            sink.SendNearbyStorage(storage.ConnectionId, storage.ItemIds, storage.Totals);
+            sinks.Chests.SendNearbyStorage(storage.ConnectionId, storage.ItemIds, storage.Totals);
         }
 
         // After the slot changes and wallet syncs, so a completed trade window closes over the bag it filled (ADR-059).
@@ -329,35 +329,35 @@ internal sealed class OutboundTickBuffer
         {
             OutboundPetStatus pet = batch.PetStatuses[i];
             PetStatusSnapshot petStatus = pet.Status;
-            sink.SendPetStatus(pet.ConnectionId, in petStatus);
+            sinks.Pets.SendPetStatus(pet.ConnectionId, in petStatus);
         }
 
         for (int i = 0; i < batch.DuelStatuses.Count; i++)
         {
             OutboundDuelStatus duel = batch.DuelStatuses[i];
             DuelStatusSnapshot snapshot = duel.Status;
-            sink.SendDuelStatus(duel.ConnectionId, in snapshot);
+            sinks.Duels.SendDuelStatus(duel.ConnectionId, in snapshot);
         }
 
         for (int i = 0; i < batch.GuildWarStatuses.Count; i++)
         {
             OutboundGuildWarStatus war = batch.GuildWarStatuses[i];
             GuildWarStatusSnapshot snapshot = war.Status;
-            sink.SendGuildWarStatus(war.ConnectionId, in snapshot);
+            sinks.GuildWars.SendGuildWarStatus(war.ConnectionId, in snapshot);
         }
 
         for (int i = 0; i < batch.PlayerTradeInvites.Count; i++)
         {
             OutboundPlayerTradeInvite invite = batch.PlayerTradeInvites[i];
             PlayerTradeInviteSnapshot snapshot = invite.Invite;
-            sink.SendPlayerTradeInvite(invite.ConnectionId, in snapshot);
+            sinks.Trades.SendPlayerTradeInvite(invite.ConnectionId, in snapshot);
         }
 
         for (int i = 0; i < batch.PlayerTradeStatuses.Count; i++)
         {
             OutboundPlayerTradeStatus trade = batch.PlayerTradeStatuses[i];
             PlayerTradeStatusSnapshot snapshot = trade.Status;
-            sink.SendPlayerTradeStatus(trade.ConnectionId, in snapshot);
+            sinks.Trades.SendPlayerTradeStatus(trade.ConnectionId, in snapshot);
         }
 
         for (int i = 0; i < batch.TraderStocks.Count; i++)
@@ -376,26 +376,26 @@ internal sealed class OutboundTickBuffer
                 batch.TraderSellPrices.Slice(trader.SellOffset, trader.SellCount),
                 trader.CanRepair,
                 trader.Currency);
-            sink.SendTraderStock(trader.ConnectionId, in snapshot);
+            sinks.Commerce.SendTraderStock(trader.ConnectionId, in snapshot);
         }
 
         for (int i = 0; i < batch.ActionRefusals.Count; i++)
         {
             OutboundActionRefusal refusal = batch.ActionRefusals[i];
-            sink.SendActionRefused(refusal.ConnectionId, refusal.RequestOpCode, refusal.Status);
+            sinks.Players.SendActionRefused(refusal.ConnectionId, refusal.RequestOpCode, refusal.Status);
         }
 
         for (int i = 0; i < batch.PlayerDeaths.Count; i++)
         {
             OutboundPlayerDeath outbound = batch.PlayerDeaths[i];
             PlayerDeathSnapshot death = outbound.Death;
-            sink.SendPlayerDeath(outbound.ConnectionId, in death);
+            sinks.Players.SendPlayerDeath(outbound.ConnectionId, in death);
         }
 
         for (int i = 0; i < batch.EnhancementAnnouncements.Count; i++)
         {
             OutboundEnhancementAnnouncement notice = batch.EnhancementAnnouncements[i];
-            sink.SendEnhancementAnnouncement(
+            sinks.Commerce.SendEnhancementAnnouncement(
                 recipientsSpan.Slice(notice.RecipientsOffset, notice.RecipientsCount),
                 notice.PlayerName,
                 notice.ItemId,
@@ -406,7 +406,7 @@ internal sealed class OutboundTickBuffer
         for (int i = 0; i < batch.SystemNotices.Count; i++)
         {
             OutboundSystemNotice notice = batch.SystemNotices[i];
-            sink.SendSystemNotice(
+            sinks.Chat.SendSystemNotice(
                 recipientsSpan.Slice(notice.RecipientsOffset, notice.RecipientsCount),
                 notice.Kind,
                 notice.Args,
@@ -418,13 +418,13 @@ internal sealed class OutboundTickBuffer
         {
             OutboundAttackPhase phase = batch.AttackPhases[i];
             AttackPhaseSnapshot snapshot = phase.Snapshot;
-            sink.SendEntityAttackPhase(recipientsSpan.Slice(phase.RecipientsOffset, phase.RecipientsCount), in snapshot);
+            sinks.Combat.SendEntityAttackPhase(recipientsSpan.Slice(phase.RecipientsOffset, phase.RecipientsCount), in snapshot);
         }
 
         for (int i = 0; i < batch.ConstructionChanges.Count; i++)
         {
             OutboundConstructionChange cc = batch.ConstructionChanges[i];
-            sink.SendConstructionChanged(
+            sinks.Mutations.SendConstructionChanged(
                 recipientsSpan.Slice(cc.RecipientsOffset, cc.RecipientsCount),
                 cc.TileX,
                 cc.TileY,
@@ -439,7 +439,7 @@ internal sealed class OutboundTickBuffer
         for (int i = 0; i < batch.CodexProgresses.Count; i++)
         {
             OutboundCodexProgress progress = batch.CodexProgresses[i];
-            sink.SendCodexProgress(
+            sinks.Codex.SendCodexProgress(
                 progress.ConnectionId,
                 progress.Kind,
                 progress.TargetId,
@@ -450,7 +450,7 @@ internal sealed class OutboundTickBuffer
         for (int i = 0; i < batch.CodexStatuses.Count; i++)
         {
             (ulong connId, Carbon.Abstractions.World.Codex.WorldCodexOutcome codexSnapshot) = batch.CodexStatuses[i];
-            sink.SendCodexStatus(connId, in codexSnapshot);
+            sinks.Codex.SendCodexStatus(connId, in codexSnapshot);
         }
 
         batch.Clear();

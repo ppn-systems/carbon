@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
@@ -44,7 +43,7 @@ internal sealed class QuestWorldFixture
 
     public QuestWorldFixture(
         CharacterRecord? hero = null,
-        IWorldOutboundSink? sink = null,
+        TestSinks? sink = null,
         QuestCatalog? quests = null,
         ICharacterStore? characters = null,
         string worldId = "overworld",

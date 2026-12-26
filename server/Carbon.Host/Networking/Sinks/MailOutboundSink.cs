@@ -4,33 +4,37 @@ using System;
 using Carbon.Abstractions.Mail;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
+using Carbon.Host.Networking.Columns;
 using Carbon.Items.Containers;
-using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking;
+namespace Carbon.Host.Networking.Sinks;
 
-// Mail (ADR-110): one pooled packet per recipient.
-internal sealed partial class WorldOutboundSink : IMailOutboundSink
+/// <summary>Mail (ADR-110): one pooled packet per recipient.</summary>
+internal sealed class MailOutboundSink : IMailOutboundSink
 {
+    private readonly StreamSender _sender;
+
+    public MailOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
     /// <inheritdoc/>
     public void SendMailPage(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs)
     {
         ArgumentNullException.ThrowIfNull(inbox);
         ArgumentNullException.ThrowIfNull(terms);
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchMailPageAsync(conn, page, inbox, terms, nowUnixMs, _logger);
+            _ = DispatchMailPageAsync(conn, page, inbox, terms, nowUnixMs, _sender);
         }
     }
 
     /// <inheritdoc/>
     public void SendMailNotice(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread)
     {
-        if (this.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchMailNoticeAsync(conn, request, result, mailId, unread, _logger);
+            _ = DispatchMailNoticeAsync(conn, request, result, mailId, unread, _sender);
         }
     }
 
@@ -50,7 +54,7 @@ internal sealed partial class WorldOutboundSink : IMailOutboundSink
             stacks += inbox.Mails[i].Items.Length;
         }
 
-        ItemSlot[] items = new ItemSlot[stacks];
+        ItemColumns columns = ItemColumns.Create(stacks);
         int next = 0;
         for (int i = 0; i < count; i++)
         {
@@ -60,10 +64,12 @@ internal sealed partial class WorldOutboundSink : IMailOutboundSink
             senders[i] = mail.SenderName;
             texts[i] = mail.Text;
             gold[i] = mail.Gold;
-            seconds[i] = SecondsLeft(mail.ExpiresAtUnixMs, nowUnixMs);
+            seconds[i] = ExpiryColumn.SecondsLeft(mail.ExpiresAtUnixMs, nowUnixMs);
             itemCounts[i] = (byte)mail.Items.Length;
-            mail.Items.CopyTo(items, next);
-            next += mail.Items.Length;
+            foreach (ItemSlot item in mail.Items)
+            {
+                columns.Set(next++, item);
+            }
         }
 
         pkt.Page = (ushort)page;
@@ -80,29 +86,28 @@ internal sealed partial class WorldOutboundSink : IMailOutboundSink
         pkt.Gold = gold;
         pkt.SecondsLeft = seconds;
         pkt.ItemCounts = itemCounts;
-        Columns columns = Columns.Of(items);
         (pkt.ItemIds, pkt.Quantities, pkt.Durabilities) = (columns.ItemIds, columns.Quantities, columns.Durabilities);
         (pkt.UpgradeLevels, pkt.EnchantLines, pkt.EnchantCounts) = (columns.UpgradeLevels, columns.EnchantLines, columns.EnchantCounts);
         pkt.Sockets = columns.Sockets;
     }
 
     private static async System.Threading.Tasks.Task DispatchMailPageAsync(
-        IConnection connection, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs, ILogger logger)
+        IConnection connection, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs, StreamSender sender)
     {
         try
         {
             using PacketScope<MailPage> lease = PacketFactory<MailPage>.Acquire();
             PopulateMailPage(lease.Value, page, inbox, terms, nowUnixMs);
-            await SendStreamAsync(connection, lease.Value).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(MailPage), ex);
+            sender.Report(nameof(MailPage), ex);
         }
     }
 
     private static async System.Threading.Tasks.Task DispatchMailNoticeAsync(
-        IConnection connection, MailRequestKind request, MailResultCode result, long mailId, int unread, ILogger logger)
+        IConnection connection, MailRequestKind request, MailResultCode result, long mailId, int unread, StreamSender sender)
     {
         try
         {
@@ -112,11 +117,11 @@ internal sealed partial class WorldOutboundSink : IMailOutboundSink
             pkt.Result = result;
             pkt.Id = unchecked((ulong)mailId);
             pkt.Unread = (ushort)Math.Clamp(unread, 0, ushort.MaxValue);
-            await SendStreamAsync(connection, pkt).ConfigureAwait(false);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            LogSendFailure(logger, nameof(MailNotice), ex);
+            sender.Report(nameof(MailNotice), ex);
         }
     }
 }

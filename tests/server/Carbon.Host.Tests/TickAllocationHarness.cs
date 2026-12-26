@@ -77,7 +77,7 @@ internal sealed class TickAllocationHarness : IDisposable
     /// <param name="time">World clock; a <see cref="TickClock"/> from <see cref="DefaultClockStart"/> for <see cref="DefaultClockTicks"/> ticks when <see langword="null"/>.</param>
     /// <param name="offset">World offset from spawn for player <c>i</c>; the tight grid when <see langword="null"/>.</param>
     /// <param name="creatures">Creature content; the shipped content when <see langword="null"/>.</param>
-    public static TickAllocationHarness Create(int players, IWorldOutboundSink? sink = null, WorldDebugOverrides? overrides = null, GameEconomy? economy = null, byte[]? inventoryBlob = null, ILogger? logger = null, Func<int, Vector2>? offset = null, WeatherRules? weather = null, TimeProvider? time = null, CreatureContent? creatures = null)
+    public static TickAllocationHarness Create(int players, WorldSinks? sink = null, WorldDebugOverrides? overrides = null, GameEconomy? economy = null, byte[]? inventoryBlob = null, ILogger? logger = null, Func<int, Vector2>? offset = null, WeatherRules? weather = null, TimeProvider? time = null, CreatureContent? creatures = null)
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-tick-alloc-{Guid.NewGuid():N}.db");
         SqliteConnectionFactory factory = new($"Data Source={dbPath}");
@@ -86,7 +86,7 @@ internal sealed class TickAllocationHarness : IDisposable
         SqlAccountStore accounts = new(new SqliteDatabase(factory));
         AuthoritativeWorld? built = null;
         TimeProvider clock = time ?? new TickClock(DefaultClockStart, 30, () => built?.CurrentTick ?? 0UL, DefaultClockTicks);
-        AuthoritativeWorld world = TestWorld.Create(sink ?? new NullOutboundSink(), d => (d with
+        AuthoritativeWorld world = TestWorld.Create(sink ?? new TestSinks().ToWorldSinks(), d => (d with
         {
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
             CharacterStore = characters,

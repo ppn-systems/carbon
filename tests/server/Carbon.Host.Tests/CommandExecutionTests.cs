@@ -32,7 +32,7 @@ public sealed class CommandExecutionTests
         using TickAllocationHarness worldHarness = TickAllocationHarness.Create(players: 1, sink: new RecordingOutboundSink());
         AuthoritativeWorld world = worldHarness.World;
         ulong connId = worldHarness.Connections[0];
-        RecordingOutboundSink sink = (RecordingOutboundSink)world.OutboundSink;
+        RecordingOutboundSink sink = (RecordingOutboundSink)world.Sinks.Commands;
 
         ManualClock clock = new(new DateTimeOffset(2026, 12, 7, 12, 0, 0, TimeSpan.Zero));
         CommandDispatcher dispatcher = CreateDispatcherForWorld(world, connId, clock, out CommandCaller owner, out ChatParts chat);
@@ -110,7 +110,7 @@ public sealed class CommandExecutionTests
     public async Task ZoneCommand_TransfersPlayerBetweenWorldsWithoutPortal()
     {
         WorldTemplateCatalog catalog = WorldTemplateCatalog.LoadEmbedded();
-        NullOutboundSink sink = new();
+        TestSinks sink = new();
         IAccountStore accounts = NSubstitute.Substitute.For<IAccountStore>();
         InMemoryRememberTokenStore tokens = new();
         WorldDirectory directory = new(catalog, t => TestWorld.Dependencies(t, sink) with
@@ -184,7 +184,7 @@ public sealed class CommandExecutionTests
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization auth = new(roles);
         ConnectionRoleTracker tracker = new(auth);
-        chat = new ChatParts(new ChatRules(), world.OutboundSink, null, () => world.CurrentTick);
+        chat = new ChatParts(new ChatRules(), world.Sinks.Chat, null, () => world.CurrentTick);
         Guid accountId = Guid.NewGuid();
         CompiledRole ownerRole = tracker.RegisterSession(connId, accountId, "owner", "owner");
         _ = world.Players.TryGetByConnection(connId, out PlayerState? playerState);
@@ -194,7 +194,7 @@ public sealed class CommandExecutionTests
             World = world,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
-            OutboundSink = world.OutboundSink,
+            OutboundSink = world.Sinks.Commands,
             Authorization = auth,
             RoleTracker = tracker,
             Accounts = NSubstitute.Substitute.For<IAccountStore>(),

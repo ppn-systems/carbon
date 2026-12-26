@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Host.Networking.Sinks;
 using Carbon.Desktop.Tests.Fakes;
 using System;
 using Carbon.Abstractions.Auction;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Networking.Auction;
-using Carbon.Host.Networking;
 using Carbon.Items.Containers;
 using Carbon.Items.Sockets;
 using Xunit;
@@ -27,8 +27,8 @@ public sealed class AuctionSocketTests
         static AuctionListingRecord Listing(long id, ItemSlot item) => new(id, Guid.Empty, Guid.Empty, "Ann", item, 0, 0, 100L, 0L);
         using AuctionPage page = new();
         using AuctionOwnStatus own = new();
-        WorldOutboundSink.PopulateAuctionPage(page, 0, new AuctionSearchResult(1, [Listing(1, found)]), Guid.NewGuid(), 0L);
-        WorldOutboundSink.PopulateAuctionOwnStatus(own, new AuctionOwnView(2, 5, 1L, 1L, 100L, 10, [Listing(2, mine)], [new AuctionClaimRecord(3, 0L, claimed)], 0L));
+        AuctionOutboundSink.PopulateAuctionPage(page, 0, new AuctionSearchResult(1, [Listing(1, found)]), Guid.NewGuid(), 0L);
+        AuctionOutboundSink.PopulateAuctionOwnStatus(own, new AuctionOwnView(2, 5, 1L, 1L, 100L, 10, [Listing(2, mine)], [new AuctionClaimRecord(3, 0L, claimed)], 0L));
         using AuctionPage receivedPage = AuctionPage.Deserialize(page.Serialize());
         using AuctionOwnStatus receivedOwn = AuctionOwnStatus.Deserialize(own.Serialize());
 
