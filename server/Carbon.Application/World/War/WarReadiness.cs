@@ -2,9 +2,7 @@
 
 using System.Threading;
 using Carbon.Application.World.Defence;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.PlayerTrade;
 
 namespace Carbon.Application.World.War;
 
@@ -13,7 +11,7 @@ namespace Carbon.Application.World.War;
 /// run or any other instance is its own world and is refused by the caller.
 /// </summary>
 internal sealed class WarReadiness(
-    Lock gate, PlayerRegistry players, PlayerTradeTable trades, CharacterSaveHolds holds, RaidDefenders defenders)
+    Lock gate, PlayerRegistry players, BagLocks bags, RaidDefenders defenders)
 {
     /// <summary>Gets the answer; takes the world's lock.</summary>
     public bool IsFreeForWar(ulong connectionId)
@@ -26,7 +24,6 @@ internal sealed class WarReadiness(
 
     private bool IsFreeLocked(PlayerState state) =>
         !state.IsDead && !state.IsLingering && state.Bout is null && !state.IsCreative && !state.IsGodMode &&
-        !trades.TryGet(state.Session.ConnectionId, out _) &&
-        !holds.IsHeld(state.SourceCharacter.Id) &&
+        !bags.TradesOrIsHeld(state.Session.ConnectionId) &&
         !defenders.IsDefendingLocked(state);
 }

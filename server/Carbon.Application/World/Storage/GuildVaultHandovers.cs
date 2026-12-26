@@ -126,9 +126,13 @@ internal sealed class GuildVaultHandovers : IHandoverFeature<GuildVaultTicket>
         }
 
         ItemSlot source = ticket.Vault[ticket.VaultSlot];
-        return source.IsEmpty || (ticket.ExpectedItemId != 0 && source.ItemId != ticket.ExpectedItemId)
-            ? Refused(ticket, GuildVaultResult.SlotChanged)
-            : new GoodsHandover { Coming = [GuildVaultRules.Take(ticket.Vault, ticket.VaultSlot, ticket.Quantity)], ComingSlot = ticket.BagSlot };
+        if (source.IsEmpty || (ticket.ExpectedItemId != 0 && source.ItemId != ticket.ExpectedItemId))
+        {
+            return Refused(ticket, GuildVaultResult.SlotChanged);
+        }
+
+        ticket.Moved = GuildVaultRules.Take(ticket.Vault, ticket.VaultSlot, ticket.Quantity);
+        return new GoodsHandover { Coming = [ticket.Moved], ComingSlot = ticket.BagSlot };
     }
 
     private GoodsHandover? OfferDeposit(GuildVaultTicket ticket, InventoryContainer bag)
@@ -151,8 +155,12 @@ internal sealed class GuildVaultHandovers : IHandoverFeature<GuildVaultTicket>
         ItemSlot moved = GuildVaultRules.Deposit(
             copy, ticket.Vault, ticket.Capacity, ticket.BagSlot, ticket.VaultSlot, ticket.Quantity,
             _tables.ItemRules.GetMaxStackSize((ushort)source.ItemId));
-        return moved.IsEmpty
-            ? Refused(ticket, GuildVaultResult.VaultFull)
-            : new GoodsHandover { Leaving = [new LeavingUnits(ticket.BagSlot, moved)] };
+        if (moved.IsEmpty)
+        {
+            return Refused(ticket, GuildVaultResult.VaultFull);
+        }
+
+        ticket.Moved = moved;
+        return new GoodsHandover { Leaving = [new LeavingUnits(ticket.BagSlot, moved)] };
     }
 }

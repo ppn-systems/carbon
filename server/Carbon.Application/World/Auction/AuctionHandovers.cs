@@ -132,6 +132,7 @@ internal sealed class AuctionHandovers(LivingPlayers living, Func<Vector2, bool>
 
         ticket.Category = (byte)item!.Category;
         ticket.Tier = (byte)Math.Clamp(item.Tier, 0, byte.MaxValue - 1);
+        ticket.Listed = source;
         return new GoodsHandover
         {
             Leaving = [new LeavingUnits(ticket.BagSlot, source)],

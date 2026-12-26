@@ -127,7 +127,9 @@ internal sealed class HandoverWorld : IDisposable
 
     public void Note(string label, params object?[] values) => _text.Note(label, values);
 
-    public string Text => _text.Text;
+    public int TextLength => _text.Length;
+
+    public string TextFrom(int from) => _text.TextFrom(from);
 
     /// <summary>A new character in the town, on a connection of its own.</summary>
     public async Task<(ulong Connection, CharacterRecord Record)> JoinAsync(

@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
 using Carbon.Application.Chat;
@@ -67,14 +66,14 @@ internal sealed class MailSending(
                 recipient.Name,
                 message,
                 ticket.Gold,
-                [.. ticket.Held.Handover.Leaving.Select(l => l.Stack)],
+                ticket.Attached,
                 MailRules.ExpiresAt(config, now)),
             config.SendsPerDay,
             to.InboxSize,
             now))).ConfigureAwait(false);
         if (result == MailResultCode.Ok)
         {
-            MailLog.Sent(logger, ticket.CharacterId, recipient.CharacterId, id, ticket.Held!.Handover.Leaving.Count, ticket.Gold, ticket.Postage);
+            MailLog.Sent(logger, ticket.CharacterId, recipient.CharacterId, id, ticket.Attached.Length, ticket.Gold, ticket.Postage);
         }
 
         // A refused send names no letter.

@@ -67,6 +67,9 @@ public sealed class HandCraftedMapTemplate
     /// <summary>Primary Airship Balloon dock tile.</summary>
     public (int X, int Y) BalloonDockTile { get; }
 
+    /// <summary>Gets the tile of the guild chest (ADR-085 D4); null when the map names none.</summary>
+    public (int X, int Y)? GuildVaultTile { get; init; }
+
     /// <summary>Ordered floor and structure placements for this map.</summary>
     public IReadOnlyList<HandCraftedStructurePlacement> Structures { get; }
 

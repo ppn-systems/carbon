@@ -97,22 +97,18 @@ internal sealed class HandoverRequests
 
     public static IEnumerable<HandoverRefusal> RefusalsOf(HandoverKind kind)
     {
-        if (kind == HandoverKind.ClaimGold)
-        {
-            return [HandoverRefusal.PurseFull];
-        }
-
         HandoverRefusal[] everyone = [HandoverRefusal.Away, HandoverRefusal.Duel, HandoverRefusal.Trade];
         return everyone.Concat(kind switch
         {
             HandoverKind.Create or HandoverKind.Send => [HandoverRefusal.SlotChanged, HandoverRefusal.PurseShort],
             HandoverKind.Buy => [HandoverRefusal.FullBag, HandoverRefusal.PurseShort],
             HandoverKind.ClaimItem => [HandoverRefusal.FullBag],
+            HandoverKind.ClaimGold => [HandoverRefusal.PurseFull],
             HandoverKind.ClaimLetter => [HandoverRefusal.FullBag, HandoverRefusal.PurseFull],
             HandoverKind.Deposit => [HandoverRefusal.SlotChanged],
             HandoverKind.Withdraw => [HandoverRefusal.SlotChanged, HandoverRefusal.FullBag],
             HandoverKind.Donate => [HandoverRefusal.PurseShort],
-            HandoverKind.Cancel or HandoverKind.ClaimGold or _ => [],
+            HandoverKind.Cancel or _ => [],
         });
     }
 
@@ -165,7 +161,13 @@ internal sealed class HandoverRequests
         string label = $"handover {kind} {refusal}";
         SortedDictionary<uint, long> before = await _world.CountAsync(label).ConfigureAwait(false);
         _world.Note(label);
+        ItemSlot[] bag = actor.Inventory.Slots.ToArray();
+        long gold = actor.Wallet.Gold;
+        int from = _world.TextLength;
         await _world.ServeAsync(request.Start()).ConfigureAwait(false);
+        this.Answered(request, from, ReplyTo(kind, refusal), label);
+        actor.Inventory.Slots.ToArray().Should().Equal(bag, "'{0}' was refused", label);
+        actor.Wallet.Gold.Should().Be(gold, "'{0}' was refused", label);
         await _world.CountAsync(label, before).ConfigureAwait(false);
         await undo().ConfigureAwait(false);
         await this.FinishAsync(request).ConfigureAwait(false);
@@ -177,7 +179,7 @@ internal sealed class HandoverRequests
         string label = $"handover {kind} {failure}";
         SortedDictionary<uint, long> before = await _world.CountAsync(label).ConfigureAwait(false);
         _world.Note(label);
-        int from = _world.Text.Length;
+        int from = _world.TextLength;
         bool refused = failure is HandoverFailure.StoreFails or HandoverFailure.LeftRefused or HandoverFailure.BackRefused;
         if (refused)
         {
@@ -215,6 +217,7 @@ internal sealed class HandoverRequests
         }
 
         _world.Stage.Step(2);
+        this.Answered(request, from, refused ? "StorageFailed" : "Ok", label);
         this.Charge(request, from);
         await _world.Directory.FlushDirtyPersistenceAsync().ConfigureAwait(false);
         await _world.CountAsync(label, before).ConfigureAwait(false);
@@ -226,7 +229,7 @@ internal sealed class HandoverRequests
     {
         (Request[] requests, SortedDictionary<uint, long> before) = await this.ThreeAsync("handover closing before").ConfigureAwait(false);
         await _world.Database.BreakAsync(requests[1].Table, requests[1].Operation).ConfigureAwait(false);
-        int from = _world.Text.Length;
+        int from = _world.TextLength;
         (Task Running, TaskCompletionSource Release)[] held = this.HoldAll(requests);
         _world.Directory.FailPendingCommands();
         foreach ((Task running, TaskCompletionSource release) in held)
@@ -249,7 +252,7 @@ internal sealed class HandoverRequests
         string label = $"handover closing after {kind}";
         SortedDictionary<uint, long> before = await _world.CountAsync(label).ConfigureAwait(false);
         _world.Note(label);
-        int from = _world.Text.Length;
+        int from = _world.TextLength;
         (Task Running, TaskCompletionSource Release)[] held = this.HoldAll([request]);
         held[0].Release.SetResult();
         await Eventually.UntilAsync(
@@ -258,6 +261,21 @@ internal sealed class HandoverRequests
         await _world.ServeAsync(held[0].Running).ConfigureAwait(false);
         return await this.ClosedAsync([request], from, label, before).ConfigureAwait(false);
     }
+
+    // A cancel holds nothing, so a duel or a trade does not stand against it.
+    private static string ReplyTo(HandoverKind kind, HandoverRefusal refusal) => refusal switch
+    {
+        HandoverRefusal.Away => "OutOfReach",
+        HandoverRefusal.Duel or HandoverRefusal.Trade => kind == HandoverKind.Cancel ? "Ok" : "Unavailable",
+        HandoverRefusal.SlotChanged => "SlotChanged",
+        HandoverRefusal.PurseShort => "NotEnoughGold",
+        HandoverRefusal.PurseFull => "WalletFull",
+        HandoverRefusal.FullBag or _ => "BagFull",
+    };
+
+    private void Answered(Request request, int from, string code, string label) =>
+        _world.TextFrom(from).Contains(request.Line(code), StringComparison.Ordinal)
+            .Should().BeTrue("'{0}' must be answered {1}", label, code);
 
     private static void Empty(PlayerState actor)
     {
@@ -314,7 +332,7 @@ internal sealed class HandoverRequests
     // What a request that went through paid and nobody holds any more.
     private void Charge(Request request, int from)
     {
-        if (request.Sunk > 0L && _world.Text.IndexOf(request.Done, from, StringComparison.Ordinal) >= 0)
+        if (request.Sunk > 0L && _world.TextFrom(from).Contains(request.Line("Ok"), StringComparison.Ordinal))
         {
             _world.Goods.Sunk += request.Sunk;
         }
@@ -368,7 +386,7 @@ internal sealed class HandoverRequests
         Action<PlayerState>? change = null) =>
         new(
             connection, who, start, _world.AuctionStore.HoldNextCommit, lose => _world.AuctionStore.LoseTheAnswer = lose,
-            table, operation, sunk, $"SendAuctionResult {connection} {kind} Ok", change);
+            table, operation, sunk, $"SendAuctionResult {connection} {kind} ", " ", change);
 
     private Task<(ulong Connection, CharacterRecord Record)> AtHouseAsync(long gold, params (int Slot, ItemSlot Item)[] bag) =>
         _world.JoinAsync(_world.NextName("Trader"), HandoverWorld.House, gold, bag);
@@ -434,7 +452,7 @@ internal sealed class HandoverRequests
         Action<PlayerState>? change = null) =>
         new(
             connection, who, start, _world.MailStore.HoldNextCommit, lose => _world.MailStore.LoseTheAnswer = lose,
-            "mails", operation, sunk, $"SendMailNotice {connection} {kind} Ok", change);
+            "mails", operation, sunk, $"SendMailNotice {connection} {kind} ", " ", change);
 
     private async Task<Request> SendRequestAsync()
     {
@@ -498,7 +516,7 @@ internal sealed class HandoverRequests
 
         return new Request(
             who, _wardenRecord, start, _world.VaultStore.HoldNextCommit, lose => _world.VaultStore.LoseTheAnswer = lose,
-            "guild_vault_log", "INSERT", 0L, string.Empty, _ => expected = _world.Id("wood_sword"));
+            "guild_vault_log", "INSERT", 0L, $"SendGuildVaultStatus {who} GuildVaultView{{Result=", ";", _ => expected = _world.Id("wood_sword"));
     }
 
     private sealed record Request(
@@ -510,6 +528,11 @@ internal sealed class HandoverRequests
         string Table,
         string Operation,
         long Sunk,
-        string Done,
-        Action<PlayerState>? Change);
+        string Before,
+        string After,
+        Action<PlayerState>? Change)
+    {
+        /// <summary>Gets how the reply to this request with <paramref name="code"/> starts in the transcript.</summary>
+        public string Line(string code) => this.Before + code + this.After;
+    }
 }

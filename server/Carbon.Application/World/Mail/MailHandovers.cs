@@ -121,6 +121,7 @@ internal sealed class MailHandovers(PlayerRegistry players, WorldSimulation simu
             leaving[i] = new LeavingUnits(line.BagSlot, bag.GetSlot(line.BagSlot));
         }
 
+        ticket.Attached = Array.ConvertAll(leaving, l => l.Stack);
         return new GoodsHandover
         {
             Leaving = leaving,

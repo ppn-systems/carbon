@@ -108,7 +108,7 @@ public sealed partial class AuctionService : IAuctionService
                     ticket.CharacterId,
                     ticket.AccountId,
                     ticket.CharacterName,
-                    ticket.Held!.Handover.Leaving[0].Stack,
+                    ticket.Listed,
                     ticket.Category,
                     ticket.Tier,
                     price,

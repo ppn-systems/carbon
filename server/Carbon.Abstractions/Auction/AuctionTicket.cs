@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Items.Containers;
 using System;
 using System.Threading.Tasks;
 using Carbon.Contracts.Items;
@@ -57,6 +58,9 @@ public sealed class AuctionTicket : IPreparedTicket<AuctionTicket>
 
     /// <summary>Gets or sets the item tier of a created listing.</summary>
     public byte Tier { get; set; }
+
+    /// <summary>Gets or sets the stack a creation takes into its listing.</summary>
+    public ItemSlot Listed { get; set; }
 
     /// <summary>Gets or sets the save the world needs before it can prepare this request; nothing is held meanwhile.</summary>
     public Task? SaveFirst { get; set; }

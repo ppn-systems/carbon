@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Items.Containers;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -46,6 +47,9 @@ public sealed class MailTicket : IPreparedTicket<MailTicket>
 
     /// <summary>Gets or sets the actor's name.</summary>
     public string CharacterName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the stacks a send takes into its letter, in the order of <see cref="Lines"/>.</summary>
+    public ItemSlot[] Attached { get; set; } = [];
 
     /// <summary>Gets or sets the save the world needs before it can prepare this request; nothing is held meanwhile.</summary>
     public Task? SaveFirst { get; set; }

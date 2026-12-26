@@ -51,6 +51,9 @@ public sealed class GuildVaultTicket : IPreparedTicket<GuildVaultTicket>
     /// <summary>Gets the vault slots the operation changed.</summary>
     public List<GuildVaultSlotRecord> Changed { get; } = [];
 
+    /// <summary>Gets or sets the stack a deposit takes from the bag or a withdrawal brings to it; nothing otherwise.</summary>
+    public ItemSlot Moved { get; set; }
+
     /// <summary>Gets or sets the save the world needs before it can prepare this request; nothing is held meanwhile.</summary>
     public Task? SaveFirst { get; set; }
 
