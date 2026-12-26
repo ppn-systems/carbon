@@ -98,8 +98,7 @@ internal sealed class SessionTransportRegistry : ISessionTransportRegistry, ICon
         IConnection? conn = this.ResolveHub()?.GetConnection(streamConnectionId);
         if (conn is not null && !conn.IsDisposed)
         {
-            // A stored session carries no identity (ADR-127 D6), so the client of a kicked or banned player cannot pick its
-            // signed-in session up again, and its next sign-in is answered.
+            // The connection is nobody's from here on: what is still queued for it finds no signed-in user.
             conn.Attributes.Clear();
             conn.Disconnect(reason);
         }

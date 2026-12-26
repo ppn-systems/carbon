@@ -23,6 +23,11 @@ internal sealed class UdpLink(Action<DatagramSession, CompositeSubscription> sub
     private CompositeSubscription? _subscriptions;
     private volatile DatagramSession? _session;
 
+    /// <summary>
+    /// Gets or sets the port bound to in place of the one the server's ticket names, so that tests can stand between.
+    /// </summary>
+    public ushort? Port { get; set; }
+
     /// <summary>Gets the session, connected or not.</summary>
     public DatagramSession? Session => _session;
 
@@ -51,7 +56,7 @@ internal sealed class UdpLink(Action<DatagramSession, CompositeSubscription> sub
 
                 using CancellationTokenSource deadline = new(s_bindDeadline, time);
                 using CancellationTokenSource bounded = CancellationTokenSource.CreateLinkedTokenSource(ct, deadline.Token);
-                await udp.ConnectAsync(host, null, bounded.Token).ConfigureAwait(false);
+                await udp.ConnectAsync(host, this.Port, bounded.Token).ConfigureAwait(false);
                 _session = udp;
                 return true;
             }

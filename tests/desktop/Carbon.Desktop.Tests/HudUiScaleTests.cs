@@ -19,6 +19,8 @@ using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud;
+using Carbon.Items.Containers;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Trade;
@@ -78,7 +80,6 @@ public sealed class HudUiScaleTests : IDisposable
             bool small = _hud.Input.IsPointInActiveModal(canvas, 1280, 720);
             bool large = _hud.Input.IsPointInActiveModal(canvas * 1.5f, 1920, 1080);
             large.Should().Be(small, $"{window} at {canvas}: window pixels map onto the canvas at 1.5x");
-            _hud.Input.TryHitTestModalCloseButton(canvas * 1.5f, 1920, 1080).Should().Be(_hud.Input.TryHitTestModalCloseButton(canvas, 1280, 720), $"{window} close at {canvas}");
             inside += small ? 1 : 0;
         }
 
@@ -117,8 +118,16 @@ public sealed class HudUiScaleTests : IDisposable
     }
 
     [Fact]
-    public void InventorySlots_AtFullHd_CentreAndHitAtOnePointFiveTimesTheirOneXPlace()
+    public async Task InventorySlots_AtFullHd_CentreAndHitAtOnePointFiveTimesTheirOneXPlace()
     {
+        RecordingWorldSession session = new();
+        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        uint item = session.Items.Rules.ItemCatalog.All[0].Id;
+        for (int slot = 0; slot < 42; slot += 5)
+        {
+            session[slot] = new ItemSlot(item, 1);
+        }
+
         this.Open("inventory");
         for (int slot = 0; slot < 42; slot += 5)
         {
@@ -127,8 +136,10 @@ public sealed class HudUiScaleTests : IDisposable
             large.X.Should().BeApproximately(small.X * 1.5f, 0.01f);
             large.Y.Should().BeApproximately(small.Y * 1.5f, 0.01f);
 
-            _hud.InventoryTab.TryHitTestInventorySlot(large, 1920, 1080, out ushort hit).Should().BeTrue();
-            hit.Should().Be((ushort)slot);
+            HudWindowInput press = new(large, 1920, 1080, LeftPressed: true, LeftHeld: true);
+            _hud.Input.DeliverInput(session, in press);
+            _hud.InventoryTab.CarriedSlot.Should().Be(slot);
+            _hud.PlayerWindow.PutDown();
         }
     }
 
@@ -281,8 +292,10 @@ public sealed class HudUiScaleTests : IDisposable
     }
 
     [Fact]
-    public void HudSteadyFrame_ScaleAndHitTests_AllocateNothing()
+    public async Task HudSteadyFrame_ScaleAndHitTests_AllocateNothing()
     {
+        RecordingWorldSession session = new();
+        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
         _ui.EnsureFonts(() => new ScaledFontCache(FakeFont));
         this.Open("inventory");
         Vector2 slot = _hud.InventoryTab.SlotCenter(7, 1920, 1080);
@@ -292,7 +305,8 @@ public sealed class HudUiScaleTests : IDisposable
             _ui.Resize(1920, 1080);
             _ = _ui.Font;
             _ = _hud.Input.IsPointInActiveModal(slot, 1920, 1080);
-            _ = _hud.InventoryTab.TryHitTestInventorySlot(slot, 1920, 1080, out _);
+            HudWindowInput hover = new(slot, 1920, 1080);
+            _ = _hud.Input.DeliverInput(session, in hover);
             _ = _hud.Elements.Hotbar.TryHitTestHotbar(slot, 1920, 1080, out _);
         });
 

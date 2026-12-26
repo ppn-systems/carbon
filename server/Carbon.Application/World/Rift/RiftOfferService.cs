@@ -11,6 +11,7 @@ using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.Persistence;
 using Carbon.Application.Parties;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common;
@@ -35,8 +36,10 @@ internal sealed class RiftOfferService
     private readonly List<RiftOffer> _riftOffers = [];
     private readonly HashSet<long> _riftStarting = [];
     private readonly IWorldJourneys _journeys;
-    private readonly RiftService _rift;
-    private readonly RiftService _hub;
+    private readonly RiftAdmission _rift;
+    private readonly RiftKeeperDesk _hub;
+    private readonly RiftLedger _ledger;
+    private readonly RiftDraw _draw;
     private readonly IRiftOutboundSink _outbound;
     private readonly Func<ISystemNoticeService?> _notices;
     private readonly string _riftWorldId;
@@ -50,8 +53,10 @@ internal sealed class RiftOfferService
 
     /// <summary>Initializes the offers of one rift world.</summary>
     /// <param name="journeys">Takes the party into the rift.</param>
-    /// <param name="rift">The runs of the rift world.</param>
+    /// <param name="rift">The way into the runs of the rift world.</param>
     /// <param name="hub">Where offers are made: the Rift Keeper and the players of Skyhaven.</param>
+    /// <param name="ledger">The rift world's progress and held pairs.</param>
+    /// <param name="draw">What an offer is made from.</param>
     /// <param name="outbound">Where offer states go.</param>
     /// <param name="notices">The chat lines, attached after the worlds are built.</param>
     /// <param name="riftWorldId">The rift world.</param>
@@ -63,8 +68,10 @@ internal sealed class RiftOfferService
     /// <param name="logger">The log.</param>
     public RiftOfferService(
         IWorldJourneys journeys,
-        RiftService rift,
-        RiftService hub,
+        RiftAdmission rift,
+        RiftKeeperDesk hub,
+        RiftLedger ledger,
+        RiftDraw draw,
         IRiftOutboundSink outbound,
         Func<ISystemNoticeService?> notices,
         string riftWorldId,
@@ -78,6 +85,8 @@ internal sealed class RiftOfferService
         _journeys = journeys;
         _rift = rift;
         _hub = hub;
+        _ledger = ledger;
+        _draw = draw;
         _outbound = outbound;
         _notices = notices;
         _riftWorldId = riftWorldId;
@@ -95,11 +104,12 @@ internal sealed class RiftOfferService
     /// <summary>Answers one request of a player about rifts.</summary>
     public async ValueTask<RiftStatusSnapshot> SubmitAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier)
     {
-        if (_rift.RiftLedger is not { } ledger || _rift.RiftTable is not { } table || this.Parties is null)
+        if (_draw.Table is not { } table || this.Parties is null)
         {
             return RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable);
         }
 
+        RiftLedger ledger = _ledger;
         if (action == RiftAction.Leave)
         {
             return this.IsIn(connectionId, _riftWorldId) && _rift.TryLeaveRift(connectionId)
@@ -139,7 +149,7 @@ internal sealed class RiftOfferService
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _rift.LogRiftStoreFailure(ex);
+            _logger?.StoreFailed(ex, "Rift progress");
             return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.Unavailable);
         }
 
@@ -165,7 +175,7 @@ internal sealed class RiftOfferService
             IsReply = true,
             BestTier = (byte)row.BestTier,
             MaxTier = (byte)RiftRules.OpenTierFor(row.BestTier),
-            RewardsToday = (byte)Math.Min(row.TakenOn(RiftRules.DayOf(_rift.RiftNow)), byte.MaxValue),
+            RewardsToday = (byte)Math.Min(row.TakenOn(RiftRules.DayOf(_draw.Now)), byte.MaxValue),
         };
     }
 
@@ -201,11 +211,11 @@ internal sealed class RiftOfferService
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _rift.LogRiftStoreFailure(ex);
+            _logger?.StoreFailed(ex, "Rift progress");
             return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.Unavailable);
         }
 
-        (RiftModifier First, RiftModifier Second) rolled = _rift.RollRiftModifiers();
+        (RiftModifier First, RiftModifier Second) rolled = _draw.Roll();
         Guid[] ids = new Guid[candidates.Count];
         for (int i = 0; i < ids.Length; i++)
         {
@@ -220,7 +230,7 @@ internal sealed class RiftOfferService
                 return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.InvalidRequest);
             }
 
-            DateTimeOffset now = _rift.RiftNow;
+            DateTimeOffset now = _draw.Now;
             if (!ledger.TryGetHeld(leaderId, ids, now, out RiftModifier first, out RiftModifier second, out DateTimeOffset drawn))
             {
                 (first, second) = rolled;
@@ -326,7 +336,7 @@ internal sealed class RiftOfferService
 
     private RiftStatusSnapshot AnswerRiftOffer(ulong connectionId, Guid characterId, bool ready, bool agree)
     {
-        RiftLedger ledger = _rift.RiftLedger!;
+        RiftLedger ledger = _ledger;
         RiftOffer? start = null;
         RiftStatusSnapshot reply;
         lock (_riftGate)
@@ -404,10 +414,12 @@ internal sealed class RiftOfferService
         List<RiftOffer>? starting = null;
         lock (_riftGate)
         {
-            if (_riftOffers.Count == 0 || _rift.RiftLedger is not { } ledger)
+            if (_riftOffers.Count == 0)
             {
                 return;
             }
+
+            RiftLedger ledger = _ledger;
 
             Span<PartyMemberRef> members = stackalloc PartyMemberRef[PartyRewardSplit.MaxMembers];
             for (int i = _riftOffers.Count - 1; i >= 0; i--)
@@ -600,7 +612,7 @@ internal sealed class RiftOfferService
             SecondsLeft = (ushort)((left + _tickRate - 1UL) / _tickRate),
             BestTier = (byte)row.BestTier,
             MaxTier = (byte)RiftRules.OpenTierFor(row.BestTier),
-            RewardsToday = (byte)Math.Min(row.TakenOn(RiftRules.DayOf(_rift.RiftNow)), byte.MaxValue),
+            RewardsToday = (byte)Math.Min(row.TakenOn(RiftRules.DayOf(_draw.Now)), byte.MaxValue),
             SelfIndex = (byte)self,
             MemberCount = (byte)offer.Members.Count,
             AgreedMask = (byte)agreed,

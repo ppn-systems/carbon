@@ -24,7 +24,6 @@ namespace Carbon.Application.World.Props;
 internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCommandHandler
 {
     private readonly WorldCommandQueue _commands;
-    private const uint AttackAbilityId = PlayerActionService.AttackAbilityId;
 
     private readonly Lock _gate;
     private readonly ChunkWorld2D _chunkWorld;
@@ -102,8 +101,8 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
             // Shares the attack cooldown with the tick-path tool swing, so the packet path cannot strike faster
             // than a normal swing (previously only the global per-connection packet limit applied).
             if (!state.IsCreative &&
-                (!_cooldowns.IsReady(state.Entity, AttackAbilityId) ||
-                 !_cooldowns.IsReady(state.Entity, PlayerActionService.ActionLockAbilityId)))
+                (!_cooldowns.IsReady(state.Entity, AbilityIds.Attack) ||
+                 !_cooldowns.IsReady(state.Entity, AbilityIds.ActionLock)))
             {
                 return new WorldMutationOutcome(OpStatus.RateLimited, 0);
             }
@@ -130,7 +129,7 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
                 return new WorldMutationOutcome(OpStatus.RateLimited, 0);
             }
 
-            _cooldowns.Start(state.Entity, AttackAbilityId, PlayerActionService.TakeAttackCooldownTicks(_tickRate, state, _needs));
+            _cooldowns.Start(state.Entity, AbilityIds.Attack, PlayerActionService.TakeAttackCooldownTicks(_tickRate, state, _needs));
 
             PropStrikeOutcome strike = _strikes.Strike(state, tileX, tileY, in existing, in activeSlot, out ItemSlot? toolWear);
             _notice.Tell(

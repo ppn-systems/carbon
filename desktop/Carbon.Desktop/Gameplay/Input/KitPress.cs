@@ -25,7 +25,7 @@ internal sealed class KitPress(IWorldSession session, BuildPaletteState palette)
             return false;
         }
 
-        _ = session.TryPlaceStructure(press.TileX, press.TileY, type, rotation);
+        _ = session.Building.TryPlaceStructure(press.TileX, press.TileY, type, rotation);
         return true;
     }
 }

@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 internal static class GableRoofPainter
 {
     public static void Draw(
-        GeometryBatch batch, RoofStyle style, in RoofPalette p, RectangleF roof, int budget, float alpha, bool joints, bool snowed)
+        GeometryBatch batch, RoofStyle style, in RoofPalette p, RectangleF roof, int budget, float alpha, bool joints, in RoofSky sky)
     {
         float left = roof.X;
         float top = roof.Y;
@@ -21,10 +21,11 @@ internal static class GableRoofPainter
         float h = roof.Height;
         bool ridgeX = w >= h;
         float half = MathF.Floor((ridgeX ? h : w) * 0.5f);
-        if (snowed)
+        if (sky.Snowed)
         {
             budget -= (int)(w / 4f) + 24; // the snow that goes over the shingles
         }
+
         if (ridgeX)
         {
             batch.Fill(left, top, w, half, p.Light);
@@ -48,9 +49,9 @@ internal static class GableRoofPainter
             ShinglePainter.Draw(batch, new RectangleF(left + half, top, w - half, h - 2f), size, joints, thatch, in p, ref budget);
         }
 
-        if (snowed)
+        if (sky.Snowed)
         {
-            _ = RoofSnowPainter.Cover(batch, roof, new SnowSlopes(ridgeX, (ridgeX ? top : left) + half), SnowEdge.All, alpha);
+            _ = RoofSnowPainter.Cover(batch, roof, new SnowSlopes(ridgeX, (ridgeX ? top : left) + half), SnowEdge.All, alpha, sky.Fresh);
             return;
         }
 

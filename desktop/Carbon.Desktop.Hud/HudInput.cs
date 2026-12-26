@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
@@ -198,19 +197,6 @@ public sealed class HudInput
         return _focusTargets.Count;
     }
 
-    /// <summary>Returns whether <paramref name="mousePos"/> hits the close button of whichever modal is open.</summary>
-    public bool TryHitTestModalCloseButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        if (!_surface.State.IsVisible || viewportWidth <= 0 || viewportHeight <= 0)
-        {
-            return false;
-        }
-
-        HudWindow? window = _windows.Current;
-        return window is not null && window.HitCloseButton(mousePos, viewportWidth, viewportHeight);
-    }
-
     /// <summary>Returns whether <paramref name="mousePos"/> falls inside the currently open modal window (including top tabs).</summary>
     public bool IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
@@ -224,16 +210,23 @@ public sealed class HudInput
         return window is not null && window.Contains(mousePos, viewportWidth, viewportHeight);
     }
 
-    /// <summary>Gets the field typed letters go to: the focused one of the window on top, or <see langword="null"/>.</summary>
-    public TextFieldBuffer? TextField => this.Top?.TextField is { IsFocused: true } focused ? focused : null;
-
-    /// <summary>Gives a frame's input, its pointer in window pixels, to the window on top.</summary>
-    internal void DeliverInput(IWorldSession session, in HudWindowInput input)
+    /// <summary>
+    /// Gives a frame's input, its pointer in window pixels, to the window on top. Returns <see langword="false"/> when none
+    /// takes it, so the input is the world's: no window, a hidden HUD, or a server's window in a solo world.
+    /// </summary>
+    internal bool DeliverInput(IWorldSession session, in HudWindowInput input)
     {
-        if (this.Top is { } window && this.TryToCanvas(in input, out HudWindowInput canvas))
+        if (this.Top is not { } window || (!window.ServesSoloWorld && _surface.State.IsSingleplayer))
+        {
+            return false;
+        }
+
+        if (this.TryToCanvas(in input, out HudWindowInput canvas))
         {
             window.HandleInput(session, in canvas);
         }
+
+        return true;
     }
 
     /// <summary>Gives a wheel turn to the window on top; returns whether it used it.</summary>

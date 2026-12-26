@@ -12,16 +12,27 @@ namespace Carbon.Desktop.Networking.Connection;
 
 /// <summary>
 /// The encrypted TCP link: its options, its packet handlers, the connect with its handshake refusal, the time sync, the
-/// resume state and the teardown. Opening and closing run under the connect gate of <see cref="TransportLinks"/>; any
+/// keep-alive and the teardown. Opening and closing run under the connect gate of <see cref="TransportLinks"/>; any
 /// thread reads it.
 /// </summary>
 /// <param name="serverPublicKeyHex">Pinned server key, or <see langword="null"/> to trust on first use.</param>
 /// <param name="subscribe">Adds the packet handlers to a fresh session.</param>
 internal sealed class TcpLink(string? serverPublicKeyHex, Action<TcpSession, CompositeSubscription> subscribe) : IDisposable
 {
+    // A link that has answered nothing for this long while the hero is in a world is lost: a path that dies without a
+    // word says so no other way, and the hero is brought back by itself. Long enough for a network that stalls and
+    // recovers; the package's ping, answered beside the world's tick, is what asks.
+    private const int WorldSilenceMilliseconds = 10_000;
+
+    // How that time is spent: two pings, each sent after a pause and then waited for. Outside a world nothing brings a
+    // lost link back, so it is given twice as many.
+    private const int WorldMisses = 2;
+    private const int MissesElsewhere = 2 * WorldMisses;
+    private const int KeepAliveIntervalMilliseconds = 2_000;
+    private const int KeepAliveTimeoutMilliseconds = (WorldSilenceMilliseconds / WorldMisses) - KeepAliveIntervalMilliseconds;
+
     private readonly Action<TcpSession, CompositeSubscription> _subscribe = subscribe ?? throw new ArgumentNullException(nameof(subscribe));
     private CompositeSubscription? _subscriptions;
-    private SessionState? _resumeState;
     private CancellationTokenSource? _operations;
     private volatile TcpSession? _session;
     private ushort _port;
@@ -53,17 +64,13 @@ internal sealed class TcpLink(string? serverPublicKeyHex, Action<TcpSession, Com
         return null;
     }
 
-    /// <summary>Opens a session; the link must be closed, keeping the resume state when <paramref name="allowResume"/>.</summary>
-    public async Task<TcpSession> OpenAsync(string host, ushort port, bool allowResume, CancellationToken ct)
+    /// <summary>Opens a session with a full handshake; the link must be closed.</summary>
+    /// <remarks>
+    /// Never a resumed one: the server goes on from the frame count it had accepted, a new session counts from the start,
+    /// and so what it sends passes for a replay and is dropped without an answer, its sign-in first.
+    /// </remarks>
+    public async Task<TcpSession> OpenAsync(string host, ushort port, CancellationToken ct)
     {
-        SessionState? sharedState = allowResume && _resumeState is { } savedState && HasResumeState(savedState)
-            ? CloneResumeState(savedState)
-            : null;
-        if (!allowResume)
-        {
-            _resumeState = null;
-        }
-
         TcpSession tcp = new(
             new TransportOptions
             {
@@ -73,15 +80,13 @@ internal sealed class TcpLink(string? serverPublicKeyHex, Action<TcpSession, Com
                 AllowTofu = string.IsNullOrWhiteSpace(serverPublicKeyHex),
                 PersistTofuKey = false,
                 EncryptRequestsByDefault = true,
-                KeepAliveIntervalMillis = 15_000,
-                KeepAliveTimeoutMillis = 5_000,
-                KeepAliveMissThreshold = 3,
-                ResumeEnabled = true,
-                ResumeTimeoutMillis = 3_000,
-                ResumeFallbackToHandshake = true,
+                KeepAliveIntervalMillis = KeepAliveIntervalMilliseconds,
+                KeepAliveTimeoutMillis = KeepAliveTimeoutMilliseconds,
+                KeepAliveMissThreshold = MissesElsewhere,
+                ResumeEnabled = false,
                 TimeSyncEnabled = true,
             },
-            sharedState);
+            null);
 
         CompositeSubscription subscriptions = new();
         _subscriptions = subscriptions;
@@ -89,11 +94,6 @@ internal sealed class TcpLink(string? serverPublicKeyHex, Action<TcpSession, Com
 
         _session = tcp;
         await HandshakeRefusal.ConnectAsync(tcp, host, port, ct).ConfigureAwait(false);
-        if (HasResumeState(tcp.State))
-        {
-            _resumeState = CloneResumeState(tcp.State);
-        }
-
         try
         {
             _ = await tcp.SyncTimeAsync(timeoutMs: 2_000, ct).ConfigureAwait(false);
@@ -107,6 +107,18 @@ internal sealed class TcpLink(string? serverPublicKeyHex, Action<TcpSession, Com
         _port = port;
         _operations = new CancellationTokenSource();
         return tcp;
+    }
+
+    /// <summary>Gets how many pings the session may miss before it counts as lost; 0 with no session.</summary>
+    public int Misses => _session?.Options.KeepAliveMissThreshold ?? 0;
+
+    /// <summary>The hero is in a world, or left it: how long a silent link is waited for follows.</summary>
+    public void HeroInWorld(bool inWorld)
+    {
+        if (_session is { } session)
+        {
+            session.Options.KeepAliveMissThreshold = inWorld ? WorldMisses : MissesElsewhere;
+        }
     }
 
     /// <summary>Releases what <see cref="CloseAsync"/> left; the link is closed first.</summary>
@@ -126,23 +138,14 @@ internal sealed class TcpLink(string? serverPublicKeyHex, Action<TcpSession, Com
         _operations = null;
     }
 
-    /// <summary>Closes the session, keeping what resumes it unless <paramref name="keepResume"/> is false.</summary>
-    public async Task CloseAsync(bool keepResume)
+    /// <summary>Closes the session.</summary>
+    public async Task CloseAsync()
     {
         this.CancelOperations();
         _subscriptions?.Dispose();
         _subscriptions = null;
 
         TcpSession? session = _session;
-        if (!keepResume)
-        {
-            _resumeState = null;
-        }
-        else if (session is not null && HasResumeState(session.State))
-        {
-            _resumeState = CloneResumeState(session.State);
-        }
-
         if (session is not null)
         {
             try
@@ -164,12 +167,4 @@ internal sealed class TcpLink(string? serverPublicKeyHex, Action<TcpSession, Com
         this.Host = string.Empty;
         _port = 0;
     }
-
-    private static bool HasResumeState(SessionState state) => state.SessionToken != 0 && !state.Secret.IsZero;
-
-    private static SessionState CloneResumeState(SessionState source) => new()
-    {
-        SessionToken = source.SessionToken,
-        Secret = source.Secret,
-    };
 }

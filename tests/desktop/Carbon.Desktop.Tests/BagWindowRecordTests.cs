@@ -74,7 +74,7 @@ public sealed class BagWindowRecordTests : BagRecordTestBase
     private void RecordDialogs(Dictionary<string, string> record)
     {
         this.Creative(false);
-        InventoryDialogState dialog = this.Stage.Hud.InventoryTab.Dialog;
+        InventoryDialogState dialog = this.Stage.Hud.InventoryTab.Question;
         ItemSlot stack = this.Stage.World.Inventory[10];
         _ = dialog.OpenSplit(10, in stack);
         record["split dialog"] = this.Stage.Picture(this.Tab, 1280, 720, new Vector2(5f, 5f));

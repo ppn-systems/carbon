@@ -18,7 +18,6 @@ using Carbon.Application.World.WorldChat;
 using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS;
 using System.Collections.Generic;
-using System;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -79,14 +78,11 @@ internal sealed class CharacterParts
             // The deaths are built further down, on top of combat.
             Die, built.Ground.Clock, this.EnchantHooks,
             (attacker, monster, damage, killed) => this.LateDeaths.Value.OnHurt(attacker, monster, damage, killed));
-        PlayerStatsSnapshotBuilder statsSnapshots = new(built.Ground.Simulation, this.ProgressionService, this.Needs, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Tables);
+        PlayerStatsSnapshotBuilder statsSnapshots = new(built.Ground.Simulation, this.ProgressionService, this.Needs, built.Ground.Cooldowns, built.Dependencies.TickRate, built.Ground.Tables);
         this.Chat = new WorldChat.WorldChatService(built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, this.ProgressionService, built.Ground.Clock, this.BagLocks);
         this.Updates = new PlayerUpdateReplicator(built.Ground.Outbound, built.Ground.Area, statsSnapshots, this.Chat, built.Ground.Tables);
         this.Power = new Progression.PowerAwardService(built.Ground.Simulation, this.ProgressionService, this.Updates);
-        // Only the rift world clears rifts, and it cannot without the progress it pays by.
-        this.RiftLedger = built.Ground.Traits.IsRift || built.Dependencies.RiftStore is not null
-            ? new Rift.RiftLedger(built.Dependencies.RiftStore ?? throw new ArgumentNullException(nameof(built), "A rift world needs a rift store."))
-            : null;
+        this.RiftLedger = new Rift.RiftLedger(built.Dependencies.RiftStore);
         QuestRules quests = QuestRules.Compile(
             built.Dependencies.Quests, built.Creature.CreatureCatalog, built.Ground.Tables.ItemRules.ItemCatalog, built.Ground.Npcs);
         this.StoredBests = new Quests.StoredBests(built.Ground.Shared.TowerLedger, this.RiftLedger, built.Ground.Logger);
@@ -178,7 +174,7 @@ internal sealed class CharacterParts
 
     internal QuestRequests QuestRequests { get; }
 
-    internal Rift.RiftLedger? RiftLedger { get; }
+    internal Rift.RiftLedger RiftLedger { get; }
 
     internal StatusEffectService StatusEffects { get; }
 

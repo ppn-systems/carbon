@@ -193,7 +193,7 @@ public sealed class NothingOnTheHeroTests
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
         NameplateLayout layout = LayOut(world, out CameraRig2D camera, frames: 40);
         LootLabelRenderer labels = new(new LootDropTracker());
-        labels.Layout(font, null, camera, world, null, null, -1, 0f, reduceMotion: false);
+        labels.Layout(font, null, camera, world, null, null, -1, 0f, reduceMotion: false, plain: false);
         float textTop = drop ? labels.TextTopOf(6UL) : layout.TextTopOf(6UL);
         textTop.Should().NotBe(float.PositiveInfinity);
         Vector2 screen = camera.Camera.WorldToScreen(in at);
@@ -331,7 +331,7 @@ public sealed class NothingOnTheHeroTests
         using SpriteBatch sprites = new(device);
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
         LootLabelRenderer renderer = new(new LootDropTracker());
-        renderer.Layout(font, null, new CameraRig2D(new Camera2D(1280, 720), false), world, null, null, -1, 0f, reduceMotion: false);
+        renderer.Layout(font, null, new CameraRig2D(new Camera2D(1280, 720), false), world, null, null, -1, 0f, reduceMotion: false, plain: false);
         renderer.Lines.Length.Should().Be(1);
 
         world.Entities.Clear(); // picked up between the layout and the draw calls

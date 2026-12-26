@@ -5,6 +5,7 @@ using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
@@ -22,17 +23,48 @@ public sealed class InventoryTab : HudPlayerTab
     private readonly HudSurface _surface;
     private readonly InventoryModalWidget _widget;
 
-    internal InventoryTab(HudSurface surface)
+    private readonly BagInput _input;
+
+    internal InventoryTab(HudSurface surface, ToastFeedWidget toasts)
     {
         _surface = surface;
         _widget = new InventoryModalWidget(surface.State, this);
+        _input = new BagInput(this, toasts);
+    }
+
+    /// <summary>Gets the state of the open split or confirm question (ADR-020).</summary>
+    public InventoryDialogState Question => _widget.Question.State;
+
+    /// <summary>Gets the active character's favourite items.</summary>
+    internal CharacterMarks Marks => _surface.State.Marks;
+
+    /// <summary>Puts a carried stack back without a request.</summary>
+    internal void PutDown() => _input.Drag.PutDown();
+
+    internal void HandleInput(IWorldSession session, in HudWindowInput input) => _input.Handle(session, in input);
+
+    internal void CloseWindow() => this.Window!.Registry.Close(this.Window);
+
+    /// <summary>
+    /// Returns whether a canvas point counts as on the bag. The close button does not while nothing is carried, so a press
+    /// on it closes the window as one beside it does; a carried stack pressed there is not dropped.
+    /// </summary>
+    internal bool IsOverBag(Vector2 mouse, int width, int height) =>
+        !(this.CarriedSlot < 0 && this.HitCloseButton(mouse, width, height)) && this.Contains(mouse, width, height);
+
+    /// <summary>Hit-tests a canvas point against the slots.</summary>
+    internal bool TryHitSlot(Vector2 mouse, int width, int height, out ushort slot) => _widget.TryHitTestSlot(mouse, width, height, out slot);
+
+    /// <summary>Takes a number key over the bag or the catalog, the point in window pixels; returns whether it was used.</summary>
+    public bool TryTakeNumberKey(IWorldSession session, byte hotbarIndex, bool shift, Vector2 mouseScreen, int windowWidth, int windowHeight)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        (Vector2 mouse, int width, int height) = _surface.ToCanvas(mouseScreen, windowWidth, windowHeight);
+        return _surface.State.IsVisible && _input.TryTakeNumberKey(session, hotbarIndex, shift, mouse, width, height);
     }
 
     /// <summary>Gets or sets the bag slot carried by the cursor, or <c>-1</c>.</summary>
     public int CarriedSlot { get; set; } = -1;
-
-    /// <summary>Gets the split/confirm dialog's state (ADR-020).</summary>
-    public InventoryDialogState Dialog => _widget.Question.State;
 
     /// <summary>Gets the window-pixel centre of slot <paramref name="slotIndex"/> (screenshot previews).</summary>
     public Vector2 SlotCenter(int slotIndex, int windowWidth, int windowHeight)
@@ -87,103 +119,53 @@ public sealed class InventoryTab : HudPlayerTab
 
     internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
 
-    /// <summary>Hit-tests the inventory dialog's buttons.</summary>
-    public InventoryDialogButton HitTestInventoryDialog(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _widget.Question.HitTest(mousePos, viewportWidth, viewportHeight);
-    }
-
-    /// <summary>Hit-tests the inventory's Potentials popup button.</summary>
-    public bool TryHitTestInventoryCharacterDetailsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && this.IsShowing &&
-            _widget.TryHitTestButton(InventoryButton.Potentials, mousePos, viewportWidth, viewportHeight);
-    }
-
-    /// <summary>Hit-tests the inventory's quick stack button.</summary>
-    public bool TryHitTestInventoryQuickStackButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && this.IsShowing &&
-            _widget.TryHitTestButton(InventoryButton.QuickStack, mousePos, viewportWidth, viewportHeight);
-    }
-
-    /// <summary>Hit-tests the inventory's sort button.</summary>
-    public bool TryHitTestInventorySortButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && this.IsShowing &&
-            _widget.TryHitTestButton(InventoryButton.Sort, mousePos, viewportWidth, viewportHeight);
-    }
-
-    /// <summary>Hit-tests the inventory's Skills popup button.</summary>
-    public bool TryHitTestInventorySkillsButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
-    {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _surface.State.IsVisible && this.IsShowing &&
-            _widget.TryHitTestButton(InventoryButton.Skills, mousePos, viewportWidth, viewportHeight);
-    }
-
-    /// <summary>Hit-tests screen-space coordinates against any of the 42 slots in the Inventory tab.</summary>
-    public bool TryHitTestInventorySlot(Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort slotIndex)
-    {
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        slotIndex = 0;
-        return _surface.State.IsVisible && this.IsShowing && viewportWidth > 0 && viewportHeight > 0 &&
-            _widget.TryHitTestSlot(mousePos, viewportWidth, viewportHeight, out slotIndex);
-    }
-
-    /// <summary>Clicks or drags the vertical Creative Catalog scrollbar (ADR-078).</summary>
-    public bool TryScrubCreativeScrollbar(Vector2 mousePos, int viewportWidth, int viewportHeight, bool mousePressed, bool mouseDown)
+    /// <summary>Clicks or drags the vertical Creative Catalog scrollbar (ADR-078); the point is in canvas units, as for the catalog's other tests.</summary>
+    internal bool TryScrubCreativeScrollbar(Vector2 mouse, int width, int height, bool mousePressed, bool mouseDown)
     {
         CreativeCatalogState catalog = this.Creative;
-        bool shown = _surface.State.IsVisible && this.IsShowing &&
-            viewportWidth > 0 && viewportHeight > 0;
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        InventoryPage page = _widget.PageAt(viewportWidth, viewportHeight);
+        bool shown = _surface.State.IsVisible && this.IsShowing && width > 0 && height > 0;
+        InventoryPage page = _widget.PageAt(width, height);
         PlayerModalLayout layout = page.Layout;
         RectangleF track = Inventory.CreativeCatalogLayout.GetScrollbarTrackRect(in layout);
-        return catalog.ScrollBar.HandlePointer(in track, catalog.Rows, mousePos, mousePressed, shown && !page.ShowsBag && mouseDown);
+        return catalog.ScrollBar.HandlePointer(in track, catalog.Rows, mouse, mousePressed, shown && !page.ShowsBag && mouseDown);
     }
 
     /// <summary>Hit-tests the Creative Catalog search box and optional clear button (ADR-078).</summary>
-    public bool TryHitTestCreativeSearchBox(Vector2 mousePos, int viewportWidth, int viewportHeight, out bool clearClicked)
+    internal bool TryHitTestCreativeSearchBox(Vector2 mouse, int width, int height, out bool clearClicked)
     {
         clearClicked = false;
-        if (!this.TryCreativePage(ref mousePos, viewportWidth, viewportHeight, out InventoryPage page) || page.ShowsBag)
+        if (!this.TryCreativePage(width, height, out InventoryPage page) || page.ShowsBag)
         {
             return false;
         }
 
         PlayerModalLayout layout = page.Layout;
-        return _widget.CreativePanel.SearchLine.TryHit(mousePos, in layout, out clearClicked);
+        return _widget.CreativePanel.SearchLine.TryHit(mouse, in layout, out clearClicked);
     }
 
     /// <summary>Hit-tests the Creative Destroy-Item Trash slot across all Creative tabs (ADR-078).</summary>
-    public bool TryHitTestCreativeTrashButton(Vector2 mousePos, int viewportWidth, int viewportHeight)
+    internal bool TryHitTestCreativeTrashButton(Vector2 mouse, int width, int height)
     {
-        if (!this.TryCreativePage(ref mousePos, viewportWidth, viewportHeight, out InventoryPage page))
+        if (!this.TryCreativePage(width, height, out InventoryPage page))
         {
             return false;
         }
 
         PlayerModalLayout layout = page.Layout;
-        return CatalogDestroySlot.TryHit(mousePos, in layout, out _);
+        return CatalogDestroySlot.TryHit(mouse, in layout, out _);
     }
 
     /// <summary>Hit-tests the 8 protruding Creative Inventory tabs (ADR-078).</summary>
-    public bool TryHitTestCreativeCategoryTab(Vector2 mousePos, int viewportWidth, int viewportHeight, out int tabIndex)
+    internal bool TryHitTestCreativeCategoryTab(Vector2 mouse, int width, int height, out int tabIndex)
     {
         tabIndex = 0;
-        if (!this.TryCreativePage(ref mousePos, viewportWidth, viewportHeight, out InventoryPage page))
+        if (!this.TryCreativePage(width, height, out InventoryPage page))
         {
             return false;
         }
 
         PlayerModalLayout layout = page.Layout;
-        if (_widget.CreativePanel.Tabs.TryHit(mousePos, in layout, out CreativeCatalogCategory cat, out _))
+        if (_widget.CreativePanel.Tabs.TryHit(mouse, in layout, out CreativeCatalogCategory cat, out _))
         {
             tabIndex = (int)cat;
             return true;
@@ -193,11 +175,11 @@ public sealed class InventoryTab : HudPlayerTab
     }
 
     /// <summary>Hit-tests a catalog item in the Creative Catalog grid (ADR-078).</summary>
-    public bool TryHitTestCreativeCatalogItem(
+    internal bool TryHitTestCreativeCatalogItem(
         IWorldReadModel world,
-        Vector2 mousePos,
-        int viewportWidth,
-        int viewportHeight,
+        Vector2 mouse,
+        int width,
+        int height,
         out ushort itemId,
         out int maxStack)
     {
@@ -205,14 +187,14 @@ public sealed class InventoryTab : HudPlayerTab
         itemId = 0;
         maxStack = 1;
         if (!_surface.State.IsVisible || !this.IsShowing ||
-            !this.TryCreativePage(ref mousePos, viewportWidth, viewportHeight, out InventoryPage page) || page.ShowsBag)
+            !this.TryCreativePage(width, height, out InventoryPage page) || page.ShowsBag)
         {
             return false;
         }
 
         PlayerModalLayout layout = page.Layout;
         ItemCatalog items = world.Items.Rules.ItemCatalog;
-        if (_widget.CreativePanel.Grid.TryHit(mousePos, in layout, items, out ItemCatalogEntry? entry, out _) &&
+        if (_widget.CreativePanel.Grid.TryHit(mouse, in layout, items, out ItemCatalogEntry? entry, out _) &&
             entry is not null)
         {
             itemId = (ushort)entry.Id;
@@ -223,8 +205,8 @@ public sealed class InventoryTab : HudPlayerTab
         return false;
     }
 
-    // The catalogue's window for a pointer in screen space, which it moves to the canvas; false outside creative mode.
-    private bool TryCreativePage(ref Vector2 mouse, int width, int height, out InventoryPage page)
+    // The catalogue's window on the canvas; false outside creative mode.
+    private bool TryCreativePage(int width, int height, out InventoryPage page)
     {
         page = default;
         if (!_surface.State.IsCreativeMode || width <= 0 || height <= 0)
@@ -232,7 +214,6 @@ public sealed class InventoryTab : HudPlayerTab
             return false;
         }
 
-        (mouse, width, height) = _surface.ToCanvas(mouse, width, height);
         page = _widget.PageAt(width, height);
         return true;
     }
@@ -242,6 +223,12 @@ public sealed class InventoryTab : HudPlayerTab
 
     internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
     {
+        if (this.Question.IsOpen)
+        {
+            this.Question.Adjust(-notches);
+            return true;
+        }
+
         InventoryPage page = _widget.PageAt(p.ViewportWidth, p.ViewportHeight);
         if (!page.Creative || page.ShowsBag)
         {

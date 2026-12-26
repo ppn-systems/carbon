@@ -42,11 +42,11 @@ internal sealed class BuildGesture(IWorldSession session, HudOverlayRenderer hud
             BuildDragPlanner.CollectTiles(palette.DrawMode, palette.DragStartTileX, palette.DragStartTileY, press.TileX, press.TileY, _dragTiles);
             if (_dragTiles.Count == 1)
             {
-                _ = session.TryPlaceStructure(_dragTiles[0].X, _dragTiles[0].Y, type, rotation);
+                _ = session.Building.TryPlaceStructure(_dragTiles[0].X, _dragTiles[0].Y, type, rotation);
             }
             else if (_dragTiles.Count > 1)
             {
-                _ = session.TryPlaceStructureBatch(CollectionsMarshal.AsSpan(_dragTiles), type, rotation);
+                _ = session.Building.TryPlaceStructureBatch(CollectionsMarshal.AsSpan(_dragTiles), type, rotation);
             }
         }
 

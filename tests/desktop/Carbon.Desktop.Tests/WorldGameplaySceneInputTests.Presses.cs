@@ -49,6 +49,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Hold(at, wasDown: false);
         _session.ClearReceivedCalls();
         _session.Bag.ClearReceivedCalls();
+        _session.Building.ClearReceivedCalls();
         for (int frame = 0; frame < 3; frame++)
         {
             this.Hold(s_ground);
@@ -72,6 +73,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeFalse();
         _session.ClearReceivedCalls();
         _session.Bag.ClearReceivedCalls();
+        _session.Building.ClearReceivedCalls();
 
         this.Hold(s_ground);
 
@@ -95,6 +97,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeFalse();
         _session.ClearReceivedCalls();
         _session.Bag.ClearReceivedCalls();
+        _session.Building.ClearReceivedCalls();
 
         this.Hold(s_ground);
         this.Hold(s_ground);
@@ -121,6 +124,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         _session.ClearReceivedCalls();
         _session.Bag.ClearReceivedCalls();
+        _session.Building.ClearReceivedCalls();
         for (int frame = 0; frame < 3; frame++)
         {
             this.HoldKey(Key.H);
@@ -143,7 +147,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Frame();
 
         this.Hud.BuildPalette.IsDragging.Should().BeFalse();
-        _session.ReceivedCalls().Concat(_session.Bag.ReceivedCalls()).Select(call => call.GetMethodInfo().Name)
+        _session.ReceivedCalls().Concat(_session.Building.ReceivedCalls()).Concat(_session.Bag.ReceivedCalls()).Select(call => call.GetMethodInfo().Name)
             .Should().NotContain(name => name.StartsWith("TryPlaceStructure", StringComparison.Ordinal));
     }
 
@@ -159,7 +163,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 return s_ground;
             case PressedOn.WindowCross:
                 this.Press(Key.E);
-                return this.FindPoint(p => _scene.HudRenderer!.Input.TryHitTestModalCloseButton(p, 1280, 720));
+                return this.FindPoint(p => _scene.HudRenderer!.State.Windows.Current!.HitCloseButton(p, 1280, 720));
             case PressedOn.HudButton:
                 return this.FindPoint(p => _scene.HudRenderer!.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
             case PressedOn.ChatTab:

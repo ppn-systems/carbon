@@ -33,7 +33,7 @@ public sealed class BuildToolRuleLiveTests
         {
             (int x, int y) = Beside(hero.Client);
 
-            hero.Client.TryPlaceStructureBatch([(x, y)], (StructureKind)kit!.PlaceableStructureType).Should().BeTrue();
+            hero.Client.Building.TryPlaceStructureBatch([(x, y)], (StructureKind)kit!.PlaceableStructureType).Should().BeTrue();
         }
     }
 
@@ -44,14 +44,14 @@ public sealed class BuildToolRuleLiveTests
         await using (hero.ConfigureAwait(true))
         {
             (int x, int y) = Beside(hero.Client);
-            hero.Client.TryPlaceStructure(x, y, StructureKind.WoodWall).Should().BeFalse("survival asks for a hammer");
+            hero.Client.Building.TryPlaceStructure(x, y, StructureKind.WoodWall).Should().BeFalse("survival asks for a hammer");
             LocalPlayerState local = (LocalPlayerState)typeof(MultiplayerSession)
                 .GetField("_local", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(hero.Client)!;
             typeof(LocalPlayerState).GetProperty(nameof(LocalPlayerState.Traits))!
                 .SetValue(local, local.Traits | CharacterTraits.CreativeMode);
 
-            hero.Client.TryPlaceStructure(x, y, StructureKind.WoodWall).Should().BeTrue();
-            hero.Client.TryPlaceStructureBatch([(x, y)], StructureKind.WoodWall).Should().BeTrue();
+            hero.Client.Building.TryPlaceStructure(x, y, StructureKind.WoodWall).Should().BeTrue();
+            hero.Client.Building.TryPlaceStructureBatch([(x, y)], StructureKind.WoodWall).Should().BeTrue();
         }
     }
 
@@ -62,13 +62,13 @@ public sealed class BuildToolRuleLiveTests
         await using (hero.ConfigureAwait(true))
         {
             (int x, int y) = Beside(hero.Client);
-            hero.Client.TryPlaceStructure(x, y, StructureKind.Snowman).Should().BeFalse("nothing to take up and nothing to build with");
+            hero.Client.Building.TryPlaceStructure(x, y, StructureKind.Snowman).Should().BeFalse("nothing to take up and nothing to build with");
 
             hero.Client.ReplicatedWorld.Post(WorldInboxEvent.ForConstructionMarker(new ConstructionMarker(
                 x, y, 1, 1, StructureKind.Snowman, StructureRotation.North, ConstructionStage.Frame, 0f, false)));
             hero.Client.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
 
-            hero.Client.TryPlaceStructure(x, y, StructureKind.Snowman).Should().BeTrue();
+            hero.Client.Building.TryPlaceStructure(x, y, StructureKind.Snowman).Should().BeTrue();
         }
     }
 

@@ -30,7 +30,6 @@ using Nalix.Hosting;
 using Nalix.Hosting.Protocols;
 using Nalix.Network.Connections;
 using Nalix.Network.Options;
-using Nalix.Runtime.Sessions;
 using Carbon.Host.Networking.Columns;
 
 namespace Carbon.Host;
@@ -83,10 +82,10 @@ internal static class Startup
         configStore.ManifestChanged += broadcaster.OnManifestChanged;
         configStore.AssetManifestChanged += broadcaster.OnAssetManifestChanged;
 
+        // No UseSessions, so no transport is ever resumed: a resumed session of the package cannot be signed in to (its
+        // frame counts start over and pass for replays), and nothing a closed connection held outlives it.
         INetworkApplicationBuilder builder = NetworkApplication.CreateBuilder()
             .UseLogger(logger)
-            .UseSessions()
-            .UseSessionFactory(new AnonymousSessionFactory(new SessionFactory()))
             .UseGroups()
             .UseTimeSync()
             .UseSystemControl()

@@ -13,7 +13,7 @@ internal sealed class HudWindows : IDisposable
     internal HudWindows(HudSurface surface, HudElements elements, HudMap map, ToastFeedWidget feed, TimeProvider time)
     {
         // Every window is registered here, once, in the order they are drawn in.
-        this.InventoryTab = new InventoryTab(surface);
+        this.InventoryTab = new InventoryTab(surface, feed);
         this.CharacterTab = new CharacterTab(surface);
         this.CraftingTab = new CraftingTab(surface);
         this.SkillsTab = new SkillsTab(surface);

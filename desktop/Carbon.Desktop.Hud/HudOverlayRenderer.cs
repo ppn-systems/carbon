@@ -6,7 +6,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Fonts;
@@ -62,10 +61,10 @@ public sealed class HudOverlayRenderer : IDisposable
         this.Elements = new HudElements(_surface, this.Map, toasts);
         _windows = new HudWindows(_surface, this.Elements, this.Map, toasts, time ?? TimeProvider.System);
         this.Input = new HudInput(_surface, this.State.Windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.Elements.StatusStrip);
+        this.Typing = new HudTyping(_surface, this.State.Windows, this.Input);
         this.Flight = new TownFlight();
         this.Stepper = new HudFrameStepper(_surface, this.Elements, this.ForgeWindow, this.Flight);
         this.Painter = new HudFramePainter(_surface, this.Elements, this.Input, this.Flight, this.Stepper);
-        this.InventoryInput = new InventoryInputHud(this.State, this.PlayerWindow, this.InventoryTab, this.Input, toasts);
         this.Toasts = toasts;
     }
 
@@ -84,9 +83,6 @@ public sealed class HudOverlayRenderer : IDisposable
     /// <summary>Gets the HUD's hit-tests, clicks, scrolls and text input (window pixels in, mapped onto the canvas).</summary>
     public HudInput Input { get; }
 
-    /// <summary>Gets what inventory input reads and drives.</summary>
-    public IInventoryInputHud InventoryInput { get; }
-
     /// <summary>Gets the flight that covers the world on the way into or out of the sky.</summary>
     internal TownFlight Flight { get; }
 
@@ -95,6 +91,9 @@ public sealed class HudOverlayRenderer : IDisposable
 
     /// <summary>Gets what every part that takes the mouse shares: the game window, the drawn quality and the card places.</summary>
     internal HudSurface Surface => _surface;
+
+    /// <summary>Gets where typed letters and editing keys go.</summary>
+    public HudTyping Typing { get; }
 
     /// <summary>Gets the persisted client HUD &amp; display settings.</summary>
     public UiSettings Settings { get; }

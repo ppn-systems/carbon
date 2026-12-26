@@ -9,7 +9,7 @@ internal sealed class DemolishPress(IWorldSession session) : IPressHandler
 {
     public bool TryHandle(in WorldPress press)
     {
-        _ = session.TryDemolishStructure(press.Cursor, out _);
+        _ = session.Building.TryDemolishStructure(press.Cursor);
         return true;
     }
 }

@@ -28,7 +28,7 @@ shallow_water      | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HO
 
 # --- time of day and weather at spawn ---
 spawn_day          | CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=clear
-spawn_dusk         | CARBON_DEBUG_START_HOUR=19.2 | CARBON_WEATHER=clear
+spawn_dusk         | CARBON_DEBUG_START_HOUR=18.5 | CARBON_WEATHER=clear
 spawn_night        | CARBON_DEBUG_START_HOUR=23   | CARBON_WEATHER=clear
 spawn_rain         | CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=rain
 forest_night       | CARBON_DEBUG_SPAWN_BIOME=AncientForest CARBON_DEBUG_START_HOUR=23 | CARBON_WEATHER=clear
@@ -124,14 +124,16 @@ ledge_steps        | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=
 monsters_near      | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
 monsters_far       | CARBON_DEBUG_SPAWN_OFFSET=651,26 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=40 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
 monsters_night     | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=23  | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
-# round 4 monsters by biome (beach: tide reaver / hatchling, plains: stalker hound, savanna: gnolls, tundra: yeti, water: siren)
-r4mon_beach        | CARBON_DEBUG_SPAWN_BIOME=BeachSand CARBON_DEBUG_START_HOUR=11    | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
-r4mon_plains       | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
-r4mon_savanna      | CARBON_DEBUG_SPAWN_BIOME=Savanna CARBON_DEBUG_START_HOUR=11      | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
-r4mon_savanna_nt   | CARBON_DEBUG_SPAWN_BIOME=Savanna CARBON_DEBUG_START_HOUR=23      | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
-r4mon_desert       | CARBON_DEBUG_SPAWN_BIOME=DuneDesert CARBON_DEBUG_START_HOUR=11   | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
-r4mon_tundra       | CARBON_DEBUG_SPAWN_BIOME=FrozenTundra CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
-r4mon_water        | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster
+# round 4 monsters by biome (beach: tide reaver / hatchling, plains and savanna: stalker hound or gnoll, tundra: yeti, water: siren)
+# (monster:<archetype ids> waits for one of them. A monster's level grows with the distance from spawn, so a species
+# that starts above level 1 stands farther out; the player starts in forged iron so it is still standing at the shot)
+r4mon_beach        | CARBON_DEBUG_SPAWN_BIOME=BeachSand CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:129,130
+r4mon_plains       | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=132,-290 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:131,132,133
+r4mon_savanna      | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=440,-96 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:131,132,133
+r4mon_savanna_nt   | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=440,-96 CARBON_DEBUG_START_HOUR=23 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:131,132,133
+r4mon_desert       | CARBON_DEBUG_SPAWN_BIOME=DuneDesert CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:130
+r4mon_tundra       | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-1748,-36 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster:136
+r4mon_water        | CARBON_WORLD_SEED=42 CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=972,-5990 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=404 CARBON_DEBUG_ARMOR_FX=10:4 | CARBON_SEED=42 CARBON_WEATHER=clear CARBON_AUTO_ATTACK=1000 CARBON_CAPTURE_SUBJECT=monster:137
 
 # --- forge enhancement VFX (ADR-024): CARBON_DEBUG_FORGE_KIT gives the character a +8 sword, materials, scrolls and
 #     gold; CARBON_FORGE_PREVIEW plays one outcome effect locally, frozen at a time (visual only, nothing is sent) ---
@@ -145,8 +147,8 @@ gear_held_world    | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 CARBON_
 
 # --- character panel (ADR-021): a level-25 character with unspent points; the second pins the cursor on
 #     Power's "+" button (1280x720 layout) to show the green stat preview ---
-stats_panel       | CARBON_DEBUG_START_LEVEL=25 CARBON_DEBUG_START_HOUR=11 | CARBON_OPEN_PANEL=character CARBON_WEATHER=clear
-stats_panel_hover | CARBON_DEBUG_START_LEVEL=25 CARBON_DEBUG_START_HOUR=11 | CARBON_OPEN_PANEL=character CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=880,209
+stats_panel       | CARBON_DEBUG_START_LEVEL=25 CARBON_DEBUG_START_HOUR=11 | CARBON_CAPTURE_MODAL=character CARBON_WEATHER=clear
+stats_panel_hover | CARBON_DEBUG_START_LEVEL=25 CARBON_DEBUG_START_HOUR=11 | CARBON_CAPTURE_MODAL=character CARBON_WEATHER=clear CARBON_CAPTURE_MOUSE=880,209
 
 # --- inventory UI (CARBON_UI_PREVIEW, client-only): new characters start empty-handed (ADR-030), so give the bag a
 #     sword, axe, pickaxe, armour and a stack of logs to hover, split and destroy ---
@@ -156,7 +158,7 @@ inventory_split    | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3,1,2
 inventory_destroy  | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3,1,2,18,4x40 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=inventory-destroy:2
 # --- enhancement tiers (CARBON_DEBUG_STARTER_ITEMS: id[xQty][+Level], Debug host only) ---
 inventory_tiers         | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3+1,3+3,3+4,3+6,3+7,3+8,3+9,3+10,18+5,21+10,187+9,31+10,24+2 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=inventory
-tiers_hover             | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3+1,3+3,3+4,3+6,3+7,3+8,3+9,3+10,18+5,21+10,187+9,31+10,24+2 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=inventory-tooltip:15
+tiers_hover             | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3+1,3+3,3+4,3+6,3+7,3+8,3+9,3+10,18+5,21+10,187+9,31+10,24+2 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=inventory-tooltip:7
 
 # --- chat panel (ADR-058, CARBON_UI_PREVIEW=chat|chat-idle: sample lines, input open / faded; visual only) ---
 chat_active        | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=chat
@@ -199,6 +201,18 @@ rain_village       | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR
 dusk_village       | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=19.7                | CARBON_WEATHER=clear
 rain_tundra        | CARBON_DEBUG_SPAWN_BIOME=FrozenTundra CARBON_DEBUG_START_HOUR=11               | CARBON_FOCUS_BIOME=FrozenTundra CARBON_WEATHER=rain
 rain_lake          | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HOUR=11               | CARBON_FOCUS_BIOME=ShallowWater CARBON_WEATHER=rain
+# what the weather leaves (prompt 304): wet ground, puddles, fresh snow, prints
+wet_plains         | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=LushPlains CARBON_WEATHER=rain CARBON_WEATHER_PAST=200,0
+wet_plains_after   | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=LushPlains CARBON_WEATHER=clear CARBON_WEATHER_PAST=200,40
+wet_village        | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_WEATHER_PAST=200,20
+wet_village_dusk   | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=18.5 | CARBON_WEATHER=clear CARBON_WEATHER_PAST=200,20
+wet_village_night  | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=clear CARBON_WEATHER_PAST=200,20
+wet_drying         | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=LushPlains CARBON_WEATHER=clear CARBON_WEATHER_PAST=200,150
+wet_low            | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 | CARBON_FOCUS_BIOME=LushPlains CARBON_WEATHER=clear CARBON_WEATHER_PAST=200,40 CARBON_GRAPHICS_QUALITY=low
+snow_fresh         | CARBON_DEBUG_SPAWN_POI=SnowVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=rain CARBON_WEATHER_PAST=240,0
+snow_fresh_night   | CARBON_DEBUG_SPAWN_POI=SnowVillage CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=rain CARBON_WEATHER_PAST=240,0
+snow_prints        | CARBON_DEBUG_SPAWN_BIOME=FrozenTundra CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_AUTO_WALK=1,0 CARBON_CAPTURE_FRAMES=8
+wet_film           | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_WEATHER_PAST=200,20 CARBON_CAPTURE_FRAMES=16
 # frame series (1/15 s apart): flames and lamps at night, and rain while the hero walks through it
 fire_film          | CARBON_DEBUG_START_HOUR=23                                                     | CARBON_WEATHER=clear CARBON_CAPTURE_FRAMES=8
 rain_film          | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11                  | CARBON_WEATHER=rain CARBON_AUTO_WALK=1,0 CARBON_CAPTURE_FRAMES=8
@@ -239,11 +253,6 @@ enchant_panel      | CARBON_DEBUG_SPAWN_TILE=-19,14 CARBON_DEBUG_START_HOUR=11 C
 enchant_hover      | CARBON_DEBUG_SPAWN_TILE=-19,14 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 CARBON_DEBUG_STARTER_ITEMS=260x6,261x2,262x1,263x2,264x2 | CARBON_WEATHER=clear CARBON_ENCHANT_PREVIEW=3 CARBON_CAPTURE_MOUSE=664,250
 enchant_tooltip    | CARBON_DEBUG_SPAWN_TILE=-19,14 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 CARBON_DEBUG_STARTER_ITEMS=260x6,261x2,262x1,263x2,264x2 | CARBON_WEATHER=clear CARBON_ENCHANT_PREVIEW=3:tooltip
 gems_tab           | CARBON_DEBUG_SPAWN_TILE=-19,14 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 CARBON_DEBUG_STARTER_ITEMS=388x4,391x2,394x1,21x1 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=gems
-# --- interact prompt: one "E" prompt over the nearest thing E acts on (a house door from its front step, the stall merchant) ---
-interact_door      | CARBON_DEBUG_SPAWN_POI=RiverVillage:House CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
-interact_trade     | CARBON_DEBUG_SPAWN_POI=RiverVillage CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
-# --- hero name and skin (ADR-074): the profile screen; new characters have no class and arrive empty-handed (ADR-030) ---
-char_creator       | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=profile
 # --- menus: the start screen, the join gate of a new and of a registered name (ADR-075), the server list ---
 menu_start_out     | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=start
 menu_login         | | CARBON_AUTO_LOGIN=0 CARBON_CAPTURE_SCENE=login
@@ -294,11 +303,12 @@ combat_fists       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_AU
 combat_sword       | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3 | CARBON_WEATHER=clear CARBON_AUTO_ATTACK=0.55
 
 # --- body types (ADR-042): the same scene on the male and the female human body (CARBON_CHARACTER_BODY picks the
-#     auto-login character's body by its races.json code); walking, a sword swing, swimming, diving and downed ---
+#     auto-login character's body by its races.json code); walking, a sword swing (the series: one shot falls between
+#     two swings), swimming, diving and downed ---
 body_walk_male     | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_AUTO_WALK=1,0.3 CARBON_CHARACTER_BODY=male
 body_walk_female   | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_AUTO_WALK=1,0.3 CARBON_CHARACTER_BODY=female
-body_sword_male    | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3,18,13 | CARBON_WEATHER=clear CARBON_AUTO_ATTACK=0.55 CARBON_CHARACTER_BODY=male
-body_sword_female  | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3,18,13 | CARBON_WEATHER=clear CARBON_AUTO_ATTACK=0.55 CARBON_CHARACTER_BODY=female
+body_sword_male    | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3,18,13 | CARBON_WEATHER=clear CARBON_AUTO_ATTACK=0.55 CARBON_CAPTURE_FRAMES=40 CARBON_CHARACTER_BODY=male
+body_sword_female  | CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3,18,13 | CARBON_WEATHER=clear CARBON_AUTO_ATTACK=0.55 CARBON_CAPTURE_FRAMES=40 CARBON_CHARACTER_BODY=female
 body_swim_male     | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-340,-30 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=swim CARBON_CHARACTER_BODY=male
 body_swim_female   | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-340,-30 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=swim CARBON_CHARACTER_BODY=female
 body_dive_female   | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=-360,-12 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=dive CARBON_CHARACTER_BODY=female
@@ -375,8 +385,7 @@ pet_shakes         | CARBON_DEBUG_PETS=1 CARBON_DEBUG_SPAWN_BIOME=ShallowWater C
 pet_fight          | CARBON_DEBUG_PETS=1 CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=20 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=petfight CARBON_AUTO_ATTACK=1.2
 pet_window         | CARBON_DEBUG_PETS=1 CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=pets
 
-# --- quest chain (ADR-107): the first quest's tracker line, the quest book, and the book beside the Elder ---
-quest_first        | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+# --- quest chain (ADR-107): the quest book, and the book beside the Elder (the first quest's tracker line is on spawn_day) ---
 toast_column       | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=toasts
 toast_long         | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=toasts-long
 toast_long_small   | CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=toasts-long CARBON_WINDOW_SIZE=960x540
@@ -498,7 +507,7 @@ trade_sale_warn    | CARBON_DEBUG_SPAWN_POI=RiverVillage:Smithy CARBON_DEBUG_STA
 
 # --- long numbers and stacked top cards (prompt 102) ---
 auction_prices     | CARBON_DEBUG_SPAWN_TILE=4,4 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_FORGE_KIT=1 CARBON_DEBUG_STARTER_ITEMS=4x40,5x12 | CARBON_WEATHER=clear CARBON_CAPTURE_MODAL=auction CARBON_AUCTION_PRICE=123456
-attr_upgrade       | CARBON_DEBUG_START_LEVEL=100 CARBON_DEBUG_START_HOUR=11 | CARBON_OPEN_PANEL=character CARBON_WEATHER=clear CARBON_UI_PREVIEW=attribute-upgrade
+attr_upgrade       | CARBON_DEBUG_START_LEVEL=100 CARBON_DEBUG_START_HOUR=11 | CARBON_CAPTURE_MODAL=character CARBON_WEATHER=clear CARBON_UI_PREVIEW=attribute-upgrade
 # The boat keeps the hero from drowning in the open sea while a slow machine is still loading.
 war_boss           | CARBON_WORLD_SEED=42 CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=1130,-5090 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=100 CARBON_DEBUG_STARTER_ITEMS=404 | CARBON_SEED=42 CARBON_WEATHER=clear CARBON_MACRO_VIEW=1 CARBON_UI_PREVIEW=war-card CARBON_AUTO_ATTACK=1000 CARBON_CAPTURE_SUBJECT=boss
 

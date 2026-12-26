@@ -22,7 +22,7 @@
       "rx": 8.4,
       "ry": 5.2,
       "color": "#D97706",
-      "outlineColor": "#451A03",
+      "outlineColor": "#0F172A",
       "outlineThickness": 1.0
     },
     {
@@ -34,7 +34,7 @@
       "rx": 7.6,
       "ry": 3.2,
       "color": "#FEF3C7",
-      "outlineColor": "#78350F",
+      "outlineColor": "#0F172A",
       "outlineThickness": 0.9
     },
     {
@@ -56,7 +56,7 @@
       "w": 14.4,
       "h": 2.8,
       "color": "#B45309",
-      "outlineColor": "#451A03",
+      "outlineColor": "#0F172A",
       "outlineThickness": 0.9
     },
     {

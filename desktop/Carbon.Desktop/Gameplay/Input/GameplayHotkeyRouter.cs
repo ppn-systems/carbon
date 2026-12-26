@@ -20,22 +20,16 @@ internal sealed class GameplayHotkeyRouter
     private readonly IWorldSession _session;
     private readonly HudOverlayRenderer _hud;
     private readonly HudUiState _state;
-    private readonly InventoryInputController _inventoryInput;
-    private readonly Action _toggleForge;
 
     /// <summary>Initializes a new instance of the <see cref="GameplayHotkeyRouter"/> class.</summary>
     /// <param name="session">World session.</param>
     /// <param name="hud">HUD renderer (inventory dialog, status details, toasts, settings).</param>
     /// <param name="state">HUD window state.</param>
-    /// <param name="inventoryInput">Inventory input, whose drag a window change resets.</param>
-    /// <param name="toggleForge">Opens or closes the forge window.</param>
-    public GameplayHotkeyRouter(IWorldSession session, HudOverlayRenderer hud, HudUiState state, InventoryInputController inventoryInput, Action toggleForge)
+    public GameplayHotkeyRouter(IWorldSession session, HudOverlayRenderer hud, HudUiState state)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));
         _state = state ?? throw new ArgumentNullException(nameof(state));
-        _inventoryInput = inventoryInput ?? throw new ArgumentNullException(nameof(inventoryInput));
-        _toggleForge = toggleForge ?? throw new ArgumentNullException(nameof(toggleForge));
     }
 
     /// <summary>Handles Escape: closes the innermost open thing, or opens the settings menu when nothing is open.</summary>
@@ -54,67 +48,21 @@ internal sealed class GameplayHotkeyRouter
             {
                 _state.Chat.Menu.Close();
             }
-            else if (top == _hud.SocialWindow)
+            else if (top?.TryEscapeBeforeDetails() == true)
             {
-                // ADR-066: Esc closes active confirm dialog / blurs focused input before closing the Social modal.
-                if (!_hud.SocialWindow.HandleSocialEscape())
-                {
-                    _state.Windows.Close(_hud.SocialWindow);
-                }
-            }
-            else if (top == _hud.PlayerWindow && _hud.InventoryTab.Dialog.IsOpen)
-            {
-                _hud.InventoryTab.Dialog.Close();
-            }
-            else if (top == _hud.PlayerWindow && _hud.CraftingTab.IsCapturingText)
-            {
-                _hud.CraftingTab.Search.IsFocused = false;
-            }
-            else if (top == _hud.PlayerWindow && _hud.InventoryTab.IsCapturingText)
-            {
-                _hud.InventoryTab.Creative.SearchInput.IsFocused = false;
+                // A field or a question of the window on top.
             }
             else if (_hud.Elements.StatusStrip.CloseStatusEffectDetails())
             {
                 // ADR-029: Esc closes the status effect details first.
             }
-            else if (top == _hud.SettingsWindow)
+            else if (top?.HandleEscape(_session) == true)
             {
-                if (!_hud.SettingsWindow.HandleSettingsEscape())
-                {
-                    _state.Windows.Close(_hud.SettingsWindow);
-                }
-            }
-            else if (top == _hud.WorldMapWindow && _hud.WorldMapWindow.IsCapturingText)
-            {
-                _hud.WorldMapWindow.ConfirmWorldMapPinName();
-            }
-            else if (top == _hud.PlayerWindow &&
-                     _hud.PlayerWindow.ActiveTab == PlayerModalTab.Character &&
-                     (_hud.CharacterTab.IsCharacterRespecPopupOpen || _hud.CharacterTab.IsCharacterUpgradePopupOpen))
-            {
-                _hud.CharacterTab.CloseCharacterRespecPopup();
-                _hud.CharacterTab.CloseCharacterUpgradePopup();
-            }
-            else if (top == _hud.PlayerWindow &&
-                     (_hud.PlayerWindow.ActiveTab is PlayerModalTab.Character or PlayerModalTab.Skills) &&
-                     _hud.PlayerWindow.ReturnToInventoryOnClose)
-            {
-                _hud.PlayerWindow.ReturnToInventoryOnClose = false;
-                _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
-            }
-            else if (top == _hud.LuckyWheelWindow && _hud.LuckyWheelWindow.HandleLuckyWheelEscape(_session))
-            {
-                // ADR-082: Esc skips the active wheel spin animation (or dismisses the reward showcase) first.
-            }
-            else if (top == _hud.SkillMasterWindow && _hud.SkillMasterWindow.HandleSkillMasterEscape())
-            {
-                // The question on top closes before its window.
+                // Something inside the window on top closed.
             }
             else if (top is not null)
             {
                 _state.Windows.Close(top);
-                _inventoryInput.ResetDragState();
             }
             else if (_state.BuildPalette.IsDragging)
             {
@@ -165,7 +113,6 @@ internal sealed class GameplayHotkeyRouter
             }
             else
             {
-                _inventoryInput.ResetDragState();
                 _hud.Input.OpenWorldMapModal(_session);
             }
         }
@@ -182,24 +129,21 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleInventoryPressed)
         {
-            _inventoryInput.ResetDragState();
             _ = _hud.PlayerWindow.OpenOrToggle(_session, PlayerModalTab.Inventory);
         }
 
         if (input.ToggleCraftPressed)
         {
-            _inventoryInput.ResetDragState();
             _ = _hud.PlayerWindow.OpenOrToggle(_session, PlayerModalTab.Crafting);
         }
 
         if (input.ToggleForgePressed)
         {
-            _toggleForge();
+            _hud.ForgeWindow.Toggle(_session);
         }
 
         if (input.ToggleRepairPressed)
         {
-            _inventoryInput.ResetDragState();
             _hud.RepairWindow.Toggle();
         }
 
@@ -213,7 +157,6 @@ internal sealed class GameplayHotkeyRouter
             {
                 // The palette hides under a window, so its key brings it back rather than closing it unseen.
                 _state.Windows.CloseAll();
-                _inventoryInput.ResetDragState();
                 if (!_state.BuildPalette.IsOpen)
                 {
                     _state.BuildPalette.Toggle();
@@ -230,7 +173,6 @@ internal sealed class GameplayHotkeyRouter
             else
             {
                 _state.Windows.CloseAll();
-                _inventoryInput.ResetDragState();
                 _hud.SocialWindow.Open(_hud.SocialWindow.State.ActiveTab);
             }
         }
@@ -255,7 +197,6 @@ internal sealed class GameplayHotkeyRouter
             }
             else
             {
-                _inventoryInput.ResetDragState();
                 _hud.Input.OpenCodexModal();
             }
         }
@@ -268,7 +209,6 @@ internal sealed class GameplayHotkeyRouter
             }
             else
             {
-                _inventoryInput.ResetDragState();
                 _hud.Input.OpenPetModal(_session);
             }
         }

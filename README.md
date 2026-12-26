@@ -163,6 +163,9 @@ Customize your hero name, race, body type, hair style, hair color, eye color, an
 ![Item Catalog, page 2](docs/screenshots/items_showcase_2.png)
 ![Item Catalog, page 3](docs/screenshots/items_showcase_3.png)
 ![Item Catalog, page 4](docs/screenshots/items_showcase_4.png)
+![Item Catalog, page 5](docs/screenshots/items_showcase_5.png)
+![Item Catalog, page 6](docs/screenshots/items_showcase_6.png)
+![Item Catalog, page 7](docs/screenshots/items_showcase_7.png)
 
 </div>
 
