@@ -383,9 +383,9 @@ internal sealed class BuildingSession : SessionFeature
         lock (_world.Gate)
         {
             ChunkWorld2D? world = _world.ChunkWorld;
-            bool had = world is not null && MapMutationApplier.HasWallLikeSiteAt(world, marker.AnchorX, marker.AnchorY);
+            bool had = world is not null && WallLikeSites.IsAnchoredAt(world, marker.AnchorX, marker.AnchorY);
             _construction.ApplyMarkerLocked(in marker, world, _structures.Current);
-            if (world is not null && had != MapMutationApplier.HasWallLikeSiteAt(world, marker.AnchorX, marker.AnchorY))
+            if (world is not null && had != WallLikeSites.IsAnchoredAt(world, marker.AnchorX, marker.AnchorY))
             {
                 _world.Changed.QueueMeshesAround(marker.AnchorX, marker.AnchorY, 1);
             }

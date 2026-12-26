@@ -6,13 +6,11 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Building.Storage;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Construction;
@@ -31,34 +29,37 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// Behaviour tests for the map-mutation handling that moved out of <c>MultiplayerSession</c> (audit round 2, SRP-1):
+/// Behaviour tests for the map's news:
 /// a real seeded <see cref="ChunkWorld2D"/>, the real item rules and the real localized warnings, with the session's
 /// output lists observed directly.
 /// </summary>
-public sealed class MapMutationApplierTests
+public sealed class MapNewsTests
 {
     private const byte HotbarSlot = 0;
 
-    private readonly ChangedChunks _changed = new();
-    private readonly List<PropImpactEvent> _impacts = [];
-    private readonly List<CombatFeedbackEvent> _combat = [];
-    private readonly List<HudNotice> _hud = [];
     private readonly SyncedItemCatalog _items = new();
-    private readonly InventoryContainer _inventory = new(PlayerInventoryLayout.TotalCapacity);
     private readonly ChunkWorld2D _world;
-    private readonly MapMutationApplier _applier;
+    private readonly MapNewsBench _applier;
 
-    private IReadOnlyList<(int ChunkX, int ChunkY)> QueuedMaps => _changed.Maps;
+    private List<PropImpactEvent> Impacts => _applier.Feedback.PropImpacts;
 
-    private IReadOnlyList<(int ChunkX, int ChunkY)> QueuedMeshes => _changed.Meshes;
+    private List<CombatFeedbackEvent> Combat => _applier.Feedback.Combat;
 
-    private IReadOnlyList<(int ChunkX, int ChunkY)> QueuedTiles => _changed.Tiles;
+    private List<HudNotice> Hud => _applier.Feedback.Notices;
 
-    public MapMutationApplierTests()
+    private InventoryContainer Held => _applier.Bag.Container;
+
+    private IReadOnlyList<(int ChunkX, int ChunkY)> QueuedMaps => _applier.World.Changed.Maps;
+
+    private IReadOnlyList<(int ChunkX, int ChunkY)> QueuedMeshes => _applier.World.Changed.Meshes;
+
+    private IReadOnlyList<(int ChunkX, int ChunkY)> QueuedTiles => _applier.World.Changed.Tiles;
+
+    public MapNewsTests()
     {
         _world = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL));
         _world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 2, evictionRadius: 4);
-        _applier = new MapMutationApplier(_changed, _impacts, _combat, _hud);
+        _applier = new MapNewsBench(_world);
     }
 
     [Fact]
@@ -105,15 +106,15 @@ public sealed class MapMutationApplierTests
         _world.TryGetPropAt(x, y, out MapProp after).Should().BeTrue();
         after.Destructibility.CurrentDurability.Should().Be(before - 10f);
         this.QueuedMaps.Should().BeEmpty();
-        PropImpactEvent impact = _impacts.Should().ContainSingle().Subject;
+        PropImpactEvent impact = this.Impacts.Should().ContainSingle().Subject;
         impact.TileX.Should().Be(x);
         impact.TileY.Should().Be(y);
         impact.DamageDealt.Should().BeApproximately(10f, 0.001f);
         impact.IsDestroyed.Should().BeFalse();
         impact.WasTierBlocked.Should().BeFalse();
         impact.Previous.Destructibility.CurrentDurability.Should().Be(before);
-        _combat.Should().BeEmpty("the number is written when the blow is shown");
-        _hud.Should().BeEmpty();
+        this.Combat.Should().BeEmpty("the number is written when the blow is shown");
+        this.Hud.Should().BeEmpty();
     }
 
     [Fact]
@@ -126,12 +127,12 @@ public sealed class MapMutationApplierTests
 
         _world.TryGetPropAt(x, y, out MapProp after).Should().BeTrue();
         after.Destructibility.IsDestroyed.Should().BeTrue();
-        PropImpactEvent impact = _impacts.Should().ContainSingle().Subject;
+        PropImpactEvent impact = this.Impacts.Should().ContainSingle().Subject;
         impact.IsDestroyed.Should().BeTrue();
         impact.Previous.Destructibility.IsDestroyed.Should().BeFalse();
         impact.Previous.Type.Should().Be(prop.Type);
-        _combat.Should().BeEmpty("the last blow is no critical hit");
-        _hud.Should().BeEmpty();
+        this.Combat.Should().BeEmpty("the last blow is no critical hit");
+        this.Hud.Should().BeEmpty();
     }
 
     [Fact]
@@ -140,7 +141,7 @@ public sealed class MapMutationApplierTests
         (int x, int y, MapProp tree) = this.FindTree();
         this.Hold(this.FindChopTool(tree.Destructibility.HarvestTier));
 
-        _applier.ApplyPropChanged(_world, x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, _inventory, HotbarSlot, _items, heroCouldStrike: true);
+        _applier.ApplyPropChanged(x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, heroCouldStrike: true);
 
         _world.TryGetPropAt(x, y, out MapProp stump).Should().BeTrue();
         stump.GrowthStage.Should().Be(TreeGrowthStage.Stump, "ADR-040: a felled tree is a stump the client draws");
@@ -148,25 +149,25 @@ public sealed class MapMutationApplierTests
         stump.Destructibility.CurrentDurability.Should().Be(30f, "the stump has its own durability scale");
         stump.HasCanopy.Should().BeFalse();
         this.QueuedMaps.Should().Equal((Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)));
-        _impacts.Should().ContainSingle().Which.IsDestroyed.Should().BeTrue("felling shows the break feedback");
+        this.Impacts.Should().ContainSingle().Which.IsDestroyed.Should().BeTrue("felling shows the break feedback");
     }
 
     [Fact]
     public void ApplyPropChanged_StumpGrowsIntoASapling_IsQuiet()
     {
         (int x, int y, MapProp tree) = this.FindTree();
-        _applier.ApplyPropChanged(_world, x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, _inventory, HotbarSlot, _items, heroCouldStrike: true);
-        _impacts.Clear();
-        _combat.Clear();
+        _applier.ApplyPropChanged(x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, heroCouldStrike: true);
+        this.Impacts.Clear();
+        this.Combat.Clear();
 
-        _applier.ApplyPropChanged(_world, x, y, 10f, isDestroyed: false, TreeGrowthStage.Sapling, _inventory, HotbarSlot, _items, heroCouldStrike: true);
+        _applier.ApplyPropChanged(x, y, 10f, isDestroyed: false, TreeGrowthStage.Sapling, heroCouldStrike: true);
 
         _world.TryGetPropAt(x, y, out MapProp sapling).Should().BeTrue();
         sapling.GrowthStage.Should().Be(TreeGrowthStage.Sapling);
         sapling.Type.Should().Be(tree.Type);
-        _impacts.Should().BeEmpty("growth is not a hit");
-        _combat.Should().BeEmpty();
-        _hud.Should().BeEmpty();
+        this.Impacts.Should().BeEmpty("growth is not a hit");
+        this.Combat.Should().BeEmpty();
+        this.Hud.Should().BeEmpty();
     }
 
     [Fact]
@@ -175,15 +176,15 @@ public sealed class MapMutationApplierTests
         // A second "destroyed" update deals no damage; it must not be mistaken for a tier-blocked strike.
         (int x, int y, MapProp prop) = this.FindProp(PropCategory.Mineral, minTier: 1);
         this.ApplyProp(x, y, durability: 0f, isDestroyed: true);
-        _impacts.Clear();
-        _combat.Clear();
+        this.Impacts.Clear();
+        this.Combat.Clear();
 
         this.ApplyProp(x, y, durability: 0f, isDestroyed: true);
 
         prop.Destructibility.HarvestTier.Should().BeGreaterThan(0);
-        _impacts.Should().ContainSingle().Which.WasTierBlocked.Should().BeFalse();
-        _combat.Should().BeEmpty();
-        _hud.Should().BeEmpty();
+        this.Impacts.Should().ContainSingle().Which.WasTierBlocked.Should().BeFalse();
+        this.Combat.Should().BeEmpty();
+        this.Hud.Should().BeEmpty();
     }
 
     [Fact]
@@ -196,13 +197,13 @@ public sealed class MapMutationApplierTests
         this.ApplyProp(x, y, prop.Destructibility.CurrentDurability, isDestroyed: false);
 
         expected.Should().NotBeNullOrWhiteSpace();
-        PropImpactEvent impact = _impacts.Should().ContainSingle().Subject;
+        PropImpactEvent impact = this.Impacts.Should().ContainSingle().Subject;
         impact.WasTierBlocked.Should().BeTrue();
         impact.DamageDealt.Should().Be(0f);
-        CombatFeedbackEvent warning = _combat.Should().ContainSingle().Subject;
+        CombatFeedbackEvent warning = this.Combat.Should().ContainSingle().Subject;
         warning.Label.Should().Be(expected);
         warning.Amount.Should().Be(0f);
-        _hud.Select(n => n.Text).Should().Equal(expected);
+        this.Hud.Select(n => n.Text).Should().Equal(expected);
     }
 
     [Fact]
@@ -215,8 +216,8 @@ public sealed class MapMutationApplierTests
 
         this.ApplyProp(x, y, prop.Destructibility.CurrentDurability, isDestroyed: false);
 
-        _hud.Select(n => n.Text).Should().Equal(ToolWarningText.Describe(ToolStrikeOutcome.InsufficientTier, tier));
-        _impacts.Should().ContainSingle().Which.WasTierBlocked.Should().BeTrue();
+        this.Hud.Select(n => n.Text).Should().Equal(ToolWarningText.Describe(ToolStrikeOutcome.InsufficientTier, tier));
+        this.Impacts.Should().ContainSingle().Which.WasTierBlocked.Should().BeTrue();
     }
 
     [Theory]
@@ -230,8 +231,8 @@ public sealed class MapMutationApplierTests
 
         this.ApplyProp(x, y, durability, isDestroyed: false, heroCouldStrike: false);
 
-        _hud.Should().BeEmpty();
-        _combat.Should().NotContain(e => e.Label != null);
+        this.Hud.Should().BeEmpty();
+        this.Combat.Should().NotContain(e => e.Label != null);
         _world.TryGetPropAt(x, y, out MapProp after).Should().BeTrue();
         after.Destructibility.CurrentDurability.Should().Be(durability);
     }
@@ -244,8 +245,8 @@ public sealed class MapMutationApplierTests
 
         this.ApplyProp(x, y, prop.Destructibility.CurrentDurability - 5f, isDestroyed: false);
 
-        _impacts.Should().ContainSingle().Which.DamageDealt.Should().BeApproximately(5f, 0.001f);
-        _hud.Select(n => n.Text).Should().Equal(ToolWarningText.Describe(ToolStrikeOutcome.SwordMisuseOnWood, prop.Destructibility.HarvestTier));
+        this.Impacts.Should().ContainSingle().Which.DamageDealt.Should().BeApproximately(5f, 0.001f);
+        this.Hud.Select(n => n.Text).Should().Equal(ToolWarningText.Describe(ToolStrikeOutcome.SwordMisuseOnWood, prop.Destructibility.HarvestTier));
     }
 
     [Fact]
@@ -257,8 +258,8 @@ public sealed class MapMutationApplierTests
 
         this.ApplyProp(x, y, prop.Destructibility.CurrentDurability - 5f, isDestroyed: false);
 
-        _impacts.Should().ContainSingle().Which.DamageDealt.Should().BeApproximately(5f, 0.001f);
-        _hud.Should().BeEmpty();
+        this.Impacts.Should().ContainSingle().Which.DamageDealt.Should().BeApproximately(5f, 0.001f);
+        this.Hud.Should().BeEmpty();
     }
 
     [Fact]
@@ -269,9 +270,9 @@ public sealed class MapMutationApplierTests
 
         this.ApplyProp(x, y, prop.Destructibility.CurrentDurability - 0.3f, isDestroyed: false);
 
-        _impacts.Should().ContainSingle().Which.WasTierBlocked.Should().BeFalse();
-        _combat.Should().BeEmpty();
-        _hud.Should().BeEmpty();
+        this.Impacts.Should().ContainSingle().Which.WasTierBlocked.Should().BeFalse();
+        this.Combat.Should().BeEmpty();
+        this.Hud.Should().BeEmpty();
     }
 
     [Fact]
@@ -280,12 +281,12 @@ public sealed class MapMutationApplierTests
         (int x, int y) = this.FindEmptyTile();
         (int, int) chunk = (Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
 
-        _applier.ApplyStructureChanged(_world, x, y, (byte)StructureKind.WoodWall, doorState: 0);
+        _applier.ApplyStructureChanged(x, y, (byte)StructureKind.WoodWall, doorState: 0);
 
         _world.Buildings.TryGetStructure(x, y, out StructureTile wall).Should().BeTrue();
         wall.Type.Should().Be(StructureKind.WoodWall);
 
-        _applier.ApplyStructureChanged(_world, x, y, structureType: 0, doorState: 0);
+        _applier.ApplyStructureChanged(x, y, structureType: 0, doorState: 0);
 
         _world.Buildings.TryGetStructure(x, y, out _).Should().BeFalse();
         this.QueuedMaps.Should().Equal([chunk], "a chunk is listed once");
@@ -298,7 +299,7 @@ public sealed class MapMutationApplierTests
     {
         (int x, int y) = this.FindEmptyTile();
 
-        _applier.ApplyStructureChanged(_world, x, y, (byte)StructureKind.WoodDoor, (byte)state);
+        _applier.ApplyStructureChanged(x, y, (byte)StructureKind.WoodDoor, (byte)state);
 
         _world.Buildings.TryGetStructure(x, y, out StructureTile door).Should().BeTrue();
         door.Category.Should().Be(StructureCategory.Door);
@@ -311,7 +312,7 @@ public sealed class MapMutationApplierTests
     {
         (int x, int y, _) = this.FindTree();
 
-        _applier.ApplyPropChanged(_world, x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, _inventory, HotbarSlot, _items, heroCouldStrike: true);
+        _applier.ApplyPropChanged(x, y, 30f, isDestroyed: false, TreeGrowthStage.Stump, heroCouldStrike: true);
 
         this.QueuedMaps.Should().Equal((Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)));
         this.QueuedMeshes.Should().BeEmpty();
@@ -326,18 +327,18 @@ public sealed class MapMutationApplierTests
     [InlineData(StructureKind.WoodFloor, 31, 2)]
     public void ApplyStructureChanged_BakesOnlyTheChunksItsPictureReaches(StructureKind kind, int tileX, int bakes)
     {
-        _applier.ApplyStructureChanged(_world, tileX, 16, (byte)kind, doorState: 0);
+        _applier.ApplyStructureChanged(tileX, 16, (byte)kind, doorState: 0);
 
         this.QueuedMeshes.Should().HaveCount(bakes).And.Contain((0, 0));
-        _changed.Clear();
-        _applier.ApplyStructureChanged(_world, tileX, 16, structureType: 0, doorState: 0);
+        _applier.World.Changed.Clear();
+        _applier.ApplyStructureChanged(tileX, 16, structureType: 0, doorState: 0);
         this.QueuedMeshes.Should().HaveCount(bakes);
     }
 
     [Fact]
     public void ApplyStructureChanged_WallBesideAnEdge_NamesOnlyItsOwnChunkAsChanged()
     {
-        _applier.ApplyStructureChanged(_world, 31, 16, (byte)StructureKind.WoodWall, doorState: 0);
+        _applier.ApplyStructureChanged(31, 16, (byte)StructureKind.WoodWall, doorState: 0);
 
         this.QueuedMeshes.Should().BeEquivalentTo([(0, 0), (1, 0)]);
         this.QueuedTiles.Should().Equal((0, 0));
@@ -348,7 +349,7 @@ public sealed class MapMutationApplierTests
     {
         ChunkDelta answer = this.ServerDelta(static server => server.Buildings.ForcePlaceStructure(31, 16, StructureKind.WoodWall));
 
-        _applier.ApplyChunkRefresh(_world, answer);
+        _applier.ApplyChunkRefresh(answer);
 
         this.QueuedMeshes.Should().Contain((1, 0));
         this.QueuedTiles.Should().Equal((0, 0));
@@ -371,13 +372,13 @@ public sealed class MapMutationApplierTests
 
         _world.Buildings.Roofs.IsRoofedAt(40, 11).Should().BeTrue();
 
-        _applier.ApplyStructureChanged(_world, 4, 11, structureType: 0, doorState: 0);
+        _applier.ApplyStructureChanged(4, 11, structureType: 0, doorState: 0);
 
         _world.Buildings.Roofs.IsRoofedAt(40, 11).Should().BeFalse();
         this.QueuedMeshes.Should().Contain((1, 0));
-        _changed.Clear();
+        _applier.World.Changed.Clear();
 
-        _applier.ApplyStructureChanged(_world, 4, 11, (byte)StructureKind.WoodWall, doorState: 0);
+        _applier.ApplyStructureChanged(4, 11, (byte)StructureKind.WoodWall, doorState: 0);
         this.QueuedMeshes.Should().Contain((1, 0), "closing it tints the far end again");
     }
 
@@ -388,13 +389,13 @@ public sealed class MapMutationApplierTests
         _world.Buildings.ForcePlaceStructure(32, 16, StructureKind.WoodChest);
         ChestPairing.Resolve(_world.Buildings, 32, 16).IsDouble.Should().BeTrue();
 
-        _applier.ApplyStructureChanged(_world, 30, 16, (byte)StructureKind.WoodChest, doorState: 0);
+        _applier.ApplyStructureChanged(30, 16, (byte)StructureKind.WoodChest, doorState: 0);
 
         ChestPairing.Resolve(_world.Buildings, 32, 16).IsDouble.Should().BeFalse();
         this.QueuedMeshes.Should().Contain((1, 0));
-        _changed.Clear();
+        _applier.World.Changed.Clear();
 
-        _applier.ApplyStructureChanged(_world, 30, 16, structureType: 0, doorState: 0);
+        _applier.ApplyStructureChanged(30, 16, structureType: 0, doorState: 0);
 
         ChestPairing.Resolve(_world.Buildings, 32, 16).IsDouble.Should().BeTrue();
         this.QueuedMeshes.Should().Contain((1, 0));
@@ -411,13 +412,13 @@ public sealed class MapMutationApplierTests
 
         GroundVertex[] before = this.BakeBridge(32, 16);
 
-        _applier.ApplyStructureChanged(_world, 30, 16, (byte)StructureKind.WoodBridge, doorState: 0);
+        _applier.ApplyStructureChanged(30, 16, (byte)StructureKind.WoodBridge, doorState: 0);
 
         this.BakeBridge(32, 16).Should().NotEqual(before, "the far tile turns with the longer run");
         this.QueuedMeshes.Should().Contain((1, 0));
-        _changed.Clear();
+        _applier.World.Changed.Clear();
 
-        _applier.ApplyStructureChanged(_world, 30, 16, structureType: 0, doorState: 0);
+        _applier.ApplyStructureChanged(30, 16, structureType: 0, doorState: 0);
 
         this.BakeBridge(32, 16).Should().Equal(before);
         this.QueuedMeshes.Should().Contain((1, 0));
@@ -429,15 +430,15 @@ public sealed class MapMutationApplierTests
     [InlineData(StructureKind.WoodFloor)]
     public void ApplyStructureChanged_RepairFromOnePercentToFull_BakesNothing(StructureKind kind)
     {
-        _applier.ApplyStructureChanged(_world, 31, 16, (byte)kind, doorState: 0);
+        _applier.ApplyStructureChanged(31, 16, (byte)kind, doorState: 0);
         _world.Buildings.TryGetStructure(31, 16, out StructureTile built).Should().BeTrue();
         _ = _world.Buildings.ApplyDamage(31, 16, built.MaxDurability * 0.99f, out _);
-        _changed.Clear();
+        _applier.World.Changed.Clear();
 
         // Every step of a repair sends the structure again with its new health, which no mesh draws.
         for (int step = 2; step <= 100; step += 2)
         {
-            _applier.ApplyStructureChanged(_world, 31, 16, (byte)kind, doorState: 0);
+            _applier.ApplyStructureChanged(31, 16, (byte)kind, doorState: 0);
         }
 
         this.QueuedMeshes.Should().BeEmpty();
@@ -446,14 +447,14 @@ public sealed class MapMutationApplierTests
     [Fact]
     public void ApplyStructureChanged_DoorOpensAndShuts_BakesItsChunkEachTime()
     {
-        _applier.ApplyStructureChanged(_world, 16, 16, (byte)StructureKind.WoodDoor, doorState: 0);
-        _changed.Clear();
+        _applier.ApplyStructureChanged(16, 16, (byte)StructureKind.WoodDoor, doorState: 0);
+        _applier.World.Changed.Clear();
 
-        _applier.ApplyStructureChanged(_world, 16, 16, (byte)StructureKind.WoodDoor, (byte)DoorState.HoldOpen);
+        _applier.ApplyStructureChanged(16, 16, (byte)StructureKind.WoodDoor, (byte)DoorState.HoldOpen);
         this.QueuedMeshes.Should().Equal((0, 0));
-        _changed.Clear();
+        _applier.World.Changed.Clear();
 
-        _applier.ApplyStructureChanged(_world, 16, 16, (byte)StructureKind.WoodDoor, doorState: 0);
+        _applier.ApplyStructureChanged(16, 16, (byte)StructureKind.WoodDoor, doorState: 0);
         this.QueuedMeshes.Should().Equal((0, 0));
     }
 
@@ -494,11 +495,11 @@ public sealed class MapMutationApplierTests
     [InlineData(31, 2)] // on the border
     public void ApplyChunkRefresh_AfterItsPush_BakesNothingMore(int tileX, int bakes)
     {
-        _applier.ApplyStructureChanged(_world, tileX, 16, (byte)StructureKind.WoodWall, doorState: 0);
+        _applier.ApplyStructureChanged(tileX, 16, (byte)StructureKind.WoodWall, doorState: 0);
         this.QueuedMeshes.Should().HaveCount(bakes);
-        _changed.Clear();
+        _applier.World.Changed.Clear();
 
-        _applier.ApplyChunkRefresh(_world, this.ServerDelta(static _ => { }));
+        _applier.ApplyChunkRefresh(this.ServerDelta(static _ => { }));
 
         this.QueuedMeshes.Should().BeEmpty("the push already queued what the tile reaches");
     }
@@ -512,7 +513,7 @@ public sealed class MapMutationApplierTests
     {
         Dictionary<(int, int), GroundVertex[]> before = this.BakeAround();
 
-        _applier.ApplyChunkRefresh(_world, this.ServerDelta(server => server.Buildings.ForcePlaceStructure(tileX, tileY, kind)));
+        _applier.ApplyChunkRefresh(this.ServerDelta(server => server.Buildings.ForcePlaceStructure(tileX, tileY, kind)));
 
         this.QueuedMeshes.Should().HaveCount(bakes);
         Dictionary<(int, int), GroundVertex[]> after = this.BakeAround();
@@ -542,7 +543,7 @@ public sealed class MapMutationApplierTests
 
         Dictionary<(int, int), GroundVertex[]> before = this.BakeAround();
 
-        _applier.ApplyChunkRefresh(_world, this.ServerDelta(static server => server.Buildings.TryDemolishStructure(4, 11).Should().BeTrue()));
+        _applier.ApplyChunkRefresh(this.ServerDelta(static server => server.Buildings.TryDemolishStructure(4, 11).Should().BeTrue()));
 
         _world.Buildings.Roofs.IsRoofedAt(40, 11).Should().BeFalse();
         this.QueuedMeshes.Should().Contain((0, 0)).And.Contain((1, 0));
@@ -562,7 +563,7 @@ public sealed class MapMutationApplierTests
         ChunkDelta answer = this.ServerDelta(static server => server.Buildings.ForcePlaceStructure(16, 16, StructureKind.WoodFloor));
         answer.Buildings.RemoveSite(31, 16); // cancelled on the server
 
-        _applier.ApplyChunkRefresh(_world, answer);
+        _applier.ApplyChunkRefresh(answer);
 
         this.QueuedMeshes.Should().Contain((1, 0), "a door across the border turns towards a wall site");
     }
@@ -573,7 +574,7 @@ public sealed class MapMutationApplierTests
         ChunkDelta answer = this.ServerDelta(static server => server.Buildings.ForcePlaceStructure(16, 16, StructureKind.Furnace));
         answer.Buildings.SetStructureRecord(16, 16, new StructureRecord(0UL, 0, 0, StructureRotation.North, StructureKind.WoodBridge));
 
-        _applier.ApplyChunkRefresh(_world, answer);
+        _applier.ApplyChunkRefresh(answer);
 
         this.QueuedMeshes.Should().HaveCount(9);
     }
@@ -586,10 +587,10 @@ public sealed class MapMutationApplierTests
         this.Refuse(4, 4, at: 10.0);
         this.Refuse(4, 4, at: 11.0);
         this.Refuse(4, 4, at: 12.9);
-        _hud.Should().ContainSingle().Which.Should().Be(HudNotice.Warning(GameText.Get("build.result.permission_denied")));
+        this.Hud.Should().ContainSingle().Which.Should().Be(HudNotice.Warning(GameText.Get("build.result.permission_denied")));
 
         this.Refuse(4, 4, at: 13.1);
-        _hud.Should().HaveCount(2);
+        this.Hud.Should().HaveCount(2);
     }
 
     [Fact]
@@ -597,15 +598,15 @@ public sealed class MapMutationApplierTests
     {
         _world.Buildings.ForcePlaceStructure(4, 4, StructureKind.WoodWall);
 
-        _applier.ApplyStructureChanged(_world, 4, 4, (byte)StructureKind.WoodWall, 0);
-        _applier.ApplyStructureChanged(_world, 4, 4, (byte)StructureKind.WoodWall, 0, isDamaged: true, answersBlowAt: 10.0);
-        _applier.ApplyStructureChanged(_world, 4, 4, structureType: 0, doorState: 0, answersBlowAt: 20.0);
+        _applier.ApplyStructureChanged(4, 4, (byte)StructureKind.WoodWall, 0);
+        _applier.ApplyStructureChanged(4, 4, (byte)StructureKind.WoodWall, 0, isDamaged: true, answersBlowAt: 10.0);
+        _applier.ApplyStructureChanged(4, 4, structureType: 0, doorState: 0, answersBlowAt: 20.0);
 
-        _hud.Should().BeEmpty();
+        this.Hud.Should().BeEmpty();
     }
 
     private void Refuse(int x, int y, double at) =>
-        _applier.ApplyStructureChanged(_world, x, y, (byte)StructureKind.WoodWall, 0, answersBlowAt: at);
+        _applier.ApplyStructureChanged(x, y, (byte)StructureKind.WoodWall, 0, answersBlowAt: at);
 
     private GroundVertex[] BakeBridge(int x, int y)
     {
@@ -615,10 +616,10 @@ public sealed class MapMutationApplierTests
     }
 
     private void ApplyProp(int x, int y, float durability, bool isDestroyed, bool heroCouldStrike = true) =>
-        _applier.ApplyPropChanged(_world, x, y, durability, isDestroyed, TreeGrowthStage.Mature, _inventory, HotbarSlot, _items, heroCouldStrike);
+        _applier.ApplyPropChanged(x, y, durability, isDestroyed, TreeGrowthStage.Mature, heroCouldStrike);
 
     private void Hold(ItemArchetype item) =>
-        _inventory.SetSlot(HotbarSlot, new ItemSlot(item.Id, 1, InstanceId: 1, Durability: MathF.Max(1f, item.MaxDurability)));
+        this.Held.SetSlot(HotbarSlot, new ItemSlot(item.Id, 1, InstanceId: 1, Durability: MathF.Max(1f, item.MaxDurability)));
 
     private ItemArchetype FindChopTool(byte tier) => this.FindItem(def =>
         def.Category == ItemCategory.Tool && def.Capabilities.HasFlag(ToolCapabilities.ChopFlora) && def.HarvestTier >= tier);
@@ -679,7 +680,7 @@ public sealed class MapMutationApplierTests
     {
         (int x, int y) = this.FindEmptyTile();
 
-        _applier.ApplyStructureChanged(_world, x, y, (byte)kind, (byte)state);
+        _applier.ApplyStructureChanged(x, y, (byte)kind, (byte)state);
 
         _world.Buildings.TryGetStructure(x, y, out StructureTile placed).Should().BeTrue();
         placed.DoorState.Should().Be(state);
@@ -690,12 +691,12 @@ public sealed class MapMutationApplierTests
     {
         (int x, int y) = this.FindEmptyTile();
 
-        _applier.ApplyStructureChanged(_world, x, y, structureType: 0, doorState: 0, noRoof: true);
+        _applier.ApplyStructureChanged(x, y, structureType: 0, doorState: 0, noRoof: true);
 
         _world.Buildings.Roofs.IsNoRoofAt(x, y).Should().BeTrue();
         this.QueuedMeshes.Should().NotBeEmpty("the roof picture changes at once");
 
-        _applier.ApplyStructureChanged(_world, x, y, structureType: 0, doorState: 0, noRoof: false);
+        _applier.ApplyStructureChanged(x, y, structureType: 0, doorState: 0, noRoof: false);
 
         _world.Buildings.Roofs.IsNoRoofAt(x, y).Should().BeFalse();
     }

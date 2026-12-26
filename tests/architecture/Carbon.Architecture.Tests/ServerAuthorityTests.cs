@@ -54,7 +54,7 @@ public sealed partial class ServerAuthorityTests
     {
         // Debt: the client reads engine balance tables directly (finding SA-1 in the audit report).
         // Remove entries as config sync replaces each usage.
-        "desktop/Carbon.Desktop.Networking/World/MapMutationApplier.cs|ToolUsagePolicy",
+        "desktop/Carbon.Desktop.Networking/World/HeroBlowNotices.cs|ToolUsagePolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldProgression",
         "desktop/Carbon.Desktop.Rendering/Effects/ActionVfxRenderer.cs|StarterGameCatalog",
         "desktop/Carbon.Desktop.Hud/Crafting/EnhancePanel.cs|ItemEnhancementPolicy",
