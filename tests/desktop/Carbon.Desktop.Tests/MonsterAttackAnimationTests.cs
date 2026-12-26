@@ -150,8 +150,8 @@ public sealed class MonsterAttackAnimationTests
     {
         Span<BonePose> one = stackalloc BonePose[(int)VectorBoneId.Count];
         Span<BonePose> other = stackalloc BonePose[(int)VectorBoneId.Count];
-        CompiledVectorRig.SampleClip(left, left.PhaseMarks.WindupEnd, isNormalized: true, one);
-        CompiledVectorRig.SampleClip(right, right.PhaseMarks.WindupEnd, isNormalized: true, other);
+        left.Sample(left.PhaseMarks.WindupEnd, isNormalized: true, one);
+        right.Sample(right.PhaseMarks.WindupEnd, isNormalized: true, other);
         for (int bone = 0; bone < one.Length; bone++)
         {
             BonePose a = one[bone];
