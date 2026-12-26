@@ -147,15 +147,8 @@ public sealed class StatusEffectDefinition
             _ => ActorVisualEffectMask.None,
         };
 
-        if (stun)
-        {
-            mask |= ActorVisualEffectMask.Stunned;
-        }
-
-        if (root)
-        {
-            mask |= ActorVisualEffectMask.Slimed;
-        }
+        mask |= stun ? ActorVisualEffectMask.Stunned : ActorVisualEffectMask.None;
+        mask |= root ? ActorVisualEffectMask.Slimed : ActorVisualEffectMask.None;
 
         return mask;
     }

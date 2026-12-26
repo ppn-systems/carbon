@@ -3,9 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
@@ -42,18 +40,7 @@ internal static class ActorStatusPainter
     private const int Crystals = 3;
     private const int Stars = 3;
 
-    private static readonly ColorRgba s_outline = new(15, 23, 42, 235);
-    private static readonly ColorRgba s_flameHeart = ElementInks.Of(Element.Fire).Core;
-    private static readonly ColorRgba s_flameBody = ElementInks.Of(Element.Fire).Middle;
-    private static readonly ColorRgba s_flameTip = ElementInks.Of(Element.Fire).Rim;
-    private static readonly ColorRgba s_bubble = ElementInks.Of(Element.Venom).Core;
-    private static readonly ColorRgba s_crystal = ElementInks.Of(Element.Frost).Middle;
-    private static readonly ColorRgba s_star = new(253, 224, 71);
 
-    // The hues the HUD strip gives weakness and blindness.
-    private static readonly ColorRgba s_hilt = new(167, 139, 250);
-    private static readonly ColorRgba s_blade = new(226, 232, 240);
-    private static readonly ColorRgba s_smoke = new(148, 163, 184);
 
     /// <summary>The stars on the far side of the head; drawn before the figure so it covers them.</summary>
     public static void DrawBehind(GeometryBatch batch, Vector2 foot, float radius, float height, in SignLevels signs, float animTime, ulong seed) =>
@@ -81,11 +68,11 @@ internal static class ActorStatusPainter
                 Vector2 at = foot + new Vector2(side * radius * 1.05f, i == 1 && count > 2 ? 2.5f * px : -px);
                 if (signs.Frost < BudLevel)
                 {
-                    Bud(batch, px, at, s_crystal);
+                    StatusGlyphs.Bud(batch, px, at, StatusGlyphs.CrystalInk);
                 }
                 else
                 {
-                    Crystal(batch, px, at, ((frame + i) & 1) == 0);
+                    StatusGlyphs.Crystal(batch, px, at, ((frame + i) & 1) == 0);
                 }
             }
         }
@@ -97,11 +84,11 @@ internal static class ActorStatusPainter
             Vector2 at = foot + new Vector2(FlameX(i) * radius, -(height * FlameY(i)) - (rise * 4f * px));
             if (signs.Burning < BudLevel)
             {
-                Bud(batch, px, at, s_flameBody);
+                StatusGlyphs.Bud(batch, px, at, StatusGlyphs.FlameBody);
             }
             else
             {
-                Flame(batch, px, at, ((frame + i) & 1) == 0);
+                StatusGlyphs.Flame(batch, px, at, ((frame + i) & 1) == 0);
             }
         }
 
@@ -112,11 +99,11 @@ internal static class ActorStatusPainter
             Vector2 at = foot + new Vector2(x + (frame * px), -(height * 0.35f) - (rise * height * 0.75f));
             if (signs.Poisoned < BudLevel)
             {
-                Bud(batch, px, at, s_bubble);
+                StatusGlyphs.Bud(batch, px, at, StatusGlyphs.BubbleInk);
             }
             else
             {
-                Bubble(batch, px, at);
+                StatusGlyphs.Bubble(batch, px, at);
             }
         }
 
@@ -127,11 +114,11 @@ internal static class ActorStatusPainter
             Vector2 at = foot + new Vector2(x, -(height * 0.55f) + (fall * height * 0.5f));
             if (signs.Bleeding < BudLevel)
             {
-                Bud(batch, px, at, StatusEffectTints.Bleed);
+                StatusGlyphs.Bud(batch, px, at, StatusEffectTints.Bleed);
             }
             else
             {
-                Drop(batch, px, at);
+                StatusGlyphs.Drop(batch, px, at);
             }
         }
 
@@ -143,11 +130,11 @@ internal static class ActorStatusPainter
             Vector2 at = foot + new Vector2(radius * 1.5f, -(height * 0.55f));
             if (signs.Weakened < BudLevel)
             {
-                Bud(batch, px, at, s_hilt);
+                StatusGlyphs.Bud(batch, px, at, StatusGlyphs.Hilt);
             }
             else
             {
-                BrokenBlade(batch, px, at);
+                StatusGlyphs.BrokenBlade(batch, px, at);
             }
         }
 
@@ -156,25 +143,17 @@ internal static class ActorStatusPainter
             Vector2 at = foot + new Vector2(0f, -(height * 0.78f));
             if (signs.Blinded < BudLevel)
             {
-                Bud(batch, px, at, s_smoke);
+                StatusGlyphs.Bud(batch, px, at, StatusGlyphs.Smoke);
             }
             else
             {
-                Blindfold(batch, px, at, frame);
+                StatusGlyphs.Blindfold(batch, px, at, frame);
             }
         }
     }
 
     // How many of a sign's glyphs stand at this level: at least one while anything shows.
     private static int Standing(int count, float level) => (int)MathF.Ceiling(count * MathF.Min(1f, level));
-
-    // A glyph that is coming or going: one cell of its colour in the outline.
-    private static void Bud(GeometryBatch batch, float px, Vector2 at, ColorRgba colour)
-    {
-        (int x, int y) = Cell(at, px);
-        PixelGround.Block(batch, px, x - 1, y - 1, 3, 3, s_outline);
-        PixelGround.Block(batch, px, x, y, 1, 1, colour);
-    }
 
     // What one effect may draw when the others on the figure take their share of the quads.
     private static int Count(ActorVisualEffectMask effects, int cost, int most)
@@ -209,86 +188,12 @@ internal static class ActorStatusPainter
             Vector2 at = head + new Vector2(cos * MathF.Max(8f, radius * 1.15f), sin * 3.5f);
             if (signs.Stunned < BudLevel)
             {
-                Bud(batch, px, at, s_star);
+                StatusGlyphs.Bud(batch, px, at, StatusGlyphs.StarInk);
             }
             else
             {
-                Star(batch, px, at);
+                StatusGlyphs.Star(batch, px, at);
             }
         }
-    }
-
-    private static (int Column, int Row) Cell(Vector2 at, float px) => ((int)MathF.Round(at.X / px), (int)MathF.Round(at.Y / px));
-
-    // 2 x 3 cells, the tip leaning to the other side in the second frame.
-    private static void Flame(GeometryBatch batch, float px, Vector2 at, bool leanLeft)
-    {
-        (int x, int y) = Cell(at, px);
-        int tip = leanLeft ? x - 1 : x;
-        PixelGround.Block(batch, px, x - 2, y - 2, 4, 2, s_outline);
-        PixelGround.Block(batch, px, x - 1, y - 3, 2, 4, s_outline);
-        PixelGround.Block(batch, px, tip, y - 4, 1, 1, s_outline);
-        PixelGround.Block(batch, px, x - 1, y - 1, 2, 1, s_flameHeart);
-        PixelGround.Block(batch, px, x - 1, y - 2, 2, 1, s_flameBody);
-        PixelGround.Block(batch, px, tip, y - 3, 1, 1, s_flameTip);
-    }
-
-    // A hollow 3 x 3 bubble: four cells around a dark middle.
-    private static void Bubble(GeometryBatch batch, float px, Vector2 at)
-    {
-        (int x, int y) = Cell(at, px);
-        PixelGround.Block(batch, px, x - 2, y - 1, 5, 3, s_outline);
-        PixelGround.Block(batch, px, x - 1, y - 2, 3, 5, s_outline);
-        PixelGround.Block(batch, px, x, y - 1, 1, 1, s_bubble);
-        PixelGround.Block(batch, px, x, y + 1, 1, 1, s_bubble);
-        PixelGround.Block(batch, px, x - 1, y, 1, 1, s_bubble);
-        PixelGround.Block(batch, px, x + 1, y, 1, 1, s_bubble);
-    }
-
-    private static void Drop(GeometryBatch batch, float px, Vector2 at)
-    {
-        (int x, int y) = Cell(at, px);
-        PixelGround.Block(batch, px, x - 1, y, 3, 2, s_outline);
-        PixelGround.Block(batch, px, x, y - 1, 1, 4, s_outline);
-        PixelGround.Block(batch, px, x, y, 1, 2, StatusEffectTints.Bleed);
-    }
-
-    // A shard standing on the ground, taller in one frame than the other.
-    private static void Crystal(GeometryBatch batch, float px, Vector2 at, bool tall)
-    {
-        (int x, int y) = Cell(at, px);
-        int top = tall ? 4 : 3;
-        PixelGround.Block(batch, px, x - 1, y - top - 1, 3, top + 2, s_outline);
-        PixelGround.Block(batch, px, x - 2, y - 3, 5, 2, s_outline);
-        PixelGround.Block(batch, px, x, y - top, 1, top, s_crystal);
-        PixelGround.Block(batch, px, x - 1, y - 3, 3, 2, s_crystal);
-    }
-
-    // A blade hanging point down from its guard, snapped short.
-    private static void BrokenBlade(GeometryBatch batch, float px, Vector2 at)
-    {
-        (int x, int y) = Cell(at, px);
-        PixelGround.Block(batch, px, x - 3, y - 3, 7, 3, s_outline);
-        PixelGround.Block(batch, px, x - 1, y - 5, 3, 9, s_outline);
-        PixelGround.Block(batch, px, x - 2, y - 2, 5, 1, s_hilt);
-        PixelGround.Block(batch, px, x, y - 1, 1, 4, s_blade);
-    }
-
-    // A band of dark across the eyes, with smoke curling off each end.
-    private static void Blindfold(GeometryBatch batch, float px, Vector2 at, int frame)
-    {
-        (int x, int y) = Cell(at, px);
-        PixelGround.Block(batch, px, x - 5, y - 1, 11, 3, s_outline);
-        PixelGround.Block(batch, px, x - 6, y - 2 - frame, 2, 1, s_smoke);
-        PixelGround.Block(batch, px, x + 5, y - 3 + frame, 2, 1, s_smoke);
-    }
-
-    private static void Star(GeometryBatch batch, float px, Vector2 at)
-    {
-        (int x, int y) = Cell(at, px);
-        PixelGround.Block(batch, px, x - 2, y - 1, 5, 3, s_outline);
-        PixelGround.Block(batch, px, x - 1, y - 2, 3, 5, s_outline);
-        PixelGround.Block(batch, px, x - 1, y, 3, 1, s_star);
-        PixelGround.Block(batch, px, x, y - 1, 1, 3, s_star);
     }
 }
