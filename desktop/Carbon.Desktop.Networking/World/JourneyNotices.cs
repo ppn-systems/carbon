@@ -14,9 +14,8 @@ internal static class JourneyNotices
     {
         if (stop == JourneyStop.Weary)
         {
-            long left = (milliseconds + 999U) / 1000U;
             return HudNotice.Warning(GameText.Format(
-                "journey.stop.weary", new TextArg("minutes", left / 60), new TextArg("seconds", (left % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture))));
+                "journey.stop.weary", new TextArg("time", DurationTextFormatter.Format(milliseconds / 1000f))));
         }
 
         string text = GameText.Get(stop switch

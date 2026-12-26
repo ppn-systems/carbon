@@ -105,7 +105,12 @@ internal sealed class InteractionController(IWorldSession session)
             thing = new RectangleF(thing.X, text.Y, thing.Width, thing.Y + thing.Height - text.Y);
         }
 
-        return new InteractionPrompt(target.Kind, thing, OnScreen(worldToScreen, hero), plot) { HeroPlate = heroPlate, ThingText = text };
+        return new InteractionPrompt(target.Kind, thing, OnScreen(worldToScreen, hero), plot)
+        {
+            HeroPlate = heroPlate,
+            ThingText = text,
+            FliesBack = target.Kind == InteractionKind.Portal && string.Equals(_session.WorldId, WorldPortalTargets.Skyhaven, StringComparison.OrdinalIgnoreCase),
+        };
     }
 
     // The room a thing takes as it is drawn, in world units around its position: a drop lies low, a person stands tall,
