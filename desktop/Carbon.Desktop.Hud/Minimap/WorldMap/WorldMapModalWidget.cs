@@ -125,7 +125,8 @@ internal sealed class WorldMapModalWidget : IDisposable
         UiWindowFrame.DrawCloseGlyph(batch, in layout.Window);
         WorldMapToolbar.DrawGlyphs(batch, in layout);
         WorldMapMarkPainter.DrawAreas(batch, world, in view, in plot);
-        WorldMapMarkPainter.Draw(batch, _marks.Marks, in look, sinceOpened);
+        // The ring closes on the hero once the sheet lies open.
+        WorldMapMarkPainter.Draw(batch, _marks.Marks, in look, sinceOpened - MapUnfold.Seconds);
         WorldMapGhostPin.Draw(batch, state, in plot, mouse);
         MapRim.Around(batch, in layout.MapViewport);
         batch.End();
@@ -136,6 +137,7 @@ internal sealed class WorldMapModalWidget : IDisposable
 
         // What lies over the map.
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
+        WorldMapUnfoldPainter.Draw(spriteBatch, skin, plot.Area, MapUnfold.Open(sinceOpened, look.Still));
         WorldMapStatusPainter.DrawSkin(spriteBatch, skin, in layout);
         skin.DrawFill(spriteBatch, in layout.LegendButton, UiPalette.CardSolid); // The chip's own glass is lost on snow.
         UiChip.Draw(spriteBatch, skin, in layout.LegendButton, state.ShowLegend, layout.LegendButton.Contains(mouse));

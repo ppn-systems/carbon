@@ -104,6 +104,67 @@ public sealed class MapAllocationTests : IDisposable
     }
 
     [Fact]
+    public void The_open_map_allocates_nothing_also_while_it_zooms()
+    {
+        ManualClock clock = new();
+        WorldMapUiState state = new();
+        state.Camera.Place(Vector2.Zero);
+        using WorldMapModalWidget map = new(_device) { Time = clock };
+        Vector2 cursor = WorldMapLayout.Compute(Width, Height).MapViewport.Center + new Vector2(90f, 40f);
+        int frame = 0;
+
+        AllocationResult result = AllocationProbe.Measure(iterations: 120, warmupIterations: 1200, iteration =>
+        {
+            frame++;
+            if (frame % 12 == 0)
+            {
+                // A step in and a step out by turns, and the sheet unfolds anew.
+                _ = map.HandleWheel(frame % 24 == 0 ? 1 : -1, cursor, state, _archive.Pins, _archive.Way, Width, Height);
+                state.OpenedAt = null;
+            }
+
+            clock.Advance(TimeSpan.FromMilliseconds(16));
+            map.Render(
+                _sprites, _geometry, s_projection, _skin, _fonts, _world, _archive.Chunks, _archive.Pins, _archive.Way, state, Width, Height,
+                cursor, look: new MapLook(frame * 0.016f, Still: false));
+        });
+
+        result.Bytes.Should().Be(0L, result.ToString());
+    }
+
+    [Theory]
+    [InlineData(true, false, GraphicsQuality.High)]
+    [InlineData(false, true, GraphicsQuality.High)]
+    [InlineData(false, false, GraphicsQuality.Low)]
+    public void On_a_still_map_the_view_is_there_at_once_and_nothing_unfolds(bool reduceMotion, bool reduceFlashes, GraphicsQuality quality)
+    {
+        DisplaySettings display = new() { ReduceMotion = reduceMotion, ReduceFlashes = reduceFlashes };
+        MapLook look = new(2f, MapLook.IsStill(display, quality));
+        ManualClock clock = new();
+        WorldMapUiState state = new();
+        state.Camera.Place(Vector2.Zero);
+        using WorldMapModalWidget map = new(_device) { Time = clock };
+        Vector2 cursor = WorldMapLayout.Compute(Width, Height).MapViewport.Center;
+        map.Render(
+            _sprites, _geometry, s_projection, _skin, _fonts, _world, _archive.Chunks, _archive.Pins, _archive.Way, state, Width, Height,
+            cursor, look: look);
+
+        _ = map.HandleWheel(1, cursor, state, _archive.Pins, _archive.Way, Width, Height);
+
+        WorldMapLayout layout = WorldMapLayout.Compute(Width, Height);
+        state.Camera.View(in layout, clock.GetElapsedTime(0).TotalSeconds).RadiusTiles.Should().Be(state.Camera.Radius);
+        MapUnfold.Open(0f, look.Still).Should().Be(1f);
+    }
+
+    [Fact]
+    public void Open_AMovingMap_LiesOpenFromTheMiddleInTheFirstMoments()
+    {
+        MapUnfold.Open(0f, still: false).Should().Be(0f);
+        MapUnfold.Open(MapUnfold.Seconds * 0.5f, still: false).Should().BeGreaterThan(0.5f).And.BeLessThan(1f);
+        MapUnfold.Open(MapUnfold.Seconds, still: false).Should().Be(1f);
+    }
+
+    [Fact]
     public void Minimap_UnchangedFrames_AllocateNothing()
     {
         using MinimapRadarWidget minimap = new(_device);
