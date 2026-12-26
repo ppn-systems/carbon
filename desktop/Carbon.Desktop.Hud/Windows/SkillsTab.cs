@@ -19,6 +19,8 @@ public sealed class SkillsTab : HudPlayerTab
         _widget = new ClassSkillsModalWidget();
     }
 
+    internal override PlayerModalTab Tab => PlayerModalTab.Skills;
+
     internal override void Render(in HudWindowFrame f) => _widget.Render(in f, _surface.State.PointerDown);
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => ClassSkillsModalWidget.TryHitTestCloseButton(mouse, width, height);
@@ -32,18 +34,18 @@ public sealed class SkillsTab : HudPlayerTab
         {
             if (!right)
             {
-                _surface.State.CloseOrReturnFromPopupTab();
+                this.Window!.CloseOrReturnFromPopupTab();
             }
         }
         else if (!right && ClassSkillsModalWidget.TryHitTestCloseButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
-            _surface.State.ReturnToInventoryOnClose = false;
-            _surface.State.ShowPlayerModal = false;
+            this.Window!.ReturnToInventoryOnClose = false;
+            this.Window!.Registry.Close(this.Window);
         }
         else if (!right && _widget.TryHitTestBackToInventoryButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
-            _surface.State.ReturnToInventoryOnClose = false;
-            _surface.State.ActivePlayerTab = PlayerModalTab.Inventory;
+            this.Window!.ReturnToInventoryOnClose = false;
+            this.Window!.ActiveTab = PlayerModalTab.Inventory;
         }
         else if ((right || !_widget.TrySwitchTab(p.Mouse, p.ViewportWidth, p.ViewportHeight)) &&
                  _widget.TryHandleBarAssignmentClick(p.World, p.Mouse, p.ViewportWidth, p.ViewportHeight, right, out byte slot, out ushort skill))

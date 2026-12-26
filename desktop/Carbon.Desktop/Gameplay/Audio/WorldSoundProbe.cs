@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -30,6 +31,8 @@ internal sealed class WorldSoundProbe
 
     private readonly ItemSlot[] _bag = new ItemSlot[128];
     private readonly DoorSounds _doors = new();
+    private HudWindow? _window;
+    private uint _windowSerial;
 
     /// <summary>Builds this frame's snapshot.</summary>
     /// <param name="session">The world session.</param>
@@ -74,6 +77,13 @@ internal sealed class WorldSoundProbe
             }
         }
 
+        HudWindow? window = hud.Windows.Current;
+        if (window != _window)
+        {
+            _window = window;
+            _windowSerial++;
+        }
+
         WorldSoundFrame frame = new()
         {
             Listener = listener,
@@ -98,7 +108,9 @@ internal sealed class WorldSoundProbe
             Gold = session.LocalPlayerGold,
             Diamonds = session.LocalPlayerDiamonds,
             BagItemCount = bagCount,
-            Modal = hud.CurrentModalKind,
+            WindowOpen = window is not null,
+            TraderOpen = window is TradeWindow,
+            WindowSerial = _windowSerial,
             PingSerial = session.Parties.PingSerial,
             EnchantSerial = session.Forge.EnchantResultSerial,
             EnchantSucceeded = session.Forge.LastEnchantResult.Succeeded,

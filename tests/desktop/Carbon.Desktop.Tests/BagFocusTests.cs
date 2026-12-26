@@ -29,7 +29,7 @@ public sealed class BagFocusTests : IDisposable
     public BagFocusTests()
     {
         GameText.Current = new KeyLocalizer();
-        _stage.State.ActivePlayerTab = PlayerModalTab.Inventory;
+        _stage.Hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
     }
 
     public void Dispose()
@@ -49,7 +49,7 @@ public sealed class BagFocusTests : IDisposable
     [Fact]
     public void TheSurvivalPageOfTheCatalogue_RingsTheSameButtons()
     {
-        _stage.State.CreativeCatalog.ActiveCategory = CreativeCatalogCategory.SurvivalInventory;
+        _stage.Hud.InventoryTab.Creative.ActiveCategory = CreativeCatalogCategory.SurvivalInventory;
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
 
         this.Rings(creative: true).Should().Equal(Buttons(in layout));
@@ -60,7 +60,7 @@ public sealed class BagFocusTests : IDisposable
     [InlineData((byte)CreativeCatalogCategory.WeaponsAndTools)]
     public void ACataloguePage_RingsTheCloseCrossOnly(byte category)
     {
-        _stage.State.CreativeCatalog.ActiveCategory = (CreativeCatalogCategory)category;
+        _stage.Hud.InventoryTab.Creative.ActiveCategory = (CreativeCatalogCategory)category;
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
 
         List<RectangleF> rings = this.Rings(creative: true);

@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Social.Guilds;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Social;
@@ -25,14 +24,30 @@ public sealed class SocialWindow : HudWindow
 
     internal SocialWindow(HudSurface surface, PlayerTargetElement playerTarget)
     {
+        this.State = new SocialModalState(() => this.Registry.Close(this));
         _surface = surface;
-        _widget = new SocialModalWidget(surface.State.Social);
+        _widget = new SocialModalWidget(this.State);
         _playerTarget = playerTarget;
     }
 
-    internal override HudModalKind Kind => HudModalKind.Social;
+    /// <summary>Gets the Social panel's state (ADR-060).</summary>
+    public SocialModalState State { get; }
 
-    internal override int FocusPage => ((int)_surface.State.Social.ActiveTab << 1) | (_surface.State.Social.HasConfirmDialog ? 1 : 0);
+    /// <inheritdoc/>
+    public override bool IsCapturingText => this.IsOpen && !_surface.State.IsSingleplayer && this.State.IsCapturingText;
+
+    /// <summary>Opens the window on <paramref name="tab"/>.</summary>
+    public void Open(SocialTab tab)
+    {
+        this.Registry.Open(this);
+        this.State.SelectTab(tab);
+    }
+
+    internal override void OnOpened() => this.State.OnOpened(this.State.ActiveTab);
+
+    internal override void OnClosed() => this.State.OnClosed();
+
+    internal override int FocusPage => ((int)this.State.ActiveTab << 1) | (this.State.HasConfirmDialog ? 1 : 0);
 
     internal override void Render(in HudWindowFrame f)
     {
@@ -99,9 +114,9 @@ public sealed class SocialWindow : HudWindow
     }
 
     /// <summary>Handles Escape inside the Social modal (closes confirm dialog or blurs focused field first).</summary>
-    public bool HandleSocialEscape() => _surface.State.Social.IsOpen && _widget.HandleEscapePressed();
+    public bool HandleSocialEscape() => this.IsOpen && _widget.HandleEscapePressed();
 
-    internal override TextFieldBuffer? TextField => _surface.State.Social.FocusedInput;
+    internal override TextFieldBuffer? TextField => this.State.FocusedInput;
 
     internal override bool HandlePointer(in HudPointer p)
     {
@@ -133,17 +148,17 @@ public sealed class SocialWindow : HudWindow
 
     internal override void HandleConfirm(in HudPointer p)
     {
-        if (_surface.State.Social.IsOpen)
+        if (this.IsOpen)
         {
             _ = _widget.HandleEnterPressed(p.Social, p.World.LocalPlayerGold);
         }
     }
 
-    internal override void CycleTextFields() => _ = _surface.State.Social.CycleCreateInputs();
+    internal override void CycleTextFields() => _ = this.State.CycleCreateInputs();
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        if (_surface.State.Social.HasConfirmDialog)
+        if (this.State.HasConfirmDialog)
         {
             UiDialogLayout dialog = _widget.Dialog.Layout(width, height);
             targets.Add(dialog.Cancel);

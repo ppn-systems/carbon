@@ -39,7 +39,7 @@ public abstract class BagRecordTestBase : IDisposable
         this.Stage.World.Inner.LocalPlayerPotential.Returns(250UL);
         this.Stage.World.Inner.LocalPlayerGold.Returns(1234L);
         _ = this.Stage.State.Marks.ToggleFavorite(1);
-        this.Stage.State.ActivePlayerTab = PlayerModalTab.Inventory;
+        this.Stage.Hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
     }
 
     private protected WindowRecordStage Stage { get; } = new();

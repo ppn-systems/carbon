@@ -38,7 +38,7 @@ public sealed class BagWindowRecordTests : BagRecordTestBase
     {
         string atRest = this.Stage.Picture(this.Tab, 1280, 720, mouse: null);
 
-        this.Stage.State.CarriedInventorySlot = 9;
+        this.Stage.Hud.InventoryTab.CarriedSlot = 9;
 
         this.Stage.Picture(this.Tab, 1280, 720, mouse: null).Should().NotBe(
             atRest, "the bag highlights the slot the scene's state carries, not a copy of its own");
@@ -56,11 +56,11 @@ public sealed class BagWindowRecordTests : BagRecordTestBase
 
         foreach (int slot in (int[])[9, PlayerInventoryLayout.ChestSlot])
         {
-            this.Stage.State.CarriedInventorySlot = slot;
+            this.Stage.Hud.InventoryTab.CarriedSlot = slot;
             this.Stage.State.PointerDown = true;
             Vector2 over = WindowRecordStage.Middle(InventoryModalLayout.GetSlotRect(in layout, 11));
             record[$"carried {slot} {width}"] = this.Stage.Picture(this.Tab, width, height, over);
-            this.Stage.State.CarriedInventorySlot = -1;
+            this.Stage.Hud.InventoryTab.CarriedSlot = -1;
             this.Stage.State.PointerDown = false;
         }
 

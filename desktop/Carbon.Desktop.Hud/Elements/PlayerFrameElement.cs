@@ -11,8 +11,6 @@ internal sealed class PlayerFrameElement(HudSurface surface) : HudElementView
 {
     private readonly PlayerFrameWidget _widget = new();
 
-    internal override HudElement Element => HudElement.PlayerFrame;
-
     internal override void Step(in HudStep step) => _widget.Step(step.World, step.FrameDt);
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawSkin(spriteBatch, f.Skin);

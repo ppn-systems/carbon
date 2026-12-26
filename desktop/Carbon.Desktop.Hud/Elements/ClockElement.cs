@@ -9,8 +9,6 @@ namespace Carbon.Desktop.Hud.Elements;
 /// <summary>The day/night clock at the top of the right-hand column.</summary>
 internal sealed class ClockElement(HudSurface surface, DayNightClockWidget clock) : HudElementView
 {
-    internal override HudElement Element => HudElement.Clock;
-
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
         clock.DrawSkin(
             spriteBatch,

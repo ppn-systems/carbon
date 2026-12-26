@@ -7,8 +7,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud;
-using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Hud.Windows;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
@@ -16,8 +15,8 @@ namespace Carbon.Desktop.Gameplay.Input;
 internal sealed class ForgeStation(
     IWorldSession session,
     Action<string, NoticeTone> notify,
-    ForgeEnhancementVfx forgeVfx,
-    HudUiState hudState,
+    HudWindowRegistry windows,
+    ForgeWindow window,
     InventoryInputController inventoryInput,
     DesktopOptions options)
 {
@@ -38,17 +37,17 @@ internal sealed class ForgeStation(
             return false;
         }
 
-        hudState.CloseAllModals();
+        windows.CloseAll();
         inventoryInput.ResetDragState();
-        hudState.ShowForgeModal = true;
+        windows.Open(window);
         return true;
     }
 
     public void Toggle()
     {
-        if (hudState.ShowForgeModal)
+        if (window.IsOpen)
         {
-            hudState.ShowForgeModal = false;
+            windows.Close(window);
             return;
         }
 
@@ -78,8 +77,8 @@ internal sealed class ForgeStation(
         };
         float seconds = 0f;
         bool frozen = parts.Length == 2 && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
-        hudState.ShowForgeModal = true;
-        forgeVfx.Preview(outcome, seconds, frozen);
+        windows.Open(window);
+        window.Vfx.Preview(outcome, seconds, frozen);
         Console.WriteLine($"[ForgePreview] {outcome} {(frozen ? $"frozen at {seconds.ToString(CultureInfo.InvariantCulture)} s" : "playing")}");
     }
 }

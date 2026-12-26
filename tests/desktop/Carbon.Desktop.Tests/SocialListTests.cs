@@ -24,7 +24,7 @@ public sealed class SocialListTests
     private const int Count = 30;
 
     private readonly ISocialSession _social = Substitute.For<ISocialSession>();
-    private readonly SocialModalState _state = new();
+    private readonly SocialModalState _state = new(static () => { });
     private readonly ChatPanelState _chat = new();
     private readonly SocialModalWidget _widget;
     private readonly RectangleF _content = SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(Width, Height));
@@ -130,7 +130,7 @@ public sealed class SocialListTests
             _chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.FriendInvite, NoticeId = (uint)i + 1U, Args = [names[i]] });
         }
 
-        _state.Open(tab);
+        _state.OnOpened(tab);
         _widget.Update(_social, _chat, "Me", 0f);
 
         float body = listing == Listing.Members ? 130f

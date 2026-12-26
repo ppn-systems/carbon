@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Controls;
@@ -22,8 +23,15 @@ public sealed class CraftingTab : HudPlayerTab
     internal CraftingTab(HudSurface surface)
     {
         _surface = surface;
-        _widget = new CraftingModalWidget(surface.State.CraftingSearch, surface.State.Marks);
+        _widget = new CraftingModalWidget(this.Search, surface.State.Marks);
     }
+
+    /// <summary>Gets the recipe search box.</summary>
+    public TextFieldBuffer Search { get; } = new(maxLength: 32);
+
+    internal override PlayerModalTab Tab => PlayerModalTab.Crafting;
+
+    internal override bool IsCapturingText => this.IsShowing && this.Search.IsFocused;
 
     internal override void Render(in HudWindowFrame f)
     {
@@ -53,7 +61,7 @@ public sealed class CraftingTab : HudPlayerTab
 
     internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
 
-    internal override TextFieldBuffer? TextField => _surface.State.CraftingSearch;
+    internal override TextFieldBuffer? TextField => this.Search;
 
     internal override bool HandleWheel(in HudPointer p, int notches)
     {
@@ -63,7 +71,7 @@ public sealed class CraftingTab : HudPlayerTab
 
     internal override void HandleDrag(in HudPointer p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
 
-    internal override void HandleConfirm(in HudPointer p) => _surface.State.CraftingSearch.IsFocused = false;
+    internal override void HandleConfirm(in HudPointer p) => this.Search.IsFocused = false;
 
     internal override bool HandlePointer(in HudPointer p)
     {
@@ -75,7 +83,7 @@ public sealed class CraftingTab : HudPlayerTab
         if (!this.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight) ||
             CraftingModalWidget.TryHitTestCloseButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
-            _surface.State.ShowPlayerModal = false;
+            this.Window!.Registry.Close(this.Window);
         }
         else if (_widget.TryHandleClick(p.Mouse, p.World, p.ViewportWidth, p.ViewportHeight, out ushort recipe, out ushort quantity, p.Shift) &&
                  recipe != 0 && quantity != 0)

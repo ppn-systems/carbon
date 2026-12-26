@@ -137,7 +137,7 @@ internal sealed class SocialGuildTab : ISocialPage
         if (layout.Chat.Contains(mouse))
         {
             frame.Chat.BeginGuildTyping();
-            state.Close();
+            state.Dismiss();
             return true;
         }
 
@@ -472,7 +472,7 @@ internal sealed class SocialGuildTab : ISocialPage
         if (whisper.Contains(mouse))
         {
             frame.Chat.BeginWhisper(chosen.Name);
-            frame.State.Close();
+            frame.State.Dismiss();
         }
         else if (party.Contains(mouse))
         {

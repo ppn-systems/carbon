@@ -121,6 +121,13 @@ internal sealed class ServerConnection : IAsyncDisposable
         }
     }
 
+    /// <summary>Gets the link to ask on as the signed-in account.</summary>
+    /// <exception cref="InvalidOperationException">Nothing is connected, or nobody is signed in.</exception>
+    public TcpSession RequireSignedInTcp() =>
+        this.Tcp is { IsConnected: true } tcp && this.State.IsSignedIn
+            ? tcp
+            : throw new InvalidOperationException("Session must connect and authenticate before issuing world requests.");
+
     /// <summary>Closes the link a failed request used, unless a newer one replaced it.</summary>
     public async Task DropAsync(TcpSession used)
     {

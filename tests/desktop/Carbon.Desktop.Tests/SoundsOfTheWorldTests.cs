@@ -10,7 +10,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -280,15 +279,15 @@ public sealed class SoundsOfTheWorldTests
     public void Heartbeat_IsTwiceAsFastBelowTenPercent() => this.Beats(9f).Should().Be(6);
 
     [Theory]
-    [InlineData(true, HudModalKind.None)]
-    [InlineData(false, HudModalKind.Settings)]
-    public void Heartbeat_StopsOnDeathAndInMenus(bool dead, HudModalKind modal)
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void Heartbeat_StopsOnDeathAndInMenus(bool dead, bool windowOpen)
     {
         this.Beats(5f).Should().BePositive();
         _sound.Started.Clear();
         WorldSoundFrame frame = Hurt(5f);
         frame.Dead = dead;
-        frame.Modal = modal;
+        frame.WindowOpen = windowOpen;
         for (int i = 0; i < 40; i++)
         {
             _director.Update(frame, [], Frame);
