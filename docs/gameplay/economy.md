@@ -137,7 +137,7 @@ Seasonal event tokens are a separate, non-gold currency: they drop from same-sta
 | 3 | 20–34 | Crystal (arcane) | mana crystal, silk thread, moth dust, stone core, rough gem | crystal set + crystal staff | 16.3 | 15–30 h |
 | 4 | 35–54 | Wildhide (light) | lurker hide, shade pelt, panther claw, ash essence, silverthorn ingot | wildhide set + ember blade | 17.2 | 15–30 h |
 | 5 | 55–74 | Chitin Warplate | chitin plate, heartwood, stone core, emberite ingot, ash essence, `rootwarden_heart` | abyssal crown + chitin 3pc + emberite saber | 50.3 | 50–100 h |
-| 6 | 75+ | Stormscale (caster) | storm feather, salamander scale, harpy talon, cinder gland, demon horn, starfall ingot, `tempest_plume`, `matriarch_gland` | stormscale set + starfall greatsword | 72.9 | 50–100 h |
+| 6 | 75+ | Stormscale (caster) | storm feather, salamander scale, harpy talon, cinder gland, demon horn, starfall ingot, `tempest_plume`, `matriarch_gland` | stormscale set + starfall greatsword | 54.3 | 50–100 h |
 
 | Slot | Tier 1 | Tier 2 | Tier 3 | Tier 4 | Tier 5 | Tier 6 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

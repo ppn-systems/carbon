@@ -57,3 +57,4 @@ To support open-ended, unlimited progression with direct 1-to-1 stat control, lo
 - Overhead player nameplates and target cards display `[Realm Title] Name` (toggleable via `UiSettings.ShowRealmTitles` / Settings -> `Realm Titles`), while hiding SM/XP clutter from the outer hotbar vitals cluster and displaying exact comma-formatted SM/TN numbers inside `[E]`.
 - Level-up banners, sound cues, and chat notices fire strictly on `PowerRealms.CrossedRealm` breakthroughs.
 - Extracted `SkillTrainingService` (server) and `AttributeUpgradePopupWidget` (desktop top-overlay pass) for strict SRP.
+- 2026-12-26: kills above stage 155 pay more, see [ADR-186](ADR-186-the-long-way-up.md).
