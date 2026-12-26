@@ -72,8 +72,10 @@ internal sealed class ServerConnection : IAsyncDisposable
     /// <summary>Gets the token of what runs on the current link.</summary>
     public CancellationToken LinkToken => _links.Tcp.OperationsToken;
 
-    /// <summary>Gets what the player is told about the connection.</summary>
-    // Reconnecting until the hero is back: between two tries, and before the frame has seen the loss, too.
+    /// <summary>
+    /// Gets what the player is told about the connection: reconnecting until the hero is back, between two tries and before
+    /// the frame has seen the loss too.
+    /// </summary>
     public SessionLinkState LinkState => this.State.Phase switch
     {
         ConnectionPhase.Dismissed => SessionLinkState.PlayedElsewhere,

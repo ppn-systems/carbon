@@ -8,10 +8,10 @@ public enum SessionLinkState : byte
     /// <summary>The control channel is connected.</summary>
     Online,
 
-    /// <summary>The control channel dropped and a reconnect attempt is in flight.</summary>
+    /// <summary>The link of a hero in a world dropped and it is not back yet: a try is running, or the next one is waited for.</summary>
     Reconnecting,
 
-    /// <summary>The control channel dropped and the client is waiting for the next reconnect attempt.</summary>
+    /// <summary>Not connected, and nothing is being brought back.</summary>
     Offline,
 
     /// <summary>The server refused the reconnect sign-in; the session cannot recover and the player must sign in again.</summary>

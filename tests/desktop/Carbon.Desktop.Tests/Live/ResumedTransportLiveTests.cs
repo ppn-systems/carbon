@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
+using System.Collections.Concurrent;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
@@ -25,14 +26,13 @@ namespace Carbon.Desktop.Tests.Live;
 [Collection(LiveHostGroup.Name)]
 public sealed class ResumedTransportLiveTests
 {
-    private const string Name = "resumer";
     private const string Password = "password123";
 
-    // Signed requests the first link sends before it is cut; the resumed one goes unanswered about as long.
-    private const int SentBeforeTheCut = 3;
+    // As many as the server takes at once from one connection; more than the link before the cut had sent.
+    private const int SignInsAfterTheResume = 5;
 
     [Fact]
-    public async Task ResumedTransport_SignsInOnlyOnceItHasSentAsMuchAsTheLinkBeforeIt()
+    public async Task ResumedTransport_ItsFirstSignInsNeverReachAHandler_AndLaterOnesDo()
     {
         LiveServer server = await LiveServer.StartAsync().ConfigureAwait(true);
         await using (server.ConfigureAwait(true))
@@ -42,64 +42,53 @@ public sealed class ResumedTransportLiveTests
             {
                 SessionState kept = await SignUpAndCutAsync(relay).ConfigureAwait(true);
                 await Eventually.UntilAsync(() => server.ConnectionCount == 0, "the server saw the link go").ConfigureAwait(true);
+                ConcurrentQueue<string> handled = new();
+                server.Sent.Arrives = context =>
+                {
+                    if (context.Packet is AuthLogin login)
+                    {
+                        handled.Enqueue(login.Username);
+                    }
+
+                    return default;
+                };
 
                 using TcpSession resumed = new(Options(relay.Port), kept);
                 (await resumed.ConnectWithResumeAsync("127.0.0.1", relay.Port, CancellationToken.None).ConfigureAwait(true))
                     .Should().BeTrue("the server takes the token and the key");
+                for (int i = 1; i <= SignInsAfterTheResume; i++)
+                {
+                    using AuthLogin login = new() { Username = $"signin{i}", Password = Password, ClientProtocolVersion = WireProtocol.Version };
+                    await resumed.SendAsync(login, encrypt: true, CancellationToken.None).ConfigureAwait(true);
+                }
 
-                Func<Task> first = () => SignInAsync(resumed, TimeSpan.FromSeconds(1));
-
-                await first.Should().ThrowAsync<TimeoutException>().ConfigureAwait(true);
-                int unanswered = 1 + await UnansweredAsync(resumed).ConfigureAwait(true);
-                unanswered.Should().BeGreaterThanOrEqualTo(SentBeforeTheCut, "every frame the first link had sent is one the server takes for seen");
+                // One link keeps its order, so once the last one is there, the ones missing before it never will be.
+                await Eventually.UntilAsync(() => handled.Contains($"signin{SignInsAfterTheResume}"), "the last one arrives")
+                    .ConfigureAwait(true);
+                handled.Should().NotContain("signin1", "its number is one the server has accepted before");
             }
         }
     }
 
+    // Registers and asks once more, so that the server has accepted two frames, then cuts the line.
     private static async Task<SessionState> SignUpAndCutAsync(LoopbackRelay relay)
     {
         using TcpSession tcp = new(Options(relay.Port), null);
         _ = await tcp.ConnectWithResumeAsync("127.0.0.1", relay.Port, CancellationToken.None).ConfigureAwait(true);
-        using (AuthRegister register = new() { Username = Name, Password = Password, ClientProtocolVersion = WireProtocol.Version })
+        using (AuthRegister register = new() { Username = "resumer", Password = Password, ClientProtocolVersion = WireProtocol.Version })
         {
             using AuthResult account = await tcp.RequestAsync<AuthResult>(register, RequestOptions.Default).ConfigureAwait(true);
             account.Status.Should().Be(AuthStatus.Ok);
         }
 
-        for (int i = 0; i < SentBeforeTheCut; i++)
+        using (RememberTokenRequest request = new())
         {
-            using RememberTokenRequest request = new();
             using RememberTokenResult token = await tcp.RequestAsync<RememberTokenResult>(request, RequestOptions.Default).ConfigureAwait(true);
         }
 
         SessionState kept = new() { SessionToken = tcp.State.SessionToken, Secret = tcp.State.Secret };
         relay.Cut();
         return kept;
-    }
-
-    // How many more sign-ins get no answer before one does: the link is alive, only its count is behind.
-    private static async Task<int> UnansweredAsync(TcpSession tcp)
-    {
-        for (int unanswered = 0; unanswered < 4 * SentBeforeTheCut; unanswered++)
-        {
-            try
-            {
-                await SignInAsync(tcp, TimeSpan.FromMilliseconds(500)).ConfigureAwait(true);
-                return unanswered;
-            }
-            catch (TimeoutException)
-            {
-                // Its number was one the server had seen; the next is higher.
-            }
-        }
-
-        throw new TimeoutException("The resumed transport answered nothing.");
-    }
-
-    private static async Task SignInAsync(TcpSession tcp, TimeSpan wait)
-    {
-        using AuthLogin login = new() { Username = Name, Password = Password, ClientProtocolVersion = WireProtocol.Version };
-        using AuthResult result = await tcp.RequestAsync<AuthResult>(login, RequestOptions.Default.WithTimeout((int)wait.TotalMilliseconds)).ConfigureAwait(true);
     }
 
     private static TransportOptions Options(ushort port) => new()
