@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Hud;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Effects;
@@ -20,10 +23,37 @@ public sealed class ForgeWindow : HudWindow
     private readonly HudSurface _surface;
     private readonly ForgeAnvilModalWidget _widget;
 
-    internal ForgeWindow(HudSurface surface)
+    private readonly ToastFeedWidget _toasts;
+
+    internal ForgeWindow(HudSurface surface, ToastFeedWidget toasts)
     {
         _surface = surface;
+        _toasts = toasts;
         _widget = new ForgeAnvilModalWidget();
+    }
+
+    /// <summary>Gets or sets whether a screenshot preview holds the window open away from any forge.</summary>
+    public bool IsPreview { get; set; }
+
+    internal override bool StaysOpen(IWorldSession session) =>
+        this.IsPreview || session.IsNearForgeStation(StationReach.NpcPx + StationNpcReach.SlackPx);
+
+    /// <summary>
+    /// Opens the window in the place of any other (ADR-024), or says why not: it needs a forge station in reach, as the
+    /// server's enhance command does.
+    /// </summary>
+    public bool TryOpen(IWorldSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        if (!session.IsNearForgeStation())
+        {
+            _toasts.Push(GameText.Get("forge.need_station"), NoticeTone.Warning);
+            return false;
+        }
+
+        this.Registry.CloseAll();
+        this.Registry.Open(this);
+        return true;
     }
 
     /// <summary>Gets the window's widget, for what the HUD asks of it outside a frame.</summary>
@@ -98,13 +128,13 @@ public sealed class ForgeWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
 
-    internal override bool HandleWheel(in HudPointer p, int notches)
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
     {
         _widget.Scroll(notches);
         return true;
     }
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
         if (p.Button != HudMouseButton.Left)
         {
@@ -119,26 +149,26 @@ public sealed class ForgeWindow : HudWindow
         {
             this.Registry.Close(this);
         }
-        else if (_widget.TryHandleEnchantClick(mouse, p.World, width, height, out EnchantRequest enchant))
+        else if (_widget.TryHandleEnchantClick(mouse, session, width, height, out EnchantRequest enchant))
         {
             // The rune circle spins while the server rolls the line (ADR-052); the result effect plays when it arrives.
-            if (enchant.IsValid && p.World.Forge.TryEnchant(enchant.SlotIndex, enchant.Action, enchant.ScrollItemId, enchant.LineIndex))
+            if (enchant.IsValid && session.Forge.TryEnchant(enchant.SlotIndex, enchant.Action, enchant.ScrollItemId, enchant.LineIndex))
             {
                 _widget.Enchanting.BeginPending();
             }
         }
-        else if (_widget.TryHandleSocketClick(mouse, p.World, width, height, out SocketRequest socket))
+        else if (_widget.TryHandleSocketClick(mouse, session, width, height, out SocketRequest socket))
         {
             if (socket.IsValid)
             {
-                _ = p.World.Forge.TrySocket(socket.Action, socket.SlotIndex, socket.SocketIndex, socket.GemSlotIndex);
+                _ = session.Forge.TrySocket(socket.Action, socket.SlotIndex, socket.SocketIndex, socket.GemSlotIndex);
             }
         }
         else if (_widget.TryHitTestForgeButton(mouse, width, height))
         {
-            int target = _widget.ResolveTargetSlot(p.World);
-            if (target >= 0 && !_widget.Vfx.IsActive && _widget.TryResolveProtection(p.World, out ushort scroll) &&
-                p.World.Forge.TryUpgrade((ushort)target, scroll))
+            int target = _widget.ResolveTargetSlot(session);
+            if (target >= 0 && !_widget.Vfx.IsActive && _widget.TryResolveProtection(session, out ushort scroll) &&
+                session.Forge.TryUpgrade((ushort)target, scroll))
             {
                 // The hammer charges while the server rolls; the outcome effect plays when its result arrives.
                 _widget.Vfx.BeginCharge();
@@ -146,13 +176,13 @@ public sealed class ForgeWindow : HudWindow
         }
         else
         {
-            _ = _widget.TrySelectGearAt(mouse, p.World, width, height);
+            _ = _widget.TrySelectGearAt(mouse, session, width, height);
         }
 
         return true;
     }
 
-    internal override void HandleDrag(in HudPointer p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
+    internal override void HandleDrag(IWorldSession session, in HudWindowInput p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
         _widget.CollectFocus(targets, world, width, height);

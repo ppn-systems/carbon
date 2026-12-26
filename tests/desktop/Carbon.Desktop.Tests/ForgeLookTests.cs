@@ -28,7 +28,7 @@ namespace Carbon.Desktop.Tests;
 
 /// <summary>
 /// Forged gear that stays metal (prompt 145): metal fills take a three-value ramp, everything else and the outline stay
-/// as authored, a rim sits outside the outline from +7, and reduced flashes leave only the ramp.
+/// as authored, a rim sits outside the outline from +4, and reduced flashes leave only the ramp.
 /// </summary>
 public sealed class ForgeLookTests
 {
@@ -105,7 +105,9 @@ public sealed class ForgeLookTests
     }
 
     [Theory]
-    [InlineData(6, 0)]
+    [InlineData(3, 0)]
+    [InlineData(4, 110)]
+    [InlineData(6, 110)]
     [InlineData(7, 140)]
     [InlineData(8, 140)]
     [InlineData(9, 190)]
@@ -133,6 +135,18 @@ public sealed class ForgeLookTests
         this.Colors(capture, 8, EnchantGlow.None, GraphicsQuality.High).Should().Contain(rim);
         this.Colors(capture, 8, new EnchantGlow(2, EnchantAuraKind.Defense), GraphicsQuality.High).Should().NotContain(rim);
         this.Colors(capture, 6, EnchantGlow.None, GraphicsQuality.High).Should().NotContain(rim);
+    }
+
+    [Fact]
+    public void A_leather_boot_at_plus_five_differs_from_a_plain_one()
+    {
+        using GeometryCapture capture = new();
+        s_art.TryGetItem(StarterGameCatalog.LeatherBoots, out CompiledItemVectorArt? boots).Should().BeTrue();
+
+        List<uint> Icon(byte level) =>
+            [.. capture.Draw(batch => GearIcon.Draw(batch, boots!, new Vector2(32f, 32f), 44f, level, EnchantGlow.None, 0f, GraphicsQuality.High)).Select(v => v.Color)];
+
+        Icon(5).Should().NotEqual(Icon(0));
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Gameplay.Input;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -82,8 +83,8 @@ public sealed class ChestRefusalTests : IDisposable
         RectangleF slot = ChestLayout.For(1280, 720, 27).SlotRect(0);
         Vector2 at = new(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f));
 
-        _hud.Input.DeliverInput(_world, StationFrames.Of(Press(at, down: true), 1280, 720));
-        _hud.Input.DeliverInput(_world, StationFrames.Of(Press(at, down: false), 1280, 720));
+        _hud.Input.DeliverInput(_world, WindowFrames.Of(Press(at, down: true), 1280, 720));
+        _hud.Input.DeliverInput(_world, WindowFrames.Of(Press(at, down: false), 1280, 720));
 
         _ = _storage.DidNotReceive().TryTake(Arg.Any<byte>(), Arg.Any<ushort>(), Arg.Any<ushort>(), Arg.Any<ushort>());
         _hud.Toasts.Count.Should().Be(1);

@@ -5,7 +5,7 @@ using Carbon.Desktop.Gameplay.Trade;
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>A click on a trader opens the trade.</summary>
-internal sealed class TraderPress(TradeInteraction trade) : IPressHandler
+internal sealed class TraderPress(TraderSearch traders) : IPressHandler
 {
-    public bool TryHandle(in WorldPress press) => trade.TryClick(press.Cursor);
+    public bool TryHandle(in WorldPress press) => traders.TryClick(press.Cursor);
 }

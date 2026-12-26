@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Contracts.Entities;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
@@ -136,7 +139,7 @@ public sealed class StationWindowTests : IDisposable
     {
         BountyContractView offer = new(0, BountyObjectiveKind.KillOverworldMonster, BountySlotState.Available, Wood, 1, 0, 1, 0UL, 0, 0);
         _session.Inner.Bounties.Board.Returns(new BountyBoardView(1, [offer]));
-        _hud.BountyBoardWindow.Open(_tileX, _tileY);
+        _hud.BountyBoardWindow.Open(_session, _tileX, _tileY);
         (float ox, float oy) = BountyBoardLayout.Origin(this.CanvasWidth, this.CanvasHeight);
 
         this.Deliver(this.Press(BountyBoardLayout.ActionRect(BountyBoardLayout.CardRect(ox, oy, 0))), Width, Height);
@@ -144,6 +147,53 @@ public sealed class StationWindowTests : IDisposable
 
         _ = _session.Inner.Bounties.Received(1).TryAccept(0, _tileX, _tileY);
         _hud.BountyBoardWindow.IsOpen.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(184f, true)]
+    [InlineData(186f, false)]
+    public void AWindowOpenedAtAnNpc_StaysOpen_UpToTheSlackPastItsReach(float distance, bool stays)
+    {
+        const ulong Npc = 7UL;
+        Vector2 me = new((_tileX + 0.5f) * 32f, (_tileY + 0.5f) * 32f);
+        this.StandAt(me);
+        _session.Inner.RemoteEntities.Returns([new RemoteEntityView(Npc, EntityKind.Npc, "npc", me + new Vector2(distance, 0f), Vector2.Zero, 20f, 100f, 100f)]);
+        Action[] open =
+        [
+            () => _hud.SkillMasterWindow.Open(Npc),
+            () => _hud.LuckyWheelWindow.Show(Npc),
+            () => _hud.TowerWindow.Show(Npc),
+            () => _hud.FestivalWindow.Open(Npc),
+            () => _hud.QuestWindow.Open(Npc),
+        ];
+
+        foreach (Action show in open)
+        {
+            show();
+            HudWindow window = _hud.State.Windows.Current!;
+
+            _hud.State.Windows.CloseOutOfReach(_session);
+
+            window.IsOpen.Should().Be(stays, "{0} stands {1} px away", window.GetType().Name, distance);
+        }
+    }
+
+    [Fact]
+    public void TheQuestBook_OpenedAtNoNpc_AndTheForgePreview_StayWhereverThePlayerIs()
+    {
+        this.StandAt(s_far);
+        _hud.QuestWindow.Open(0UL);
+        _hud.State.Windows.CloseOutOfReach(_session);
+        _hud.QuestWindow.IsOpen.Should().BeTrue();
+
+        _hud.ForgeWindow.IsPreview = true;
+        _hud.State.Windows.Open(_hud.ForgeWindow);
+        _hud.State.Windows.CloseOutOfReach(_session);
+        _hud.ForgeWindow.IsOpen.Should().BeTrue();
+
+        _hud.ForgeWindow.IsPreview = false;
+        _hud.State.Windows.CloseOutOfReach(_session);
+        _hud.ForgeWindow.IsOpen.Should().BeFalse();
     }
 
     [Fact]
@@ -213,7 +263,7 @@ public sealed class StationWindowTests : IDisposable
     public void Bounty_WalkingAway_ClosesTheBoard()
     {
         _session.Inner.Bounties.Board.Returns(BountyBoardView.Empty);
-        _hud.BountyBoardWindow.Open(_tileX, _tileY);
+        _hud.BountyBoardWindow.Open(_session, _tileX, _tileY);
         this.StandAt(s_far);
 
         this.Sync(_hud.BountyBoardWindow);
@@ -237,6 +287,32 @@ public sealed class StationWindowTests : IDisposable
         _hud.State.Windows.Current.Should().BeSameAs(_hud.PlayerWindow);
     }
 
+    // A window no station names, such as the Codex, holds its place too.
+    [Fact]
+    public void AViewThatArrivesUnderTheCodex_IsClosedOnce_AndTheCodexStays()
+    {
+        _hud.Input.OpenCodexModal();
+        _session.Inner.Smelting.Active.Returns(this.Furnace(), (FurnaceView?)null);
+        _session.Inner.Auction.Active.Returns(Auction(), (AuctionContents?)null);
+
+        this.Sync(_hud.FurnaceWindow);
+        this.Sync(_hud.FurnaceWindow);
+        this.Sync(_hud.AuctionWindow);
+        this.Sync(_hud.AuctionWindow);
+
+        _session.Inner.Smelting.Received(1).Close();
+        _session.Inner.Auction.Received(1).Close();
+        _hud.State.Windows.Current.Should().BeSameAs(_hud.CodexWindow);
+    }
+
+    [Fact]
+    public void Bounty_Opening_AsksTheBoardWhatHangsOnIt()
+    {
+        _hud.BountyBoardWindow.Open(_session, _tileX, _tileY);
+
+        _ = _session.Inner.Bounties.Received(1).TryQuery(_tileX, _tileY);
+    }
+
     [Fact]
     public void AnotherWindowTakingThePlace_ClosesTheFurnaceOnTheServer()
     {
@@ -252,7 +328,7 @@ public sealed class StationWindowTests : IDisposable
 
     private void Sync(HudWindow window) => window.Sync(_session, 0.1f);
 
-    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(_session, StationFrames.Of(in input, width, height));
+    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(_session, WindowFrames.Of(in input, width, height));
 
     private static AuctionContents Auction() => new(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
 
