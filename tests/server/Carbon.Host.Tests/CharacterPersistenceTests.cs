@@ -3,6 +3,7 @@
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -240,6 +241,107 @@ public sealed class CharacterPersistenceTests
         h.Persistence.TryGetPending(h.Players.Values, player.SourceCharacter.Id, out CharacterRecord? live).Should().BeTrue();
 
         (live!.PositionX, live.PositionY).Should().Be((12f, 34f));
+    }
+
+    [Fact]
+    public void Requeue_FailedSaveOfAnExchange_IsStillOwedAndGoesIntoTheNextBatch()
+    {
+        Harness h = new();
+        PlayerState player = h.Join(Vector2.Zero);
+        h.Persistence.MarkDirty(player, inventoryChanged: true);
+        h.Persistence.MarkExchanged(player.SourceCharacter.Id);
+        List<CharacterRecord> failed = [];
+        h.Persistence.CollectBatch(h.Players.Values, failed);
+
+        h.Persistence.Requeue(failed);
+
+        h.Persistence.OwesExchange(player.SourceCharacter.Id).Should().BeTrue("the store does not hold the exchange");
+        List<CharacterRecord> retry = [];
+        h.Persistence.CollectBatch(h.Players.Values, retry);
+        h.Persistence.OwesExchange(player.SourceCharacter.Id).Should().BeTrue("the retry has not committed");
+        h.Persistence.Release(retry);
+        h.Persistence.OwesExchange(player.SourceCharacter.Id).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Requeue_RecordDiscardedWhileBeingSaved_DoesNotReturn()
+    {
+        Harness h = new();
+        PlayerState player = h.Join(Vector2.Zero);
+        h.Persistence.MarkDirty(player, inventoryChanged: true);
+        h.Persistence.MarkExchanged(player.SourceCharacter.Id);
+        List<CharacterRecord> failed = [];
+        h.Persistence.CollectBatch(h.Players.Values, failed);
+        h.Players.Clear();
+
+        h.Persistence.DiscardPending(player.SourceCharacter.Id);
+        h.Persistence.Requeue(failed);
+
+        h.Persistence.PendingCount.Should().Be(0, "a record handed on is no longer this world's to write");
+        h.Persistence.OwesExchange(player.SourceCharacter.Id).Should().BeFalse();
+        List<CharacterRecord> retry = [];
+        h.Persistence.CollectBatch(h.Players.Values, retry);
+        retry.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Release_OfAnEqualCopy_KeepsTheRecordThatIsInFlight()
+    {
+        Harness h = new();
+        PlayerState player = h.Join(Vector2.Zero);
+        h.Persistence.MarkDirty(player, inventoryChanged: true);
+        h.Persistence.MarkExchanged(player.SourceCharacter.Id);
+        List<CharacterRecord> batch = [];
+        h.Persistence.CollectBatch(h.Players.Values, batch);
+        h.Players.Clear();
+
+        h.Persistence.Release([batch[0] with { }]);
+
+        h.Persistence.TryGetPending(h.Players.Values, batch[0].Id, out CharacterRecord? pending).Should().BeTrue();
+        pending.Should().BeSameAs(batch[0]);
+        h.Persistence.OwesExchange(batch[0].Id).Should().BeTrue();
+    }
+
+    [Fact]
+    public void TryPatchPending_TheWaitingRecord_GetsALaterStampThanTheOneItReplaces()
+    {
+        Harness h = new();
+        PlayerState player = h.Join(Vector2.Zero);
+        h.Persistence.SnapshotOnLeave(player);
+        h.Players.Clear();
+        DateTimeOffset before = player.SourceCharacter.UpdatedAtUtc;
+
+        h.Persistence.TryPatchPending(player.SourceCharacter.Id, record => record with { Gold = record.Gold + 5L }).Should().BeTrue();
+
+        h.Persistence.TryGetPending(h.Players.Values, player.SourceCharacter.Id, out CharacterRecord? patched).Should().BeTrue();
+        patched!.Gold.Should().Be(player.SourceCharacter.Gold + 5L);
+        patched.UpdatedAtUtc.Should().BeAfter(before, "the clock stands still, and the copy read before must be known as older");
+    }
+
+    [Fact]
+    public void CollectBatch_BothSidesOfATrade_GoIntoOneBatchAlsoAfterAFailedSave()
+    {
+        Harness h = new();
+        PlayerState ann = h.Join(Vector2.Zero);
+        PlayerState bo = h.Join(new Vector2(32f, 0f));
+        foreach (PlayerState side in (PlayerState[])[ann, bo])
+        {
+            h.Persistence.MarkDirty(side, inventoryChanged: true);
+            h.Persistence.MarkTraded(side.SourceCharacter.Id);
+            h.Persistence.OwesSave(side.SourceCharacter.Id).Should().BeTrue();
+        }
+
+        List<CharacterRecord> batch = [];
+        h.Persistence.CollectBatch(h.Players.Values, batch);
+        batch.Select(r => r.Id).Should().BeEquivalentTo([ann.SourceCharacter.Id, bo.SourceCharacter.Id]);
+        h.Persistence.OwesSave(ann.SourceCharacter.Id).Should().BeFalse("its partner is in the same batch");
+
+        h.Persistence.Requeue(batch);
+        h.Persistence.OwesSave(ann.SourceCharacter.Id).Should().BeTrue("a failed save waits to be retried");
+        List<CharacterRecord> retry = [];
+        h.Persistence.CollectBatch(h.Players.Values, retry);
+
+        retry.Should().BeEquivalentTo(batch);
     }
 
     private static CharacterRecord Character() => new(

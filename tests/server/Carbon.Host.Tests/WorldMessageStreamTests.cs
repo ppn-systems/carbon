@@ -112,6 +112,7 @@ public sealed partial class WorldMessageStreamTests
         await new RaidScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
         await new BuildScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
         await new UpkeepScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
+        await new KeepingScene(run.Sink, clock, s_economy.Value).PlayAsync(marks).ConfigureAwait(true);
         return run;
     }
 
