@@ -208,6 +208,19 @@ public sealed class QuietFrameAllocationTests
         resting.Should().BeLessThanOrEqualTo(turning);
     }
 
+    [Fact]
+    public void FishingDriver_AScenarioThatDoesNotFish_SteersForNothing()
+    {
+        FishingCaptureDriver driver = new(QuietWorld.For<IWorldSession>(), plan: null);
+        Vector2 steered = Vector2.Zero;
+
+        // Every scene CI measures steers through this driver on every frame.
+        AllocationResult result = AllocationProbe.Measure(10, warmupIterations: 1, _ => steered = driver.Steer(Vector2.UnitX));
+
+        result.Bytes.Should().Be(0L, result.ToString());
+        steered.Should().Be(Vector2.UnitX);
+    }
+
     // The least a call of several windows costs: a send that went asynchronous does not count.
     private static long Quietest(Action call)
     {

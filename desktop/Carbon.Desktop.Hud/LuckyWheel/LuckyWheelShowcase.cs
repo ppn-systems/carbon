@@ -9,6 +9,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.LuckyWheel;
+using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Hud.LuckyWheel;
 
@@ -109,6 +110,6 @@ internal sealed class LuckyWheelShowcase
         int digits = GameText.Numbers.Quantity(wedge.Amount, amount[1..]);
         LuckyWheelWords.Center(in f, amount[..(digits + 1)], in card, under + 50f, UiPalette.TextWarm);
         LuckyWheelWords.Center(
-            in f, ItemRarityColors.GetName(LuckyWheelPrize.Rarity(f.World.Items.Rules, wedge)), in card, under + 76f, UiPalette.TextMuted);
+            in f, ItemRarities.NameOf(LuckyWheelPrize.Rarity(f.World.Items.Rules, wedge)), in card, under + 76f, UiPalette.TextMuted);
     }
 }
