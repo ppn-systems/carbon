@@ -95,6 +95,42 @@ public sealed class BountyPayAtomicityTests
         return claimed;
     }
 
+    [Fact]
+    public async Task Claim_WhileAnOlderBoardIsBeingWritten_IsNotCoveredByIt()
+    {
+        using F f = await F.CreateAsync(bounties: true).ConfigureAwait(true);
+        CharacterRecord alda = await f.JoinAsync(ConnA, "Alda").ConfigureAwait(true);
+        int slot = await CompleteAContractAsync(f).ConfigureAwait(true);
+        TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        f.Power.BoardGate = release;
+
+        // The completed contract, not yet claimed, is on its way to the store.
+        Task older = f.TownWorld.FlushDirtyPersistenceAsync();
+        await f.PumpAsync(f.Power.BoardsWaiting.Task).ConfigureAwait(true);
+        (await BoardAsync(f, BountyActionKind.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        Task paid = f.TownWorld.FlushDirtyPersistenceAsync();
+        release.SetResult();
+        await f.PumpAsync(Task.WhenAll(older, paid)).ConfigureAwait(true);
+
+        (await f.SavedContractAsync(alda.Id).ConfigureAwait(true)).Should().BeNull("the claim is saved with its pay");
+        (await f.SavedRecordAsync(alda.Id).ConfigureAwait(true)).Gold.Should().BeGreaterThan(StartGold);
+    }
+
+    [Fact]
+    public async Task Claim_BeforeTheWorldIsSaved_WritesNoBoardAlone()
+    {
+        using F f = await F.CreateAsync(bounties: true).ConfigureAwait(true);
+        CharacterRecord alda = await f.JoinAsync(ConnA, "Alda").ConfigureAwait(true);
+        int slot = await CompleteAContractAsync(f).ConfigureAwait(true);
+        await f.TryFlushAsync().ConfigureAwait(true);
+
+        (await BoardAsync(f, BountyActionKind.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+
+        // The board still holds the contract: the next save writes both.
+        (await f.SavedContractAsync(alda.Id).ConfigureAwait(true)).Should().NotBeNull();
+        (await f.SavedRecordAsync(alda.Id).ConfigureAwait(true)).Gold.Should().Be(StartGold);
+    }
+
     private static async Task WriteTheRowAsync(F f, Way way)
     {
         switch (way)

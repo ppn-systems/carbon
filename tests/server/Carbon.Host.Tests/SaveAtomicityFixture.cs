@@ -370,6 +370,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
         public async Task SaveBoardsAsync(IReadOnlyList<BountyBoardRecord> boards, CancellationToken ct = default)
         {
+            await power.PassBoardGateAsync().ConfigureAwait(false);
             power.Write();
             await inner.SaveBoardsAsync(boards, ct).ConfigureAwait(false);
         }
@@ -429,6 +430,21 @@ internal sealed class SaveAtomicityFixture : IDisposable
             {
                 this.Gate = null;
                 this.Waiting.SetResult();
+                await gate.Task.ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>Set to make the next write of boards alone wait: <see cref="BoardsWaiting"/> completes once it does.</summary>
+        public TaskCompletionSource? BoardGate { get; set; }
+
+        public TaskCompletionSource BoardsWaiting { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task PassBoardGateAsync()
+        {
+            if (this.BoardGate is { } gate)
+            {
+                this.BoardGate = null;
+                this.BoardsWaiting.SetResult();
                 await gate.Task.ConfigureAwait(false);
             }
         }
