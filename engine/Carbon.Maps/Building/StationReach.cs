@@ -20,17 +20,6 @@ public static class StationReach
     public const float NpcPx = 175f;
 
     /// <summary>
-    /// Returns whether (<paramref name="tileX"/>, <paramref name="tileY"/>) holds an intact room perimeter barrier (wall or door).
-    /// </summary>
-    public static bool IsRoomBarrier(BuildingGrid grid, int tileX, int tileY)
-    {
-        ArgumentNullException.ThrowIfNull(grid);
-        return grid.TryGetStructure(tileX, tileY, out StructureTile st) &&
-               !st.IsDestroyed &&
-               (st.Category is StructureCategory.Wall or StructureCategory.Door);
-    }
-
-    /// <summary>
     /// Returns whether a player at <paramref name="playerPos"/> can reach tile (<paramref name="targetTileX"/>,
     /// <paramref name="targetTileY"/>) within <paramref name="reachTiles"/> tiles without crossing walls or closed/unentered doorways.
     /// </summary>
@@ -58,7 +47,7 @@ public static class StationReach
 
         if (ptx == targetTileX && pty == targetTileY)
         {
-            return allowTargetBarrier || !IsRoomBarrier(grid, targetTileX, targetTileY);
+            return allowTargetBarrier || !grid.IsRoomBoundaryAt(targetTileX, targetTileY);
         }
 
         if (!HasOrthogonalPath(grid, ptx, pty, targetTileX, targetTileY, reachTiles, allowTargetBarrier))
@@ -93,7 +82,7 @@ public static class StationReach
         int ty = (int)MathF.Floor(targetPos.Y / tileSize);
         if (ptx == tx && pty == ty)
         {
-            return !IsRoomBarrier(grid, tx, ty);
+            return !grid.IsRoomBoundaryAt(tx, ty);
         }
 
         int reachTiles = Math.Clamp((int)MathF.Ceiling(maxRadiusPx / tileSize) + 1, 1, 12);
@@ -183,10 +172,10 @@ public static class StationReach
                 int wy = startY + ny;
                 if (wx == targetX && wy == targetY)
                 {
-                    return allowTargetBarrier || !IsRoomBarrier(grid, wx, wy);
+                    return allowTargetBarrier || !grid.IsRoomBoundaryAt(wx, wy);
                 }
 
-                if (!IsRoomBarrier(grid, wx, wy))
+                if (!grid.IsRoomBoundaryAt(wx, wy))
                 {
                     queue[tail++] = nextIndex;
                 }

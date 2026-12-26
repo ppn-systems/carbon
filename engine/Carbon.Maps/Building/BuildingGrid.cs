@@ -122,9 +122,7 @@ public sealed class BuildingGrid
     /// Evaluates whether a structure at (worldTileX, worldTileY) forms a room perimeter boundary (intact wall or door).
     /// </summary>
     public bool IsRoomBoundaryAt(int worldTileX, int worldTileY) =>
-        this.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) &&
-        !structure.IsDestroyed &&
-        (structure.Category is StructureCategory.Wall or StructureCategory.Door);
+        this.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) && structure.ClosesRoom;
 
     /// <summary>
     /// Gets whether any structure has been placed inside the 16x16 building cell (<paramref name="cellX"/>, <paramref name="cellY"/>).

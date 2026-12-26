@@ -42,8 +42,7 @@ internal sealed class RoomFinder
                 {
                     for (int wx = wxStart; wx <= wxEnd; wx++)
                     {
-                        if (grid.TryGetStructure(wx, wy, out StructureTile st) && !st.IsDestroyed &&
-                            st.Category is StructureCategory.Wall or StructureCategory.Door)
+                        if (grid.IsRoomBoundaryAt(wx, wy))
                         {
                             this.FindBeside(grid, wx, wy, houses);
                         }

@@ -175,7 +175,7 @@ public sealed class RoofCover
                 return true;
             }
 
-            if (structure.Category is StructureCategory.Wall or StructureCategory.Door)
+            if (structure.ClosesRoom)
             {
                 return this.IsAdjacentInteriorRoofed(worldTileX, worldTileY);
             }
