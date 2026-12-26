@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Combat.Statuses;
 
@@ -14,7 +15,7 @@ public readonly record struct StatusTimer(uint RemainingTicks, uint DurationTick
     /// <param name="seconds">Seconds.</param>
     /// <param name="tickRate">Ticks per second.</param>
     public static uint ToTicks(float seconds, ushort tickRate) =>
-        seconds <= 0f ? 0U : Math.Max(1U, (uint)MathF.Round(seconds * tickRate));
+        seconds <= 0f ? 0U : Math.Max(1U, (uint)SimulationTicks.Nearest(seconds, tickRate));
 
     /// <summary>Gets <see cref="RemainingTicks"/> in milliseconds.</summary>
     public uint RemainingMs(ushort tickRate) => ToMs(this.RemainingTicks, tickRate);

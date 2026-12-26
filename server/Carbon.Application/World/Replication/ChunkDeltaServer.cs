@@ -14,6 +14,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Streaming;
 using Microsoft.Extensions.Logging;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Replication;
 
@@ -129,7 +130,7 @@ internal sealed class ChunkDeltaServer : IWorldChunkService
             chunkX,
             chunkY);
         _refusedChunkRequests = 0;
-        _nextChunkRefusalLogTick = _clock.CurrentTick + (_tickRate * 60UL);
+        _nextChunkRefusalLogTick = _clock.CurrentTick + SimulationTicks.Whole(60UL, _tickRate);
     }
 
     // A delta that became empty is served too: it tells a requester who holds the chunk that all of it is gone.

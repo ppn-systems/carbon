@@ -120,6 +120,7 @@ public sealed class ItemBreakWorldTests
                 WorldSeed = Seed,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Entropy = TestGameplayEntropy.Create(Seed),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);

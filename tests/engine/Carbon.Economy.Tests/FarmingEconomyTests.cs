@@ -79,7 +79,7 @@ public sealed class FarmingEconomyTests
         }
 
         double farmGoldPerHour = best * farming.PlotLimit;
-        farmGoldPerHour.Should().BeGreaterThan(0).And.BeLessThanOrEqualTo(MaxShareOfHunting * economy.EstimateBandKillGoldPerHour(ReferenceLevel, ReferenceLevel));
+        farmGoldPerHour.Should().BeGreaterThan(0).And.BeLessThanOrEqualTo(MaxShareOfHunting * economy.HunterIncome.GoldPerHour(ReferenceLevel, ReferenceLevel));
     }
 
     private static uint Id(string code) => ShippedConfig.Items.ResolveId(code);

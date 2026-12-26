@@ -141,8 +141,8 @@ public sealed class FeatureStoreRoundTripTests
         FarmPlotRecord other = plot with { TileX = 1, TileY = 2 };
         ChunkDeltaRecord chunk = new(int.MinValue, int.MaxValue, uint.MaxValue, ushort.MaxValue, [9, 0, 9], "skyhaven");
 
-        await stores.FarmPlots.CommitAsync(new FarmCommit("skyhaven", [plot with { Crop = 1 }, other], [], [], [])).ConfigureAwait(true);
-        await stores.FarmPlots.CommitAsync(new FarmCommit("skyhaven", [plot], [(other.TileX, other.TileY)], [chunk], [])).ConfigureAwait(true);
+        await stores.WorldRows.CommitAsync(new WorldRowsCommit("skyhaven", [plot with { Crop = 1 }, other], [], [], [], [])).ConfigureAwait(true);
+        await stores.WorldRows.CommitAsync(new WorldRowsCommit("skyhaven", [plot], [(other.TileX, other.TileY)], [chunk], [], [])).ConfigureAwait(true);
 
         (await stores.FarmPlots.LoadAsync("skyhaven").ConfigureAwait(true)).Should().Equal(plot);
         (await stores.ChunkDeltas.LoadAllAsync().ConfigureAwait(true))
@@ -301,7 +301,7 @@ public sealed class FeatureStoreRoundTripTests
                 break;
 
             default:
-                await stores.FarmPlots.CommitAsync(new FarmCommit("overworld", [], [], [], [character])).ConfigureAwait(true);
+                await stores.WorldRows.CommitAsync(new WorldRowsCommit("overworld", [], [], [], [character], [])).ConfigureAwait(true);
                 break;
         }
     }

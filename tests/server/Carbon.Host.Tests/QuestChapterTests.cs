@@ -158,9 +158,9 @@ public sealed class QuestChapterTests
         {
             QuestDefinition quest = s_chain[i];
             (int from, int mid) = levels[quest.Chapter - 6];
-            quest.Gold.Should().BeLessThanOrEqualTo((long)(s_economy.EstimateBandKillGoldPerHour(from, from) / 3d), quest.Id);
+            quest.Gold.Should().BeLessThanOrEqualTo((long)(s_economy.HunterIncome.GoldPerHour(from, from) / 3d), quest.Id);
             double powerPerHour = (run[mid + 5].Power - run[mid - 5].Power) / (run[mid + 5].Hours - run[mid - 5].Hours);
-            hours += (quest.Gold / s_economy.EstimateBandKillGoldPerHour(mid, mid)) + (quest.Xp / powerPerHour);
+            hours += (quest.Gold / s_economy.HunterIncome.GoldPerHour(mid, mid)) + (quest.Xp / powerPerHour);
         }
 
         hours.Should().BeInRange(13d, 17d);

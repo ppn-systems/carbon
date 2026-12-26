@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items;
 using Carbon.Economy.Rift;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.Rift;
 
@@ -17,7 +17,7 @@ internal sealed class RiftRunStep(
     RiftExits exits,
     RiftReports reports)
 {
-    public void Step(RiftRun run, RiftTable table, ArenaTicks ticks)
+    public void Step(RiftRun run, RiftTable table, WorldTicks ticks)
     {
         RiftRuns.ReadConnections(run, players);
         if (!departures.Step(run, table))

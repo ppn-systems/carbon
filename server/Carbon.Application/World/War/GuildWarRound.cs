@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Social;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -14,7 +15,7 @@ namespace Carbon.Application.World.War;
 /// <param name="telling">The status of each second.</param>
 /// <param name="ticks">The current tick.</param>
 internal sealed class GuildWarRound(
-    GuildWarMatches matches, GuildWarStanding standing, GuildWarPhases phases, GuildWarWayHome wayHome, GuildWarTelling telling, WarTicks ticks)
+    GuildWarMatches matches, GuildWarStanding standing, GuildWarPhases phases, GuildWarWayHome wayHome, GuildWarTelling telling, WorldTicks ticks)
 {
     /// <summary>Runs every war one tick.</summary>
     public void TickLocked()

@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Items;
-using System;
 using System.Numerics;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Treasure;
 using Carbon.Simulation.World;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Treasure;
 
@@ -34,7 +34,7 @@ internal sealed class TreasureDig(
             return OpStatus.Conflict;
         }
 
-        hunt.DigEndTick = clock.CurrentTick + (ulong)MathF.Ceiling(table.Settings.DigSeconds * tickRate);
+        hunt.DigEndTick = clock.CurrentTick + (ulong)SimulationTicks.RoundedUp(table.Settings.DigSeconds, tickRate);
         hunt.Still = new StandingStill(simulation.Entities.GetTransform(state.Entity).Position, simulation.Entities.GetHealth(state.Entity).Current);
         statuses.QueueLocked(connectionId, TreasureEvent.Digging, hunt);
         return OpStatus.Ok;

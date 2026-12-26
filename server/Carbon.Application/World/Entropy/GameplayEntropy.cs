@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Primitives.Random;
+using Carbon.Primitives.Time;
 using Nalix.Codec.Security.Primitives;
 using Nalix.Environment.Random;
 
@@ -49,7 +50,7 @@ public sealed class GameplayEntropy : IGameplayEntropy
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(epochSeconds);
         _secret = secret;
         _bootSalt = bootSalt;
-        _epochTicks = tickRate * (ulong)epochSeconds;
+        _epochTicks = SimulationTicks.Whole((ulong)epochSeconds, tickRate);
         this.TraderStockKey = secret.Derive(GameplayDomain.TraderStock, 0UL);
         this.WeatherKey = secret.Derive(GameplayDomain.Weather, 0UL);
         this.WanderingTraderKey = secret.Derive(GameplayDomain.WanderingTrader, 0UL);

@@ -5,6 +5,7 @@ using Carbon.Abstractions.Social;
 using Carbon.Application.World.Players;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -21,7 +22,7 @@ namespace Carbon.Application.World.War;
 /// <param name="ticks">The current tick.</param>
 internal sealed class GuildWarFighters(
     GuildWarMatches matches, WarBodies bodies, GuildWarTelling telling, IGuildWarRoster roster, GuildWarWayHome wayHome,
-    PlayerProtection protection, WarTicks ticks)
+    PlayerProtection protection, WorldTicks ticks)
 {
     /// <summary>A player entered the battlefield world: attaches them to the war that moved them here.</summary>
     public void EnterLocked(PlayerState state, CharacterRecord? home, uint matchId)

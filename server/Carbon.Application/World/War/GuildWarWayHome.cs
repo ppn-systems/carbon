@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Combat.War;
+using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
@@ -11,7 +12,7 @@ namespace Carbon.Application.World.War;
 /// <param name="matches">The wars of this world.</param>
 /// <param name="departures">Takes the moves home.</param>
 /// <param name="ticks">Times the tries.</param>
-internal sealed class GuildWarWayHome(GuildWarMatches matches, GuildWarDepartures departures, WarTicks ticks)
+internal sealed class GuildWarWayHome(GuildWarMatches matches, GuildWarDepartures departures, WorldTicks ticks)
 {
     /// <summary>A fighter walks out: they are sent home and cannot come back.</summary>
     public void LeaveLocked(WarFighter fighter)

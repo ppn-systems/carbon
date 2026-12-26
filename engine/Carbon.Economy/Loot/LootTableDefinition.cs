@@ -31,7 +31,7 @@ public sealed record LootTableDefinition
     public int MinLevel { get; set; } = 1;
 
     /// <summary>
-    /// Gets the last level for which the income estimate (<see cref="GameEconomy.EstimateBandKillGoldPerHour"/>) counts
+    /// Gets the last level for which the income estimate (<see cref="HunterIncome.GoldPerHour"/>) counts
     /// this table. It is not where the drop ends: a monster above it still rolls the table.
     /// </summary>
     public int MaxLevel { get; set; } = 1;

@@ -55,6 +55,7 @@ public sealed class DawnCombatGuardTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Creatures = creatures,
                 Entropy = TestGameplayEntropy.Create(DawnFightSecret),
                 Stamina = StaminaTestConfig.CreateWithFreeSwings(),

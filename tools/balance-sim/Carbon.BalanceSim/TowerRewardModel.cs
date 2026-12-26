@@ -76,7 +76,7 @@ internal static class TowerRewardModel
                 seconds += count * (combat.TimeToKill(hero, in stats, def, in monster) + SecondsBetweenTargets);
             }
 
-            double hunting = HuntingHours * content.Economy.EstimateBandKillGoldPerHour(level, level);
+            double hunting = HuntingHours * content.Economy.HunterIncome.GoldPerHour(level, level);
             rows.Add(new TowerRow(floor, level, gold, itemValue, hunting, seconds, table.FloorSeconds));
         }
 

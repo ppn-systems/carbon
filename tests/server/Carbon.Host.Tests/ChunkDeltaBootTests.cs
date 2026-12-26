@@ -44,6 +44,7 @@ public sealed class ChunkDeltaBootTests
         {
             WorldSeed = Seed,
             ChunkDeltaStore = repo,
+            WorldRows = new InMemoryWorldRowsStore(chunks: repo),
             Entropy = TestGameplayEntropy.Create(Seed),
             Logger = logger,
         });
@@ -73,6 +74,7 @@ public sealed class ChunkDeltaBootTests
         {
             WorldSeed = Seed,
             ChunkDeltaStore = repo,
+            WorldRows = new InMemoryWorldRowsStore(chunks: repo),
             Entropy = TestGameplayEntropy.Create(Seed),
             Logger = logger,
         });

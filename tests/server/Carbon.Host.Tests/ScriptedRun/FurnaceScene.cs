@@ -101,6 +101,7 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
         Economy = economy,
         ChunkDeltaStore = stores.ChunkDeltas,
         CharacterStore = stores.Characters,
+        WorldRows = new InMemoryWorldRowsStore(characters: stores.Characters, chunks: stores.ChunkDeltas),
         Creatures = TestCreatures.WithoutWanderers(),
         Entropy = TestGameplayEntropy.Create(286UL),
         Time = clock,

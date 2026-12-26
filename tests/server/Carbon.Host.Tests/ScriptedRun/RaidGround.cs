@@ -59,6 +59,7 @@ internal sealed class RaidGround(TranscriptSink text, ManualClock clock, GameEco
         Economy = economy,
         ChunkDeltaStore = _stores.ChunkDeltas,
         CharacterStore = _stores.Characters,
+        WorldRows = new InMemoryWorldRowsStore(characters: _stores.Characters, chunks: _stores.ChunkDeltas),
         Creatures = TestCreatures.WithoutWanderers(),
         Entropy = TestGameplayEntropy.Create(286UL),
         Time = clock,

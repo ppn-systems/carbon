@@ -33,7 +33,7 @@ internal static class WorldBossRewardModel
         List<WorldBossRow> rows = new(s_stages.Length);
         foreach (int stage in s_stages)
         {
-            double perHour = economy.EstimateBandKillGoldPerHour(stage, stage);
+            double perHour = economy.HunterIncome.GoldPerHour(stage, stage);
             double gold = 0d;
             double items = 0d;
             for (int i = 0; i < Rolls; i++)

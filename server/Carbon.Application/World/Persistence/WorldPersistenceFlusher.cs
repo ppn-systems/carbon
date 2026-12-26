@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.Players;
@@ -31,7 +32,7 @@ internal sealed class WorldPersistenceFlusher
     private readonly IBuildPermissionStore? _buildPermissionStore;
     private readonly string _worldId;
     private readonly FarmPlotBook? _farm;
-    private readonly IFarmPlotStore? _farmStore;
+    private readonly WorldRowsSaver _rows;
 
     public WorldPersistenceFlusher(
         ChunkWorld2D chunkWorld,
@@ -39,15 +40,15 @@ internal sealed class WorldPersistenceFlusher
         ICharacterStore characterStore,
         IBuildPermissionStore? buildPermissionStore,
         string worldId,
+        WorldRowsSaver rows,
         FarmPlotBook? farm = null,
-        IFarmPlotStore? farmStore = null,
         BuildRights? buildRights = null,
         CharacterWriteLedger? writes = null)
     {
         _writes = writes ?? new CharacterWriteLedger();
         _buildRights = buildRights;
         _farm = farm;
-        _farmStore = farmStore;
+        _rows = rows ?? throw new ArgumentNullException(nameof(rows));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _chunkDeltaStore = chunkDeltaStore ?? throw new ArgumentNullException(nameof(chunkDeltaStore));
         _characterStore = characterStore ?? throw new ArgumentNullException(nameof(characterStore));
@@ -82,7 +83,7 @@ internal sealed class WorldPersistenceFlusher
     {
         ArgumentNullException.ThrowIfNull(characters);
         FlushBatch batch = new();
-        if (_farmStore is not null && _farm is { HasChanges: true })
+        if (_farm is { HasChanges: true })
         {
             batch.Farm = _farm.Collect(_worldId);
         }
@@ -110,7 +111,18 @@ internal sealed class WorldPersistenceFlusher
         }
 
         characters.CollectBatch(players, batch.Characters);
+        this.TakeBoardsLocked(batch, 0);
         return batch;
+    }
+
+    /// <summary>
+    /// Takes the paid boards of the batch's characters from <paramref name="first"/> on. Call under the world lock that took
+    /// their records.
+    /// </summary>
+    public void TakeBoardsLocked(FlushBatch batch, int first)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        _rows.TakeBoardsLocked(batch.Characters, first, batch.Boards);
     }
 
     /// <summary>
@@ -131,11 +143,12 @@ internal sealed class WorldPersistenceFlusher
     public async Task SaveAsync(FlushBatch batch, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        // A bag and the chest, furnace or plot it exchanged items with are one transaction, plots or not.
-        bool together = _farmStore is not null && (batch.Farm is not null || (batch.Chunks.Count > 0 && batch.Characters.Count > 0));
+        // A bag and the chest, furnace or plot it exchanged items with are one transaction, and so are a wallet and the
+        // bounty board that paid into it.
+        bool together = batch.Farm is not null || batch.Boards.Count > 0 || (batch.Chunks.Count > 0 && batch.Characters.Count > 0);
         if (together)
         {
-            await this.SaveFarmAsync(batch, batch.Farm, ct).ConfigureAwait(false);
+            await this.SaveTogetherAsync(batch, ct).ConfigureAwait(false);
         }
 
         if (!together && batch.Chunks.Count > 0)
@@ -171,21 +184,19 @@ internal sealed class WorldPersistenceFlusher
         }
     }
 
-    // ADR-103 D9: the plots, the chunks holding them and the bags that paid or gained are one transaction.
-    private async Task SaveFarmAsync(FlushBatch batch, FarmPlotBatch? farm, CancellationToken ct)
+    // ADR-103 D9, ADR-175 D7: the plots, the chunks holding them, the bags that paid or gained and the boards that paid are
+    // one transaction.
+    private async Task SaveTogetherAsync(FlushBatch batch, CancellationToken ct)
     {
         try
         {
-            await _writes.WriteAsync(
-                batch.Characters,
-                current => _farmStore!.CommitAsync(new FarmCommit(_worldId, farm?.Plots ?? [], farm?.Removed ?? [], batch.Chunks, current), ct),
-                ct).ConfigureAwait(false);
+            await _rows.SaveAsync(batch.Farm, batch.Chunks, batch.Characters, batch.Boards, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             batch.HasChunkFailure = true;
             batch.HasCharacterFailure = true;
-            batch.HasFarmFailure = farm is not null;
+            batch.HasFarmFailure = batch.Farm is not null;
             batch.Failures.Add(ex);
         }
     }
@@ -285,6 +296,9 @@ internal sealed class WorldPersistenceFlusher
         public List<CharacterRecord> CoveredOwed { get; } = [];
 
         public FarmPlotBatch? Farm { get; set; }
+
+        /// <summary>Gets the boards that paid characters of this batch.</summary>
+        public List<PaidBoard> Boards { get; } = [];
 
         public bool HasFarmFailure { get; set; }
     }

@@ -67,7 +67,7 @@ public sealed class ModPackFailureTests : IDisposable
     [Fact]
     public void Discover_WithUnreadableModsJson_UsesTheDefaults()
     {
-        File.WriteAllText(Path.Combine(_mods, ModDiscovery.ToggleFileName), "{ nonsense");
+        File.WriteAllText(Path.Combine(_mods, ModPackFormat.ToggleFileName), "{ nonsense");
 
         ModAssetRoots roots = ModAssetRoots.Discover(_mods);
 
@@ -112,7 +112,7 @@ public sealed class ModPackFailureTests : IDisposable
         await this.WithModsPageAsync((scene, click, leftBack) =>
         {
             click(scene.Page.Board.AvailableEmblemRect(0));
-            _ = Directory.CreateDirectory(Path.Combine(_mods, ModDiscovery.ToggleFileName));
+            _ = Directory.CreateDirectory(Path.Combine(_mods, ModPackFormat.ToggleFileName));
 
             click(scene.Page.DoneButtonBounds);
 
