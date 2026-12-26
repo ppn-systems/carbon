@@ -22,10 +22,11 @@ internal static class CliffSlab
     }
 
     /// <summary>
-    /// The same band in art pixels: level under a level edge, and stairs of two pixels under a slanted one, so that no
+    /// The same band in art pixels: level under a level edge, and stairs of <paramref name="step"/> (two pixels, or wider where stones hide the band) under a slanted one, so that no
     /// smooth line runs across the ground.
     /// </summary>
-    public static void Stepped(ChunkMeshBuilder builder, Vector2 a, Vector2 b, float top, float height, ColorRgba color)
+    public static void Stepped(
+        ChunkMeshBuilder builder, Vector2 a, Vector2 b, float top, float height, ColorRgba color, float step = 2f * ArtPixels.Size)
     {
         if (a.Y == b.Y)
         {
@@ -33,10 +34,9 @@ internal static class CliffSlab
             return;
         }
 
-        const float Step = 2f * ArtPixels.Size;
-        for (float x = a.X; x < b.X; x += Step)
+        for (float x = a.X; x < b.X; x += step)
         {
-            float width = MathF.Min(Step, b.X - x);
+            float width = MathF.Min(step, b.X - x);
             float y = HeightAt(a, b, x + (width * 0.5f));
             builder.AddRectangle(new RectangleF(x, y + top, width, height), color);
         }

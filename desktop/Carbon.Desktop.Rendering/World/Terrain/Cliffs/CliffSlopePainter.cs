@@ -44,7 +44,6 @@ internal static class CliffSlopePainter
         if (!isWater)
         {
             CliffSlab.Stepped(builder, a, b, FaceHeight, CliffFootPainter.ShadeNear, CliffFootPainter.Near);
-            CliffSlab.Stepped(builder, a, b, FaceHeight + CliffFootPainter.ShadeNear, CliffFootPainter.ShadeFar, CliffFootPainter.Far);
         }
 
         CliffFace.Add(builder, waterfalls, a, b, isWater, wtx, wty, in rock, ground);

@@ -50,15 +50,15 @@ internal static class FootprintArt
         }
     }
 
-    // The turn VectorMeshBaker gives a footprint: rotate about the anchor, then push the art back into the positive quadrant.
+    // The footprint turn of the baked tile, as a pose.
     private static BonePose TurnedPose(in StructureDrawing drawing)
     {
-        float width = drawing.TilesWide * 32f;
-        float height = drawing.TilesHigh * 32f;
+        // Where the turned art's own origin lands is the push the pose needs after rotating about it.
+        Vector2 push = new FootprintTurn(drawing.TilesWide * 32f, drawing.TilesHigh * 32f, drawing.Turns).Apply(Vector2.Zero);
         BonePose pose = BonePose.Identity;
         pose.RotRad = drawing.Turns * (MathF.PI / 2f);
-        pose.Dx = drawing.Turns switch { 1 => height, 2 => width, _ => 0f };
-        pose.Dy = drawing.Turns switch { 2 => height, 3 => width, _ => 0f };
+        pose.Dx = push.X;
+        pose.Dy = push.Y;
         return pose;
     }
 

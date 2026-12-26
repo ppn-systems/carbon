@@ -26,9 +26,6 @@ internal static class RoofSnowPainter
     // Room the ragged sides of a cover move in, in world units.
     private const float SideRoom = 6f;
 
-    // A short piece of roof still ends in steps a few pixels apart, as a long one does.
-    private const float ShortestStep = 40f;
-
     private const float Px = ArtPixels.Size;
 
     private static readonly ColorRgba s_hollow = new(154, 166, 200, 255);
@@ -44,23 +41,13 @@ internal static class RoofSnowPainter
         ColorRgba hollow = s_hollow.WithAlphaFactor(alpha);
         float left = roof.X + ((open & SnowEdge.Left) != 0 ? SideRoom : 0f);
         float right = roof.X + roof.Width - ((open & SnowEdge.Right) != 0 ? SideRoom : 0f);
-        uint seed = Seed(roof.X, roof.Y);
+        uint seed = RoofHash.Of(roof.X, roof.Y);
         int quads = 0;
 
         float x = left;
         for (int i = 0; x < right; i++)
         {
-            float width = MathF.Min(right - x, Px * (8 + (int)((seed >> (i % 13)) % 6u)));
-            if (right - x - width < 5f * Px)
-            {
-                width = right - x;
-            }
-
-            int kind = (int)(Seed(x, roof.Y) % 5u);
-            float from = roof.Y + ((open & SnowEdge.Top) != 0 ? Snap(roof.Height * TopGap(kind)) : 0f);
-            bool hangs = (open & SnowEdge.Bottom) != 0 && kind == 3;
-            float to = roof.Y + roof.Height
-                - ((open & SnowEdge.Bottom) == 0 ? 0f : hangs ? -2f * Px : Snap(MathF.Max(roof.Height, ShortestStep) * BottomGap(kind)));
+            (_, float width, float from, float to) = SnowLine.ColumnAt(roof, open, x, right, i);
             quads += Column(batch, x, width, from, to, in slopes, lit, shaded);
             if ((open & SnowEdge.Bottom) != 0)
             {
@@ -73,14 +60,14 @@ internal static class RoofSnowPainter
         }
 
         quads += Sides(batch, roof, in slopes, open, seed, lit, shaded);
-        quads += Crest(batch, left, right, roof, in slopes, lit, hollow);
+        quads += Crest(batch, left, right, roof, open, in slopes, lit, hollow);
 
         // Small hollows in the drifts keep a wide cap from reading as blank paper.
         for (int i = 0; i < 2 && right - left > 24f; i++)
         {
             float along = (seed >> (3 + (i * 7))) % 16u / 16f;
-            float hx = left + Snap((right - left - 18f) * along);
-            float hy = roof.Y + Snap(roof.Height * (i == 0 ? 0.28f : 0.62f));
+            float hx = left + SnowLine.Snap((right - left - 18f) * along);
+            float hy = roof.Y + SnowLine.Snap(roof.Height * (i == 0 ? 0.28f : 0.62f));
             batch.Fill(hx, hy, 9f, Px, hollow);
             batch.Fill(hx + 6f, hy + Px, 9f, Px, hollow);
             quads += 2;
@@ -89,13 +76,21 @@ internal static class RoofSnowPainter
         return quads;
     }
 
+    /// <summary>About the quads <see cref="Cover"/> takes, for the budget of the shingles under it.</summary>
+    public static int QuadsAbout(RectangleF roof, SnowEdge open)
+    {
+        int columns = (int)(roof.Width / (10.5f * Px)) + 1;
+        int sides = (((open & SnowEdge.Left) != 0 ? 1 : 0) + ((open & SnowEdge.Right) != 0 ? 1 : 0)) * (int)(roof.Height / 16f);
+        return (columns * 3) + sides + 6;
+    }
+
     /// <summary>A drift along the rim of a flat roof, deepest where it gathers in the upper left corner.</summary>
     public static void Rim(GeometryBatch batch, float left, float top, float width, float height, float alpha)
     {
         ColorRgba snow = Snow.WithAlphaFactor(alpha);
         ColorRgba shaded = Shade.WithAlphaFactor(alpha);
         ColorRgba hollow = s_hollow.WithAlphaFactor(alpha);
-        uint seed = Seed(left, top);
+        uint seed = RoofHash.Of(left, top);
 
         // Along the top and down the left, in broken steps.
         float x = left;
@@ -170,8 +165,8 @@ internal static class RoofSnowPainter
     private static int Sides(
         GeometryBatch batch, RectangleF roof, in SnowSlopes slopes, SnowEdge open, uint seed, ColorRgba lit, ColorRgba shaded)
     {
-        float top = roof.Y + Snap(roof.Height * 0.12f);
-        float bottom = roof.Y + roof.Height - Snap(roof.Height * 0.3f);
+        float top = roof.Y + SnowLine.Snap(roof.Height * 0.12f);
+        float bottom = roof.Y + roof.Height - SnowLine.Snap(roof.Height * 0.3f);
         int quads = 0;
         for (int side = 0; side < 2; side++)
         {
@@ -202,7 +197,7 @@ internal static class RoofSnowPainter
 
     // The snow piled on the ridge: a lit line with its own hollow on the far side.
     private static int Crest(
-        GeometryBatch batch, float left, float right, RectangleF roof, in SnowSlopes slopes, ColorRgba lit, ColorRgba hollow)
+        GeometryBatch batch, float left, float right, RectangleF roof, SnowEdge open, in SnowSlopes slopes, ColorRgba lit, ColorRgba hollow)
     {
         if (slopes.RidgeAlongX)
         {
@@ -221,26 +216,11 @@ internal static class RoofSnowPainter
             return 0;
         }
 
-        float height = Snap(roof.Height * 0.7f);
-        batch.Fill(slopes.Ridge - (2f * Px), roof.Y + Px, 2f * Px, height, lit);
-        batch.Fill(slopes.Ridge, roof.Y + Px, Px, height, hollow);
+        // Short of the eave and the upper rim only where the roof ends there: between two pieces of a roof it runs on.
+        float top = roof.Y + ((open & SnowEdge.Top) != 0 ? Px : 0f);
+        float bottom = roof.Y + ((open & SnowEdge.Bottom) != 0 ? Px + SnowLine.Snap(roof.Height * 0.7f) : roof.Height);
+        batch.Fill(slopes.Ridge - (2f * Px), top, 2f * Px, bottom - top, lit);
+        batch.Fill(slopes.Ridge, top, Px, bottom - top, hollow);
         return 2;
-    }
-
-    // Shares of the piece left bare above a column and under it, by the kind of the column: a quarter on average.
-    private static float TopGap(int kind) => kind switch { 0 => 0.05f, 1 => 0.11f, 2 => 0.04f, 3 => 0.08f, _ => 0.14f };
-
-    private static float BottomGap(int kind) => kind switch { 0 => 0.14f, 1 => 0.24f, 2 => 0.18f, 3 => 0f, _ => 0.28f };
-
-    private static float Snap(float length) => MathF.Round(length / Px) * Px;
-
-    private static uint Seed(float x, float y)
-    {
-        unchecked
-        {
-            uint h = ((uint)(int)x * 374761393u) ^ ((uint)(int)y * 668265263u);
-            h = (h ^ (h >> 13)) * 1274126177u;
-            return h ^ (h >> 16);
-        }
     }
 }

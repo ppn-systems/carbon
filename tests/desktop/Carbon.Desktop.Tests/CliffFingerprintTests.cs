@@ -33,8 +33,8 @@ public sealed class CliffFingerprintTests
     };
 
     [Theory]
-    [InlineData("plateau", "2496:0:E19B3A59D8EA0ABF")]
-    [InlineData("chamfer", "1432:0:CA73D741CF89E545")]
+    [InlineData("plateau", "2408:0:99E3158D05898F05")]
+    [InlineData("chamfer", "1532:0:45D730AC9B161A8D")]
     [InlineData("waterfall", "415:4:AB96443C57F61B4C")]
     public void Bake_CliffScene_MatchesItsFingerprint(string scene, string fingerprint) =>
         Fingerprint(s_scenes[scene]).Should().Be(fingerprint);

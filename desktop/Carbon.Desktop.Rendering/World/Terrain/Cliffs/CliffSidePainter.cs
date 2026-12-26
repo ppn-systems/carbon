@@ -54,9 +54,12 @@ internal static class CliffSidePainter
 
         for (int k = CliffCourse.First(y); CliffCourse.Start(k, line, salt) < y + height; k++)
         {
-            float top = MathF.Max(CliffCourse.Start(k, line, salt), y);
-            float bottom = MathF.Min(CliffCourse.Start(k + 1, line, salt), y + height) - P;
-            if (bottom - top < P)
+            float from = CliffCourse.Start(k, line, salt);
+            float to = CliffCourse.Start(k + 1, line, salt) - P;
+            float top = MathF.Max(from, y);
+            float bottom = MathF.Min(to, y + height);
+            float lipBottom = MathF.Min(to + P, y + height);
+            if (lipBottom <= top)
             {
                 continue;
             }
@@ -64,8 +67,9 @@ internal static class CliffSidePainter
             uint hash = CliffHash.Of(k, line, salt + 2u);
             float width = Width + (hash % 3u * P);
             float left = isEast ? edge - width : edge;
-            CliffBlock.Add(builder, new RectangleF(left, top, width, bottom - top), in rock, (isEast ? 1f : 1.14f) + ((hash >> 4) % 3u * 0.05f));
-            CliffLipPainter.Side(builder, isEast ? left : left + width, top, bottom - top + P, toward, hash >> 8, ground);
+            float value = (isEast ? 1f : 1.14f) + ((hash >> 4) % 3u * 0.05f);
+            CliffBlock.Add(builder, new RectangleF(left, from, width, to - from), new RectangleF(left, top, width, bottom - top), in rock, value);
+            CliffLipPainter.Side(builder, isEast ? left : left + width, top, lipBottom - top, toward, hash >> 8, ground);
         }
     }
 }

@@ -41,20 +41,7 @@ internal static class CliffFootPainter
             return;
         }
 
-        int line = wty - 1;
-        for (int k = CliffCourse.First(x); CliffCourse.Start(k, line, CliffFacePainter.FootSalt) < x + tileSize; k++)
-        {
-            float start = MathF.Max(CliffCourse.Start(k, line, CliffFacePainter.FootSalt), x);
-            float end = MathF.Min(CliffCourse.Start(k + 1, line, CliffFacePainter.FootSalt), x + tileSize);
-            if (end <= start)
-            {
-                continue;
-            }
-
-            float foot = y + CliffFaceStone.Of(k, line).Bottom;
-            builder.AddRectangle(new RectangleF(start, foot, end - start, ShadeNear), Near);
-            builder.AddRectangle(new RectangleF(start, foot + ShadeNear, end - start, ShadeFar), Far);
-        }
+        Shade(builder, wty - 1, x, y, tileSize);
 
         CliffRock rock = CliffRock.For(north.Biome, art);
         uint h = CliffHash.Of(wtx, wty, 11);
@@ -65,6 +52,40 @@ internal static class CliffFootPainter
             uint sh = CliffHash.Of(wtx, wty, 20u + (uint)i);
             float sx = x + (i * slot) + (int)(sh % (uint)(slot - 5f));
             CliffStonePainter.Fallen(builder, sx, y + 4f + (int)((sh >> 8) % 4u), in rock);
+        }
+    }
+
+    // Stones that end at one height share one strip of shade.
+    private static void Shade(ChunkMeshBuilder builder, int line, float x, float y, float width)
+    {
+        float from = x;
+        float depth = 0f;
+        for (int k = CliffCourse.First(x); CliffCourse.Start(k, line, CliffFacePainter.FootSalt) < x + width; k++)
+        {
+            float start = MathF.Max(CliffCourse.Start(k, line, CliffFacePainter.FootSalt), x);
+            if (MathF.Min(CliffCourse.Start(k + 1, line, CliffFacePainter.FootSalt), x + width) <= start)
+            {
+                continue;
+            }
+
+            float bottom = CliffFaceStone.Of(k, line).Bottom;
+            if (bottom != depth)
+            {
+                Strip(builder, from, start, y + depth);
+                from = start;
+                depth = bottom;
+            }
+        }
+
+        Strip(builder, from, x + width, y + depth);
+    }
+
+    private static void Strip(ChunkMeshBuilder builder, float from, float to, float foot)
+    {
+        if (to > from)
+        {
+            builder.AddRectangle(new RectangleF(from, foot, to - from, ShadeNear), Near);
+            builder.AddRectangle(new RectangleF(from, foot + ShadeNear, to - from, ShadeFar), Far);
         }
     }
 }

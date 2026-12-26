@@ -23,7 +23,7 @@ internal static class CliffFacePainter
         const float H = TopographyRules.CliffFaceHeight;
 
         // The shade between the stones.
-        CliffSlab.Stepped(builder, a, b, P, H - (2f * P), CliffRock.Mix(rock.Base, rock.Seam, 0.55f));
+        CliffSlab.Stepped(builder, a, b, P, H - (2f * P), CliffRock.Mix(rock.Base, rock.Seam, 0.55f), 4f * P);
         Course(builder, a, b, wty, TopSalt, in rock);
         Course(builder, a, b, wty, FootSalt, in rock);
         CliffLipPainter.South(builder, a, b, wty, ground);
@@ -34,9 +34,11 @@ internal static class CliffFacePainter
     {
         for (int k = CliffCourse.First(a.X); CliffCourse.Start(k, line, salt) < b.X; k++)
         {
-            float start = MathF.Max(CliffCourse.Start(k, line, salt), a.X);
-            float end = MathF.Min(CliffCourse.Start(k + 1, line, salt), b.X) - P;
-            if (end - start < P)
+            float from = CliffCourse.Start(k, line, salt);
+            float to = CliffCourse.Start(k + 1, line, salt) - P;
+            float start = MathF.Max(from, a.X);
+            float end = MathF.Min(to, b.X);
+            if (end <= start)
             {
                 continue;
             }
@@ -47,7 +49,8 @@ internal static class CliffFacePainter
             float bottom = salt == TopSalt ? waist - P : TopographyRules.CliffFaceHeight + stone.Bottom;
             float lift = CliffSlab.HeightAt(a, b, (start + end) * 0.5f);
             float value = 1.06f + (CliffHash.Of(k, line, salt + 3u) % 3u * 0.06f) - (salt == TopSalt ? 0f : 0.09f);
-            CliffBlock.Add(builder, new RectangleF(start, lift + top, end - start, bottom - top), in rock, value);
+            CliffBlock.Add(
+                builder, new RectangleF(from, lift + top, to - from, bottom - top), new RectangleF(start, lift + top, end - start, bottom - top), in rock, value);
         }
     }
 

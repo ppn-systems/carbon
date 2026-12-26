@@ -20,7 +20,6 @@ public sealed class CompiledBiomeArt
         ColorRgba minimapColor,
         ColorRgba cliffBase,
         ColorRgba cliffStrata,
-        ColorRgba cliffHighlight,
         ColorRgba cliffShadow,
         int detailChancePercent,
         CompiledVectorShape[][] detailVariants,
@@ -34,7 +33,6 @@ public sealed class CompiledBiomeArt
         this.MinimapColor = minimapColor;
         this.CliffBase = cliffBase;
         this.CliffStrata = cliffStrata;
-        this.CliffHighlight = cliffHighlight;
         this.CliffShadow = cliffShadow;
         this.DetailChancePercent = Math.Clamp(detailChancePercent, 0, 100);
         this.DetailVariants = detailVariants;
@@ -62,9 +60,6 @@ public sealed class CompiledBiomeArt
 
     /// <summary>Cliff horizontal strata stripe color.</summary>
     public ColorRgba CliffStrata { get; }
-
-    /// <summary>Cliff top-edge sunlit highlight color.</summary>
-    public ColorRgba CliffHighlight { get; }
 
     /// <summary>Cliff base drop shadow color.</summary>
     public ColorRgba CliffShadow { get; }

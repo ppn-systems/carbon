@@ -31,7 +31,7 @@ internal static class RoofThingsPainter
             return;
         }
 
-        uint hash = Hash(deck.X, deck.Y);
+        uint hash = RoofHash.Of(deck.X, deck.Y);
         float x = deck.X + Px + ((hash >> 8) % 8u / 8f * (deck.Width - Width - (2f * Px)));
         float y = deck.Y + Px + ((hash >> 16) % 4u / 4f * (deck.Height - Height - (2f * Px)));
         switch (hash % 4u)
@@ -113,16 +113,6 @@ internal static class RoofThingsPainter
         for (int i = 0; i < 3; i++)
         {
             batch.Fill(x + (3f * Px), y + (i * 3f * Px), 5f * Px, Px, p.Light);
-        }
-    }
-
-    private static uint Hash(float x, float y)
-    {
-        unchecked
-        {
-            uint h = ((uint)(int)x * 374761393u) ^ ((uint)(int)y * 668265263u);
-            h = (h ^ (h >> 13)) * 1274126177u;
-            return h ^ (h >> 16);
         }
     }
 }

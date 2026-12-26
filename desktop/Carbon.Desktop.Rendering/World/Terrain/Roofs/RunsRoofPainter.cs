@@ -33,7 +33,7 @@ internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout
         {
             foreach (ref readonly RoofRun run in runs)
             {
-                budget -= ((run.X1 - run.X0) * 10) + 8; // the snow over them
+                budget -= this.SnowQuads(runs, in run); // the snow over them
             }
         }
 
@@ -77,44 +77,43 @@ internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout
         spent = budget - left;
     }
 
-    // Snow on one run, tile column by tile column: the roof shows only where the column has no roof beyond it.
+    // Snow on one run, span by span: the roof shows only where a span has no roof beyond it.
     private void Snow(GeometryBatch batch, ReadOnlySpan<RoofRun> runs, in RoofRun run, RoofStyle style, in SnowSlopes slopes, float alpha)
     {
-        (float x, float y, float width, float tall) = area.RectOf(in run);
-        if (style == RoofStyle.FlatClay)
+        for (int column = run.X0; column < run.X1;)
         {
-            if (!Roofed(runs, run.X0, run.Row - 1))
+            RoofSpan span = RoofSpans.At(runs, in run, column);
+            RectangleF rect = this.RectOf(in run, in span);
+            if (style != RoofStyle.FlatClay)
             {
-                batch.Fill(x, y, width, RoofSnowPainter.RimDepth, RoofSnowPainter.Snow.WithAlphaFactor(alpha));
+                _ = RoofSnowPainter.Cover(batch, rect, in slopes, span.Open, alpha);
+            }
+            else if ((span.Open & SnowEdge.Top) != 0)
+            {
+                batch.Fill(rect.X, rect.Y, rect.Width, RoofSnowPainter.RimDepth, RoofSnowPainter.Snow.WithAlphaFactor(alpha));
             }
 
-            return;
-        }
-
-        for (int column = run.X0; column < run.X1; column++)
-        {
-            SnowEdge open = SnowEdge.None;
-            open |= Roofed(runs, column, run.Row - 1) ? SnowEdge.None : SnowEdge.Top;
-            open |= Roofed(runs, column, run.Row + run.Rows) ? SnowEdge.None : SnowEdge.Bottom;
-            open |= column == run.X0 && !Roofed(runs, column - 1, run.Row) ? SnowEdge.Left : SnowEdge.None;
-            open |= column == run.X1 - 1 && !Roofed(runs, column + 1, run.Row) ? SnowEdge.Right : SnowEdge.None;
-
-            float from = x + ((column - run.X0) * tileSize);
-            float to = column == run.X1 - 1 ? x + width : from + tileSize;
-            _ = RoofSnowPainter.Cover(batch, new RectangleF(from, y, to - from, tall), in slopes, open, alpha);
+            column = span.To;
         }
     }
 
-    private static bool Roofed(ReadOnlySpan<RoofRun> runs, int column, int row)
+    private int SnowQuads(ReadOnlySpan<RoofRun> runs, in RoofRun run)
     {
-        foreach (ref readonly RoofRun run in runs)
+        int quads = 0;
+        for (int column = run.X0; column < run.X1;)
         {
-            if (column >= run.X0 && column < run.X1 && row >= run.Row && row < run.Row + run.Rows)
-            {
-                return true;
-            }
+            RoofSpan span = RoofSpans.At(runs, in run, column);
+            RectangleF rect = this.RectOf(in run, in span);
+            quads += RoofSnowPainter.QuadsAbout(rect, span.Open);
+            column = span.To;
         }
 
-        return false;
+        return quads;
+    }
+
+    private RectangleF RectOf(in RoofRun run, in RoofSpan span)
+    {
+        RectangleF whole = area.RectOf(in run);
+        return new RectangleF(span.From * tileSize, whole.Y, (span.To - span.From) * tileSize, whole.Height);
     }
 }
