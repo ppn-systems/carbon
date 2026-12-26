@@ -122,7 +122,7 @@ internal sealed class SkillBarWidget
         for (int i = 0; i < visibleCount; i++)
         {
             int slot = _visibleSlotIndices[i];
-            _reactions.ObserveSkill(slot, _visibleSkillIds[i], world.GetSkillCooldown(_visibleSkillIds[i]));
+            _reactions.ObserveSkill(slot, _visibleSkillIds[i], world.Waits.Cooldown(_visibleSkillIds[i]));
             RectangleF rect = this.PoppedRect(in frame, i, slot, viewportWidth);
             skin.DrawFill(spriteBatch, in rect, s_slotFill);
             if (ResolveSkills(world).TryGet(_visibleSkillIds[i], out SkillDefinition? skill))
@@ -178,9 +178,9 @@ internal sealed class SkillBarWidget
 
             ColorRgba accent = SkillGlyphRenderer.ResolveAccentColor(skill);
             SkillSpec spec = skill.EvaluateRank(world.GetSkillRank(skillId));
-            float cd = world.GetSkillCooldown(skillId);
-            float gcdRem = world.SkillActionLockRemaining;
-            float gcdDur = MathF.Max(0.1f, world.SkillActionLockDuration);
+            float cd = world.Waits.Cooldown(skillId);
+            float gcdRem = world.Waits.LockRemaining;
+            float gcdDur = MathF.Max(0.1f, world.Waits.LockDuration);
             bool ready = spec.IsReady(cd, gcdRem, world.LocalPlayerMana, world.LocalPlayerMaxMana, world.LocalPlayerStamina, world.LocalPlayerMaxStamina);
 
             int slot = _visibleSlotIndices[i];
@@ -273,7 +273,7 @@ internal sealed class SkillBarWidget
                 hoveredX = sx;
             }
 
-            ReadOnlySpan<char> wait = SkillSlotFace.Number(world.GetSkillCooldown(skillId), labelBuf);
+            ReadOnlySpan<char> wait = SkillSlotFace.Number(world.Waits.Cooldown(skillId), labelBuf);
             if (!wait.IsEmpty)
             {
                 UiText.DrawCenteredText(spriteBatch, numericFont, wait, in rect, UiPalette.TextPrimary, black, NumberScale);
@@ -297,7 +297,7 @@ internal sealed class SkillBarWidget
         for (int i = 0; i < visibleCount; i++)
         {
             ushort skillId = _visibleSkillIds[i];
-            if (!skills.TryGet(skillId, out SkillDefinition? skill) || SkillSlotFace.IsWaiting(world.GetSkillCooldown(skillId)))
+            if (!skills.TryGet(skillId, out SkillDefinition? skill) || SkillSlotFace.IsWaiting(world.Waits.Cooldown(skillId)))
             {
                 continue;
             }

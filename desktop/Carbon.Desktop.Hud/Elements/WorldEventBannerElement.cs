@@ -28,7 +28,7 @@ internal sealed class WorldEventBannerElement(HudSurface surface) : HudElementVi
 
     internal override void Step(in HudStep step)
     {
-        _widget.Update(step.World.AuthoritativeNightEvent, step.World.AuthoritativeNightEventPhase, step.FrameDt, step.Covered || this.IsWaiting);
+        _widget.Update(step.World.Sky.NightEvent, step.World.Sky.NightEventPhase, step.FrameDt, step.Covered || this.IsWaiting);
         if (surface.TopStack.IsEvicted(TopBanner.WorldEvent))
         {
             _widget.Dismiss();

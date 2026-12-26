@@ -87,6 +87,7 @@ internal sealed class BuildPaletteWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mousePos,
+        bool freeBuild,
         float time = 0f,
         bool reduceMotion = true)
     {
@@ -97,7 +98,7 @@ internal sealed class BuildPaletteWidget
 
         RectangleF panel = ComputePanelBounds(viewportWidth, viewportHeight);
         _mouse = mousePos;
-        _snapshot.Refresh(construction, inventory, state, in panel, mousePos);
+        _snapshot.Refresh(construction, inventory, state, in panel, mousePos, freeBuild);
 
         UiWindowFrame.DrawDialog(spriteBatch, skin, in panel);
         RectangleF close = BuildPaletteLayout.GetCloseRect(in panel);

@@ -195,24 +195,6 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Int64 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LocalPlayerDiamonds => this.Inner.LocalPlayerDiamonds;
 
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerFood => this.Inner.LocalPlayerFood;
-
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerMaxFood => this.Inner.LocalPlayerMaxFood;
-
-    global::System.Byte global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerHungerState => this.Inner.LocalPlayerHungerState;
-
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerFoodPoisoned => this.Inner.LocalPlayerFoodPoisoned;
-
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerEatProgress => this.Inner.LocalPlayerEatProgress;
-
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerRest => this.Inner.LocalPlayerRest;
-
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerMaxRest => this.Inner.LocalPlayerMaxRest;
-
-    global::System.Byte global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerRestState => this.Inner.LocalPlayerRestState;
-
-    global::Carbon.Contracts.Entities.RestMode global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerRestMode => this.Inner.LocalPlayerRestMode;
-
     global::Carbon.Contracts.Identity.HeroArchetypeClass global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerClass => this.Inner.LocalPlayerClass;
 
     global::Carbon.Contracts.Common.CharacterTraits global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalCharacterTraits => this.Inner.LocalCharacterTraits;
@@ -239,11 +221,13 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.UInt64 global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.WorldSeed => this.Inner.WorldSeed;
 
-    global::System.Single? global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.AuthoritativeTimeHour => this.Inner.AuthoritativeTimeHour;
+    global::Carbon.Desktop.Abstractions.World.ISkyView global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.Sky => this.Inner.Sky;
+
+    global::Carbon.Desktop.Abstractions.World.INeedsView global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Needs => this.Inner.Needs;
+
+    global::Carbon.Desktop.Abstractions.World.ISkillWaitsView global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Waits => this.Inner.Waits;
 
     global::Carbon.Desktop.Abstractions.World.WaterView global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.LocalWater => this.Inner.LocalWater;
-
-    global::System.Boolean? global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.AuthoritativeIsNight => this.Inner.AuthoritativeIsNight;
 
     global::System.UInt64 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LockedTargetNetworkId => this.Inner.LockedTargetNetworkId;
 
@@ -252,8 +236,6 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     global::Carbon.Combat.Statuses.Config.StatusEffectCatalog global::Carbon.Desktop.Abstractions.World.IWorldCombatView.StatusEffectDefinitions => this.Inner.StatusEffectDefinitions;
 
     global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalDamageVignetteTimer => this.Inner.LocalDamageVignetteTimer;
-
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.GetSkillCooldown(global::System.UInt16 skillId) => this.Inner.GetSkillCooldown(skillId);
 
     global::System.UInt32 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.GetAttributePoints(global::Carbon.Contracts.Entities.PrimaryAttributeId attribute) => this.Inner.GetAttributePoints(attribute);
 
@@ -364,8 +346,6 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerCreative => this.Inner.IsLocalPlayerCreative;
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerCreativeFlying => this.Inner.IsLocalPlayerCreativeFlying;
-
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.IsCreativeBuildMode => this.Inner.IsCreativeBuildMode;
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySetCreativeFlight(global::System.Boolean isFlying) => this.Inner.TrySetCreativeFlight(isFlying);
 

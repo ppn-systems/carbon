@@ -23,12 +23,12 @@ public sealed class BountyClockTests
         BountyClock boards = new(clock, () => true);
         int? day = boards.Day;
         float? hour = boards.Hour;
-        int? sunrise = sky.AuthoritativeDayNumber;
+        int? sunrise = sky.DayNumber;
         using WorldEnvironmentSync packet = new() { ServerTick = 27_000, TimeOffsetTicks = 90_000 };
 
         sky.OnWorldEnvironmentSync(packet);
 
-        sky.AuthoritativeDayNumber.Should().BeGreaterThan(sunrise!.Value);
+        sky.DayNumber.Should().BeGreaterThan(sunrise!.Value);
         boards.Day.Should().Be(day).And.Be(2);
         boards.Hour.Should().Be(hour);
     }

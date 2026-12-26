@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Networking.Player;
@@ -31,7 +32,7 @@ public sealed class SkillWaitsJoinTests
     [InlineData(false, false, 3f)]
     public void Told_JoinsWhatWasPredicted(bool graceRunning, bool lockTold, float drunk)
     {
-        LocalPlayerState hero = new();
+        LocalPlayerState hero = new(new Lock());
         SkillWaits waits = hero.Waits;
         waits.Predict(Cast, cooldownSeconds: 5f, lockSeconds: 1f);
         float passed = graceRunning ? 0.125f : 0.5f;
@@ -66,7 +67,7 @@ public sealed class SkillWaitsJoinTests
     [Fact]
     public void Forget_AfterAPredictedCast_EndsItsGrace()
     {
-        LocalPlayerState hero = new();
+        LocalPlayerState hero = new(new Lock());
         hero.Waits.Predict(Cast, 5f, 0.5f);
 
         hero.Waits.Forget();

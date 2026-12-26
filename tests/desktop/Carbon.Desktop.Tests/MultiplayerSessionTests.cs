@@ -309,7 +309,7 @@ public sealed class MultiplayerSessionTests
 
                 // 4. Drive UDP movement + fixed server ticks until peer spawns and moves over AoI.
                 await Eventually.UntilAsync(
-                    () => clientB.RemoteEntities.Any(e => e.Name == "heroa" && e.Position.X > initialX + 32f) && clientA.LocalPlayerFood < 100f,
+                    () => clientB.RemoteEntities.Any(e => e.Name == "heroa" && e.Position.X > initialX + 32f) && clientA.Needs.Food < 100f,
                     "clientB sees heroa walk away and clientA's needs are synced",
                     () =>
                     {
@@ -318,10 +318,10 @@ public sealed class MultiplayerSessionTests
                     },
                     pauseMilliseconds: 15).ConfigureAwait(true);
 
-                clientA.LocalPlayerMaxFood.Should().Be(100f);
-                clientA.LocalPlayerFood.Should().BeLessThan(100f, "the server's hunger decay is synced in PlayerStatsSync").And.BeGreaterThan(99f);
-                clientA.LocalPlayerHungerState.Should().Be(0, "a fresh hero is fed");
-                clientA.LocalPlayerEatProgress.Should().BeLessThan(0f);
+                clientA.Needs.MaxFood.Should().Be(100f);
+                clientA.Needs.Food.Should().BeLessThan(100f, "the server's hunger decay is synced in PlayerStatsSync").And.BeGreaterThan(99f);
+                clientA.Needs.HungerState.Should().Be(0, "a fresh hero is fed");
+                clientA.Needs.EatProgress.Should().BeLessThan(0f);
 
                 clientB.RemoteEntities.Should().Contain(
                     e => e.Name == "heroa",
