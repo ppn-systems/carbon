@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
+using Carbon.Desktop.Hud.Villages;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -191,6 +192,9 @@ internal sealed class ChatPanelWidget
     }
 
     /// <summary>Rebuilds the wrapped rows with an explicit measure (tests).</summary>
+    /// <summary>Sets the villages a notice may name.</summary>
+    internal KnownVillages? Villages { set => _log.Villages = value; }
+
     internal void EnsureRows(ChatTextMeasure measure, float width, object? fontKey = null) => _log.EnsureRows(measure, width, fontKey);
 
     /// <summary>Gets the channel label of the input line.</summary>

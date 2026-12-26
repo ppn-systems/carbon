@@ -13,6 +13,7 @@ using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Treasure;
+using Carbon.Desktop.Hud.Villages;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
@@ -160,7 +161,7 @@ internal sealed class WorldMapMarkCollector
             {
                 list.Add(new MapMark(MapMarkKind.Quest, MapMarkRank.Goal, at, new Vector2(9f))
                 {
-                    Name = _questText.Describe(in quest),
+                    Name = _questText.Describe(in quest, KnownVillages.NameNear(from.Chunks.Landmarks, from.World.WorldSeed, quest.TileX, quest.TileY)),
                     NameColor = QuestGoalGlyph.Color,
                     NameScale = UiMetrics.CaptionScale,
                 });

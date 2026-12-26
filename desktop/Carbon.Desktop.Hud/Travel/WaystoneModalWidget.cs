@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Villages;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using System;
@@ -21,7 +22,7 @@ using Carbon.Maps.Biomes;
 namespace Carbon.Desktop.Hud.Travel;
 
 /// <summary>The waystone window (ADR-126): the destinations with distance and bearing, and the name of the stone used.</summary>
-internal sealed class WaystoneModalWidget
+internal sealed class WaystoneModalWidget(KnownVillages? villages = null)
 {
     private static readonly string[] s_bearings =
     [
@@ -32,8 +33,8 @@ internal sealed class WaystoneModalWidget
     private readonly CachedLabel<(WaystoneDestinationKind Kind, string Name, int Version)>[] _names =
         CachedLabel<(WaystoneDestinationKind Kind, string Name, int Version)>.Rows(WaystoneWindowLayout.Rows);
 
-    private readonly CachedLabel<(string WorldId, BiomeKind Biome, int Version)>[] _places =
-        CachedLabel<(string WorldId, BiomeKind Biome, int Version)>.Rows(WaystoneWindowLayout.Rows);
+    private readonly CachedLabel<(string WorldId, BiomeKind Biome, string? Village, int Version)>[] _places =
+        CachedLabel<(string WorldId, BiomeKind Biome, string? Village, int Version)>.Rows(WaystoneWindowLayout.Rows);
 
     private readonly CachedLabel<(int FromX, int FromY, int ToX, int ToY, bool SameWorld, bool Here, int Version)>[] _ways =
         CachedLabel<(int FromX, int FromY, int ToX, int ToY, bool SameWorld, bool Here, int Version)>.Rows(WaystoneWindowLayout.Rows);
@@ -161,17 +162,14 @@ internal sealed class WaystoneModalWidget
         string name = _names[row].Get((entry.Kind, entry.Name, version), static k => NameOf(k.Kind, k.Name));
         UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, name, new Vector2(rect.X + UiMetrics.CardInset, rect.Y + 2f), 310f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
-        string place = _places[row].Get(
-            (entry.WorldId, entry.Biome, version),
-            static k => GameText.Format(
-                "waystone.place",
-                new TextArg("world", GameText.Get(WorldKeyOf(k.WorldId))),
-                new TextArg("biome", GameText.Get(GameText.BiomeKey(k.Biome)))));
+        // A village of the traveller's own world, if a known one is near, says more than the land does.
+        bool sameWorld = string.Equals(entry.WorldId, currentWorldId, StringComparison.OrdinalIgnoreCase);
+        string? village = sameWorld ? villages?.NameNear(entry.TileX, entry.TileY) : null;
+        string place = _places[row].Get((entry.WorldId, entry.Biome, village, version), static k => PlaceOf(k.WorldId, k.Biome, k.Village));
         UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, place, new Vector2(rect.X + UiMetrics.CardInset, rect.Y + 19f), 310f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
 
         // A distance between two worlds means nothing, so only the traveller's own world shows one.
-        bool sameWorld = string.Equals(entry.WorldId, currentWorldId, StringComparison.OrdinalIgnoreCase);
         string way = _ways[row].Get(
             (view.TileX, view.TileY, entry.TileX, entry.TileY, sameWorld, isHere, version),
             static k => WayOf(k.FromX, k.FromY, k.ToX, k.ToY, k.SameWorld, k.Here));
@@ -187,13 +185,20 @@ internal sealed class WaystoneModalWidget
             UiMetrics.CaptionScale);
     }
 
-    private static string NameOf(WaystoneDestinationKind kind, string name) => kind switch
+    internal static string NameOf(WaystoneDestinationKind kind, string name) => kind switch
     {
         WaystoneDestinationKind.HomeBed => GameText.Get("waystone.home"),
         WaystoneDestinationKind.Skyhaven => GameText.Get("waystone.skyhaven"),
         WaystoneDestinationKind.Waystone => name.Length > 0 ? name : GameText.Get("waystone.unnamed"),
         _ => name,
     };
+
+    internal static string PlaceOf(string worldId, BiomeKind biome, string? village) => GameText.Format(
+        "waystone.place",
+        new TextArg("world", GameText.Get(WorldKeyOf(worldId))),
+        new TextArg("biome", village is null
+            ? GameText.Get(GameText.BiomeKey(biome))
+            : GameText.Format("village_place.near", new TextArg("village", village))));
 
     private static string WorldKeyOf(string worldId) => worldId switch
     {

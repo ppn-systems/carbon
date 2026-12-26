@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Landmarks;
+using Carbon.Desktop.Hud.Villages;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -45,7 +47,8 @@ internal sealed class BountyBoardModalWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouse,
-        bool pointerDown = false)
+        bool pointerDown = false,
+        (int TileX, int TileY)? boardTile = null)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
@@ -85,6 +88,7 @@ internal sealed class BountyBoardModalWidget
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
         this.DrawHeader(spriteBatch, font, world, board, ox, oy);
+        DrawVillage(spriteBatch, font, world, boardTile, ox, oy);
         string? tip = null;
         RectangleF anchor = default;
         for (int i = 0; i < count; i++)
@@ -148,6 +152,17 @@ internal sealed class BountyBoardModalWidget
             RectangleF footer = BountyBoardLayout.FooterRect(ox, oy);
             ColorRgba footerColor = board.Refusal != BountyRefusal.None ? UiPalette.TextWarm : UiPalette.TextMuted;
             UiText.DrawCenteredText(spriteBatch, font, footerText, in footer, footerColor, outline, UiMetrics.CaptionScale);
+        }
+    }
+
+    // Under the title, the village the board stands in.
+    private static void DrawVillage(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, (int TileX, int TileY)? boardTile, float ox, float oy)
+    {
+        if (boardTile is { } tile && VillageLookup.TryGetAt(world, tile.TileX, tile.TileY, out PointOfInterest village))
+        {
+            string name = VillageNames.Of(world.WorldSeed, village.Type, village.TileX, village.TileY);
+            spriteBatch.DrawOutlinedString(
+                font, name, new Vector2(ox + UiMetrics.WindowInset, oy + BountyBoardLayout.VillageTop), UiPalette.TextWarm, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
         }
     }
 

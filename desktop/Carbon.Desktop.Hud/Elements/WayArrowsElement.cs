@@ -12,6 +12,7 @@ using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Quests;
+using Carbon.Desktop.Hud.Villages;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
@@ -19,7 +20,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>The arrows at the screen edge that point at the quest mark and at party pings, with their distance (ADR-122).</summary>
-internal sealed class WayArrowsElement(HudSurface surface) : HudElementView
+internal sealed class WayArrowsElement(HudSurface surface, KnownVillages? villages = null) : HudElementView
 {
     /// <summary>A mark nearer than this is on screen: no arrow, in tiles.</summary>
     internal const float HideWithinTiles = 12f;
@@ -48,7 +49,7 @@ internal sealed class WayArrowsElement(HudSurface surface) : HudElementView
     {
         if (TryAimQuest(in f, out QuestMarker marker, out Vector2 at, out _, out int tiles))
         {
-            DrawLabel(spriteBatch, f.Font, _questText.Describe(in marker), tiles, at, QuestGoalGlyph.Color);
+            DrawLabel(spriteBatch, f.Font, _questText.Describe(in marker, villages?.NameNear(marker.TileX, marker.TileY)), tiles, at, QuestGoalGlyph.Color);
         }
 
         IReadOnlyList<PartyPingView> pings = surface.State.Pings;

@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Hud.Tower;
+using Carbon.Desktop.Hud.Villages;
 using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Invitations;
@@ -56,6 +57,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly InvitationElement _invitations;
     private readonly DuelBannerElement _duelBanner;
     private readonly WorldExplorationTracker _exploration;
+    private readonly KnownVillages _villages;
     private readonly TownFlight _townFlight = new();
     private readonly ModalLayerRenderer _modalLayer;
     private IVectorArtLibrary? _art;
@@ -115,7 +117,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _hotbar = new HotbarWidget(_state.Reactions);
         _skillBar = new SkillBarWidget(_state.Reactions);
         _modalLayer = new ModalLayerRenderer(_state.Windows);
-        _chat = new ChatPanelWidget(_state.Chat);
+        _villages = new KnownVillages(_exploration.Map);
+        _chat = new ChatPanelWidget(_state.Chat) { Villages = _villages };
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
         _minimap = new MinimapRadarWidget(device);
         _worldMap = new WorldMapModalWidget(device);
@@ -155,7 +158,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 new ClockElement(_surface, _clock),
                 new MailIconElement(_surface, _column),
                 this.MinimapPanel = new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow),
-                new WayArrowsElement(_surface),
+                new WayArrowsElement(_surface, _villages),
                 playerFrame,
                 _playerTarget,
                 new PetFrameElement(_surface),
@@ -214,7 +217,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.FestivalWindow = windows.Register(new FestivalWindow(_surface));
         this.QuestWindow = windows.Register(new QuestWindow(_surface));
         this.RiftWindow = windows.Register(new RiftWindow(_surface));
-        this.WaystoneWindow = windows.Register(new WaystoneWindow(_surface));
+        this.WaystoneWindow = windows.Register(new WaystoneWindow(_surface, _villages));
         this.TradeWindow = windows.Register(new TradeWindow(_surface));
         this.RepairWindow = windows.Register(new RepairWindow(_surface));
         this.FurnaceWindow = windows.Register(new FurnaceWindow(_surface));
