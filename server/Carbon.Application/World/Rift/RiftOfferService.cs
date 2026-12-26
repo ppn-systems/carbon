@@ -8,7 +8,6 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Arenas;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
-using Carbon.Items.Rift;
 
 namespace Carbon.Application.World.Rift;
 
@@ -23,11 +22,11 @@ internal sealed class RiftOfferService
     private readonly RiftSetOut _setOut;
     private readonly RiftAdmission _rift;
     private readonly RiftKeeperDesk _hub;
-    private readonly RiftLedger _ledger;
     private readonly RiftAttendance _attendance;
     private readonly ArenaTicks _ticks;
     private readonly ShutdownDoors _doors;
     private readonly RiftOpening _opening;
+    private readonly RiftReplies _replies;
     private readonly RiftProgressLoads _loads;
     private readonly RiftTelling _telling;
 
@@ -37,7 +36,7 @@ internal sealed class RiftOfferService
     /// <param name="attendance">Who of a party stands in Skyhaven.</param>
     /// <param name="rift">The way into the runs of the rift world.</param>
     /// <param name="hub">Where offers are made: the Rift Keeper and the players of Skyhaven.</param>
-    /// <param name="ledger">The rift world's progress and held pairs.</param>
+    /// <param name="replies">Answers about a waiting offer.</param>
     /// <param name="opening">Opens an offer.</param>
     /// <param name="loads">Reads progress from the store.</param>
     /// <param name="telling">What players are told of offers.</param>
@@ -49,7 +48,7 @@ internal sealed class RiftOfferService
         RiftAttendance attendance,
         RiftAdmission rift,
         RiftKeeperDesk hub,
-        RiftLedger ledger,
+        RiftReplies replies,
         RiftOpening opening,
         RiftProgressLoads loads,
         RiftTelling telling,
@@ -61,7 +60,7 @@ internal sealed class RiftOfferService
         _attendance = attendance;
         _rift = rift;
         _hub = hub;
-        _ledger = ledger;
+        _replies = replies;
         _opening = opening;
         _loads = loads;
         _telling = telling;
@@ -96,7 +95,7 @@ internal sealed class RiftOfferService
 
         if (action is RiftAction.Agree or RiftAction.Decline)
         {
-            return this.AnswerRiftOffer(connectionId, characterId, ready, action == RiftAction.Agree);
+            return _replies.Answer(connectionId, characterId, ready, action == RiftAction.Agree);
         }
 
         if (action is not (RiftAction.Query or RiftAction.Open))
@@ -116,88 +115,8 @@ internal sealed class RiftOfferService
         }
 
         return action == RiftAction.Query
-            ? this.QueryRift(characterId)
+            ? _replies.Query(characterId)
             : await _opening.OpenAsync(connectionId, characterId, tier).ConfigureAwait(false);
-    }
-
-    private RiftStatusSnapshot QueryRift(Guid characterId)
-    {
-        lock (_offers.Gate)
-        {
-            if (this.FindRiftOfferLocked(characterId, out int self) is { } offer)
-            {
-                return _telling.StatusLocked(offer, self) with { IsReply = true };
-            }
-        }
-
-        return _telling.Progress(characterId);
-    }
-
-    private RiftOffer? FindRiftOfferLocked(Guid characterId, out int self)
-    {
-        self = -1;
-        return _attendance.TryGetParty(characterId, out long partyId) ? _offers.FindLocked(partyId, characterId, out self) : null;
-    }
-
-    private RiftStatusSnapshot AnswerRiftOffer(ulong connectionId, Guid characterId, bool ready, bool agree)
-    {
-        RiftOffer? start = null;
-        RiftStatusSnapshot reply;
-        lock (_offers.Gate)
-        {
-            RiftOffer? offer = this.FindRiftOfferLocked(characterId, out int self);
-            if (offer is null)
-            {
-                return RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
-            }
-
-            offer.Seen(characterId, connectionId);
-            if (agree)
-            {
-                if (!ready)
-                {
-                    return RiftStatusSnapshot.Refused(OpStatus.Forbidden, RiftError.Busy);
-                }
-
-                if (!RiftRules.IsOpenTo(offer.Tier, _ledger.Get(characterId).BestTier))
-                {
-                    return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.TierLocked);
-                }
-
-                offer.Agree(characterId, connectionId);
-            }
-            else
-            {
-                offer.Decline(characterId, connectionId);
-            }
-
-            // The reply goes out last, so it must not show an offer this answer has closed.
-            RiftVerdict verdict = offer.Judge(_ticks.Now);
-            switch (verdict.Decision)
-            {
-                case RiftDecision.Start:
-                    start = offer;
-                    _offers.SetOutLocked(offer);
-                    reply = new RiftStatusSnapshot { Status = OpStatus.Ok, IsReply = true };
-                    break;
-                case RiftDecision.Over:
-                    this.CancelRiftOfferLocked(offer, verdict.Reason);
-                    reply = new RiftStatusSnapshot { Status = OpStatus.Ok, IsReply = true, Phase = RiftPhase.Ended, EndReason = verdict.Reason };
-                    break;
-                case RiftDecision.Wait:
-                default:
-                    reply = _telling.StatusLocked(offer, self) with { IsReply = true };
-                    _telling.PushLocked(offer);
-                    break;
-            }
-        }
-
-        if (start is not null)
-        {
-            _ = _setOut.RunAsync(start);
-        }
-
-        return reply;
     }
 
     /// <summary>Counts the offers down, one world tick at a time.</summary>
