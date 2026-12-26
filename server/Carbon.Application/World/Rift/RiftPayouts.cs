@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
 using Carbon.Economy.Currency;
 using Carbon.Application.World.WorldChat;
 
@@ -27,7 +26,7 @@ internal sealed class RiftPayouts
 
     /// <summary>Pays the members of this world who are owed. Call under the world lock.</summary>
     public void PayLocked(
-        PlayerRegistry players, BagLocks bags, ICharacterChanges changes, WorldChatService notices, BagReplicator replicator, ulong tick)
+        PlayerRegistry players, BagLocks bags, ICharacterChanges changes, WorldChatService notices, RewardDelivery delivery)
     {
         if (_owed.IsEmpty)
         {
@@ -58,9 +57,9 @@ internal sealed class RiftPayouts
                 continue;
             }
 
-            _ = state.Wallet.TryCredit(CurrencyKind.Gold, debt.Gold, CurrencyReason.Rift, tick);
+            // The purse was asked above, so this pays.
+            _ = delivery.TryPay(state, debt.Gold, 0L, CurrencyReason.Rift);
             changes.MarkDirty(state, inventoryChanged: true);
-            replicator.StageWallet(state);
         }
     }
 

@@ -14,6 +14,9 @@ namespace Carbon.Maps.Landmarks;
 /// <param name="Width">Path width in tiles.</param>
 public readonly record struct LandmarkPath(float X0, float Y0, float X1, float Y1, float Width)
 {
+    /// <summary>Gets how far from the centre line a tile's centre still lies on the path: half its width and most of half a tile.</summary>
+    public float Reach => (this.Width * 0.5f) + 0.45f;
+
     /// <summary>Gets the squared distance from a point to the centre line of the path.</summary>
     /// <param name="x">Point X.</param>
     /// <param name="y">Point Y.</param>

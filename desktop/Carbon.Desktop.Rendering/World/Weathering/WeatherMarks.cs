@@ -1,13 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.World;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Weathering;
 
@@ -39,22 +40,25 @@ internal sealed class WeatherMarks
     }
 
     /// <summary>Finds who stands in the snow and fills the trail, before anything of the frame is drawn.</summary>
-    public void Advance(
-        IWorldReadModel world, IVectorArtLibrary? art, in RectangleF view, in SkyFrame sky, bool previewDowned, float seconds)
+    public void Advance(in WorldFrame frame, IVectorArtLibrary? art)
     {
-        _walkers.Collect(world, art, in view, previewDowned, sky.Time);
-        this.Puddles.Follow(world.ChunkWorld, sky.Ground.Puddles);
+        SkyFrame sky = frame.Sky;
+        RectangleF view = frame.View.Rect;
+        _walkers.Collect(frame.World, art, in view, frame.Downed, sky.Time);
+        this.Puddles.Follow(frame.Chunks, sky.Ground.Puddles);
         this.Drips.Begin(in view, sky.Rich && !sky.ReduceMotion ? sky.Ground.SinceRain : float.PositiveInfinity);
         this.Caps.Snow = sky.Ground.Snow;
         if (sky.Rich)
         {
-            this.Prints.Step(_walkers.All, seconds, sky.Ground.SinceRain <= 0f);
+            this.Prints.Step(_walkers.All, frame.Dt, sky.Ground.SinceRain <= 0f);
         }
     }
 
     /// <summary>Draws what lies flat on the ground, before the shades of the sky so that every shade falls on it.</summary>
-    public void DrawGround(GeometryBatch batch, in RectangleF view, in SkyFrame sky, ColorRgba skyTint)
+    public void DrawGround(in WorldFrame frame, GeometryBatch batch, ColorRgba skyTint)
     {
+        SkyFrame sky = frame.Sky;
+        RectangleF view = frame.View.Rect;
         this.Puddles.Draw(batch, in view, skyTint, sky.Night, sky.ReduceMotion || !sky.Rich ? 0f : sky.Time);
         if (sky.Rich)
         {
@@ -63,29 +67,41 @@ internal sealed class WeatherMarks
     }
 
     /// <summary>Draws the light the puddles give back, once the lamps of the ground are collected.</summary>
-    public void DrawGleams(GeometryBatch batch, in RectangleF view, ReadOnlySpan<PointLight> lights, in SkyFrame sky) =>
-        this.Puddles.DrawGleams(batch, in view, lights, sky.Night);
+    public void DrawGleams(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights)
+    {
+        ArgumentNullException.ThrowIfNull(lights);
+        SkyFrame sky = frame.Sky;
+        PlayerLightProfile carried = frame.HeroLight;
+
+        // The hero's own lantern is hung by the lighting pass, later: it is lent for the gleams and taken back.
+        int lit = lights.Count;
+        HeroLantern.Collect(lights, frame.Hero, in carried, coreless: false, in sky);
+        this.Puddles.DrawGleams(batch, frame.View.Rect, CollectionsMarshal.AsSpan(lights), sky.Night);
+        lights.RemoveRange(lit, lights.Count - lit);
+    }
 
     /// <summary>Draws what is in the air: the drips of the places gathered this frame, breath and steam.</summary>
-    public void DrawAir(GeometryBatch batch, ChunkWorld2D world, Houses? houses, in RectangleF view, in SkyFrame sky)
+    public void DrawAir(in WorldFrame frame, GeometryBatch batch, Houses? houses)
     {
-        if (!sky.Rich)
+        SkyFrame sky = frame.Sky;
+        if (!sky.Rich || frame.World.WorldKind == Carbon.Contracts.Common.WorldKind.Dungeon)
         {
             return;
         }
 
+        RectangleF view = frame.View.Rect;
         if (!sky.ReduceMotion && sky.Ground.Wet > 0f)
         {
             if (houses is not null)
             {
-                this.Drips.AddEaves(houses, world.TileSize, in view);
+                this.Drips.AddEaves(houses, frame.TileSize, in view);
             }
 
             this.Drips.TakeCrowns();
-            this.Drips.Draw(batch, world, this.Puddles, sky.Ground.SinceRain, sky.Time);
+            this.Drips.Draw(batch, frame.Chunks, this.Puddles, sky.Ground.SinceRain, sky.Time);
         }
 
         BreathPainter.Draw(batch, _walkers.All, sky.Time, sky.ReduceMotion);
-        SteamPainter.Draw(batch, this.Puddles, world.TileSize, in view, sky.Ground.SunOnWet, sky.Time, sky.ReduceMotion);
+        SteamPainter.Draw(batch, this.Puddles, frame.TileSize, in view, sky.Ground.SunOnWet, sky.Time, sky.ReduceMotion);
     }
 }

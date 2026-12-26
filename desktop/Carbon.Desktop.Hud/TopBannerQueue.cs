@@ -12,7 +12,7 @@ internal sealed class TopBannerQueue
 {
     public const float MaxWaitSeconds = 6f;
 
-    private const int Count = 3;
+    private const int Count = 4;
 
     private readonly float[] _shown = new float[Count];
     private readonly float[] _waited = new float[Count];

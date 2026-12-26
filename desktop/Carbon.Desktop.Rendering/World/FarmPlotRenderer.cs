@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Farming;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -21,12 +22,12 @@ namespace Carbon.Desktop.Rendering.World;
 /// </summary>
 internal static class FarmPlotRenderer
 {
-    /// <summary>Draws the plots whose tiles lie in the given world rectangle.</summary>
-    public static void Draw(GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunks, float minX, float minY, float maxX, float maxY, float time)
+    /// <summary>Draws the plots whose tiles lie in view.</summary>
+    public static void Draw(GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunks, in ViewBounds view, float time)
     {
         if (world.Farming.Plots is { } plots)
         {
-            Draw(batch, plots, chunks, new RectangleF(minX, minY, maxX - minX, maxY - minY), Stopwatch.GetElapsedTime(0).TotalSeconds, time);
+            Draw(batch, plots, chunks, view.Rect, Stopwatch.GetElapsedTime(0).TotalSeconds, time);
         }
     }
 

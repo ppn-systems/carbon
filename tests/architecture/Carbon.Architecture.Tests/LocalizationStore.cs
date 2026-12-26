@@ -184,6 +184,15 @@ internal static partial class LocalizationStore
             }
         }
 
+        // The names of villages (ADR-152): the land and a number build the key.
+        foreach (Carbon.Maps.Settlements.VillageStyle style in Enum.GetValues<Carbon.Maps.Settlements.VillageStyle>())
+        {
+            for (int number = 0; number < Carbon.Maps.Landmarks.VillageNaming.Count; number++)
+            {
+                keys.Add(VillageNames.Key(style, number));
+            }
+        }
+
         foreach (Carbon.Maps.Biomes.BiomeKind biome in Enum.GetValues<Carbon.Maps.Biomes.BiomeKind>())
         {
             keys.Add(GameText.BiomeKey(biome));

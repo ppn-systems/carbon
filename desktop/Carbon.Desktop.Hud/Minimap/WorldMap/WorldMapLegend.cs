@@ -34,6 +34,8 @@ internal static class WorldMapLegend
         "world_map.legend_boss",
         "world_map.death_marker",
         "world_map.legend_airship",
+        "world_map.legend_waystone",
+        "world_map.legend_home",
     ];
 
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapLayout layout)
@@ -59,6 +61,8 @@ internal static class WorldMapLegend
         ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterBoss, layout.GetLegendGlyphCenter(12), 1.0f);
         MapPinGlyphs.DrawDeathMarker(batch, layout.GetLegendGlyphCenter(13), 4.5f);
         LandmarkGlyphs.DrawAirship(batch, layout.GetLegendGlyphCenter(14), 1f);
+        LandmarkGlyphs.DrawWaystone(batch, layout.GetLegendGlyphCenter(15), 1f);
+        LandmarkGlyphs.DrawHomeBed(batch, layout.GetLegendGlyphCenter(16), 1f);
     }
 
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, in WorldMapLayout layout)

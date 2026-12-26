@@ -8,6 +8,7 @@ internal enum MapMarkRank : byte
     Monster,
     Folk,
     Pin,
+    OwnPlace,
     Village,
     Party,
     Boss,

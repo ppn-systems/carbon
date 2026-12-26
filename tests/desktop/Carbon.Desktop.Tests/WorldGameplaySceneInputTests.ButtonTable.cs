@@ -209,6 +209,7 @@ public sealed partial class WorldGameplaySceneInputTests
     private void ForgetCalls()
     {
         _session.ClearReceivedCalls();
+        _session.Bag.ClearReceivedCalls();
         _session.Trading.ClearReceivedCalls();
         _session.Auction.ClearReceivedCalls();
         _session.Parties.ClearReceivedCalls();
@@ -234,6 +235,7 @@ public sealed partial class WorldGameplaySceneInputTests
         (int tileX, int tileY) = ((int)MathF.Floor(aim.X / 32f), (int)MathF.Floor(aim.Y / 32f));
         List<string> effects = [];
         foreach (NSubstitute.Core.ICall call in _session.ReceivedCalls()
+                     .Concat(_session.Bag.ReceivedCalls())
                      .Concat(_session.Trading.ReceivedCalls())
                      .Concat(_session.Auction.ReceivedCalls())
                      .Concat(_session.Parties.ReceivedCalls())

@@ -8,11 +8,12 @@ using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
@@ -316,13 +317,13 @@ public sealed class WeatherPictureTests
             }
 
             batch.Begin();
-            SkyShadows.Draw(batch, atmosphere.Overhead.Birds, atmosphere.Frame(rich: true), 32f, -100f, -100f, 540f, 260f);
+            SkyShadows.Draw(batch, atmosphere.Overhead.Birds, atmosphere.Frame(rich: true), 32f, new ViewBounds(-100f, -100f, 540f, 260f));
             FireScene scene = new(i / 60f, 1.5f, atmosphere.Scene.Light.Rain, true, false, false, true);
             splashes.Draw(batch, world, in view, atmosphere.Scene.Light.Rain, i / 60f);
             fires.Draw(batch, world, lights, in view, in scene);
             lamps.Draw(batch, world, WorldKind.TownHub, lights, in view, in scene, atmosphere.Scene.Gloom, rich: true);
             lamps.Glass.Draw(batch, Matrix4x4.Identity, 640, 360, default, []);
-            atmosphere.Overhead.Draw(batch, atmosphere.Frame(rich: true), -100f, -100f, 540f, 260f);
+            atmosphere.Overhead.Draw(batch, atmosphere.Frame(rich: true), new ViewBounds(-100f, -100f, 540f, 260f));
             snow.Draw(batch, in view, atmosphere.Scene.Light.Rain, i / 60f, false, SnowField.Flakes);
             batch.End();
         }

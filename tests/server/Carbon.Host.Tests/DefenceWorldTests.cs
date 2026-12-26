@@ -235,6 +235,38 @@ public sealed class DefenceWorldTests
         f.Count(f.Horn).Should().Be(0, "the horn is returned only once");
     }
 
+    [Theory]
+    [InlineData(1, "slots[35:405x1] gold 0 diamonds 0 wallet 1 bag marked")]
+    [InlineData(0, "slots[] gold 0 diamonds 0 wallet 1 bag unmarked")]
+    [InlineData(-1, "slots[] gold 0 diamonds 0 wallet 1 bag unmarked")]
+    public async Task OwedHorn_Table(int free, string expected)
+    {
+        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
+        using DefenceWorldFixture f = await CreateAsync(database: database).ConfigureAwait(true);
+        _ = await f.EnterWithPostAsync(horns: 1).ConfigureAwait(true);
+        f.Blow();
+        f.Step(2);
+        await f.RestartAsync().ConfigureAwait(true);
+        InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+        for (int i = 0; i < PlayerInventoryLayout.BagLimit - Math.Max(0, free); i++)
+        {
+            bag.SetSlot(i, new ItemSlot(StarterGameCatalog.WoodAxe, 1));
+        }
+
+        f.Reenter(Conn, bag);
+        f.World.Players.TryGetByConnection(Conn, out PlayerState? state).Should().BeTrue();
+        if (free < 0)
+        {
+            PaymentPicture.Lock(f.World, state!);
+        }
+
+        PaymentPicture picture = PaymentPicture.Take(state!, f.Sink);
+
+        f.Step(2 * TickRate);
+
+        picture.Read().Should().Be(expected);
+    }
+
     [Fact]
     public async Task Horn_IsKeptByEveryRefusal()
     {

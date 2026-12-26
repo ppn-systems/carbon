@@ -3,22 +3,23 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Social;
-using Carbon.Desktop.Rendering.World.Arenas;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Hud;
-using Carbon.Graphics.Batching.Sprites;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Arenas;
+using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
-using Carbon.Testing;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Device;
+using Carbon.Testing;
 using FluentAssertions;
 using Silk.NET.OpenGL;
 using Xunit;
@@ -121,8 +122,8 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
             }
 
             renderer.Render(
-                world, camera, width, height, Step, 1f, sprites, hud.Font,
-                world.LocalPlayerInterpolatedPosition, showCombatNumbers: true, fontSet: hud.WorldFontSet);
+                world, camera, new FrameStep(width, height, Step, 1f), sprites,
+                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.WorldFontSet));
         }
 
         if (arenas)
@@ -132,8 +133,8 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
             renderer.DuelRing.Show(new DuelRingSight(here, 384f, 32f, 1f, here + new Vector2(384f, 0f), here));
             renderer.WarFlags.Show(0, GuildWarFlagOwner.Own, GuildWarFlagOwner.Enemy, GuildWarFlagOwner.Neutral);
             renderer.Render(
-                world, camera, width, height, Step, 1f, sprites, hud.Font,
-                world.LocalPlayerInterpolatedPosition, showCombatNumbers: true, fontSet: hud.WorldFontSet);
+                world, camera, new FrameStep(width, height, Step, 1f), sprites,
+                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.WorldFontSet));
             _ = renderer.DuelRing.IsShown.Should().BeTrue();
         }
 
@@ -143,8 +144,8 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
         for (int frame = 0; frame < Frames; frame++)
         {
             renderer.Render(
-                world, camera, width, height, Step, 1f, sprites, hud.Font,
-                world.LocalPlayerInterpolatedPosition, showCombatNumbers: true, fontSet: hud.WorldFontSet);
+                world, camera, new FrameStep(width, height, Step, 1f), sprites,
+                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.WorldFontSet));
         }
 
         AllocationResult result = window.Stop(Frames);

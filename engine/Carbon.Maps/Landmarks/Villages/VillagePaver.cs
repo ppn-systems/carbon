@@ -16,7 +16,7 @@ internal static class VillagePaver
 
     // Paves the 7x7 square and every tile along an orthogonal street or door spur with a floor structure (ADR-027 revision 3):
     // dry level ground only, never inside a plot, except the step in front of each door, so the paving reaches the door.
-    public static void Pave(LandmarkPlanContext c, VillageSiteTerrain terrain, VillageDraft draft, List<LandmarkPath> paths)
+    public static IReadOnlySet<(int X, int Y)> Pave(LandmarkPlanContext c, VillageSiteTerrain terrain, VillageDraft draft, List<LandmarkPath> paths)
     {
         List<(int X, int Y)> paved = [];
         HashSet<(int X, int Y)> set = [];
@@ -95,6 +95,8 @@ internal static class VillagePaver
         {
             c.AddPaved(x, y);
         }
+
+        return set;
     }
 
     private static bool CanPave(VillageSiteTerrain terrain, VillageDraft draft, int x, int y) =>

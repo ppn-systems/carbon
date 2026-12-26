@@ -29,7 +29,7 @@ public sealed class VillageMaterializer
         StructureKind.StoneWall, StructureKind.StoneDoor, StructureKind.StoneFloor, StructureKind.PlankDeck,
         StructureKind.RoofPillar, StructureKind.ForgeAnvil, StructureKind.Workbench, StructureKind.Stove,
         StructureKind.WoodShelf, StructureKind.WoodTable, StructureKind.WoodBed, StructureKind.WoodChest,
-        StructureKind.MarketStall, StructureKind.BountyBoard, StructureKind.Campfire,
+        StructureKind.MarketStall, StructureKind.BountyBoard, StructureKind.Campfire, StructureKind.VillageSign,
     ];
 
     private readonly ChunkWorld2D _world;
@@ -150,6 +150,15 @@ public sealed class VillageMaterializer
                     placed++;
                     _ = touchedChunks?.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)));
                 }
+            }
+        }
+
+        foreach ((int x, int y) in layout.Signs)
+        {
+            if (this.TryPlace(new VillagePlacement(x, y, StructureKind.VillageSign, StructureRotation.North, x, y, StructureKind.None)))
+            {
+                placed++;
+                _ = touchedChunks?.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)));
             }
         }
 

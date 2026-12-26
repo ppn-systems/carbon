@@ -306,5 +306,8 @@ public enum StructureKind : byte
     Sprinkler = 59,
 
     /// <summary>Waters the farm plots of the 5x5 area around it (ADR-125).</summary>
-    SteelSprinkler = 60
+    SteelSprinkler = 60,
+
+    /// <summary>The name board at the entrance of a village (ADR-152 D4); only villages place it.</summary>
+    VillageSign = 61
 }
