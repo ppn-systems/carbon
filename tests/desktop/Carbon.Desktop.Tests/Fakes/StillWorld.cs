@@ -84,6 +84,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public WorldSimulation Simulation { get; }
     public Vector2 LocalPlayerInterpolatedPosition { get; set; }
     public Vector2 LocalFacingDirection { get; set; } = Vector2.UnitX;
+    public float LocalPlayerJumpHeight { get; set; }
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _entities;
     public List<RemoteEntityView> Entities => _entities;
     public bool IsReady => true;

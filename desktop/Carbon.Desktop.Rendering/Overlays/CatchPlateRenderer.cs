@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Actors;
@@ -38,21 +37,18 @@ internal sealed class CatchPlateRenderer
     private float _nameHeight;
     private float _alpha;
 
-    /// <summary>Gets the plate on screen as last placed; empty when there is none.</summary>
-    public RectangleF Plate => _plate;
-
     /// <summary>
-    /// Places this frame's plate and returns the box of the world that it and the fish under it take, so that no name
-    /// plate is laid over them; empty without a catch.
+    /// Places this frame's plate and returns the box of the world no name plate may be laid over: <paramref name="badge"/>,
+    /// the hero's status badge, together with the plate and the fish under it when there is a catch.
     /// </summary>
-    public RectangleF Layout(CatchCard? card, IWorldReadModel world, CameraRig2D cameraRig, BitmapFont font, bool reduceMotion)
+    public RectangleF Layout(CatchCard? card, IWorldReadModel world, CameraRig2D cameraRig, BitmapFont font, bool reduceMotion, RectangleF badge)
     {
         if (card is not { } shown)
         {
             _itemId = 0U;
             _plate = default;
             _alpha = 0f;
-            return default;
+            return badge;
         }
 
         if (shown.ItemId != _itemId)
@@ -73,7 +69,7 @@ internal sealed class CatchPlateRenderer
         Vector2 topLeft = cameraRig.Camera.ScreenToWorld(new Vector2(_plate.X, _plate.Y));
         float right = cameraRig.Camera.ScreenToWorld(new Vector2(_plate.Right, _plate.Y)).X;
         float foot = shown.Anchor.Y + FishingCatchPainter.HeldSize;
-        return new RectangleF(topLeft.X, topLeft.Y, right - topLeft.X, foot - topLeft.Y);
+        return Both(badge, new RectangleF(topLeft.X, topLeft.Y, right - topLeft.X, foot - topLeft.Y));
     }
 
     /// <summary>Draws the glass, the hairline and the bar.</summary>
@@ -108,6 +104,19 @@ internal sealed class CatchPlateRenderer
             font, _rarity, new Vector2(x, MathF.Floor(_plate.Y + PadY + _nameHeight)), NameplateStyle.Fade(_bar, _alpha), outline, 1, RarityScale);
     }
 
+    // The smallest box over both; an empty badge asks for nothing.
+    private static RectangleF Both(RectangleF badge, RectangleF held)
+    {
+        if (badge.Width <= 0f)
+        {
+            return held;
+        }
+
+        float x = MathF.Min(badge.X, held.X);
+        float y = MathF.Min(badge.Y, held.Y);
+        return new RectangleF(x, y, MathF.Max(badge.Right, held.Right) - x, MathF.Max(badge.Bottom, held.Bottom) - y);
+    }
+
     private static Vector2 Size(BitmapFont font, string text, float scale)
     {
         TextMeasureOutcome size = font.MeasureString(text, TextLayoutOptions.Default, scale);
@@ -119,15 +128,8 @@ internal sealed class CatchPlateRenderer
     {
         _itemId = itemId;
         _name = world.Items.GetDisplayName(itemId);
-        ItemRarity rarity = world.Items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) ? entry.Rarity : ItemRarity.Common;
-        _rarity = GameText.Get(rarity switch
-        {
-            ItemRarity.Uncommon => "tooltip.rarity.uncommon",
-            ItemRarity.Rare => "tooltip.rarity.rare",
-            ItemRarity.Epic => "tooltip.rarity.epic",
-            ItemRarity.Legendary => "tooltip.rarity.legendary",
-            ItemRarity.Common or _ => "tooltip.rarity.common",
-        });
+        ItemRarity rarity = ItemRarities.Of(world.Items.Rules, itemId);
+        _rarity = ItemRarities.NameOf(rarity);
         _bar = rarity == ItemRarity.Common ? UiPalette.TextMuted : RarityPalette.Of(rarity);
     }
 }

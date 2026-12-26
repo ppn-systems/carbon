@@ -30,7 +30,7 @@ internal static class CastPoser
     {
         if (!scene.Shows)
         {
-            return new CastPose(null, 0f, 0, ShowsRod: true);
+            return CastPose.Free;
         }
 
         CastBeat beat = scene.Beat;

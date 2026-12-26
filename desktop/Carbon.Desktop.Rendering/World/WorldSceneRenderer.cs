@@ -904,7 +904,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             }
 
             ReadOnlySpan<PointLight> lightSpan = CollectionsMarshal.AsSpan(_lights);
-            RectangleF heldUp = _catchPlate.Layout(_actors.LocalCatch, world, cameraRig, overlayFont, this.Feel.ReduceMotion);
+            RectangleF kept = _catchPlate.Layout(_actors.LocalCatch, world, cameraRig, overlayFont, this.Feel.ReduceMotion, _vfxLayer.HeroBadgeBox);
             _overlays.DrawGeometry(
                 _geometryBatch,
                 world,
@@ -926,7 +926,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 showCombatNumbers,
                 fontSet,
                 staticShapes: this.Quality == GraphicsQuality.Low,
-                heroBadge: heldUp.Width > 0f ? heldUp : _vfxLayer.HeroBadgeBox);
+                heroBadge: kept);
             _catchPlate.DrawGeometry(_geometryBatch);
             _geometryBatch.End();
 

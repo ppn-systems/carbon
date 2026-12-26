@@ -20,4 +20,11 @@ internal readonly record struct CastScene(CastBeat Beat, Vector2 Water, Directio
 
     /// <summary>Gets whether motion is reduced.</summary>
     public bool Still => this.Feel.ReduceMotion;
+
+    /// <summary>
+    /// Gets whether the cast holds its fisher's body: not once it is over and they walk, when the walk has it again while
+    /// line and float play out.
+    /// </summary>
+    public bool Poses(bool walking) => this.Shows
+        && !(walking && this.Beat.Moment is CastMoment.Lift or CastMoment.Hold or CastMoment.Empty or CastMoment.Snap or CastMoment.CalledOff);
 }

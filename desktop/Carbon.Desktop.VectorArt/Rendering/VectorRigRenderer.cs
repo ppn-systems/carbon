@@ -159,9 +159,7 @@ public static class VectorRigRenderer
         ArmLayer under = ArmLayer.Under(raisedFront, raisedBack);
 
         // A shoulder weapon or a sword on the back lies under the head; from behind, anything else is hidden by the body.
-        // A rod stays under the head with a line out too, so that no part of it ever crosses a face.
-        bool underHead = isModularHuman && ((rest == HeldRestStyle.Rod && view != RigView.Back)
-            || (restWeight > 0.5f && HeldRest.GoesBehindHead(rest, view)));
+        bool underHead = isModularHuman && HeldRest.LiesUnderHead(rest, view, restWeight);
         bool behindBody = isNorth && !underHead;
         bool onBack = underHead && rest == HeldRestStyle.Sword;
         ColorRgba fist = isModularHuman && !onBack ? HitFlash.Apply(look.Skin, hitFlash) : default;

@@ -14,6 +14,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Definitions;
 using Carbon.Items.LuckyWheel;
+using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Hud.LuckyWheel;
 
@@ -22,7 +23,7 @@ internal static class LuckyWheelPrize
 {
     /// <summary>An item has the rarity of the item; only gold and diamonds take the wedge's.</summary>
     public static ItemRarity Rarity(ItemRules rules, LuckyWheelWedge wedge) =>
-        wedge.RewardKind == LuckyWheelRewardKind.Item ? ItemRarityColors.GetRarity(rules, wedge.ItemId) : wedge.Rarity;
+        wedge.RewardKind == LuckyWheelRewardKind.Item ? ItemRarities.Of(rules, wedge.ItemId) : wedge.Rarity;
 
     public static string Name(IWorldReadModel world, LuckyWheelWedge wedge) => wedge.RewardKind switch
     {

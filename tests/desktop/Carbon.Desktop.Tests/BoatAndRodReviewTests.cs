@@ -19,6 +19,7 @@ using Carbon.Graphics.Batching.Vertices;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Data;
 using Carbon.Maps.Biomes;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using Carbon.Maps.Hydrology;
 using FluentAssertions;
@@ -145,6 +146,48 @@ public sealed class BoatAndRodReviewTests
         CastDirector.HoldsRod(shipped! with { Capabilities = capabilities }, downed: false, riding: false, aboard: false).Should().Be(rod);
     }
 
+    [Fact]
+    public void AWalkAfterACastIsCalledOff_IsDrawnAsAnyWalk()
+    {
+        StillWorld fished = new();
+        StillWorld plain = new();
+        WorldActorRenderer angler = new(HeroArt.Library, new LootDropTracker());
+        WorldActorRenderer walker = new(HeroArt.Library, new LootDropTracker());
+        foreach ((StillWorld world, WorldActorRenderer renderer) in new[] { (fished, angler), (plain, walker) })
+        {
+            world.StandHero(s_land);
+            world.Hold(Rod);
+            _ = Draw(renderer, world, 10f);
+        }
+
+        fished.LocalFishing = new FishingView(FishingPhase.Waiting, 43, 40);
+        _ = Draw(angler, fished, 10.1f);
+        _ = Draw(walker, plain, 10.1f);
+        _ = Draw(angler, fished, 12f);
+        _ = Draw(walker, plain, 12f);
+        fished.LocalFishing = new FishingView(FishingPhase.Cancelled, 43, 40);
+        fished.Simulation.Entities.SetVelocity(fished.LocalPlayer, new Velocity2D(-90f, 0f));
+        plain.Simulation.Entities.SetVelocity(plain.LocalPlayer, new Velocity2D(-90f, 0f));
+        fished.LocalFacingDirection = plain.LocalFacingDirection = -Vector2.UnitX;
+
+        _ = Draw(angler, fished, 12.1f);
+        _ = Draw(walker, plain, 12.1f);
+        // Past the blend from one clip into the other, while the end still plays.
+        VertexColor[] after = Draw(angler, fished, 12.6f);
+        VertexColor[] walk = Draw(walker, plain, 12.6f);
+
+        after.Length.Should().BeGreaterThan(walk.Length, "the line and the float still play out");
+        after.Take(walk.Length).Should().Equal(walk, "the body and the rod are the walk's");
+    }
+
+    [Fact]
+    public void AHeldCatch_RisesWithAJump()
+    {
+        float grounded = HeldAt(jump: 0f);
+
+        HeldAt(jump: 14f).Should().BeApproximately(grounded - 14f, 0.1f);
+    }
+
     // The own figure with a line out, drawn after the rest it was told to take.
     private static VertexColor[] Figure(RestMode rest)
     {
@@ -157,6 +200,22 @@ public sealed class BoatAndRodReviewTests
         world.LocalFishing = new FishingView(FishingPhase.Waiting, 43, 40);
         _ = Draw(renderer, world, 10.1f);
         return Draw(renderer, world, 12f);
+    }
+
+    private static float HeldAt(float jump)
+    {
+        StillWorld world = new();
+        WorldActorRenderer renderer = new(HeroArt.Library, new LootDropTracker());
+        world.StandHero(s_land);
+        world.Hold(Rod);
+        world.LocalPlayerJumpHeight = jump;
+        _ = Draw(renderer, world, 10f);
+        world.LocalFishing = new FishingView(FishingPhase.Waiting, 43, 40);
+        _ = Draw(renderer, world, 10.1f);
+        world.LocalFishing = new FishingView(FishingPhase.Caught, 43, 40, 374U);
+        _ = Draw(renderer, world, 15f);
+        _ = Draw(renderer, world, 16f);
+        return renderer.LocalCatch!.Value.Anchor.Y;
     }
 
     private static VertexColor[] Draw(WorldActorRenderer renderer, StillWorld world, float time)

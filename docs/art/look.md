@@ -117,7 +117,7 @@ A prop may have more than one body: `groundVariants` beside `groundShapes`, pick
 
 A line in the water is read from across the screen, moment by moment ([fishing](../fishing.md#what-one-sees)). The code is in `desktop/Carbon.Desktop.Rendering/World/Fishing`.
 
-- **One story, many painters.** `CastStory` turns the server's phase and its age into a moment; the pose, float, line, water, shadow, catch and sounds read that moment and keep no clock of their own.
+- **One story, many painters.** `CastStory` turns the server's phase and its age into a moment; the pose, float, line, water, shadow and catch read that moment and keep no clock of their own. Sounds follow the server's phase and take their delays from `CastStory`.
 - **A picture of the client's own is never a sign.** A nibble has no sound and no mark, and is smaller than a bite in every way.
 - **Loud only once.** The bite is the one moment with a mark over it; every other one stays on the water.
 - **The rod keeps clear.** It crosses the face in no direction, resting or cast, and its line starts at its drawn end, bent or straight.

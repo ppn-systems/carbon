@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
@@ -50,9 +49,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private bool _remotesPrimed;
     private float _stepTimer;
 
-    // Seconds until the float is seen to land and the fish to break out; negative when nothing is waited for.
-    private float _landsIn = -1f;
-    private float _breaksIn = -1f;
     private float _swimTimer;
     private float _combatTimer;
     private ulong _bossId;
@@ -67,6 +63,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly ActorVoices _voices;
     private readonly BossEntranceVoice _bossVoice;
     private readonly ThunderQueue _thunder = new();
+    private readonly CastVoice _cast = new();
     private BiomeBed _bed;
     private bool _lowHealth;
     private float _beatTimer;
@@ -107,7 +104,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
         this.UpdateMovement(in frame, dt);
         this.UpdateEdges(in frame);
-        this.UpdateFishing(in frame, dt);
+        _cast.Update(_audio, in frame, _previous.Fishing.Phase, dt);
         this.UpdateThunder(in frame, dt);
         this.UpdateHeartbeat(in frame, dt);
         _voices.Advance(dt);
@@ -404,43 +401,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     }
 
     // ADR-091: a warned strike landed; its thunder arrives later the farther it fell.
-    // ADR-083: the cast is heard when it is seen: the float landing, the bite, the fish breaking out and the line
-    // snapping. A nibble has no sound.
-    private void UpdateFishing(in WorldSoundFrame frame, float dt)
-    {
-        FishingPhase now = frame.Fishing.Phase;
-        FishingPhase before = _previous.Fishing.Phase;
-        if (now == FishingPhase.Bite && before != FishingPhase.Bite)
-        {
-            _audio.PlayAt(AudioCueIds.Splash, frame.FloatPosition);
-        }
-
-        if (now == FishingPhase.Missed && before == FishingPhase.Bite)
-        {
-            _audio.PlayAt(AudioCueIds.FishingSnap, frame.PlayerPosition);
-        }
-
-        this.Await(ref _landsIn, now == FishingPhase.Waiting, before != now, frame.FloatLandsAfter, dt, AudioCueIds.FishingLand, frame.FloatPosition);
-        this.Await(ref _breaksIn, now == FishingPhase.Caught, before != now, frame.FishBreaksAfter, dt, AudioCueIds.FishingLift, frame.FloatPosition);
-    }
-
-    // Plays a cue at its place so many seconds after its phase began, unless the phase ends first.
-    private void Await(ref float left, bool holds, bool began, float after, float dt, string cue, Vector2 at)
-    {
-        if (!holds)
-        {
-            left = -1f;
-            return;
-        }
-
-        left = began ? after : left > 0f ? MathF.Max(0f, left - dt) : left;
-        if (left == 0f)
-        {
-            _audio.PlayAt(cue, at);
-            left = -1f;
-        }
-    }
-
     private void UpdateThunder(in WorldSoundFrame frame, float dt)
     {
         _thunder.Update(_audio, dt);

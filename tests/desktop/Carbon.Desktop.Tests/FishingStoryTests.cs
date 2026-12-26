@@ -131,20 +131,54 @@ public sealed class FishingStoryTests
     {
         using HeadlessGeometry geometry = new(ArtPixel);
         CastStage stage = Stage(Direction8.East);
+        // What the server says, second by second: every end follows a line that was out.
+        FishingPhase[] said =
+        [
+            FishingPhase.Waiting, FishingPhase.Waiting, FishingPhase.Waiting, FishingPhase.Waiting, FishingPhase.Waiting, FishingPhase.Bite,
+            FishingPhase.Caught, FishingPhase.Caught, FishingPhase.Caught,
+            FishingPhase.Waiting, FishingPhase.Missed, FishingPhase.Missed,
+            FishingPhase.Waiting, FishingPhase.Bite, FishingPhase.Missed, FishingPhase.Missed,
+            FishingPhase.Waiting, FishingPhase.Cancelled,
+        ];
+        int round = said.Length * 60;
+        int seen = 0;
 
-        AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 600, frame =>
+        AllocationResult window = AllocationProbe.Measure(round, warmupIterations: round, frame =>
         {
             geometry.Clear();
-            // Ten seconds a round: cast and wait, bite, catch, then a lost fish.
-            int round = frame % 600;
             float time = CastStage.CastAt + (frame / 60f);
-            FishingPhase phase = round < 300 ? FishingPhase.Waiting : round < 360 ? FishingPhase.Bite : round < 500 ? FishingPhase.Caught : FishingPhase.Cancelled;
-            CastScene scene = stage.At(phase, time, AbyssAngler);
+            CastScene scene = stage.At(said[frame / 60 % said.Length], time, AbyssAngler);
+            seen |= 1 << (int)scene.Beat.Moment;
             CastPose pose = CastPoser.Of(in scene, s_fisher);
             FishingPresenter.Draw(geometry.Batch, HeroArt.Library, in scene, s_fisher + new Vector2(pose.Bend, -24f), s_fisher, ItemRarity.Rare);
         });
 
         window.Bytes.Should().Be(0, window.ToString());
+        foreach (CastMoment moment in Enum.GetValues<CastMoment>())
+        {
+            (seen & (1 << (int)moment)).Should().NotBe(0, $"{moment} is measured");
+        }
+    }
+
+    [Theory]
+    [InlineData(FishingPhase.Missed, false)]
+    [InlineData(FishingPhase.Missed, true)]
+    [InlineData(FishingPhase.Cancelled, false)]
+    public void A_cast_that_is_over_lets_go_of_a_fisher_who_walks(FishingPhase end, bool afterBite)
+    {
+        CastStage stage = Stage(Direction8.East);
+        _ = stage.At(FishingPhase.Waiting, CastStage.CastAt);
+        if (afterBite)
+        {
+            _ = stage.At(FishingPhase.Bite, CastStage.CastAt + 5f);
+        }
+
+        _ = stage.At(end, CastStage.CastAt + 6f);
+        CastScene over = stage.At(end, CastStage.CastAt + 6.2f);
+
+        over.Poses(walking: false).Should().BeTrue("a fisher who stands sees it end in their hands");
+        over.Poses(walking: true).Should().BeFalse();
+        Stage(Direction8.East).After(FishingPhase.Waiting, 2f).Poses(walking: true).Should().BeTrue("a line that is out holds them");
     }
 
     [Fact]
