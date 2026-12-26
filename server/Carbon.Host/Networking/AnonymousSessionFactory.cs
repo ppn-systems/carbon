@@ -9,8 +9,8 @@ namespace Carbon.Host.Networking;
 
 /// <summary>
 /// Keeps who was signed in out of the sessions Nalix stores for a transport resume (ADR-127 D6). A resumed connection
-/// gets its keys back and signs in again, which the client always does, so a password change or a ban leaves no way back
-/// in through a connection that had dropped.
+/// gets its keys back and nothing else, so a password change or a ban leaves no way back in through a connection that
+/// had dropped. The game's client resumes none; whoever does has to sign in.
 /// </summary>
 internal sealed class AnonymousSessionFactory(ISessionFactory inner) : ISessionFactory
 {

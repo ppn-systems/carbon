@@ -9,6 +9,10 @@ What happens to a character right after they stand up, and when their connection
 - It ends at once when the player attacks, uses a skill, throws something or steps up to take a war flag. Drinking a potion or eating keeps it.
 - The owner sees it as the buff **Protected**.
 
+## Coming back after a lost connection
+
+A client that loses its connection in a world shows that it is reconnecting until the hero is back, and signs in again by itself, always over a new handshake. A path that dies without closing is noticed within 8 seconds.
+
 ## Quitting in a fight
 
 A player who dealt or took damage in the last 6 seconds and then quits, or loses the connection, stays in the world for 10 seconds. The character cannot act but can be hit.

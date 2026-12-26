@@ -10,8 +10,9 @@ using System.Threading.Tasks;
 namespace Carbon.Desktop.Tests.Fakes;
 
 /// <summary>
-/// Passes TCP on to a server from a loopback address of its own. The server keeps request limits and lockouts per
-/// address for the whole process, so a test that trips one through a relay leaves <c>127.0.0.1</c> to the others.
+/// Passes TCP, and UDP when it is told the server's port for it, on to a server from a loopback address of its own. The
+/// server keeps request limits and lockouts per address for the whole process, so a test that trips one through a relay
+/// leaves <c>127.0.0.1</c> to the others. The links that stand can be cut; one opened afterwards passes as before.
 /// </summary>
 internal sealed class LoopbackRelay : IAsyncDisposable
 {
@@ -19,20 +20,40 @@ internal sealed class LoopbackRelay : IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly IPAddress _from;
     private readonly ushort _serverPort;
+    private readonly LoopbackDatagramRelay? _datagrams;
+    private readonly Lock _lock = new();
+    private readonly List<RelayedLink> _links = [];
     private readonly List<Task> _pumps = [];
     private readonly Task _accepting;
     private long _serverDelayTicks;
 
-    public LoopbackRelay(string fromAddress, ushort serverPort)
+    public LoopbackRelay(string fromAddress, ushort serverPort, ushort datagramPort = 0)
     {
         _from = IPAddress.Parse(fromAddress);
         _serverPort = serverPort;
         _listener.Start();
         this.Port = (ushort)((IPEndPoint)_listener.LocalEndpoint).Port;
+        if (datagramPort != 0)
+        {
+            _datagrams = new LoopbackDatagramRelay(_from, this.Port, datagramPort);
+        }
+
         _accepting = this.AcceptAsync();
     }
 
     public ushort Port { get; }
+
+    /// <summary>Gets how many connections were opened through the relay.</summary>
+    public int Opened
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _links.Count;
+            }
+        }
+    }
 
     /// <summary>Gets or sets how long the relay holds what the server sends: a server that answers late.</summary>
     public TimeSpan ServerDelay
@@ -41,13 +62,46 @@ internal sealed class LoopbackRelay : IAsyncDisposable
         set => Interlocked.Exchange(ref _serverDelayTicks, value.Ticks);
     }
 
+    /// <summary>Closes the links that stand, both ends at once: a lost line both sides see.</summary>
+    public void Cut() => this.ForEachLink(static link => link.Cut());
+
+    /// <summary>Passes nothing more on the links that stand and closes nothing: a path that died without a word.</summary>
+    public void Silence()
+    {
+        _datagrams?.Silence();
+        this.ForEachLink(static link => link.Silence());
+    }
+
+    /// <summary>Closes the client's end of the links that stand and keeps the server's: a loss the server has not seen.</summary>
+    public void CutClientSide() => this.ForEachLink(static link => link.CutClientSide());
+
+    /// <summary>Loses the datagrams of the flows that stand.</summary>
+    public void CutDatagrams() => _datagrams?.Silence();
+
     public async ValueTask DisposeAsync()
     {
         await _stop.CancelAsync().ConfigureAwait(false);
         await _accepting.ConfigureAwait(false);
         await Task.WhenAll(_pumps).ConfigureAwait(false);
+        this.ForEachLink(static link => link.Dispose());
+        if (_datagrams is not null)
+        {
+            await _datagrams.DisposeAsync().ConfigureAwait(false);
+        }
+
         _listener.Dispose();
         _stop.Dispose();
+    }
+
+    private void ForEachLink(Action<RelayedLink> act)
+    {
+        lock (_lock)
+        {
+            foreach (RelayedLink link in _links)
+            {
+                act(link);
+            }
+        }
     }
 
     private async Task AcceptAsync()
@@ -57,45 +111,19 @@ internal sealed class LoopbackRelay : IAsyncDisposable
             while (true)
             {
                 Socket client = await _listener.AcceptSocketAsync(_stop.Token).ConfigureAwait(false);
-                _pumps.Add(this.RelayAsync(client));
+                RelayedLink link = await RelayedLink
+                    .OpenAsync(client, _from, _serverPort, () => this.ServerDelay, _stop.Token).ConfigureAwait(false);
+                lock (_lock)
+                {
+                    _links.Add(link);
+                }
+
+                _pumps.Add(link.PumpAsync());
             }
         }
         catch (OperationCanceledException)
         {
             // The relay is closing.
-        }
-    }
-
-    private async Task RelayAsync(Socket client)
-    {
-        using Socket owned = client;
-        using Socket server = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
-        server.Bind(new IPEndPoint(_from, 0));
-        await server.ConnectAsync(new IPEndPoint(IPAddress.Loopback, _serverPort), _stop.Token).ConfigureAwait(false);
-        await Task.WhenAll(this.PumpAsync(client, server, fromServer: false), this.PumpAsync(server, client, fromServer: true)).ConfigureAwait(false);
-    }
-
-    private async Task PumpAsync(Socket source, Socket target, bool fromServer)
-    {
-        byte[] buffer = new byte[65536];
-        try
-        {
-            int read;
-            while ((read = await source.ReceiveAsync(buffer.AsMemory(), _stop.Token).ConfigureAwait(false)) > 0)
-            {
-                if (fromServer && this.ServerDelay > TimeSpan.Zero)
-                {
-                    await Task.Delay(this.ServerDelay, _stop.Token).ConfigureAwait(false);
-                }
-
-                _ = await target.SendAsync(buffer.AsMemory(0, read), _stop.Token).ConfigureAwait(false);
-            }
-
-            target.Shutdown(SocketShutdown.Send);
-        }
-        catch (Exception ex) when (ex is OperationCanceledException or SocketException or ObjectDisposedException)
-        {
-            // Either side closed.
         }
     }
 }

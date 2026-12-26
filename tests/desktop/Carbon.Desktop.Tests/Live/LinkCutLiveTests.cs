@@ -1,0 +1,131 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Contracts.Items.C2S;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Serialization;
+using FluentAssertions;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Carbon.Desktop.Tests.Live;
+
+/// <summary>A link cut in the middle of a world: the hero comes back where it was, with its bag, and acts again.</summary>
+[Collection(LiveHostGroup.Name)]
+public sealed class LinkCutLiveTests(ITestOutputHelper output)
+{
+    /// <summary>How a link is lost.</summary>
+    public enum Loss
+    {
+        /// <summary>Both ends see it close, and again in the second after the hero is back.</summary>
+        BothEndsTwice,
+
+        /// <summary>Nothing passes any more and nothing closes.</summary>
+        Silent,
+
+        /// <summary>The client's end closes; the server still believes in the old one.</summary>
+        ServerUnaware,
+
+        /// <summary>Both ends close, and the datagrams are lost with them.</summary>
+        WithDatagrams,
+    }
+
+    [Theory]
+    [InlineData(Loss.BothEndsTwice)]
+    [InlineData(Loss.Silent)]
+    [InlineData(Loss.ServerUnaware)]
+    [InlineData(Loss.WithDatagrams)]
+    public async Task CutLink_TheHeroComesBackAsItWas_AndActsAgain(Loss loss)
+    {
+        CharacterStoreSpy? store = null;
+        LiveWorld live = await LiveWorld.StartAsync(inner => store = new CharacterStoreSpy(inner)).ConfigureAwait(true);
+        await using (live.ConfigureAwait(true))
+        {
+            LoopbackRelay relay = new("127.0.0.94", live.Server.TcpPort, live.Server.UdpPort);
+            await using (relay.ConfigureAwait(true))
+            {
+                uint log = live.Item("wood_log");
+                (int x, int y) = live.SpawnTile(LiveWorld.Skyhaven);
+                LiveHeroClient hero = await live.JoinAsync(
+                    "alice", new HeroSeed { Tile = (x, y), Bag = bag => bag.SetSlot(3, new ItemSlot(log, 7)) }, relay.Port).ConfigureAwait(true);
+                await live.UntilAsync(() => hero.Count(log) == 7 && hero.Client.IsUdpActive, "the bag and UDP").ConfigureAwait(true);
+                Vector2 stood = hero.Position;
+                string world = hero.Client.WorldId;
+                int cuts = loss == Loss.BothEndsTwice ? 2 : 1;
+
+                for (int cut = 0; cut < cuts; cut++)
+                {
+                    await this.CutAndReturnAsync(live, relay, hero, loss).ConfigureAwait(true);
+                    hero.Client.WorldId.Should().Be(world);
+                    hero.Position.Should().Be(stood);
+                    hero.Count(log).Should().Be(7);
+                }
+
+                hero.Notices.Count(IsReconnected).Should().Be(cuts, "the player is told once for every return");
+                hero.Client.TryMoveInventorySlot(3, 5).Should().BeTrue();
+                await live.UntilAsync(() => live.Server.Sent.Contains(typeof(MoveInventorySlot)), "the act reaches the server").ConfigureAwait(true);
+                await live.UntilAsync(static () => true, "the tick that applies it").ConfigureAwait(true);
+                await live.Worlds.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+                Stored(store!.LastSaved!).GetSlot(5).ItemId.Should().Be(log, "the server did what the returned hero asked");
+            }
+        }
+    }
+
+    private async Task CutAndReturnAsync(LiveWorld live, LoopbackRelay relay, LiveHeroClient hero, Loss loss)
+    {
+        int opened = relay.Opened;
+        int told = hero.Notices.Count(IsReconnected);
+        List<SessionLinkState> shown = [];
+        Stopwatch clock = Stopwatch.StartNew();
+        switch (loss)
+        {
+            case Loss.Silent:
+                relay.Silence();
+                break;
+            case Loss.ServerUnaware:
+                relay.CutClientSide();
+                break;
+            case Loss.WithDatagrams:
+                relay.CutDatagrams();
+                relay.Cut();
+                break;
+            case Loss.BothEndsTwice:
+            default:
+                relay.Cut();
+                break;
+        }
+
+        await live.UntilAsync(
+            () =>
+            {
+                shown.Add(hero.Client.LinkState);
+                return relay.Opened > opened && hero.Client.LinkState == SessionLinkState.Online && hero.Client.IsUdpActive
+                    && hero.Notices.Count(IsReconnected) > told;
+            },
+            "the hero is back").ConfigureAwait(true);
+
+        output.WriteLine($"{loss}: back after {clock.ElapsedMilliseconds} ms, {relay.Opened - opened} connection(s)");
+        shown.Should().OnlyContain(
+            state => state == SessionLinkState.Online || state == SessionLinkState.Reconnecting,
+            "a hero that is not back yet is being brought back, and the player is told so");
+    }
+
+    private static bool IsReconnected(HudNotice notice) => notice.Text == GameText.Get("net.reconnected");
+
+    private static InventoryContainer Stored(CharacterRecord record)
+    {
+        InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
+        InventoryBinaryCodec.TryDeserializeInto(record.InventoryBlob, bag).Should().BeTrue();
+        return bag;
+    }
+}

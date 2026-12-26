@@ -83,6 +83,8 @@ internal sealed class LiveServer : IAsyncDisposable
 
     public ushort TcpPort { get; private set; }
 
+    public ushort UdpPort { get; private set; }
+
     /// <summary>Gets the connection of the online hero named <paramref name="name"/>.</summary>
     public ulong ConnectionOf(string name) =>
         _roster.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found)
@@ -145,11 +147,12 @@ internal sealed class LiveServer : IAsyncDisposable
         StreamSender sender = new(transports, NullLogger<StreamSender>.Instance);
         WorldSinks sinks = global::Carbon.Host.Program.CreateWorldSinks(sender, NullLogger.Instance);
         this.TcpPort = FreeTcpPort();
+        this.UdpPort = FreeUdpPort();
         ListenerSettings listeners = new()
         {
             WebSocketPort = 0,
             TcpPort = this.TcpPort,
-            UdpPort = FreeUdpPort(),
+            UdpPort = this.UdpPort,
         };
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         GameConfigStore config = GameConfigStore.Load(configDir, Carbon.Host.Program.ServerOnlyDocuments);

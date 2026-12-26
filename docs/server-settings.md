@@ -119,8 +119,8 @@ Why these numbers:
   few dialog requests. The budget is twice that.
 - The ceiling of an address equals the connections it may hold, so players inside their own budgets never meet it.
 - Attempts that follow each other within 50 ms count against half the limit, and passing it bans the address for
-  5 minutes or longer. After a restart every client connects twice (a resume the new server refuses, then a new
-  connection), so 128 lets 32 players of one address come back at once.
+  5 minutes or longer. After a restart every client connects once, with a new handshake, so 128 lets 64 players of one
+  address come back at once.
 
 A refused connection attempt or a banned address gets no answer: the client says the server is unreachable. A player
 over the request budget during sign-in is told that the server is busy and how long to wait.

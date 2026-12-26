@@ -73,18 +73,17 @@ internal sealed class ServerConnection : IAsyncDisposable
     public CancellationToken LinkToken => _links.Tcp.OperationsToken;
 
     /// <summary>Gets what the player is told about the connection.</summary>
-    public SessionLinkState LinkState
+    // Reconnecting until the hero is back: between two tries, and before the frame has seen the loss, too.
+    public SessionLinkState LinkState => this.State.Phase switch
     {
-        get
-        {
-            ConnectionPhase phase = this.State.Phase;
-            return phase == ConnectionPhase.Dismissed ? SessionLinkState.PlayedElsewhere
-                : phase == ConnectionPhase.GivenUp ? SessionLinkState.SignedOut
-                : phase == ConnectionPhase.Reconnecting ? SessionLinkState.Reconnecting
-                : this.IsConnected ? SessionLinkState.Online
-                : SessionLinkState.Offline;
-        }
-    }
+        ConnectionPhase.Dismissed => SessionLinkState.PlayedElsewhere,
+        ConnectionPhase.GivenUp => SessionLinkState.SignedOut,
+        ConnectionPhase.Lost or ConnectionPhase.Waiting or ConnectionPhase.Reconnecting => SessionLinkState.Reconnecting,
+        ConnectionPhase.InWorld when !this.IsConnected => SessionLinkState.Reconnecting,
+        ConnectionPhase.Offline or ConnectionPhase.Connecting or ConnectionPhase.Linked or ConnectionPhase.SignedIn
+            or ConnectionPhase.InWorld or ConnectionPhase.ShutDown or _ =>
+            this.IsConnected ? SessionLinkState.Online : SessionLinkState.Offline,
+    };
 
     /// <summary>
     /// Returns the connected session for <paramref name="host"/>:<paramref name="port"/>, or closes what there is, runs
@@ -106,7 +105,7 @@ internal sealed class ServerConnection : IAsyncDisposable
         bool opened = false;
         try
         {
-            TcpSession tcp = await _links.OpenAsync(host, port, allowResume: false, ct).ConfigureAwait(false);
+            TcpSession tcp = await _links.OpenAsync(host, port, ct).ConfigureAwait(false);
             _ = this.State.Linked();
             opened = true;
             return tcp;
