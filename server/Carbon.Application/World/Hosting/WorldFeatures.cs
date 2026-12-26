@@ -102,6 +102,8 @@ internal sealed class WorldFeatures
     public required WarfieldService Warfield { get; init; }
     public required WorldChatService Chat { get; init; }
     public required WorldAdminService Admin { get; init; }
+
+    public required AdminReads AdminReads { get; init; }
     public required PlayerPreparationStep Preparation { get; init; }
     public required LunarEventStep LunarEvents { get; init; }
     public required WeatherService Weather { get; init; }
@@ -109,7 +111,9 @@ internal sealed class WorldFeatures
     public required MonsterWatch MonsterWatch { get; init; }
     public required VillagerRest VillagerRest { get; init; }
     public required StatusPulseService StatusPulses { get; init; }
-    public required SurvivalService Survival { get; init; }
+    public required BagSpoilage Spoilage { get; init; }
+
+    public required SurvivalEvents SurvivalEvents { get; init; }
     public required PlayerDeathService Death { get; init; }
     public required BoutService Bouts { get; init; }
     public required OxygenService Oxygen { get; init; }
