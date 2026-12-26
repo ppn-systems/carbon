@@ -22,7 +22,7 @@ internal static class CreatureTestData
 
     public static MonsterCatalog LoadCatalog() => MonsterCompiler.LoadFromJson(MonstersJson);
 
-    public static SpawningConfig LoadSpawning() => SpawningConfig.FromJson(SpawningJson);
+    public static SpawningConfig LoadSpawning() => SpawningCompiler.LoadFromJson(SpawningJson);
 
     public static Dictionary<string, (int MinLevel, int MaxLevel)> LoadLootBands()
     {

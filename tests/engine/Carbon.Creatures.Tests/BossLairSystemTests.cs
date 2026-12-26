@@ -172,7 +172,7 @@ public sealed class BossLairSystemTests
     public void Constructor_NonBossMonster_IsRejected()
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();
-        config.BossLairs!.Monster = "abyss_eel";
+        config = config with { BossLairs = config.BossLairs! with { Monster = "abyss_eel" } };
 
         Action create = () => _ = new BossLairSystem(CreatureTestData.LoadCatalog(), config, new MonsterScaling(config), new FakeLairs(4096f), Vector2.Zero);
 
@@ -183,7 +183,7 @@ public sealed class BossLairSystemTests
     public void Constructor_SpawnTableListingTheBoss_IsRejected()
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();
-        config.WaterSpawnTables = [new WaterSpawnTable { Tier = Maps.Hydrology.WaterDepthTier.Abyss, Entries = [new SpawnTableEntry { Monster = "abyss_leviathan", Weight = 1f }] }];
+        config = config with { WaterSpawnTables = [new WaterSpawnTable { Tier = Maps.Hydrology.WaterDepthTier.Abyss, Entries = [new SpawnTableEntry { Monster = "abyss_leviathan", Weight = 1f }] }] };
 
         Action create = () => _ = new MonsterSpawnerSystem(CreatureTestData.LoadCatalog(), config, new FixedBiomeSampler(Maps.Biomes.BiomeKind.LushPlains), Vector2.Zero, TestGameplayKeys.Entropy(1UL));
 

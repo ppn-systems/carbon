@@ -200,7 +200,7 @@ internal sealed record ServerGameConfig(
         ArgumentNullException.ThrowIfNull(catalog);
         CreatureContent creatures = new(
             Read(catalog, CreatureContent.MonstersFileName, MonsterCompiler.LoadFromJson),
-            Read(catalog, CreatureContent.SpawningFileName, SpawningConfig.FromJson));
+            Read(catalog, CreatureContent.SpawningFileName, SpawningCompiler.LoadFromJson));
         return creatures with { Pets = Read(catalog, PetRules.FileName, json => PetRules.LoadFromJson(json, creatures.Catalog)) };
     }
 
@@ -363,7 +363,21 @@ internal sealed record ServerGameConfig(
     }
 
     private static T Read<T>(ConfigCatalog catalog, string fileName, Func<string, T> parse) =>
-        ConfigDocuments.Read(fileName, () => parse(Read(catalog, fileName)));
+        ConfigDocuments.Read(fileName, () => Named(fileName, parse, Read(catalog, fileName)));
+
+    // A table that begins its refusal with "<file>: " has the name taken off the sentence and kept beside it, so whoever
+    // shows the refusal says the file once.
+    private static T Named<T>(string fileName, Func<string, T> parse, string json)
+    {
+        try
+        {
+            return parse(json);
+        }
+        catch (InvalidDataException ex) when (ex.Message.StartsWith(fileName + ": ", StringComparison.Ordinal))
+        {
+            throw RefusedConfigFile.Because(fileName, ex.Message[(fileName.Length + 2)..], ex);
+        }
+    }
 
     private static string Read(ConfigCatalog catalog, string fileName) =>
         Encoding.UTF8.GetString(catalog.GetUtf8(Path.GetFileNameWithoutExtension(fileName)));

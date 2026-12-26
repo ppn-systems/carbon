@@ -25,5 +25,5 @@ public sealed class RuleDocumentRefusalTests
         RefusalRecording.Verify(
             Recordings + "spawning.refusals.txt",
             File.ReadAllText(RepositoryPaths.ConfigFile("spawning.json")),
-            json => SpawningConfig.FromJson(json));
+            json => SpawningCompiler.LoadFromJson(json));
 }

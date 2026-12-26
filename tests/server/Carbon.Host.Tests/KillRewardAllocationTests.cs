@@ -70,8 +70,8 @@ public sealed class KillRewardAllocationTests(ITestOutputHelper output)
         // Every player holds the starter sword (hotbar slot 2), so the swing takes the same path from the first round.
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         StarterGameCatalog.GrantStarterLoadout(bag);
-        CreatureContent creatures = CreatureContent.LoadDefault();
-        creatures.Spawning.PlayerBudget = 8;
+        CreatureContent loaded = CreatureContent.LoadDefault();
+        CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { PlayerBudget = 8 } };
         using TickAllocationHarness harness = TickAllocationHarness.Create(
             players: 8,
             creatures: creatures,

@@ -199,8 +199,8 @@ public sealed class SurvivalBootstrapWorldTests
         SqlAccountStore accounts = new(new SqliteDatabase(factory));
         SqlCharacterStore characters = new(new SqliteDatabase(factory));
         RecordingOutboundSink sink = new();
-        Carbon.Creatures.CreatureContent noWildMonsters = Carbon.Creatures.CreatureContent.LoadDefault();
-        noWildMonsters.Spawning.SafeZoneRadius = 1_000_000f;
+        Carbon.Creatures.CreatureContent loaded = Carbon.Creatures.CreatureContent.LoadDefault();
+        Carbon.Creatures.CreatureContent noWildMonsters = loaded with { Spawning = loaded.Spawning with { SafeZoneRadius = 1_000_000f } };
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
             WorldSeed = Seed,

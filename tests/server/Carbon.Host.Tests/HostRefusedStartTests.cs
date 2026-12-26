@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Carbon.Testing;
 using FluentAssertions;
@@ -65,6 +66,20 @@ public sealed class HostRefusedStartTests : IDisposable
         string line = await this.RefusalAsync(new() { ["CARBON_CONFIG_DIR"] = config }).ConfigureAwait(true);
 
         line.Should().Contain("spawning.json").And.NotContain("monsters.json");
+    }
+
+    [LinuxAndMacFact]
+    public async Task RefusedValueInSpawning_IsOneLineThatNamesTheFileOnceAndTwo()
+    {
+        string config = this.CopyOfTheConfig();
+        string path = Path.Combine(config, "spawning.json");
+        JsonNode spawning = JsonNode.Parse(await File.ReadAllTextAsync(path).ConfigureAwait(true))!;
+        spawning["dayEliteChance"] = 2;
+        await File.WriteAllTextAsync(path, spawning.ToJsonString()).ConfigureAwait(true);
+
+        string line = await this.RefusalAsync(new() { ["CARBON_CONFIG_DIR"] = config }).ConfigureAwait(true);
+
+        line.Should().Be("spawning.json: Elite chances must lie in [0, 1].");
     }
 
     [LinuxAndMacFact]
