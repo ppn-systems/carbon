@@ -132,7 +132,7 @@ internal sealed class RepairModalWidget
     {
         string key = venue == RepairVenue.Blacksmith ? (tier > 0 ? "repair.venue.blacksmith" : "repair.venue.no_blacksmith")
             : tier <= 0 ? "repair.venue.none"
-            : tier >= table.ForgeAnvilTier ? "repair.venue.anvil"
+            : tier >= table.Stations.ForgeAnvil ? "repair.venue.anvil"
             : "repair.venue.workbench";
         _ = TwoLineText.Draw(
             spriteBatch, font, GameText.Get(key), RepairLayout.Venue(ox, oy), tier > 0 ? UiPalette.SuccessText : UiPalette.DangerText, centered: true);

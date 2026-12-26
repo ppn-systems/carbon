@@ -3,7 +3,6 @@
 using System;
 using System.IO;
 using System.Text;
-using System.Text.Json;
 using Carbon.Configuration.Catalog;
 using Carbon.Creatures.Definitions;
 
@@ -14,7 +13,7 @@ namespace Carbon.Desktop.Abstractions.Configuration.Synced;
 /// </summary>
 public sealed class SyncedMonsterCatalog
 {
-    private volatile MonsterCatalog _current = new([]);
+    private volatile MonsterCatalog _current = MonsterCatalog.Empty;
 
     /// <summary>Gets the active server-synced monster catalog.</summary>
     public MonsterCatalog Current => _current;
@@ -30,10 +29,10 @@ public sealed class SyncedMonsterCatalog
 
         try
         {
-            _current = MonsterCatalog.FromJson(Encoding.UTF8.GetString(entry.Utf8.Span));
+            _current = MonsterCompiler.LoadFromJson(Encoding.UTF8.GetString(entry.Utf8.Span));
             return true;
         }
-        catch (Exception ex) when (ex is InvalidDataException or JsonException)
+        catch (InvalidDataException)
         {
             return false;
         }

@@ -230,8 +230,8 @@ internal sealed class RepairDetail
     // The name of a station tier: blacksmith, forge anvil or workbench (repair.json → stations).
     private static string StationKey(RepairTable table, int tier) =>
         tier <= 0 ? "repair.station.none"
-            : tier >= table.BlacksmithTier ? "repair.station.blacksmith"
-            : tier >= table.ForgeAnvilTier ? "repair.station.anvil"
+            : tier >= table.Stations.Blacksmith ? "repair.station.blacksmith"
+            : tier >= table.Stations.ForgeAnvil ? "repair.station.anvil"
             : "repair.station.workbench";
 
     private static void DrawAnvil(GeometryBatch batch, IVectorArtLibrary? art, Vector2 center, float sizePx)

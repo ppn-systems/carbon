@@ -59,7 +59,7 @@ internal sealed class PaymentPicture
     {
         lock (world.Gate)
         {
-            world.Features.Persistence.Hold(player.SourceCharacter.Id);
+            world.Features.SaveHolds.Hold(player.SourceCharacter.Id);
         }
     }
 

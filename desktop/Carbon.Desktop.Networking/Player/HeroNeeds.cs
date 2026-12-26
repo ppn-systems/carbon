@@ -2,31 +2,41 @@
 
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
+using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>The hero's hunger and rest.</summary>
-internal sealed class HeroNeeds
+internal sealed class HeroNeeds : INeedsView
 {
     /// <summary>Initializes the needs of a hero the server has said nothing of.</summary>
     public HeroNeeds() => this.Reset();
 
+    /// <inheritdoc/>
     public float Food { get; private set; }
 
+    /// <inheritdoc/>
     public float MaxFood { get; private set; }
 
+    /// <inheritdoc/>
     public byte HungerState { get; private set; }
 
+    /// <inheritdoc/>
     public bool FoodPoisoned { get; private set; }
 
+    /// <inheritdoc/>
     public float EatProgress { get; private set; }
 
+    /// <inheritdoc/>
     public float Rest { get; private set; }
 
+    /// <inheritdoc/>
     public float MaxRest { get; private set; }
 
+    /// <inheritdoc/>
     public byte RestState { get; private set; }
 
+    /// <inheritdoc/>
     public RestMode RestMode { get; private set; }
 
     /// <summary>Forgets what was told.</summary>

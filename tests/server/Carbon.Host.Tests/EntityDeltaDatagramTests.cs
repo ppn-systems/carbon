@@ -20,6 +20,7 @@ using Carbon.Contracts.Identity.S2C;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Security;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using FluentAssertions;
@@ -66,7 +67,7 @@ public sealed class EntityDeltaDatagramTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={database}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             using TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(factory)), new SqlCharacterStore(new SqliteDatabase(factory)), new Pbkdf2PasswordHasher());
 
             SessionTransportRegistry registry = new();

@@ -26,6 +26,7 @@ using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -144,7 +145,7 @@ public sealed class SharedAddressLiveTests
         {
             Host host = new(limits);
             host._database = new SqliteConnectionFactory($"Data Source={Path.Combine(host._directory, "world.db")}");
-            await new SqliteSchema(host._database).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(host._database).EnsureAsync().ConfigureAwait(true);
             SqlCharacterStore characters = new(new SqliteDatabase(host._database));
             host._auth = new TestAccounts(new SqlAccountStore(new SqliteDatabase(host._database)), characters, host.Hasher);
             for (int i = 0; i < Players; i++)
@@ -162,8 +163,8 @@ public sealed class SharedAddressLiveTests
                 UdpPort = FreeUdpPort(),
             };
             string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            CreatureContent creatures = CreatureContent.LoadDefault();
-            creatures.Spawning.PlayerBudget = 0;
+            CreatureContent loaded = CreatureContent.LoadDefault();
+            CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { PlayerBudget = 0 } };
             SessionTransportRegistry transports = new();
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
             {

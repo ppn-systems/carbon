@@ -106,6 +106,11 @@ public sealed class ItemBreakFeedbackTests
                 return Array.Empty<RemoteEntityView>();
             }
 
+            if (targetMethod.Name == "get_" + nameof(IWorldReadModel.Needs))
+            {
+                return NSubstitute.Substitute.For<INeedsView>(); // zeros, like every other value here
+            }
+
             Type returnType = targetMethod.ReturnType;
             return returnType == typeof(void) || !returnType.IsValueType ? null : Activator.CreateInstance(returnType);
         }

@@ -217,7 +217,7 @@ public sealed class BoatAndRodReviewTests
         WorldActorRenderer renderer = new(HeroArt.Library, new LootDropTracker());
         world.StandHero(s_land);
         world.Hold(Rod);
-        world.LocalPlayerRestMode = rest;
+        world.RestMode = rest;
         _ = Draw(renderer, world, 10f);
         world.LocalFishing = new FishingView(FishingPhase.Waiting, 43, 40);
         _ = Draw(renderer, world, 10.1f);

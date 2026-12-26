@@ -74,9 +74,9 @@ public sealed class MonsterCatalogTests
     {
         string json = CreatureTestData.MonstersJson.Replace("\"kind\": \"Leap\"", "\"kind\": \"Teleport\"", StringComparison.Ordinal);
 
-        Action load = () => MonsterCatalog.FromJson(json);
+        Action load = () => MonsterCompiler.LoadFromJson(json);
 
-        load.Should().Throw<JsonException>("attack kinds are parsed by enum name");
+        load.Should().Throw<InvalidDataException>("attack kinds are parsed by enum name").WithMessage("monsters.json*");
     }
 
     [Fact]
@@ -84,9 +84,9 @@ public sealed class MonsterCatalogTests
     {
         string json = CreatureTestData.MonstersJson.Replace("\"lootTableId\": \"golem\"", "\"lootTableId\": \"\"", StringComparison.Ordinal);
 
-        Action load = () => MonsterCatalog.FromJson(json);
+        Action load = () => MonsterCompiler.LoadFromJson(json);
 
-        load.Should().Throw<ArgumentException>().WithMessage("*rock_golem*lootTableId*");
+        load.Should().Throw<InvalidDataException>().WithMessage("monsters.json: *rock_golem*lootTableId*");
     }
 
     [Fact]
@@ -147,9 +147,9 @@ public sealed class MonsterCatalogTests
         string json = CreatureTestData.MonstersJson.Replace(find, replace, StringComparison.Ordinal);
         json.Should().NotBe(CreatureTestData.MonstersJson, "the test must actually mutate the shipped file");
 
-        Action load = () => MonsterCatalog.FromJson(json);
+        Action load = () => MonsterCompiler.LoadFromJson(json);
 
-        load.Should().Throw<ArgumentException>().WithMessage(message);
+        load.Should().Throw<InvalidDataException>().WithMessage(message);
     }
 
     [Fact]

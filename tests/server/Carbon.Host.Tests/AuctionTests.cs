@@ -443,9 +443,9 @@ public sealed class AuctionTests
         await f.ExecuteSqlAsync($"""
             WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 20000)
             INSERT INTO auction_listings (listing_id, created_op, state, seller_id, seller_account, seller_name, category, tier, price,
-                expires_at_ms, item_id, quantity, instance_id, durability, upgrade_level, freshness_seconds, enchant_lines, enchant_count)
+                expires_at_ms, item_id, quantity, instance_id, durability, upgrade_level, freshness_seconds, enchant_lines, enchant_count, sockets)
             SELECT i, {operationId}, 0, '{Guid.NewGuid():D}', '{Guid.NewGuid():D}', 'Seller', i % 4, i % 5, 20001 - i, {expires} + i,
-                1 + (i % 50), 1, 0, 0, 0, 0, 0, 0 FROM n;
+                1 + (i % 50), 1, 0, 0, 0, 0, 0, 0, 0 FROM n;
             """).ConfigureAwait(true);
         AuctionFilter filter = new(3, AuctionLimits.Any, AuctionLimits.Any, AuctionSort.PriceAscending, []);
         await f.SearchAsync(Ann).ConfigureAwait(true);

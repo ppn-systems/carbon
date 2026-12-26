@@ -90,9 +90,9 @@ internal readonly record struct ActorFooting(
 
         bool downed = previewDowned || fallen;
         bool still = !ActorGait.IsDrawnWalking(velocity) && !world.CurrentAction.IsActive && world.AttackSwingTimer <= 0f;
-        RestMode rest = downed || wade.IsWading || !still || ActorClipResolver.RestClip(world.LocalPlayerRestMode) is null
+        RestMode rest = downed || wade.IsWading || !still || ActorClipResolver.RestClip(world.Needs.RestMode) is null
             ? RestMode.None
-            : world.LocalPlayerRestMode;
+            : world.Needs.RestMode;
         Vector2 foot = new(position.X, position.Y + radius);
         footing = new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, aboard, aboard ? BoatAboard.ArtOf(art, held) : null, wade, mount, rest) { OnWaterTile = world.ChunkWorld.GetWaterTierAt(position) != WaterDepthTier.Dry };
         return true;

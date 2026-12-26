@@ -24,9 +24,6 @@ public interface IWorldInventoryView
     /// <summary>Gets the local player's active inventory container.</summary>
     InventoryContainer Inventory { get; }
 
-    /// <summary>Gets whether the local player is in Creative Mode with free instant building (ADR-078).</summary>
-    bool IsCreativeBuildMode => false;
-
     /// <summary>
     /// Gets how many plain units of the item the chests in reach hold, as last told by the server (ADR-123); <c>0</c>
     /// while no crafting or build window is open.

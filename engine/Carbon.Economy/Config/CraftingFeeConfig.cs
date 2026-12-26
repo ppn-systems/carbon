@@ -2,8 +2,8 @@
 
 using System;
 using System.IO;
-using System.Text.Json;
 using Carbon.Items.Definitions;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Economy.Config;
 
@@ -49,20 +49,7 @@ public sealed record CraftingFeeConfig
     public static CraftingFeeConfig LoadFromJson(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        CraftingFeeConfig? config;
-        try
-        {
-            config = JsonSerializer.Deserialize(json, CraftingFeeJsonContext.Default.CraftingFeeConfig);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"{FileName} is malformed: {ex.Message}", ex);
-        }
-
-        if (config is null)
-        {
-            throw new InvalidDataException($"{FileName} is empty.");
-        }
+        CraftingFeeConfig config = RuleDocumentReader.Read(json, CraftingFeeJsonContext.Default.CraftingFeeConfig, FileName);
 
         if (config.None < 0 || config.Workbench < 0 || config.Forge < 0 || config.Stove < 0 || config.Alchemy < 0 ||
             config.OutputValueRateBps is < 0 or > 10000)

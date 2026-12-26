@@ -5,7 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
-using System.Text.Json;
+using Carbon.Primitives.Validation;
 using Carbon.Progression.Serialization;
 
 namespace Carbon.Progression.Actors;
@@ -76,16 +76,7 @@ public sealed class NpcCatalog
     public static NpcCatalog LoadFromJson(string json)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
-        NpcCatalogDocument doc;
-        try
-        {
-            doc = JsonSerializer.Deserialize(json, ProgressionJsonContext.Default.NpcCatalogDocument)
-                ?? throw new InvalidDataException("npcs.json deserialized to null.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"npcs.json is malformed: {ex.Message}", ex);
-        }
+        NpcCatalogDocument doc = RuleDocumentReader.Read(json, ProgressionJsonContext.Default.NpcCatalogDocument, "npcs.json", "npcs.json deserialized to null.");
 
         if (doc.Npcs.Count == 0)
         {

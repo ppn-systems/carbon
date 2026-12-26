@@ -823,7 +823,7 @@ public sealed class WindowAllocationTests : IDisposable
         this.Allocated(() =>
         {
             _sprites.Begin(DepthSortMode.Immediate);
-            palette.DrawSkin(_sprites, _skin, _world, _world, state, Width, Height, mouse);
+            palette.DrawSkin(_sprites, _skin, _world, _world, state, Width, Height, mouse, freeBuild: false);
             _sprites.End();
             _geometry.Begin(Matrix4x4.Identity);
             palette.DrawGeometry(_geometry, null, state, Width, Height);

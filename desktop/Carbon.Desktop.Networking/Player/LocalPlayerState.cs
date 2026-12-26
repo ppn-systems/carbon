@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity.S2C;
 
@@ -9,7 +10,8 @@ namespace Carbon.Desktop.Networking.Player;
 /// <summary>
 /// The parts of the local character, and which of them each packet is for. A reader of one part is given that part.
 /// </summary>
-internal sealed class LocalPlayerState
+/// <param name="gate">The world lock.</param>
+internal sealed class LocalPlayerState(Lock gate)
 {
     public HeroVitals Vitals { get; } = new();
 
@@ -17,7 +19,7 @@ internal sealed class LocalPlayerState
 
     public HeroNeeds Needs { get; } = new();
 
-    public SkillWaits Waits { get; } = new();
+    public SkillWaits Waits { get; } = new(gate);
 
     public HeroGrowth Growth { get; } = new();
 

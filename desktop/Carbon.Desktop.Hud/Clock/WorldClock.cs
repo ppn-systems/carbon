@@ -7,8 +7,8 @@ namespace Carbon.Desktop.Hud.Clock;
 
 /// <summary>
 /// Pure reading of the server's world time for the HUD clock. The hour always comes from
-/// <c>IWorldReadModel.AuthoritativeTimeHour</c> (server tick and tick rate) and night from
-/// <c>IWorldReadModel.AuthoritativeIsNight</c>; the clock never advances on its own and holds no gameplay numbers.
+/// <c>IWorldReadModel.Sky.TimeHour</c> (server tick and tick rate) and night from
+/// <c>IWorldReadModel.Sky.IsNight</c>; the clock never advances on its own and holds no gameplay numbers.
 /// Dawn and dusk are cosmetic bands around the night the session reports.
 /// </summary>
 internal static class WorldClock

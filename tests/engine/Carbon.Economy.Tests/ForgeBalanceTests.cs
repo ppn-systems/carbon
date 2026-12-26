@@ -229,8 +229,8 @@ public sealed class ForgeBalanceTests(ITestOutputHelper output)
     // One Bellman update for an attempt at `level`: the cost now, then the expected value of where the item lands.
     private static double Attempt(EnhancementStep step, double cost, EnhancementProtection? scroll, double[] value, int level, double replacement)
     {
-        double p(EnhancementOutcome o) => Enumerable.Range(0, EnhancementTable.WeightTotal)
-            .Count(roll => EnhancementTable.Resolve(step, roll, scroll) == o) / (double)EnhancementTable.WeightTotal;
+        double p(EnhancementOutcome o) => Enumerable.Range(0, EnhancementStep.WeightTotal)
+            .Count(roll => step.Resolve(roll, scroll) == o) / (double)EnhancementStep.WeightTotal;
         double success = p(EnhancementOutcome.Success);
         double stay = p(EnhancementOutcome.NoChange);
         double down = p(EnhancementOutcome.Downgrade);

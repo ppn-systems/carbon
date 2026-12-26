@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.World.Fishing;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Abstractions.World.Treasure;
 using Carbon.Maps.Streaming;
@@ -56,37 +55,11 @@ public interface IWorldTerrainView
     /// <summary>Gets the ruleset classification of the active world zone (ADR-050).</summary>
     WorldKind WorldKind => WorldKind.TownHub;
 
-    /// <summary>
-    /// Gets the authoritative synchronized in-game time-of-day hour (<c>0..24</c>), or <see langword="null"/> when running offline.
-    /// </summary>
-    float? AuthoritativeTimeHour => null;
-
     /// <summary>Gets the local player in the water (ADR-032): swim state, depth and oxygen. Dry land when offline.</summary>
     WaterView LocalWater => default;
 
-    /// <summary>
-    /// Gets whether the authoritative world time is in the night window (monsters empowered), or <see langword="null"/>
-    /// when running offline.
-    /// </summary>
-    bool? AuthoritativeIsNight => null;
-
-    /// <summary>Gets the server-authoritative weather preset, or <see langword="null"/> when offline/unsynced (ADR-065).</summary>
-    WeatherKind? AuthoritativeWeather => null;
-
-    /// <summary>Gets the server-authoritative normalized rain intensity (<c>0..1</c>), or <see langword="null"/> when offline/unsynced (ADR-065).</summary>
-    float? AuthoritativeRainIntensity => null;
-
-    /// <summary>Gets the 1-based calendar day number from authoritative server time, or <see langword="null"/> when offline (ADR-068).</summary>
-    int? AuthoritativeDayNumber => null;
-
-    /// <summary>Gets the active lunar phase, or <see langword="null"/> when offline (ADR-068).</summary>
-    MoonPhase? AuthoritativeMoonPhase => null;
-
-    /// <summary>Gets the active or warning special nocturnal world event (ADR-068).</summary>
-    NightEventKind AuthoritativeNightEvent => NightEventKind.None;
-
-    /// <summary>Gets the lifecycle stage of <see cref="AuthoritativeNightEvent"/> (ADR-068).</summary>
-    NightEventPhase AuthoritativeNightEventPhase => NightEventPhase.None;
+    /// <summary>Gets the server's sky: time of day, day and moon, weather and night events.</summary>
+    ISkyView Sky { get; }
 
     /// <summary>Drains chunk coordinates invalidated by incoming network prop/structure/delta updates.</summary>
     void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination);

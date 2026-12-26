@@ -31,7 +31,8 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// A read model that holds still: figures of each kind around a house and a campfire on a rainy night. It is a plain
 /// class, so that reading it allocates nothing and a whole frame drawn from it can be counted.
 /// </summary>
-internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession, global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession
+internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.World.ISkyView,
+    Carbon.Desktop.Abstractions.World.INeedsView, Carbon.Desktop.Abstractions.World.ISkillWaitsView, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession, global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession
 {
     private const float Tile = 32f;
 
@@ -94,11 +95,23 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public ulong WorldSeed => 1337UL;
     public string WorldId { get; set; } = "overworld";
     public WorldKind WorldKind { get; set; } = WorldKind.Overworld;
-    public float? AuthoritativeTimeHour { get; set; } = 22f;
-    public bool? AuthoritativeIsNight => true;
-    public WeatherKind? AuthoritativeWeather { get; set; } = WeatherKind.Rain;
-    public float? AuthoritativeRainIntensity { get; set; } = 1f;
-    public int? AuthoritativeDayNumber => 3;
+    public Carbon.Desktop.Abstractions.World.ISkyView Sky => this;
+
+    public Carbon.Desktop.Abstractions.World.INeedsView Needs => this;
+
+    public Carbon.Desktop.Abstractions.World.ISkillWaitsView Waits => this;
+
+    public Carbon.Contracts.Maps.MoonPhase? MoonPhase => null;
+
+    public Carbon.Contracts.Maps.NightEventKind NightEvent => default;
+
+    public Carbon.Contracts.Maps.NightEventPhase NightEventPhase => default;
+
+    public float? TimeHour { get; set; } = 22f;
+    public bool? IsNight => true;
+    public WeatherKind? Weather { get; set; } = WeatherKind.Rain;
+    public float? RainIntensity { get; set; } = 1f;
+    public int? DayNumber => 3;
 
     public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination) => destination.Clear();
 
@@ -116,15 +129,15 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public float LocalPlayerMaxStamina => 100f;
     public bool LocalPlayerStaminaExhausted => false;
     public float LocalPlayerStaminaFlash => 0f;
-    public float LocalPlayerFood => 50f;
-    public float LocalPlayerMaxFood => 100f;
-    public byte LocalPlayerHungerState => 0;
-    public bool LocalPlayerFoodPoisoned => false;
-    public float LocalPlayerEatProgress { get; set; }
-    public float LocalPlayerRest => 50f;
-    public float LocalPlayerMaxRest => 100f;
-    public byte LocalPlayerRestState => 0;
-    public RestMode LocalPlayerRestMode { get; set; }
+    public float Food => 50f;
+    public float MaxFood => 100f;
+    public byte HungerState => 0;
+    public bool FoodPoisoned => false;
+    public float EatProgress { get; set; }
+    public float Rest => 50f;
+    public float MaxRest => 100f;
+    public byte RestState => 0;
+    public RestMode RestMode { get; set; }
     public FishingView LocalFishing { get; set; }
 
     FishingView Carbon.Desktop.Abstractions.World.Fishing.IFishingSession.View => this.LocalFishing;
@@ -155,7 +168,11 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public Carbon.Desktop.Abstractions.World.IDeathSession Death => QuietFeatures.Instance;
     public bool IsLocalPlayerCreativeFlying { get; set; }
-    public float GetSkillCooldown(ushort skillId) => 0f;
+    public float Cooldown(ushort skillId) => 0f;
+
+    public float LockRemaining => 0f;
+
+    public float LockDuration => 0f;
     public HeroArchetypeClass LocalPlayerClass => default;
     public CharacterTraits LocalCharacterTraits => default;
     public CharacterSkillMask LocalUnlockedSkillMask => default;
@@ -177,7 +194,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     {
         this.LocalPlayerInterpolatedPosition = position;
         this.AttackSwingTimer = 0f;
-        this.LocalPlayerEatProgress = -1f;
+        this.EatProgress = -1f;
         this.LocalPlayer = this.Simulation.SpawnEntity(position, 7f);
     }
 

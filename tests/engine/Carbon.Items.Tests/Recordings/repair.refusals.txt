@@ -1,0 +1,43 @@
+!{ => InvalidDataException: repair.json is malformed: Expected depth to be zero at the end of the JSON payload. There is an open JSON object or array that should be closed. Path: $ | LineNumber: 0 | BytePositionInLine: 1.
+!null => InvalidDataException: repair.json is empty.
+stepPercent = 3 => InvalidDataException: repair.json stepPercent must divide 100.
+stepPercent = 0 => InvalidDataException: repair.json stepPercent must divide 100.
+stations.workbench = 0 => InvalidDataException: repair.json needs 1 <= stations.workbench <= stations.forgeAnvil <= stations.blacksmith.
+stations.forgeAnvil = 0 => InvalidDataException: repair.json needs 1 <= stations.workbench <= stations.forgeAnvil <= stations.blacksmith.
+stations.stationReachTiles = 0 => InvalidDataException: repair.json stations.stationReachTiles and stations.blacksmithReach must be positive.
+stations.blacksmithReach = 0 => InvalidDataException: repair.json stations.stationReachTiles and stations.blacksmithReach must be positive.
+durabilityWarning.criticalPercent = 0 => InvalidDataException: repair.json needs 1 <= durabilityWarning.criticalPercent < durabilityWarning.lowPercent < 100.
+durabilityWarning.lowPercent = 100 => InvalidDataException: repair.json needs 1 <= durabilityWarning.criticalPercent < durabilityWarning.lowPercent < 100.
+blacksmithFee.minimum = -1 => InvalidDataException: repair.json blacksmithFee values must not be negative.
+blacksmithFee.percentOfBasePrice = -1 => InvalidDataException: repair.json blacksmithFee values must not be negative.
+blacksmithFee.rarityPercent.common = -1 => InvalidDataException: repair.json blacksmithFee values must not be negative.
+tierPercent[0] = 0 => InvalidDataException: repair.json tierPercent values must be >= 1.
+toolCombatStrikeWear = 0 => InvalidDataException: repair.json toolCombatStrikeWear must be finite and positive.
+weaponStrikeWearByTier = [] => InvalidDataException: repair.json weaponStrikeWearByTier must not be empty when specified.
+weaponStrikeWearByTier[0] = 0 => InvalidDataException: repair.json weaponStrikeWearByTier values must be finite and positive.
+families[0].id = "" => InvalidDataException: repair.json family id '' is empty or repeated.
+families[1].id = "wood" => InvalidDataException: repair.json family id 'wood' is empty or repeated.
+families[0].stationTier = 9 => InvalidDataException: repair.json family 'wood' stationTier must be a station's tier.
+families[0].materials = [] => InvalidDataException: repair.json family 'wood' needs at least one material.
+families[0].materials[0].item = "nope" => InvalidDataException: repair.json family 'wood' material 'nope' must be a known item without durability and qty >= 1.
+families[0].materials[0].item = "wood_axe" => InvalidDataException: repair.json family 'wood' material 'wood_axe' must be a known item without durability and qty >= 1.
+families[0].materials[0].qty = 0 => InvalidDataException: repair.json family 'wood' material 'wood_log' must be a known item without durability and qty >= 1.
+families[0].items += "nope" => InvalidDataException: repair.json family 'wood' item 'nope' must be a known item with durability.
+families[0].items += "wood_log" => InvalidDataException: repair.json family 'wood' item 'wood_log' must be a known item with durability.
+tierPercent = [100] => InvalidDataException: repair.json tierPercent has no entry for tier 1 ('wood_axe').
+families[1].items += @families[0].items[0] => InvalidDataException: repair.json lists item 'wood_axe' in more than one family.
+notRepairable += "nope" => InvalidDataException: repair.json notRepairable item 'nope' must be a known item with durability.
+notRepairable += @families[0].items[0] => InvalidDataException: repair.json lists item 'wood_axe' in notRepairable and elsewhere.
+notRepairable += @notRepairable[0] => InvalidDataException: repair.json lists item 'watering_can' in notRepairable and elsewhere.
+notRepairable = [] => InvalidDataException: repair.json has neither a family nor a notRepairable entry for 'watering_can', which has durability.
+families[0] = null => InvalidDataException: repair.json families[0] is null.
+families[0].materials[0] = null => InvalidDataException: repair.json families[0].materials[0] is null.
+families[0].items[0] = null => InvalidDataException: repair.json families[0].items[0] is null.
+notRepairable[0] = null => InvalidDataException: repair.json notRepairable[0] is null.
+
+# A key left out keeps its default.
+toolCombatStrikeWear - => accepted
+stations - => InvalidDataException: repair.json needs 1 <= stations.workbench <= stations.forgeAnvil <= stations.blacksmith.
+durabilityWarning - => InvalidDataException: repair.json needs 1 <= durabilityWarning.criticalPercent < durabilityWarning.lowPercent < 100.
+blacksmithFee - => accepted
+blacksmithFee.rarityPercent - => accepted

@@ -41,7 +41,7 @@ public sealed class WorldClockTests
     [InlineData(12_000UL, nameof(DayPhase.Day), "10:00")] // a full 600 s day later
     public void GetPhase_ServerTick_FollowsTheServerClock(ulong serverTick, string phase, string time)
     {
-        // What MultiplayerSession reports: AuthoritativeTimeHour from the server tick, AuthoritativeIsNight from it.
+        // What the sky reports: TimeHour from the server tick, IsNight from it.
         float hour = WorldProgression.ComputeTimeOfDayHours(serverTick, TickRate);
         bool isNight = WorldProgression.IsNightHour(hour);
         Span<char> buffer = stackalloc char[5];
@@ -53,9 +53,9 @@ public sealed class WorldClockTests
     [Fact]
     public void SessionNightRule_MatchesTheShippedServerMonsterEmpowermentWindow()
     {
-        // MultiplayerSession.AuthoritativeIsNight uses WorldProgression.IsNightHour; the server empowers monsters by
+        // MultiplayerSession.Sky.IsNight uses WorldProgression.IsNightHour; the server empowers monsters by
         // spawning.json "night". The HUD hint is only honest while the two agree.
-        SpawningConfig shipped = SpawningConfig.FromJson(File.ReadAllText(RepositoryPaths.ConfigFile("spawning.json")));
+        SpawningConfig shipped = SpawningCompiler.LoadFromJson(File.ReadAllText(RepositoryPaths.ConfigFile("spawning.json")));
         for (float hour = 0f; hour < 24f; hour += 0.25f)
         {
             WorldProgression.IsNightHour(hour).Should().Be(shipped.Night.IsNight(hour), $"the night hint must match the server at {hour}h");

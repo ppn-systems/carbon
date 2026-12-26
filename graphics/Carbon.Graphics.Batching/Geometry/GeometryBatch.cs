@@ -9,6 +9,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Buffers;
 using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
+using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
 using VertexArray = Carbon.Graphics.OpenGL.Buffers.VertexArray;
 
 namespace Carbon.Graphics.Batching.Geometry;
@@ -26,7 +27,7 @@ public sealed class GeometryBatch : IDisposable
     private readonly VertexBuffer<VertexColor> _vbo;
     private readonly IndexBuffer _ebo;
     private readonly VertexArray _vao;
-    private readonly IShader _colorShader;
+    private readonly GlShader _colorShader;
 
     private readonly ShapeBuffer _shapes = new();
     private readonly UnitCircle _circle = new();
@@ -34,8 +35,6 @@ public sealed class GeometryBatch : IDisposable
     private bool _hasBegun;
     private BlendState _blendState;
     private Matrix4x4 _transformMatrix;
-    private Matrix4x4 _lastUploadedViewProj;
-    private bool _hasUploadedViewProj;
     private readonly int _uViewProjLocation;
     private bool _disposed;
 
@@ -416,12 +415,7 @@ public sealed class GeometryBatch : IDisposable
         }
 
         _colorShader.Bind();
-        if (_uViewProjLocation != -1 && (!_hasUploadedViewProj || _lastUploadedViewProj != _transformMatrix))
-        {
-            _colorShader.SetUniform(_uViewProjLocation, in _transformMatrix);
-            _lastUploadedViewProj = _transformMatrix;
-            _hasUploadedViewProj = true;
-        }
+        _colorShader.SetUniform(_uViewProjLocation, in _transformMatrix);
 
         _stateCache.SetBlendState(in _blendState);
         _vao.Bind();
