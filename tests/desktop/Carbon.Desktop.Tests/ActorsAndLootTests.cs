@@ -87,7 +87,7 @@ public sealed class ActorsAndLootTests
     {
         using GeometryCapture capture = new();
         LootDropTracker tracker = new();
-        List<RemoteEntityView> drops = [.. Enumerable.Range(1, 64).Select(i => Drop((ulong)i, new Vector2(i * 3f, 0f)))];
+        List<RemoteEntityView> drops = [.. Enumerable.Range(1, 64).Select(i => Drop((ulong)i, new Vector2(i * 3f, 0f)) with { LootCount = 10 })];
         tracker.Observe([], Vector2.Zero, 0f);
         AllocationResult allocated = default;
         int pass = 0;
@@ -109,6 +109,46 @@ public sealed class ActorsAndLootTests
         });
 
         allocated.Bytes.Should().Be(0L, allocated.ToString());
+    }
+
+    [Theory]
+    [InlineData(1, false, 1)]
+    [InlineData(2, false, 2)]
+    [InlineData(9, false, 2)]
+    [InlineData(10, false, 3)]
+    [InlineData(250, false, 3)]
+    [InlineData(10, true, 1)]
+    public void A_stack_on_the_ground_shows_one_two_or_three(int amount, bool plain, int copies)
+    {
+        using GeometryCapture capture = new();
+        RemoteEntityView drop = Drop(1, new Vector2(100f, 100f));
+
+        int Vertices(int count) => capture.Draw(batch =>
+        {
+            batch.MinLineThickness = Pixel;
+            RemoteEntityView stack = drop with { LootCount = count };
+            LootDropRenderer.Draw(batch, s_art, in stack, new LootLook(ItemRarity.Common, LootPose.Lying, 1f, Plain: plain));
+        }).Count;
+
+        Vertices(amount).Should().Be(Vertices(1) * copies);
+    }
+
+    [Theory]
+    [InlineData(LootCurrency.Gold)]
+    [InlineData(LootCurrency.Diamond)]
+    public void A_pile_of_currency_is_no_heap(LootCurrency currency)
+    {
+        using GeometryCapture capture = new();
+        RemoteEntityView pile = Drop(1, new Vector2(100f, 100f)) with { LootCurrency = currency };
+
+        int Vertices(int count) => capture.Draw(batch =>
+        {
+            batch.MinLineThickness = Pixel;
+            RemoteEntityView drop = pile with { LootCount = count };
+            LootDropRenderer.Draw(batch, s_art, in drop, new LootLook(ItemRarity.Common, LootPose.Lying, 1f));
+        }).Count;
+
+        Vertices(500).Should().Be(Vertices(1));
     }
 
     [Theory]
