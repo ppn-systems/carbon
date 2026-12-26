@@ -10,6 +10,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Hud.Minimap;
@@ -204,6 +205,8 @@ internal sealed class ExploredChunks
             }
         }
 
+        this.RecordBalloon(chunk, world);
+
         MapLandmarkKind caveKind = MapLandmarkMapper.FromCavePortal(world.Generator.CavePortalKind);
         if (caveKind != MapLandmarkKind.None && world.Generator.Caves is { } caves)
         {
@@ -213,6 +216,28 @@ internal sealed class ExploredChunks
             {
                 _map.AddPoi(site.TileX, site.TileY, caveKind);
             }
+        }
+    }
+
+    private void RecordBalloon(Chunk2D chunk, ChunkWorld2D world)
+    {
+        if (world.Generator is not IWildBalloonSites { Balloons: { } balloons })
+        {
+            return;
+        }
+
+        int x = chunk.ChunkX * Chunk2D.Size;
+        int y = chunk.ChunkY * Chunk2D.Size;
+        (int cellX, int cellY) = WildBalloonResolver.CellOfTile(x, y);
+        if (!WildBalloonResolver.CouldStandNear(cellX, cellY, x, y, x + Chunk2D.Size - 1, y + Chunk2D.Size - 1, reach: 0))
+        {
+            return;
+        }
+
+        WildBalloonSite site = balloons.GetCell(cellX, cellY);
+        if (site.Exists && Chunk2D.ToChunkCoord(site.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(site.TileY) == chunk.ChunkY)
+        {
+            _map.AddPoi(site.TileX, site.TileY, MapLandmarkKind.Balloon);
         }
     }
 }

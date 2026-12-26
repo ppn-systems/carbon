@@ -9,6 +9,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
@@ -124,6 +125,11 @@ internal static class MinimapIconCollector
                 }
             }
 
+            if (world.Generator is IWildBalloonSites { Balloons: { } balloons })
+            {
+                count = AddWildBalloons(balloons, world, in view, minX, minY, maxX, maxY, destination, count);
+            }
+
             if (count < destination.Length &&
                 world.Generator.CavePortalKind == StructureKind.CaveEntrance &&
                 world.Generator.Caves is { } surfaceCaves)
@@ -184,6 +190,41 @@ internal static class MinimapIconCollector
             if (IsInsideCircle(in view, p, EdgeInset))
             {
                 destination[count++] = new MinimapIcon(Classify(in r, npcs), p, r.NetworkId != 0 && r.NetworkId == lockedTargetNetworkId);
+            }
+        }
+
+        return count;
+    }
+
+    // As a cave's mouth: marked while the chunk it stands in is loaded, and held at the rim when it is farther.
+    private static int AddWildBalloons(
+        WildBalloonResolver balloons, ChunkWorld2D world, in MinimapView view, int minX, int minY, int maxX, int maxY,
+        Span<MinimapIcon> destination, int count)
+    {
+        (int firstX, int firstY) = WildBalloonResolver.CellOfTile(minX * Chunk2D.Size, minY * Chunk2D.Size);
+        (int lastX, int lastY) = WildBalloonResolver.CellOfTile(maxX * Chunk2D.Size, maxY * Chunk2D.Size);
+        for (int cellY = firstY; cellY <= lastY; cellY++)
+        {
+            for (int cellX = firstX; cellX <= lastX && count < destination.Length; cellX++)
+            {
+                if (!WildBalloonResolver.CouldStandNear(
+                    cellX, cellY, minX * Chunk2D.Size, minY * Chunk2D.Size,
+                    ((maxX + 1) * Chunk2D.Size) - 1, ((maxY + 1) * Chunk2D.Size) - 1, reach: 0))
+                {
+                    continue;
+                }
+
+                WildBalloonSite site = balloons.GetCell(cellX, cellY);
+                int chunkX = Chunk2D.ToChunkCoord(site.TileX);
+                int chunkY = Chunk2D.ToChunkCoord(site.TileY);
+                if (site.Exists && chunkX >= minX && chunkX <= maxX && chunkY >= minY && chunkY <= maxY &&
+                    world.TryGetChunk(chunkX, chunkY, out _))
+                {
+                    Vector2 p = view.Project(site.TileX + 0.5f, site.TileY + 0.5f);
+                    destination[count++] = IsInsideCircle(in view, p, RimHintInset)
+                        ? new MinimapIcon(MinimapIconKind.Airship, p)
+                        : new MinimapIcon(MinimapIconKind.Airship, ClampToRim(in view, p), IsRimHint: true);
+                }
             }
         }
 

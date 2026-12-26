@@ -32,4 +32,7 @@ public enum MapLandmarkKind : byte
 
     /// <summary>Subterranean cavern exit ladder leading back to the Overworld.</summary>
     CaveExit = 9,
+
+    /// <summary>A hot-air balloon moored out in the country (ADR-187 D13).</summary>
+    Balloon = 10,
 }
