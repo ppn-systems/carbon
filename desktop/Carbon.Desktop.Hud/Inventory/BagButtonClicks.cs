@@ -8,7 +8,7 @@ using Carbon.Desktop.Hud.Windows;
 
 namespace Carbon.Desktop.Hud.Inventory;
 
-/// <summary>The bag's buttons: to the character sheet or the skills, sort and quick stack.</summary>
+/// <summary>The bag's signs: to the character sheet or the skills, quick stack and sort.</summary>
 internal sealed class BagButtonClicks(InventoryTab tab, BagDrag bag, BagRequests requests, ToastFeedWidget toasts)
 {
     /// <summary>Takes a left press on one of the buttons; returns whether it was on one.</summary>

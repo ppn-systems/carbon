@@ -24,6 +24,11 @@ public abstract class HudPlayerTab
 
     internal virtual int FocusPage => 0;
 
+    /// <summary>Hears that the window made this the tab it shows.</summary>
+    internal virtual void OnActivated()
+    {
+    }
+
     internal abstract void Render(in HudWindowFrame frame);
 
     internal abstract bool HitCloseButton(Vector2 mouse, int width, int height);

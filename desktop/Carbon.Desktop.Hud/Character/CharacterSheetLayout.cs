@@ -18,7 +18,7 @@ internal readonly record struct CharacterSheetLayout(PlayerModalLayout Window)
     private const float WellSide = 52f;
     private const float WellTop = 36f;
 
-    private const float ValuesTop = 96f;
+    private const float ValuesTop = 108f;
     private const float CaptionHeight = 19f;
     private const float ValueHeight = 20f;
     private const float GroupGap = 3f;
@@ -76,6 +76,9 @@ internal readonly record struct CharacterSheetLayout(PlayerModalLayout Window)
             return new RectangleF(beside.X, this.Well.Bottom - height, beside.Width, height);
         }
     }
+
+    /// <summary>Gets the line under the well that says how much is missing to the next realm.</summary>
+    public RectangleF Way => this.InLeft(92f, 14f);
 
     /// <summary>Gets the caption of <paramref name="group"/>.</summary>
     public RectangleF GroupCaption(SheetGroup group)

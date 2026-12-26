@@ -7,13 +7,13 @@ using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Building.Structures;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Build;
 
@@ -54,7 +54,7 @@ internal static class BuildCardsView
                 Vector2 origin = new(
                     card.X + ((card.Width - (32f * drawing.FootprintWidth * scale)) * 0.5f),
                     card.Y + PictureTop + ((PictureSize - (32f * drawing.FootprintHeight * scale)) * 0.5f));
-                ShapeListPainter.Draw(batch, drawing.Shapes, origin, scale, scale, alpha: buildable ? (byte)255 : UnbuildableAlpha);
+                InterfaceArt.Shapes(batch, drawing.Shapes, origin, scale, alpha: buildable ? (byte)255 : UnbuildableAlpha);
             }
 
             if (buildable && !snapshot.HasMaterials(i))

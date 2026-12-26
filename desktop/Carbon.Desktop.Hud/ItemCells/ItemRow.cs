@@ -7,10 +7,10 @@ using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.ItemCells;
 
@@ -46,7 +46,7 @@ internal static class ItemRow
         }
         else if (!item.Empty && art is not null && art.TryGetItem(item.ItemId, out CompiledItemVectorArt? icon))
         {
-            GearIcon.Draw(batch, icon, new Vector2(row.X + Inset + (CompactIcon * 0.5f), row.Y + (row.Height * 0.5f)), CompactIcon, item.Level, item.Glow, time, quality);
+            InterfaceArt.Gear(batch, icon, new Vector2(row.X + Inset + (CompactIcon * 0.5f), row.Y + (row.Height * 0.5f)), CompactIcon, item.Level, item.Glow, time, quality);
         }
     }
 

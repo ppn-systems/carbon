@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Character.Skills;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
@@ -90,7 +91,7 @@ public sealed class SkillRankAnswersTests
         }
     }
 
-    // Lacks: the Skill Master marks the price red. Power: the class window asks for more power.
+    // Lacks: the next rank asks for more than the hero has. Power: what it lacks is Power.
     [Theory]
     [InlineData(0, 2_000UL, 10_000UL, false, false, false, "StartTraining")]
     [InlineData(0, 1_999UL, 10_000UL, false, true, true, "None")]
@@ -106,16 +107,17 @@ public sealed class SkillRankAnswersTests
     {
         this.Hero(rank, power, potential, creative, race: 1, training: 0);
         SkillMasterModalWidget master = new();
-        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
-        RectangleF button = ClassSkillsLayout.GetTrainButtonRect(in layout, 0);
+        RectangleF button = SkillWindowLayout.For(Width, Height, strip: false).TrainButton;
 
         SkillMasterModalWidget.ActionKind action = master.TryHandleClick(
             _world, new Vector2(button.X + 1f, button.Y + 1f), Width, Height, out ushort skill);
 
+        master.Chosen!.Id.Should().Be(SkillCatalog.WhirlwindId, "the page opens on the first skill, or the first learned one");
         action.ToString().Should().Be(click);
         skill.Should().Be(click == "None" ? (ushort)0 : SkillCatalog.WhirlwindId);
-        SkillMasterModalWidget.LacksRequirement(_world, _world.Progression.Current!, _whirlwind, (byte)rank).Should().Be(lacks);
-        ClassSkillsModalWidget.LacksPower(_world, _whirlwind, (byte)rank).Should().Be(lacksPower);
+        SkillNeed need = SkillNeed.Of(_world, _whirlwind, (byte)rank);
+        (need.LacksPower || need.LacksPotential).Should().Be(lacks);
+        need.LacksPower.Should().Be(lacksPower);
     }
 
     private void Hero(int rank, ulong power, ulong potential, bool creative, int race, int training)

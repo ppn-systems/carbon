@@ -32,4 +32,13 @@ internal enum UiPixelGlyph : byte
 
     /// <summary>A flame: the Potential a hero has to spend.</summary>
     Potential = 16,
+
+    /// <summary>An open book: the class skills.</summary>
+    OpenBook = 17,
+
+    /// <summary>An arrow down into a chest: quick stack.</summary>
+    IntoChest = 18,
+
+    /// <summary>Bars of falling length beside an arrow: sort.</summary>
+    SortBars = 19,
 }

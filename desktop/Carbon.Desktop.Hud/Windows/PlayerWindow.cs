@@ -19,6 +19,7 @@ public sealed class PlayerWindow : HudWindow
     private readonly CraftingTab _crafting;
     private readonly CharacterTab _character;
     private readonly List<SkillDefinition> _skillScratch = new(8);
+    private PlayerModalTab _activeTab = PlayerModalTab.Inventory;
 
     internal PlayerWindow(InventoryTab inventory, CharacterTab character, CraftingTab crafting, SkillsTab skills)
     {
@@ -33,7 +34,15 @@ public sealed class PlayerWindow : HudWindow
     }
 
     /// <summary>Gets or sets the tab the window shows.</summary>
-    public PlayerModalTab ActiveTab { get; set; } = PlayerModalTab.Inventory;
+    public PlayerModalTab ActiveTab
+    {
+        get => _activeTab;
+        set
+        {
+            _activeTab = value;
+            this.Active.OnActivated();
+        }
+    }
 
     /// <summary>Gets or sets whether closing the Character or Skills page returns to Inventory instead of closing the window.</summary>
     public bool ReturnToInventoryOnClose { get; set; }
