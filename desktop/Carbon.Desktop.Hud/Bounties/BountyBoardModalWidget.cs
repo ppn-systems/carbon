@@ -162,7 +162,7 @@ internal sealed class BountyBoardModalWidget
         {
             string name = VillageNames.Of(world.WorldSeed, village.Type, village.TileX, village.TileY);
             spriteBatch.DrawOutlinedString(
-                font, name, new Vector2(BountyBoardLayout.BannerRect(ox, oy).X, BountyBoardLayout.BannerRect(ox, oy).Y + UiMetrics.Space1), UiPalette.TextWarm, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+                font, name, new Vector2(BountyBoardLayout.BannerRect(ox, oy).X, BountyBoardLayout.BannerRect(ox, oy).Y + UiMetrics.Space1), UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }
 
