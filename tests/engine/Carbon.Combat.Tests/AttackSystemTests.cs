@@ -50,8 +50,7 @@ public sealed class AttackSystemTests
         CooldownTicks = 20,
         DamageMultiplier = 1f,
         ProjectileSpeed = 400f,
-        ProjectileRadius = 2f,
-        ArcHeight = 12f
+        ProjectileRadius = 2f
     };
 
     private static readonly AttackProfile s_spell = new()
@@ -145,9 +144,7 @@ public sealed class AttackSystemTests
         h.PhaseTicks.Should().Equal(
             [(0, AttackPhase.Windup), (2, AttackPhase.Windup), (3, AttackPhase.Active), (4, AttackPhase.Recovery), (6, AttackPhase.None)],
             "projectiles have no travel phase: aim(3) -> release(1) -> recovery(2), and the aim is told again when it locks");
-        h.Launches.Should().ContainSingle();
-        h.Launches[0].ArcHeight.Should().Be(12f);
-        Vector2 dir = Vector2.Normalize(h.Launches[0].Velocity);
+        Vector2 dir = Vector2.Normalize(effects.Launches.Should().ContainSingle().Which.Velocity);
         dir.Y.Should().BeGreaterThan(0.2f, "the aim followed the target before release");
         effects.Launches.Should().ContainSingle().Which.Owner.Should().Be(h.Attacker);
     }
@@ -236,8 +233,7 @@ public sealed class AttackSystemTests
 
         effects.Hits.Should().Equal([(victim, 10f)], "the host applies the single melee hit");
         melee.World.Entities.GetHealth(victim).Current.Should().Be(100f, "the default damage path is bypassed");
-        effects.Launches.Should().ContainSingle().Which.VisualArchetype.Should().Be(5);
-        ranged.Launches.Should().ContainSingle().Which.Projectile.Should().Be(Entity.Null, "the host chose not to spawn an entity");
+        effects.Launches.Should().ContainSingle().Which.VisualArchetype.Should().Be(5, "the host is asked to launch it");
     }
 
     private sealed class DirectCombatEffects : IAttackEffects
@@ -293,8 +289,6 @@ public sealed class AttackSystemTests
 
         public List<int> DamageTicks { get; } = [];
 
-        public List<ProjectileLaunchedEvent> Launches { get; } = [];
-
         public Entity SpawnVictim(Vector2 position)
         {
             Entity victim = this.World.SpawnEntity(position, radius: 5f);
@@ -327,7 +321,6 @@ public sealed class AttackSystemTests
                     this.DamageTicks.Add(tick);
                 }
 
-                this.Launches.AddRange(this.World.Events.Read<ProjectileLaunchedEvent>());
                 this.World.Events.ClearAll();
                 _tick++;
             }

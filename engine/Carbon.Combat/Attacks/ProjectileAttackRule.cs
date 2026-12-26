@@ -58,8 +58,6 @@ internal sealed class ProjectileAttackRule(IAttackEffects effects) : AttackKindR
             Vector2 dir = new(MathF.Cos(angle), MathF.Sin(angle));
             Vector2 spawn = pos + (dir * (attackerRadius + profile.ProjectileRadius + 1f));
             Vector2 velocity = dir * profile.ProjectileSpeed;
-            uint flightTicks = (uint)MathF.Ceiling(Vector2.Distance(spawn, state.TargetPosition) / stepDistance);
-
             ProjectileLaunchRequest request = new(
                 attacker,
                 spawn,
@@ -69,8 +67,7 @@ internal sealed class ProjectileAttackRule(IAttackEffects effects) : AttackKindR
                 lifetimeTicks,
                 profile.ProjectileRadius,
                 profile.ProjectileVisual);
-            Entity projectile = effects.LaunchProjectile(world, in request);
-            world.Events.Publish(new ProjectileLaunchedEvent(attacker, projectile, spawn, velocity, profile.ArcHeight, flightTicks));
+            _ = effects.LaunchProjectile(world, in request);
         }
 
         return state;

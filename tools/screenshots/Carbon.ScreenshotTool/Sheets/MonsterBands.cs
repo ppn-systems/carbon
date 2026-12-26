@@ -2,7 +2,10 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
@@ -35,6 +38,9 @@ internal static class MonsterBands
         BandNames(surface, lower, columns, LowerIdleY, LowerAttackY);
     }
 
+    // How far the ground of a slam opens on a band.
+    private const float SlamRadius = 30f;
+
     private static float ColumnX(SheetSurface surface, int index, int columns) =>
         80f + (index * ((surface.Width - 160f) / Math.Max(1, columns - 1)));
 
@@ -53,9 +59,30 @@ internal static class MonsterBands
             VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, new Vector2(cx, idleFootY), Direction8.South, "idle", 0.25f, isNormalized: false,
                 targetHeightOverride: RigHeight);
             surface.Geometry.FillCircle(new Vector2(cx, attackFootY), 22f, new ColorRgba(42, 24, 32, 220), 16);
-            VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, new Vector2(cx, attackFootY), Direction8.East, monster.AttackClip, 0.55f,
-                isNormalized: true, targetHeightOverride: RigHeight);
-            ActionVfxRenderer.DrawActionTrail(surface.Geometry, new Vector2(cx + 10f, attackFootY - 30f), monster.VfxKind, Vector2.UnitX, 0.52f,
+            Attack(surface, rig, new Vector2(cx, attackFootY), monster.Way);
+        }
+    }
+
+    // The strike itself: what a slam, a spell or a shot bursts into, or the claws of a blow of the body.
+    private static void Attack(SheetSurface surface, CompiledVectorRig rig, Vector2 foot, BlowWay way)
+    {
+        (AttackKind kind, float halfAngle) = way switch
+        {
+            BlowWay.Slam => (AttackKind.Melee, MathF.PI),
+            BlowWay.Spell => (AttackKind.Spell, 0f),
+            BlowWay.Shot => (AttackKind.Projectile, 0f),
+            BlowWay.Leap => (AttackKind.Leap, 0f),
+            BlowWay.Swing or _ => (AttackKind.Melee, 0.9f),
+        };
+        AttackPhaseView view = new(kind, AttackPhase.Active, 0.5f, foot, Vector2.UnitX, SlamRadius, halfAngle,
+            AttackAreaShape.Cone, PhaseSeconds: 0.2f, StrikeSeconds: 0.1f);
+        StrikeBurstRenderer.DrawGround(surface.Geometry, foot, view, reduceMotion: false);
+        VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot, Direction8.East, MonsterAttackAnimator.ResolveClip(rig, way), 0.55f,
+            isNormalized: true, targetHeightOverride: RigHeight);
+        StrikeBurstRenderer.DrawHands(surface.Geometry, foot, RigHeight, view, rig.TryGetAnimation("attack_bow", out _), reduceMotion: false);
+        if (way is BlowWay.Swing or BlowWay.Leap)
+        {
+            ActionVfxRenderer.DrawActionTrail(surface.Geometry, foot + new Vector2(10f, -30f), ActionAnimationKind.MonsterStrike, Vector2.UnitX, 0.52f,
                 comboStep: 0);
         }
     }
@@ -72,7 +99,10 @@ internal static class MonsterBands
                 surface.CentredLabel($"Drop: {monster.Drop}", cx, idleFootY + 32f, SheetColours.Gold, 0.8f);
             }
 
-            surface.CentredLabel($"Clip: {monster.AttackClip}", cx, attackFootY + 6f, SheetColours.Cyan, 0.85f);
+            string clip = surface.Art.TryGetMonster(monster.ArchetypeId, out CompiledVectorRig? rig)
+                ? MonsterAttackAnimator.ResolveClip(rig, monster.Way)
+                : "-";
+            surface.CentredLabel($"Clip: {clip}", cx, attackFootY + 6f, SheetColours.Cyan, 0.85f);
         }
     }
 }

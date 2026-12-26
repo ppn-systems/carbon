@@ -56,9 +56,6 @@ public readonly record struct AttackProfile
     /// <summary>Gets the projectile collision radius.</summary>
     public float ProjectileRadius { get; init; }
 
-    /// <summary>Gets the purely visual apex height of the projectile arc (the simulation is planar).</summary>
-    public float ArcHeight { get; init; }
-
     /// <summary>Gets the client projectile visual id passed to <see cref="IAttackEffects.LaunchProjectile"/>.</summary>
     public byte ProjectileVisual { get; init; }
 

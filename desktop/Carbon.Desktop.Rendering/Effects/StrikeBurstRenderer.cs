@@ -16,7 +16,7 @@ public static class StrikeBurstRenderer
 {
     // Where a caster's hands are, as shares of its drawn height: this high, and this far ahead.
     private const float HandHeight = 0.45f;
-    private const float HandReach = 0.35f;
+    private const float HandForward = 0.35f;
 
     /// <summary>Draws what lies on the ground around <paramref name="feet"/>.</summary>
     public static void DrawGround(GeometryBatch batch, Vector2 feet, in AttackPhaseView attack, bool reduceMotion)
@@ -47,7 +47,7 @@ public static class StrikeBurstRenderer
         {
             PixelSurface surface = new(batch);
             Vector2 aim = attack.Direction.LengthSquared() > 1e-4f ? Vector2.Normalize(attack.Direction) : Vector2.UnitY;
-            CastFrame frame = Frame(feet + new Vector2(0f, -height * HandHeight) + (aim * (height * HandReach)), in attack, reduceMotion);
+            CastFrame frame = Frame(feet + new Vector2(0f, -height * HandHeight) + (aim * (height * HandForward)), in attack, reduceMotion);
             MonsterAttackPainter.SpellCast(ref surface, in frame);
         }
         else if (burst == StrikeBurst.Bow)

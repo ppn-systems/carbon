@@ -30,17 +30,15 @@ public sealed class MonsterBehaviorTests
         Entity player = arena.SpawnPlayer(new Vector2(60f, 0f));
         Entity skeleton = arena.SpawnMonster("skeleton_archer", Vector2.Zero);
 
-        int launches = 0;
         for (int i = 0; i < 150; i++)
         {
             arena.Step();
-            launches += arena.World.Events.Read<ProjectileLaunchedEvent>().Length;
         }
 
         float dist = arena.Distance(skeleton, player);
         dist.Should().BeGreaterThanOrEqualTo(100f, "ranged monsters back off to their retreat range (110)");
         dist.Should().BeLessThanOrEqualTo(260f, "ranged monsters stay inside their engage band");
-        launches.Should().BeGreaterThan(0, "the skeleton fires projectiles");
+        arena.Effects.Launches.Should().BeGreaterThan(0, "the skeleton fires projectiles");
         arena.World.Entities.GetHealth(player).Current.Should().BeLessThan(Arena.PlayerHealth, "projectiles hit the player");
     }
 
@@ -151,8 +149,10 @@ public sealed class MonsterBehaviorTests
                 new FixedBiomeSampler(BiomeKind.LushPlains),
                 Vector2.Zero,
                 entropy: TestGameplayKeys.Entropy(7UL),
-                effects: new TestCreatureAttackEffects());
+                effects: this.Effects);
         }
+
+        public TestCreatureAttackEffects Effects { get; } = new();
 
         public WorldSimulation World { get; }
 
