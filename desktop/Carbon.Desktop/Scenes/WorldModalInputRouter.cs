@@ -42,7 +42,7 @@ internal sealed class WorldModalInputRouter(
 
     public void HandleWorldMapModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight)
     {
-        if (hudState.IsWorldMapInputCapturingText && input.ConfirmPressed)
+        if (hud.WorldMapWindow.IsCapturingText && input.ConfirmPressed)
         {
             hud.WorldMapWindow.ConfirmWorldMapPinName();
         }
@@ -99,7 +99,7 @@ internal sealed class WorldModalInputRouter(
     /// <summary>Saves the pack choices once the pause menu no longer shows its mods page, whichever way it was left.</summary>
     public void SaveModChoicesOnLeave(bool leavingWorld = false)
     {
-        if (hud.ModSettings.IsDirty && (leavingWorld || !(hudState.ShowSettingsModal && hud.SettingsWindow.Widget.CurrentPage == SettingsPage.Mods)))
+        if (hud.ModSettings.IsDirty && (leavingWorld || !(hud.SettingsWindow.IsOpen && hud.SettingsWindow.Widget.CurrentPage == SettingsPage.Mods)))
         {
             this.SaveModChoices();
         }
@@ -136,7 +136,7 @@ internal sealed class WorldModalInputRouter(
         Vector2 mouseScreen = input.MouseScreenPosition;
         if (!hud.Input.IsPointInActiveModal(mouseScreen, windowWidth, windowHeight))
         {
-            hudState.ShowSettingsModal = false;
+            hudState.Windows.Close(hud.SettingsWindow);
             return;
         }
 
@@ -151,14 +151,14 @@ internal sealed class WorldModalInputRouter(
     {
         if (act == SettingsModalAction.Resume)
         {
-            hudState.ShowSettingsModal = false;
+            hudState.Windows.Close(hud.SettingsWindow);
         }
         else if (act == SettingsModalAction.LeaveRun)
         {
             _ = session.Rift.View.IsRunning
                 ? session.Rift.TrySend(RiftAction.Leave, 0UL, 0)
                 : session.Tower.TrySend(TowerAction.Leave, 0UL, 0);
-            hudState.ShowSettingsModal = false;
+            hudState.Windows.Close(hud.SettingsWindow);
         }
         else if (act == SettingsModalAction.ReturnToTitle)
         {
@@ -247,7 +247,7 @@ internal sealed class WorldModalInputRouter(
         {
             // The wheel over the minimap zooms it instead of cycling the hotbar.
         }
-        else if (!hudState.HasActiveModal && !hudState.BuildPalette.IsOpen)
+        else if (!hudState.Windows.HasOpen && !hudState.BuildPalette.IsOpen)
         {
             int nextSlot = (((session.SelectedHotbarSlot + scrollSlotDelta) % 9) + 9) % 9;
             session.SelectHotbarSlot((byte)nextSlot);
@@ -256,15 +256,15 @@ internal sealed class WorldModalInputRouter(
 
     public void HandlePlayerModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight)
     {
-        if (hud.InventoryDialog.IsOpen && hudState.ActivePlayerTab == PlayerModalTab.Inventory)
+        if (hud.InventoryDialog.IsOpen && hud.PlayerWindow.ActiveTab == PlayerModalTab.Inventory)
         {
             inventoryInput.HandleTabInput(in input, windowWidth, windowHeight);
-            hudState.CarriedInventorySlot = inventoryInput.CarriedSlot;
+            hud.InventoryTab.CarriedSlot = inventoryInput.CarriedSlot;
             return;
         }
 
         Vector2 mouseScreen = input.MouseScreenPosition;
-        if (hudState.ActivePlayerTab == PlayerModalTab.Inventory)
+        if (hud.PlayerWindow.ActiveTab == PlayerModalTab.Inventory)
         {
             if (session.IsLocalPlayerCreative && _creative.TryHandle(in input, windowWidth, windowHeight))
             {
@@ -275,17 +275,17 @@ internal sealed class WorldModalInputRouter(
                 hud.InventoryTab.TryHitTestInventoryCharacterDetailsButton(mouseScreen, windowWidth, windowHeight))
             {
                 inventoryInput.ResetDragState();
-                hudState.ReturnToInventoryOnClose = true;
-                hudState.ActivePlayerTab = PlayerModalTab.Character;
+                hud.PlayerWindow.ReturnToInventoryOnClose = true;
+                hud.PlayerWindow.ActiveTab = PlayerModalTab.Character;
             }
             else if (input.LeftClickPressed &&
                      hud.InventoryTab.TryHitTestInventorySkillsButton(mouseScreen, windowWidth, windowHeight))
             {
-                if (hudState.HasAccessibleClassSkills(session))
+                if (hud.PlayerWindow.HasAccessibleClassSkills(session))
                 {
                     inventoryInput.ResetDragState();
-                    hudState.ReturnToInventoryOnClose = true;
-                    hudState.ActivePlayerTab = PlayerModalTab.Skills;
+                    hud.PlayerWindow.ReturnToInventoryOnClose = true;
+                    hud.PlayerWindow.ActiveTab = PlayerModalTab.Skills;
                 }
                 else
                 {
@@ -314,7 +314,7 @@ internal sealed class WorldModalInputRouter(
             this.HandleWindowInput(in input, windowWidth, windowHeight);
         }
 
-        hudState.CarriedInventorySlot = inventoryInput.CarriedSlot;
+        hud.InventoryTab.CarriedSlot = inventoryInput.CarriedSlot;
     }
 
     private bool WindowTookWheel(int notches, Vector2 mouse, int windowWidth, int windowHeight)
@@ -325,7 +325,7 @@ internal sealed class WorldModalInputRouter(
 
     public void HandleCarriedDrop(in DesktopInputFrame input)
     {
-        if (!input.DropItemPressed || hudState.IsCapturingText || !hudState.ShowPlayerModal || inventoryInput.CarriedSlot < 0 || hud.InventoryDialog.IsOpen)
+        if (!input.DropItemPressed || hudState.IsCapturingText || !hud.PlayerWindow.IsOpen || inventoryInput.CarriedSlot < 0 || hud.InventoryDialog.IsOpen)
         {
             return;
         }

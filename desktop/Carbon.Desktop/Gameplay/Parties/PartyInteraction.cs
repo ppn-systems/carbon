@@ -53,10 +53,10 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         _hud.State.Party = party;
         _hud.State.Pings = _session.Parties.Pings;
         _joinedFrame = party is null ? 0 : _joinedFrame == 0 ? frame : _joinedFrame;
-        string pending = _hud.State.Social.PendingPartyInvite;
+        string pending = _hud.SocialWindow.State.PendingPartyInvite;
         if (pending.Length > 0)
         {
-            _hud.State.Social.PendingPartyInvite = string.Empty;
+            _hud.SocialWindow.State.PendingPartyInvite = string.Empty;
             this.Send(PartyAction.Invite, pending);
         }
 

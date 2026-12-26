@@ -47,7 +47,7 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
 
         // ADR-123: the windows that count what is in the chests nearby, and the answer to a quick stack.
         storage.WatchStorage(
-            _hud.State.ShowPlayerModal && _hud.State.ActivePlayerTab == PlayerModalTab.Crafting ? StorageWatchPurpose.Crafting
+            _hud.PlayerWindow.IsOpen && _hud.PlayerWindow.ActiveTab == PlayerModalTab.Crafting ? StorageWatchPurpose.Crafting
             : _hud.State.IsBuildPaletteShown ? StorageWatchPurpose.Building
             : StorageWatchPurpose.None);
         if (storage.TryTakeQuickStack() is { } moved)
@@ -59,19 +59,19 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
 
         ChestView? active = storage.Active;
         if (active is not null &&
-            ((_shown && _hud.State.Chest is null) ||
-             _hud.State.ShowPlayerModal ||
-             _hud.State.ShowForgeModal ||
-             _hud.State.Trader is not null ||
-             _hud.State.Repair.IsOpen ||
-             _hud.State.Furnace is not null ||
+            ((_shown && _hud.ChestWindow.Content is null) ||
+             _hud.PlayerWindow.IsOpen ||
+             _hud.ForgeWindow.IsOpen ||
+             _hud.TradeWindow.Content is not null ||
+             _hud.RepairWindow.IsOpen ||
+             _hud.FurnaceWindow.Content is not null ||
              !StationWindowReach.CanStillReach(_session, active.TileX, active.TileY)))
         {
             storage.Close();
             active = null;
         }
 
-        _hud.State.Chest = active;
+        _hud.ChestWindow.Show(active);
         _shown = active is not null;
         if (active is null)
         {
@@ -94,7 +94,7 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
     /// <summary>Handles mouse input for the open chest window once per frame.</summary>
     public void HandleWindowInput(DesktopInputFrame input, int width, int height)
     {
-        if (_hud.State.Chest is not ChestView chest)
+        if (_hud.ChestWindow.Content is not ChestView chest)
         {
             return;
         }
@@ -123,7 +123,7 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
 
             if (target == ChestTarget.Close || !layout.Window.Contains(mouse))
             {
-                _hud.State.Chest = null;
+                _hud.ChestWindow.Show(null);
                 this.ResetDrag();
                 return;
             }
@@ -154,8 +154,8 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         if (input.LeftMouseDown)
         {
             _dragging |= Vector2.DistanceSquared(mouse, _pressedAt) > DragThreshold * DragThreshold;
-            _hud.State.ChestDragBagSlot = _dragging ? _pressedBagSlot : -1;
-            _hud.State.ChestDragChestSlot = _dragging ? _pressedChestSlot : -1;
+            _hud.ChestWindow.DragBagSlot = _dragging ? _pressedBagSlot : -1;
+            _hud.ChestWindow.DragChestSlot = _dragging ? _pressedChestSlot : -1;
             return;
         }
 
@@ -264,7 +264,7 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         _pressedBagSlot = -1;
         _pressedChestSlot = -1;
         _dragging = false;
-        _hud.State.ChestDragBagSlot = -1;
-        _hud.State.ChestDragChestSlot = -1;
+        _hud.ChestWindow.DragBagSlot = -1;
+        _hud.ChestWindow.DragChestSlot = -1;
     }
 }

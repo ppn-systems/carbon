@@ -14,7 +14,7 @@ using Carbon.Maps.Building.Structures;
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>Puts away a window opened at a station or an NPC once the player walks away, and follows the rift (ADR-106).</summary>
-internal sealed class WindowReach(IWorldSession session, HudUiState hudState, DesktopOptions options)
+internal sealed class WindowReach(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options)
 {
     // What the session counted before the world was shown is old news; only a later prompt opens the window.
     private uint _riftPrompt = session.Rift.View.Prompt;
@@ -29,43 +29,43 @@ internal sealed class WindowReach(IWorldSession session, HudUiState hudState, De
         }
 
         // Close with 10 px hysteresis beyond StationReach.NpcPx so standing right on the 175 px boundary doesn't flicker.
-        if (hudState.ShowForgeModal && options.ForgePreview is null && options.EnchantPreview is null && !session.IsNearForgeStation(StationReach.NpcPx + 10f))
+        if (hud.ForgeWindow.IsOpen && options.ForgePreview is null && options.EnchantPreview is null && !session.IsNearForgeStation(StationReach.NpcPx + 10f))
         {
-            hudState.ShowForgeModal = false;
+            hud.State.Windows.Close(hud.ForgeWindow);
         }
 
-        if (hudState.ShowLuckyWheelModal && !IsWithinNpcReach(session, hudState.LuckyWheelNpcNetworkId, StationReach.NpcPx + 10f))
+        if (hud.LuckyWheelWindow.IsOpen && !IsWithinNpcReach(session, hud.LuckyWheelWindow.NpcNetworkId, StationReach.NpcPx + 10f))
         {
-            hudState.ShowLuckyWheelModal = false;
+            hud.State.Windows.Close(hud.LuckyWheelWindow);
         }
 
-        if (hudState.ShowSkillMasterModal && !IsWithinNpcReach(session, hudState.SkillMasterNpcNetworkId, StationReach.NpcPx + 10f))
+        if (hud.SkillMasterWindow.IsOpen && !IsWithinNpcReach(session, hud.SkillMasterWindow.NpcNetworkId, StationReach.NpcPx + 10f))
         {
-            hudState.ShowSkillMasterModal = false;
+            hud.State.Windows.Close(hud.SkillMasterWindow);
         }
 
-        if (hudState.ShowQuestModal && hudState.QuestNpcNetworkId != 0UL &&
-            !IsWithinNpcReach(session, hudState.QuestNpcNetworkId, StationReach.NpcPx + 10f))
+        if (hud.QuestWindow.IsOpen && hud.QuestWindow.NpcNetworkId != 0UL &&
+            !IsWithinNpcReach(session, hud.QuestWindow.NpcNetworkId, StationReach.NpcPx + 10f))
         {
-            hudState.ShowQuestModal = false;
+            hud.State.Windows.Close(hud.QuestWindow);
         }
 
-        if (hudState.ShowTowerModal && !IsWithinNpcReach(session, hudState.TowerNpcNetworkId, StationReach.NpcPx + 10f))
+        if (hud.TowerWindow.IsOpen && !IsWithinNpcReach(session, hud.TowerWindow.NpcNetworkId, StationReach.NpcPx + 10f))
         {
-            hudState.ShowTowerModal = false;
+            hud.State.Windows.Close(hud.TowerWindow);
         }
 
-        if (hudState.ShowFestivalModal && !IsWithinNpcReach(session, hudState.FestivalKeeperNetworkId, StationReach.NpcPx + 10f))
+        if (hud.FestivalWindow.IsOpen && !IsWithinNpcReach(session, hud.FestivalWindow.KeeperNetworkId, StationReach.NpcPx + 10f))
         {
-            hudState.ShowFestivalModal = false;
+            hud.State.Windows.Close(hud.FestivalWindow);
         }
 
         // ADR-126: the waystone window belongs to the stone it was opened at.
-        if (hudState.ShowWaystoneModal &&
+        if (hud.WaystoneWindow.IsOpen &&
             !Interaction.StationWindowReach.CanStillReach(
-                session, hudState.WaystoneTile.TileX, hudState.WaystoneTile.TileY, InteractionReach.Of(StructureKind.Waystone)))
+                session, hud.WaystoneWindow.Tile.TileX, hud.WaystoneWindow.Tile.TileY, InteractionReach.Of(StructureKind.Waystone)))
         {
-            hudState.ShowWaystoneModal = false;
+            hud.State.Windows.Close(hud.WaystoneWindow);
         }
 
         this.FollowRift();
@@ -78,13 +78,13 @@ internal sealed class WindowReach(IWorldSession session, HudUiState hudState, De
         if (rift.Prompt != _riftPrompt)
         {
             _riftPrompt = rift.Prompt;
-            hudState.OpenRift(0UL);
+            hud.RiftWindow.Show(0UL);
         }
-        else if (hudState.ShowRiftModal &&
+        else if (hud.RiftWindow.IsOpen &&
                  (rift.Phase == RiftPhase.Run ||
-                  (rift.Phase == RiftPhase.None && !IsWithinNpcReach(session, hudState.RiftNpcNetworkId, StationReach.NpcPx + 10f))))
+                  (rift.Phase == RiftPhase.None && !IsWithinNpcReach(session, hud.RiftWindow.NpcNetworkId, StationReach.NpcPx + 10f))))
         {
-            hudState.ShowRiftModal = false;
+            hud.State.Windows.Close(hud.RiftWindow);
         }
     }
 

@@ -1,0 +1,160 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity;
+using Carbon.Contracts.Identity.C2S;
+using Carbon.Contracts.Identity.S2C;
+using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Networking.Connection;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Progression.Races;
+using Nalix.Codec.Pooling;
+using Nalix.SDK.Options;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
+
+namespace Carbon.Desktop.Networking.Identity;
+
+/// <summary>The account's characters: the list, their names, a new one, and the look of a starter.</summary>
+/// <param name="connection">The session's connection, signed in.</param>
+/// <param name="lookChosen">Told the look of a character just created.</param>
+internal sealed class CharacterRoster(ServerConnection connection, Action<CharacterLook> lookChosen)
+{
+    private readonly ServerConnection _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+    private readonly Action<CharacterLook> _lookChosen = lookChosen ?? throw new ArgumentNullException(nameof(lookChosen));
+    private readonly ConcurrentDictionary<Guid, string> _characterNames = new();
+
+    /// <summary>Gets the name a listed character has, when the roster has been read.</summary>
+    public bool TryGetCharacterName(Guid characterId, [NotNullWhen(true)] out string? name) => _characterNames.TryGetValue(characterId, out name);
+
+    /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
+    public async Task<IReadOnlyList<CharacterRosterEntry>> ListCharactersAsync(CancellationToken ct = default)
+    {
+        TcpSession tcp = _connection.RequireSignedInTcp();
+        RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
+
+        List<CharacterRosterEntry> roster = [];
+        using PacketScope<CharacterListRequest> lease = PacketFactory<CharacterListRequest>.Acquire();
+        await foreach (CharacterSummary item in tcp.StreamAnsweredAsync<CharacterSummary>(
+            lease.Value,
+            reqOpts,
+            ct).ConfigureAwait(false))
+        {
+            if (item.IsTerminator || item.CharacterId == Guid.Empty)
+            {
+                continue;
+            }
+
+            _characterNames[item.CharacterId] = item.Name;
+            _ = CharacterLook.TryCreate(item.RaceId, item.BodyType, item.AppearanceOptions, out CharacterLook look);
+            roster.Add(new CharacterRosterEntry(
+                item.CharacterId,
+                item.Name,
+                item.Power,
+                item.ZoneTier,
+                item.PositionX,
+                item.PositionY,
+                look,
+                (HeroArchetypeClass)item.ClassId,
+                item.Traits));
+        }
+
+        return roster;
+    }
+
+    /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
+    public async Task<CharacterCreationOutcome> CreateCharacterAsync(
+        string characterName,
+        CharacterLook look,
+        CancellationToken ct = default)
+    {
+        TcpSession tcp = _connection.RequireSignedInTcp();
+        CharacterNameValidationError validationError = CharacterNameRules.Validate(characterName);
+        if (validationError == CharacterNameValidationError.Length)
+        {
+            return new CharacterCreationOutcome(CharacterCreationStatus.NameLength);
+        }
+
+        if (validationError == CharacterNameValidationError.InvalidCharacters)
+        {
+            return new CharacterCreationOutcome(CharacterCreationStatus.InvalidName);
+        }
+
+        RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled).WithFailOnDirective(true);
+        using PacketScope<CharacterCreate> lease = PacketFactory<CharacterCreate>.Acquire();
+        lease.Value.CharacterName = characterName;
+        lease.Value.RaceId = look.RaceId;
+        lease.Value.BodyType = look.BodyType;
+        lease.Value.AppearanceOptions = look.ToOptionArray();
+
+        MutationResult created;
+        try
+        {
+            created = await tcp.RequestAsync<MutationResult>(
+                lease.Value,
+                reqOpts,
+                MutationReplies.CharacterCreate,
+                ct).ConfigureAwait(false);
+        }
+        catch (RequestRejectedException ex)
+        {
+            return RequestRejections.IsTooFast(ex)
+                ? new CharacterCreationOutcome(CharacterCreationStatus.TooFast)
+                : new CharacterCreationOutcome(CharacterCreationStatus.Refused, ex.Reason.ToString());
+        }
+        catch (TimeoutException)
+        {
+            return new CharacterCreationOutcome(CharacterCreationStatus.NoAnswer);
+        }
+
+        using MutationResult reply = created;
+        if (reply.Status == OpStatus.Ok)
+        {
+            _lookChosen(look);
+            return new CharacterCreationOutcome(CharacterCreationStatus.Created);
+        }
+
+        if (reply.Status == OpStatus.Invalid)
+        {
+            return new CharacterCreationOutcome(CharacterCreationStatus.InvalidName);
+        }
+
+        if (reply.Status == OpStatus.Conflict)
+        {
+            return new CharacterCreationOutcome(CharacterCreationStatus.NameTaken);
+        }
+
+        return new CharacterCreationOutcome(CharacterCreationStatus.Refused, reply.Status.ToString());
+    }
+
+    /// <summary>
+    /// The auto-login starter look: the catalog's default, on the first race's body named <paramref name="bodyCode"/>
+    /// when it has one (ADR-042).
+    /// </summary>
+    internal static CharacterLook StarterLook(RaceCatalog? races, string? bodyCode)
+    {
+        if (races is null)
+        {
+            return default;
+        }
+
+        CharacterLook look = races.DefaultLook();
+        BodyTypeDefinition? body = bodyCode is null
+            ? null
+            : races.Races[0].Bodies.Find(b => string.Equals(b.Code, bodyCode, StringComparison.OrdinalIgnoreCase));
+        if (body is null)
+        {
+            return look;
+        }
+
+        Span<byte> options = stackalloc byte[look.OptionCount];
+        look.CopyOptionsTo(options);
+        return new CharacterLook(look.RaceId, body.Id, options);
+    }
+}

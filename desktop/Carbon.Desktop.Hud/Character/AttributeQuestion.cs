@@ -51,7 +51,7 @@ internal sealed class AttributeQuestion
             return 0;
         }
 
-        AttributeCostConfig curve = cfg.GetAttributeCost(_attribute);
+        AttributeCostConfig curve = cfg.AttributeSteps.GetAttributeCost(_attribute);
         uint taken = world.GetAttributePoints(_attribute);
         int by = shift ? UiStepper.ShiftStep : 1;
         switch (_dialog.Click(mouse, viewportWidth, viewportHeight, now))
@@ -137,7 +137,7 @@ internal sealed class AttributeQuestion
     private (UiDialogContent Content, SpendAmount Amount) Ask(IWorldReadModel world, ProgressionConfig cfg, int limit)
     {
         _steps = Math.Clamp(_steps, 1, limit);
-        ulong cost = cfg.GetAttributeCost(_attribute).ComputeBatchCost(world.GetAttributePoints(_attribute), (uint)_steps);
+        ulong cost = cfg.AttributeSteps.GetAttributeCost(_attribute).ComputeBatchCost(world.GetAttributePoints(_attribute), (uint)_steps);
         bool affordable = world.LocalPlayerPotential >= cost;
         string price = _price.Get(
             (cost, GameText.Current.Version),
@@ -165,7 +165,7 @@ internal sealed class AttributeQuestion
         cfg = world.Progression?.Current;
         limit = cfg is null
             ? 0
-            : (int)Math.Min(MaxPerQuestion, cfg.GetRemainingSteps(_attribute, world.GetAttributePoints(_attribute), world.LocalPlayerPower));
+            : (int)Math.Min(MaxPerQuestion, cfg.AttributeSteps.GetRemainingSteps(_attribute, world.GetAttributePoints(_attribute), world.LocalPlayerPower));
         return limit > 0;
     }
 }

@@ -30,8 +30,6 @@ public sealed class HotbarElement : HudElementView
 
     private int _hoveredSlot = -1; // found by the geometry pass, labelled by the text pass
 
-    internal override HudElement Element => HudElement.Hotbar;
-
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
         _hotbar.DrawSkin(spriteBatch, f.Skin, f.Fonts.NumericCaption, f.World, f.World, f.ViewportWidth, f.ViewportHeight, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, mouseScreenPos: f.BackgroundMouse);
 

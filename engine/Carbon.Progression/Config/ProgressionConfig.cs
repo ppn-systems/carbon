@@ -4,16 +4,17 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using Carbon.Contracts.Entities;
-using Carbon.Progression.Serialization;
+using System.Text.Json.Serialization;
 using Carbon.Progression.Characters;
+using Carbon.Progression.Rewards;
+using Carbon.Progression.Serialization;
 
 namespace Carbon.Progression.Config;
 
 /// <summary>
-/// Character progression tuning loaded from <c>resources/config/progression.json</c> (ADR-021): the experience curve,
-/// kill experience, attribute cost curves, per-attribute stat growth, caps and mitigation curves. The server builds it from its config snapshot and clients read the same synced document, so both
-/// sides evaluate identical numbers. Evaluation is allocation-free; tables are precomputed by <see cref="LoadFromJson"/>.
+/// Character progression numbers loaded from <c>resources/config/progression.json</c> (ADR-021): read, checked and given
+/// to the rules that stand over them, which <see cref="LoadFromJson"/> makes once. The server builds it from its config
+/// snapshot and clients read the same synced document, so both sides evaluate identical numbers.
 /// </summary>
 public sealed class ProgressionConfig
 {
@@ -22,8 +23,6 @@ public sealed class ProgressionConfig
 
     /// <summary>Highest supported schema version.</summary>
     public const int CurrentSchemaVersion = 1;
-
-    private ulong[] _cumulativeStagePower = [];
 
     /// <summary>Gets the schema version.</summary>
     public int SchemaVersion { get; init; } = CurrentSchemaVersion;
@@ -42,93 +41,6 @@ public sealed class ProgressionConfig
 
     /// <summary>Gets the per-attribute Potential (TN) cost curves and step caps (ADR-080).</summary>
     public required AttributeCostsConfig AttributeCosts { get; init; }
-
-    /// <summary>Returns the TN cost curve and step cap for <paramref name="attribute"/>.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="attribute"/> is not a direct attribute.</exception>
-    public AttributeCostConfig GetAttributeCost(PrimaryAttributeId attribute) => this.AttributeCosts.Get(attribute);
-
-    /// <summary>
-    /// Computes 100% of total Potential (TN) spent across all 9 direct attributes (<c>0..8</c>) using 128-bit saturating arithmetic (ADR-081).
-    /// </summary>
-    public ulong ComputeTotalSpentPotential(CharacterProgressionState state)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        UInt128 total = 0;
-        for (int i = 0; i <= (int)PrimaryAttributeId.Agility; i++)
-        {
-            PrimaryAttributeId attr = (PrimaryAttributeId)i;
-            uint steps = state.GetAttribute(attr);
-            if (steps > 0U && this.Attributes.Get(attr) is not null)
-            {
-                total += this.GetAttributeCost(attr).ComputeBatchCost(0U, steps);
-            }
-        }
-
-        return total >= ulong.MaxValue ? ulong.MaxValue : (ulong)total;
-    }
-
-    /// <summary>
-    /// Returns the effective step cap for <paramref name="attribute"/> at <paramref name="playerPower"/>, combining
-    /// the attribute's absolute cap (<see cref="AttributeCostConfig.MaxSteps"/>) and the current Dark Fantasy power
-    /// realm's cap (<see cref="PowerRealmTierConfig.MaxCoreSteps"/> / <see cref="PowerRealmTierConfig.MaxSpecialSteps"/>).
-    /// Returns <c>0</c> when uncapped.
-    /// </summary>
-    public uint GetEffectiveMaxSteps(PrimaryAttributeId attribute, ulong playerPower)
-    {
-        AttributeCostConfig costCurve = this.GetAttributeCost(attribute);
-        PowerRealmTierConfig realm = this.PowerRealms.Resolve(playerPower);
-        uint realmCap = costCurve.IsCapped ? realm.MaxSpecialSteps : realm.MaxCoreSteps;
-        if (costCurve.MaxSteps == 0U)
-        {
-            return realmCap;
-        }
-
-        return realmCap == 0U ? costCurve.MaxSteps : Math.Min(costCurve.MaxSteps, realmCap);
-    }
-
-    /// <summary>Returns the remaining allocatable steps for <paramref name="attribute"/> at <paramref name="playerPower"/>.</summary>
-    public uint GetRemainingSteps(PrimaryAttributeId attribute, uint currentSteps, ulong playerPower)
-    {
-        uint effectiveMax = this.GetEffectiveMaxSteps(attribute, playerPower);
-        return effectiveMax == 0U ? uint.MaxValue : (currentSteps >= effectiveMax ? 0U : effectiveMax - currentSteps);
-    }
-
-    /// <summary>
-    /// Returns the lowest higher power realm tier that unlocks additional steps for <paramref name="attribute"/>,
-    /// or <see langword="null"/> if not currently realm-locked or already at the permanent attribute cap.
-    /// </summary>
-    public PowerRealmTierConfig? ResolveRequiredRealmForMoreSteps(PrimaryAttributeId attribute, uint currentSteps, ulong playerPower)
-    {
-        if (this.GetRemainingSteps(attribute, currentSteps, playerPower) > 0U)
-        {
-            return null;
-        }
-
-        AttributeCostConfig costCurve = this.GetAttributeCost(attribute);
-        if (costCurve.MaxSteps > 0U && currentSteps >= costCurve.MaxSteps)
-        {
-            return null;
-        }
-
-        PowerRealmTierConfig currentRealm = this.PowerRealms.Resolve(playerPower);
-        IReadOnlyList<PowerRealmTierConfig> tiers = this.PowerRealms.Tiers;
-        for (int i = 0; i < tiers.Count; i++)
-        {
-            PowerRealmTierConfig candidate = tiers[i];
-            if (candidate.Tier <= currentRealm.Tier)
-            {
-                continue;
-            }
-
-            uint nextMax = this.GetEffectiveMaxSteps(attribute, candidate.MinPower);
-            if (nextMax == 0U || nextMax > currentSteps)
-            {
-                return candidate;
-            }
-        }
-
-        return null;
-    }
 
     /// <summary>Gets the 7-rank timed skill training &amp; multi-scroll configuration (ADR-080).</summary>
     public SkillTrainingConfig SkillTraining { get; init; } = new();
@@ -151,6 +63,18 @@ public sealed class ProgressionConfig
     /// <summary>Gets the mitigation and evasion curves.</summary>
     public MitigationConfig Mitigation { get; init; } = new();
 
+    /// <summary>Gets the Power each monster stage stands for.</summary>
+    [JsonIgnore]
+    public PowerStageCurve StagePower { get; private set; } = null!;
+
+    /// <summary>Gets what a kill and a hit pay.</summary>
+    [JsonIgnore]
+    public KillReward KillReward { get; private set; } = null!;
+
+    /// <summary>Gets the price and the realm caps of attribute steps.</summary>
+    [JsonIgnore]
+    public AttributeSteps AttributeSteps { get; private set; } = null!;
+
     /// <summary>Parses, validates and prepares a <c>progression.json</c> payload.</summary>
     /// <param name="json">JSON object text.</param>
     /// <returns>The ready-to-use configuration.</returns>
@@ -170,7 +94,7 @@ public sealed class ProgressionConfig
         }
 
         config.Validate();
-        config.BuildTables();
+        config.BuildRules();
         return config;
     }
 
@@ -183,259 +107,6 @@ public sealed class ProgressionConfig
         using StreamReader reader = new(stream);
         return LoadFromJson(reader.ReadToEnd());
     }
-
-    /// <summary>Returns the cumulative combat Power (SM) threshold corresponding to monster <paramref name="stage"/> (<c>1..65535</c>).</summary>
-    public ulong GetStagePowerThreshold(int stage)
-    {
-        if (stage <= 1 || _cumulativeStagePower.Length <= 1)
-        {
-            return 100UL;
-        }
-
-        if (stage <= this.MaxLevel)
-        {
-            return _cumulativeStagePower[stage];
-        }
-
-        double baseMax = _cumulativeStagePower[this.MaxLevel];
-        double scaled = baseMax * Math.Pow(1.045, stage - this.MaxLevel);
-        return scaled >= ulong.MaxValue ? ulong.MaxValue : (ulong)Math.Round(scaled);
-    }
-
-    /// <summary>Maps cumulative combat <paramref name="power"/> (SM) to an equivalent monster stage for anti-farm and loot scaling (ADR-080).</summary>
-    public int GetEquivalentStage(ulong power)
-    {
-        if (_cumulativeStagePower.Length <= 1 || power <= _cumulativeStagePower[1])
-        {
-            return 1;
-        }
-
-        ulong capPower = _cumulativeStagePower[this.MaxLevel];
-        if (power <= capPower)
-        {
-            int idx = Array.BinarySearch(_cumulativeStagePower, 1, this.MaxLevel, power);
-            return idx >= 0 ? idx : Math.Clamp((~idx) - 1, 1, this.MaxLevel);
-        }
-
-        double ratio = power / (double)capPower;
-        double extra = Math.Log(ratio) / Math.Log(1.045);
-        return Math.Clamp(this.MaxLevel + (int)Math.Floor(extra), this.MaxLevel, ushort.MaxValue);
-    }
-
-    /// <summary>Computes the base SM/TN reward a monster pays, before the stage-difference multiplier (uncapped when MaxXp == 0, ADR-080).</summary>
-    public ulong ComputeBaseKillReward(float monsterMaxHealth, int monsterLevel, bool isNight)
-    {
-        KillExperienceConfig kill = this.Experience.Kill;
-        double raw = (Math.Max(0.0, monsterMaxHealth) * kill.MaxHealthFactor) + (Math.Max(1, monsterLevel) * (double)kill.LevelFactor);
-        double xp = Math.Max(kill.MinXp, raw);
-        if (kill.MaxXp > 0f)
-        {
-            xp = Math.Min(xp, kill.MaxXp);
-        }
-
-        xp *= isNight ? kill.NightMultiplier : 1.0;
-        return xp >= ulong.MaxValue ? ulong.MaxValue : (ulong)Math.Round(xp);
-    }
-
-    /// <summary>Computes the ranked SM/TN reward a monster pays, before the stage-difference multiplier (ADR-080).</summary>
-    public ulong ComputeRankedKillReward(float monsterMaxHealth, int monsterLevel, float rankExperienceMultiplier, bool isNight)
-    {
-        ulong baseReward = this.ComputeBaseKillReward(monsterMaxHealth, monsterLevel, isNight);
-        double scaled = baseReward * (double)rankExperienceMultiplier;
-        return scaled >= ulong.MaxValue ? ulong.MaxValue : (ulong)Math.Round(scaled);
-    }
-
-    /// <summary>Scales <paramref name="baseReward"/> by the stage difference between monster and player.</summary>
-    public ulong ScaleKillReward(ulong baseReward, int monsterLevel, int playerStage)
-    {
-        if (baseReward == 0UL)
-        {
-            return 0UL;
-        }
-
-        double scaled = baseReward * (double)this.GetLevelDifferenceMultiplier(monsterLevel, playerStage);
-        if (scaled >= ulong.MaxValue)
-        {
-            return ulong.MaxValue;
-        }
-
-        return Math.Max(1UL, (ulong)Math.Round(scaled));
-    }
-
-    /// <summary>
-    /// Computes incremental SM/TN reward granted by a single damaging hit (or killing blow) from a finite per-monster pool (ADR-080).
-    /// </summary>
-    public ulong ComputeHitReward(
-        ulong totalBaseReward,
-        float monsterMaxHealth,
-        int monsterLevel,
-        int playerStage,
-        float effectiveDamage,
-        bool isKilled,
-        ref ulong grantedBaseReward,
-        ref float pendingBaseFraction)
-    {
-        if (totalBaseReward == 0UL || grantedBaseReward >= totalBaseReward)
-        {
-            return 0UL;
-        }
-
-        ulong remainingBase = totalBaseReward - grantedBaseReward;
-        if (isKilled)
-        {
-            grantedBaseReward = totalBaseReward;
-            pendingBaseFraction = 0f;
-            return this.ScaleKillReward(remainingBase, monsterLevel, playerStage);
-        }
-
-        if (effectiveDamage <= 0f || monsterMaxHealth <= 0f)
-        {
-            return 0UL;
-        }
-
-        float mult = this.GetLevelDifferenceMultiplier(monsterLevel, playerStage);
-        if (mult <= 0f)
-        {
-            return 0UL;
-        }
-
-        double fraction = Math.Clamp(effectiveDamage / (double)monsterMaxHealth, 0.0, 1.0);
-        double accrued = (totalBaseReward * fraction) + pendingBaseFraction;
-        ulong wholeBase = (ulong)Math.Floor(accrued);
-        if (wholeBase > remainingBase)
-        {
-            wholeBase = remainingBase;
-        }
-
-        if (wholeBase == 0UL)
-        {
-            pendingBaseFraction = (float)accrued;
-            return 0UL;
-        }
-
-        ulong minBaseForOne = (ulong)Math.Ceiling(1.0 / mult);
-        double scaledD = wholeBase * (double)mult;
-        ulong scaled = scaledD >= ulong.MaxValue ? ulong.MaxValue : (ulong)Math.Round(scaledD);
-        if (scaled == 0UL)
-        {
-            if (wholeBase < minBaseForOne)
-            {
-                pendingBaseFraction = (float)accrued;
-                return 0UL;
-            }
-
-            scaled = 1UL;
-            wholeBase = minBaseForOne;
-        }
-
-        grantedBaseReward += wholeBase;
-        pendingBaseFraction = (float)Math.Max(0.0, accrued - wholeBase);
-        return scaled;
-    }
-
-    /// <summary>Gets the kill experience multiplier for a <paramref name="monsterLevel"/> kill by a <paramref name="playerLevel"/> player.</summary>
-    /// <param name="monsterLevel">Monster level.</param>
-    /// <param name="playerLevel">Player level.</param>
-    /// <returns>The multiplier.</returns>
-    public float GetLevelDifferenceMultiplier(int monsterLevel, int playerLevel)
-    {
-        LevelDifferenceConfig diff = this.Experience.Kill.LevelDifference;
-        int delta = monsterLevel - playerLevel;
-        if (delta >= 0)
-        {
-            return MathF.Min(diff.MaxMultiplier, 1f + (delta * diff.BonusPerLevel));
-        }
-
-        int below = -delta - diff.GraceLevels;
-        return below <= 0 ? 1f : MathF.Max(diff.MinMultiplier, 1f - (below * diff.PenaltyPerLevel));
-    }
-
-    /// <summary>
-    /// Computes derived stats from base stats, race modifiers, attribute allocations, and summed gear bonuses, then applies the caps.
-    /// </summary>
-    /// <param name="progression">Allocations (<see langword="null"/> = none).</param>
-    /// <param name="gear">Summed equipment bonuses.</param>
-    /// <param name="raceModifiers">The character's race stat changes from <c>races.json</c> (ADR-042), or <see langword="null"/>.</param>
-    /// <returns>The derived stats.</returns>
-    public DerivedCharacterStats ComputeStats(CharacterProgressionState? progression, in GearStatBonus gear, StatBlock? raceModifiers = null)
-    {
-        StatAccumulator acc = default;
-        acc.Add(this.BaseStats, 1f);
-        if (raceModifiers is not null)
-        {
-            acc.Add(raceModifiers, 1f);
-        }
-
-        if (progression is not null)
-        {
-            for (int i = 0; i < CharacterProgressionState.MaxAttributeSlots; i++)
-            {
-                PrimaryAttributeId id = (PrimaryAttributeId)i;
-                uint points = progression.GetAttribute(id);
-                StatBlock? block = points == 0U ? null : this.Attributes.Get(id);
-                if (block is not null)
-                {
-                    acc.Add(block, points);
-                }
-            }
-        }
-
-        acc.MaxHealth += gear.MaxHealth;
-        acc.MaxMana += gear.MaxMana;
-        acc.Defense += gear.Defense;
-        acc.MagicResist += gear.Defense * this.ArmorMagicResistFraction;
-        acc.CritChance += gear.CritChance;
-        acc.AttackSpeed += gear.AttackSpeed;
-        acc.MoveSpeed += gear.MoveSpeed;
-        acc.MaxHealth *= 1f + gear.MaxHealthBonus;
-        acc.MaxMana *= 1f + gear.MaxManaBonus;
-
-        return new DerivedCharacterStats(
-            acc.MaxHealth,
-            acc.MaxMana,
-            acc.MaxStamina,
-            acc.Defense,
-            acc.Attack,
-            MathF.Min(this.Caps.MoveSpeed, acc.MoveSpeed),
-            acc.SpellPower,
-            acc.MagicResist,
-            MathF.Min(this.Caps.CritChance, acc.CritChance),
-            MathF.Min(this.Caps.CritDamage, acc.CritDamage),
-            MathF.Min(this.Caps.AttackSpeed, acc.AttackSpeed),
-            acc.Evasion,
-            acc.HealthRegen + (acc.MaxHealth * this.HealthRegenMaxHealthFraction),
-            acc.ManaRegen + (acc.MaxMana * this.ManaRegenMaxManaFraction),
-            gear.DamageBonus);
-    }
-
-    /// <summary>
-    /// Mitigates a hit of <paramref name="rawDamage"/> by the defender's defense or magic resist against an attacker of
-    /// <paramref name="attackerLevel"/>. Any positive hit deals at least 1.
-    /// </summary>
-    /// <param name="rawDamage">Incoming damage.</param>
-    /// <param name="kind">Damage kind.</param>
-    /// <param name="stats">Defender stats.</param>
-    /// <param name="attackerLevel">Attacker level.</param>
-    /// <returns>Damage after mitigation.</returns>
-    public float Mitigate(float rawDamage, DamageKind kind, in DerivedCharacterStats stats, int attackerLevel)
-    {
-        if (!(rawDamage > 0f))
-        {
-            return 0f;
-        }
-
-        float reduction = kind == DamageKind.Magical
-            ? this.Mitigation.Magical.Evaluate(stats.MagicResist, attackerLevel)
-            : this.Mitigation.Physical.Evaluate(stats.Defense, attackerLevel);
-        return MathF.Max(1f, rawDamage * (1f - reduction));
-    }
-
-    /// <summary>Gets the defender's dodge chance against an attacker of <paramref name="attackerLevel"/>.</summary>
-    /// <param name="stats">Defender stats.</param>
-    /// <param name="attackerLevel">Attacker level.</param>
-    /// <returns>Dodge chance in <c>[0, evasion cap]</c>.</returns>
-    public float GetEvasionChance(in DerivedCharacterStats stats, int attackerLevel) =>
-        this.Mitigation.Evasion.Evaluate(stats.Evasion, attackerLevel);
 
     /// <summary>Checks every value against its allowed range.</summary>
     /// <exception cref="InvalidDataException">Thrown when a value is out of range or tables are inconsistent.</exception>
@@ -559,75 +230,10 @@ public sealed class ProgressionConfig
         }
     }
 
-    private void BuildTables()
+    private void BuildRules()
     {
-        IReadOnlyList<XpAnchor> anchors = this.Experience.XpToNext;
-        uint[] xp = new uint[this.MaxLevel + 1];
-        int seg = 0;
-        for (int lv = 1; lv < this.MaxLevel; lv++)
-        {
-            while (seg + 1 < anchors.Count && anchors[seg + 1].Level <= lv)
-            {
-                seg++;
-            }
-
-            XpAnchor a = anchors[seg];
-            if (seg + 1 >= anchors.Count || lv == a.Level)
-            {
-                xp[lv] = (uint)a.Xp;
-                continue;
-            }
-
-            // Geometric interpolation keeps the growth rate smooth between anchors and the curve strictly monotonic.
-            XpAnchor next = anchors[seg + 1];
-            double t = (double)(lv - a.Level) / (next.Level - a.Level);
-            double value = Math.Exp(Math.Log(a.Xp) + ((Math.Log(next.Xp) - Math.Log(a.Xp)) * t));
-            xp[lv] = (uint)Math.Round(value);
-        }
-
-        ulong[] stagePower = new ulong[this.MaxLevel + 1];
-        stagePower[1] = 100UL;
-        for (int lv = 2; lv <= this.MaxLevel; lv++)
-        {
-            stagePower[lv] = stagePower[lv - 1] + xp[lv - 1];
-        }
-
-        _cumulativeStagePower = stagePower;
-    }
-
-    private struct StatAccumulator
-    {
-        public float MaxHealth;
-        public float MaxMana;
-        public float MaxStamina;
-        public float Defense;
-        public float MagicResist;
-        public float Attack;
-        public float SpellPower;
-        public float CritChance;
-        public float CritDamage;
-        public float AttackSpeed;
-        public float MoveSpeed;
-        public float Evasion;
-        public float HealthRegen;
-        public float ManaRegen;
-
-        public void Add(StatBlock block, float scale)
-        {
-            this.MaxHealth += block.MaxHealth * scale;
-            this.MaxMana += block.MaxMana * scale;
-            this.MaxStamina += block.MaxStamina * scale;
-            this.Defense += block.Defense * scale;
-            this.MagicResist += block.MagicResist * scale;
-            this.Attack += block.Attack * scale;
-            this.SpellPower += block.SpellPower * scale;
-            this.CritChance += block.CritChance * scale;
-            this.CritDamage += block.CritDamage * scale;
-            this.AttackSpeed += block.AttackSpeed * scale;
-            this.MoveSpeed += block.MoveSpeed * scale;
-            this.Evasion += block.Evasion * scale;
-            this.HealthRegen += block.HealthRegen * scale;
-            this.ManaRegen += block.ManaRegen * scale;
-        }
+        this.StagePower = new PowerStageCurve(this.Experience.XpToNext, this.MaxLevel);
+        this.KillReward = new KillReward(this.Experience.Kill);
+        this.AttributeSteps = new AttributeSteps(this.AttributeCosts, this.PowerRealms, this.Attributes);
     }
 }

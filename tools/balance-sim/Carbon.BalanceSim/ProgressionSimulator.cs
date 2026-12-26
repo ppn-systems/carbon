@@ -162,7 +162,7 @@ internal sealed class ProgressionSimulator
             _record.ReachRealm(realm.Tier, _training.HighestRank);
         }
 
-        int newStage = Math.Min(_profile.TargetLevel, _progression.GetEquivalentStage(_state.Hero.Power));
+        int newStage = Math.Min(_profile.TargetLevel, _progression.StagePower.GetEquivalentStage(_state.Hero.Power));
         while (_state.Hero.Level < newStage)
         {
             _record.CloseLevel(_wardrobe.GearText());

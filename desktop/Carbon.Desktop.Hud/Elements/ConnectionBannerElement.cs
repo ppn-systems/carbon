@@ -12,8 +12,6 @@ internal sealed class ConnectionBannerElement(HudSurface surface) : HudElementVi
 {
     private readonly ConnectionBannerWidget _widget = new();
 
-    internal override HudElement Element => HudElement.ConnectionBanner;
-
     internal override bool IsShown => _widget.IsVisible;
 
     public SessionLinkState State => _widget.State;

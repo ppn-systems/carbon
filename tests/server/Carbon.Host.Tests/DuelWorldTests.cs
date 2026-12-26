@@ -496,7 +496,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
     public async Task EqualFighters_AttackingWithoutPause_LastBetweenEightAndThirtySeconds(int level, string weapon, string head, string chest, string legs, string feet)
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
-        ulong power = level == 1 ? 100UL : ProgressionConfig.LoadShippedDefaults().GetStagePowerThreshold(level);
+        ulong power = level == 1 ? 100UL : ProgressionConfig.LoadShippedDefaults().StagePower.GetStagePowerThreshold(level);
         (ushort, ItemSlot)[] gear = f.Gear(weapon, head, chest, legs, feet);
         await f.EnterAsync(ConnA, "Alice", 0, power, gear).ConfigureAwait(true);
         await f.EnterAsync(ConnB, "Bob", 0, power, gear).ConfigureAwait(true);

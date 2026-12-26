@@ -9,7 +9,6 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
-using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Audio;
 
@@ -88,8 +87,14 @@ public struct WorldSoundFrame
     /// <summary>Gets or sets the count of party pings received (ADR-122).</summary>
     public uint PingSerial { get; set; }
 
-    /// <summary>Gets or sets the open modal.</summary>
-    public HudModalKind Modal { get; set; }
+    /// <summary>Gets or sets a value indicating whether a window is open.</summary>
+    public bool WindowOpen { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the open window is the trader's.</summary>
+    public bool TraderOpen { get; set; }
+
+    /// <summary>Gets or sets the count of changes of the open window (a change is a window opening or closing).</summary>
+    public uint WindowSerial { get; set; }
 
     /// <summary>Gets or sets a value indicating whether a lit furnace is near (see <see cref="FurnacePosition"/>).</summary>
     public bool HasLitFurnace { get; set; }

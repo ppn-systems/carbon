@@ -12,7 +12,6 @@ using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Progression.Config;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Abstractions.World;
@@ -154,22 +153,21 @@ public static class ItemUseRules
             return Warning("hud.skills.scroll_wrong_race");
         }
 
-        byte rank = world.GetSkillRank(skill.Id);
-        if (rank >= skill.MaxRank)
+        SkillRankCheck next = SkillRankRequirement.Check(
+            world.Progression?.Current?.SkillTraining, skill, world.GetSkillRank(skill.Id), world.LocalPlayerPower, world.IsLocalPlayerCreative);
+        if (next.Verdict == SkillRankVerdict.HighestRank)
         {
             return Warning("hud.skills.scroll_max_rank");
         }
 
-        ProgressionConfig? config = world.Progression.Current;
-        if (world.IsLocalPlayerCreative || config is null ||
-            !config.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out ulong power, out _, out _, out _, out int cost))
+        if (world.IsLocalPlayerCreative || next.Verdict == SkillRankVerdict.NotListed)
         {
             return null;
         }
 
-        if (world.LocalPlayerPower < power)
+        if (next.Verdict == SkillRankVerdict.NeedsPower)
         {
-            return HudNotice.Warning(GameText.Format("hud.skills.scroll_need_power", new TextArg("power", power)));
+            return HudNotice.Warning(GameText.Format("hud.skills.scroll_need_power", new TextArg("power", next.RequiredPower)));
         }
 
         int held = 0;
@@ -182,8 +180,8 @@ public static class ItemUseRules
             }
         }
 
-        return held < cost
-            ? HudNotice.Warning(GameText.Format("hud.skills.scroll_need_count", new TextArg("count", cost), new TextArg("held", held)))
+        return held < next.ScrollCount
+            ? HudNotice.Warning(GameText.Format("hud.skills.scroll_need_count", new TextArg("count", next.ScrollCount), new TextArg("held", held)))
             : null;
     }
 

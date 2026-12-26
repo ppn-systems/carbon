@@ -115,7 +115,8 @@ public sealed class ToastPlacementTests
     [Fact]
     public void OverAWindow_TheColumnIsHiddenAndTheToastsKeepTheCorner()
     {
-        using HudOverlayRenderer hud = Hud(new HudUiState { ShowSkillMasterModal = true }, showMinimap: true);
+        using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
+        hud.State.Windows.Open(hud.SkillMasterWindow);
 
         (float right, float top) = hud.GetToastAnchor(QuietWorld.For<IWorldReadModel>(), 1280);
 

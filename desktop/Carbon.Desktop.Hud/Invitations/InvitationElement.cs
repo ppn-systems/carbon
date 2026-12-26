@@ -11,8 +11,6 @@ namespace Carbon.Desktop.Hud.Invitations;
 /// <summary>The invitation cards above the minimap (trade, duel and party).</summary>
 internal sealed class InvitationElement(HudSurface surface) : HudElementView
 {
-    internal override HudElement Element => HudElement.Invitations;
-
     /// <summary>Puts this frame's invitations into their places; call it before the column is moved down.</summary>
     public void Arrange(float frameDt)
     {

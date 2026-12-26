@@ -294,7 +294,7 @@ public static class Program
             new StoredAchievementHistory(stores.Codex, stores.Tower, creatureContent.Catalog),
             logger);
         AchievementLedger achievements = new(
-            achievementBook, achievementStorage, achievementAnnouncer, world.DefaultWorld.Progression.GetEquivalentStage);
+            achievementBook, achievementStorage, achievementAnnouncer, world.DefaultWorld.Progression.StagePower.GetEquivalentStage);
         shared.Achievements.Set(achievements);
         shared.AchievementStorage.Set(achievementStorage);
         social.Achievements = achievements;

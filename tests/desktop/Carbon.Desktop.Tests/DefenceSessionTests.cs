@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Desktop.Hud.Elements;
 using System.Linq;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Networking.Player;
 using FluentAssertions;
@@ -92,7 +92,7 @@ public sealed class DefenceSessionTests
     [Fact]
     public void Banner_IsPartOfTheHudAndEveryPhaseHasText()
     {
-        HudComposition.MainHud.ToArray().Should().Contain(HudElement.DefenceBanner);
+        HudLists.Of(c => c.MainHud).Should().Contain(typeof(DefenceBannerElement));
         foreach (DefencePhase phase in System.Enum.GetValues<DefencePhase>().Where(p => p != DefencePhase.None))
         {
             DefenceView view = new(phase, 2, 5, 7, 43, 33);

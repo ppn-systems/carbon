@@ -37,7 +37,7 @@ public sealed class CharacterDialogTests : IDisposable
     private readonly ProgressionConfig _config = ProgressionConfig.LoadShippedDefaults();
     private readonly SyncedProgressionConfig _progression = new();
     private readonly SubstituteWorldSession _session = new();
-    private readonly HudUiState _state = new() { ShowPlayerModal = true };
+    private readonly HudUiState _state = new();
     private readonly ManualClock _clock = new();
     private readonly IGameplayController _controller = Substitute.For<IGameplayController>();
     private readonly HudOverlayRenderer _hud;
@@ -51,6 +51,7 @@ public sealed class CharacterDialogTests : IDisposable
         _session.Inner.LocalPlayerPotential.Returns(10_000_000UL);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state);
+        _state.Windows.Open(_hud.PlayerWindow);
         _hud.CharacterTab.Time = _clock;
     }
 
@@ -68,7 +69,7 @@ public sealed class CharacterDialogTests : IDisposable
         _controller.ReceivedCalls().Should().BeEmpty("the window asks first");
 
         _hud.CharacterTab.CloseCharacterUpgradePopup();
-        _session.Inner.LocalPlayerPotential.Returns(_config.GetAttributeCost(Attack).ComputeBatchCost(0U, 1));
+        _session.Inner.LocalPlayerPotential.Returns(_config.AttributeSteps.GetAttributeCost(Attack).ComputeBatchCost(0U, 1));
         this.Press(Plus(Attack));
 
         _hud.CharacterTab.IsCharacterUpgradePopupOpen.Should().BeFalse();
@@ -98,7 +99,7 @@ public sealed class CharacterDialogTests : IDisposable
     [Fact]
     public void Question_Max_TakesWhatThePotentialPaysFor()
     {
-        AttributeCostConfig cost = _config.GetAttributeCost(Attack);
+        AttributeCostConfig cost = _config.AttributeSteps.GetAttributeCost(Attack);
         _session.Inner.LocalPlayerPotential.Returns(cost.ComputeBatchCost(0U, 7) + 1UL);
         UiDialogLayout dialog = Dialog(stepper: true);
         this.Press(Plus(Attack));
@@ -115,7 +116,7 @@ public sealed class CharacterDialogTests : IDisposable
     [InlineData(1UL, 0)]
     [InlineData(ulong.MaxValue, 40)]
     public void Affordable_StaysInsideTheLimit(ulong potential, int expected) =>
-        AttributeQuestion.Affordable(_config.GetAttributeCost(Attack), 0U, 40, potential).Should().Be(expected);
+        AttributeQuestion.Affordable(_config.AttributeSteps.GetAttributeCost(Attack), 0U, 40, potential).Should().Be(expected);
 
     [Fact]
     public void Question_Cancel_ClosesItAndKeepsTheSheet()
@@ -124,7 +125,7 @@ public sealed class CharacterDialogTests : IDisposable
         this.Press(Dialog(stepper: true).Cancel);
 
         _hud.CharacterTab.IsCharacterUpgradePopupOpen.Should().BeFalse();
-        _state.ShowPlayerModal.Should().BeTrue();
+        _hud.PlayerWindow.IsOpen.Should().BeTrue();
         _controller.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -153,8 +154,8 @@ public sealed class CharacterDialogTests : IDisposable
         _session.Inner.GetAttributePoints(PrimaryAttributeId.MaxHealth).Returns(6U);
 
         AttributeRespec.ComputeRefundPotential(_session, _config).Should().Be(
-            _config.GetAttributeCost(Attack).ComputeBatchCost(0U, 4U) +
-            _config.GetAttributeCost(PrimaryAttributeId.MaxHealth).ComputeBatchCost(0U, 6U));
+            _config.AttributeSteps.GetAttributeCost(Attack).ComputeBatchCost(0U, 4U) +
+            _config.AttributeSteps.GetAttributeCost(PrimaryAttributeId.MaxHealth).ComputeBatchCost(0U, 6U));
     }
 
     [Theory]
@@ -193,7 +194,7 @@ public sealed class CharacterDialogTests : IDisposable
 
     private void Press(RectangleF button)
     {
-        _state.ActivePlayerTab = PlayerModalTab.Character;
+        _hud.PlayerWindow.ActiveTab = PlayerModalTab.Character;
         HudPointer pointer = new(
             _session, _controller, Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(),
             new Vector2(button.X + 1f, button.Y + 1f), Width, Height);

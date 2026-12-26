@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Elements;
 
@@ -16,7 +15,15 @@ public sealed class BountyBoardWindow : HudWindow
 
     internal BountyBoardWindow(HudSurface surface) => _surface = surface;
 
-    internal override HudModalKind Kind => HudModalKind.BountyBoard;
+    /// <summary>Gets the tile of the bounty board the window was opened at.</summary>
+    public (int TileX, int TileY) BoardTile { get; private set; }
+
+    /// <summary>Opens the window at the board on a tile.</summary>
+    public void Open(int tileX, int tileY)
+    {
+        this.BoardTile = (tileX, tileY);
+        this.Registry.Open(this);
+    }
 
     internal override void Render(in HudWindowFrame f)
     {
