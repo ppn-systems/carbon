@@ -152,7 +152,9 @@ internal sealed class WorldFeatures
     public required LingerService Linger { get; init; }
     public required AoiReplicator Replication { get; init; }
     public required PowerAwardService Power { get; init; }
-    public required FastTravelService FastTravel { get; init; }
+    public required HomeRecalls HomeRecalls { get; init; }
+    public required TravelPlaces TravelPlaces { get; init; }
+    public required StationAccess StationAccess { get; init; }
     public required WorldLifecycleEventBuffer LifecycleEvents { get; init; }
     public required ArenaGrounds Arenas { get; init; }
     public required ArenaDispatch ArenaDispatch { get; init; }
@@ -253,7 +255,9 @@ internal sealed class WorldFeatures
     public required NeedsService Needs { get; init; }
     public required Persistence.OwedCharacters Owed { get; init; }
     public required PartyRewards PartyRewards { get; init; }
-    public required CharacterPersistenceService Persistence { get; init; }
+    public required CharacterExchanges Exchanges { get; init; }
+    public required CharacterSaveHolds SaveHolds { get; init; }
+    public required CharacterSaveQueue SaveQueue { get; init; }
     public required PetStable PetStable { get; init; }
     public required WorldPopulation Population { get; init; }
     public required CharacterProgressionService ProgressionService { get; init; }

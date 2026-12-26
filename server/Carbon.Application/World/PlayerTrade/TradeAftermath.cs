@@ -13,7 +13,7 @@ namespace Carbon.Application.World.PlayerTrade;
 internal sealed class TradeAftermath(
     CharacterProgressionService progression,
     CharacterChanges changes,
-    CharacterPersistenceService persistence,
+    CharacterExchanges exchanges,
     PlayerUpdateReplicator updates,
     AchievementRecorder achievements,
     WorldSimulation simulation)
@@ -22,7 +22,7 @@ internal sealed class TradeAftermath(
     {
         progression.RecomputeDerivedStats(state);
         changes.MarkDirty(state, inventoryChanged: true);
-        persistence.MarkTraded(state.SourceCharacter.Id);
+        exchanges.MarkTraded(state.SourceCharacter.Id);
         updates.StageStats(state, leveledUp: false);
         achievements.OnAchievementDeedLocked(state, AchievementDeed.TradeCompleted);
         if (simulation.Entities.HasTransform(state.Entity))
