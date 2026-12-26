@@ -50,33 +50,19 @@ public sealed class PasswordChangeHostTests
     }
 
     [Fact]
-    public async Task PasswordChange_ClosesAConnectionThatTookOverAnOpenOne() =>
+    public async Task Resume_OfAnOpenConnection_TakesNothingOver() =>
         _ = await OnRealHostAsync(async port =>
         {
-            using TcpSession changer = await RegisterAsync(port, Name).ConfigureAwait(true);
-            using TcpSession first = await ConnectAsync(port).ConfigureAwait(true);
-            (await SignInAsync(first, Old).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
-            using TcpSession second = await TakeOverAsync(port, first).ConfigureAwait(true);
-
-            (await ChangeAsync(changer, Old, New).ConfigureAwait(true)).Should().Be(PasswordChangeCode.Ok);
-
-            await Eventually.UntilAsync(() => !second.IsConnected, "the connection that took over is closed").ConfigureAwait(true);
-            changer.IsConnected.Should().BeTrue();
-        }).ConfigureAwait(true);
-
-    [Fact]
-    public async Task Ban_ClosesAConnectionThatTookOverAnOpenOne() =>
-        _ = await OnRealHostAsync(async (port, directory, _) =>
-        {
-            using TcpSession owner = await SignInAsOwnerAsync(port, directory).ConfigureAwait(true);
             using TcpSession first = await RegisterAsync(port, Name).ConfigureAwait(true);
-            using TcpSession second = await TakeOverAsync(port, first).ConfigureAwait(true);
 
-            using CommandExecute command = new() { Text = $"/ban {Name}" };
-            using CommandFeedback feedback = await owner.RequestAsync<CommandFeedback>(command, s_request).ConfigureAwait(true);
-            feedback.Code.Should().Be(CommandFeedbackCode.PlayerBanned);
+            // A copy: the handshake of the second session must not rewrite the keys the first one talks with.
+            SessionState copied = new() { SessionToken = first.State.SessionToken, Secret = first.State.Secret };
+            using TcpSession second = new(Options(port), copied);
+            bool wasResumed = await second.ConnectWithResumeAsync("127.0.0.1", port, CancellationToken.None).ConfigureAwait(true);
 
-            await Eventually.UntilAsync(() => !second.IsConnected, "the connection that took over is closed").ConfigureAwait(true);
+            wasResumed.Should().BeFalse("the server keeps no session to hand over");
+            (await IsSignedInAsync(second).ConfigureAwait(true)).Should().BeFalse("the new connection signed in nowhere");
+            (await IsSignedInAsync(first).ConfigureAwait(true)).Should().BeTrue("the open connection keeps its own sign-in");
         }).ConfigureAwait(true);
 
     [Fact]
@@ -126,16 +112,6 @@ public sealed class PasswordChangeHostTests
         using AuthResult account = await tcp.RequestAsync<AuthResult>(register, s_request).ConfigureAwait(true);
         account.Status.Should().Be(AuthStatus.Ok);
         return tcp;
-    }
-
-    // Resumes the session of a connection that is still open: the server moves it over, signed in as it was.
-    private static async Task<TcpSession> TakeOverAsync(ushort port, TcpSession open)
-    {
-        TcpSession second = new(Options(port), open.State);
-        (await second.ConnectWithResumeAsync("127.0.0.1", port, CancellationToken.None).ConfigureAwait(true))
-            .Should().BeTrue("the check is about a resumed connection");
-        (await IsSignedInAsync(second).ConfigureAwait(true)).Should().BeTrue("the takeover keeps the live sign-in");
-        return second;
     }
 
     private static Task<string> OnRealHostAsync(Func<ushort, Task> play) => OnRealHostAsync((port, _, _) => play(port));
@@ -201,7 +177,7 @@ public sealed class PasswordChangeHostTests
         (await SignInAsync(other, Old).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
         Bytes32 otherToken = await RequestTokenAsync(other).ConfigureAwait(true);
 
-        // A device whose connection dropped while signed in: the server keeps its session for a resume.
+        // A device whose connection dropped while signed in, holding all it would need to resume it.
         using TcpSession dropped = await ConnectAsync(port).ConfigureAwait(true);
         (await SignInAsync(dropped, Old).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
         SessionState kept = dropped.State;
@@ -217,8 +193,8 @@ public sealed class PasswordChangeHostTests
 
         using TcpSession resumed = new(Options(port), kept);
         bool wasResumed = await resumed.ConnectWithResumeAsync("127.0.0.1", port, CancellationToken.None).ConfigureAwait(true);
-        wasResumed.Should().BeTrue("the check below is about a resumed connection");
-        (await IsSignedInAsync(resumed).ConfigureAwait(true)).Should().BeFalse("a resumed connection is not signed in");
+        wasResumed.Should().BeFalse("the server resumes no transport");
+        (await IsSignedInAsync(resumed).ConfigureAwait(true)).Should().BeFalse("the handshake that followed signed in nobody");
 
         using TcpSession after = await ConnectAsync(port).ConfigureAwait(true);
         using (TokenSignInRequest byToken = new() { Token = otherToken, ClientProtocolVersion = WireProtocol.Version })
@@ -245,29 +221,18 @@ public sealed class PasswordChangeHostTests
         return result.Token;
     }
 
-    // Asks more than once: the first frames a resumed connection sends can fall in the replay window and go unanswered.
     private static async Task<bool> IsSignedInAsync(TcpSession tcp)
     {
-        RequestOptions once = s_request.WithTimeout(2_000);
-        for (int attempt = 0; attempt < 8; attempt++)
+        using RememberTokenRequest request = new();
+        try
         {
-            using RememberTokenRequest request = new();
-            try
-            {
-                using RememberTokenResult result = await tcp.RequestAsync<RememberTokenResult>(request, once).ConfigureAwait(true);
-                return !result.Token.IsZero;
-            }
-            catch (RequestRejectedException)
-            {
-                return false;
-            }
-            catch (TimeoutException)
-            {
-                // Ask again.
-            }
+            using RememberTokenResult result = await tcp.RequestAsync<RememberTokenResult>(request, s_request).ConfigureAwait(true);
+            return !result.Token.IsZero;
         }
-
-        throw new TimeoutException("The resumed connection answered nothing.");
+        catch (RequestRejectedException)
+        {
+            return false;
+        }
     }
 
     private static async Task<PasswordChangeCode> ChangeAsync(TcpSession tcp, string current, string next)

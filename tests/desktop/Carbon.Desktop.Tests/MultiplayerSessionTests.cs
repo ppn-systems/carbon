@@ -466,7 +466,7 @@ public sealed class MultiplayerSessionTests
                 await clientA.Connection.CutLinksForTestingAsync().ConfigureAwait(true);
                 clientA.IsConnected.Should().BeFalse();
                 clientA.IsUdpActive.Should().BeFalse();
-                clientA.ConnectionLabel.Should().Be("OFFLINE");
+                clientA.ConnectionLabel.Should().Be("RECONNECTING", "the hero is not back, so the player is told it is being brought back");
                 clientA.IsReady.Should().BeTrue("local world simulation stays alive while reconnecting");
 
                 await Eventually.UntilAsync(

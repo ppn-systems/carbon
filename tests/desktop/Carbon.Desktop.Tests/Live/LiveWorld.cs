@@ -104,14 +104,24 @@ internal sealed class LiveWorld : IAsyncDisposable
         this.World(worldId).Chunks.Buildings.ForcePlaceStructure(tileX, tileY, kind);
 
     /// <summary>Registers an account, creates its character, seeds the stored row and enters the world.</summary>
-    public async Task<LiveHeroClient> JoinAsync(string name, HeroSeed seed)
+    /// <param name="name">The character's name.</param>
+    /// <param name="seed">What the stored character holds.</param>
+    /// <param name="through">The port of a relay the client goes through; <see langword="null"/> goes straight to the server.</param>
+    public async Task<LiveHeroClient> JoinAsync(string name, HeroSeed seed, ushort? through = null)
     {
         string account = $"account{_heroes.Count}";
         // Listed before it enters, so disposing the world disposes its client whatever happens next.
-        LiveHeroClient hero = new(name, this.NewClient(name));
+        ushort port = through ?? _server.TcpPort;
+        LiveHeroClient hero = new(name, this.NewClient(name, port));
         _heroes.Add(hero);
         MultiplayerSession client = hero.Client;
-        Guid id = await LiveHeroClient.CreateCharacterAsync(client, _server.TcpPort, account, name).ConfigureAwait(true);
+        if (through is ushort relayPort)
+        {
+            // The server's ticket names its own port, past the relay.
+            client.Connection.DatagramPortForTesting = relayPort;
+        }
+
+        Guid id = await LiveHeroClient.CreateCharacterAsync(client, port, account, name).ConfigureAwait(true);
         CharacterRecord record = (await _server.Characters.FindByIdAsync(id).ConfigureAwait(true))!;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         seed.Bag?.Invoke(bag);
@@ -140,7 +150,7 @@ internal sealed class LiveWorld : IAsyncDisposable
     /// <summary>Signs a second client in to the account of the hero that joined <paramref name="index"/>th; it enters no world.</summary>
     public async Task<MultiplayerSession> SignInAgainAsync(int index)
     {
-        LiveHeroClient device = new(_heroes[index].Name, this.NewClient(_heroes[index].Name));
+        LiveHeroClient device = new(_heroes[index].Name, this.NewClient(_heroes[index].Name, _server.TcpPort));
         (await device.Client.LoginAsync("127.0.0.1", _server.TcpPort, $"account{index}", "password123").ConfigureAwait(true))
             .Succeeded.Should().BeTrue();
         _devices.Add(device);
@@ -161,11 +171,12 @@ internal sealed class LiveWorld : IAsyncDisposable
         return device;
     }
 
-    /// <summary>Runs server ticks and client frames until <paramref name="until"/> holds, at least one of them; fails after 10 seconds.</summary>
+    /// <summary>Runs server ticks and client frames until <paramref name="until"/> holds, at least one of them; fails after <paramref name="limit"/>.</summary>
     /// <param name="until">The condition.</param>
     /// <param name="expected">What the failure says was expected.</param>
     /// <param name="ask">Sends a query again, at the start and then every half second, for an answer the server only gives when asked.</param>
-    public async Task UntilAsync(Func<bool> until, string expected, Action? ask = null)
+    /// <param name="limit">How long to wait; 10 seconds when not said.</param>
+    public async Task UntilAsync(Func<bool> until, string expected, Action? ask = null, TimeSpan? limit = null)
     {
         Stopwatch? asked = null;
         async Task AskAndRunFrameAsync()
@@ -180,7 +191,7 @@ internal sealed class LiveWorld : IAsyncDisposable
         }
 
         await AskAndRunFrameAsync().ConfigureAwait(true);
-        await Eventually.UntilAsync(until, expected, AskAndRunFrameAsync, pauseMilliseconds: 0, s_limit).ConfigureAwait(true);
+        await Eventually.UntilAsync(until, expected, AskAndRunFrameAsync, pauseMilliseconds: 0, limit ?? s_limit).ConfigureAwait(true);
     }
 
     /// <summary>Fails unless every one of <paramref name="packets"/> reached a handler of this server.</summary>
@@ -208,8 +219,8 @@ internal sealed class LiveWorld : IAsyncDisposable
         await _server.DisposeAsync().ConfigureAwait(true);
     }
 
-    private MultiplayerSession NewClient(string name) =>
-        new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = _server.TcpPort, CharacterName = name }, _clientClock);
+    private MultiplayerSession NewClient(string name, ushort port) =>
+        new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = port, CharacterName = name }, _clientClock);
 
     private async Task FrameAsync()
     {
