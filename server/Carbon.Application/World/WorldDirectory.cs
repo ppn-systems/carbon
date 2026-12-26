@@ -190,9 +190,12 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
             RiftTelling telling = new(rift.Features.Sinks.Rifts, this.Shared.Notices, rift.Features.RiftLedger, rift.Features.RiftDraw!.Time, rift.Features.RiftTicks!);
             RiftSetOut setOut = new(
                 offers, attendance, rift.Features.RiftAdmission!, new ArenaEntry(_transfers, rift.WorldId, WorldTransferPurpose.Rift, _logger), telling, _logger);
+            RiftProgressLoads loads = new(rift.Features.RiftLedger, _logger);
+            RiftOpening opening = new(
+                attendance, offers, rift.Features.RiftAdmission!, rift.Features.RiftLedger, loads, rift.Features.RiftDraw!, telling);
             _riftOffers = new RiftOfferService(
                 offers, setOut, attendance, rift.Features.RiftAdmission!, this.DefaultWorld.Features.RiftDesk, rift.Features.RiftLedger,
-                rift.Features.RiftDraw!, telling, rift.Features.RiftTicks!, _shutdownDoors, _logger);
+                opening, loads, telling, rift.Features.RiftTicks!, _shutdownDoors);
         }
     }
 

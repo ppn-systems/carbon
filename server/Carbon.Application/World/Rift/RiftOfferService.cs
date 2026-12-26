@@ -5,13 +5,10 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.Persistence;
 using Carbon.Application.World.Arenas;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
-using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
-using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Rift;
 
@@ -27,11 +24,11 @@ internal sealed class RiftOfferService
     private readonly RiftAdmission _rift;
     private readonly RiftKeeperDesk _hub;
     private readonly RiftLedger _ledger;
-    private readonly RiftDraw _draw;
     private readonly RiftAttendance _attendance;
     private readonly ArenaTicks _ticks;
     private readonly ShutdownDoors _doors;
-    private readonly ILogger? _logger;
+    private readonly RiftOpening _opening;
+    private readonly RiftProgressLoads _loads;
     private readonly RiftTelling _telling;
 
     /// <summary>Initializes the offers of one rift world.</summary>
@@ -41,11 +38,11 @@ internal sealed class RiftOfferService
     /// <param name="rift">The way into the runs of the rift world.</param>
     /// <param name="hub">Where offers are made: the Rift Keeper and the players of Skyhaven.</param>
     /// <param name="ledger">The rift world's progress and held pairs.</param>
-    /// <param name="draw">What an offer is made from.</param>
+    /// <param name="opening">Opens an offer.</param>
+    /// <param name="loads">Reads progress from the store.</param>
     /// <param name="telling">What players are told of offers.</param>
     /// <param name="ticks">The time of the rift world.</param>
     /// <param name="doors">A stopping server takes no new offer.</param>
-    /// <param name="logger">The log.</param>
     public RiftOfferService(
         RiftOffers offers,
         RiftSetOut setOut,
@@ -53,11 +50,11 @@ internal sealed class RiftOfferService
         RiftAdmission rift,
         RiftKeeperDesk hub,
         RiftLedger ledger,
-        RiftDraw draw,
+        RiftOpening opening,
+        RiftProgressLoads loads,
         RiftTelling telling,
         ArenaTicks ticks,
-        ShutdownDoors doors,
-        ILogger? logger)
+        ShutdownDoors doors)
     {
         _offers = offers;
         _setOut = setOut;
@@ -65,17 +62,17 @@ internal sealed class RiftOfferService
         _rift = rift;
         _hub = hub;
         _ledger = ledger;
-        _draw = draw;
+        _opening = opening;
+        _loads = loads;
         _telling = telling;
         _ticks = ticks;
         _doors = doors;
-        _logger = logger;
     }
 
     /// <summary>Answers one request of a player about rifts.</summary>
     public async ValueTask<RiftStatusSnapshot> SubmitAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier)
     {
-        if (_draw.Table is not { } table || !_attendance.HasParties)
+        if (!_opening.IsOffering)
         {
             return RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable);
         }
@@ -113,19 +110,14 @@ internal sealed class RiftOfferService
             return RiftStatusSnapshot.Refused(keeper == RiftError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Invalid, keeper);
         }
 
-        try
+        if (!await _loads.TryLoadAsync(characterId).ConfigureAwait(false))
         {
-            await _ledger.LoadAsync(characterId).ConfigureAwait(false);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _logger?.StoreFailed(ex, "Rift progress");
             return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.Unavailable);
         }
 
         return action == RiftAction.Query
             ? this.QueryRift(characterId)
-            : await this.OpenRiftAsync(connectionId, characterId, tier, table).ConfigureAwait(false);
+            : await _opening.OpenAsync(connectionId, characterId, tier).ConfigureAwait(false);
     }
 
     private RiftStatusSnapshot QueryRift(Guid characterId)
@@ -139,88 +131,6 @@ internal sealed class RiftOfferService
         }
 
         return _telling.Progress(characterId);
-    }
-
-    private async ValueTask<RiftStatusSnapshot> OpenRiftAsync(ulong connectionId, Guid leaderId, byte tier, RiftTable table)
-    {
-        if (tier is < 1 or > RiftRules.MaxTier)
-        {
-            return RiftStatusSnapshot.Refused(OpStatus.Invalid, RiftError.InvalidRequest);
-        }
-
-        if (!_attendance.TryGetLedParty(leaderId, out long partyId))
-        {
-            return RiftStatusSnapshot.Refused(OpStatus.Forbidden, RiftError.NotLeader);
-        }
-
-        if (!RiftRules.IsOpenTo(tier, _ledger.Get(leaderId).BestTier))
-        {
-            return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.TierLocked);
-        }
-
-        List<RiftCandidate> candidates = _attendance.WhoCanBeAsked(leaderId);
-        if (candidates.Count < RiftRules.MinMembers)
-        {
-            return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.NotEnoughMembers);
-        }
-
-        try
-        {
-            foreach (RiftCandidate candidate in candidates)
-            {
-                await _ledger.LoadAsync(candidate.CharacterId).ConfigureAwait(false);
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _logger?.StoreFailed(ex, "Rift progress");
-            return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.Unavailable);
-        }
-
-        (RiftModifier First, RiftModifier Second) rolled = _draw.Roll();
-        Guid[] ids = new Guid[candidates.Count];
-        for (int i = 0; i < ids.Length; i++)
-        {
-            ids[i] = candidates[i].CharacterId;
-        }
-
-        bool alreadyInRift = this.IsInRift(ids); // Takes the rift world's lock, so before ours.
-        lock (_offers.Gate)
-        {
-            if (_offers.IsTakenLocked(partyId) || alreadyInRift)
-            {
-                return RiftStatusSnapshot.Refused(OpStatus.Conflict, RiftError.InvalidRequest);
-            }
-
-            DateTimeOffset now = _draw.Now;
-            if (!_ledger.TryGetHeld(leaderId, ids, now, out RiftModifier first, out RiftModifier second, out DateTimeOffset drawn))
-            {
-                (first, second) = rolled;
-                drawn = now;
-            }
-
-            _ledger.Hold(ids, first, second, now, TimeSpan.FromSeconds(table.HeldModifierSeconds), drawn);
-            RiftOffer offer = new(partyId, leaderId, tier, first, second, _ticks.Now + _ticks.In(table.OfferSeconds), candidates);
-            offer.Agree(leaderId, connectionId);
-            _offers.AddLocked(offer);
-            int self = offer.IndexOf(leaderId);
-            _telling.OfferedLocked(offer);
-            _telling.PushLocked(offer);
-            return _telling.StatusLocked(offer, self) with { IsReply = true };
-        }
-    }
-
-    private bool IsInRift(Guid[] characterIds)
-    {
-        foreach (Guid id in characterIds)
-        {
-            if (_rift.HasRiftMember(id))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private RiftOffer? FindRiftOfferLocked(Guid characterId, out int self)

@@ -39,7 +39,7 @@ internal sealed class RiftParts
         RiftRunStep step = new(built.Ground.Players, departures, members, this.Waves, rewards, this.Exits, reports);
         this.Rift = new RiftService(runs, census, step, built.Ground.Tables, ticks);
         this.Admission = new RiftAdmission(built.Gate, runs, this.Exits, built.Ground.Players, built.Ground.Tables, ticks);
-        this.Draw = new RiftDraw(built.Ground.Entropy, built.Ground.Clock, built.Ground.Time, built.Ground.Tables);
+        this.Draw = new RiftDraw(built.Ground.Entropy, ticks, built.Ground.Time, built.Ground.Tables);
     }
 
     internal RiftPayouts Payouts { get; }
