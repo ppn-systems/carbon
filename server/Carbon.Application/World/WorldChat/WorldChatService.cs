@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Runtime.InteropServices;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
@@ -27,6 +28,7 @@ internal sealed class WorldChatService
     private readonly ConcurrentQueue<NearbyLookup> _nearbyLookups = new();
     private readonly ConcurrentQueue<FeeCharge> _feeCharges = new();
     private readonly Dictionary<string, string[]> _bossNoticeArgs = new(System.StringComparer.Ordinal);
+    private readonly List<ulong> _nearBoss = new(64);
 
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
@@ -148,21 +150,19 @@ internal sealed class WorldChatService
     /// <summary>Stages a Dark Fantasy realm breakthrough notice for a player. Under the world lock.</summary>
     public void QueueLevelUpNoticeLocked(PlayerState state)
     {
-        int offset = _outbound.Pending.Recipients.Count;
-        _outbound.Pending.Recipients.Add(state.Session.ConnectionId);
+        (int offset, int count) = _outbound.Pending.AddRecipient(state.Session.ConnectionId);
         string[] args = _progression.Config.PowerRealms.Resolve(state.Power).NoticeArgs;
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, SystemNoticeKind.LevelUp, args, _clock.CurrentTick));
+        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, SystemNoticeKind.LevelUp, args, _clock.CurrentTick));
     }
 
     /// <summary>Stages a <see cref="SystemNoticeKind.BossSpawned"/> line for the players near a boss. Under the world lock.</summary>
     public void QueueBossSpawnNoticeLocked(Vector2 position, string monsterId)
     {
-        List<ulong> recipients = _outbound.Pending.Recipients;
-        int offset = recipients.Count;
-        this.CollectPlayersWithinLocked(position, BossNoticeRadius * BossNoticeRadius, recipients);
-        int count = recipients.Count - offset;
-        if (count > 0)
+        _nearBoss.Clear();
+        this.CollectPlayersWithinLocked(position, BossNoticeRadius * BossNoticeRadius, _nearBoss);
+        if (_nearBoss.Count > 0)
         {
+            (int offset, int count) = _outbound.Pending.AddRecipients(CollectionsMarshal.AsSpan(_nearBoss));
             if (!_bossNoticeArgs.TryGetValue(monsterId, out string[]? args))
             {
                 args = [monsterId];
@@ -199,8 +199,7 @@ internal sealed class WorldChatService
 
     public void QueueSystemNoticeLocked(ulong connectionId, SystemNoticeKind kind, string[] args)
     {
-        int offset = _outbound.Pending.Recipients.Count;
-        _outbound.Pending.Recipients.Add(connectionId);
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, kind, args, _clock.CurrentTick));
+        (int offset, int count) = _outbound.Pending.AddRecipient(connectionId);
+        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, kind, args, _clock.CurrentTick));
     }
 }

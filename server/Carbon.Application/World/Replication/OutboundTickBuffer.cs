@@ -45,7 +45,7 @@ internal sealed class OutboundTickBuffer
             sinks.Entities.SendEntitySpawn(item.ConnectionId, in snap);
         }
 
-        Span<ulong> recipientsSpan = CollectionsMarshal.AsSpan(batch.Recipients);
+        Span<ulong> recipientsSpan = batch.RecipientSpan;
         // Casts go before the hits they caused, so a client knows the swing was seen before its hit arrives.
         for (int i = 0; i < batch.SkillCasts.Count; i++)
         {

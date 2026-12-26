@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Runtime.InteropServices;
 using Carbon.Physics.Shapes;
 using System;
 using System.Collections.Generic;
@@ -425,11 +426,10 @@ internal sealed class MonsterSpawnService
                 continue;
             }
 
-            int offset = _outbound.Pending.Recipients.Count;
-            _outbound.Pending.Recipients.AddRange(_recipientsScratch);
+            (int offset, int count) = _outbound.Pending.AddRecipients(CollectionsMarshal.AsSpan(_recipientsScratch));
             _outbound.Pending.AttackPhases.Add(new OutboundAttackPhase(
                 offset,
-                _recipientsScratch.Count,
+                count,
                 new AttackPhaseSnapshot(
                     identity.NetworkId,
                     evt.Kind,

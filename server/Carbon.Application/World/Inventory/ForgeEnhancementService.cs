@@ -126,7 +126,7 @@ internal sealed class ForgeEnhancementService
                 int offset = _outbound.Pending.Recipients.Count;
                 foreach (ulong connection in _players.ConnectionIds)
                 {
-                    _outbound.Pending.Recipients.Add(connection);
+                    _ = _outbound.Pending.AddRecipient(connection);
                 }
 
                 _outbound.Pending.EnhancementAnnouncements.Add(new OutboundEnhancementAnnouncement(

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Carbon.Contracts.Common;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Abstractions.World.Snapshots;
@@ -13,6 +15,8 @@ namespace Carbon.Application.World.Replication;
 /// </summary>
 internal sealed class OutboundBatch
 {
+    private readonly List<ulong> _recipients = new(256);
+
     public List<OutboundSpawn> Spawns { get; } = new(512);
 
     public List<OutboundDespawn> Despawns { get; } = new(512);
@@ -135,7 +139,26 @@ internal sealed class OutboundBatch
     /// <summary>Gets full codex status refreshes queued during the tick (ADR-079).</summary>
     public List<(ulong ConnectionId, Carbon.Abstractions.World.Codex.WorldCodexOutcome Snapshot)> CodexStatuses { get; } = new(4);
 
-    public List<ulong> Recipients { get; } = new(256);
+    /// <summary>Gets the connections the multicast messages slice; they are written by <see cref="AddRecipient"/> and <see cref="AddRecipients"/> only.</summary>
+    public IReadOnlyList<ulong> Recipients => _recipients;
+
+    /// <summary>Addresses one connection and returns the range a message slices.</summary>
+    public (int Offset, int Count) AddRecipient(ulong connectionId)
+    {
+        _recipients.Add(connectionId);
+        return (_recipients.Count - 1, 1);
+    }
+
+    /// <summary>Addresses connections and returns the range a message slices.</summary>
+    public (int Offset, int Count) AddRecipients(ReadOnlySpan<ulong> connectionIds)
+    {
+        int offset = _recipients.Count;
+        _recipients.AddRange(connectionIds);
+        return (offset, connectionIds.Length);
+    }
+
+    /// <summary>The connections of every range; valid until more are added.</summary>
+    public Span<ulong> RecipientSpan => CollectionsMarshal.AsSpan(_recipients);
 
     public void Clear()
     {
@@ -196,6 +219,6 @@ internal sealed class OutboundBatch
         this.EnvironmentSyncs.Clear();
         this.CodexProgresses.Clear();
         this.CodexStatuses.Clear();
-        this.Recipients.Clear();
+        _recipients.Clear();
     }
 }
