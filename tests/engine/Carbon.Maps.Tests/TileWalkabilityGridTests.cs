@@ -23,7 +23,7 @@ public sealed class TileWalkabilityGridTests
 
         // Load chunks around origin
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
 
         // Only the painted terrain is under test: generated trees or rocks on these tiles would block them.
         _ = chunk.Props.RemoveAll(static _ => true);
@@ -42,7 +42,7 @@ public sealed class TileWalkabilityGridTests
 
         // 3. Normal Plains -> WalkableNormal, cost = 1.0f (on a tile without a generated tree or boulder)
         int plain = 2;
-        while (world.HasSolidPropAt(plain, 0))
+        while (world.Props.HasSolidPropAt(plain, 0))
         {
             plain++;
         }
@@ -60,7 +60,7 @@ public sealed class TileWalkabilityGridTests
         ChunkWorld2D world = new(generator, tileSize: 32f);
 
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
 
         chunk.SetTile(5, 5, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
 
@@ -156,10 +156,10 @@ public sealed class TileWalkabilityGridTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), tileSize: 32f);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
         (int x, int y) = Enumerable.Range(1, Chunk2D.Size - 2)
             .SelectMany(ty => Enumerable.Range(0, Chunk2D.Size).Select(tx => (tx, ty)))
-            .First(tile => !world.HasSolidPropAt(tile.tx, tile.ty) && !world.HasSolidPropAt(tile.tx, tile.ty - 1));
+            .First(tile => !world.Props.HasSolidPropAt(tile.tx, tile.ty) && !world.Props.HasSolidPropAt(tile.tx, tile.ty - 1));
         uint jumper = uint.MaxValue & ~Carbon.Physics.Obstacles.TerrainMask.Grounded;
 
         for (byte from = 0; from <= 2; from++)
@@ -183,7 +183,7 @@ public sealed class TileWalkabilityGridTests
         ProceduralWorldGenerator generator = new(1337UL);
         ChunkWorld2D world = new(generator, tileSize: 32f);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
 
         const int x = 4;
         const int y = 6;
@@ -210,14 +210,14 @@ public sealed class TileWalkabilityGridTests
         float tileSize = world.TileSize;
         Vector2 flushPos = new(((x + 1) * tileSize) - 7f, (y + 0.5f) * tileSize);
         Vector2 blockedPos = flushPos + new Vector2(2.5f, 0f);
-        Assert.True(world.ResolveCircleCollision(ref blockedPos, 7f, uint.MaxValue, out _));
+        Assert.True(world.Physics.ResolveCircleCollision(ref blockedPos, 7f, uint.MaxValue, out _));
         Assert.True(blockedPos.X <= ((x + 1) * tileSize) - 6.99f);
 
         Vector2 jumpingPos = flushPos;
         for (int step = 0; step < 4; step++)
         {
             jumpingPos.X += 8.33f / 4f;
-            Assert.False(world.ResolveCircleCollision(ref jumpingPos, 7f, jumpMask, out _));
+            Assert.False(world.Physics.ResolveCircleCollision(ref jumpingPos, 7f, jumpMask, out _));
         }
 
         Assert.True(jumpingPos.X > (x + 1) * tileSize);

@@ -47,7 +47,7 @@ internal sealed class HandParts
                 state => built.Character.StatusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held)
                     ? held.HarvestYieldMultiplier(built.Character.StatusEffects.Catalog)
                     : 1f));
-        this.Projectiles = new ProjectileService(built.Ground.Simulation, built.Ground.ChunkWorld, WorldLayers.Monster, built.Ground.Ids);
+        this.Projectiles = new ProjectileService(built.Ground.Simulation, built.Ground.ChunkWorld.Physics, WorldLayers.Monster, built.Ground.Ids);
 
         this.Cadence = new Combat.SwingCadence(built.Ground.Cooldowns, built.Character.Needs, built.Dependencies.TickRate);
         this.Stamina = new StaminaService(built.Ground.Simulation, built.Dependencies.Stamina, built.Ground.Outbound);

@@ -2,7 +2,9 @@
 
 using System;
 using System.Numerics;
+using Carbon.Maps.Building;
 using Carbon.Maps.Data;
+using Carbon.Maps.Navigation;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Separation;
 
@@ -14,17 +16,21 @@ namespace Carbon.Maps.Streaming;
 /// </summary>
 internal sealed class GroundCollision
 {
-    private readonly ChunkWorld2D _world;
+    private readonly TileGround _ground;
+    private readonly BridgeDecks _decks;
+    private readonly TileWalkabilityGrid _walkability;
     private readonly CliffSurface _surface;
     private readonly CutCornerCollision _corners;
     private readonly float _tileSize;
 
-    public GroundCollision(ChunkWorld2D world, CliffSurface surface, CutCornerCollision corners)
+    public GroundCollision(TileGround ground, BridgeDecks decks, TileWalkabilityGrid walkability, CliffSurface surface, CutCornerCollision corners)
     {
-        _world = world;
+        _ground = ground;
+        _decks = decks;
+        _walkability = walkability;
         _surface = surface;
         _corners = corners;
-        _tileSize = world.TileSize;
+        _tileSize = ground.TileSize;
     }
 
     /// <summary>Pushes a circle out of the tiles around it, row by row, from wherever the earlier ones left it.</summary>
@@ -38,25 +44,25 @@ internal sealed class GroundCollision
 
         int currentTileX = (int)MathF.Floor(position.X / _tileSize);
         int currentTileY = (int)MathF.Floor(position.Y / _tileSize);
-        byte currentTileHeight = _world.PeekTileAtWorld(currentTileX, currentTileY).HeightLevel;
+        byte currentTileHeight = _ground.PeekTile(currentTileX, currentTileY).HeightLevel;
         byte currentHeight = _surface.HeightLevelAt(position);
         bool inChamferCutaway = currentHeight != currentTileHeight;
         bool waterBound = TerrainMask.IsWaterBound(terrainMask);
-        bool currentHasDeck = !waterBound && _world.IsBridgeAtWorld(currentTileX, currentTileY);
+        bool currentHasDeck = !waterBound && _decks.IsBridgeAt(currentTileX, currentTileY);
 
         for (int ty = minTileY; ty <= maxTileY; ty++)
         {
             for (int tx = minTileX; tx <= maxTileX; tx++)
             {
-                MapTile tile = _world.PeekTileAtWorld(tx, ty);
-                bool hasDeck = !waterBound && _world.IsBridgeAtWorld(tx, ty);
+                MapTile tile = _ground.PeekTile(tx, ty);
+                bool hasDeck = !waterBound && _decks.IsBridgeAt(tx, ty);
                 bool isImpassable = ClosedGround.Closes(in tile, hasDeck, terrainMask);
 
                 if (!isImpassable && !hasDeck && !currentHasDeck && tile.HeightLevel > currentHeight &&
                     _surface.TryGetCutCorner(tx, ty, tile.HeightLevel, out ChamferSide side, out byte lowerHeight) &&
                     lowerHeight == currentHeight)
                 {
-                    if (!_world.NavGrid.IsOpen(tx, ty, terrainMask))
+                    if (!_walkability.IsOpen(tx, ty, terrainMask))
                     {
                         isImpassable = true;
                     }
@@ -75,9 +81,9 @@ internal sealed class GroundCollision
                 {
                     // Out of a cut corner the body stands lower than its tile says, so the step is judged by that height.
                     isImpassable = inChamferCutaway
-                        ? !_world.NavGrid.IsOpen(tx, ty, terrainMask) ||
+                        ? !_walkability.IsOpen(tx, ty, terrainMask) ||
                             (tile.HeightLevel != currentHeight && !CanJumpBetween(terrainMask, currentHeight, tile.HeightLevel))
-                        : !_world.NavGrid.CanTraverse(currentTileX, currentTileY, tx, ty, terrainMask);
+                        : !_walkability.CanTraverse(currentTileX, currentTileY, tx, ty, terrainMask);
                 }
 
                 if (!isImpassable)

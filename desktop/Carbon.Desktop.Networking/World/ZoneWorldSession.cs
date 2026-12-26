@@ -157,7 +157,8 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         _world.Seed = worldSeed;
 
         Carbon.Maps.Generators.IWorldGenerator generator = this.CreateZoneGenerator(_world.GeneratorKind, worldSeed, frequency, _avatar.TileSize);
-        _world.ChunkWorld = new ChunkWorld2D(generator, _avatar.TileSize, frequency) { WaterRules = _locomotion.WaterRules };
+        _world.ChunkWorld = new ChunkWorld2D(generator, _avatar.TileSize, frequency);
+        _world.ChunkWorld.Water.Rules = _locomotion.WaterRules;
         if (string.Equals(_world.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase))
         {
             Carbon.Maps.Worlds.SkyhavenLayout.MaterializeSkyhaven(_world.ChunkWorld, generator.Structures);
@@ -172,7 +173,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         this.RecentreLocked(initialPos);
         _world.Simulation = new WorldSimulation(_clock.TickRate, _avatar.TileSize)
         {
-            WorldPhysics = _world.ChunkWorld,
+            WorldPhysics = _world.ChunkWorld.Physics,
         };
         _avatar.Entity = _world.Simulation.SpawnNetworkEntity(_avatar.NetworkId, initialPos, radius: 7f);
         _locomotion.SyncCreativePhysicsLocked();
@@ -410,7 +411,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
 
             // Taken at the first news of the tile, whether or not it can be shown.
             bool answersHarvest = _avatar.TryAnswerHarvest(tileX, tileY, NowSeconds());
-            if (!_world.ChunkWorld.TryGetPropAt(tileX, tileY, out _))
+            if (!_world.ChunkWorld.Props.TryGetPropAt(tileX, tileY, out _))
             {
                 // A prop the client does not have yet: a tree a player just planted (ADR-040). Its chunk delta carries it.
                 _ = this.SyncChunkDeltaAsync(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY));

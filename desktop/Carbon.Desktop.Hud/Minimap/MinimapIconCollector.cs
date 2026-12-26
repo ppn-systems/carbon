@@ -86,7 +86,7 @@ internal static class MinimapIconCollector
             {
                 for (int cx = minX; cx <= maxX; cx++)
                 {
-                    if (!world.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk is null)
+                    if (!world.Chunks.TryGet(cx, cy, out Chunk2D? chunk) || chunk is null)
                     {
                         continue;
                     }
@@ -149,7 +149,7 @@ internal static class MinimapIconCollector
                         int siteCx = Chunk2D.ToChunkCoord(site.TileX);
                         int siteCy = Chunk2D.ToChunkCoord(site.TileY);
                         if (siteCx < minX || siteCx > maxX || siteCy < minY || siteCy > maxY ||
-                            !world.TryGetChunk(siteCx, siteCy, out Chunk2D? siteChunk) || siteChunk is null)
+                            !world.Chunks.TryGet(siteCx, siteCy, out Chunk2D? siteChunk) || siteChunk is null)
                         {
                             continue;
                         }

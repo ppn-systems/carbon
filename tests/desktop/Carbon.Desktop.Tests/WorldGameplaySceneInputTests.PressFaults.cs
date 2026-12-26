@@ -62,7 +62,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 int stride = Math.Abs(dy) == radius ? 1 : Math.Max(1, 2 * radius);
                 for (int dx = -radius; dx <= radius; dx += stride)
                 {
-                    if (_world.TryGetPropAt(spawnX + dx, spawnY + dy, out MapProp prop) && prop.Type == kind &&
+                    if (_world.Props.TryGetPropAt(spawnX + dx, spawnY + dy, out MapProp prop) && prop.Type == kind &&
                         !prop.Destructibility.IsDestroyed && !_world.Buildings.TryGetStructure(spawnX + dx, spawnY + dy, out _))
                     {
                         return new Vector2((spawnX + dx + 0.5f) * size, (spawnY + dy + 0.5f) * size);

@@ -10,16 +10,21 @@ namespace Carbon.Maps.Streaming;
 /// <summary>Stops a body at the trunks of natural props. Under a canopy it passes freely.</summary>
 internal sealed class TrunkCollision
 {
-    private readonly ChunkWorld2D _world;
+    private readonly ChunkStreamer _chunks;
+    private readonly float _tileSize;
 
-    public TrunkCollision(ChunkWorld2D world) => _world = world;
+    public TrunkCollision(ChunkStreamer chunks, float tileSize)
+    {
+        _chunks = chunks;
+        _tileSize = tileSize;
+    }
 
     /// <summary>Pushes a circle out of the trunks around it.</summary>
     public bool Push(ref Vector2 position, float radius, ref Vector2 pushNormal)
     {
         bool collided = false;
         Vector2 reach = new(radius + NearbyTrunks.Margin);
-        NearbyTrunks near = new(_world, position - reach, position + reach);
+        NearbyTrunks near = new(_chunks, _tileSize, position - reach, position + reach);
         while (near.TryNext(out ReadOnlySpan<PropCircle> trunks))
         {
             for (int i = 0; i < trunks.Length; i++)

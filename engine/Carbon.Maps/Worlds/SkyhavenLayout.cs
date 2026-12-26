@@ -88,7 +88,7 @@ public static class SkyhavenLayout
                     return false;
                 }
 
-                Chunk2D chunk = world.GetOrCreateChunk(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
+                Chunk2D chunk = world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
                 if (chunk.Props.HasActiveAt(Chunk2D.ToLocalCoord(tx), Chunk2D.ToLocalCoord(ty)))
                 {
                     return false;

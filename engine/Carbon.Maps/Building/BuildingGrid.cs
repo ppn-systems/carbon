@@ -70,8 +70,7 @@ public sealed class BuildingGrid
         _pieces.TryGet(worldTileX, worldTileY, out structureTile);
 
     /// <summary>Gets whether the structure on the tile bars the way.</summary>
-    public bool IsSolidAt(int worldTileX, int worldTileY) =>
-        _pieces.TryGet(worldTileX, worldTileY, out StructureTile structure) && structure.IsSolid;
+    public bool IsSolidAt(int worldTileX, int worldTileY) => _pieces.IsSolidAt(worldTileX, worldTileY);
 
     /// <summary>Gets whether an intact wall or door on the tile bounds a room.</summary>
     public bool IsRoomBoundaryAt(int worldTileX, int worldTileY) => _pieces.IsRoomBoundaryAt(worldTileX, worldTileY);

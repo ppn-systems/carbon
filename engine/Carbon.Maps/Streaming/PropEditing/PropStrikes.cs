@@ -8,13 +8,13 @@ using Carbon.Maps.Props.Growth;
 namespace Carbon.Maps.Streaming.PropEditing;
 
 /// <summary>Strikes a natural prop and records what is left of it.</summary>
-internal sealed class PropStrikes
+public sealed class PropStrikes
 {
     private readonly Lock _gate;
     private readonly ChunkDeltaStore _deltas;
     private readonly ChunkStreamer _streamer;
 
-    public PropStrikes(
+    internal PropStrikes(
         Lock gate,
         ChunkDeltaStore deltas,
         ChunkStreamer streamer)
@@ -24,6 +24,17 @@ internal sealed class PropStrikes
         _streamer = streamer;
     }
 
+    /// <summary>
+    /// Applies damage to the natural prop anchored on a world tile when <paramref name="toolHarvestTier"/> meets or
+    /// exceeds the prop's required harvest tier, optionally scheduling a respawn tick when destroyed.
+    /// </summary>
+    /// <param name="worldTileX">World tile X.</param>
+    /// <param name="worldTileY">World tile Y.</param>
+    /// <param name="damage">Damage amount.</param>
+    /// <param name="toolHarvestTier">Harvest tier of the striking tool.</param>
+    /// <param name="respawnAtTick">Tick when destroyed resource regrows (0 = does not auto-respawn).</param>
+    /// <param name="updated">The prop after damage, or the unchanged prop if indestructible or tool tier is insufficient.</param>
+    /// <returns><c>true</c> when a prop exists and damage was applied; otherwise <c>false</c>.</returns>
     public bool TryDamagePropAt(
         int worldTileX,
         int worldTileY,
@@ -32,13 +43,12 @@ internal sealed class PropStrikes
         ulong respawnAtTick,
         out MapProp updated)
     {
-        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
+        ChunkTile tile = ChunkTile.Of(worldTileX, worldTileY);
+        (int cx, int cy, int lx, int ly) = tile;
 
         lock (_gate)
         {
-            // TS-6: looked up under the lock, which eviction and recycling also take, so it is the chunk of (cx, cy).
-            Chunk2D chunk = _streamer.GetOrCreate(cx, cy);
-            int index = chunk.Props.FindIndexAt(lx, ly);
+            int index = _streamer.FindPropLocked(in tile, out Chunk2D chunk);
             if (index < 0)
             {
                 updated = default;

@@ -92,7 +92,7 @@ internal sealed class Gathering
             {
                 int x = centreX + dx;
                 int y = centreY + dy;
-                if (!_world.ChunkWorld!.TryGetPropAt(x, y, out MapProp prop) || prop.Destructibility.IsDestroyed)
+                if (!_world.ChunkWorld!.Props.TryGetPropAt(x, y, out MapProp prop) || prop.Destructibility.IsDestroyed)
                 {
                     continue;
                 }

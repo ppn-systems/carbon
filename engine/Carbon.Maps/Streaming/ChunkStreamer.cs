@@ -14,7 +14,7 @@ namespace Carbon.Maps.Streaming;
 /// Chunk residency: generates chunks on demand (re-applying recorded deltas), recycles far chunks through
 /// an object pool and keeps lookups of resident chunks lock-free.
 /// </summary>
-internal sealed class ChunkStreamer
+public sealed class ChunkStreamer
 {
     private static readonly Comparison<Chunk2D> s_rowMajor =
         static (a, b) => a.ChunkY != b.ChunkY ? a.ChunkY.CompareTo(b.ChunkY) : a.ChunkX.CompareTo(b.ChunkX);
@@ -41,7 +41,7 @@ internal sealed class ChunkStreamer
     /// <param name="gate">The world lock serialising creation, eviction and edits.</param>
     /// <param name="frequency">Macro noise frequency.</param>
     /// <param name="tileSize">World units per tile.</param>
-    public ChunkStreamer(IWorldGenerator generator, ChunkDeltaStore deltas, Lock gate, float frequency, float tileSize)
+    internal ChunkStreamer(IWorldGenerator generator, ChunkDeltaStore deltas, Lock gate, float frequency, float tileSize)
     {
         _generator = generator;
         _deltas = deltas;
@@ -50,7 +50,10 @@ internal sealed class ChunkStreamer
         _tileSize = tileSize;
     }
 
-    /// <summary>Raised with a chunk's packed key when <see cref="Stream"/> evicts it, under the chunk lock.</summary>
+    /// <summary>
+    /// Raised with a chunk's packed key (<see cref="Chunk2D.PackKey"/>) when streaming evicts it, on the streaming thread
+    /// and under the chunk lock, so per-chunk caches can end with the chunk (ALLOC-7).
+    /// </summary>
     public event Action<long>? Evicted;
 
     /// <summary>
@@ -86,7 +89,7 @@ internal sealed class ChunkStreamer
     public int PooledCount => _pool.Count;
 
     /// <summary>Gets the number of resident snapshots built so far (ALLOC-12 guard: at most one per change that is read).</summary>
-    public int SnapshotBuilds { get; private set; }
+    internal int SnapshotBuilds { get; private set; }
 
     /// <summary>Gets a resident chunk without generating it.</summary>
     public bool TryGet(int chunkX, int chunkY, out Chunk2D? chunk) =>
@@ -113,8 +116,28 @@ internal sealed class ChunkStreamer
         }
     }
 
+    /// <summary>
+    /// Gets the tile at the world coordinate, loading its chunk if it is not resident. <see cref="TileGround.PeekTile"/>
+    /// reads a tile and loads nothing.
+    /// </summary>
+    public MapTile LoadTile(int worldTileX, int worldTileY)
+    {
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
+        return this.GetOrCreate(cx, cy).GetTile(lx, ly);
+    }
+
+    /// <summary>
+    /// Gets the chunk of a tile, loading it, and where the tile's prop stands in it, or -1. Call under the chunk lock,
+    /// which eviction and recycling also take, so the chunk stays that of the tile while it is held (TS-6).
+    /// </summary>
+    internal int FindPropLocked(in ChunkTile at, out Chunk2D chunk)
+    {
+        chunk = this.GetOrCreate(at.ChunkX, at.ChunkY);
+        return chunk.Props.FindIndexAt(at.LocalX, at.LocalY);
+    }
+
     /// <summary>Regenerates a resident chunk atomically so readers never see a partially reset chunk. Call under the lock.</summary>
-    public void RebuildIfResident(int chunkX, int chunkY)
+    internal void RebuildIfResident(int chunkX, int chunkY)
     {
         long key = Chunk2D.PackKey(chunkX, chunkY);
         if (!_active.TryGetValue(key, out Chunk2D? previous))
@@ -149,7 +172,7 @@ internal sealed class ChunkStreamer
     /// <param name="loadRadius">Load radius in chunks.</param>
     /// <param name="evictRadius">Eviction radius in chunks.</param>
     /// <param name="stream">Who is streaming; 0 for an anonymous caller.</param>
-    public void Stream(int centerChunkX, int centerChunkY, int loadRadius, int evictRadius, ulong stream = 0)
+    internal void Stream(int centerChunkX, int centerChunkY, int loadRadius, int evictRadius, ulong stream = 0)
     {
         // Only the chunks resident before this call can be evicted by it; the ones loaded below join the end of the list.
         int before;
@@ -229,7 +252,7 @@ internal sealed class ChunkStreamer
 
     /// <summary>Forgets a stream's centre, so its chunks are evicted by the next streaming step (a player left).</summary>
     /// <param name="stream">The stream passed to <see cref="Stream"/>.</param>
-    public void Release(ulong stream)
+    internal void Release(ulong stream)
     {
         lock (_gate)
         {

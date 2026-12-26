@@ -103,8 +103,8 @@ public sealed class SightAndWayRayTests
         Vector2 low = new((5 * 32f) + 16f, (Row * 32f) + 26f);
         Vector2 sameTileAbove = new((8 * 32f) + 26f, (Row * 32f) + 4f);
         Vector2 ledge = new((11 * 32f) + 16f, (Row * 32f) + 16f);
-        Assert.Equal(0, world.SampleSurfaceHeightLevel(cut));
-        Assert.Equal(1, world.SampleSurfaceHeightLevel(sameTileAbove));
+        Assert.Equal(0, world.Surface.HeightLevelAt(cut));
+        Assert.Equal(1, world.Surface.HeightLevelAt(sameTileAbove));
 
         Assert.False(Between(world, cut, low));
         Assert.False(Between(world, low, cut));
@@ -117,19 +117,19 @@ public sealed class SightAndWayRayTests
     private static bool Between(ChunkWorld2D world, Vector2 from, Vector2 to)
     {
         Ray2D ray = new(from, Vector2.Normalize(to - from), Vector2.Distance(from, to));
-        return world.RaycastSight(in ray, out _);
+        return world.Physics.RaycastSight(in ray, out _);
     }
 
     private static bool Hidden(ChunkWorld2D world)
     {
         Ray2D ray = Along();
-        return world.RaycastSight(in ray, out _);
+        return world.Physics.RaycastSight(in ray, out _);
     }
 
     private static bool Stopped(ChunkWorld2D world, uint terrainMask)
     {
         Ray2D ray = Along();
-        return world.RaycastWay(in ray, terrainMask, out _);
+        return world.Physics.RaycastWay(in ray, terrainMask, out _);
     }
 
     private static Ray2D Along() => new(new Vector2((4f * 32f) + 16f, (Row * 32f) + 16f), Vector2.UnitX, 8f * 32f);
@@ -142,7 +142,7 @@ public sealed class SightAndWayRayTests
     private static ChunkWorld2D Plain()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);
-        _ = world.GetOrCreateChunk(0, 0).Props.RemoveAll(static _ => true);
+        _ = world.Chunks.GetOrCreate(0, 0).Props.RemoveAll(static _ => true);
         for (int y = 0; y < Chunk2D.Size; y++)
         {
             for (int x = 0; x < Chunk2D.Size; x++)

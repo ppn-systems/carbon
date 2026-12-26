@@ -104,7 +104,7 @@ internal sealed class MinimapTerrainCache
                     continue;
                 }
 
-                if (!world.TryGetChunk(cx, cy, out Chunk2D? chunk) || chunk is null)
+                if (!world.Chunks.TryGet(cx, cy, out Chunk2D? chunk) || chunk is null)
                 {
                     continue; // not streamed yet: the slot keeps whatever it had and the map shows its background there
                 }

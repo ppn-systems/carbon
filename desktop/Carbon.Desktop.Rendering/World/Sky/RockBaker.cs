@@ -34,7 +34,7 @@ internal sealed class RockBaker
         int top = Math.Min(a, b) - RockRaster.LipAbove - 1;
         _raster.Clear(end - first, Math.Max(a, b) - top + RockShape.MaxDepth + 2);
         int limit = this.LandBelow(world, in rim, cell, tileSize) - top;
-        bool water = world.PeekTileAtWorld(rim.X, rim.Y).Biome == BiomeKind.ShallowWater;
+        bool water = world.Ground.PeekTile(rim.X, rim.Y).Biome == BiomeKind.ShallowWater;
         for (int column = first; column < end; column++)
         {
             int lip = rim.LipRow(column, cell, tileSize) - top;

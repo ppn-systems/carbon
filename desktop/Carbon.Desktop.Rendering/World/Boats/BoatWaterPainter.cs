@@ -29,7 +29,7 @@ internal static class BoatWaterPainter
         (Vector2 centre, float across, float along) = BoatShape.Footprint(in scene);
         centre.Y += 2f;
         PixelGround.Disk(batch, centre, across, along, s_shade.WithAlpha((byte)(s_shade.A * scene.Boarding.Rise)));
-        if (!detailed || scene.Still || world.GetWaterDepthAt(scene.Hull) <= 0f)
+        if (!detailed || scene.Still || world.Water.GetWaterDepthAt(scene.Hull) <= 0f)
         {
             return;
         }
@@ -67,7 +67,7 @@ internal static class BoatWaterPainter
         {
             float x = column * px;
             Vector2 at = new(centre.X + x, centre.Y + HullWaterline.Height(scene.View, x, across, along));
-            if (world.GetWaterDepthAt(at) <= 0f)
+            if (world.Water.GetWaterDepthAt(at) <= 0f)
             {
                 continue;
             }

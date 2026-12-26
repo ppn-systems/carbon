@@ -25,7 +25,7 @@ public static class BoatAboard
     public static bool Is(ChunkWorld2D world, ItemArchetype? heldItem, Vector2 position)
     {
         ArgumentNullException.ThrowIfNull(world);
-        return heldItem is { BoatSpeed: > 0f } && world.FloatsHull(position);
+        return heldItem is { BoatSpeed: > 0f } && world.Physics.FloatsHull(position);
     }
 
     /// <summary>Gets whether the own character is on board: one who flies or has fallen is not.</summary>

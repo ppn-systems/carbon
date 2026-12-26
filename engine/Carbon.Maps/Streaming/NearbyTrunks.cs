@@ -15,7 +15,7 @@ internal ref struct NearbyTrunks
     /// <summary>How far beyond an area a trunk can stand and still reach into it.</summary>
     public const float Margin = 48f;
 
-    private readonly ChunkWorld2D _world;
+    private readonly ChunkStreamer _chunks;
     private readonly int _minChunkX;
     private readonly int _maxChunkX;
     private readonly int _maxChunkY;
@@ -23,10 +23,10 @@ internal ref struct NearbyTrunks
     private int _chunkY;
 
     /// <summary>Starts a walk over the chunks under the area from <paramref name="min"/> to <paramref name="max"/>.</summary>
-    public NearbyTrunks(ChunkWorld2D world, Vector2 min, Vector2 max)
+    public NearbyTrunks(ChunkStreamer chunks, float tileSize, Vector2 min, Vector2 max)
     {
-        float chunkSizeWorld = Chunk2D.Size * world.TileSize;
-        _world = world;
+        float chunkSizeWorld = Chunk2D.Size * tileSize;
+        _chunks = chunks;
         _minChunkX = (int)MathF.Floor(min.X / chunkSizeWorld);
         _maxChunkX = (int)MathF.Floor(max.X / chunkSizeWorld);
         _maxChunkY = (int)MathF.Floor(max.Y / chunkSizeWorld);
@@ -51,7 +51,7 @@ internal ref struct NearbyTrunks
                 _chunkX++;
             }
 
-            if (_world.TryGetChunk(cx, cy, out Chunk2D? chunk) && chunk is not null)
+            if (_chunks.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
             {
                 trunks = chunk.Props.SolidCircles;
                 return true;

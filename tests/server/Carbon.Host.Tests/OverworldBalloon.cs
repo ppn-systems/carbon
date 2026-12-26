@@ -30,7 +30,7 @@ internal static class OverworldBalloon
         ReadOnlySpan<(int X, int Y)> around = [(x + 1, y), (x - 1, y), (x, y - 1), (x, y + 1)];
         foreach ((int X, int Y) at in around)
         {
-            _ = overworld.Chunks.GetTileAtWorld(at.X, at.Y);
+            _ = overworld.Chunks.Chunks.LoadTile(at.X, at.Y);
             if (overworld.Chunks.NavGrid.IsWalkable(at.X, at.Y))
             {
                 return at;

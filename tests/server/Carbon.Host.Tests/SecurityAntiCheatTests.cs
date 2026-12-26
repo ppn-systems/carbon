@@ -261,7 +261,7 @@ public sealed class SecurityAntiCheatTests
         {
             int tx = originX + offsets[i].dx;
             int ty = originY + offsets[i].dy;
-            if (!world.Chunks.TryGetPropAt(tx, ty, out _))
+            if (!world.Chunks.Props.TryGetPropAt(tx, ty, out _))
             {
                 return (tx, ty);
             }

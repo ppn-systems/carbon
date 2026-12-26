@@ -133,7 +133,7 @@ public sealed class SwimmerSteeringTests
         for (int t = 0; t < 40; t++)
         {
             arena.StepTick();
-            arena.Map.GetWaterTierAt(arena.Position(wraith)).Should().BeOneOf(
+            arena.Map.Water.GetWaterTierAt(arena.Position(wraith)).Should().BeOneOf(
                 WaterDepthTier.Dry, WaterDepthTier.Shore, WaterDepthTier.Shallow, WaterDepthTier.Medium);
         }
 
@@ -166,7 +166,7 @@ public sealed class SwimmerSteeringTests
         for (int t = 0; t < ticks; t++)
         {
             arena.StepTick();
-            WaterDepthTier under = arena.Map.GetWaterTierAt(arena.Position(creature));
+            WaterDepthTier under = arena.Map.Water.GetWaterTierAt(arena.Position(creature));
             habitat.Contains(under).Should().BeTrue($"'{id}' left its water for {under} at tick {t}");
             afterTick();
         }
