@@ -19,7 +19,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
@@ -61,6 +60,7 @@ internal sealed class RiftService
     private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly PartyShare _partyShare;
@@ -85,6 +85,7 @@ internal sealed class RiftService
         WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
+        BagReplicator replicator,
         TimeProvider time,
         ILogger logger,
         RiftLedger? ledger,
@@ -116,6 +117,7 @@ internal sealed class RiftService
         _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
+        _replicator = replicator;
         _time = time;
         _logger = logger;
         _partyShare = partyShare;
@@ -860,7 +862,7 @@ internal sealed class RiftService
                 _ = state.Wallet.TryCredit(CurrencyKind.Gold, gold, CurrencyReason.Rift, _clock.CurrentTick);
                 paid = gold;
                 _characters.MarkDirty(state, inventoryChanged: true);
-                _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(member.ConnectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+                _replicator.StageWallet(state);
             }
 
             (int shards, int scrolls, bool mailed) = this.GiveItemsLocked(run, member, state, clear);

@@ -28,7 +28,7 @@ internal static class LuckyWheelSounds
 
         if (spinLanded)
         {
-            audio?.Play(jackpotLanded ? AudioCueIds.ForgeSuccess : AudioCueIds.EnchantSuccess);
+            audio?.Play(WorldSoundCues.WheelCue(jackpotLanded));
         }
 
         if (spinRefused)

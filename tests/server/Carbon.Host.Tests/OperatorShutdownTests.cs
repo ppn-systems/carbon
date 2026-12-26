@@ -11,7 +11,6 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.Commands;
-using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
@@ -200,18 +199,18 @@ public sealed class OperatorShutdownTests
         InMemoryRememberTokenStore tokens = new();
         using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
         using Carbon.Infrastructure.Persistence.PersistenceStores stores = await database.OpenWithSchemaAsync();
-        using AuthService auth = new(stores.Accounts, stores.Characters, new Pbkdf2PasswordHasher(), rememberTokens: tokens);
-        AuthOutcome registered = await auth.RegisterAsync("closer", "secret-pass-1", WireProtocol.Version, null);
-        RememberTokenIssue issued = await auth.IssueRememberTokenAsync(registered.AccountId);
+        using TestAccounts auth = new(stores.Accounts, stores.Characters, new Pbkdf2PasswordHasher(), rememberTokens: tokens);
+        AuthOutcome registered = await auth.Registration.RegisterAsync("closer", "secret-pass-1", WireProtocol.Version, null);
+        RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(registered.AccountId);
 
         auth.Doors.IsClosed = true;
 
-        (await auth.RegisterAsync("late", "secret-pass-1", WireProtocol.Version, null)).Status.Should().Be(AuthStatus.ServerClosing);
+        (await auth.Registration.RegisterAsync("late", "secret-pass-1", WireProtocol.Version, null)).Status.Should().Be(AuthStatus.ServerClosing);
         (await stores.Accounts.FindByUsernameAsync("LATE")).Should().BeNull("a refused registration creates nothing");
-        (await auth.LoginAsync("closer", "secret-pass-1", WireProtocol.Version, null)).Status.Should().Be(AuthStatus.ServerClosing);
-        (await auth.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version)).Status.Should().Be(AuthStatus.ServerClosing);
+        (await auth.SignIn.LoginAsync("closer", "secret-pass-1", WireProtocol.Version, null)).Status.Should().Be(AuthStatus.ServerClosing);
+        (await auth.SignIn.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version)).Status.Should().Be(AuthStatus.ServerClosing);
         auth.Doors.IsClosed = false;
-        (await auth.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version)).Status.Should().Be(AuthStatus.Ok, "the token was kept");
+        (await auth.SignIn.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version)).Status.Should().Be(AuthStatus.Ok, "the token was kept");
     }
 
     private static CommandCaller Caller(string role) =>

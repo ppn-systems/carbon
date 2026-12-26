@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Construction;
 using Carbon.Contracts.Common;
 using Microsoft.Extensions.Logging;
 using System;
@@ -10,17 +11,18 @@ using System.Threading.Tasks;
 namespace Carbon.Application.World;
 
 /// <summary>The build rights of whoever plays in any world: the rights are the server's, so the friend and the plots may be elsewhere.</summary>
-internal sealed class SharedBuildRights(WorldSessions sessions, IReadOnlyList<AuthoritativeWorld> worlds, WorldTickQueue onTick, ILogger? logger) : IWorldBuildRightsService
+internal sealed class SharedBuildRights(
+    Func<ulong, BuildRightsRequests> rightsOf, IReadOnlyList<BuildRightsRequests> everyWorld, WorldTickQueue onTick, ILogger? logger)
+    : IWorldBuildRightsService
 {
     /// <inheritdoc/>
     public async ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow)
     {
         ArgumentNullException.ThrowIfNull(targetCharacterName);
-        AuthoritativeWorld current = sessions.WorldOf(connectionId);
-        Construction.BuildRightsRequests rights = current.Features.BuildRightsRequests;
+        BuildRightsRequests current = rightsOf(connectionId);
         WorldMutationOutcome outcome = this.TryFindElsewhere(current, targetCharacterName, out Guid guest)
-            ? new WorldMutationOutcome(await onTick.RunAsync(() => rights.TryShare(connectionId, guest, allow)).ConfigureAwait(false), 0)
-            : await rights.SubmitBuildPermissionUpdateAsync(connectionId, targetCharacterName, allow).ConfigureAwait(false);
+            ? new WorldMutationOutcome(await onTick.RunAsync(() => current.TryShare(connectionId, guest, allow)).ConfigureAwait(false), 0)
+            : await current.SubmitBuildPermissionUpdateAsync(connectionId, targetCharacterName, allow).ConfigureAwait(false);
 
         // The rights are the server's: the plots of another world follow them too (ADR-125 D2).
         if (outcome.Status == OpStatus.Ok)
@@ -32,17 +34,17 @@ internal sealed class SharedBuildRights(WorldSessions sessions, IReadOnlyList<Au
     }
 
     // Each world's lock is taken on its own.
-    private bool TryFindElsewhere(AuthoritativeWorld current, string name, out Guid characterId)
+    private bool TryFindElsewhere(BuildRightsRequests current, string name, out Guid characterId)
     {
         characterId = Guid.Empty;
-        if (current.Features.BuildRightsRequests.TryFindCharacter(name, out _))
+        if (current.TryFindCharacter(name, out _))
         {
             return false;
         }
 
-        for (int i = 0; i < worlds.Count; i++)
+        for (int i = 0; i < everyWorld.Count; i++)
         {
-            if (worlds[i].Features.BuildRightsRequests.TryFindCharacter(name, out characterId))
+            if (everyWorld[i].TryFindCharacter(name, out characterId))
             {
                 return true;
             }
@@ -52,15 +54,15 @@ internal sealed class SharedBuildRights(WorldSessions sessions, IReadOnlyList<Au
     }
 
     // The world that made the change has refreshed its own. Nobody waits for this, so a failure is logged here.
-    private OpStatus RefreshEverySprinkler(AuthoritativeWorld changed)
+    private OpStatus RefreshEverySprinkler(BuildRightsRequests changed)
     {
         try
         {
-            for (int i = 0; i < worlds.Count; i++)
+            for (int i = 0; i < everyWorld.Count; i++)
             {
-                if (!ReferenceEquals(worlds[i], changed))
+                if (!ReferenceEquals(everyWorld[i], changed))
                 {
-                    worlds[i].Features.BuildRightsRequests.RefreshSprinklers(OpStatus.Ok);
+                    everyWorld[i].RefreshSprinklers(OpStatus.Ok);
                 }
             }
         }

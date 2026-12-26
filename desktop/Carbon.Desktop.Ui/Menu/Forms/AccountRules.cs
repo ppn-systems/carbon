@@ -6,7 +6,7 @@ using Carbon.Contracts.Identity;
 namespace Carbon.Desktop.Ui.Menu.Forms;
 
 /// <summary>
-/// Client-side copies of the server's account and hero naming rules (<c>AuthService</c>, <see cref="CharacterNameRules"/>; password lengths are <see cref="PasswordRules"/>),
+/// Client-side copies of the server's account and hero naming rules (<c>AccountNameRules</c>, <see cref="CharacterNameRules"/>; password lengths are <see cref="PasswordRules"/>),
 /// so the player sees a mistake before sending. The server stays authoritative. The account's user name is the
 /// hero name, and <see cref="CharacterNameRules"/> is stricter than the server's user name check, so there is no rule of its own here.
 /// </summary>

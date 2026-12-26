@@ -29,7 +29,7 @@ internal sealed class ActionParts
             WorldLayers.Player,
             built.Ground.Tables,
             built.Ground.Clock,
-            built.Ground.Outbound,
+            built.Ground.BagReplicator,
             built.Character.Combat,
             built.Hand.Projectiles,
             built.Hand.SwingTarget,

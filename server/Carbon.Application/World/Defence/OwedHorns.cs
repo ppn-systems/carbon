@@ -18,13 +18,12 @@ namespace Carbon.Application.World.Defence;
 /// is in the world with room in a bag that is not locked. Call under the world lock.
 /// </summary>
 internal sealed class OwedHorns(
-    RaidMarks marks, PlayerRegistry players, BagLocks bags, ICharacterChanges changes, OutboundTickBuffer outbound, WorldTables tables,
+    RaidMarks marks, PlayerRegistry players, BagLocks bags, ICharacterChanges changes, BagReplicator replicator, WorldTables tables,
     RaidStatus status)
 {
     private const string WarHornCode = "war_horn";
 
     private readonly List<(int X, int Y, ulong OwnerId)> _owed = new(4);
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slots = new(4);
     private ItemSlot[] _before = [];
 
     /// <summary>Notes that the mark on the tile owes its blower a horn.</summary>
@@ -103,12 +102,7 @@ internal sealed class OwedHorns(
 
         draft.CommitTo(state.Inventory);
 
-        _slots.Clear();
-        InventorySlotRules.CollectModifiedSlots(_before.AsSpan(0, state.Inventory.Capacity), state.Inventory.Slots, _slots);
-        foreach ((ushort slot, ItemSlot item) in _slots)
-        {
-            outbound.Pending.SlotChanges.Add(new(state.Session.ConnectionId, slot, item));
-        }
+        _ = replicator.Stage(state, _before.AsSpan(0, state.Inventory.Capacity));
 
         changes.MarkDirty(state, inventoryChanged: true);
         changes.MarkExchanged(state);

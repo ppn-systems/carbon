@@ -1,0 +1,211 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Graphics.Animation.Directions;
+using Carbon.Graphics.Batching;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Items.Definitions;
+
+namespace Carbon.ScreenshotTool.Sheets;
+
+/// <summary>
+/// Film pages of a cast (<c>fishing.bmp</c> and <c>fishing_ends.bmp</c> from <c>--showcase</c>): every moment of its story
+/// east, west, north and south, the three rarities and the three rods. The pictures come from the story, the poser and the
+/// presenter the world uses.
+/// </summary>
+internal sealed class FishingFilmstrip : IShowcaseSheet
+{
+    private const float Zoom = 2f;
+    private const float ArtPixel = 1.5f;
+    private const float Tile = 8f;
+    private const float Column = 160f;
+    private const float Row = 168f;
+    private const float FirstY = 160f;
+    private const uint IronRod = 372U;
+    private const uint Minnow = 374U;
+
+    private static readonly uint[] s_rods = [371U, IronRod, 373U];
+    private static readonly (uint Fish, ItemRarity Rarity)[] s_fish = [(Minnow, ItemRarity.Common), (379U, ItemRarity.Uncommon), (380U,
+        ItemRarity.Rare)];
+    private static readonly Direction8[] s_rows = [Direction8.East, Direction8.West, Direction8.North, Direction8.South];
+
+    private static readonly Shot[] s_first =
+    [
+        new("rest", FishingPhase.None, 0f),
+        new("wind", FishingPhase.Waiting, 0.1f),
+        new("flight", FishingPhase.Waiting, 0.38f),
+        new("wait", FishingPhase.Waiting, 1.8f),
+        new("nibble", FishingPhase.Waiting, -1f),
+        new("bite", FishingPhase.Bite, 0.2f),
+        new("drawn in", FishingPhase.Caught, 0.12f),
+        new("leap", FishingPhase.Caught, 0.5f),
+    ];
+
+    private static readonly Shot[] s_second =
+    [
+        new("held", FishingPhase.Caught, CastStory.LiftSeconds + 0.4f),
+        new("early", FishingPhase.Missed, 0.28f),
+        new("snapped", FishingPhase.Missed, 0.2f, AfterBite: true),
+        new("sinking", FishingPhase.Missed, 0.75f, AfterBite: true),
+        new("called off", FishingPhase.Cancelled, 0.2f),
+        new("low wait", FishingPhase.Waiting, 1.8f, Low: true),
+        new("low bite", FishingPhase.Bite, 0.2f, Low: true),
+        new("low held", FishingPhase.Caught, CastStory.LiftSeconds + 0.4f, Low: true),
+    ];
+
+    public void Draw(SheetSurface surface)
+    {
+        VectorArtLibrary art = surface.Art;
+        if (art.DefaultCharacterRig is not { } hero || !art.TryGetItem(IronRod, out CompiledItemVectorArt? iron))
+        {
+            return;
+        }
+
+        Begin(surface);
+        for (int row = 0; row < s_rows.Length; row++)
+        {
+            for (int col = 0; col < s_first.Length; col++)
+            {
+                Cell(surface, hero, iron, FootAt(col, row, s_rows[row]), s_rows[row], s_first[col], s_fish[0]);
+            }
+        }
+
+        End(surface, s_first, "A CAST: EAST, WEST, NORTH, SOUTH", "fishing.bmp");
+
+        Begin(surface);
+        for (int col = 0; col < s_second.Length; col++)
+        {
+            Cell(surface, hero, iron, FootAt(col, 0, Direction8.East), Direction8.East, s_second[col], s_fish[0]);
+            Cell(surface, hero, iron, FootAt(col, 1, Direction8.West), Direction8.West, s_second[col], s_fish[0]);
+        }
+
+        for (int i = 0; i < s_fish.Length; i++)
+        {
+            Cell(surface, hero, iron, FootAt(i * 2, 2, Direction8.East), Direction8.East, s_first[6], s_fish[i]);
+            Cell(surface, hero, iron, FootAt((i * 2) + 1, 2, Direction8.East), Direction8.East, s_second[0], s_fish[i]);
+        }
+
+        for (int i = 0; i < s_rods.Length; i++)
+        {
+            if (art.TryGetItem(s_rods[i], out CompiledItemVectorArt? rod))
+            {
+                Cell(surface, hero, rod, FootAt(i * 2, 3, Direction8.East), Direction8.East, s_first[0], s_fish[0]);
+                Cell(surface, hero, rod, FootAt((i * 2) + 1, 3, Direction8.East), Direction8.East, s_first[5], s_fish[0]);
+            }
+        }
+
+        End(surface, s_second, "ENDS AND LOW: EAST, WEST; RARITIES; WOOD, IRON, CRYSTAL", "fishing_ends.bmp");
+    }
+
+    private static void Begin(SheetSurface surface)
+    {
+        GeometryBatch geom = surface.Geometry;
+        surface.Clear(SheetColours.Water);
+        geom.MinLineThickness = ArtPixel;
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen);
+    }
+
+    private static void End(SheetSurface surface, Shot[] shots, string title, string file)
+    {
+        GeometryBatch geom = surface.Geometry;
+        SpriteBatch sprites = surface.Sprites;
+        geom.End();
+        geom.MinLineThickness = 0f;
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
+        surface.Label(title, new Vector2(12f, 8f), SheetColours.White, 0.9f);
+        for (int col = 0; col < shots.Length; col++)
+        {
+            surface.Label(shots[col].Label, new Vector2((col * Column) + 60f, 30f), SheetColours.White, 0.65f);
+        }
+
+        sprites.End();
+        surface.Save(file);
+    }
+
+    // The figure stands away from where it casts, so the whole cast stays in its cell.
+    private static Vector2 FootAt(int col, int row, Direction8 direction)
+    {
+        float x = direction == Direction8.East ? 46f : direction == Direction8.West ? 114f : 80f;
+        float y = direction == Direction8.South ? -40f : direction == Direction8.North ? 30f : 0f;
+        return new Vector2((col * Column) + x, FirstY + (row * Row) + y) / Zoom;
+    }
+
+    // Tells the director what the server would have, at the times it would have, then draws the last of it.
+    private static void Cell(
+        SheetSurface surface,
+        CompiledVectorRig hero,
+        CompiledItemVectorArt rod,
+        Vector2 foot,
+        Direction8 direction,
+        in Shot shot,
+        (uint Fish, ItemRarity Rarity) catchOf)
+    {
+        GeometryBatch geom = surface.Geometry;
+        VectorArtLibrary art = surface.Art;
+        geom.MinLineThickness = shot.Low ? 0f : ArtPixel;
+        float reach = direction == Direction8.South ? 30f : direction == Direction8.North ? 40f : 42f;
+        Vector2 water = foot + (direction.ToVector() * reach);
+        int tx = (int)MathF.Floor(water.X / Tile);
+        int ty = (int)MathF.Floor(water.Y / Tile);
+        CastDirector director = new();
+        ImpactFeelOptions feel = new();
+
+        CastScene At(FishingPhase said, float time)
+        {
+            FishingView view = new(said, tx, ty, catchOf.Fish);
+            return director.Prepare(in view, foot, Tile, true, feel, time);
+        }
+
+        float age = shot.Age < 0f ? NibbleAt(NibbleSchedule.SeedOf(tx, ty)) : shot.Age;
+        CastScene scene = default;
+        if (shot.Phase == FishingPhase.Waiting)
+        {
+            _ = At(shot.Phase, 10f);
+            scene = At(shot.Phase, 10f + age);
+        }
+        else if (shot.Phase != FishingPhase.None)
+        {
+            _ = At(FishingPhase.Waiting, 6f);
+            if (shot.AfterBite)
+            {
+                _ = At(FishingPhase.Bite, 9f);
+            }
+
+            _ = At(shot.Phase, 10f);
+            scene = At(shot.Phase, 10f + age);
+        }
+
+        CastPose pose = CastPoser.Of(in scene, foot);
+        ActorFeedbackRenderer.DrawContactShadow(geom, foot, 9f);
+        HeldTip tip = new();
+        VectorRigRenderer.DrawEntityRig(
+            geom, hero, foot, scene.Shows ? scene.Facing : direction, pose.Clip ?? "idle", 0.2f, isNormalized: false,
+            equippedItem: pose.ShowsRod ? rod : null, art: art, heldTipAngle: scene.Shows ? pose.RodAngle : null, heldTip: tip,
+            heldBend: pose.Bend);
+        FishingPresenter.Draw(geom, art, in scene, tip.Position ?? foot, foot, catchOf.Rarity);
+    }
+
+    // The first moment the float of this seed twitches, a little way in.
+    private static float NibbleAt(uint seed)
+    {
+        float age = NibbleSchedule.FirstSeconds;
+        while (!NibbleSchedule.TryAt(age, seed, out _))
+        {
+            age += 0.02f;
+        }
+
+        return age + 0.05f;
+    }
+
+    private readonly record struct Shot(string Label, FishingPhase Phase, float Age, bool AfterBite = false, bool Low = false);
+}

@@ -8,7 +8,6 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -215,9 +214,9 @@ public sealed class SurvivalBootstrapWorldTests
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
         Vector2 spawn = world.DefaultSpawnWorldPosition;
-        using AuthService auth = new(accounts, characters, new Pbkdf2PasswordHasher());
-        AuthOutcome account = await auth.RegisterAsync("bootstrap", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
-        CharacterCreateOutcome created = await auth.CreateCharacterAsync(account.AccountId, "bootstrap", TestLooks.Human, spawn.X, spawn.Y).ConfigureAwait(true);
+        using TestAccounts auth = new(accounts, characters, new Pbkdf2PasswordHasher());
+        AuthOutcome account = await auth.Registration.RegisterAsync("bootstrap", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(account.AccountId, "bootstrap", TestLooks.Human, spawn.X, spawn.Y).ConfigureAwait(true);
         created.Succeeded.Should().BeTrue();
         CharacterRecord hero = (await characters.FindByIdAsync(created.Character!.Id).ConfigureAwait(true))!;
         world.TryEnterWorld(Connection, hero).Status.Should().Be(OpStatus.Ok);

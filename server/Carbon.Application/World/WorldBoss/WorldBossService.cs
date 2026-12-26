@@ -87,6 +87,7 @@ internal sealed class WorldBossService
     private readonly GameplayEntropy _entropy;
     private readonly GroundLootService _groundLoot;
     private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly WorldKind _worldKind;
@@ -106,7 +107,6 @@ internal sealed class WorldBossService
     private readonly BossClaimBoard _claims;
     private readonly Late<Action<SystemNoticeKind, string[]>> _everyWorld;
     private readonly WorldChatService _playerNotices;
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
     private readonly Dictionary<Guid, BossContribution> _bossFighters = new(64);
     private readonly List<(SystemNoticeKind Kind, string[] Args)> _bossNotices = new(2);
     private readonly AreaOfInterest _viewers;
@@ -146,6 +146,7 @@ internal sealed class WorldBossService
         GameplayEntropy entropy,
         GroundLootService groundLoot,
         OutboundTickBuffer outbound,
+        BagReplicator replicator,
         TimeProvider time,
         ILogger logger,
         WorldKind worldKind,
@@ -183,6 +184,7 @@ internal sealed class WorldBossService
         _entropy = entropy;
         _groundLoot = groundLoot;
         _outbound = outbound;
+        _replicator = replicator;
         _time = time;
         _logger = logger;
         _worldKind = worldKind;
@@ -867,7 +869,6 @@ internal sealed class WorldBossService
             .CreateRandom(GameplayDomain.WorldBoss, _clock.CurrentTick, state.Session.PlayerNetworkId);
         WorldBossReward reward = table.Roll(claim.Monster, stage, budget, economy.Prices, ref random);
 
-        ulong connectionId = state.Session.ConnectionId;
         int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
         Span<ItemSlot> buffer = stackalloc ItemSlot[bagLimit];
         InventoryDraft draft = InventoryDraft.Begin(state.Inventory, buffer, bagLimit);
@@ -881,17 +882,12 @@ internal sealed class WorldBossService
         this.GiveWorldBossItemLocked(ref draft, reward.BossMaterialId, reward.BossMaterialId == 0U ? 0 : 1, feet, in owner);
         this.GiveWorldBossItemLocked(ref draft, reward.SignatureId, reward.SignatureId == 0U ? 0 : 1, feet, in owner);
         draft.CommitTo(state.Inventory);
-        _slotScratch.Clear();
-        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _slotScratch);
-        if (_slotScratch.Count > 0)
-        {
-            _outbound.StageSlotChanges(connectionId, _slotScratch);
-        }
+        int changedSlots = _replicator.Stage(state, before);
 
         if (reward.Gold > 0L)
         {
             _ = state.Wallet.TryCredit(CurrencyKind.Gold, reward.Gold, CurrencyReason.WorldBoss, _clock.CurrentTick);
-            _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+            _replicator.StageWallet(state);
         }
 
         _power.Grant(state, _progressionService.Config.KillReward.ScaleKillReward(claim.Experience, claim.Level, stage));
@@ -901,7 +897,7 @@ internal sealed class WorldBossService
         _deeds.RecordQuestDeed(state, PlayerDeed.Kill, claim.Archetype);
         _deeds.RecordQuestDeed(state, PlayerDeed.WorldBoss, claim.Archetype);
         _kindCredit.CountLocked(state, claim.Archetype);
-        _changes.MarkDirty(state, inventoryChanged: _slotScratch.Count > 0);
+        _changes.MarkDirty(state, inventoryChanged: changedSlots > 0);
 
         if (claim.Turn == _bossTurn)
         {

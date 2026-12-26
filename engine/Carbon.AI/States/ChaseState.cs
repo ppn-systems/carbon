@@ -15,15 +15,13 @@ internal sealed class ChaseState : IAiState
     private const int GiveUpStuckTicks = 160;
 
     private readonly AiTargetSelector _targets;
-    private readonly AiSight _sight;
     private readonly ChaseSteering _steering;
     private readonly AiLocomotion _locomotion;
     private readonly FleeOnset _flee;
 
-    public ChaseState(AiTargetSelector targets, AiSight sight, ChaseSteering steering, AiLocomotion locomotion, FleeOnset flee)
+    public ChaseState(AiTargetSelector targets, ChaseSteering steering, AiLocomotion locomotion, FleeOnset flee)
     {
         _targets = targets;
-        _sight = sight;
         _steering = steering;
         _locomotion = locomotion;
         _flee = flee;
@@ -54,10 +52,8 @@ internal sealed class ChaseState : IAiState
 
         Vector2 targetPosition = entities.GetTransform(brain.TargetEntity).Position;
         float distanceSquared = Vector2.DistanceSquared(targetPosition, position);
-        bool hasClearance = _sight.HasNavigationClearance(context.World, in context.Terrain, position, targetPosition, context.EntityRadius);
-        bool canEngage = hasClearance ||
-            (context.Terrain.IsWaterBound && _sight.HasLineOfSight(context.World, in context.Terrain, position, targetPosition));
-        if (canEngage && distanceSquared <= brain.AttackRange * brain.AttackRange)
+        bool hasClearance = WayClearance.HasNavigationClearance(context.World, in context.Terrain, position, targetPosition, context.EntityRadius);
+        if (distanceSquared <= brain.AttackRange * brain.AttackRange && AiSight.HasLineOfSight(context.World, position, targetPosition))
         {
             AiLocomotion.Stop(context.World, context.Entity);
             PathFollower.Drop(in context);

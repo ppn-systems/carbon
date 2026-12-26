@@ -119,7 +119,7 @@ The server is a **5-layer Clean Architecture** targeting **Native AOT** (no refl
 flowchart TD
     host["Carbon.Host\nComposition root, PeriodicTimer\nworld tick, Nalix.Hosting"]
     handlers["Carbon.Handlers\nStateless packet handlers\n(one class per feature)"]
-    app["Carbon.Application\nAuthoritativeWorld, AuthService,\nSpatialAoiTracker, all gameplay\nservices"]
+    app["Carbon.Application\nAuthoritativeWorld, AccountSignIn,\nSpatialAoiTracker, all gameplay\nservices"]
     infra["Carbon.Infrastructure\nSQLite + PostgreSQL, pure ADO.NET,\nPBKDF2 auth, database schema"]
     abstractions["Carbon.Abstractions\nIAccountStore, ICharacterStore,\nIChunkDeltaRepository, IWorldSessionGateway"]
 

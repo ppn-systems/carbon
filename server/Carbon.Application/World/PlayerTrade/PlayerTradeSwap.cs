@@ -1,13 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Items;
 using Carbon.Economy.Trading;
 using Carbon.Items.Catalog;
@@ -21,12 +19,11 @@ namespace Carbon.Application.World.PlayerTrade;
 /// their bag and wallet, and the audit line is written. Call under the world lock.
 /// </summary>
 /// <param name="tables">The tables as they are when read.</param>
-/// <param name="outbound">Outbound tick buffer.</param>
+/// <param name="replicator">Tells each player what changed.</param>
 /// <param name="onTraded">Called for each player after a swap changed their bag and wallet (stats, saving, broadcast).</param>
 /// <param name="logger">Audit log.</param>
-internal sealed class PlayerTradeSwap(WorldTables tables, OutboundTickBuffer outbound, Action<PlayerState> onTraded, ILogger logger)
+internal sealed class PlayerTradeSwap(WorldTables tables, BagReplicator replicator, Action<PlayerState> onTraded, ILogger logger)
 {
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _modified = new(16);
     private ItemSlot[] _beforeA = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private ItemSlot[] _beforeB = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
@@ -101,17 +98,11 @@ internal sealed class PlayerTradeSwap(WorldTables tables, OutboundTickBuffer out
 
     private void Publish(PlayerState state, ReadOnlySpan<ItemSlot> before, bool walletChanged)
     {
-        ulong connectionId = state.Session.ConnectionId;
-        _modified.Clear();
-        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _modified);
-        for (int i = 0; i < _modified.Count; i++)
-        {
-            outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, _modified[i].SlotIndex, _modified[i].Slot));
-        }
+        _ = replicator.Stage(state, before);
 
         if (walletChanged)
         {
-            outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+            replicator.StageWallet(state);
         }
 
         onTraded(state);

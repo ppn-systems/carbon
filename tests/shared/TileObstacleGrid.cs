@@ -188,7 +188,7 @@ internal sealed class TileObstacleGrid : IWorldPhysics2D
     /// <param name="ray">The 2D testing ray.</param>
     /// <param name="hit">Output hit information.</param>
     /// <returns><see langword="true"/> if an obstacle tile was intersected; otherwise, <see langword="false"/>.</returns>
-    public bool Raycast(in Ray2D ray, out RaycastHit2D hit)
+    public bool RaycastSight(in Ray2D ray, out RaycastHit2D hit)
     {
         hit = RaycastHit2D.None;
         float closestDistance = float.PositiveInfinity;
@@ -226,4 +226,6 @@ internal sealed class TileObstacleGrid : IWorldPhysics2D
 
         return foundHit;
     }
+
+    public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit) => this.RaycastSight(in ray, out hit);
 }

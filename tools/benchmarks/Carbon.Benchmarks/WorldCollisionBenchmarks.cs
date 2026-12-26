@@ -21,6 +21,7 @@ public class WorldCollisionBenchmarks
     private readonly Vector2[] _points = new Vector2[Samples];
     private readonly Vector2[] _directions = new Vector2[Samples];
     private readonly Vector2[] _besideWalls = new Vector2[Samples];
+    private readonly Vector2[] _inVillage = new Vector2[Samples];
     private ChunkWorld2D _world = null!;
     private ChunkWorld2D _village = null!;
     private int _next;
@@ -57,7 +58,7 @@ public class WorldCollisionBenchmarks
     {
         int i = this.Next();
         Ray2D ray = new(_points[i], _directions[i], 200f);
-        return _world.Raycast(in ray, out _);
+        return _world.RaycastWay(in ray, uint.MaxValue, out _);
     }
 
     /// <summary>Reads one tile of a loaded chunk.</summary>
@@ -81,11 +82,20 @@ public class WorldCollisionBenchmarks
     public bool RaycastThroughVillage()
     {
         int i = this.Next();
-        Ray2D ray = new(_besideWalls[i], _directions[i], 400f);
-        return _village.Raycast(in ray, out _);
+        Ray2D ray = new(_inVillage[i], _directions[i], 400f);
+        return _village.RaycastWay(in ray, uint.MaxValue, out _);
     }
 
-    // Twenty-five houses of five tiles by five with a door, a lane of two tiles between them, built around the spawn.
+    /// <summary>Asks for a line of sight over the same ray, as a shot and a blow do.</summary>
+    [Benchmark]
+    public bool SightThroughVillage()
+    {
+        int i = this.Next();
+        Ray2D ray = new(_inVillage[i], _directions[i], 400f);
+        return _village.RaycastSight(in ray, out _);
+    }
+
+    // Twenty-five closed houses of five tiles by five, a lane of two tiles between them, built around the spawn.
     private void BuildVillage(Random random)
     {
         _village = new ChunkWorld2D(new ProceduralWorldGenerator(12345UL));
@@ -115,6 +125,24 @@ public class WorldCollisionBenchmarks
             (int x, int y) = walls[random.Next(walls.Count)];
             _besideWalls[i] = new Vector2((x + 0.5f) * 32f, (y + 0.5f) * 32f) +
                 new Vector2((random.NextSingle() - 0.5f) * 44f, (random.NextSingle() - 0.5f) * 44f);
+        }
+
+        this.PickRayOrigins(random, spawnX, spawnY);
+    }
+
+    // Each ray starts on a tile nothing fills, in a lane or in a house, so it crosses the village before it ends.
+    private void PickRayOrigins(Random random, int spawnX, int spawnY)
+    {
+        for (int i = 0; i < Samples;)
+        {
+            int x = spawnX - 17 + random.Next(33);
+            int y = spawnY - 17 + random.Next(33);
+            if (_village.Buildings.IsSolidAt(x, y) || _village.HasSolidPropAt(x, y) || _village.PeekTileAtWorld(x, y).IsSolid)
+            {
+                continue;
+            }
+
+            _inVillage[i++] = new Vector2((x + 0.5f) * 32f, (y + 0.5f) * 32f);
         }
     }
 

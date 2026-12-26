@@ -214,10 +214,9 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         return true;
     }
 
-    // A deck has no steps (ADR-049): whoever steps onto or off one compares no heights. A water creature swims beneath.
+    // A water creature swims beneath a deck.
     private bool CrossesADeck(int fromX, int fromY, int toX, int toY, uint terrainMask) =>
-        !TerrainMask.IsWaterBound(terrainMask) &&
-        (_world.IsBridgeAtWorld(fromX, fromY) || _world.IsBridgeAtWorld(toX, toY));
+        !TerrainMask.IsWaterBound(terrainMask) && DeckRule.CrossesADeck(_world, fromX, fromY, toX, toY);
 
     /// <summary>
     /// Gets whether a collider with <paramref name="terrainMask"/> may stand on a tile: walkable ground, deep water for

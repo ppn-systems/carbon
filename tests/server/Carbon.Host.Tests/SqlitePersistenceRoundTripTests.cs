@@ -8,7 +8,6 @@ using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
-using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Infrastructure.Persistence.Sqlite;
@@ -36,27 +35,27 @@ public sealed class SqlitePersistenceRoundTripTests
         ICharacterStore characters = database.Characters;
         IChunkDeltaStore chunks = stores.ChunkDeltas;
         Pbkdf2PasswordHasher hasher = new();
-        using AuthService auth = new(accounts, characters, hasher);
+        using TestAccounts auth = new(accounts, characters, hasher);
 
-        AuthOutcome registered = await auth.RegisterAsync("alice", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome registered = await auth.Registration.RegisterAsync("alice", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         registered.Status.Should().Be(AuthStatus.Ok);
         registered.AccountId.Should().NotBe(Guid.Empty);
 
-        AuthOutcome duplicate = await auth.RegisterAsync("alice", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome duplicate = await auth.Registration.RegisterAsync("alice", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         duplicate.Status.Should().Be(AuthStatus.AccountExists);
 
-        AuthOutcome badPass = await auth.LoginAsync("alice", "wrong-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome badPass = await auth.SignIn.LoginAsync("alice", "wrong-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         badPass.Status.Should().Be(AuthStatus.InvalidCredentials);
 
-        AuthOutcome badVersion = await auth.LoginAsync("alice", "secret-pass", 999, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome badVersion = await auth.SignIn.LoginAsync("alice", "secret-pass", 999, clientAddress: null).ConfigureAwait(true);
         badVersion.Status.Should().Be(AuthStatus.ProtocolMismatch);
 
-        AuthOutcome loggedIn = await auth.LoginAsync("alice", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        AuthOutcome loggedIn = await auth.SignIn.LoginAsync("alice", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         loggedIn.Status.Should().Be(AuthStatus.Ok);
         loggedIn.AccountId.Should().Be(registered.AccountId);
 
         CharacterLook look = new(1, 0, [2, 3, 1, 2]);
-        CharacterCreateOutcome created = await auth.CreateCharacterAsync(loggedIn.AccountId, "ranger", look, 128f, 256f).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(loggedIn.AccountId, "ranger", look, 128f, 256f).ConfigureAwait(true);
         created.Succeeded.Should().BeTrue();
         created.Character.Should().NotBeNull();
 
@@ -72,7 +71,7 @@ public sealed class SqlitePersistenceRoundTripTests
         };
         await characters.SaveBatchAsync([progressed]).ConfigureAwait(true);
 
-        IReadOnlyList<CharacterRecord> roster = await auth.ListCharactersAsync(loggedIn.AccountId).ConfigureAwait(true);
+        IReadOnlyList<CharacterRecord> roster = await auth.Characters.ListCharactersAsync(loggedIn.AccountId).ConfigureAwait(true);
         roster.Should().ContainSingle(c =>
             c.Name == "ranger" &&
             c.Look == look &&
@@ -84,7 +83,7 @@ public sealed class SqlitePersistenceRoundTripTests
             c.MaxStamina == 118f &&
             c.StatusEffects == "v1;poisoned:4000:2:3;rested:600000:1:1");
 
-        CharacterRecord? unauthorizedLookup = await auth.FindOwnedCharacterAsync(Guid.NewGuid(), created.Character!.Id).ConfigureAwait(true);
+        CharacterRecord? unauthorizedLookup = await auth.Characters.FindOwnedCharacterAsync(Guid.NewGuid(), created.Character!.Id).ConfigureAwait(true);
         unauthorizedLookup.Should().BeNull();
 
         byte[] payload = [1, 2, 3, 4, 42];

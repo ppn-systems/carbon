@@ -71,7 +71,7 @@ public sealed class AudioReloadTests : IDisposable
         WorldSoundDirector director = new(_audio);
         WorldSoundFrame frame = Campfire();
         this.Run(director, frame);
-        frame.HasCampfire = false;
+        frame.Around = frame.Around with { Fires = default };
         this.Run(director, frame);
 
         _audio.ReloadOverlays([_overlay], new AudioSettings());
@@ -92,15 +92,9 @@ public sealed class AudioReloadTests : IDisposable
 
     private static WorldSoundFrame Campfire() => new()
     {
-        WorldKind = WorldKind.Overworld,
-        WorldId = "overworld",
-        Biome = BiomeKind.LushPlains,
-        TileSize = 32f,
-        Health = 100f,
-        MaxHealth = 100f,
-        Action = ActionState.None,
-        HasCampfire = true,
-        CampfirePosition = Vector2.Zero,
+        Stance = new HeroStance { Biome = BiomeKind.LushPlains, Action = ActionState.None },
+        Health = new HeroHealth(100f, 100f, Dead: false),
+        Around = new Surroundings { WorldKind = WorldKind.Overworld, WorldId = "overworld", TileSize = 32f, Fires = new NearbyFires(null, Vector2.Zero) },
     };
 
     private void Run(WorldSoundDirector director, in WorldSoundFrame frame)
