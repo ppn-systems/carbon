@@ -199,7 +199,7 @@ internal static class WorldSeams
         world.Features.Saplings.TryPlantSapling(connectionId, tileX, tileY);
 
     internal static bool TryReadPartyVitals(this AuthoritativeWorld world, ulong connectionId, out PartyVitalsSnapshot vitals) =>
-        world.Features.PartyRewards.TryReadPartyVitals(connectionId, out vitals);
+        world.Features.PartyVitals.TryRead(connectionId, out vitals);
 
     internal static async Task WaitForTreasureWorkAsync(this AuthoritativeWorld world)
     {

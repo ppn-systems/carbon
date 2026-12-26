@@ -171,7 +171,7 @@ internal static class WorldFeaturesAssembly
         MapSources = built.Treasure.MapSources,
         Needs = built.Character.Needs,
         Owed = built.Character.Owed,
-        PartyRewards = built.Arena.PartyRewards,
+        PartyVitals = built.Arena.PartyVitals,
         Exchanges = built.Character.Exchanges,
         SaveHolds = built.Character.SaveHolds,
         SaveQueue = built.Character.SaveQueue,

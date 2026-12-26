@@ -266,7 +266,7 @@ internal sealed class WorldFeatures
     public required MapSources MapSources { get; init; }
     public required NeedsService Needs { get; init; }
     public required Persistence.OwedCharacters Owed { get; init; }
-    public required PartyRewards PartyRewards { get; init; }
+    public required PartyVitals PartyVitals { get; init; }
     public required CharacterExchanges Exchanges { get; init; }
     public required CharacterSaveHolds SaveHolds { get; init; }
     public required CharacterSaveQueue SaveQueue { get; init; }
