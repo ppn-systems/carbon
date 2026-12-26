@@ -279,6 +279,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             _boundChunkWorld = world.ChunkWorld;
             _effects.Reset();
             _loot.Reset();
+            _weatherMarks.Clear();
             // Stains, light and haze belong to the ground of the world left behind.
             _impact.Stains.Clear();
             _propImpacts.Clear();
@@ -482,6 +483,8 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         SkyFrame skyFrame = _sky.Frame(this.Quality != GraphicsQuality.Low);
 
+        _weatherMarks.Advance(world, _art, new RectangleF(minX, minY, maxX - minX, maxY - minY), in skyFrame, this.PreviewDowned, frameDt);
+
         // Pass 2..4: Shore foam, ground remnants, Y-sorted props & vector-rig entities, canopies & VFX
         _geometryBatch.Begin(viewProj);
         if (world.WorldKind == Contracts.Common.WorldKind.TownHub)
@@ -528,7 +531,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         if (!isDungeon)
         {
-            _weatherMarks.DrawGround(_geometryBatch, chunkWorld, in seen, in skyFrame, sky);
+            _weatherMarks.DrawGround(_geometryBatch, in seen, in skyFrame, sky);
             SkyShadows.Draw(_geometryBatch, this.FlockPainter(world.WorldKind, water), in skyFrame, tileSize, minX, minY, maxX, maxY);
         }
 
@@ -619,6 +622,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         // Pass 4: Overhead swaying canopies, particles & action swing ribbons
         this.DrawCanopies();
+        _weatherMarks.DrawAir(_geometryBatch, chunkWorld, _houses, new RectangleF(minX, minY, maxX - minX, maxY - minY), in skyFrame);
 
         _effects.Draw(_geometryBatch, world, chunkWorld, cameraRig, this.Quality, in skyFrame, _lights, _houses?.InView, _feedback, frameDt, _animTime, _townSky, this.Feel.ReduceFlashes, _sight, minX, minY, maxX, maxY);
         this.CollectDeepLights(world, new RectangleF(minX, minY, maxX - minX, maxY - minY), playerPos, frameDt, _sky.Scene.Gloom > 0.02f, this.IsNight(world));
@@ -861,6 +865,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             float sway = WindField.SwayWithStrength(_animTime, tree.WorldPosition, _frameWindStrength, tree.Scale);
             byte alpha = _sight.Over(SightKey(in tree, trunk: false), VectorPropRenderer.CrownBox(in tree, _art), HeroSight.CrownFaded);
             VectorPropRenderer.DrawCanopy(_geometryBatch, in tree, _art, alpha, sway + canopyItem.ShakeX);
+            this.HangADrip(in tree);
             if (alpha == 255)
             {
                 // Leaves leave the canopy centre and land on the ground about 12 units below the prop origin.
@@ -870,6 +875,14 @@ public sealed partial class WorldSceneRenderer : IDisposable
             }
         }
     }
+
+    // A crown in view holds water after the rain.
+    private void HangADrip(in MapProp tree) => _weatherMarks.Drips.AddCrown(
+        VectorPropRenderer.CrownBox(in tree, _art),
+        tree.WorldPositionY + (12f * tree.Scale),
+        SnowLand.Is(_boundChunkWorld!.PeekTileAtWorld(
+            (int)MathF.Floor(tree.WorldPositionX / _boundChunkWorld.TileSize),
+            (int)MathF.Floor(tree.WorldPositionY / _boundChunkWorld.TileSize)).Biome));
 
     private void DrawScreenOverlays(
         IWorldReadModel world,
