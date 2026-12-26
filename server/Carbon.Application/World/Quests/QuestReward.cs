@@ -9,7 +9,6 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Quests;
 
@@ -22,8 +21,7 @@ namespace Carbon.Application.World.Quests;
 internal sealed class QuestReward(
     QuestRules rules,
     WorldTables tables,
-    BagReplicator replicator,
-    IWorldClock clock,
+    RewardDelivery delivery,
     PowerAwardService power,
     PlayerUpdateReplicator updates,
     WorldChatService notices)
@@ -40,50 +38,30 @@ internal sealed class QuestReward(
             return OpStatus.Conflict;
         }
 
-        int bagLimit = BagLimit(state);
-        Span<ItemSlot> draftBuffer = stackalloc ItemSlot[bagLimit];
-        InventoryDraft draft = InventoryDraft.Begin(state.Inventory, draftBuffer, bagLimit);
-        return this.Fill(in draft, index) ? OpStatus.Ok : OpStatus.InventoryFull;
+        Span<ItemSlot> items = stackalloc ItemSlot[rules.Catalog[index].Items.Count];
+        this.Stacks(index, items);
+        return delivery.CanTakeAll(state, items) ? OpStatus.Ok : OpStatus.InventoryFull;
     }
 
     /// <summary>Pays the reward of quest <paramref name="index"/>, which <see cref="RefusalLocked"/> found to fit.</summary>
     public void PayLocked(PlayerState state, int index)
     {
         QuestDefinition quest = rules.Catalog[index];
-        Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
-        state.Inventory.Slots.CopyTo(before);
-        int bagLimit = BagLimit(state);
-        Span<ItemSlot> draftBuffer = stackalloc ItemSlot[bagLimit];
-        InventoryDraft draft = InventoryDraft.Begin(state.Inventory, draftBuffer, bagLimit);
-        _ = this.Fill(in draft, index);
-        draft.CommitTo(state.Inventory);
-        _ = replicator.Stage(state, before);
-        if (quest.Gold > 0L)
-        {
-            _ = state.Wallet.TryCredit(CurrencyKind.Gold, quest.Gold, CurrencyReason.Quest, clock.CurrentTick);
-            replicator.StageWallet(state);
-        }
-
+        Span<ItemSlot> items = stackalloc ItemSlot[quest.Items.Count];
+        this.Stacks(index, items);
+        _ = delivery.TryGiveAll(state, items);
+        _ = delivery.TryPay(state, quest.Gold, 0L, CurrencyReason.Quest);
         power.Grant(state, (ulong)quest.Xp);
         updates.StageStats(state, leveledUp: state.HasLeveledUpPending);
     }
 
-    private static int BagLimit(PlayerState state) => Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
-
-    // Adds the items of the quest to the draft; false when one does not fit.
-    private bool Fill(in InventoryDraft draft, int index)
+    // The items of the quest as new stacks.
+    private void Stacks(int index, Span<ItemSlot> stacks)
     {
         QuestDefinition quest = rules.Catalog[index];
-        for (int i = 0; i < quest.Items.Count; i++)
+        for (int i = 0; i < stacks.Length; i++)
         {
-            uint itemId = rules.RewardItemId(index, i);
-            ItemSlot reward = tables.ItemRules.FreshStack(itemId, (ushort)quest.Items[i].Count);
-            if (draft.Add(in reward, tables.ItemRules.GetMaxStackSize(itemId)) != 0)
-            {
-                return false;
-            }
+            stacks[i] = tables.ItemRules.FreshStack(rules.RewardItemId(index, i), quest.Items[i].Count);
         }
-
-        return true;
     }
 }
