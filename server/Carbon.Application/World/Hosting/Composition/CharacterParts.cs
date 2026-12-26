@@ -71,7 +71,7 @@ internal sealed class CharacterParts
         this.PlayerTrade = new PlayerTradeService(built.Ground.Players, built.Ground.Clock, this.TradeTable, tradePair, new PlayerTradeRequestRule(this.TradeTable, this.Blocks, tradePair, built.Dependencies.TickRate),
             new PlayerTradeWindow(this.TradeTable, built.Ground.Players, built.Ground.Clock, tradePair, swap, tradeAnnouncer), built.Ground.Invitations, tradeAnnouncer);
         this.BagLocks = new BagLocks(built.Ground.Players, this.TradeTable, this.Persistence);
-        this.Commerce = new EconomyService(built.Ground.Entropy, built.Dependencies.TickRate, built.Ground.Tables, built.Ground.Clock, built.Creature.GroundLoot, built.Ground.Outbound);
+        this.Commerce = new EconomyService(built.Ground.Entropy, built.Dependencies.TickRate, built.Ground.Tables, built.Ground.Clock, built.Creature.GroundLoot, built.Ground.Outbound, built.Ground.ChunkWorld.NavGrid);
         this.ProgressionService = new CharacterProgressionService(built.Ground.Simulation, built.Dependencies.Progression, built.Creature.CreatureCatalog, built.Ground.Tables,
             built.Ground.Clock, state => this.Changes!.MarkDirty(state, inventoryChanged: false), this.Commerce.QueueWalletSync, built.Ground.Entropy);
         this.EnchantHooks = new EnchantStrikeHooks(built.Ground.Simulation, this.StatusEffects, built.Ground.Entropy, built.Ground.Clock, networkId => Monsters.ArchetypeMaps.OfActor(built.Ground.ActorsByNetworkId, networkId));

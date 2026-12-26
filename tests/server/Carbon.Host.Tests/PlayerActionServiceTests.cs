@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System;
+using Carbon.Contracts.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Actions;
@@ -147,6 +148,50 @@ public sealed class PlayerActionServiceTests
         h.Actions.Attack(h.Player);
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1, "an already-unlocked skill scroll cannot be reused or wasted");
+    }
+
+    // Whirlwind: rank 1 asks 2,000 Power and 1 scroll, rank 2 asks 50,000 and 3.
+    [Theory]
+    [InlineData(0, 2_000UL, 1, false, 1, 0, 1, 0)]
+    [InlineData(0, 1_999UL, 1, false, 1, 0, 0, 1)]
+    [InlineData(0, 1UL, 1, true, 1, 0, 1, 1)]
+    [InlineData(0, 2_000UL, 1, false, 2, 0, 0, 1)]
+    [InlineData(1, 50_000UL, 2, false, 1, 0, 1, 2)]
+    [InlineData(1, 50_000UL, 3, false, 1, 0, 2, 0)]
+    [InlineData(1, 49_999UL, 3, false, 1, 0, 1, 3)]
+    [InlineData(7, 800_000_000_000UL, 100, false, 1, 0, 7, 100)]
+    [InlineData(7, 1UL, 1, true, 1, 0, 7, 1)]
+    [InlineData(0, 2_000UL, 1, false, 1, 1, 0, 1)]
+    [InlineData(0, 2_000UL, 1, false, 1, 4, 1, 0)]
+    public void Attack_SkillScroll_ForTheNextRank_AnswersAsTheTable(
+        int rank, ulong power, int held, bool creative, int race, int training, int rankAfter, int scrollsAfter)
+    {
+        Harness h = new();
+        h.Player.Power = power;
+        CharacterRecord record = h.Player.SourceCharacter;
+        h.Player.SourceCharacter = record with
+        {
+            Look = new CharacterLook((ushort)race, 0, []),
+            Flags = creative ? record.Flags | CharacterTraits.CreativeMode : record.Flags,
+        };
+        if (rank > 0)
+        {
+            h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, (byte)rank);
+        }
+
+        if (training != 0)
+        {
+            h.Player.Progression.SetTraining((ushort)training, 1, 5_000L);
+        }
+
+        h.Hold(new ItemSlot(h.Rules.ItemCatalog.ResolveId("scroll_whirlwind"), held));
+        h.Player.PendingAttackAbility = 0;
+
+        h.Actions.Attack(h.Player);
+
+        h.Player.Progression.GetSkillRank(SkillCatalog.WhirlwindId).Should().Be((byte)rankAfter);
+        ItemSlot slot = h.Player.Inventory.GetSlot(0);
+        (slot.IsEmpty ? 0 : slot.Quantity).Should().Be(scrollsAfter);
     }
 
     [Fact]

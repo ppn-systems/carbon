@@ -175,7 +175,7 @@ public sealed class PriceLineFitTests : IDisposable
 
             foreach (PrimaryAttributeId attribute in CharacterStatsPreview.Attributes)
             {
-                AttributeCostConfig curve = config.GetAttributeCost(attribute);
+                AttributeCostConfig curve = config.AttributeSteps.GetAttributeCost(attribute);
                 uint steps = curve.IsCapped ? curve.MaxSteps - 1U : 1_000U;
                 string price = Format("character.tn_cost", "tn", NumberText.English.Quantity(curve.ComputeBatchCost(steps, 1)));
                 float priceWidth = font.MeasureString(price, scale: Small).Width;

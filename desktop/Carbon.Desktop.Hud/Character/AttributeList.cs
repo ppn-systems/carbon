@@ -87,7 +87,7 @@ internal sealed class AttributeList
         {
             PrimaryAttributeId attribute = CharacterStatsPreview.Attributes[row];
             uint steps = world.GetAttributePoints(attribute);
-            bool maxed = cfg is not null && cfg.GetRemainingSteps(attribute, steps, power) == 0U;
+            bool maxed = cfg is not null && cfg.AttributeSteps.GetRemainingSteps(attribute, steps, power) == 0U;
             bool previewing = !maxed && preview.PreviewAttribute == attribute;
             RectangleF box = layout.AttributeRow(row);
             float left = box.X + UiMetrics.Space2;
@@ -95,7 +95,7 @@ internal sealed class AttributeList
             float priceWidth = 0f;
             if (!maxed && cfg is not null)
             {
-                ulong cost = cfg.GetAttributeCost(attribute).ComputeBatchCost(steps, 1);
+                ulong cost = cfg.AttributeSteps.GetAttributeCost(attribute).ComputeBatchCost(steps, 1);
                 string price = _costs[row].Get(
                     (cost, GameText.Current.Version),
                     static k => GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
@@ -105,7 +105,7 @@ internal sealed class AttributeList
             }
 
             string name = _names[row].Get(
-                (CharacterStatsPreview.NameOf(attribute), steps, cfg?.GetEffectiveMaxSteps(attribute, power) ?? 0U, previewing, GameText.Current.Version),
+                (CharacterStatsPreview.NameOf(attribute), steps, cfg?.AttributeSteps.GetEffectiveMaxSteps(attribute, power) ?? 0U, previewing, GameText.Current.Version),
                 static k => FormatHeader(k.Name, k.Points, k.MaxSteps, k.Previewing));
             ColorRgba nameColor = maxed ? UiPalette.TextWarm : previewing ? UiPalette.SuccessText : UiPalette.TextPrimary;
             Draw(spriteBatch, fonts.Ui, name, new Vector2(left, box.Y + 5f), width - priceWidth - UiMetrics.Space1, nameColor, UiMetrics.BodyScale);
@@ -131,8 +131,8 @@ internal sealed class AttributeList
         }
 
         uint steps = world.GetAttributePoints(attribute);
-        return cfg.GetRemainingSteps(attribute, steps, world.LocalPlayerPower) > 0U &&
-            world.LocalPlayerPotential >= cfg.GetAttributeCost(attribute).ComputeBatchCost(steps, 1);
+        return cfg.AttributeSteps.GetRemainingSteps(attribute, steps, world.LocalPlayerPower) > 0U &&
+            world.LocalPlayerPotential >= cfg.AttributeSteps.GetAttributeCost(attribute).ComputeBatchCost(steps, 1);
     }
 
     private static string FormatHeader(string name, uint points, uint maxSteps, bool previewing)
@@ -151,7 +151,7 @@ internal sealed class AttributeList
 
     private (string Text, ColorRgba Color) Reason(int row, ProgressionConfig cfg, PrimaryAttributeId attribute, uint steps, ulong power)
     {
-        if (cfg.ResolveRequiredRealmForMoreSteps(attribute, steps, power) is not { } realm)
+        if (cfg.AttributeSteps.ResolveRequiredRealmForMoreSteps(attribute, steps, power) is not { } realm)
         {
             return (GameText.Get("character.attr_maxed"), UiPalette.TextWarm);
         }

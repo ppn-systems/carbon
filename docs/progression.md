@@ -8,13 +8,13 @@ Data-driven, uncapped character growth, direct attribute allocation, Dark Fantas
 
 Players do not have a fixed `1..99` character level or equip/craft `requiredLevel` locks:
 
-- **Power (`SM`)**: Cumulative 64-bit (`ulong`, starting at `100`) combat mastery score. Determines the character's **Dark Fantasy Power Realm** (`1..12`), unlocks higher attribute step caps and skill ranks, and maps to an equivalent monster stage (`ProgressionConfig.GetEquivalentStage(power)`, `1..65,535`) for anti-farm gray-mob checks, loot keep penalties, and death gold floors.
+- **Power (`SM`)**: Cumulative 64-bit (`ulong`, starting at `100`) combat mastery score. Determines the character's **Dark Fantasy Power Realm** (`1..12`), unlocks higher attribute step caps and skill ranks, and maps to an equivalent monster stage (`PowerStageCurve.GetEquivalentStage(power)`, `1..65,535`) for anti-farm gray-mob checks, loot keep penalties, and death gold floors.
 - **Potential (`TN`)**: Spendable 64-bit (`ulong`, starting at `0`) growth currency earned alongside `SM` on every damaging hit and killing blow, and awarded by daily bounty contracts (`BountyService`). Spent on **9 direct attributes** (`EntityAllocatePoint`) and **7-rank timed skill training** (`SkillTrainingRequest`).
 - **Open-Ended Equipment & Crafting**: Equippable gear and crafting stations impose **no player level gate** (`effectiveLevel = ushort.MaxValue`); progression is driven by biome exploration, material gathering, forging (`+0..+10`), and enchanting.
 
 ### Per-Hit & Kill Reward Formula
 
-Each spawned monster holds a finite `ExperiencePoolState` sized from its scaled max health, monster level, rank multiplier (`spawning.json`), and day/night state:
+Each spawned monster holds a finite `KillRewardPool` sized from its scaled max health, monster level, rank multiplier (`spawning.json`), and day/night state:
 
 ```
 basePool   = max(25, 0.45 × monsterMaxHp + 4 × monsterLevel) × 1.35 (night)
@@ -67,7 +67,7 @@ Every attribute maps 1-to-1 to combat or mobility stats (`PrimaryAttributeId` `0
 
 ### Attribute Respec (`marrow_cleansing_elixir`, [ADR-081](adr/ADR-081-tier-weapon-wear-band-upgrade-income-and-potential-respec.md))
 
-Consuming **Marrow-Cleansing Elixir** (*Tẩy Tủy Đan*, item `370`, crafted at an Alchemy Bench via `refine_marrow_cleansing_elixir`, looted from subterranean Boss Crypts and World Bosses, or purchased at `scroll_merchant` for `25` Diamonds) — either from the hotbar or via the **Respec** confirmation dialog inside Character Info (`[C]` / Details, `CharacterRespecRequest` `0x120A`) — resets all 9 direct attributes (`0..8`) to `0` and refunds **100% of spent `Potential (TN)`** (`ProgressionConfig.ComputeTotalSpentPotential`). `Power (SM)`, the Power Realm, learned `SkillRanks`, the equipped skill slots, and active `TrainingSkillId` are preserved; `Health`, `Mana`, and `Stamina` clamp cleanly to the updated maxima, and attempts with `0` allocated steps are refused without consuming an item.
+Consuming **Marrow-Cleansing Elixir** (*Tẩy Tủy Đan*, item `370`, crafted at an Alchemy Bench via `refine_marrow_cleansing_elixir`, looted from subterranean Boss Crypts and World Bosses, or purchased at `scroll_merchant` for `25` Diamonds) — either from the hotbar or via the **Respec** confirmation dialog inside Character Info (`[C]` / Details, `CharacterRespecRequest` `0x120A`) — resets all 9 direct attributes (`0..8`) to `0` and refunds **100% of spent `Potential (TN)`** (`AttributeSteps.ComputeTotalSpentPotential`). `Power (SM)`, the Power Realm, learned `SkillRanks`, the equipped skill slots, and active `TrainingSkillId` are preserved; `Health`, `Mana`, and `Stamina` clamp cleanly to the updated maxima, and attempts with `0` allocated steps are refused without consuming an item.
 
 ---
 

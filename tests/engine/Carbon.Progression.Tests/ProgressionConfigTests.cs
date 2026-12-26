@@ -57,7 +57,7 @@ public sealed class ProgressionConfigTests
         fromDisk.MaxLevel.Should().Be(s_config.MaxLevel);
         for (int lv = 1; lv <= s_config.MaxLevel; lv++)
         {
-            fromDisk.GetStagePowerThreshold(lv).Should().Be(s_config.GetStagePowerThreshold(lv), "the embedded copy is built from resources/config");
+            fromDisk.StagePower.GetStagePowerThreshold(lv).Should().Be(s_config.StagePower.GetStagePowerThreshold(lv), "the embedded copy is built from resources/config");
         }
     }
 
@@ -71,7 +71,7 @@ public sealed class ProgressionConfigTests
         {
             string key = JsonNamingPolicy.CamelCase.ConvertName(attribute.ToString());
             JsonElement shipped = root.GetProperty("attributeCosts").GetProperty(key);
-            AttributeCostConfig cost = s_config.GetAttributeCost(attribute);
+            AttributeCostConfig cost = s_config.AttributeSteps.GetAttributeCost(attribute);
             cost.BaseCost.Should().Be(shipped.GetProperty("baseCost").GetUInt64(), key);
             cost.LinearCost.Should().Be(shipped.GetProperty("linearCost").GetUInt64(), key);
             cost.QuadraticCost.Should().Be(shipped.GetProperty("quadraticCost").GetUInt64(), key);
@@ -104,7 +104,7 @@ public sealed class ProgressionConfigTests
                     pool *= night ? kill.GetProperty("nightMultiplier").GetSingle() : 1.0;
                     ulong expected = (ulong)Math.Round((ulong)Math.Round(pool) * (double)2.2f);
 
-                    s_config.ComputeRankedKillReward(health, level, 2.2f, night).Should().Be(expected, $"level {level}, health {health}, night {night}");
+                    s_config.KillReward.ComputeRankedKillReward(health, level, 2.2f, night).Should().Be(expected, $"level {level}, health {health}, night {night}");
                 }
             }
         }
@@ -114,10 +114,10 @@ public sealed class ProgressionConfigTests
     public void ComputeStats_HigherLevelWithoutPoints_KeepsBaseStats()
     {
         GearStatBonus noGear = default;
-        DerivedCharacterStats baseStats = s_config.ComputeStats(null, in noGear);
+        DerivedCharacterStats baseStats = CharacterStatCalculator.ComputeFromGear(s_config, null, in noGear);
         for (int lv = 2; lv <= s_config.MaxLevel; lv++)
         {
-            s_config.ComputeStats(null, in noGear).Should().Be(baseStats, $"level {lv} grants no automatic stat growth without allocating attribute points");
+            CharacterStatCalculator.ComputeFromGear(s_config, null, in noGear).Should().Be(baseStats, $"level {lv} grants no automatic stat growth without allocating attribute points");
         }
     }
 
@@ -128,13 +128,13 @@ public sealed class ProgressionConfigTests
         foreach (PrimaryAttributeId attr in s_attributes)
         {
             CharacterProgressionState state = new();
-            DerivedCharacterStats previous = s_config.ComputeStats(state, in noGear);
-            uint cap = s_config.GetAttributeCost(attr).MaxSteps;
+            DerivedCharacterStats previous = CharacterStatCalculator.ComputeFromGear(s_config, state, in noGear);
+            uint cap = s_config.AttributeSteps.GetAttributeCost(attr).MaxSteps;
             int limit = cap > 0U ? (int)cap : 60;
             for (int points = 1; points <= limit; points++)
             {
                 state.SetAttribute(attr, (ushort)points);
-                DerivedCharacterStats next = s_config.ComputeStats(state, in noGear);
+                DerivedCharacterStats next = CharacterStatCalculator.ComputeFromGear(s_config, state, in noGear);
                 AssertNoStatLower(previous, next, $"{attr} = {points}");
                 next.Should().NotBe(previous, $"{attr} must affect at least one stat");
                 previous = next;
@@ -145,12 +145,12 @@ public sealed class ProgressionConfigTests
     [Fact]
     public void GetAttributeCost_DifferentiatesCoreCurvesAndCapsSpecialAttributes()
     {
-        AttributeCostConfig hp = s_config.GetAttributeCost(PrimaryAttributeId.MaxHealth);
-        AttributeCostConfig def = s_config.GetAttributeCost(PrimaryAttributeId.Defense);
-        AttributeCostConfig atk = s_config.GetAttributeCost(PrimaryAttributeId.Attack);
-        AttributeCostConfig stamina = s_config.GetAttributeCost(PrimaryAttributeId.MaxStamina);
-        AttributeCostConfig crit = s_config.GetAttributeCost(PrimaryAttributeId.Critical);
-        AttributeCostConfig agi = s_config.GetAttributeCost(PrimaryAttributeId.Agility);
+        AttributeCostConfig hp = s_config.AttributeSteps.GetAttributeCost(PrimaryAttributeId.MaxHealth);
+        AttributeCostConfig def = s_config.AttributeSteps.GetAttributeCost(PrimaryAttributeId.Defense);
+        AttributeCostConfig atk = s_config.AttributeSteps.GetAttributeCost(PrimaryAttributeId.Attack);
+        AttributeCostConfig stamina = s_config.AttributeSteps.GetAttributeCost(PrimaryAttributeId.MaxStamina);
+        AttributeCostConfig crit = s_config.AttributeSteps.GetAttributeCost(PrimaryAttributeId.Critical);
+        AttributeCostConfig agi = s_config.AttributeSteps.GetAttributeCost(PrimaryAttributeId.Agility);
 
         hp.IsCapped.Should().BeFalse();
         def.IsCapped.Should().BeFalse();
@@ -173,22 +173,22 @@ public sealed class ProgressionConfigTests
         }
 
         GearStatBonus gear = new(0f, 0f, 0f, CritChance: 0.9f, AttackSpeed: 2.0f, MoveSpeed: 2.0f);
-        DerivedCharacterStats stats = s_config.ComputeStats(state, in gear);
+        DerivedCharacterStats stats = CharacterStatCalculator.ComputeFromGear(s_config, state, in gear);
 
         stats.CritChance.Should().Be(s_config.Caps.CritChance);
         stats.CritDamage.Should().BeLessThanOrEqualTo(s_config.Caps.CritDamage);
         stats.AttackSpeedMultiplier.Should().Be(s_config.Caps.AttackSpeed);
         stats.MoveSpeedMultiplier.Should().Be(s_config.Caps.MoveSpeed);
-        s_config.GetEvasionChance(in stats, attackerLevel: 1).Should().BeLessThanOrEqualTo(s_config.Mitigation.Evasion.Cap);
-        s_config.Mitigate(1000f, DamageKind.Physical, in stats, attackerLevel: 1).Should().Be(1000f * (1f - s_config.Mitigation.Physical.Cap));
-        s_config.Mitigate(1000f, DamageKind.Magical, in stats, attackerLevel: 1).Should().Be(1000f * (1f - s_config.Mitigation.Magical.Cap));
+        s_config.Mitigation.GetEvasionChance(in stats, attackerLevel: 1).Should().BeLessThanOrEqualTo(s_config.Mitigation.Evasion.Cap);
+        s_config.Mitigation.Mitigate(1000f, DamageKind.Physical, in stats, attackerLevel: 1).Should().Be(1000f * (1f - s_config.Mitigation.Physical.Cap));
+        s_config.Mitigation.Mitigate(1000f, DamageKind.Magical, in stats, attackerLevel: 1).Should().Be(1000f * (1f - s_config.Mitigation.Magical.Cap));
     }
 
     [Fact]
     public void ComputeStats_LevelOneNoPointsNoGear_EqualsBaseStats()
     {
         GearStatBonus noGear = default;
-        DerivedCharacterStats stats = s_config.ComputeStats(null, in noGear);
+        DerivedCharacterStats stats = CharacterStatCalculator.ComputeFromGear(s_config, null, in noGear);
         StatBlock b = s_config.BaseStats;
 
         stats.MaxHealth.Should().Be(b.MaxHealth);
@@ -202,7 +202,7 @@ public sealed class ProgressionConfigTests
     public void ComputeStats_ManaRegen_CountsAShareOfMaximumMana()
     {
         GearStatBonus gear = new(MaxHealth: 0f, MaxMana: 100f, Defense: 0f, CritChance: 0f);
-        DerivedCharacterStats stats = s_config.ComputeStats(null, in gear);
+        DerivedCharacterStats stats = CharacterStatCalculator.ComputeFromGear(s_config, null, in gear);
         StatBlock b = s_config.BaseStats;
 
         stats.ManaRegenPerSecond.Should().BeApproximately(b.ManaRegen + ((b.MaxMana + 100f) * 0.015f), 1e-4f);
@@ -213,8 +213,8 @@ public sealed class ProgressionConfigTests
     {
         GearStatBonus gear = new(MaxHealth: 40f, MaxMana: 10f, Defense: 20f, CritChance: 0.2f);
         GearStatBonus noGear = default;
-        DerivedCharacterStats bare = s_config.ComputeStats(null, in noGear);
-        DerivedCharacterStats geared = s_config.ComputeStats(null, in gear);
+        DerivedCharacterStats bare = CharacterStatCalculator.ComputeFromGear(s_config, null, in noGear);
+        DerivedCharacterStats geared = CharacterStatCalculator.ComputeFromGear(s_config, null, in gear);
 
         (geared.MaxHealth - bare.MaxHealth).Should().BeApproximately(40f, 1e-3f);
         (geared.Defense - bare.Defense).Should().BeApproximately(20f, 1e-3f);
@@ -226,7 +226,7 @@ public sealed class ProgressionConfigTests
     public void Mitigate_DefenseCurve_HalvesAtTheCurveConstantAndHasDiminishingReturns()
     {
         MitigationCurve curve = s_config.Mitigation.Physical;
-        static float Reduction(float def, int level) => 1f - (s_config.Mitigate(1000f, DamageKind.Physical, Stats(defense: def), level) / 1000f);
+        static float Reduction(float def, int level) => 1f - (s_config.Mitigation.Mitigate(1000f, DamageKind.Physical, Stats(defense: def), level) / 1000f);
 
         // progression.json documents K (plus the per-attacker-level term) as the defense that blocks half the damage.
         float halfPoint = curve.K + (curve.PerAttackerLevel * 10);
@@ -245,8 +245,8 @@ public sealed class ProgressionConfigTests
     public void Mitigate_MagicalHit_UsesMagicResistNotDefense()
     {
         DerivedCharacterStats tank = Stats(defense: 500f, magicResist: 0f);
-        s_config.Mitigate(100f, DamageKind.Magical, in tank, 10).Should().Be(100f, "defense does not stop spells");
-        s_config.Mitigate(100f, DamageKind.Physical, in tank, 10).Should().BeLessThan(100f);
+        s_config.Mitigation.Mitigate(100f, DamageKind.Magical, in tank, 10).Should().Be(100f, "defense does not stop spells");
+        s_config.Mitigation.Mitigate(100f, DamageKind.Physical, in tank, 10).Should().BeLessThan(100f);
     }
 
     [Theory]
@@ -254,11 +254,11 @@ public sealed class ProgressionConfigTests
     [InlineData(-5f)]
     [InlineData(float.NaN)]
     public void Mitigate_NonPositiveDamage_ReturnsZero(float raw) =>
-        s_config.Mitigate(raw, DamageKind.Physical, Stats(defense: 10f), 5).Should().Be(0f);
+        s_config.Mitigation.Mitigate(raw, DamageKind.Physical, Stats(defense: 10f), 5).Should().Be(0f);
 
     [Fact]
     public void Mitigate_TinyHitAgainstHugeDefense_DealsAtLeastOne() =>
-        s_config.Mitigate(1.2f, DamageKind.Physical, Stats(defense: 1e6f), 1).Should().Be(1f);
+        s_config.Mitigation.Mitigate(1.2f, DamageKind.Physical, Stats(defense: 1e6f), 1).Should().Be(1f);
 
     [Fact]
     public void CombatRoll_ManyNonces_SucceedsAtRequestedRateAndIsDeterministic()
@@ -293,14 +293,14 @@ public sealed class ProgressionConfigTests
     public void GetLevelDifferenceMultiplier_GreyAndRedMonsters_PenalisedAndRewardedWithinBounds()
     {
         LevelDifferenceConfig diff = s_config.Experience.Kill.LevelDifference;
-        s_config.GetLevelDifferenceMultiplier(30, 30).Should().Be(1f);
-        s_config.GetLevelDifferenceMultiplier(30 - diff.GraceLevels, 30).Should().Be(1f, "inside the grace window");
-        s_config.GetLevelDifferenceMultiplier(30 - diff.GraceLevels - 2, 30).Should().BeApproximately(1f - (2f * diff.PenaltyPerLevel), 1e-4f);
-        s_config.GetLevelDifferenceMultiplier(1, 99).Should().Be(diff.MinMultiplier, "farming level-1 monsters at the cap pays the floor");
-        s_config.GetLevelDifferenceMultiplier(32, 30).Should().BeApproximately(1f + (2f * diff.BonusPerLevel), 1e-4f);
-        s_config.GetLevelDifferenceMultiplier(99, 1).Should().Be(diff.MaxMultiplier);
-        s_config.ScaleKillReward(10UL, 1, 99).Should().Be(1UL);
-        s_config.ScaleKillReward(400UL, 1, 99).Should().Be(1UL, "massively out-leveled kills grant +1 experience floor");
+        s_config.KillReward.GetLevelDifferenceMultiplier(30, 30).Should().Be(1f);
+        s_config.KillReward.GetLevelDifferenceMultiplier(30 - diff.GraceLevels, 30).Should().Be(1f, "inside the grace window");
+        s_config.KillReward.GetLevelDifferenceMultiplier(30 - diff.GraceLevels - 2, 30).Should().BeApproximately(1f - (2f * diff.PenaltyPerLevel), 1e-4f);
+        s_config.KillReward.GetLevelDifferenceMultiplier(1, 99).Should().Be(diff.MinMultiplier, "farming level-1 monsters at the cap pays the floor");
+        s_config.KillReward.GetLevelDifferenceMultiplier(32, 30).Should().BeApproximately(1f + (2f * diff.BonusPerLevel), 1e-4f);
+        s_config.KillReward.GetLevelDifferenceMultiplier(99, 1).Should().Be(diff.MaxMultiplier);
+        s_config.KillReward.ScaleKillReward(10UL, 1, 99).Should().Be(1UL);
+        s_config.KillReward.ScaleKillReward(400UL, 1, 99).Should().Be(1UL, "massively out-leveled kills grant +1 experience floor");
     }
 
     [Fact]
@@ -332,18 +332,18 @@ public sealed class ProgressionConfigTests
     public void ComputeTotalSpentPotential_SumsExactEscalatingStepCostsAcrossAllNineAttributes()
     {
         CharacterProgressionState state = new();
-        s_config.ComputeTotalSpentPotential(state).Should().Be(0UL);
+        s_config.AttributeSteps.ComputeTotalSpentPotential(state.AttributePoints).Should().Be(0UL);
 
         state.SetAttribute(PrimaryAttributeId.MaxHealth, 5);
         state.SetAttribute(PrimaryAttributeId.Attack, 3);
         state.SetAttribute(PrimaryAttributeId.Critical, 2);
 
         ulong expected =
-            s_config.GetAttributeCost(PrimaryAttributeId.MaxHealth).ComputeBatchCost(0U, 5U) +
-            s_config.GetAttributeCost(PrimaryAttributeId.Attack).ComputeBatchCost(0U, 3U) +
-            s_config.GetAttributeCost(PrimaryAttributeId.Critical).ComputeBatchCost(0U, 2U);
+            s_config.AttributeSteps.GetAttributeCost(PrimaryAttributeId.MaxHealth).ComputeBatchCost(0U, 5U) +
+            s_config.AttributeSteps.GetAttributeCost(PrimaryAttributeId.Attack).ComputeBatchCost(0U, 3U) +
+            s_config.AttributeSteps.GetAttributeCost(PrimaryAttributeId.Critical).ComputeBatchCost(0U, 2U);
 
-        s_config.ComputeTotalSpentPotential(state).Should().Be(expected);
+        s_config.AttributeSteps.ComputeTotalSpentPotential(state.AttributePoints).Should().Be(expected);
     }
 
     [Theory]

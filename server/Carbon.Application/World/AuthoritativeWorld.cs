@@ -1039,7 +1039,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         this.War?.Inbox.FailPendingCommands();
         lock (_gate)
         {
-            // No more ticks: end duels so the final flush saves restored players, and let the lingering leave.
+            // No more ticks: nothing is won any more, then end duels so the final flush saves restored players, and let
+            // the lingering leave.
+            _parts.Prize.CloseLocked();
             _parts.Duels.CancelAllLocked();
             _parts.Linger.CloseLocked();
         }
