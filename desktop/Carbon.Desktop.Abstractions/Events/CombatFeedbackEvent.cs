@@ -17,6 +17,8 @@ namespace Carbon.Desktop.Abstractions.Events;
 /// <param name="StatusEffectLevel">Level of the pulsing effect (ADR-036 D4), 0 for a direct hit; level II and up adds its numeral.</param>
 /// <param name="IsExperience">Whether this feedback represents an experience gain popup.</param>
 /// <param name="TargetNetworkId">Who was hit, so quick hits on one target add up; 0 when unknown.</param>
+/// <param name="AttackerNetworkId">Who struck; 0 when nobody did or it is unknown.</param>
+/// <param name="IsLocalAttacker">Whether the local player dealt this damage.</param>
 public readonly record struct CombatFeedbackEvent(
     Vector2 WorldPosition,
     float Amount,
@@ -27,4 +29,6 @@ public readonly record struct CombatFeedbackEvent(
     bool IsLocalVictim = false,
     byte StatusEffectLevel = 0,
     bool IsExperience = false,
-    ulong TargetNetworkId = 0UL);
+    ulong TargetNetworkId = 0UL,
+    ulong AttackerNetworkId = 0UL,
+    bool IsLocalAttacker = false);

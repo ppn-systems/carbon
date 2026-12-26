@@ -36,12 +36,14 @@ internal sealed class CatchPlateRenderer
     private RectangleF _plate;
     private float _nameHeight;
     private float _alpha;
+    private OverlayScale _scale = OverlayScale.One;
 
     /// <summary>
     /// Places this frame's plate and returns the box of the world no name plate may be laid over: <paramref name="badge"/>,
     /// the hero's status badge, together with the plate and the fish under it when there is a catch.
     /// </summary>
-    public RectangleF Layout(CatchCard? card, IWorldReadModel world, CameraRig2D cameraRig, BitmapFont font, bool reduceMotion, RectangleF badge)
+    public RectangleF Layout(
+        CatchCard? card, IWorldReadModel world, CameraRig2D cameraRig, BitmapFont font, OverlayScale scale, bool reduceMotion, RectangleF badge)
     {
         if (card is not { } shown)
         {
@@ -58,12 +60,13 @@ internal sealed class CatchPlateRenderer
 
         Vector2 name = Size(font, _name, NameScale);
         Vector2 rarity = Size(font, _rarity, RarityScale);
-        float width = MathF.Ceiling(MathF.Max(name.X, rarity.X)) + (PadX * 2f) + HudPlate.EdgeWidth;
-        float height = MathF.Ceiling(name.Y + rarity.Y) + (PadY * 2f);
+        float width = scale.Span(MathF.Max(name.X, rarity.X)) + (scale.Round(PadX) * 2f) + scale.Line(HudPlate.EdgeWidth);
+        float height = scale.Span(name.Y + rarity.Y) + (scale.Round(PadY) * 2f);
         Vector2 anchor = cameraRig.Camera.WorldToScreen(shown.Anchor);
-        float rise = reduceMotion ? 0f : (1f - UiMotion.EaseOutBack(shown.Alpha)) * Rise;
-        _plate = new RectangleF(MathF.Floor(anchor.X - (width * 0.5f)), MathF.Floor(anchor.Y - Gap - height + rise), width, height);
-        _nameHeight = name.Y;
+        float rise = reduceMotion ? 0f : (1f - UiMotion.EaseOutBack(shown.Alpha)) * Rise * scale.Pixels;
+        _plate = new RectangleF(MathF.Floor(anchor.X - (width * 0.5f)), MathF.Floor(anchor.Y - scale.Round(Gap) - height + rise), width, height);
+        _scale = scale;
+        _nameHeight = scale.Span(name.Y);
         _alpha = shown.Alpha;
 
         Vector2 topLeft = cameraRig.Camera.ScreenToWorld(new Vector2(_plate.X, _plate.Y));
@@ -81,12 +84,13 @@ internal sealed class CatchPlateRenderer
         }
 
         RectangleF plate = _plate;
+        float line = _scale.Line(1f);
         ColorRgba hairline = NameplateStyle.Fade(UiPalette.Hairline, _alpha);
         batch.FillRectangle(plate, NameplateStyle.Fade(UiPalette.PlateGlass, _alpha));
-        batch.FillRectangle(new RectangleF(plate.X, plate.Y, plate.Width, 1f), hairline);
-        batch.FillRectangle(new RectangleF(plate.X, plate.Bottom - 1f, plate.Width, 1f), hairline);
-        batch.FillRectangle(new RectangleF(plate.Right - 1f, plate.Y + 1f, 1f, plate.Height - 2f), hairline);
-        batch.FillRectangle(new RectangleF(plate.X, plate.Y, HudPlate.EdgeWidth, plate.Height), NameplateStyle.Fade(_bar, _alpha));
+        batch.FillRectangle(new RectangleF(plate.X, plate.Y, plate.Width, line), hairline);
+        batch.FillRectangle(new RectangleF(plate.X, plate.Bottom - line, plate.Width, line), hairline);
+        batch.FillRectangle(new RectangleF(plate.Right - line, plate.Y + line, line, plate.Height - (line * 2f)), hairline);
+        batch.FillRectangle(new RectangleF(plate.X, plate.Y, _scale.Line(HudPlate.EdgeWidth), plate.Height), NameplateStyle.Fade(_bar, _alpha));
     }
 
     /// <summary>Draws the two words.</summary>
@@ -97,11 +101,11 @@ internal sealed class CatchPlateRenderer
             return;
         }
 
-        float x = _plate.X + HudPlate.EdgeWidth + PadX;
+        float x = _plate.X + _scale.Line(HudPlate.EdgeWidth) + _scale.Round(PadX);
+        float y = _plate.Y + _scale.Round(PadY);
         ColorRgba outline = NameplateStyle.Fade(UiPalette.TextOutline, _alpha);
-        spriteBatch.DrawOutlinedString(font, _name, new Vector2(x, _plate.Y + PadY), NameplateStyle.Fade(UiPalette.TextPrimary, _alpha), outline, NameScale);
-        spriteBatch.DrawOutlinedString(
-            font, _rarity, new Vector2(x, MathF.Floor(_plate.Y + PadY + _nameHeight)), NameplateStyle.Fade(_bar, _alpha), outline, RarityScale);
+        spriteBatch.DrawOutlinedString(font, _name, _scale.Units(x, y), NameplateStyle.Fade(UiPalette.TextPrimary, _alpha), outline, NameScale);
+        spriteBatch.DrawOutlinedString(font, _rarity, _scale.Units(x, y + _nameHeight), NameplateStyle.Fade(_bar, _alpha), outline, RarityScale);
     }
 
     // The smallest box over both; an empty badge asks for nothing.

@@ -185,7 +185,7 @@ public sealed class InteractionTargetingTests
         RectangleF plate = new(hero.X - 20f, hero.Y - 40f, 62f, 30f);
         float nameTop = drop.Y - 34f;
 
-        InteractionPrompt prompt = interaction.BuildPrompt(static p => p, hero, id => id == 79UL ? nameTop : float.PositiveInfinity, plate)!.Value;
+        InteractionPrompt prompt = interaction.BuildPrompt(static p => p, hero, id => id == 79UL ? new RectangleF(drop.X - 30f, nameTop, 60f, 18f) : default, plate)!.Value;
         RectangleF placed = prompt.Place(70f, 22f);
 
         prompt.Thing.Y.Should().Be(nameTop, "the thing on screen reaches up to its name");
