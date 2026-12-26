@@ -14,8 +14,6 @@ namespace Carbon.Desktop.Hud.Minimap.Land;
 /// </summary>
 internal static class FogEdge
 {
-    public const int MinDepth = EdgeWave.MinDepth;
-    public const int MaxDepth = EdgeWave.MaxDepth;
     public const int CornerRadius = 10;
     public const int Limit = Chunk2D.Size / 2;
 
@@ -80,7 +78,7 @@ internal static class FogEdge
 
         gapX = Math.Max(0, gapX);
         gapY = Math.Max(0, gapY);
-        if (gapX >= MaxDepth || gapY >= MaxDepth)
+        if (gapX >= EdgeWave.MaxDepth || gapY >= EdgeWave.MaxDepth)
         {
             return false;
         }

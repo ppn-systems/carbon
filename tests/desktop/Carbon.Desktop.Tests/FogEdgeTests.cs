@@ -41,9 +41,9 @@ public sealed class FogEdgeTests
                 eaten++;
             }
 
-            eaten.Should().BeInRange(FogEdge.MinDepth, FogEdge.MaxDepth, $"column {along}");
+            eaten.Should().BeInRange(EdgeWave.MinDepth, EdgeWave.MaxDepth, $"column {along}");
             Color(picture, tile(along, eaten)).Should().Be(MapColors.Ink, "one tile of ink lines the land");
-            for (int depth = FogEdge.MaxDepth + 1; depth < Size; depth++)
+            for (int depth = EdgeWave.MaxDepth + 1; depth < Size; depth++)
             {
                 IsClear(picture, tile(along, depth)).Should().BeFalse("the fog comes from that side alone");
             }
@@ -69,8 +69,8 @@ public sealed class FogEdgeTests
         byte[] picture = Compose(0, 0, ExploredNeighbours.All & ~ExploredNeighbours.NorthWest);
 
         IsClear(picture, (0, 0)).Should().BeTrue("a corner is included");
-        IsClear(picture, (FogEdge.MaxDepth, 0)).Should().BeFalse();
-        IsClear(picture, (0, FogEdge.MaxDepth)).Should().BeFalse();
+        IsClear(picture, (EdgeWave.MaxDepth, 0)).Should().BeFalse();
+        IsClear(picture, (0, EdgeWave.MaxDepth)).Should().BeFalse();
         IsClear(picture, (Size - 1, 0)).Should().BeFalse();
         IsClear(picture, (0, Size - 1)).Should().BeFalse();
     }
@@ -80,6 +80,14 @@ public sealed class FogEdgeTests
     {
         // A block of explored chunks: walk in from each side of it and note where the land begins.
         const int Block = 6;
+
+        // A place beside each side holds the edge back there, which must not rule it straight.
+        const int Last = (Block * Size) - 1;
+        MapLandmark[] places =
+        [
+            new(60, 6, MapLandmarkKind.RiverVillage), new(130, Last - 6, MapLandmarkKind.CaveEntrance),
+            new(6, 90, MapLandmarkKind.MountainShrine), new(Last - 6, 120, MapLandmarkKind.RiverVillage),
+        ];
         for (int side = 0; side < 4; side++)
         {
             // The columns along the very ends run down the other side's edge and have no first tile of their own.
@@ -87,7 +95,7 @@ public sealed class FogEdgeTests
             for (int along = FogEdge.Limit; along < (Block * Size) - FogEdge.Limit; along++)
             {
                 int depth = 0;
-                while (depth < Size && IsUnderBlock(side, along, depth, Block))
+                while (depth < Size && IsUnderBlock(side, along, depth, Block, places))
                 {
                     depth++;
                 }
@@ -102,8 +110,8 @@ public sealed class FogEdgeTests
                 run.Should().BeLessThanOrEqualTo(8, $"side {side} is straight up to tile {i}");
             }
 
-            edge.Min().Should().BeGreaterThanOrEqualTo(FogEdge.MinDepth, $"side {side}");
-            edge.Max().Should().BeInRange(FogEdge.MaxDepth - 3, FogEdge.MaxDepth, "the bays go deep and never past the limit");
+            edge.Min().Should().BeGreaterThanOrEqualTo(1, $"side {side}");
+            edge.Max().Should().BeInRange(EdgeWave.MaxDepth - 3, EdgeWave.MaxDepth, "the bays go deep and never past the limit");
         }
     }
 
@@ -161,6 +169,13 @@ public sealed class FogEdgeTests
         }
     }
 
+    [Theory]
+    [InlineData(PlaceClearance.Radius, true)]
+    [InlineData(PlaceClearance.Radius + 1, false)]
+    [InlineData(20, false)]
+    public void Holds_APlaceKeepsACornerSharpOnlyWithinItsClearance(int away, bool holds) =>
+        PlaceClearance.Holds(away, 0, [new MapLandmark(0, 0, MapLandmarkKind.RiverVillage)]).Should().Be(holds);
+
     [Fact]
     public void Compose_SameGround_GivesTheSamePicture() =>
         Compose(9, 9, ExploredNeighbours.East).Should().Equal(Compose(9, 9, ExploredNeighbours.East));
@@ -183,12 +198,12 @@ public sealed class FogEdgeTests
     }
 
     // Whether the tile `depth` steps in from a side of a block of explored chunks is eaten.
-    private static bool IsUnderBlock(int side, int along, int depth, int block)
+    private static bool IsUnderBlock(int side, int along, int depth, int block, MapLandmark[] places)
     {
         int last = (block * Size) - 1;
         (int x, int y) = side switch { 0 => (along, depth), 1 => (along, last - depth), 2 => (depth, along), _ => (last - depth, along) };
         bool Explored(int cx, int cy) => cx >= 0 && cy >= 0 && cx < block && cy < block;
-        return FogEdge.IsUnder(x % Size, y % Size, x / Size, y / Size, Around(Explored, x / Size, y / Size));
+        return FogEdge.IsUnder(x % Size, y % Size, x / Size, y / Size, Around(Explored, x / Size, y / Size), places);
     }
 
     private static byte[] Compose(int chunkX, int chunkY, ExploredNeighbours explored)

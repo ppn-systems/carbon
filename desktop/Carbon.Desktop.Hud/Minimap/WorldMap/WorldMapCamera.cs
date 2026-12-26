@@ -78,9 +78,9 @@ public sealed class WorldMapCamera
 
     /// <summary>
     /// Takes <paramref name="steps"/> of zoom (positive in) on top of what is wanted, holding the tile now under
-    /// <paramref name="cursor"/> where it is.
+    /// <paramref name="cursor"/> where it is. With no cursor nothing is held, and the wanted centre stays.
     /// </summary>
-    internal void Zoom(int steps, Vector2 cursor, in WorldMapLayout layout, double now)
+    internal void Zoom(int steps, Vector2? cursor, in WorldMapLayout layout, double now)
     {
         if (steps == 0)
         {
@@ -89,23 +89,25 @@ public sealed class WorldMapCamera
 
         RectangleF map = layout.MapViewport;
         (Vector2 centre, float radius) = this.At(now);
-        Vector2 heldAt = (cursor - map.Center) / (map.Height * 0.5f);
         this.Start(centre, radius, now, ZoomSeconds);
-        _heldAt = heldAt;
-        _heldTile = centre + (heldAt * radius);
-        _holds = true;
         float farthest = WorldMapZoomLimit.MaxRadius(in map);
         this.Radius = Math.Clamp(Math.Min(this.Radius, farthest) * MathF.Pow(ZoomStep, steps), MinRadiusTiles, farthest);
-        this.Centre = _heldTile - (heldAt * this.Radius);
+        _holds = cursor is not null;
+        if (cursor is { } held)
+        {
+            (float x, float y) = new WorldMapView(centre.X, centre.Y, radius, map).ScreenToTile(held);
+            _heldTile = new Vector2(x, y);
+            _heldAt = (_heldTile - centre) / radius;
+            this.Centre = _heldTile - (_heldAt * this.Radius);
+        }
     }
 
     /// <summary>Moves to <paramref name="tile"/>: a glide when it is less than one plot away, else a jump.</summary>
     internal void GlideTo(Vector2 tile, in WorldMapLayout layout, double now)
     {
         (Vector2 centre, float radius) = this.At(now);
-        float halfHeight = radius;
-        float halfWidth = radius * layout.MapViewport.Width / layout.MapViewport.Height;
-        bool near = MathF.Abs(tile.X - centre.X) < halfWidth * 2f && MathF.Abs(tile.Y - centre.Y) < halfHeight * 2f;
+        WorldMapView shown = new(centre.X, centre.Y, radius, layout.MapViewport);
+        bool near = MathF.Abs(tile.X - centre.X) < shown.HalfTilesX * 2f && MathF.Abs(tile.Y - centre.Y) < radius * 2f;
         this.Start(near ? centre : tile, radius, now, GlideSeconds);
         _holds = false;
         this.Centre = tile;

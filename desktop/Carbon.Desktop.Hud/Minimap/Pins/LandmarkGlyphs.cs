@@ -9,10 +9,13 @@ namespace Carbon.Desktop.Hud.Minimap.Pins;
 
 /// <summary>
 /// The signs of places and of the airship, in square cells lit from the upper left. Each has a silhouette of its own, so
-/// they are told apart without their colours. A cell is 2 pixels on the World Map and 1 on the minimap and the legend.
+/// they are told apart without their colours. A cell is <see cref="WorldMapCell"/> pixels on the World Map and 1 on the minimap and the legend.
 /// </summary>
 internal static class LandmarkGlyphs
 {
+    /// <summary>The size of a cell of a sign on the World Map.</summary>
+    public const float WorldMapCell = 2f;
+
     private static readonly ColorRgba s_temperateVillage = new(234, 179, 8, 255);
     private static readonly ColorRgba s_desertVillage = new(234, 128, 40, 255);
     private static readonly ColorRgba s_snowVillage = new(147, 197, 253, 255);
@@ -183,7 +186,7 @@ internal static class LandmarkGlyphs
     public static Vector2 AirshipHalfSize(float cell) => Half(s_balloon, cell);
 
     /// <summary>Draws the sign of a village: its houses, roofed in the colour of its land.</summary>
-    public static void DrawVillage(GeometryBatch batch, Vector2 center, MapLandmarkKind kind, float cell = 2f)
+    public static void DrawVillage(GeometryBatch batch, Vector2 center, MapLandmarkKind kind, float cell)
     {
         ColorRgba roof = GetVillageColor(kind);
         if (kind == MapLandmarkKind.SnowVillage)

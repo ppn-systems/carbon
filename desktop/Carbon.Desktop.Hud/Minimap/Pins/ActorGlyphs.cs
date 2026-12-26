@@ -79,7 +79,7 @@ internal static class ActorGlyphs
                 batch.FillCircle(position, 2.2f * scale, s_npcColor, 8);
                 break;
             case MinimapIconKind.Village:
-                LandmarkGlyphs.DrawVillage(batch, position, MapLandmarkKind.RiverVillage);
+                LandmarkGlyphs.DrawVillage(batch, position, MapLandmarkKind.RiverVillage, MathF.Round(scale));
                 break;
             case MinimapIconKind.Player:
                 batch.FillCircle(position, 3.2f * scale, s_outline, 10);

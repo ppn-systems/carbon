@@ -122,6 +122,21 @@ public sealed class WorldMapCameraTests : IDisposable
         }
     }
 
+    [Fact]
+    public void A_zoom_button_during_a_glide_keeps_where_the_glide_was_going()
+    {
+        WorldMapLayout layout = Layout;
+        Vector2 wanted = _state.Camera.Centre + new Vector2(60f, 20f);
+        _state.Camera.GlideTo(wanted, in layout, this.Now);
+        _clock.Advance(TimeSpan.FromMilliseconds(40));
+
+        this.Press(layout.ZoomInButton.Center, down: true);
+        _clock.Advance(TimeSpan.FromMilliseconds(500));
+
+        _state.Camera.Centre.Should().Be(wanted);
+        _state.Camera.View(in layout, this.Now).CenterTileX.Should().Be(wanted.X);
+    }
+
     private void Press(Vector2 at, bool down) => _widget.HandleInput(
         at, leftClickPressed: down, leftMouseDown: down, rightClickPressed: false, _state, _archive.Pins, _archive.Way, _world, Width, Height);
 }

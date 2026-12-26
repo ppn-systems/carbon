@@ -52,20 +52,22 @@ internal static class PlaceClearance
             float dx = places[i].TileX - x;
             float dy = places[i].TileY - y;
             float beyond = MathF.Max(0f, MathF.Sqrt((dx * dx) + (dy * dy)) - Radius);
-            depth = Math.Min(depth, Allowed - 2 + (depth % 3) + (int)beyond);
+            // The held depth is odd or even as the wave's is, so the steps between blocks of teeth stay.
+            int held = Allowed - 2 + (depth % 3) + (int)beyond;
+            depth = Math.Min(depth, held - ((held ^ depth) & 1));
         }
 
         return depth;
     }
 
-    /// <summary>Gets whether a place holds the edge at world tile <c>(x, y)</c>.</summary>
+    /// <summary>Gets whether world tile <c>(x, y)</c> is within the clearance of a place, where no corner is rounded off.</summary>
     public static bool Holds(int x, int y, ReadOnlySpan<MapLandmark> places)
     {
         for (int i = 0; i < places.Length; i++)
         {
             float dx = places[i].TileX - x;
             float dy = places[i].TileY - y;
-            if ((dx * dx) + (dy * dy) < Range * Range)
+            if ((dx * dx) + (dy * dy) <= Radius * Radius)
             {
                 return true;
             }

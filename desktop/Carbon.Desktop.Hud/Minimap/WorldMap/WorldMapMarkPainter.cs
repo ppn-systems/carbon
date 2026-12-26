@@ -64,19 +64,19 @@ internal static class WorldMapMarkPainter
                 MapPinGlyphs.DrawDeathMarker(batch, at, 5.5f);
                 break;
             case MapMarkKind.Village:
-                LandmarkGlyphs.DrawVillage(batch, at, (MapLandmarkKind)mark.Variant);
+                LandmarkGlyphs.DrawVillage(batch, at, (MapLandmarkKind)mark.Variant, LandmarkGlyphs.WorldMapCell);
                 break;
             case MapMarkKind.Shrine:
-                LandmarkGlyphs.DrawShrine(batch, at, WorldMapMarkCollector.SignCell);
+                LandmarkGlyphs.DrawShrine(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
             case MapMarkKind.CaveEntrance:
-                LandmarkGlyphs.DrawCaveEntrance(batch, at, WorldMapMarkCollector.SignCell);
+                LandmarkGlyphs.DrawCaveEntrance(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
             case MapMarkKind.CaveExit:
-                LandmarkGlyphs.DrawCaveExit(batch, at, WorldMapMarkCollector.SignCell);
+                LandmarkGlyphs.DrawCaveExit(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
             case MapMarkKind.Airship:
-                LandmarkGlyphs.DrawAirship(batch, at, WorldMapMarkCollector.SignCell);
+                LandmarkGlyphs.DrawAirship(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
             case MapMarkKind.Party:
                 PartyMapMarkers.Draw(batch, at);

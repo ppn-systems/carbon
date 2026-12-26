@@ -227,13 +227,13 @@ internal sealed class WorldMapInputController
 
         if (layout.ZoomInButton.Contains(mouseCanvas))
         {
-            state.Camera.Zoom(1, layout.MapViewport.Center, in layout, now);
+            state.Camera.Zoom(1, cursor: null, in layout, now);
             return true;
         }
 
         if (layout.ZoomOutButton.Contains(mouseCanvas))
         {
-            state.Camera.Zoom(-1, layout.MapViewport.Center, in layout, now);
+            state.Camera.Zoom(-1, cursor: null, in layout, now);
             return true;
         }
 
