@@ -103,10 +103,11 @@ internal sealed class GuildMemberList(GuildRoster roster)
         SocialModalState state = frame.State;
         layout.Filter.DrawText(spriteBatch, skin, fonts, state.MemberSearchInput, state.GuildOnlineOnly);
         IReadOnlyList<GuildMemberEntry> members = this.Listed(in frame);
+        string? missing = GuildRoster.Missing(
+            frame.Snapshot, members, state.MemberSearchInput.Text.Trim(), state.GuildOnlineOnly, frame.SelfName);
         if (members.Count == 0)
         {
-            string none = state.MemberSearchInput.Text.Trim().Length > 0 ? "social.guild.no_such_member" : "social.guild.nobody_online";
-            SocialControls.Hint(spriteBatch, fonts.Ui, GameText.Get(none), layout.List);
+            SocialControls.Hint(spriteBatch, fonts.Ui, GameText.Get(missing!), layout.List);
             return;
         }
 
@@ -117,6 +118,7 @@ internal sealed class GuildMemberList(GuildRoster roster)
             this.DrawRow(spriteBatch, fonts.Ui, in frame, members[i], in row, (i - rows.Range.First) % CachedRows);
         }
 
+        RectangleF below = new(layout.List.X, layout.List.Y + SocialList.Pitch, layout.List.Width, SocialList.Pitch * 2f);
         if (frame.Snapshot.Members.Count == 1)
         {
             string alone = _alone.Get(
@@ -124,8 +126,11 @@ internal sealed class GuildMemberList(GuildRoster roster)
                 static k => k.Invites
                     ? $"{GameText.Get("social.guild.alone")}\n{GameText.Get("social.guild.alone_invite")}"
                     : GameText.Get("social.guild.alone"));
-            RectangleF below = new(layout.List.X, layout.List.Y + SocialList.Pitch, layout.List.Width, SocialList.Pitch * 2f);
             SocialControls.Hint(spriteBatch, fonts.Ui, alone, below);
+        }
+        else if (missing is not null)
+        {
+            SocialControls.Hint(spriteBatch, fonts.Ui, GameText.Get(missing), below);
         }
     }
 

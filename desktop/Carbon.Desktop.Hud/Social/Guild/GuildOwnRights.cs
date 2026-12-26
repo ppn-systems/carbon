@@ -15,7 +15,7 @@ internal static class GuildOwnRights
 {
     private const float Pitch = 15f;
 
-    public static void Draw(SpriteBatch spriteBatch, BitmapFont font, GuildRank rank, float x, float y, float width)
+    public static void Draw(SpriteBatch spriteBatch, BitmapFont font, GuildRank rank, int members, float x, float y, float width)
     {
         Line(spriteBatch, font, "social.guild.may.title", x, y, width, UiPalette.TextPrimary);
         if (GuildPermissions.CanInvite(rank))
@@ -38,7 +38,7 @@ internal static class GuildOwnRights
             Line(spriteBatch, font, "social.guild.may.ranks", x, y += Pitch, width, UiPalette.TextMuted);
         }
 
-        if (GuildPermissions.CanDisband(rank))
+        if (GuildMemberRights.Disbands(rank, members))
         {
             Line(spriteBatch, font, "social.guild.may.disband", x, y + Pitch, width, UiPalette.TextMuted);
         }

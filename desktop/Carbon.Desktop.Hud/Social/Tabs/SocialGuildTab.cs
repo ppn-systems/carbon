@@ -14,13 +14,13 @@ namespace Carbon.Desktop.Hud.Social.Tabs;
 internal sealed class SocialGuildTab : ISocialPage
 {
     private readonly GuildBanner _banner = new();
+    private readonly GuildRoster _roster = new();
     private readonly GuildChosenMemberCard _chosen;
 
     public SocialGuildTab()
     {
-        GuildRoster roster = new();
-        this.Members = new GuildMemberList(roster);
-        _chosen = new GuildChosenMemberCard(roster);
+        this.Members = new GuildMemberList(_roster);
+        _chosen = new GuildChosenMemberCard(_roster);
     }
 
     public GuildMemberList Members { get; }
@@ -29,7 +29,11 @@ internal sealed class SocialGuildTab : ISocialPage
 
     public GuildInviteCard Invite { get; } = new();
 
-    public void Reset() => this.Members.List.Reset();
+    public void Reset()
+    {
+        this.Members.List.Reset();
+        _roster.Forget();
+    }
 
     public bool Click(in SocialFrame frame, in RectangleF content, Vector2 mouse)
     {

@@ -36,6 +36,18 @@ public sealed class SocialGuildLayoutTests
     }
 
     [Fact]
+    public void A_button_alone_in_its_row_takes_the_row()
+    {
+        RectangleF content = SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(1280, 720));
+        GuildLayout layout = GuildLayout.For(in content, invites: false);
+
+        ChosenMemberActions actions = ChosenMemberActions.For(
+            layout.MemberCard, new GuildMemberEntry("Other", GuildRank.Member, Online: true), GuildRank.Member, self: false);
+
+        actions.Whisper.Width.Should().Be(actions.Party.Width);
+    }
+
+    [Fact]
     public void Actions_StandAtTheBannersEnd_AndTheInviteCardEndsThePage()
     {
         RectangleF content = SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(1280, 720));

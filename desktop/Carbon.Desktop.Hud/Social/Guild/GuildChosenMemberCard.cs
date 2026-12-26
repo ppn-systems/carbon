@@ -103,7 +103,7 @@ internal sealed class GuildChosenMemberCard(GuildRoster roster)
 
         if (GuildRoster.IsNamed(chosen, frame.SelfName))
         {
-            GuildOwnRights.Draw(spriteBatch, fonts.Ui, frame.Snapshot.MyRank, x, card.Y + RightsTop, width);
+            GuildOwnRights.Draw(spriteBatch, fonts.Ui, frame.Snapshot.MyRank, frame.Snapshot.Members.Count, x, card.Y + RightsTop, width);
             return;
         }
 

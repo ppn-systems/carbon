@@ -29,19 +29,26 @@ internal readonly record struct ChosenMemberActions(
         float x = card.X + UiMetrics.CardInset;
         float width = card.Width - (UiMetrics.CardInset * 2f);
         float half = MathF.Floor((width - Gap) * 0.5f);
-        float second = x + half + Gap;
-        float rest = width - half - Gap;
 
         // Rows from the card's end: handing over and kicking, the party invite, then whisper and the rank change.
         float bottom = card.Bottom - UiMetrics.Space2 - Height;
         float middle = bottom - Gap - Height;
         float top = middle - Gap - Height;
+        bool ranks = rights.CanPromote || rights.CanDemote;
+        RectangleF left = new(x, 0f, half, Height);
+        RectangleF right = new(x + half + Gap, 0f, width - half - Gap, Height);
+        RectangleF whole = new(x, 0f, width, Height);
+
+        // A button alone in its row takes the whole row.
         return new ChosenMemberActions(
-            member.Online ? new RectangleF(x, top, half, Height) : default,
-            rights.CanPromote || rights.CanDemote ? new RectangleF(second, top, rest, Height) : default,
-            member.Online ? new RectangleF(x, middle, width, Height) : default,
-            rights.CanTransfer ? new RectangleF(x, bottom, half, Height) : default,
-            rights.CanKick ? new RectangleF(second, bottom, rest, Height) : default,
+            At(member.Online, ranks ? left : whole, top),
+            At(ranks, member.Online ? right : whole, top),
+            At(member.Online, whole, middle),
+            At(rights.CanTransfer, rights.CanKick ? left : whole, bottom),
+            At(rights.CanKick, rights.CanTransfer ? right : whole, bottom),
             rights.CanPromote);
     }
+
+    private static RectangleF At(bool applies, RectangleF column, float y) =>
+        applies ? new RectangleF(column.X, y, column.Width, column.Height) : default;
 }

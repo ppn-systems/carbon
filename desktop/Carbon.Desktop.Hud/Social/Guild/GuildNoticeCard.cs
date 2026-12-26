@@ -19,6 +19,8 @@ internal sealed class GuildNoticeCard
 {
     private const float TitleTop = 10f;
 
+    private readonly NoticeLines _lines = new();
+
     /// <summary>Sends the edited notice; the editor stays open when it could not be sent.</summary>
     public void Save(ISocialSession social, SocialModalState state)
     {
@@ -106,7 +108,7 @@ internal sealed class GuildNoticeCard
 
         bool any = snapshot.GuildNotice.Length > 0;
         string notice = any ? snapshot.GuildNotice : GameText.Get("social.guild.notice_empty");
-        if (NoticeLines.Draw(spriteBatch, fonts.Ui, notice, in text, any ? UiPalette.TextPrimary : UiPalette.TextMuted))
+        if (_lines.Draw(spriteBatch, fonts.Ui, notice, in text, any ? UiPalette.TextPrimary : UiPalette.TextMuted))
         {
             frame.Pointer.OfferCutText(notice, 1f, 0f, layout.NoticeCard);
         }

@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Guild;
 using Carbon.Desktop.Hud.Social.Tabs;
@@ -47,7 +49,7 @@ public sealed class SocialGuildPageTests : IDisposable
         this.Open();
         GuildLayout layout = GuildLayout.For(Content, invites: true);
         ChosenMemberActions actions = ChosenMemberActions.For(
-            layout.MemberCard, new Carbon.Desktop.Abstractions.Social.GuildMemberEntry("Bao", GuildRank.Officer, Online: true),
+            layout.MemberCard, new GuildMemberEntry("Bao", GuildRank.Officer, Online: true),
             GuildRank.Leader, self: false);
 
         _ = this.Window.HandlePointer(_stage.World, new HudWindowInput(WindowRecordStage.Middle(actions.Transfer), Width, Height, LeftPressed: true));
@@ -61,6 +63,48 @@ public sealed class SocialGuildPageTests : IDisposable
         this.Open();
 
         this.Window.State.SelectedMemberName.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void The_default_chosen_member_stays_while_in_the_guild()
+    {
+        SocialModalState state = this.Window.State;
+        GuildRoster roster = new();
+        GuildMemberEntry me = new(Self, GuildRank.Leader, Online: true);
+        GuildMemberEntry cid = new("Cid", GuildRank.Member, Online: true);
+        GuildMemberEntry bao = new("Bao", GuildRank.Officer, Online: true);
+        string Chosen(params GuildMemberEntry[] members) =>
+            roster.TryGetChosen(SocialSnapshot.Empty with { Members = members }, state, Self, out GuildMemberEntry member) ? member.Name : string.Empty;
+
+        Chosen(me, cid).Should().Be("Cid");
+        Chosen(me, bao, cid).Should().Be("Cid", "somebody who sorts higher logged in");
+        state.MemberSearchInput.SetText("Bao");
+        Chosen(me, bao, cid).Should().Be("Cid", "a search chooses nobody");
+        Chosen(me, bao).Should().Be("Bao", "Cid left the guild");
+        Chosen(me, cid, bao).Should().Be("Bao");
+        roster.Forget();
+        Chosen(me, cid, bao).Should().Be("Cid", "a page that starts over chooses afresh");
+    }
+
+    [Theory]
+    [InlineData(true, "", "social.guild.nobody_online")]
+    [InlineData(false, "", null)]
+    [InlineData(true, "Mai", "social.empty.search")]
+    [InlineData(false, "Zed", "social.guild.no_such_member")]
+    [InlineData(true, "Zed", "social.guild.no_such_member")]
+    public void The_roster_says_truly_what_it_lacks(bool onlineOnly, string query, string? key)
+    {
+        SocialModalState state = this.Window.State;
+        state.GuildOnlineOnly = onlineOnly;
+        state.MemberSearchInput.SetText(query);
+        SocialSnapshot snapshot = SocialSnapshot.Empty with
+        {
+            Members = [new(Self, GuildRank.Member, Online: true), new("Mai", GuildRank.Member, Online: false)],
+        };
+
+        IReadOnlyList<GuildMemberEntry> listed = new GuildRoster().List(snapshot, state);
+
+        GuildRoster.Missing(snapshot, listed, state.MemberSearchInput.Text, onlineOnly, Self).Should().Be(key);
     }
 
     [Theory]
@@ -78,7 +122,7 @@ public sealed class SocialGuildPageTests : IDisposable
         GuildLayout layout = GuildLayout.For(Content, invites: true);
 
         sprites.Begin();
-        bool dots = NoticeLines.Draw(sprites, font, notice, layout.NoticeText, UiPalette.TextPrimary);
+        bool dots = new NoticeLines().Draw(sprites, font, notice, layout.NoticeText, UiPalette.TextPrimary);
         sprites.End();
 
         dots.Should().Be(cut);

@@ -1,6 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using Carbon.Contracts.Social;
+using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -10,51 +13,51 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Social.Guild;
 
 /// <summary>A notice on four lines of the small font; what does not fit ends in dots on the last one.</summary>
-internal static class NoticeLines
+internal sealed class NoticeLines
 {
     public const int Count = 4;
     public const float Pitch = 14.5f;
 
+    private readonly List<(int Start, int Length)> _rows = new(SocialLimits.MaxGuildNoticeLength);
+    private readonly ChatTextMeasure _measure;
+    private BitmapFont? _font;
+    private string? _text;
+    private float _width;
+
+    public NoticeLines() => _measure = this.Measure;
+
     /// <summary>Draws <paramref name="text"/> from the top of <paramref name="bounds"/>.</summary>
     /// <returns><see langword="true"/> when part of it was cut.</returns>
-    public static bool Draw(SpriteBatch spriteBatch, BitmapFont font, string text, in RectangleF bounds, ColorRgba color)
+    public bool Draw(SpriteBatch spriteBatch, BitmapFont font, string text, in RectangleF bounds, ColorRgba color)
     {
-        ReadOnlySpan<char> rest = text;
-        for (int line = 0; line < Count && !rest.IsEmpty; line++)
+        this.Wrap(font, text, bounds.Width);
+        for (int line = 0; line < Count && line < _rows.Count; line++)
         {
-            bool last = line == Count - 1;
-            int length = last ? rest.Length : Break(font, rest, bounds.Width);
+            (int start, int length) = _rows[line];
+
+            // The last line takes all that is left, so the drawing ends it in dots.
+            ReadOnlySpan<char> part = line == Count - 1 ? text.AsSpan(start) : text.AsSpan(start, length);
             SocialControls.Line(
-                spriteBatch, font, rest[..length], bounds.X, bounds.Y + (line * Pitch), bounds.Width, color, UiMetrics.CaptionScale);
-            if (last)
-            {
-                return Width(font, rest) > bounds.Width;
-            }
-
-            rest = rest[length..].TrimStart();
+                spriteBatch, font, part, bounds.X, bounds.Y + (line * Pitch), bounds.Width, color, UiMetrics.CaptionScale);
         }
 
-        return false;
+        return _rows.Count > Count;
     }
 
-    // How much of the text the next line takes: whole words, or the letters that fit of a word longer than a line.
-    private static int Break(BitmapFont font, ReadOnlySpan<char> text, float width)
+    private void Wrap(BitmapFont font, string text, float width)
     {
-        if (Width(font, text) <= width)
+        if (ReferenceEquals(_text, text) && ReferenceEquals(_font, font) && _width.Equals(width))
         {
-            return text.Length;
+            return;
         }
 
-        int fits = 1;
-        while (fits < text.Length && Width(font, text[..(fits + 1)]) <= width)
-        {
-            fits++;
-        }
-
-        int space = text[..Math.Min(fits + 1, text.Length)].LastIndexOf(' ');
-        return space > 0 ? space : fits;
+        _font = font;
+        _text = text;
+        _width = width;
+        _rows.Clear();
+        _ = ChatTextWrapper.Wrap(text, width, _measure, _rows);
     }
 
-    private static float Width(BitmapFont font, ReadOnlySpan<char> text) =>
-        font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
+    private float Measure(ReadOnlySpan<char> text) =>
+        _font!.MeasureString(text, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
 }
