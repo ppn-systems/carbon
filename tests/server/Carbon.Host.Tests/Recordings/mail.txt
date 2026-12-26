@@ -1,0 +1,587 @@
+== refusals
+query closed page 0 by Ann
+ > Ann: Query Ok 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+query open page 0 by Ann
+ > page 0 to Ann: 0 letters, 0 unread, postage 20+30, 2% up to 100000000, now 1797987600000
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+query open page -1 by Ann
+ > Ann: Query Invalid 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to '' by Ann
+ > Ann: Send Invalid 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'xxxxxxxxxxxxxxxxxxxx' by Ann
+ > Ann: Send Invalid 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send -1g, 0 stacks, 0 letters of text to 'Bob' by Ann
+ > Ann: Send Invalid 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 100000001g, 0 stacks, 0 letters of text to 'Bob' by Ann
+ > Ann: Send Invalid 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 2000 letters of text to 'Bob' by Ann
+ > Ann: Send Invalid 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 9 stacks, 0 letters of text to 'Bob' by Ann
+ > Ann: Send Invalid 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 1 stacks, 0 letters of text to 'Bob' by Ann
+ > Ann: Send Invalid 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 2 stacks, 0 letters of text to 'Bob' by Ann
+ > Ann: Send Invalid 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 1 stacks, 0 letters of text to 'Bob' by Ann
+ > Ann: Send SlotChanged 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 1 stacks, 0 letters of text to 'Bob' by Ann
+ > Ann: Send NotMailable 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Nobody' by Ann
+ > Ann: Send UnknownRecipient 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'ann' by Ann
+ > Ann: Send OwnName 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1000000g, 0 stacks, 0 letters of text to 'Bob' by Ann
+ > Ann: Send NotEnoughGold 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+-- Ann is muted, blocks 
+send 1g, 0 stacks, 5 letters of text to 'Bob' by Ann
+ > Ann: Send Muted 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+-- Ann is not muted, blocks 
+-- Bob is not muted, blocks ann
+send 1g, 0 stacks, 0 letters of text to 'Bob' by Ann
+ > Ann: Send InboxFull 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+-- Bob is not muted, blocks 
+Send 0 by Bob
+ > Bob: Send Invalid 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Read 5 by Bob
+ > Bob: Read MailGone 5 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Delete 5 by Bob
+ > Bob: Delete MailGone 5 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Claim 5 by Bob
+ > Bob: Claim MailGone 5 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+query open page 0 by Cat
+ > Cat: Query OutOfReach 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Bob' by Cat
+ > Cat: Send OutOfReach 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+query closed page 0 by Cat
+ > Cat: Query Ok 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+query closed page 0 by #99
+ > #99: Query Unavailable 0 unread 0
+   Ann 5000g [0:189x1/4242/7.5/3 1:4x5/0/0/0 3:121x2/0/0/0] 3
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+== letters
+send 100g, 2 stacks, 23 letters of text to 'bob' by Ann
+ > Ann: Send Ok L1 unread 0
+ > Bob: Arrived Ok L1 unread 1
+   Ann 4818g [3:121x2/0/0/0] 1
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 0g, 0 stacks, 10 letters of text to 'Bob' by Ann
+ > Ann: Send Ok L2 unread 0
+ > Bob: Arrived Ok L2 unread 2
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+query closed page 0 by Bob
+ > Bob: Query Ok 0 unread 2
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+query open page 0 by Bob
+ > page 0 to Bob: 2 letters, 2 unread, postage 20+30, 2% up to 100000000, now 1797987618000
+   L2 from 'Ann' to 'Bob' 'only words' 0g [] until 1800579618000
+   L1 from 'Ann' to 'Bob' 'keep these, **** it' 100g [189x1/4242/7.5/3 4x5/0/0/0] until 1800579617000
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+query open page 1 by Bob
+ > page 1 to Bob: 2 letters, 2 unread, postage 20+30, 2% up to 100000000, now 1797987618000
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Read L2 by Bob
+ > Bob: Read Ok L2 unread 1
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Claim L2 by Bob
+ > Bob: Claim MailGone L2 unread 0
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Delete L1 by Bob
+ > Bob: Delete HasContents L1 unread 1
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Claim L1 by Ann
+ > Ann: Claim MailGone L1 unread 0
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Delete L2 by Bob
+ > Bob: Delete Ok L2 unread 1
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+query open page 0 by Bob
+ > page 0 to Bob: 1 letters, 1 unread, postage 20+30, 2% up to 100000000, now 1797987618000
+   L1 from 'Ann' to 'Bob' 'keep these, **** it' 100g [189x1/4242/7.5/3 4x5/0/0/0] until 1800579617000
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+== claims
+ > Cat: Arrived Ok L3 unread 1
+-- a letter of the game to Cat, away from a mailbox
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Claim L3 by Cat
+ > Cat: Claim OutOfReach L3 unread 0
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 100g [] 0
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Claim L1 by Bob
+ > Bob: Claim Ok L1 unread 0
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 200g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Claim L1 by Bob
+ > Bob: Claim MailGone L1 unread 0
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 200g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Delete L1 by Bob
+ > Bob: Delete Ok L1 unread 0
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 200g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+== a database that fails, and an answer that is lost
+send 10g, 0 stacks, 0 letters of text to 'Bob' by Ann
+ > Ann: Send StorageFailed 0 unread 0
+   Ann 4798g [3:121x2/0/0/0] 1
+   Bob 200g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 10g, 0 stacks, 0 letters of text to 'Bob' by Ann
+ > Ann: Send Ok L4 unread 0
+ > Bob: Arrived Ok L4 unread 1
+   Ann 4768g [3:121x2/0/0/0] 1
+   Bob 200g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Claim L4 by Bob
+ > Bob: Claim Ok L4 unread 0
+   Ann 4768g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+query open page 0 by Bob
+ > Bob: Query StorageFailed 0 unread 0
+   Ann 4768g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Read L4 by Bob
+ > Bob: Read StorageFailed L4 unread 0
+   Ann 4768g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Bob' by Ann
+ > Ann: Send StorageFailed 0 unread 0
+   Ann 4768g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+== the sends of a day, a full bag and a full wallet
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L5 unread 0
+ > Cat: Arrived Ok L5 unread 2
+   Ann 4747g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L6 unread 0
+ > Cat: Arrived Ok L6 unread 3
+   Ann 4726g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L7 unread 0
+ > Cat: Arrived Ok L7 unread 4
+   Ann 4705g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L8 unread 0
+ > Cat: Arrived Ok L8 unread 5
+   Ann 4684g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L9 unread 0
+ > Cat: Arrived Ok L9 unread 6
+   Ann 4663g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L10 unread 0
+ > Cat: Arrived Ok L10 unread 7
+   Ann 4642g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L11 unread 0
+ > Cat: Arrived Ok L11 unread 8
+   Ann 4621g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L12 unread 0
+ > Cat: Arrived Ok L12 unread 9
+   Ann 4600g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L13 unread 0
+ > Cat: Arrived Ok L13 unread 10
+   Ann 4579g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L14 unread 0
+ > Cat: Arrived Ok L14 unread 11
+   Ann 4558g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L15 unread 0
+ > Cat: Arrived Ok L15 unread 12
+   Ann 4537g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L16 unread 0
+ > Cat: Arrived Ok L16 unread 13
+   Ann 4516g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L17 unread 0
+ > Cat: Arrived Ok L17 unread 14
+   Ann 4495g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L18 unread 0
+ > Cat: Arrived Ok L18 unread 15
+   Ann 4474g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L19 unread 0
+ > Cat: Arrived Ok L19 unread 16
+   Ann 4453g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L20 unread 0
+ > Cat: Arrived Ok L20 unread 17
+   Ann 4432g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L21 unread 0
+ > Cat: Arrived Ok L21 unread 18
+   Ann 4411g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send DailyLimit 0 unread 0
+   Ann 4411g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send DailyLimit 0 unread 0
+   Ann 4411g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send DailyLimit 0 unread 0
+   Ann 4411g [3:121x2/0/0/0] 1
+   Bob 210g [0:189x1/4242/7.5/3 1:4x5/0/0/0] 2
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 1 stacks, 0 letters of text to 'Full' by Bob
+ > Bob: Send Ok L22 unread 0
+ > Full: Arrived Ok L22 unread 1
+   Ann 4411g [3:121x2/0/0/0] 1
+   Bob 159g [1:4x5/0/0/0] 1
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Claim L22 by Full
+ > Full: Claim BagFull L22 unread 1
+   Ann 4411g [3:121x2/0/0/0] 1
+   Bob 159g [1:4x5/0/0/0] 1
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+query open page 0 by Full
+ > page 0 to Full: 1 letters, 1 unread, postage 20+30, 2% up to 100000000, now 1797987642000
+   L22 from 'Bob' to 'Full' '' 1g [189x1/4242/7.5/3] until 1800579642000
+   Ann 4411g [3:121x2/0/0/0] 1
+   Bob 159g [1:4x5/0/0/0] 1
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Rich' by Bob
+ > Bob: Send Ok L23 unread 0
+ > Rich: Arrived Ok L23 unread 1
+   Ann 4411g [3:121x2/0/0/0] 1
+   Bob 138g [1:4x5/0/0/0] 1
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+Claim L23 by Rich
+ > Rich: Claim WalletFull L23 unread 1
+   Ann 4411g [3:121x2/0/0/0] 1
+   Bob 138g [1:4x5/0/0/0] 1
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+== a month later, and the month after
+query open page 0 by Ann
+ > page 0 to Ann: 17 letters, 17 unread, postage 20+30, 2% up to 100000000, now 1800666043000
+   a letter from 'Cat' to 'Ann' '' 1g [] until 1803258043000 returned
+   a letter from 'Cat' to 'Ann' '' 1g [] until 1803258043000 returned
+   a letter from 'Cat' to 'Ann' '' 1g [] until 1803258043000 returned
+   a letter from 'Cat' to 'Ann' '' 1g [] until 1803258043000 returned
+   a letter from 'Cat' to 'Ann' '' 1g [] until 1803258043000 returned
+   a letter from 'Cat' to 'Ann' '' 1g [] until 1803258043000 returned
+   a letter from 'Cat' to 'Ann' '' 1g [] until 1803258043000 returned
+   a letter from 'Cat' to 'Ann' '' 1g [] until 1803258043000 returned
+   Ann 4411g [3:121x2/0/0/0] 1
+   Bob 138g [1:4x5/0/0/0] 1
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+send 1g, 0 stacks, 0 letters of text to 'Cat' by Ann
+ > Ann: Send Ok L24 unread 17
+ > Cat: Arrived Ok L24 unread 2
+   Ann 4390g [3:121x2/0/0/0] 1
+   Bob 138g [1:4x5/0/0/0] 1
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+query open page 0 by Bob
+ > page 0 to Bob: 2 letters, 2 unread, postage 20+30, 2% up to 100000000, now 1800666044000
+   a letter from 'Full' to 'Bob' '' 1g [189x1/4242/7.5/3] until 1803258043000 returned
+   a letter from 'Rich' to 'Bob' '' 1g [] until 1803258043000 returned
+   Ann 4390g [3:121x2/0/0/0] 1
+   Bob 138g [1:4x5/0/0/0] 1
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0
+query open page 0 by Ann
+ > page 0 to Ann: 1 letters, 1 unread, postage 20+30, 2% up to 100000000, now 1803344444000
+   L24 from 'Cat' to 'Ann' '' 1g [] until 1805936444000 returned
+   Ann 4390g [3:121x2/0/0/0] 1
+   Bob 138g [1:4x5/0/0/0] 1
+   Cat 100g [] 0
+   Full 0g [0:189x1/0/0/0 1:189x1/0/0/0 2:189x1/0/0/0 3:189x1/0/0/0 4:189x1/0/0/0 5:189x1/0/0/0 6:189x1/0/0/0 7:189x1/0/0/0] 36
+   Rich 2000000000g [] 0

@@ -172,6 +172,10 @@ internal sealed class MailFixture : IDisposable
         return this.Sink.Page(connection);
     }
 
+    /// <summary>A letter from the game to a character.</summary>
+    public Task DeliverAsync(Guid characterId, string characterName, params ItemSlot[] items) =>
+        this.PumpAsync(this.Mail.DeliverAsync(characterId, characterName, items));
+
     public async Task PumpAsync(Task task)
     {
         await Eventually.UntilAsync(() => task.IsCompleted, "the mail request must be answered", () => this.Step(1), pauseMilliseconds: 2).ConfigureAwait(true);
@@ -239,11 +243,22 @@ internal sealed class MailFixture : IDisposable
         }
     }
 
+    /// <summary>Hears what the mail tells a client.</summary>
+    internal interface ISent
+    {
+        void Page(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs);
+
+        void Notice(ulong connectionId, MailRequestKind request, MailResultCode result, long mailId, int unread);
+    }
+
     internal sealed class MailSink : IMailOutboundSink
     {
         private readonly Lock _gate = new();
         private readonly List<(ulong Connection, MailRequestKind Request, MailResultCode Result, long Id, int Unread)> _notices = [];
         private readonly List<(ulong Connection, MailInbox Inbox)> _pages = [];
+
+        /// <summary>Gets or sets who hears every page and notice, in the order they go out.</summary>
+        public ISent? Hears { get; set; }
 
         public (ulong Connection, MailRequestKind Request, MailResultCode Result, long Id, int Unread) Last(ulong connectionId)
         {
@@ -266,6 +281,7 @@ internal sealed class MailFixture : IDisposable
             lock (_gate)
             {
                 _pages.Add((connectionId, inbox));
+                this.Hears?.Page(connectionId, page, inbox, terms, nowUnixMs);
             }
         }
 
@@ -274,6 +290,7 @@ internal sealed class MailFixture : IDisposable
             lock (_gate)
             {
                 _notices.Add((connectionId, request, result, mailId, unread));
+                this.Hears?.Notice(connectionId, request, result, mailId, unread);
             }
         }
     }
