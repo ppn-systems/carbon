@@ -13,7 +13,6 @@ using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.Parties;
-using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Input;
@@ -41,7 +40,7 @@ public sealed class AnsweredInvitationTests : IDisposable
     private readonly HudUiState _state = new();
     private readonly HudOverlayRenderer _hud;
     private readonly DuelInteraction _duels;
-    private readonly PlayerTradeInteraction _trade;
+    private readonly PlayerTradeDriver _trade;
     private readonly PartyInteraction _party;
     private uint _notices;
 
@@ -51,7 +50,7 @@ public sealed class AnsweredInvitationTests : IDisposable
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state);
         _duels = new DuelInteraction(_world, _hud, new DesktopOptions());
-        _trade = new PlayerTradeInteraction(_world, _hud, new DesktopOptions());
+        _trade = new PlayerTradeDriver(_world, _hud, TimeProvider.System);
         _party = new PartyInteraction(_world, _hud, new DesktopOptions());
         _session.RemoteEntities.Returns([]);
         _session.Duels.Current.Returns((DuelView?)null);
@@ -123,13 +122,13 @@ public sealed class AnsweredInvitationTests : IDisposable
         _session.PlayerTrade.Invites.Returns([ann, bo]);
         ChatLine fromAnn = this.Offered(SystemNoticeKind.TradeInvite, "Ann");
         ChatLine fromBo = this.Offered(SystemNoticeKind.TradeInvite, "Bo");
-        _trade.Sync(1);
-        _trade.Sync(2);
+        _trade.Sync();
+        _trade.Sync();
         fromAnn.HasOpenOffer.Should().BeTrue();
 
         // The session drops the answered request at once.
         _session.PlayerTrade.Invites.Returns([bo]);
-        _trade.Sync(3);
+        _trade.Sync();
 
         fromAnn.HasOpenOffer.Should().BeFalse();
         fromBo.HasOpenOffer.Should().BeTrue();
@@ -158,7 +157,7 @@ public sealed class AnsweredInvitationTests : IDisposable
         _session.PlayerTrade.Active.Returns(new PlayerTradeView(
             3U, PlayerTradePhase.Requested, 9UL, "Bo", 0U, default, false, false, false, false, 0L, 0L, [], []));
         this.DuelIs(Invitation() with { Incoming = false });
-        _trade.Sync(1);
+        _trade.Sync();
         _duels.Sync(1);
         this.ArrangeCards();
         _state.Invitations.Count.Should().Be(2);
@@ -178,10 +177,10 @@ public sealed class AnsweredInvitationTests : IDisposable
     public void TradeRequest_AnsweredBeforeItsLineWasRead_GivesTheLineNoButtons()
     {
         _session.PlayerTrade.Invites.Returns([Request(5UL, "Ann")]);
-        _trade.Sync(1);
+        _trade.Sync();
         DateTimeOffset arrived = DateTimeOffset.UtcNow;
         _session.PlayerTrade.Invites.Returns([]);
-        _trade.Sync(2);
+        _trade.Sync();
 
         ChatLine late = this.Offered(SystemNoticeKind.TradeInvite, "Ann", arrived);
         ChatLine other = this.Offered(SystemNoticeKind.TradeInvite, "Bo", arrived);

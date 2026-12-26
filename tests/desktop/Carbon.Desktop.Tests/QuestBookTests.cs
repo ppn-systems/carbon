@@ -7,8 +7,6 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Quests;
@@ -50,19 +48,19 @@ public sealed class QuestBookTests : System.IDisposable
     {
         (QuestWindow window, HudOverlayRenderer hud, IWorldSession world) = Open(s_quests.Count);
         using HudOverlayRenderer held = hud;
-        HudPointer pointer = Pointer(world, QuestWindowLayout.List(QuestWindowLayout.Panel(Width, Height)).Center);
-        _ = window.HandleWheel(in pointer, 0);
+        HudWindowInput pointer = Pointer(QuestWindowLayout.List(QuestWindowLayout.Panel(Width, Height)).Center);
+        _ = window.HandleWheel(world, in pointer, 0);
         int first = window.Log.Range.First;
 
         window.Log.Range.IsScrollable.Should().BeTrue("55 quests and their chapters do not fit");
         first.Should().Be(window.Log.Range.Max, "the book opens at the newest quest");
-        _ = window.HandleWheel(in pointer, -1);
+        _ = window.HandleWheel(world, in pointer, -1);
         window.Log.Range.First.Should().Be(first - 1, "one step away from the player shows earlier rows");
-        _ = window.HandleWheel(in pointer, 1);
+        _ = window.HandleWheel(world, in pointer, 1);
         window.Log.Range.First.Should().Be(first, "one step towards the player shows later rows");
-        _ = window.HandleWheel(in pointer, 5);
+        _ = window.HandleWheel(world, in pointer, 5);
         window.Log.Range.First.Should().Be(first);
-        _ = window.HandleWheel(in pointer, -500);
+        _ = window.HandleWheel(world, in pointer, -500);
         window.Log.Range.First.Should().Be(0);
     }
 
@@ -74,8 +72,8 @@ public sealed class QuestBookTests : System.IDisposable
     {
         (QuestWindow window, HudOverlayRenderer hud, IWorldSession world) = Open(completed);
         using HudOverlayRenderer held = hud;
-        HudPointer pointer = Pointer(world, default);
-        _ = window.HandleWheel(in pointer, 0);
+        HudWindowInput pointer = Pointer(default);
+        _ = window.HandleWheel(world, in pointer, 0);
 
         window.Log.Entries.Where(e => !e.IsCaption).Select(e => e.Quest).Should().Equal(Enumerable.Range(0, completed + 1));
         window.Log.Entries.Where(e => e.IsCaption).Should().OnlyContain(e => int.Parse(e.TextKey.Split('.')[2], System.Globalization.CultureInfo.InvariantCulture) <= s_quests[completed].Chapter);
@@ -86,19 +84,18 @@ public sealed class QuestBookTests : System.IDisposable
     {
         (QuestWindow window, HudOverlayRenderer hud, IWorldSession world) = Open(2, accepted: true, progress: 999);
         using HudOverlayRenderer held = hud;
-        IGameplayController controller = Substitute.For<IGameplayController>();
         RectangleF panel = QuestWindowLayout.Panel(Width, Height);
-        HudPointer pointer = Pointer(world, default, controller);
-        _ = window.HandleWheel(in pointer, -100);
+        HudWindowInput pointer = Pointer(default);
+        _ = window.HandleWheel(world, in pointer, -100);
         window.Log.Rows(QuestWindowLayout.List(in panel)).TryGetRect(1, out RectangleF firstQuest).Should().BeTrue();
 
-        HudPointer pick = pointer with { Mouse = firstQuest.Center };
-        _ = window.HandlePointer(in pick);
+        HudWindowInput pick = pointer with { Mouse = firstQuest.Center };
+        _ = window.HandlePointer(world, in pick);
         window.Log.Chosen.Should().Be(0);
         foreach (RectangleF button in new[] { QuestWindowLayout.Primary(in panel), QuestWindowLayout.Track(in panel), QuestWindowLayout.Skip(in panel) })
         {
-            HudPointer press = pointer with { Mouse = button.Center };
-            _ = window.HandlePointer(in press);
+            HudWindowInput press = pointer with { Mouse = button.Center };
+            _ = window.HandlePointer(world, in press);
         }
 
         world.Quests.DidNotReceiveWithAnyArgs().TrySend(default, default, default);
@@ -138,10 +135,9 @@ public sealed class QuestBookTests : System.IDisposable
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), state);
         hud.QuestWindow.Open(npc);
-        IGameplayController controller = Substitute.For<IGameplayController>();
-        HudPointer pointer = Pointer(world, QuestWindowLayout.Primary(QuestWindowLayout.Panel(Width, Height)).Center, controller);
+        HudWindowInput pointer = Pointer(QuestWindowLayout.Primary(QuestWindowLayout.Panel(Width, Height)).Center);
 
-        _ = hud.QuestWindow.HandlePointer(in pointer);
+        _ = hud.QuestWindow.HandlePointer(world, in pointer);
 
         QuestOffer.CanTurnIn(world, npc).Should().Be(turnsIn);
         QuestOffer.BlockedKey(world, npc).Should().Be(turnsIn ? null : "quest.talk_hint");
@@ -218,6 +214,5 @@ public sealed class QuestBookTests : System.IDisposable
         return (hud.QuestWindow, hud, World(completed, accepted, progress));
     }
 
-    private static HudPointer Pointer(IWorldSession world, System.Numerics.Vector2 mouse, IGameplayController? controller = null) =>
-        new(world, controller ?? Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(), mouse, Width, Height);
+    private static HudWindowInput Pointer(System.Numerics.Vector2 mouse) => new(mouse, Width, Height);
 }

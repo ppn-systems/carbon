@@ -63,7 +63,7 @@ public sealed class CraftingWindowRecordTests : CraftingRecordTestBase
                 this.Stage.Picture(this.Tab, width, height, WindowRecordStage.Middle(CraftingModalLayout.GetPinRect(in layout)));
 
             actual[$"wheeled {width}"] = this.Stage.Picture(
-                this.Tab, width, height, null, () => _ = this.Tab.HandleWheel(this.Pointer(default, width, height), 4));
+                this.Tab, width, height, null, () => _ = this.Tab.HandleWheel(this.Stage.World, Pointer(default, width, height), 4));
 
             this.Stage.Hud.CraftingTab.Search.SetText("sword");
             actual[$"searched {width}"] = this.Stage.Picture(this.Tab, width, height, null);

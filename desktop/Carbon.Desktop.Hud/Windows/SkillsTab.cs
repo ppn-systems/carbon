@@ -27,7 +27,7 @@ public sealed class SkillsTab : HudPlayerTab
 
     internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
         bool right = p.Button == HudMouseButton.Right;
         if (!this.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
@@ -48,9 +48,9 @@ public sealed class SkillsTab : HudPlayerTab
             this.Window!.ActiveTab = PlayerModalTab.Inventory;
         }
         else if ((right || !_widget.TrySwitchTab(p.Mouse, p.ViewportWidth, p.ViewportHeight)) &&
-                 _widget.TryHandleBarAssignmentClick(p.World, p.Mouse, p.ViewportWidth, p.ViewportHeight, right, out byte slot, out ushort skill))
+                 _widget.TryHandleBarAssignmentClick(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, right, out byte slot, out ushort skill))
         {
-            _ = p.Controller.TryEquipSkillSlot(slot, skill);
+            _ = session.TryEquipSkillSlot(slot, skill);
         }
 
         return true;

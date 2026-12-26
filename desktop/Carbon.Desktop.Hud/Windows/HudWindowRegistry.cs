@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Collections.Generic;
 
@@ -92,6 +93,22 @@ public sealed class HudWindowRegistry
         }
 
         window.OnClosed();
+    }
+
+    /// <summary>Puts away every open window whose station or NPC the player has walked away from.</summary>
+    public void CloseOutOfReach(IWorldSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        this.CloseIfOutOfReach(_above, session);
+        this.CloseIfOutOfReach(_window, session);
+    }
+
+    private void CloseIfOutOfReach(HudWindow? window, IWorldSession session)
+    {
+        if (window is not null && !window.StaysOpen(session))
+        {
+            this.Close(window);
+        }
     }
 
     /// <summary>Closes every window.</summary>

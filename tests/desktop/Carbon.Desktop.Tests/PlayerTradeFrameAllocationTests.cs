@@ -3,9 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
@@ -20,17 +18,18 @@ namespace Carbon.Desktop.Tests;
 [Collection("GameText")]
 public sealed class PlayerTradeFrameAllocationTests : IDisposable
 {
-    private readonly WindowRecordStage _stage = new();
     private readonly ManualClock _clock = new();
+    private readonly WindowRecordStage _stage;
     private readonly StillTrade _trade = new();
     private readonly RecordingWorldSession _world = new();
-    private readonly PlayerTradeInteraction _interaction;
+    private readonly PlayerTradeDriver _interaction;
     private readonly PlayerTargetFrame _targetFrame;
 
     public PlayerTradeFrameAllocationTests()
     {
+        _stage = new WindowRecordStage(_clock);
         _world.Trade = _trade;
-        _interaction = new PlayerTradeInteraction(_world, _stage.Hud, new DesktopOptions(), _clock);
+        _interaction = new PlayerTradeDriver(_world, _stage.Hud, _clock);
         _targetFrame = new PlayerTargetFrame(_world, _stage.Hud);
     }
 
@@ -68,7 +67,7 @@ public sealed class PlayerTradeFrameAllocationTests : IDisposable
     {
         DesktopInputFrame input = default;
         _targetFrame.Prune();
-        _interaction.Sync(frame);
+        _interaction.Sync();
         _ = _interaction.Requests.HandleCard(in input, 1280, 720);
         _interaction.HandleWindowInput(in input, 1280, 720);
     }).Bytes;
