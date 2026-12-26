@@ -5,16 +5,6 @@ using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Hud.Character;
 
-/// <summary>What keeps the skill of a slot from being cast now.</summary>
-internal enum SkillSlotState : byte
-{
-    Ready = 0,
-    Waiting = 1,
-    Locked = 2,
-    LacksMana = 3,
-    LacksStamina = 4,
-}
-
 /// <summary>The state of one slot of the skill bar.</summary>
 /// <param name="State">The one thing the slot says.</param>
 /// <param name="Share">

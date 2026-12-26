@@ -24,7 +24,12 @@ internal static class SkillFactRow
             : UiMetrics.CaptionScale;
         float right = row.Right;
         ColorRgba now = fact.IsEffect ? EnchantGlint.Violet : UiPalette.TextPrimary;
-        f.SpriteBatch.DrawOutlinedString(f.Font, label, new Vector2(row.X, row.Y), UiPalette.TextMuted, UiPalette.TextOutline, scale);
+        // An effect too long for its row is written without the word: its colour says what it is.
+        if (!fact.IsEffect || Width(in f, label, scale) + Needed(in f, in fact, scale) + UiMetrics.Space2 <= row.Width)
+        {
+            f.SpriteBatch.DrawOutlinedString(f.Font, label, new Vector2(row.X, row.Y), UiPalette.TextMuted, UiPalette.TextOutline, scale);
+        }
+
         if (fact.Next.Length > 0)
         {
             right -= Width(in f, fact.Next, scale);

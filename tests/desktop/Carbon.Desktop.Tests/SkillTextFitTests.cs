@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Hud.Character.Skills;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Localization;
@@ -45,6 +46,48 @@ public sealed class SkillTextFitTests
             {
                 font.MeasureString(GameText.Get(kind), scale: UiMetrics.CaptionScale).Width.Should().BeLessThanOrEqualTo(layout.Kind.Width, kind);
             }
+        }
+        finally
+        {
+            _ = GameText.Current.SetLanguage(previous);
+        }
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("vi")]
+    public void SkillPage_EveryFactAtEveryRank_FitsItsRow(string code)
+    {
+        string previous = GameText.Current.Language;
+        try
+        {
+            _ = GameText.Initialize(code);
+            using BitmapFont font = Bake(code);
+            float room = SkillWindowLayout.For(1280, 720, strip: true).Fact(0).Width;
+            float Width(string text) => font.MeasureString(text, scale: UiMetrics.CaptionScale).Width;
+            SkillFacts facts = new();
+            List<string> wide = [];
+
+            foreach (SkillDefinition skill in SkillBookCatalog.Embedded.All.ToArray())
+            {
+                for (byte rank = 0; rank <= skill.MaxRank; rank++)
+                {
+                    _ = facts.Update(skill, rank, 9_999f, 9_999f);
+                    foreach (SkillFact fact in facts.Lines)
+                    {
+                        // The arrow takes 16 units, and the word keeps 8 from the value.
+                        // An effect gives up its word before its values.
+                        float values = Width(fact.Now) + (fact.Next.Length > 0 ? 16f + Width(fact.Next) : 0f);
+                        float needed = fact.IsEffect ? values : Width(GameText.Get(fact.Label)) + UiMetrics.Space2 + values;
+                        if (needed > room)
+                        {
+                            wide.Add(string.Create(CultureInfo.InvariantCulture, $"{skill.Code} {rank} {fact.Label}: {needed:F0} > {room:F0}"));
+                        }
+                    }
+                }
+            }
+
+            wide.Should().BeEmpty();
         }
         finally
         {

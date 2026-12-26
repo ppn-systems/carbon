@@ -5,15 +5,6 @@ using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Hud.Character.Skills;
 
-/// <summary>Why the next rank cannot be trained now.</summary>
-internal enum TrainingBlock : byte
-{
-    None = 0,
-    Busy = 1,
-    Power = 2,
-    Potential = 3,
-}
-
 /// <summary>What the Skill Master offers for the skill whose page is open.</summary>
 /// <param name="Drill">The training under way.</param>
 /// <param name="Drilling">Whether it is this skill that is trained.</param>
