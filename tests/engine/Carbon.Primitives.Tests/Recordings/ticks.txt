@@ -126,6 +126,7 @@ villager rest, 12 s => 240 / 360 / 720
 world boss phase, 30 s => 600 / 900 / 1800
 world boss phase, 600 s => 12000 / 18000 / 36000
 world boss phase, 1200 s => 24000 / 36000 / 72000
+gameplay entropy epoch, 600 s => 12000 / 18000 / 36000
 world clock wound on, 2.5 s => 50 / 75 / 150
 world clock wound on, 100 s => 2000 / 3000 / 6000
 world clock wound on, 599.975 s => 11999 / 17999 / 35998

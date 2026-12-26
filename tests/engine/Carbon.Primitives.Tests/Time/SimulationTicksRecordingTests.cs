@@ -49,6 +49,7 @@ public sealed class SimulationTicksRecordingTests
         new("rift run, break and stage", [3f, 900f], (s, rate) => SimulationTicks.Whole((ulong)s, rate)),
         new("villager rest", [5f, 12f], (s, rate) => SimulationTicks.Whole((ulong)s, rate)),
         new("world boss phase", [30f, 600f, 1200f], (s, rate) => SimulationTicks.Whole((ulong)s, rate)),
+        new("gameplay entropy epoch", [600f], (s, rate) => SimulationTicks.Whole((ulong)s, rate)),
         new("world clock wound on", [2.5f, 100f, 599.975f], (s, rate) => (ulong)SimulationTicks.Nearest((double)s, rate)),
         new("cooldown left (with its tolerance)", [2.5f, 100f, 599.975f], (s, rate) => (ulong)System.Math.Ceiling(SimulationTicks.Unrounded((double)s, rate) - 0.001d)),
     ];
