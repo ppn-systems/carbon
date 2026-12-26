@@ -13,7 +13,6 @@ using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items;
 using Carbon.Economy.Currency;
-using Carbon.Economy.Vault;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
@@ -248,7 +247,7 @@ internal sealed class MailWorldService
 
         for (int i = 0; i < stacks.Length; i++)
         {
-            if (GuildVaultRules.PutInBag(copy, in stacks[i], GuildVaultRules.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stacks[i].ItemId)) != 0)
+            if (StackTransfer.PutInBag(copy, in stacks[i], StackTransfer.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stacks[i].ItemId)) != 0)
             {
                 return false;
             }

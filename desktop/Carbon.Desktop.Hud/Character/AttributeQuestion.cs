@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Windows;
@@ -25,7 +24,7 @@ internal sealed class AttributeQuestion
     private readonly SpendDialog _dialog = new(hasStepper: true);
     private readonly CachedLabel<(PrimaryAttributeId Attribute, ProgressionConfig Config, int Steps, int Version)> _gain = new();
     private readonly CachedLabel<(ulong Cost, int Version)> _price = new();
-    private readonly CachedLabel<int> _amount = new();
+    private readonly CachedLabel<(int Steps, int Language)> _amount = new();
     private PrimaryAttributeId _attribute;
     private int _steps = 1;
 
@@ -132,7 +131,7 @@ internal sealed class AttributeQuestion
     internal static string FormatGain(PrimaryAttributeId attribute, ProgressionConfig cfg, int steps)
     {
         StatBlock? block = cfg.Attributes.Get(attribute);
-        return block is null ? $"+{steps}" : CharacterStatsPreview.Describe(block, (uint)steps);
+        return block is null ? "+" + GameText.Numbers.Quantity(steps) : CharacterStatsPreview.Describe(block, (uint)steps);
     }
 
     private (UiDialogContent Content, SpendAmount Amount) Ask(IWorldReadModel world, ProgressionConfig cfg, int limit)
@@ -142,7 +141,7 @@ internal sealed class AttributeQuestion
         bool affordable = world.LocalPlayerPotential >= cost;
         string price = _price.Get(
             (cost, GameText.Current.Version),
-            static k => GameText.Format("character.tn_cost", new TextArg("tn", PowerNumberFormatter.FormatExact(k.Cost))));
+            static k => GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
         string gain = _gain.Get(
             (_attribute, cfg, _steps, GameText.Current.Version),
             static k => FormatGain(k.Attribute, k.Config, k.Steps));
@@ -157,7 +156,7 @@ internal sealed class AttributeQuestion
             HasStepper: true,
             HasMax: true,
             ConfirmDisabled: !affordable);
-        SpendAmount amount = new(_steps, 1, limit, _amount.Get(_steps, static n => $"+{n}"), GameText.Get("craft.max"));
+        SpendAmount amount = new(_steps, 1, limit, _amount.Get((_steps, GameText.Current.Version), static k => "+" + GameText.Numbers.Quantity(k.Steps)), GameText.Get("craft.max"));
         return (content, amount);
     }
 

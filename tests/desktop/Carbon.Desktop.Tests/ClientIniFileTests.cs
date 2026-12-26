@@ -17,7 +17,7 @@ public sealed class ClientIniFileTests
     [Fact]
     public void LocaleManifest_FromIni_ReadsLocalesAndFontStacks()
     {
-        IniDocument doc = IniDocument.Parse("[general]\ndefault = en\nwordmark = w.ttf@16\n[locale.en]\nname = English\nfonts = a.ttf@16, b.ttf@12.5\n[locale.vi]\nname = Tiếng Việt\nfonts = b.ttf@20\n");
+        IniDocument doc = IniDocument.Parse("[general]\ndefault = en\nwordmark = w.ttf@16\n[locale.en]\nname = English\nfonts = a.ttf@16, b.ttf@12.5\ngroup = ,\ndecimal = .\n[locale.vi]\nname = Tiếng Việt\nfonts = b.ttf@20\ngroup = .\ndecimal = ,\n");
 
         LocaleManifest manifest = LocaleManifest.FromIni(doc);
 
@@ -37,6 +37,19 @@ public sealed class ClientIniFileTests
         Action read = () => LocaleManifest.FromIni(doc);
 
         read.Should().Throw<IniFormatException>().WithMessage("*file@pixelSize*");
+    }
+
+    [Theory]
+    [InlineData("decimal = .\n")]
+    [InlineData("group = ,\n")]
+    [InlineData("group = .\ndecimal = .\n")]
+    public void LocaleManifest_FromIni_RejectsAMissingOrDoubledNumberMark(string marks)
+    {
+        IniDocument doc = IniDocument.Parse("[general]\nwordmark = w.ttf@16\n[locale.en]\nname = English\nfonts = a.ttf@16\n" + marks);
+
+        Action read = () => LocaleManifest.FromIni(doc);
+
+        read.Should().Throw<IniFormatException>();
     }
 
     [Fact]

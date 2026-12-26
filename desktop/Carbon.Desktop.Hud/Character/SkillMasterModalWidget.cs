@@ -2,9 +2,7 @@
 
 using Carbon.Desktop.Ui.Controls;
 using System;
-using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Windows;
@@ -283,9 +281,9 @@ internal sealed class SkillMasterModalWidget
             (world.LocalPlayerPower, world.LocalPlayerPotential, world.LocalPlayerDiamonds, GameText.Current.Version),
             static k => GameText.Format(
                 "skill_master.wallet",
-                new TextArg("power", PowerNumberFormatter.FormatCompact(k.Power)),
-                new TextArg("tn", PowerNumberFormatter.FormatCompact(k.Potential)),
-                new TextArg("diamonds", PowerNumberFormatter.FormatCompact((ulong)Math.Max(0L, k.Diamonds)))));
+                TextArg.Compact("power", k.Power),
+                TextArg.Compact("tn", k.Potential),
+                TextArg.Compact("diamonds", (ulong)Math.Max(0L, k.Diamonds))));
         float statusWidth = MathF.Min(uiFont.MeasureString(statusText, scale: UiMetrics.BodyScale).Width, StatusWidth(in layout));
         RectangleF tabs = ClassSkillsLayout.GetTabBounds(in layout);
         UiText.DrawTruncatedOutlinedString(
@@ -340,7 +338,7 @@ internal sealed class SkillMasterModalWidget
             if (world.LocalTrainingSkillId == skill.Id)
             {
                 int remSec = (int)Math.Max(0L, (world.LocalTrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 999L) / 1000L);
-                btnLabel = _remaining[i].Get(remSec, static v => PowerNumberFormatter.FormatDuration(v));
+                btnLabel = _remaining[i].Get(remSec, static v => DurationTextFormatter.FormatClock(v));
             }
             else if (rank >= skill.MaxRank)
             {
@@ -352,9 +350,9 @@ internal sealed class SkillMasterModalWidget
                     (reqPower, tnCost, durSec, GameText.Current.Version),
                     static k => GameText.Format(
                         "skill_master.req_line",
-                        new TextArg("power", PowerNumberFormatter.FormatCompact(k.Power)),
-                        new TextArg("tn", PowerNumberFormatter.FormatCompact(k.Potential)),
-                        new TextArg("time", PowerNumberFormatter.FormatDuration(k.Seconds))));
+                        TextArg.Compact("power", k.Power),
+                        TextArg.Compact("tn", k.Potential),
+                        new TextArg("time", DurationTextFormatter.Format(k.Seconds))));
                 bool lacks = LacksRequirement(world, cfg, skill, rank);
                 UiText.DrawTruncatedOutlinedString(
                     spriteBatch,
@@ -384,7 +382,7 @@ internal sealed class SkillMasterModalWidget
                     "skill_master.training_banner",
                     new TextArg("name", k.Name),
                     new TextArg("rank", k.Rank),
-                    new TextArg("time", PowerNumberFormatter.FormatDuration(k.Seconds))));
+                    new TextArg("time", DurationTextFormatter.FormatClock(k.Seconds))));
             RectangleF skipRect = GetSkipButtonRect(in layout);
             float bannerW = skipRect.X - strip.X - MathF.Round(18f * s);
             _ = TwoLineText.Draw(
@@ -397,7 +395,7 @@ internal sealed class SkillMasterModalWidget
 
             string skipText = _skipBtnText.Get(
                 (diamonds, GameText.Current.Version),
-                static k => GameText.Format("skill_master.skip_btn", new TextArg("diamonds", k.Diamonds.ToString(CultureInfo.InvariantCulture))));
+                static k => GameText.Format("skill_master.skip_btn", new TextArg("diamonds", k.Diamonds)));
             UiButton.DrawLabel(spriteBatch, uiFont, skipText, in skipRect, CanPaySkip(world) ? UiButtonState.Normal : UiButtonState.Disabled);
             RectangleF cancelRect = GetCancelButtonRect(in layout);
             UiButton.DrawLabel(spriteBatch, uiFont, GameText.Get("skill_master.cancel_btn"), in cancelRect, UiButtonState.Normal);
@@ -424,7 +422,7 @@ internal sealed class SkillMasterModalWidget
     {
         float s = layout.Scale;
         RectangleF strip = ClassSkillsLayout.GetBarStripRect(in layout);
-        float w = MathF.Round(72f * s);
+        float w = MathF.Round(96f * s);
         float h = MathF.Round(30f * s);
         return new RectangleF(strip.Right - w - MathF.Round(10f * s), strip.Y + MathF.Floor((strip.Height - h) * 0.5f), w, h);
     }
@@ -433,7 +431,7 @@ internal sealed class SkillMasterModalWidget
     {
         float s = layout.Scale;
         RectangleF cancel = GetCancelButtonRect(in layout);
-        float w = MathF.Round(144f * s);
+        float w = MathF.Round(180f * s);
         return new RectangleF(cancel.X - w - MathF.Round(8f * s), cancel.Y, w, cancel.Height);
     }
 }

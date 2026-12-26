@@ -132,7 +132,7 @@ internal sealed class EnchantingPanel
 
         int tier = rules.GetItemTier(target.ItemId);
         int applied = target.Enchantments.AppliedCount;
-        return this.Action == EnchantAction.Enchant ? rules.Enchantments.GetEnchantGold(tier, applied) : rules.Enchantments.GetServiceGold(tier, applied);
+        return this.Action == EnchantAction.Enchant ? rules.Enchantments.Cost.GetEnchantGold(tier, applied) : rules.Enchantments.Cost.GetServiceGold(tier, applied);
     }
 
     /// <summary>
@@ -229,7 +229,7 @@ internal sealed class EnchantingPanel
 
         return !catalog.ScrollReachesTier(scroll, tier) ? "enchanting.scroll.too_weak"
             : lines.Count >= catalog.GetMaxLines(tier) ? "enchanting.cap_reached"
-            : catalog.PoolWeight(item, tier, in lines) <= 0 ? "enchanting.pool_empty"
+            : EnchantPool.PoolWeight(catalog, item, tier, in lines) <= 0 ? "enchanting.pool_empty"
             : economy.LocalPlayerGold < this.Price(rules, in target) ? "forge.not_enough_gold"
             : null;
     }

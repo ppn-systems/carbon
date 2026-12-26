@@ -8,6 +8,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Sets;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -20,8 +21,7 @@ public sealed class ItemSetStatTests
     private static readonly ProgressionConfig s_config = ProgressionConfig.LoadShippedDefaults();
 
     // The same tables without any set.
-    private static readonly ItemRules s_bare = new(
-        s_rules.ItemCatalog, s_rules.RecipeCatalog, s_rules.Enhancement, s_rules.Repair, s_rules.Enchantments, s_rules.LuckyWheel);
+    private static readonly ItemRules s_bare = TestItemRules.WithoutSets(s_rules);
 
     [Fact]
     public void Compute_Leather_FourPiecesRunThreePercentFaster()

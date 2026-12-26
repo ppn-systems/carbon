@@ -8,6 +8,9 @@ internal sealed class PetCompanion
     /// <summary>Gets the pet's entity in the world.</summary>
     public PetBody Body { get; } = new();
 
+    /// <summary>Gets or sets for how many ticks on end the owner has walked.</summary>
+    public uint OwnerWalkedTicks { get; set; }
+
     /// <summary>Gets whom the pet fights.</summary>
     public PetAim Aim { get; } = new();
 

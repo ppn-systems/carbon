@@ -4,7 +4,6 @@ using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Graphics.Batching;
@@ -327,7 +326,7 @@ internal sealed class ClassSkillsModalWidget
             "hud.skills.training_header",
             new TextArg("name", k.Name),
             new TextArg("rank", k.Rank),
-            new TextArg("time", PowerNumberFormatter.FormatDuration(k.Seconds))));
+            new TextArg("time", DurationTextFormatter.FormatClock(k.Seconds))));
         float right = PlayerModalTabs.GetBackToInventoryButtonRect(in layout).X - UiMetrics.Space3;
         float width = font.MeasureString(text, scale: UiMetrics.BodyScale).Width;
         UiText.DrawTruncatedOutlinedString(
@@ -383,7 +382,7 @@ internal sealed class ClassSkillsModalWidget
     {
         if (world.LocalTrainingSkillId == skill.Id)
         {
-            return (_remaining[row].Get(RemainingSeconds(world), static s => PowerNumberFormatter.FormatDuration(s)), UiPalette.TextWarm);
+            return (_remaining[row].Get(RemainingSeconds(world), static s => DurationTextFormatter.FormatClock(s)), UiPalette.TextWarm);
         }
 
         if (rank >= skill.MaxRank)
@@ -395,7 +394,7 @@ internal sealed class ClassSkillsModalWidget
         _ = world.Progression?.Current?.SkillTraining.TryGetScaled((byte)(rank + 1), skill.TrainingTier, out power, out _, out _, out _, out _);
         if (LacksPower(world, skill, rank))
         {
-            return (_notes[row].Get((power, GameText.Current.Version), static k => GameText.Format("hud.skills.req_power", new TextArg("power", PowerNumberFormatter.FormatCompact(k.Power)))), UiPalette.DangerText);
+            return (_notes[row].Get((power, GameText.Current.Version), static k => GameText.Format("hud.skills.req_power", TextArg.Compact("power", k.Power))), UiPalette.DangerText);
         }
 
         return rank == 0 ? (GameText.Get("hud.skills.need_master"), UiPalette.TextMuted) : (string.Empty, UiPalette.TextMuted);

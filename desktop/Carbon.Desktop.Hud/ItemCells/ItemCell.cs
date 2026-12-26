@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -183,19 +183,19 @@ internal static class ItemCell
             UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Star, new Vector2(cell.Right - 9f, cell.Y + 9f), UiPalette.TextWarm);
         }
 
-        Span<char> text = stackalloc char[16];
+        Span<char> text = stackalloc char[NumberText.MaxLength + 1];
         int length = 0;
         ColorRgba color = UiPalette.TextPrimary;
         if (state.Level > 0)
         {
             text[0] = '+';
-            _ = state.Level.TryFormat(text[1..], out int digits, default, CultureInfo.InvariantCulture);
+            int digits = GameText.Numbers.Quantity(state.Level, text[1..]);
             length = digits + 1;
             color = EnhancementTierStyles.Get(state.Level).Accent;
         }
         else if (state.Amount > 1)
         {
-            _ = state.Amount.TryFormat(text, out length, default, CultureInfo.InvariantCulture);
+            length = GameText.Numbers.Quantity(state.Amount, text);
         }
 
         if (length == 0)

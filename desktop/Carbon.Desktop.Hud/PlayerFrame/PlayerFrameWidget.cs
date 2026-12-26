@@ -156,7 +156,7 @@ internal sealed class PlayerFrameWidget
         this.Progress = way?.Share ?? 0f;
         _realmText = GameText.PowerRealmName(realm?.Code ?? "forsaken_stray");
         _powerText = next is null
-            ? GameText.Format("hud.player_power_last", new TextArg("power", PowerNumber.Format(power)))
-            : GameText.Format("hud.player_power", new TextArg("power", PowerNumber.Format(power)), new TextArg("next", PowerNumber.Format(next.MinPower)));
+            ? GameText.Format("hud.player_power_last", TextArg.Compact("power", power))
+            : GameText.Format("hud.player_power", TextArg.Compact("power", power), TextArg.Compact("next", next.MinPower));
     }
 }

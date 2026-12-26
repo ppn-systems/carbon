@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.ItemCells;
@@ -93,7 +92,7 @@ internal sealed class TradeGoodsCard
 
             if (ShowsStepper(in view, in row, stock))
             {
-                _ = view.Basket.InCartAt(stock).TryFormat(number, out int length, default, CultureInfo.InvariantCulture);
+                int length = GameText.Numbers.Quantity(view.Basket.InCartAt(stock), number);
                 UiStepper.DrawText(f.SpriteBatch, f.Font, TradeModalLayout.StockStepper(in row), number[..length], default);
             }
         }

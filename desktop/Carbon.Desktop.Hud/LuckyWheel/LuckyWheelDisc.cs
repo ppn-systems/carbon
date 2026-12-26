@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.ItemCells;
@@ -73,7 +73,7 @@ internal static class LuckyWheelDisc
     /// <summary>Writes how much each wedge gives, in a text pass.</summary>
     public static void DrawAmounts(in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, LuckyWheelSpin spin)
     {
-        Span<char> text = stackalloc char[16];
+        Span<char> text = stackalloc char[NumberText.MaxLength + 1];
         for (int i = 0; i < table.Wedges.Length; i++)
         {
             Vector2 at = Polar(layout.WheelCenter, CenterAngle(i, table.Wedges.Length, spin.WheelAngle), LuckyWheelLayout.AmountRadius);
@@ -87,15 +87,13 @@ internal static class LuckyWheelDisc
     // Gold in thousands reads 1K; everything else x4.
     private static int Compact(LuckyWheelWedge wedge, Span<char> text)
     {
-        if (wedge.RewardKind == LuckyWheelRewardKind.Gold && wedge.Amount >= 1000 && wedge.Amount % 1000 == 0
-            && (wedge.Amount / 1000).TryFormat(text, out int thousands, default, CultureInfo.InvariantCulture))
+        if (wedge.RewardKind == LuckyWheelRewardKind.Gold && wedge.Amount >= 1000 && wedge.Amount % 1000 == 0)
         {
-            text[thousands] = 'K';
-            return thousands + 1;
+            return GameText.Numbers.Compact((ulong)wedge.Amount, text);
         }
 
         text[0] = 'x';
-        return wedge.Amount.TryFormat(text[1..], out int digits, default, CultureInfo.InvariantCulture) ? 1 + digits : 1;
+        return 1 + GameText.Numbers.Quantity(wedge.Amount, text[1..]);
     }
 
     private static float CenterAngle(int wedge, int count, float angle) => angle + (wedge * MathF.Tau / count) - (MathF.PI * 0.5f);

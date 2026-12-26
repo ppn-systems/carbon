@@ -429,7 +429,7 @@ internal sealed class PlayerActionService
     /// </summary>
     internal static uint TakeAttackCooldownTicks(int tickRate, PlayerState state, NeedsService needs)
     {
-        float exact = needs.ScaleAttackCooldown(state.Entity, GetAttackCooldownTicks(tickRate, state.Stats.AttackSpeedMultiplier));
+        float exact = needs.ScaleAttackCooldown(state.Entity, SwingInterval.Ticks(tickRate, state.Stats.AttackSpeedMultiplier));
         float owed = exact + state.AttackCooldownCarry;
         uint ticks = (uint)owed;
         state.AttackCooldownCarry = owed - ticks;
@@ -552,20 +552,6 @@ internal sealed class PlayerActionService
             _simulation.TryGetEntityByNetworkId(state.PendingAttackTargetId, out Entity clicked) && clicked == target &&
             _simulation.Entities.HasTransform(target) &&
             Vector2.DistanceSquared(origin, _simulation.Entities.GetTransform(target).Position) <= radius * radius;
-    }
-
-    /// <summary>
-    /// Attack and tool swing cooldown: the base <c>max(10, tickRate / 2)</c> ticks divided by the attack speed multiplier
-    /// (capped by <c>progression.json</c>), never below 5 ticks. Not rounded: see <see cref="TakeAttackCooldownTicks(int, PlayerState, NeedsService)"/>.
-    /// </summary>
-    /// <param name="tickRate">Simulation tick rate.</param>
-    /// <param name="attackSpeedMultiplier">Derived attack speed.</param>
-    /// <returns>Cooldown ticks.</returns>
-    public static float GetAttackCooldownTicks(int tickRate, float attackSpeedMultiplier)
-    {
-        float baseTicks = Math.Max(10, tickRate / 2);
-        float speed = attackSpeedMultiplier >= 1f ? attackSpeedMultiplier : 1f;
-        return MathF.Max(5f, baseTicks / speed);
     }
 
     private void StartConsumableWait(Entity entity, ItemArchetype item)

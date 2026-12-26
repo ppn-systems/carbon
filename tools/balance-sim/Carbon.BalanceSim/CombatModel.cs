@@ -4,6 +4,7 @@ using Carbon.Simulation.Clock;
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.Combat.Attacks;
 using Carbon.Combat.Damage;
 using Carbon.Combat.Stats;
 using Carbon.Contracts.Entities;
@@ -33,23 +34,16 @@ namespace Carbon.BalanceSim;
 internal sealed class CombatModel
 {
     private const float TicksPerSecond = FixedTickClock.WorldTickRate;
-    // Mirrors EnchantStrikeHooks.ExecuteHealthFraction; pinned by tests/server/Carbon.Host.Tests/BalanceSimMirrorTests.cs.
-    private const double ExecuteHealthFraction = 0.25d;
-    private static readonly (string Family, EnchantEffect Effect)[] s_banes =
-    [
-        ("beast", EnchantEffect.BeastBanePercent), ("undead", EnchantEffect.UndeadBanePercent), ("elemental", EnchantEffect.ElementalBanePercent),
-    ];
+    private static readonly EnchantEffect[] s_effects = Enum.GetValues<EnchantEffect>();
     private readonly BalanceContent _content;
-    private readonly BalanceProfile _profile;
     private readonly System.Collections.Generic.Dictionary<int, float> _distanceByLevel = [];
     private readonly WorldSimulation _probeWorld = new();
     private readonly Entity _probe;
     private readonly StatSheet _probeSheet;
 
-    public CombatModel(BalanceContent content, BalanceProfile profile)
+    public CombatModel(BalanceContent content)
     {
         _content = content;
-        _profile = profile;
         _probe = _probeWorld.SpawnEntity(Vector2.Zero, 8f);
         _probeSheet = _probeWorld.Entities.GetAttachmentStore<StatSheet>().GetOrAdd(_probe, static () => new StatSheet());
     }
@@ -118,9 +112,14 @@ internal sealed class CombatModel
         double crit = 1d + (critChance * (stats.CritDamage - 1d));
         _probeSheet.SetBase(StatKind.Defense, armor);
         float landed = new ArmorDamageMitigation().Mitigate(_probeWorld, _probe, strike * masteryDamage * multiplier);
-        double swing = _profile.BaseSwingSeconds / Math.Max(1d, stats.AttackSpeedMultiplier);
-        return landed * crit / swing;
+        return landed * crit / SwingSeconds(in stats);
     }
+
+    /// <summary>Gets the seconds between two swings of a character, at the world's tick rate.</summary>
+    /// <param name="stats">Its stats.</param>
+    /// <returns>Seconds.</returns>
+    public static double SwingSeconds(in DerivedCharacterStats stats) =>
+        SwingInterval.Ticks(FixedTickClock.WorldTickRate, stats.AttackSpeedMultiplier) / (double)TicksPerSecond;
 
     /// <summary>Gets the seconds to kill a monster.</summary>
     /// <param name="loadout">Character.</param>
@@ -139,15 +138,14 @@ internal sealed class CombatModel
         double reflected = thorns <= 0d ? 0d : thorns * this.IncomingDamagePerSecond(def, in monster, MonsterRank.Normal, in stats);
         double plain = monster.MaxHealth / Math.Max(1e-3, this.DamagePerSecond(loadout, in stats, monster.Armor) + reflected);
 
-        // Bane and executioner lines as the server's EnchantStrikeHooks.ScaleDamage applies them (server code the tool
-        // may not reference): the weapon's bane percent against monsters of that enchantments.json family, plus the
-        // executioner percent on hits while the target is under a quarter of its health.
+        // Bane and executioner lines as WeaponEnchantDamage adds them to a blow: the weapon's bane percent against
+        // monsters of that enchantments.json family, plus the executioner percent on the hits of the health below its share.
         EnchantmentCatalog enchants = _content.Economy.ItemRules.Enchantments;
         ItemSlot weapon = loadout.Weapon;
         double bane = 0d;
-        foreach ((string family, EnchantEffect effect) in s_banes)
+        foreach (EnchantEffect effect in s_effects)
         {
-            if (enchants.GetFamilyMonsters(family).Contains(def.Id))
+            if (EnchantmentCatalog.GetBaneFamily(effect) is { } family && enchants.GetFamilyMonsters(family).Contains(def.Id))
             {
                 bane += enchants.SumEffect(weapon.Enchantments, effect);
             }
@@ -155,8 +153,11 @@ internal sealed class CombatModel
 
         double execute = enchants.SumEffect(weapon.Enchantments, EnchantEffect.ExecuteDamagePercent) +
             rules.Gems.Sum(rules, loadout.Equipment, 0)[GemStat.ExecuteDamagePercent];
-        double head = (1d - ExecuteHealthFraction) / (1d + (bane * 0.01d));
-        double tail = ExecuteHealthFraction / (1d + ((bane + execute) * 0.01d));
+        // What a blow of one damage becomes while the target is healthy, and once it is nearly dead.
+        float healthy = WeaponEnchantDamage.Scale(1f, (float)bane, (float)execute, health: 1f, maxHealth: 1f);
+        float nearlyDead = WeaponEnchantDamage.Scale(1f, (float)bane, (float)execute, health: 0f, maxHealth: 1f);
+        double head = (1d - WeaponEnchantDamage.ExecuteHealthFraction) / healthy;
+        double tail = WeaponEnchantDamage.ExecuteHealthFraction / nearlyDead;
         return plain * (head + tail);
     }
 

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Data;
 using System.Collections.Generic;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Hosting;
@@ -61,7 +62,7 @@ internal sealed class FurnaceWatchers(
     }
 
     /// <summary>Sends a player what happens to the furnace on the tile from now on.</summary>
-    public void Watch(ulong connectionId, int tileX, int tileY) => _viewers[connectionId] = FurnaceTiles.Key(tileX, tileY);
+    public void Watch(ulong connectionId, int tileX, int tileY) => _viewers[connectionId] = TileKey.Pack(tileX, tileY);
 
     /// <summary>Stops sending furnace updates to a player: a closed window or a player leaving the world.</summary>
     public void Remove(ulong connectionId) => _ = _viewers.Remove(connectionId);
@@ -74,7 +75,7 @@ internal sealed class FurnaceWatchers(
             return;
         }
 
-        long key = FurnaceTiles.Key(tileX, tileY);
+        long key = TileKey.Pack(tileX, tileY);
         foreach (KeyValuePair<ulong, long> viewer in _viewers)
         {
             if (viewer.Value != key)
@@ -101,7 +102,7 @@ internal sealed class FurnaceWatchers(
         // disturb the walk.
         foreach (KeyValuePair<ulong, long> viewer in _viewers)
         {
-            (int tileX, int tileY) = FurnaceTiles.Tile(viewer.Value);
+            (int tileX, int tileY) = TileKey.Unpack(viewer.Value);
             if (_tiles.Stands(tileX, tileY))
             {
                 continue;
@@ -116,7 +117,7 @@ internal sealed class FurnaceWatchers(
     {
         SmeltingTable table = _tables.ItemRules.RecipeCatalog.Smelting;
         float smeltSeconds = table.TryGetByInput(furnace.InputItemId, out SmeltingRecipe recipe) ? recipe.SmeltSeconds : 0f;
-        bool lit = _burning.Burns(FurnaceTiles.Key(tileX, tileY)) && furnace.IsSmelting;
+        bool lit = _burning.Burns(TileKey.Pack(tileX, tileY)) && furnace.IsSmelting;
         FurnaceStatusSnapshot snapshot = new(status, tileX, tileY, furnace, (float)furnace.ProgressTicks / _tickRate, smeltSeconds, lit);
         _outbound.Pending.FurnaceStatuses.Add(new OutboundFurnaceStatus(connectionId, snapshot));
     }

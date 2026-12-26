@@ -33,32 +33,36 @@ public sealed class ItemRules
     /// <param name="recipes">Recipe catalog compiled against <paramref name="items"/>.</param>
     /// <param name="enhancement">Forge enhancement table compiled against <paramref name="items"/> (<c>enhancement.json</c>).</param>
     /// <param name="repair">Repair table compiled against <paramref name="items"/> (<c>repair.json</c>, ADR-028).</param>
-    /// <param name="enchantments">Enchant pool compiled against <paramref name="items"/> (<c>enchantments.json</c>, ADR-052), or <see langword="null"/> for none.</param>
-    /// <param name="luckyWheel">Lucky Wheel prize table compiled against <paramref name="items"/> (<c>lucky_wheel.json</c>, ADR-082), or <see langword="null"/> for none.</param>
-    /// <param name="itemSets">Armor sets compiled against <paramref name="items"/> (<c>item_sets.json</c>, ADR-087), or <see langword="null"/> for none.</param>
-    /// <param name="gems">Sockets and gems compiled against <paramref name="items"/> (<c>gems.json</c>, ADR-093), or <see langword="null"/> for none.</param>
+    /// <param name="enchantments">Enchant pool compiled against <paramref name="items"/> (<c>enchantments.json</c>, ADR-052).</param>
+    /// <param name="luckyWheel">Lucky Wheel prize table compiled against <paramref name="items"/> (<c>lucky_wheel.json</c>, ADR-082).</param>
+    /// <param name="itemSets">Armor sets compiled against <paramref name="items"/> (<c>item_sets.json</c>, ADR-087).</param>
+    /// <param name="gems">Sockets and gems compiled against <paramref name="items"/> (<c>gems.json</c>, ADR-093).</param>
     public ItemRules(
         ItemCatalog items,
         RecipeCatalog recipes,
         EnhancementTable enhancement,
         RepairTable repair,
-        EnchantmentCatalog? enchantments = null,
-        LuckyWheelTable? luckyWheel = null,
-        ItemSetCatalog? itemSets = null,
-        GemCatalog? gems = null)
+        EnchantmentCatalog enchantments,
+        LuckyWheelTable luckyWheel,
+        ItemSetCatalog itemSets,
+        GemCatalog gems)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(recipes);
         ArgumentNullException.ThrowIfNull(enhancement);
         ArgumentNullException.ThrowIfNull(repair);
+        ArgumentNullException.ThrowIfNull(enchantments);
+        ArgumentNullException.ThrowIfNull(luckyWheel);
+        ArgumentNullException.ThrowIfNull(itemSets);
+        ArgumentNullException.ThrowIfNull(gems);
         this.ItemCatalog = items;
         this.RecipeCatalog = recipes;
         this.Enhancement = enhancement;
         this.Repair = repair;
-        this.Enchantments = enchantments ?? EnchantmentCatalog.Empty;
-        this.LuckyWheel = luckyWheel ?? LuckyWheelTable.Empty;
-        this.ItemSets = itemSets ?? ItemSetCatalog.Empty;
-        this.Gems = gems ?? GemCatalog.Empty;
+        this.Enchantments = enchantments;
+        this.LuckyWheel = luckyWheel;
+        this.ItemSets = itemSets;
+        this.Gems = gems;
         this.Items = items.BuildArchetypeRegistry();
     }
 
@@ -106,7 +110,7 @@ public sealed class ItemRules
             RecipeCatalog.LoadFromJson(ReadEmbedded("recipes.json"), items),
             enhancement,
             RepairTable.LoadFromJson(ReadEmbedded("repair.json"), items, enhancement),
-            EnchantmentCatalog.LoadFromJson(ReadEmbedded("enchantments.json"), items),
+            EnchantmentCompiler.LoadFromJson(ReadEmbedded("enchantments.json"), items),
             LuckyWheelTable.LoadFromJson(ReadEmbedded("lucky_wheel.json"), items),
             ItemSetCatalog.LoadFromJson(ReadEmbedded("item_sets.json"), items),
             GemCatalog.LoadFromJson(ReadEmbedded("gems.json"), items));

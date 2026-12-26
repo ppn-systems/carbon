@@ -300,7 +300,7 @@ public sealed class CombatServiceTests
         public Entity SpawnMonster(ulong netId, Vector2 position, float health)
         {
             Entity mob = this.Simulation.SpawnNetworkEntity(netId, position, 8f);
-            this.Simulation.Entities.SetCollider(mob, new Collider2D(ColliderKind.Circle, 8f, default, false, MonsterLayer, 0U));
+            this.Simulation.Entities.SetCollider(mob, new Collider2D(ColliderKind.Circle, 8f, false, MonsterLayer, 0U));
             this.Simulation.Entities.SetHealth(mob, new HealthComponent(health, health));
             this.Simulation.Entities.SetVelocity(mob, new Velocity2D(0f, 0f, 0f));
             this.Simulation.Entities.SetComponent(mob, new AiBrainComponent(AiState.Idle, position, 100f, 20f, 300f, 50f));
@@ -314,13 +314,7 @@ public sealed class CombatServiceTests
 
         public float GetMoveSpeedMultiplier(Vector2 worldPosition) => 1f;
 
-        public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal)
-        {
-            pushNormal = Vector2.Zero;
-            return false;
-        }
-
-        public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal)
+        public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal)
         {
             pushNormal = Vector2.Zero;
             return false;

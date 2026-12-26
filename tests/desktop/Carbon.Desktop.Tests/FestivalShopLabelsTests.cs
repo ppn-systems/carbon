@@ -29,7 +29,7 @@ public sealed class FestivalShopLabelsTests
         for (int row = 0; row < festival.Offers.Length && row < FestivalWindowLayout.MaxRows; row++)
         {
             _ = labels.Name(items, row, festival.Offers[row].ItemId, 1);
-            _ = labels.Price(row, festival.Offers[row].Tokens, 1);
+            _ = labels.Price(items, festival, row, festival.Offers[row].Tokens, 1);
         }
     }
 }

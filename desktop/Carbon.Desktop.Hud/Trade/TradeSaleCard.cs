@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Trading;
@@ -87,7 +86,7 @@ internal sealed class TradeSaleCard
 
             ItemCellState item = Item(in f, in line);
             ItemRow.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in row, in item, name, default, TradeModalLayout.SaleRowEnd);
-            _ = line.Quantity.TryFormat(number, out int length, default, CultureInfo.InvariantCulture);
+            int length = GameText.Numbers.Quantity(line.Quantity, number);
             UiStepper.DrawText(f.SpriteBatch, f.Font, TradeModalLayout.SaleStepper(in row), number[..length], default);
             MoneyText.DrawText(
                 f.SpriteBatch, f.Skin, f.Font, line.Subtotal, new Vector2(SumLeft(in f, in row, line.Subtotal), Middle(in row)), view.Trader.UsesDiamonds);

@@ -248,7 +248,7 @@ internal sealed class QuestWorldFixture
         ulong netId = WorldProbe.Ids(this.World).Next();
         WorldSimulation simulation = this.World.Simulation;
         Entity entity = simulation.SpawnNetworkEntity(netId, at, 8f);
-        simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, 8f, default, false, WorldLayers.Monster, uint.MaxValue));
+        simulation.Entities.SetCollider(entity, new Collider2D(ColliderKind.Circle, 8f, false, WorldLayers.Monster, uint.MaxValue));
         simulation.Entities.SetVelocity(entity, new Velocity2D(0f, 0f, 5f));
         simulation.Entities.SetHealth(entity, new HealthComponent(health, health));
         WorldProbe.Actors(this.World)[netId] = profile;

@@ -83,7 +83,7 @@ public sealed class StatusEffectAbilityClientTests
 
             strip.Open(12);
             strip.Prepare(World(new LocalStatusEffect(12, 1, 4f, 5f, 0.5f, 1, 104)), font, mouse: null, viewportWidth: 1280);
-            strip.PanelLines.Should().Contain("View range ×0.50");
+            strip.PanelLines.Should().Contain("View range ×0.5");
         }
         finally
         {

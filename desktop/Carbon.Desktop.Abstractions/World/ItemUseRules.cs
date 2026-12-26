@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
@@ -170,7 +169,7 @@ public static class ItemUseRules
 
         if (world.LocalPlayerPower < power)
         {
-            return HudNotice.Warning(GameText.Format("hud.skills.scroll_need_power", new TextArg("power", PowerNumberFormatter.FormatExact(power))));
+            return HudNotice.Warning(GameText.Format("hud.skills.scroll_need_power", new TextArg("power", power)));
         }
 
         int held = 0;
