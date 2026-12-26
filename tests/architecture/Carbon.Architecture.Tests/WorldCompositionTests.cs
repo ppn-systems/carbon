@@ -98,7 +98,6 @@ public sealed class WorldCompositionTests
     {
         ["HeldCharacterSettlement"] = 2,
         ["MailService"] = 2,
-        ["IdentityHandlers"] = 3,
         ["WorldDirectory"] = 5,
     };
 

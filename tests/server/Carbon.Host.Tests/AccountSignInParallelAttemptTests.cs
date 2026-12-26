@@ -21,7 +21,7 @@ namespace Carbon.Host.Tests;
 /// Many connections of one address may ask at once, because request limits are per connection; what protects an account
 /// stays per address.
 /// </summary>
-public sealed class AuthServiceParallelAttemptTests
+public sealed class AccountSignInParallelAttemptTests
 {
     private const string Address = "203.0.113.20";
 
@@ -31,10 +31,10 @@ public sealed class AuthServiceParallelAttemptTests
     public async Task LoginAsync_WrongPasswordsSentAtOnce_AreVerifiedNoMoreOftenThanOneByOne(int accounts, int allowed)
     {
         SlowHasher hasher = new();
-        using AuthService auth = CreateService(hasher);
+        using TestAccounts auth = CreateService(hasher);
 
         AuthOutcome[] outcomes = await Task.WhenAll(Enumerable.Range(0, 40)
-            .Select(i => auth.LoginAsync($"hero{i % accounts}", "wrong", WireProtocol.Version, Address))).ConfigureAwait(true);
+            .Select(i => auth.SignIn.LoginAsync($"hero{i % accounts}", "wrong", WireProtocol.Version, Address))).ConfigureAwait(true);
 
         hasher.VerifyCalls.Should().Be(allowed);
         outcomes.Count(o => o.Status == AuthStatus.InvalidCredentials).Should().Be(allowed);
@@ -44,10 +44,10 @@ public sealed class AuthServiceParallelAttemptTests
     [Fact]
     public async Task LoginAsync_ManyCorrectPasswordsSentAtOnce_AllSignIn()
     {
-        using AuthService auth = CreateService(new SlowHasher());
+        using TestAccounts auth = CreateService(new SlowHasher());
 
         AuthOutcome[] outcomes = await Task.WhenAll(Enumerable.Range(0, 40)
-            .Select(i => auth.LoginAsync($"hero{i}", SlowHasher.Password, WireProtocol.Version, Address))).ConfigureAwait(true);
+            .Select(i => auth.SignIn.LoginAsync($"hero{i}", SlowHasher.Password, WireProtocol.Version, Address))).ConfigureAwait(true);
 
         outcomes.Should().OnlyContain(o => o.Status == AuthStatus.Ok);
     }
@@ -56,16 +56,16 @@ public sealed class AuthServiceParallelAttemptTests
     public async Task LoginAsync_WhileTheHashRuns_DoesNotHoldTheCallingThread()
     {
         using ManualResetEventSlim release = new();
-        using AuthService auth = CreateService(new SlowHasher(release));
+        using TestAccounts auth = CreateService(new SlowHasher(release));
 
-        Task<AuthOutcome> login = auth.LoginAsync("hero0", SlowHasher.Password, WireProtocol.Version, Address);
+        Task<AuthOutcome> login = auth.SignIn.LoginAsync("hero0", SlowHasher.Password, WireProtocol.Version, Address);
 
         login.IsCompleted.Should().BeFalse("the handler's thread came back while the hash is still running");
         release.Set();
         (await login.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(true)).Status.Should().Be(AuthStatus.Ok);
     }
 
-    private static AuthService CreateService(IPasswordHasher hasher)
+    private static TestAccounts CreateService(IPasswordHasher hasher)
     {
         IAccountStore accounts = Substitute.For<IAccountStore>();
         Dictionary<Guid, AccountRecord> found = [];
@@ -88,7 +88,7 @@ public sealed class AuthServiceParallelAttemptTests
                 return Task.FromResult(found.GetValueOrDefault(call.Arg<Guid>()));
             }
         });
-        return new AuthService(accounts, Substitute.For<ICharacterStore>(), hasher);
+        return new TestAccounts(accounts, Substitute.For<ICharacterStore>(), hasher);
     }
 
     /// <summary>Takes long enough that requests sent at once are all in flight together.</summary>

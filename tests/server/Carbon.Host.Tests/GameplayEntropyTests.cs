@@ -241,7 +241,7 @@ public sealed class GameplayEntropyTests
         entered.Status.Should().Be(OpStatus.Ok);
         world.StepFixedTick();
 
-        // Built exactly as IdentityHandlers.SendEnterWorldAsync builds it: the only packet that carries the world seed.
+        // Built exactly as CharacterHandlers.SendEnterWorldAsync builds it: the only packet that carries the world seed.
         using CharacterEnterWorld enter = new()
         {
             Status = entered.Status,

@@ -40,6 +40,8 @@ using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
+using Nalix.Abstractions.Networking;
+using Nalix.Framework.Injection;
 using Nalix.Abstractions.Middleware;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Hosting;
@@ -59,7 +61,7 @@ internal static class HostStartupBindings
     internal static INetworkApplicationBuilder RegisterHandlers(
         INetworkApplicationBuilder builder,
         bool loopbackOnly,
-        IAuthService authService,
+        AccountServices accounts,
         WorldDirectory world,
         WorldPorts ports,
         SessionTransportRegistry transportRegistry,
@@ -78,8 +80,15 @@ internal static class HostStartupBindings
         ICommandAnswerPort? commandAnswers = null,
         CancellationToken shutdownToken = default)
     {
+        LoopbackRule loopback = new(loopbackOnly);
+        static IConnectionGroupRegistry? Groups() => InstanceManager.Instance.GetExistingInstance<IConnectionGroupRegistry>();
+        SignInCompletion completion = new(world, configStore, roleTracker, Groups);
         builder = builder
-            .MapHandlers(() => new IdentityHandlers(authService, world, transportRegistry, configStore, singleplayerLoopbackOnly: loopbackOnly, roleTracker: roleTracker, commandDispatcher: commandDispatcher, visibility: world, passwords: passwords, sessionSuperseded: new SupersededSessionCloser(transportRegistry, logger).Dismiss))
+            .MapHandlers(() => new SignInHandlers(accounts.SignIn, accounts.Registration, world, transportRegistry, completion, loopback, roleTracker, commandDispatcher, Groups))
+            .MapHandlers(() => new RememberTokenHandlers(accounts.RememberTokens, loopback))
+            .MapHandlers(() => new PasswordHandlers(transportRegistry, passwords))
+            .MapHandlers(() => new ProfileStatusHandlers(accounts.Registration, world, loopback))
+            .MapHandlers(() => new CharacterHandlers(accounts.Characters, world, transportRegistry, roleTracker, commandDispatcher, world, new SupersededSessionCloser(transportRegistry, logger).Dismiss))
             .MapHandlers(() => new ConfigHandlers(configStore))
             .MapHandlers(() => new ChunkHandlers(ports.Chunks, ports.Farming, transportRegistry))
             .MapHandlers(() => new BuildingHandlers(ports.Building, ports.BuildRights, transportRegistry))

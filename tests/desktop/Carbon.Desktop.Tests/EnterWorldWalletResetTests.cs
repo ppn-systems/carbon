@@ -8,7 +8,6 @@ using System.Net.Sockets;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity;
@@ -29,6 +28,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
 using Carbon.Testing;
+using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -61,7 +61,7 @@ public sealed class EnterWorldWalletResetTests
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
             await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
             SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
-            using AuthService authService = new(new SqlAccountStore(new SqliteDatabase(dbFactory)), characters, new Pbkdf2PasswordHasher());
+            using TestAccounts authService = new(new SqlAccountStore(new SqliteDatabase(dbFactory)), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry transports = new();
             HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
@@ -80,7 +80,7 @@ public sealed class EnterWorldWalletResetTests
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             NetworkApplication app = Startup.Build(
-                listeners, authService, worlds, transports, NullLogger.Instance, GameConfigStore.Load(configDirectory));
+                listeners, authService.Services, worlds, transports, NullLogger.Instance, GameConfigStore.Load(configDirectory));
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
             MultiplayerSession client = new(new DesktopOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort });
 
