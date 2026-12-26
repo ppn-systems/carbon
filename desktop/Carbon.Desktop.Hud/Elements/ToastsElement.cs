@@ -17,8 +17,6 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
     private PetResultWatch? _petResults;
     private ITopBanner[] _banners = [];
 
-    internal override HudElement Element => HudElement.Toasts;
-
     /// <summary>Sets the top-centre cards the toasts start under while one shows.</summary>
     internal void MakeRoomFor(params ITopBanner[] banners) => _banners = banners;
 
@@ -61,7 +59,7 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column) : HudE
     internal (float RightEdge, float Top) Anchor(IWorldReadModel world, int viewportWidth)
     {
         HudUiState state = surface.State;
-        bool covered = state.HasActiveModal || state.ModalTransition.IsVisible || (state.DeathPreview ?? world.Death.View) is not null;
+        bool covered = state.Windows.IsCovering || (state.DeathPreview ?? world.Death.View) is not null;
         return covered
             ? (viewportWidth - HudColumnLayout.EdgeMargin, HudColumnLayout.GetToastTop(viewportWidth, surface.Settings.Display.ShowMinimap, column.StatusRows, column.StripInset))
             : (HudColumnLayout.GetToastRightBesideCards(viewportWidth), this.TopBesideCards(world));

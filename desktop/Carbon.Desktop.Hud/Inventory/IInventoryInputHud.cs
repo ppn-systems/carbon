@@ -12,8 +12,8 @@ namespace Carbon.Desktop.Hud.Inventory;
 /// </summary>
 public interface IInventoryInputHud
 {
-    /// <summary>Gets or sets whether the unified player window is open.</summary>
-    bool ShowPlayerModal { get; set; }
+    /// <summary>Closes the unified player window.</summary>
+    void ClosePlayerWindow();
 
     /// <summary>Gets or sets the inventory slot highlighted as carried by the cursor, or <c>-1</c>.</summary>
     int CarriedInventorySlot { get; set; }

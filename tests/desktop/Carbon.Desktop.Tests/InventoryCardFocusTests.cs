@@ -66,8 +66,8 @@ public sealed class InventoryCardFocusTests : IDisposable
         _world.Inventory[BagSlot] = new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 10f);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state, _ui, PlayerFiles.InMemory());
-        _state.ActivePlayerTab = PlayerModalTab.Inventory;
-        _state.ShowPlayerModal = true;
+        _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
+        _hud.State.Windows.Open(_hud.PlayerWindow);
     }
 
     public void Dispose()
@@ -93,7 +93,7 @@ public sealed class InventoryCardFocusTests : IDisposable
 
         this.Draw(pointer).Width.Should().BePositive();
 
-        _state.CarriedInventorySlot = BagSlot + 1;
+        _hud.InventoryTab.CarriedSlot = BagSlot + 1;
         this.Draw(pointer).Width.Should().Be(0f);
     }
 
@@ -116,7 +116,7 @@ public sealed class InventoryCardFocusTests : IDisposable
         _hud.Input.MoveFocus(_world, backwards: false, Width, Height);
         Vector2 pointer = new(5f, 5f);
 
-        _state.CarriedInventorySlot = BagSlot;
+        _hud.InventoryTab.CarriedSlot = BagSlot;
 
         _hud.Input.WindowPointer(pointer).Should().Be(pointer);
     }
@@ -127,12 +127,12 @@ public sealed class InventoryCardFocusTests : IDisposable
         _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 10f);
         _state.IsCreativeMode = true;
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
-        CatalogPointerCard card = new(new CreativeCatalogPanel(_state.CreativeCatalog));
-        ItemCatalogEntry[] items = [.. _state.CreativeCatalog.GetFilteredItems(_items.Rules.ItemCatalog)];
+        CatalogPointerCard card = new(new CreativeCatalogPanel(_hud.InventoryTab.Creative));
+        ItemCatalogEntry[] items = [.. _hud.InventoryTab.Creative.GetFilteredItems(_items.Rules.ItemCatalog)];
         int sword = Array.FindIndex(items, static item => item.Id == StarterGameCatalog.IronSword);
         sword.Should().BeGreaterThanOrEqualTo(0);
-        _state.CreativeCatalog.ScrollRow = sword / CreativeCatalogState.GridColumns;
-        RectangleF cell = CreativeCatalogLayout.GetGridSlotRect(in layout, sword - (_state.CreativeCatalog.ScrollRow * CreativeCatalogState.GridColumns));
+        _hud.InventoryTab.Creative.ScrollRow = sword / CreativeCatalogState.GridColumns;
+        RectangleF cell = CreativeCatalogLayout.GetGridSlotRect(in layout, sword - (_hud.InventoryTab.Creative.ScrollRow * CreativeCatalogState.GridColumns));
         Vector2 pointer = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
         HudWindowFrame frame = new(
             _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
@@ -145,7 +145,7 @@ public sealed class InventoryCardFocusTests : IDisposable
 
     private RectangleF Draw(Vector2? pointer)
     {
-        InventoryModalWidget widget = new(_state);
+        InventoryModalWidget widget = new(_state, _hud.InventoryTab);
         HudWindowFrame frame = new(
             _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
         _geometry.Begin(Matrix4x4.Identity);

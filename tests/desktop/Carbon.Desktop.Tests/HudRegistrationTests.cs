@@ -4,10 +4,10 @@ using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
@@ -17,8 +17,8 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// Every HUD element and window is registered once, each pass walks <see cref="HudComposition"/> in order, and no pass of one
-/// element runs another pass or another element (ADR-111 D1).
+/// Every HUD element class is drawn by one <see cref="HudComposition"/> list and every window class is registered once, and no
+/// pass of one element runs another pass or another element (ADR-111 D1).
 /// </summary>
 public sealed class HudRegistrationTests : IDisposable
 {
@@ -30,52 +30,29 @@ public sealed class HudRegistrationTests : IDisposable
     public void Dispose() => _hud.Dispose();
 
     [Fact]
-    public void EveryElementIsRegisteredWithAClassOfItsOwn()
+    public void EveryElementClassIsInOneDrawListOnce()
     {
-        HudElement[] all = Enum.GetValues<HudElement>();
-
-        List<HudElementView> views = [.. all.Select(element => _hud.Elements[element])];
-
-        views.Select(view => view.Element).Should().Equal(all);
-        views.Select(view => view.GetType()).Should().OnlyHaveUniqueItems();
-    }
-
-    [Fact]
-    public void EveryElementIsInADrawList()
-    {
-        List<HudElement> drawn =
+        HudComposition composition = _hud.Composition;
+        Type[] drawn =
         [
-            .. HudComposition.MainHud,
-            .. HudComposition.DeathVeil,
-            .. HudComposition.DeathScreen,
-            .. HudComposition.ConnectionBanner,
-            .. HudComposition.ModAssetSyncBanner,
+            .. composition.MainHud.Select(element => element.GetType()),
+            .. composition.DeathVeil.Select(element => element.GetType()),
+            .. composition.DeathScreen.Select(element => element.GetType()),
+            .. composition.ConnectionBanner.Select(element => element.GetType()),
+            .. composition.ModAssetSyncBanner.Select(element => element.GetType()),
         ];
 
-        drawn.Order().Should().Equal(Enum.GetValues<HudElement>(), "each element is drawn, and by one list only");
+        drawn.Should().BeEquivalentTo(Classes<HudElementView>(), "each element is drawn, and by one list only");
     }
 
     [Fact]
-    public void EveryWindowIsRegisteredAndHasItsPlaceInTheOrders()
-    {
-        HudModalKind[] all = [.. Enum.GetValues<HudModalKind>().Where(kind => kind != HudModalKind.None)];
-
-        foreach (HudModalKind kind in all)
-        {
-            _hud.Windows[kind].Should().NotBeNull($"{kind} needs a window");
-            _hud.Windows[kind]!.Kind.Should().Be(kind);
-        }
-
-        HudComposition.WindowDrawPriority.ToArray().Order().Should().Equal(all);
-    }
+    public void EveryWindowClassIsRegisteredOnce() =>
+        _hud.State.Windows.All.Select(window => window.GetType()).Should().BeEquivalentTo(Classes<HudWindow>());
 
     [Fact]
-    public void ASecondRegistrationOfAnElementIsRefused()
+    public void ASecondRegistrationOfAWindowIsRefused()
     {
-        HudElementRegistry registry = new();
-        _ = registry.Register(new RecordingElement(HudElement.Clock, []));
-
-        Action again = () => registry.Register(new RecordingElement(HudElement.Clock, []));
+        Action again = () => new HudWindowRegistry().Register(_hud.ForgeWindow);
 
         again.Should().Throw<InvalidOperationException>();
     }
@@ -84,30 +61,26 @@ public sealed class HudRegistrationTests : IDisposable
     [InlineData("skin")]
     [InlineData("geometry")]
     [InlineData("text")]
-    public void APassRunsOnlyThatPassOfEachElementInCompositionOrder(string pass)
+    public void APassRunsOnlyThatPassOfEachElementInListOrder(string pass)
     {
-        List<(HudElement Element, string Pass)> calls = [];
-        HudElementRegistry registry = new();
-        foreach (HudElement element in Enum.GetValues<HudElement>())
-        {
-            _ = registry.Register(new RecordingElement(element, calls));
-        }
+        List<(int Element, string Pass)> calls = [];
+        HudElementView[] elements = [new RecordingElement(1, calls), new RecordingElement(2, calls), new RecordingElement(3, calls)];
 
         HudFrame frame = default;
         switch (pass)
         {
             case "skin":
-                registry.DrawSkins(HudComposition.MainHud, null!, in frame);
+                HudElementPasses.DrawSkins(elements, null!, in frame);
                 break;
             case "geometry":
-                registry.DrawGeometries(HudComposition.MainHud, in frame);
+                HudElementPasses.DrawGeometries(elements, in frame);
                 break;
             default:
-                registry.DrawTexts(HudComposition.MainHud, null!, in frame);
+                HudElementPasses.DrawTexts(elements, null!, in frame);
                 break;
         }
 
-        calls.Should().Equal(HudComposition.MainHud.ToArray().Select(element => (element, pass)));
+        calls.Should().Equal((1, pass), (2, pass), (3, pass));
     }
 
     [Fact]
@@ -116,19 +89,20 @@ public sealed class HudRegistrationTests : IDisposable
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         HudFrame frame = default(HudFrame) with { World = world, ViewportWidth = 1280, ViewportHeight = 720 };
 
-        _hud.Elements[HudElement.LevelUpBanner].DrawGeometry(in frame);
+        _hud.Composition.MainHud.OfType<LevelUpBannerElement>().Single().DrawGeometry(in frame);
 
         world.ReceivedCalls().Should().BeEmpty("a hidden banner draws nothing, and the tracker's geometry is drawn by the tracker");
     }
 
-    private sealed class RecordingElement(HudElement element, List<(HudElement Element, string Pass)> calls) : HudElementView
+    private static IEnumerable<Type> Classes<T>() =>
+        typeof(T).Assembly.GetTypes().Where(type => type.IsSubclassOf(typeof(T)) && !type.IsAbstract);
+
+    private sealed class RecordingElement(int number, List<(int Element, string Pass)> calls) : HudElementView
     {
-        internal override HudElement Element => element;
+        internal override void DrawSkin(Carbon.Graphics.Batching.Sprites.SpriteBatch spriteBatch, in HudFrame frame) => calls.Add((number, "skin"));
 
-        internal override void DrawSkin(Carbon.Graphics.Batching.Sprites.SpriteBatch spriteBatch, in HudFrame frame) => calls.Add((element, "skin"));
+        internal override void DrawGeometry(in HudFrame frame) => calls.Add((number, "geometry"));
 
-        internal override void DrawGeometry(in HudFrame frame) => calls.Add((element, "geometry"));
-
-        internal override void DrawText(Carbon.Graphics.Batching.Sprites.SpriteBatch spriteBatch, in HudFrame frame) => calls.Add((element, "text"));
+        internal override void DrawText(Carbon.Graphics.Batching.Sprites.SpriteBatch spriteBatch, in HudFrame frame) => calls.Add((number, "text"));
     }
 }

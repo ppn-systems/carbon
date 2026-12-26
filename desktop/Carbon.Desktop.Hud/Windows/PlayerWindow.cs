@@ -2,29 +2,109 @@
 
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Abstractions.Session;
+using System;
+using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The unified tabbed player window.</summary>
 public sealed class PlayerWindow : HudWindow
 {
-    private readonly HudSurface _surface;
     private readonly HudPlayerTab[] _tabs; // indexed by PlayerModalTab
+    private readonly InventoryTab _inventory;
+    private readonly CraftingTab _crafting;
+    private readonly List<SkillDefinition> _skillScratch = new(8);
 
-    internal PlayerWindow(HudSurface surface, params HudPlayerTab[] tabs)
+    internal PlayerWindow(InventoryTab inventory, CharacterTab character, CraftingTab crafting, SkillsTab skills)
     {
-        _surface = surface;
-        _tabs = tabs;
+        _inventory = inventory;
+        _crafting = crafting;
+        _tabs = [inventory, character, crafting, skills];
+        foreach (HudPlayerTab tab in _tabs)
+        {
+            tab.Window = this;
+        }
     }
 
-    internal override HudModalKind Kind => HudModalKind.Player;
+    /// <summary>Gets or sets the tab the window shows.</summary>
+    public PlayerModalTab ActiveTab { get; set; } = PlayerModalTab.Inventory;
 
-    internal override int FocusPage => ((int)_surface.State.ActivePlayerTab << 4) | this.Active.FocusPage;
+    /// <summary>Gets or sets whether closing the Character or Skills page returns to Inventory instead of closing the window.</summary>
+    public bool ReturnToInventoryOnClose { get; set; }
 
-    private HudPlayerTab Active => _tabs[(int)_surface.State.ActivePlayerTab];
+    /// <inheritdoc/>
+    public override bool IsCapturingText => this.IsOpen && this.Active.IsCapturingText;
+
+    internal override bool IsCarryingStack => _inventory.CarriedSlot >= 0 || _inventory.Creative.CarriedItemId != 0;
+
+    internal override int FocusPage => ((int)this.ActiveTab << 4) | this.Active.FocusPage;
+
+    private HudPlayerTab Active => _tabs[(int)this.ActiveTab];
+
+    /// <summary>Returns whether <paramref name="world"/> currently has at least one accessible class skill.</summary>
+    public bool HasAccessibleClassSkills(IWorldCombatView world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        return PlayerModalTabs.HasClassSkills(world, _skillScratch);
+    }
+
+    /// <summary>
+    /// Opens or switches to <paramref name="tab"/>, or closes the window if it already shows <paramref name="tab"/>.
+    /// Returns <see langword="false"/> if <paramref name="tab"/> is <see cref="PlayerModalTab.Skills"/> and the character has no class skills.
+    /// </summary>
+    public bool OpenOrToggle(IWorldCombatView world, PlayerModalTab tab)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        if (tab == PlayerModalTab.Skills && !this.HasAccessibleClassSkills(world))
+        {
+            return false;
+        }
+
+        // A reopened window does not take the keyboard by itself.
+        _crafting.Search.IsFocused = false;
+        if (this.IsOpen && this.ActiveTab == tab)
+        {
+            this.Registry.Close(this);
+            _inventory.Creative.SearchInput.IsFocused = false;
+            _inventory.Creative.ClearCarried();
+            return true;
+        }
+
+        this.ReturnToInventoryOnClose = false;
+        this.Registry.CloseOthers(this);
+        this.Registry.Open(this);
+        this.ActiveTab = tab;
+        if (tab != PlayerModalTab.Inventory)
+        {
+            _inventory.CarriedSlot = -1;
+        }
+
+        return true;
+    }
+
+    /// <summary>Leaves a page opened from the inventory back to it; closes the window otherwise.</summary>
+    public void CloseOrReturnFromPopupTab()
+    {
+        if (this.ReturnToInventoryOnClose)
+        {
+            this.ReturnToInventoryOnClose = false;
+            this.ActiveTab = PlayerModalTab.Inventory;
+        }
+        else
+        {
+            this.Registry.Close(this);
+        }
+    }
+
+    internal override void OnClosed()
+    {
+        this.ReturnToInventoryOnClose = false;
+        _inventory.CarriedSlot = -1;
+    }
 
     internal override void Render(in HudWindowFrame f)
     {

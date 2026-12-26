@@ -24,8 +24,6 @@ public sealed class RiftRunElement : HudElementView
 
     private bool _open;
 
-    internal override HudElement Element => HudElement.RiftRun;
-
     /// <summary>Gets the card's place in the top stack.</summary>
     internal TopCard CardOf(in RiftView run) => RiftRunWidget.CardOf(in run, _open);
 
@@ -66,7 +64,7 @@ public sealed class RiftRunElement : HudElementView
         ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
         RiftView run = world.Rift.View;
-        if (!_surface.State.IsVisible || _surface.State.HasActiveModal || !_open || !run.IsRunning || RunCardFold.IsFolded(world))
+        if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || !_open || !run.IsRunning || RunCardFold.IsFolded(world))
         {
             return false;
         }

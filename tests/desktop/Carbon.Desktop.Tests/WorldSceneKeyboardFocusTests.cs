@@ -38,12 +38,12 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Move(s_outside);
         this.Press(Key.E);
 
-        this.EnterOnEveryControl(Key.E, () => this.Hud.ShowPlayerModal && this.Hud.ActivePlayerTab == PlayerModalTab.Inventory);
+        this.EnterOnEveryControl(Key.E, () => _scene.HudRenderer!.PlayerWindow.IsOpen && _scene.HudRenderer!.PlayerWindow.ActiveTab == PlayerModalTab.Inventory);
 
         _session.DidNotReceiveWithAnyArgs().TryDropInventoryItem(default, default);
         _session.DidNotReceiveWithAnyArgs().TryMoveInventorySlot(default, default);
         _session.DidNotReceiveWithAnyArgs().TryQuickMoveInventorySlot(default);
-        this.Hud.CarriedInventorySlot.Should().Be(-1);
+        _scene.HudRenderer!.InventoryTab.CarriedSlot.Should().Be(-1);
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Move(s_outside);
         this.Frame();
 
-        this.EnterOnEveryControl(null, () => this.Hud.Chest is not null);
+        this.EnterOnEveryControl(null, () => _scene.HudRenderer!.ChestWindow.Content is not null);
 
         _session.Storage.DidNotReceiveWithAnyArgs().TryPut(default, default, default, default);
         _session.Storage.Received().TryTake(0, ushort.MaxValue, 0, (ushort)StarterGameCatalog.IronSword);
@@ -100,9 +100,9 @@ public sealed partial class WorldGameplaySceneInputTests
         int y = (int)MathF.Floor(_player.Y / _world.TileSize);
         _session.Smelting.Active.Returns(new FurnaceView(x, y, 1, 1, 1, 1, 1, 1, 0, 0, 0f, 0f, false, DateTimeOffset.UnixEpoch));
         this.Frame();
-        this.Hud.Furnace.Should().NotBeNull();
+        _scene.HudRenderer!.FurnaceWindow.Content.Should().NotBeNull();
 
-        this.EnterOnEveryControl(null, () => this.Hud.Furnace is not null);
+        this.EnterOnEveryControl(null, () => _scene.HudRenderer!.FurnaceWindow.Content is not null);
 
         _session.Smelting.DidNotReceiveWithAnyArgs().TryPut(default, default, default, default);
         _session.Smelting.DidNotReceiveWithAnyArgs().TryTake(default, default);
@@ -116,7 +116,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.PressAndSettle(Key.Enter);
 
-        this.Hud.TradeBasket.SellLines.Should().ContainSingle();
+        _scene.HudRenderer!.TradeWindow.Basket.SellLines.Should().ContainSingle();
         _session.Trading.ReceivedCalls().Should().NotContain(call =>
             call.GetMethodInfo().Name.StartsWith("TrySell", StringComparison.Ordinal) || call.GetMethodInfo().Name.StartsWith("TryBuy", StringComparison.Ordinal));
     }
@@ -130,7 +130,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _fake.Inventory[0] = ItemSlot.Empty;
         this.PressAndSettle(Key.Enter);
 
-        this.Hud.TradeBasket.SellLines.Should().BeEmpty("the ring was on a cell that is no longer in its place");
+        _scene.HudRenderer!.TradeWindow.Basket.SellLines.Should().BeEmpty("the ring was on a cell that is no longer in its place");
         _scene.HudRenderer!.Input.FocusedRect.Should().BeNull();
     }
 
@@ -145,8 +145,8 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.PressAndSettle(Key.Enter);
 
-        this.Hud.Social.ActiveTab.Should().Be(SocialTab.Guild);
-        this.Hud.ShowSocialModal.Should().BeTrue();
+        _scene.HudRenderer!.SocialWindow.State.ActiveTab.Should().Be(SocialTab.Guild);
+        _scene.HudRenderer!.SocialWindow.IsOpen.Should().BeTrue();
     }
 
     [Fact]
@@ -210,7 +210,7 @@ public sealed partial class WorldGameplaySceneInputTests
         _session.RemoteEntities.Returns([Npc(1UL, 0, _player)]);
         _session.Trading.ActiveTrader.Returns(new TraderView(1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch, [], [], [], [], [(ushort)StarterGameCatalog.IronSword], [5], CanRepair: false));
         this.Frame();
-        this.Hud.Trader.Should().NotBeNull();
+        _scene.HudRenderer!.TradeWindow.Content.Should().NotBeNull();
     }
 
     private void TabToBagCell(int bagSlot)

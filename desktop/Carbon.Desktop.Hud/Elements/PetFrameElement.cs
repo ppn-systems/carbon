@@ -10,8 +10,6 @@ internal sealed class PetFrameElement(HudSurface surface) : HudElementView
 {
     private readonly PetFrameWidget _widget = new();
 
-    internal override HudElement Element => HudElement.PetFrame;
-
     private float Top => surface.LeftColumn.PetTop;
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => PetFrameWidget.DrawSkin(spriteBatch, f.Skin, f.World.Pets.View, this.Top);

@@ -37,7 +37,7 @@ public sealed class CharacterDialogTests : IDisposable
     private readonly ProgressionConfig _config = ProgressionConfig.LoadShippedDefaults();
     private readonly SyncedProgressionConfig _progression = new();
     private readonly SubstituteWorldSession _session = new();
-    private readonly HudUiState _state = new() { ShowPlayerModal = true };
+    private readonly HudUiState _state = new();
     private readonly ManualClock _clock = new();
     private readonly IGameplayController _controller = Substitute.For<IGameplayController>();
     private readonly HudOverlayRenderer _hud;
@@ -51,6 +51,7 @@ public sealed class CharacterDialogTests : IDisposable
         _session.Inner.LocalPlayerPotential.Returns(10_000_000UL);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state);
+        _state.Windows.Open(_hud.PlayerWindow);
         _hud.CharacterTab.Time = _clock;
     }
 
@@ -124,7 +125,7 @@ public sealed class CharacterDialogTests : IDisposable
         this.Press(Dialog(stepper: true).Cancel);
 
         _hud.CharacterTab.IsCharacterUpgradePopupOpen.Should().BeFalse();
-        _state.ShowPlayerModal.Should().BeTrue();
+        _hud.PlayerWindow.IsOpen.Should().BeTrue();
         _controller.ReceivedCalls().Should().BeEmpty();
     }
 
@@ -193,7 +194,7 @@ public sealed class CharacterDialogTests : IDisposable
 
     private void Press(RectangleF button)
     {
-        _state.ActivePlayerTab = PlayerModalTab.Character;
+        _hud.PlayerWindow.ActiveTab = PlayerModalTab.Character;
         HudPointer pointer = new(
             _session, _controller, Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(),
             new Vector2(button.X + 1f, button.Y + 1f), Width, Height);

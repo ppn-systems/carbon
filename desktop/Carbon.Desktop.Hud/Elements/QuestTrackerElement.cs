@@ -10,8 +10,6 @@ internal sealed class QuestTrackerElement(HudColumn column) : HudElementView
 {
     private readonly QuestTrackerWidget _widget = new();
 
-    internal override HudElement Element => HudElement.QuestTracker;
-
     internal override void Prepare(in HudStep step)
     {
         _widget.Prepare(step.World.Quests, step.Fonts!.Ui);

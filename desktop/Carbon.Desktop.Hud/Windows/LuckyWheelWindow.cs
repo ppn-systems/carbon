@@ -3,7 +3,6 @@
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.LuckyWheel;
@@ -19,7 +18,10 @@ public sealed class LuckyWheelWindow : HudWindow
 
     internal LuckyWheelWindow(HudSurface surface) => _surface = surface;
 
-    internal override HudModalKind Kind => HudModalKind.LuckyWheel;
+    internal override bool TakesPointerOnly => true;
+
+    /// <summary>Gets the network id of the Fortune Teller the window was opened at.</summary>
+    public ulong NpcNetworkId { get; private set; }
 
     internal override int FocusPage => _widget.IsShowcaseOpen ? 1 : 0;
 
@@ -38,7 +40,7 @@ public sealed class LuckyWheelWindow : HudWindow
         LuckyWheelLayout layout = LuckyWheelLayout.For(p.ViewportWidth, p.ViewportHeight);
         if (layout.Close.Contains(p.Mouse))
         {
-            _surface.State.ShowLuckyWheelModal = false;
+            this.Registry.Close(this);
             return true;
         }
 
@@ -46,7 +48,7 @@ public sealed class LuckyWheelWindow : HudWindow
         {
             if (!_widget.IsSpinning)
             {
-                _surface.State.ShowLuckyWheelModal = false;
+                this.Registry.Close(this);
             }
 
             return true;
@@ -60,7 +62,7 @@ public sealed class LuckyWheelWindow : HudWindow
             out byte spinCount);
         if (action is LuckyWheelModalWidget.ActionKind.SpinSingle or LuckyWheelModalWidget.ActionKind.SpinMulti && spinCount > 0)
         {
-            _ = p.World.LuckyWheel.TrySpin(_surface.State.LuckyWheelNpcNetworkId, spinCount);
+            _ = p.World.LuckyWheel.TrySpin(this.NpcNetworkId, spinCount);
         }
 
         return true;
@@ -70,15 +72,23 @@ public sealed class LuckyWheelWindow : HudWindow
     public void Open(IWorldReadModel world, ulong npcNetworkId)
     {
         ArgumentNullException.ThrowIfNull(world);
-        _surface.State.OpenLuckyWheel(npcNetworkId);
+        this.Show(npcNetworkId);
         _widget.OnOpened(world);
+    }
+
+    /// <summary>Closes every window and shows the wheel of <paramref name="npcNetworkId"/> as it is.</summary>
+    public void Show(ulong npcNetworkId)
+    {
+        this.Registry.CloseAll();
+        this.NpcNetworkId = npcNetworkId;
+        this.Registry.Open(this);
     }
 
     /// <summary>Handles Escape while the Lucky Wheel modal is open (skips spin animation or dismisses reward card first).</summary>
     public bool HandleLuckyWheelEscape(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        return _surface.State.ShowLuckyWheelModal && _widget.HandleEscape(world);
+        return this.IsOpen && _widget.HandleEscape(world);
     }
 
     /// <summary>Drains one-shot audio cues produced by the Lucky Wheel animation this frame (ADR-082).</summary>

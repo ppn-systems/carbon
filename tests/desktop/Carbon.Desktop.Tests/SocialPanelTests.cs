@@ -135,11 +135,11 @@ public sealed class SocialPanelTests
     [Fact]
     public void SocialWindow_ShowsTheAnswerToWhatWasDoneInIt_AndKeepsAWrongName()
     {
-        SocialModalState state = new();
+        SocialModalState state = new(static () => { });
         SocialModalWidget widget = new(state);
         ChatPanelState chat = new();
         chat.Add(new ChatLine { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.PlayerNotFound, Args = ["Old"] });
-        state.Open(SocialTab.Friends);
+        state.OnOpened(SocialTab.Friends);
         widget.ReadAnswer(chat).Should().BeNull("an answer from before the window opened says nothing about it");
         ISocialSession social = Substitute.For<ISocialSession>();
         _ = social.TryFriend(FriendAction.Request, "Bbo").Returns(true);
@@ -192,8 +192,8 @@ public sealed class SocialPanelTests
         window.Right.Should().BeLessThan(1080f);
         window.Height.Should().Be(SocialModalLayout.BaseHeight);
 
-        SocialModalState state = new();
-        state.Open(SocialTab.Friends);
+        SocialModalState state = new(static () => { });
+        state.OnOpened(SocialTab.Friends);
         SocialModalWidget widget = new(state);
         ChatPanelState chat = new();
         SocialSession session = new(Outbox.Offline, static () => { });
