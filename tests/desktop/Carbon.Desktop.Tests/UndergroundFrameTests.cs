@@ -1,0 +1,99 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Rift;
+using Carbon.Maps.Streaming;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>What the places under the ground draw each frame.</summary>
+public sealed class UndergroundFrameTests
+{
+    private const float TileSize = 32f;
+    private static readonly RectangleF s_view = new(0f, 0f, 656f, 369f);
+
+    [Fact]
+    public void Each_place_has_its_own_air_and_a_rift_takes_its_sparks_from_the_crack()
+    {
+        BiomeParticles.ShedUnder(UndergroundPlace.Cave).Length.Should().Be(1);
+        BiomeParticles.ShedUnder(UndergroundPlace.Cave)[0].Should().Be(new ParticleShed(AmbientParticleKind.CaveDrip, 10));
+        BiomeParticles.ShedUnder(UndergroundPlace.Crypt)[1].Should().Be(new ParticleShed(AmbientParticleKind.Wisp, 3));
+        BiomeParticles.ShedUnder(UndergroundPlace.TowerArena)[0].Kind.Should().Be(AmbientParticleKind.TorchDust);
+        BiomeParticles.ShedUnder(UndergroundPlace.RiftRoom).Length.Should().Be(0);
+        BiomeParticles.ShedUnder(UndergroundPlace.None).Length.Should().Be(0);
+    }
+
+    [Fact]
+    public void A_drop_waits_its_turn_and_lands_in_one_place_each_time()
+    {
+        (Vector2 landing, float part) = BiomeParticles.Drip(1, 2, 0, 10f);
+
+        BiomeParticles.Drip(1, 2, 0, 10f).Should().Be((landing, part));
+        part.Should().BeInRange(0f, 1f);
+    }
+
+    [Fact]
+    public void Each_floor_band_of_five_cuts_the_tower_border_richer()
+    {
+        TowerBorder.BandOf(1).Should().Be(0);
+        TowerBorder.BandOf(5).Should().Be(0);
+        TowerBorder.BandOf(6).Should().Be(1);
+        TowerBorder.BandOf(21).Should().Be(TowerBorder.Richest);
+        TowerBorder.BandOf(500).Should().Be(TowerBorder.Richest);
+    }
+
+    [Fact]
+    public void The_crack_crosses_the_room_from_wall_to_wall_clear_of_the_seal()
+    {
+        for (int room = 1; room <= RiftArenaLayout.RoomsPerZone; room++)
+        {
+            RiftCrack.PointAt(room, 0).X.Should().Be(0f);
+            RiftCrack.PointAt(room, RiftCrack.Points - 1).X.Should().Be(RiftArenaLayout.RoomSize * TileSize);
+            for (int i = 0; i < RiftCrack.Points; i++)
+            {
+                RiftCrack.PointAt(room, i).Y.Should().BeInRange(12f * TileSize, 16f * TileSize);
+            }
+        }
+    }
+
+    [Fact]
+    public void A_frame_under_the_ground_allocates_nothing()
+    {
+        using GeometryCapture capture = new();
+        ChunkWorld2D caves = new(new CavernWorldGenerator(1337UL, 0.0008f, TileSize), tileSize: TileSize);
+        BiomeParticleField field = new();
+        CaveEffects effects = new();
+        List<PointLight> lights = new(64);
+        ParticleScene scene = new(1f, s_view, GraphicsQuality.High, 0f, 0f, 1f, false, false);
+        UndergroundSpot rift = new(UndergroundPlace.RiftRoom, 2);
+        UndergroundSpot tower = new(UndergroundPlace.TowerArena, 0);
+        Vector2 hero = new(10f * TileSize, 10f * TileSize);
+        capture.Batch.Begin();
+
+        AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 600, i =>
+        {
+            capture.Batch.End();
+            capture.Batch.Begin();
+            lights.Clear();
+            ParticleScene now = scene with { Time = i * 0.016f };
+            field.DrawUnder(capture.Batch, in now, UndergroundPlace.Cave, lights);
+            field.DrawUnder(capture.Batch, in now, UndergroundPlace.Crypt, lights);
+            field.DrawUnder(capture.Batch, in now, UndergroundPlace.TowerArena, lights);
+            effects.Draw(capture.Batch, caves, lights, in s_view, now.Time, false, true, true);
+            ArenaFloorEffects.Draw(capture.Batch, in rift, 1, hero, TileSize, lights, now.Time, false, true);
+            ArenaFloorEffects.Draw(capture.Batch, in tower, 25, hero, TileSize, lights, now.Time, false, true);
+        });
+
+        window.Bytes.Should().Be(0);
+    }
+}

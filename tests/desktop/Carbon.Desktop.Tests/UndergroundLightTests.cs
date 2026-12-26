@@ -84,7 +84,7 @@ public sealed class UndergroundLightTests
         ColorRgba dusk = OutsideDaylight.ColorAt(18.1f);
         ColorRgba night = OutsideDaylight.ColorAt(23f);
 
-        ((int)noon.B - noon.R).Should().BeInRange(-10, 15);
+        (noon.B - noon.R).Should().BeInRange(-10, 15);
         dusk.R.Should().BeGreaterThan((byte)(dusk.B + 80));
         night.B.Should().BeGreaterThan((byte)(night.R + 60));
         OutsideDaylight.StrengthAt(23f).Should().BeLessThan(OutsideDaylight.StrengthAt(12f));
