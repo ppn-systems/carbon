@@ -100,9 +100,6 @@ public interface IWorldInventoryService
     ValueTask<Snapshots.TowerStatusSnapshot> SubmitTowerCommandAsync(ulong connectionId, Carbon.Contracts.Items.TowerAction action, ulong npcNetworkId, byte floor) =>
         ValueTask.FromResult(Snapshots.TowerStatusSnapshot.Refused(OpStatus.Invalid, Carbon.Contracts.Items.TowerError.InvalidRequest));
 
-    /// <summary>Gets furnace smelting (ADR-053).</summary>
-    IWorldSmeltingService Smelting { get; }
-
     /// <summary>Gets storage chests (ADR-072).</summary>
     IWorldStorageService Storage { get; }
 

@@ -148,9 +148,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     }
 
     /// <inheritdoc/>
-    public IWorldSmeltingService Smelting => _parts.Furnaces;
-
-    /// <inheritdoc/>
     public IWorldStorageService Storage => _parts.Chests;
 
     /// <summary>Gets the chest service itself, for tests that seed and inspect chests.</summary>

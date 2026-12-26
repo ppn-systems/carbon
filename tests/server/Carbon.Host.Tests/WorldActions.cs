@@ -106,5 +106,7 @@ internal static class WorldActions
     extension(AuthoritativeWorld world)
     {
         public IWorldTradeService Trade => world.Features.Trade;
+
+        public IWorldSmeltingService Smelting => world.Features.Furnaces;
     }
 }

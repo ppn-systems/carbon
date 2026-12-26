@@ -52,7 +52,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     private readonly WorldSessions _sessions;
     private readonly Parties.PartyPulse _partyPulse;
     private readonly WorldTransfers _transfers;
-    private readonly WorldDirectorySmeltingRouter _smeltingRouter;
     private readonly WorldDirectoryStorageRouter _storageRouter;
     private readonly WorldDirectoryPlayerTradeRouter _playerTradeRouter;
     private readonly WorldDirectoryDuelRouter _duelRouter;
@@ -169,7 +168,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         }
 
         _worldIds = ids;
-        _smeltingRouter = new WorldDirectorySmeltingRouter(this);
         _storageRouter = new WorldDirectoryStorageRouter(this);
         _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
         _duelRouter = new WorldDirectoryDuelRouter(this);
@@ -324,9 +322,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
 
     /// <inheritdoc/>
     public ulong CurrentTick => this.DefaultWorld.CurrentTick;
-
-    /// <inheritdoc/>
-    public IWorldSmeltingService Smelting => _smeltingRouter;
 
     /// <inheritdoc/>
     public IWorldStorageService Storage => _storageRouter;
@@ -872,23 +867,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     /// <inheritdoc/>
     public void Handle(ulong connectionId, AchievementAction action, string titleId) =>
         this.Shared.Achievements.OrNull?.Handle(connectionId, action, titleId);
-
-    private sealed class WorldDirectorySmeltingRouter(WorldDirectory directory) : IWorldSmeltingService
-    {
-        public ValueTask<WorldMutationOutcome> SubmitFurnaceOpenAsync(ulong connectionId, int tileX, int tileY, bool open) =>
-            directory.ResolveForConnection(connectionId).Smelting.SubmitFurnaceOpenAsync(connectionId, tileX, tileY, open);
-
-        public ValueTask<WorldMutationOutcome> SubmitFurnaceTransferAsync(
-            ulong connectionId,
-            int tileX,
-            int tileY,
-            FurnaceSlot slot,
-            bool take,
-            ushort bagSlot,
-            ushort quantity,
-            ushort expectedItemId) =>
-            directory.ResolveForConnection(connectionId).Smelting.SubmitFurnaceTransferAsync(connectionId, tileX, tileY, slot, take, bagSlot, quantity, expectedItemId);
-    }
 
     private sealed class WorldDirectoryStorageRouter(WorldDirectory directory) : IWorldStorageService
     {
