@@ -1,32 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Threading.Tasks;
-using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Networking;
+using System.Threading.Tasks;
 
 namespace Carbon.Abstractions.World;
 
-/// <summary>
-/// Role-segregated world terrain chunk delta streaming, prop harvesting, and building construction port (ISP).
-/// </summary>
-public interface IWorldMapService
+/// <summary>What a player asks of the structures of the world.</summary>
+public interface IWorldBuildingService
 {
-    /// <summary>
-    /// Populates a caller-owned (typically pooled) <see cref="MapChunkDelta"/> packet directly for the requested chunk
-    /// when its revision exceeds <paramref name="knownRevision"/>, avoiding intermediate DTO allocation and field copying.
-    /// Refuses a chunk outside the requester's reach.
-    /// </summary>
-    /// <param name="connectionId">The requesting connection.</param>
-    /// <param name="chunkX">Chunk X.</param>
-    /// <param name="chunkY">Chunk Y.</param>
-    /// <param name="knownRevision">The client's cached revision of the chunk.</param>
-    /// <param name="target">Destination pooled packet to populate.</param>
-    /// <param name="isEndOfStream">Whether this packet concludes the stream batch.</param>
-    /// <param name="columns">Optional caller-rented staging columns for zero-allocation population.</param>
-    /// <returns>Whether a newer delta was populated into <paramref name="target"/>.</returns>
-    bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null);
-
     /// <summary>
     /// Queues placing a construction blueprint anchored on the tile. Materials are taken from the player's inventory
     /// and construction work advances each tick while the player stays in reach (<c>docs/building.md</c>). Completes
@@ -57,19 +38,4 @@ public interface IWorldMapService
 
     /// <summary>Queues marking or clearing an open-sky no-roof zone on the tile (ADR-046 D1).</summary>
     ValueTask<WorldMutationOutcome> SubmitToggleNoRoofAsync(ulong connectionId, int tileX, int tileY, bool noRoof);
-
-    /// <summary>Queues granting or revoking shared building and door access for another character by name (ADR-046 D1/D3).</summary>
-    ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow);
-
-    /// <summary>Attempts to board a world portal or Skyhaven balloon dock to transfer to <paramref name="targetWorldId"/> (ADR-050).</summary>
-    ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(ulong connectionId, string targetWorldId, int portalTileX, int portalTileY);
-
-    /// <summary>Lists the destinations of the waystone on the tile, or renames it first (ADR-126).</summary>
-    ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
-        ulong connectionId,
-        Carbon.Contracts.Maps.WaystoneCommandKind kind,
-        int tileX,
-        int tileY,
-        string name);
-
 }

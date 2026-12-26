@@ -18,7 +18,7 @@ namespace Carbon.Application.World.FastTravel;
 /// Routes waystone travel (<see cref="WorldPortalTargets.WaystoneTravelPrefix"/>), its list and rename, and home recall
 /// (<see cref="WorldPortalTargets.WaystoneHome"/>) across loaded <see cref="AuthoritativeWorld"/> instances.
 /// </summary>
-internal sealed class WorldFastTravelRouter
+internal sealed class WorldFastTravelRouter : IWorldTravelService
 {
     private readonly Func<ulong, AuthoritativeWorld> _resolveForConnection;
     private readonly Func<AuthoritativeWorld> _getDefaultWorld;
@@ -41,8 +41,18 @@ internal sealed class WorldFastTravelRouter
         _journeys = journeys ?? throw new ArgumentNullException(nameof(journeys));
     }
 
-    /// <summary>Attempts to handle a portal interaction targeting a waystone or home recall.</summary>
-    public bool TryHandlePortalTarget(
+    /// <inheritdoc/>
+    public ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(ulong connectionId, string targetWorldId, int portalTileX, int portalTileY)
+    {
+        ArgumentNullException.ThrowIfNull(targetWorldId);
+        return this.TryHandlePortalTarget(connectionId, targetWorldId, portalTileX, portalTileY, out ValueTask<WorldTransferOutcome> fastTravel)
+            ? fastTravel
+            : _journeys.TravelAsync(
+                new WorldJourney(connectionId, targetWorldId, WorldTransferPurpose.Portal) { PortalTile = (portalTileX, portalTileY) });
+    }
+
+    // A portal target may name a waystone or home instead of a world.
+    private bool TryHandlePortalTarget(
         ulong connectionId,
         string targetWorldId,
         int portalTileX,
@@ -86,7 +96,7 @@ internal sealed class WorldFastTravelRouter
     }
 
     /// <summary>Renames the waystone used, or only lists its destinations (ADR-126 D6, D8).</summary>
-    public async ValueTask<WaystoneListOutcome> ExecuteWaystoneCommandAsync(
+    public async ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
         ulong connectionId,
         WaystoneCommandKind kind,
         int tileX,
@@ -96,7 +106,7 @@ internal sealed class WorldFastTravelRouter
         AuthoritativeWorld source = _resolveForConnection(connectionId);
         if (kind == WaystoneCommandKind.Rename)
         {
-            WorldMutationOutcome renamed = await source.SubmitWaystoneRenameAsync(connectionId, tileX, tileY, name).ConfigureAwait(false);
+            WorldMutationOutcome renamed = await source.Features.WaystoneRequests.SubmitRenameAsync(connectionId, tileX, tileY, name).ConfigureAwait(false);
             if (renamed.Status != OpStatus.Ok)
             {
                 return WaystoneListOutcome.Failed(renamed.Status);

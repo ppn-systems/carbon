@@ -51,6 +51,19 @@ internal sealed class WorldPorts(WorldDirectory worlds)
 
     public IConnectionPort<IWorldProgressionService> Progression { get; } = Port<IWorldProgressionService>(worlds, static world => world.ProgressionRequests);
 
+    public IConnectionPort<IWorldBuildingService> Building { get; } = Port<IWorldBuildingService>(worlds, static world => world.BuildingRequests);
+
+    public IConnectionPort<IWorldChunkService> Chunks { get; } = Port<IWorldChunkService>(worlds, static world => world.ChunkDeltas);
+
+    /// <summary>Gets the build rights, which are the server's.</summary>
+    public IWorldBuildRightsService BuildRights { get; } = worlds.BuildRights;
+
+    /// <summary>Gets portals and waystones, which lead from world to world.</summary>
+    public IWorldTravelService Travel { get; } = worlds.Travel;
+
+    /// <summary>Gets the guild war, which is one for the server.</summary>
+    public IWorldGuildWarService GuildWars { get; } = worlds.GuildWarDesk;
+
     /// <summary>Gets survival, which takes a player who wakes out of a dungeon to another world.</summary>
     public IWorldSurvivalService Survival { get; } = worlds.SurvivalRequests;
 

@@ -12,7 +12,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting.Composition;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Combat;
-using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
@@ -49,7 +48,7 @@ namespace Carbon.Application.World;
 /// AI monsters/NPCs, melee &amp; skill combat, inventory/crafting persistence, procedural chunk deltas,
 /// Spatial AoI replication, and zero-allocation tick dispatches.
 /// </summary>
-public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldCommandTarget
+public sealed partial class AuthoritativeWorld : IAuthoritativeWorld
 {
     /// <summary>Chunks streamed around each player, on each axis (the client requests the same ring).</summary>
     internal const int StreamChunkRadius = 2;
@@ -84,7 +83,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         this.TileSize = dependencies.TileSize;
         this.Frequency = dependencies.Frequency;
         this.TickRate = dependencies.TickRate;
-        _parts = WorldComposition.Compose(dependencies, _gate, this);
+        _parts = WorldComposition.Compose(dependencies, _gate);
         _tick = new Hosting.WorldTickOrder(_parts);
     }
 
@@ -709,35 +708,6 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
                 InteractionReach.Of(StructureKind.CaveEntrance).Covers(
                     _parts.Simulation.Entities.GetTransform(state.Entity).Position, this.TileSize, tileX, tileY);
         }
-    }
-
-    /// <inheritdoc/>
-    public ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
-        ulong connectionId,
-        string targetWorldId,
-        int portalTileX,
-        int portalTileY) =>
-        ValueTask.FromResult(WorldTransferOutcome.Failed(OpStatus.NotFound));
-
-    /// <inheritdoc/>
-    public async ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
-        ulong connectionId,
-        Carbon.Contracts.Maps.WaystoneCommandKind kind,
-        int tileX,
-        int tileY,
-        string name)
-    {
-        if (kind == Carbon.Contracts.Maps.WaystoneCommandKind.Rename)
-        {
-            WorldMutationOutcome renamed = await this.SubmitWaystoneRenameAsync(connectionId, tileX, tileY, name).ConfigureAwait(false);
-            if (renamed.Status != OpStatus.Ok)
-            {
-                return WaystoneListOutcome.Failed(renamed.Status);
-            }
-        }
-
-        AuthoritativeWorld[] alone = [this];
-        return FastTravel.WaystoneLists.Build(this, alone, this, connectionId, tileX, tileY);
     }
 
     /// <inheritdoc/>

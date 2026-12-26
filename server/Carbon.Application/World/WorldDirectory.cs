@@ -22,11 +22,8 @@ using Carbon.Application.World.War;
 using Microsoft.Extensions.Logging;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Networking;
 using Carbon.Maps.Worlds;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World.Admin;
@@ -38,7 +35,7 @@ namespace Carbon.Application.World;
 /// and routes per-connection commands to them (ADR-050). Who plays where is <see cref="WorldSessions"/>, the moves
 /// between worlds <see cref="WorldTransfers"/>.
 /// </summary>
-public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWarService, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IAchievementService
+public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IAchievementService
 {
     private readonly ShutdownDoors _shutdownDoors;
     private readonly WorldLoader _loader;
@@ -459,34 +456,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     }
 
     /// <inheritdoc/>
-    public ValueTask<WaystoneListOutcome> SubmitWaystoneCommandAsync(
-        ulong connectionId,
-        Carbon.Contracts.Maps.WaystoneCommandKind kind,
-        int tileX,
-        int tileY,
-        string name) =>
-        _fastTravelRouter.ExecuteWaystoneCommandAsync(connectionId, kind, tileX, tileY, name);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldTransferOutcome> SubmitPortalInteractAsync(
-        ulong connectionId,
-        string targetWorldId,
-        int portalTileX,
-        int portalTileY)
-    {
-        ArgumentNullException.ThrowIfNull(targetWorldId);
-
-        if (_fastTravelRouter.TryHandlePortalTarget(connectionId, targetWorldId, portalTileX, portalTileY, out ValueTask<WorldTransferOutcome> fastTravelOutcome))
-        {
-            return fastTravelOutcome;
-        }
-
-        return _transfers.TravelAsync(
-            new WorldJourney(connectionId, targetWorldId, WorldTransferPurpose.Portal) { PortalTile = (portalTileX, portalTileY) },
-            CancellationToken.None);
-    }
-
-    /// <inheritdoc/>
     public ValueTask<bool> CollectNearbyPlayersAsync(ulong connectionId, float radius, List<ulong> output) =>
         this.ResolveForConnection(connectionId).CollectNearbyPlayersAsync(connectionId, radius, output);
 
@@ -499,106 +468,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         this.ResolveForConnection(connectionId).TryChargeGoldAsync(connectionId, gold);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitGuildWarCommandAsync(ulong connectionId, GuildWarAction action, string targetTag) =>
-        _warWorld?.War is { } war
-            ? war.Inbox.SubmitAsync(connectionId, action, targetTag)
-            : ValueTask.FromResult(new WorldMutationOutcome(OpStatus.NotFound, 0));
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, Carbon.Contracts.Common.SeasonKind? season) =>
         this.ResolveForConnection(connectionId).SubmitSeasonSwitchAsync(connectionId, season);
-
-    /// <inheritdoc/>
-    public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
-        this.ResolveForConnection(connectionId).TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
-        this.ResolveForConnection(connectionId).SubmitPlaceStructureAsync(connectionId, tileX, tileY, structureType, rotation);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
-        this.ResolveForConnection(connectionId).SubmitPlaceStructureBatchAsync(connectionId, tiles, structureType, rotation);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitDemolishStructureAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitDemolishStructureAsync(connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitRepairStructureAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitRepairStructureAsync(connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitUninstallStructureAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitUninstallStructureAsync(connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitToggleDoorAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitToggleDoorAsync(connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitToggleNoRoofAsync(ulong connectionId, int tileX, int tileY, bool noRoof) =>
-        this.ResolveForConnection(connectionId).SubmitToggleNoRoofAsync(connectionId, tileX, tileY, noRoof);
-
-    /// <inheritdoc/>
-    public async ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow)
-    {
-        ArgumentNullException.ThrowIfNull(targetCharacterName);
-        AuthoritativeWorld current = this.ResolveForConnection(connectionId);
-        WorldMutationOutcome outcome = this.TryFindElsewhere(current, targetCharacterName, out Guid guest)
-            ? new WorldMutationOutcome(await _onTick.RunAsync(() => current.TryShareWithCharacter(connectionId, guest, allow)).ConfigureAwait(false), 0)
-            : await current.SubmitBuildPermissionUpdateAsync(connectionId, targetCharacterName, allow).ConfigureAwait(false);
-
-        // The rights are the server's: the plots of another world follow them too (ADR-125 D2).
-        if (outcome.Status == OpStatus.Ok)
-        {
-            _ = _onTick.RunAsync(() => this.RefreshEverySprinkler(current));
-        }
-
-        return outcome;
-    }
-
-    // The rights are the server's, so the friend may be in another world. Each world's lock is taken on its own.
-    private bool TryFindElsewhere(AuthoritativeWorld current, string name, out Guid characterId)
-    {
-        characterId = Guid.Empty;
-        if (current.TryFindCharacter(name, out _))
-        {
-            return false;
-        }
-
-        for (int i = 0; i < _worldList.Count; i++)
-        {
-            if (_worldList[i].TryFindCharacter(name, out characterId))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // The world that made the change has refreshed its own. Nobody waits for this, so a failure is logged here.
-    private OpStatus RefreshEverySprinkler(AuthoritativeWorld changed)
-    {
-        try
-        {
-            for (int i = 0; i < _worldList.Count; i++)
-            {
-                if (!ReferenceEquals(_worldList[i], changed))
-                {
-                    _worldList[i].RefreshSprinklers(OpStatus.Ok);
-                }
-            }
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            _logger?.LogError(ex, "Refreshing sprinklers after a change of build rights failed.");
-            return OpStatus.Conflict;
-        }
-
-        return OpStatus.Ok;
-    }
 
     /// <inheritdoc/>
     public void StepFixedTick()
@@ -623,6 +494,15 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
 
     /// <summary>Gets what players ask of the party rift.</summary>
     internal Rift.RiftRequests RiftRequests => new(_riftOffers);
+
+    /// <summary>Gets what players ask of portals and waystones, which lead from world to world.</summary>
+    internal IWorldTravelService Travel => _fastTravelRouter;
+
+    /// <summary>Gets what players ask about build rights, which are the server's.</summary>
+    internal SharedBuildRights BuildRights => new(_sessions, _worldList, _onTick, _logger);
+
+    /// <summary>Gets what guilds ask of the war.</summary>
+    internal War.GuildWarDesk GuildWarDesk => new(() => _warWorld?.War);
 
     /// <summary>Gets what players ask about their own bodies, in whichever world they are.</summary>
     internal DungeonRecall SurvivalRequests => new(_sessions, _transfers, this.DefaultWorld);

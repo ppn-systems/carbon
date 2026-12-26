@@ -15,7 +15,6 @@ using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Bounties;
-using Carbon.Application.World.Commands;
 using Carbon.Application.World.Creative;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Defence;
@@ -32,14 +31,11 @@ using Carbon.Application.World.Treasure;
 using Carbon.Application.World.War;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Items;
-using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Maps;
 using Carbon.Economy.Config;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Networking;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
 using Carbon.Economy.Loot;
@@ -224,20 +220,6 @@ public sealed partial class AuthoritativeWorld :
     /// <inheritdoc/>
     public byte BiomeAt(int tileX, int tileY) => _parts.FastTravel.BiomeAt(tileX, tileY);
 
-    /// <summary>Queues the rename of a waystone for the next tick.</summary>
-    internal ValueTask<WorldMutationOutcome> SubmitWaystoneRenameAsync(ulong connectionId, int tileX, int tileY, string name) =>
-        _parts.Commands.SubmitTargetedAsync(
-            WorldCommandKind.WaystoneRename, connectionId, (uint)tileX | ((ulong)(uint)tileY << 32), name);
-
-    /// <inheritdoc/>
-    public OpStatus TryRenameWaystone(ulong connectionId, int tileX, int tileY, string name)
-    {
-        lock (_gate)
-        {
-            return _parts.FastTravel.RenameLocked(connectionId, tileX, tileY, name);
-        }
-    }
-
     /// <summary>Asks <see cref="FastTravel.TravelRules"/> for the connection's player.</summary>
     internal OpStatus CheckTravel(ulong connectionId, WorldTransferPurpose purpose)
     {
@@ -272,117 +254,6 @@ public sealed partial class AuthoritativeWorld :
 
     // A reward the bag had no room for stays its owner's while it lies there.
     // Building, harvesting and chunk changes.
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureAsync(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation = StructureRotation.North) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.PlaceStructure, connectionId, tileX, tileY, structureType, rotation);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitPlaceStructureBatchAsync(ulong connectionId, (int X, int Y)[] tiles, StructureKind structureType, StructureRotation rotation = StructureRotation.North)
-    {
-        ArgumentNullException.ThrowIfNull(tiles);
-        return _parts.Commands.SubmitStructureBatchAsync(WorldCommandKind.PlaceStructureBatch, connectionId, structureType, rotation, tiles);
-    }
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitDemolishStructureAsync(ulong connectionId, int tileX, int tileY) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.DemolishStructure, connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitRepairStructureAsync(ulong connectionId, int tileX, int tileY) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.RepairStructure, connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitUninstallStructureAsync(ulong connectionId, int tileX, int tileY) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.UninstallStructure, connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitToggleDoorAsync(ulong connectionId, int tileX, int tileY) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.ToggleDoor, connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitToggleNoRoofAsync(ulong connectionId, int tileX, int tileY, bool noRoof) =>
-        _parts.Commands.SubmitTileFlagAsync(WorldCommandKind.ToggleNoRoof, connectionId, tileX, tileY, noRoof);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitBuildPermissionUpdateAsync(ulong connectionId, string targetCharacterName, bool allow)
-    {
-        ArgumentNullException.ThrowIfNull(targetCharacterName);
-        return _parts.Commands.SubmitPayloadFlagAsync(WorldCommandKind.UpdateBuildPermission, connectionId, targetCharacterName, allow);
-    }
-
-    /// <inheritdoc cref="Construction.BuildingService.TryPlaceStructure"/>
-    public WorldMutationOutcome TryPlaceStructure(
-        ulong connectionId,
-        int tileX,
-        int tileY,
-        StructureKind structureType,
-        StructureRotation rotation = StructureRotation.North,
-        bool requireBuildTool = false) =>
-        _parts.Building.TryPlaceStructure(connectionId, tileX, tileY, structureType, rotation, requireBuildTool);
-
-    /// <inheritdoc cref="Construction.BuildingService.TryPlaceStructureBatch"/>
-    public WorldMutationOutcome TryPlaceStructureBatch(
-        ulong connectionId,
-        (int X, int Y)[] tiles,
-        StructureKind structureType,
-        StructureRotation rotation = StructureRotation.North,
-        bool requireBuildTool = false) =>
-        _parts.Building.TryPlaceStructureBatch(connectionId, tiles, structureType, rotation, requireBuildTool);
-
-    /// <inheritdoc cref="Construction.BuildingService.TryDemolishStructure"/>
-    public WorldMutationOutcome TryDemolishStructure(ulong connectionId, int tileX, int tileY) =>
-        _parts.Building.TryDemolishStructure(connectionId, tileX, tileY);
-
-    /// <inheritdoc cref="Construction.BuildingService.TryRepairStructure"/>
-    public WorldMutationOutcome TryRepairStructure(ulong connectionId, int tileX, int tileY) =>
-        _parts.Building.TryRepairStructure(connectionId, tileX, tileY);
-
-    /// <inheritdoc cref="Construction.BuildingService.TryUninstallStructure"/>
-    public WorldMutationOutcome TryUninstallStructure(ulong connectionId, int tileX, int tileY) =>
-        _parts.Building.TryUninstallStructure(connectionId, tileX, tileY);
-
-    /// <inheritdoc cref="Construction.BuildingService.TryToggleDoor"/>
-    public WorldMutationOutcome TryToggleDoor(ulong connectionId, int tileX, int tileY) => _parts.Building.TryToggleDoor(connectionId, tileX, tileY);
-
-    /// <inheritdoc cref="Construction.BuildingService.TryToggleNoRoof"/>
-    public WorldMutationOutcome TryToggleNoRoof(ulong connectionId, int tileX, int tileY, bool noRoof) =>
-        _parts.Building.TryToggleNoRoof(connectionId, tileX, tileY, noRoof);
-
-    /// <inheritdoc cref="Construction.BuildingService.TryUpdateBuildPermission"/>
-    public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow)
-    {
-        OpStatus status = _parts.Building.TryUpdateBuildPermission(connectionId, targetCharacterName, allow);
-        this.RefreshSprinklers(status);
-        return status;
-    }
-
-    internal OpStatus TryShareWithCharacter(ulong connectionId, Guid guestCharacterId, bool allow)
-    {
-        OpStatus status = _parts.Building.TryShareWithCharacter(connectionId, guestCharacterId, allow);
-        this.RefreshSprinklers(status);
-        return status;
-    }
-
-    /// <summary>Lets the sprinklers follow a change of who trusts whom (ADR-125 D2). Takes the world lock.</summary>
-    internal void RefreshSprinklers(OpStatus status)
-    {
-        if (status != OpStatus.Ok)
-        {
-            return;
-        }
-
-        lock (_gate)
-        {
-            _parts.Fields?.Shelter.RefreshSprinklers();
-        }
-    }
-
-    internal bool TryFindCharacter(string name, out Guid characterId) => _parts.Building.TryFindCharacter(name, out characterId);
-
-    /// <inheritdoc cref="Replication.ChunkDeltaServer.TryPopulateChunkDeltaPacket"/>
-    public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
-        _parts.ChunkDeltas.TryPopulateChunkDeltaPacket(connectionId, chunkX, chunkY, knownRevision, target, isEndOfStream, columns);
 
     /// <summary>Gets the structure definitions used by the server.</summary>
     internal StructureCatalog StructureCatalog => _parts.Construction.Catalog;
@@ -627,15 +498,6 @@ public sealed partial class AuthoritativeWorld :
     internal IStoredBests StoredBests
     {
         set => _parts.QuestBest.Source = value;
-    }
-
-    /// <inheritdoc cref="WorldBountyCoordinator.TryActLocked"/>
-    public OpStatus TryBountyAction(ulong connectionId, BountyActionKind action, byte slotIndex, int tileX, int tileY, int dayNumber)
-    {
-        lock (_gate)
-        {
-            return _parts.WorldBounties.TryActLocked(connectionId, action, slotIndex, tileX, tileY, dayNumber);
-        }
     }
 
     // Chat.

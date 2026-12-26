@@ -39,10 +39,16 @@ internal sealed class RequestParts
                 built.Ground.Outbound),
             built.Ground.Commands);
         this.SurvivalRequests = new(built.Environment.Survival, built.Conflict.Death, built.Ground.Commands);
+        this.BuildingRequests = new(built.Command.Building, built.Ground.Commands);
+        this.BuildRightsRequests = new(built.Gate, built.Command.Building, built.Field.Fields, built.Ground.Commands);
+        this.WaystoneRequests = new(built.Gate, built.Field.FastTravel, built.Ground.Commands);
         this.CommandExecutor = new(
             new PlayerCommandGates(built.Conflict.Death, built.Character.BagLocks, built.Ground.Players),
             built.Hand.Acts,
-            new TargetWorldCommands(built.Target),
+            this.BuildingRequests,
+            this.BuildRightsRequests,
+            this.WaystoneRequests,
+            built.Settlement.WorldBounties,
             this.InventoryRequests,
             this.ForgeRequests,
             this.CreativeRequests,
@@ -73,6 +79,12 @@ internal sealed class RequestParts
     internal Progression.ProgressionRequests ProgressionRequests { get; }
 
     internal Death.SurvivalRequests SurvivalRequests { get; }
+
+    internal Construction.BuildingRequests BuildingRequests { get; }
+
+    internal Construction.BuildRightsRequests BuildRightsRequests { get; }
+
+    internal FastTravel.WaystoneRequests WaystoneRequests { get; }
 
     internal Seasons.SeasonRequests SeasonRequests { get; }
 

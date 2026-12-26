@@ -90,7 +90,7 @@ public sealed class OpcodeWiringTests
     /// <summary>Opcodes named by a <c>[PacketOpcode]</c> handler method in <c>Carbon.Handlers</c>.</summary>
     private static HashSet<ushort> ServerHandledOpCodes() =>
     [
-        .. typeof(MapHandlers).Assembly.GetTypes()
+        .. typeof(TravelHandlers).Assembly.GetTypes()
             .SelectMany(static t => t.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
             .SelectMany(static m => m.GetCustomAttributesData())
             .Where(static a => a.AttributeType.Name == "PacketOpcodeAttribute" && a.ConstructorArguments.Count > 0)
