@@ -173,7 +173,7 @@ public sealed class PlacementRule
             return BuildOutcomeCode.BlockedByConstructionSite;
         }
 
-        if (_authority.IsFactionProtected(x, y))
+        if (_authority.IsFactionProtected(x, y) || _environment.IsKeptClear(x, y))
         {
             return BuildOutcomeCode.ProtectedSettlement;
         }

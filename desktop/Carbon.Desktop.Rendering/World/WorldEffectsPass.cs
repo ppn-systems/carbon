@@ -31,6 +31,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.AirshipBalloon);
     private readonly BiomeParticleField _biomeParticles = new();
     private readonly AirshipBalloonRenderer _balloons = new();
+    private readonly BalloonCampRenderer _camps = new();
 
     private readonly MomentEffects _moments = new();
     private readonly ShotStage _shots = new();
@@ -48,6 +49,10 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
     {
         this.Feel(in frame);
         _moments.DrawGround(batch, frame.World, frame.Plain, lights, frame.Dt);
+        _ = _structureEffects.Refresh(frame.Chunks);
+        _camps.Draw(
+            batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, frame.Chunks, frame.View, frame.Time, frame.Sky.Night,
+            frame.Feel.ReduceMotion || frame.Plain);
         if (EffectLights.Allowed(frame.Plain, frame.Feel.ReduceFlashes))
         {
             CastLights.Collect(lights, frame.World);
