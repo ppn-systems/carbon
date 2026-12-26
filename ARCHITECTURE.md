@@ -151,10 +151,10 @@ All outbound packets are pooled via `PacketFactory<T>.Acquire()` → `PacketScop
 
 | Provider | Use case | Key detail |
 | :--- | :--- | :--- |
-| SQLite (default) | Development, local servers, CI | WAL mode, parameterized SQL, `SqliteSchema` |
+| SQLite (default) | Development, local servers, CI | WAL mode, parameterized SQL |
 | PostgreSQL | Production multi-player | `NpgsqlSlimDataSourceBuilder`, `NpgsqlBatch` for bulk upserts, ordinal reads |
 
-Each provider builds its whole schema on an empty database at startup and refuses a database of another schema version ([ADR-119](docs/adr/ADR-119-no-readers-for-old-data.md)). No EF Core, no reflection.
+One schema text serves both providers (`DatabaseSchema`, [ADR-167](docs/adr/ADR-167-one-schema-text-for-both-databases.md)). It is built on an empty database at startup, and a database of another schema version is refused ([ADR-119](docs/adr/ADR-119-no-readers-for-old-data.md)). No EF Core, no reflection.
 
 ---
 
