@@ -18,4 +18,5 @@ public readonly record struct WorldEnvironmentSnapshot(
     NightEventKind ActiveNightEvent = NightEventKind.None,
     NightEventPhase NightEventPhase = NightEventPhase.None,
     byte MoonPhaseOverride = WorldEnvironmentSync.AutoMoonPhase,
-    bool ScheduleRains = false);
+    bool ScheduleRains = false,
+    bool IsBloodMoon = false);

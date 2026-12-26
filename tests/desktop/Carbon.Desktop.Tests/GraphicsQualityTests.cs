@@ -154,7 +154,7 @@ public sealed class GraphicsQualityTests
         {
             SettingsFiles.Write(path, s => s.Display.GraphicsQuality = quality);
 
-            File.ReadAllText(path).Should().Contain($"graphics_quality = {written}");
+            File.ReadAllText(path).Should().Contain($"display.quality = {written}");
             SettingsFiles.Load(path).Display.GraphicsQuality.Should().Be(quality);
         }
         finally
@@ -169,7 +169,7 @@ public sealed class GraphicsQualityTests
         string path = Path.Combine(Path.GetTempPath(), $"carbon-settings-{Guid.NewGuid():N}.ini");
         try
         {
-            File.WriteAllText(path, "display.graphics_quality = ultra\n");
+            File.WriteAllText(path, "display.quality = ultra\n");
 
             SettingsFiles.Load(path).Display.GraphicsQuality.Should().BeNull("an unknown preset falls back to the GPU default");
         }

@@ -17,6 +17,8 @@ Place unpacked mod folders or `.zip` / `.cpack` archives into a `mods/` director
 }
 ```
 
+  A pack is on when it is not in `disabledMods` and either its `mod.json` leaves it on or `loadOrder` names it. So a pack that ships with `"enabled": false` is switched on by naming it in `loadOrder`, which is what choosing it on the Mods page does, and what a server admin does by hand.
+
 ## 2. Mod Pack Structure
 
 ```text

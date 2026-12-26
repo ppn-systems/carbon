@@ -10,7 +10,6 @@ internal sealed class CraftingText
 {
     private readonly CachedText _title = new();
     private readonly CachedText _owned = new();
-    private readonly CachedText _station = new();
     private readonly CachedText _reason = new();
     private readonly CachedText _count = new();
     private readonly CachedText[] _ingredientCounts;
@@ -25,11 +24,6 @@ internal sealed class CraftingText
         _title.Format("craft.output", new TextArg("item", itemName), new TextArg("count", quantity));
 
     public string Owned(int owned) => _owned.Format("craft.owned", new TextArg("owned", owned));
-
-    public string Station(CraftingStation station, bool inReach) =>
-        station == CraftingStation.None
-            ? GameText.Get(CraftingStationNames.Key(station))
-            : _station.Format(inReach ? "craft.station.in_reach" : "craft.station.out_of_reach", new TextArg("station", GameText.Get(CraftingStationNames.Key(station))));
 
     public string Reason(CraftBlock block, CraftingStation station) => block switch
     {

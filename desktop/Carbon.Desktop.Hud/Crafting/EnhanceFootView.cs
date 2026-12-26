@@ -181,7 +181,7 @@ internal sealed class EnhanceFootView
                 have >= need,
 
                 // Red is said once, beside the button: here the cross marks the muted count.
-                shortfall: UiPalette.TextMuted);
+                quiet: true);
         }
     }
 

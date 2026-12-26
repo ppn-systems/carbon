@@ -97,6 +97,13 @@ public abstract class HudWindow
     {
     }
 
+    /// <summary>
+    /// Lets go of what the server holds open for the window, at once and without opening it: the dead hold no window.
+    /// </summary>
+    internal virtual void LetGo(IWorldSession session)
+    {
+    }
+
     /// <summary>Gets whether the window's station is still within reach; a window opened at none always is.</summary>
     internal virtual bool StaysOpen(IWorldSession session) => true;
 

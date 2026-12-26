@@ -119,7 +119,7 @@ The two things another player can put on the screen, on `HudPlate`:
 Crafting, the forge with its enchant and gem tabs, repair, the character sheet, the two skill windows and the build palette are put together from the shared parts. What they add to the rules above:
 
 1. **One thing once**: a price, a requirement or a value is written in one place. A skill's requirement stands at the right of its name (skills) or on the card's last row (Skill Master).
-2. **Why not**: a disabled action says why next to it, and that is the one place in red. A shortfall on the forge or the character sheet (a material, a price the Potential cannot pay) is a muted number beside what the player has, with the cross of rule 11; crafting and repair still write it in the danger colour.
+2. **Why not**: a disabled action says why next to it, and that is the one place in red. A shortfall on the forge, crafting or the character sheet (a material, a price the Potential cannot pay) is a muted number beside what the player has, with the cross of rule 11; repair still writes it in the danger colour.
 3. **Cards of a skill** keep the summary to two lines; hovering shows all of it.
 4. **Spending** asks with `UiConfirmDialog`: Tab reaches Cancel first, and Enter spends only while the action button has the focus.
 5. **Build palette**: cards are 96 units high and nothing is written over the picture. The corner number is the hammer tier still needed, a gold dot means materials are short. Categories with more than eight pieces have a pager, and the wheel turns the same pages.
@@ -131,6 +131,8 @@ Crafting, the forge with its enchant and gem tabs, repair, the character sheet, 
 - From the press until the outcome has played, the window shows the piece as it was, so the answer is not told before the last blow. A broken piece leaves nothing chosen.
 - Enchant: the scrolls are cells and the lines stand under the stage. Gems: the sockets are cells on the stage, the gems five across under it, and combining shows what goes in, the missing as empty outlines, and what comes out.
 - Reduce Motion swells, drops, glides and sinks nothing; light fades. Reduce Flashes dims the flash, and Low quality draws no light.
+
+**Crafting** has the same stage at the head of the recipe, 96 units high, with the result on it at 80. A thing that fills its stage has a stronger light, and the foot of the stage takes the colour of its rarity. Beside it stand the name (written smaller rather than cut), what the thing is good for, and one line with the station and how many are owned; the station is green in reach, and red only as the reason beside the button. When the number owned of the shown result rises, the thing swells and the rise stands over it for half a second. The pin is at the foot, beside the quantity. Tab passes no button that cannot be pressed; every ingredient row is a stop, for its card. A line of the pinned tracker that became ready is lit once, for 300 ms, with its notice.
 
 ## The character sheet
 

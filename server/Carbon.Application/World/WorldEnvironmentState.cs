@@ -37,6 +37,9 @@ internal sealed class WorldEnvironmentState
 
     public NightEventPhase NightEventPhase { get; private set; } = NightEventPhase.None;
 
+    /// <summary>Whether a blood moon is running now: one that is only warned of is not.</summary>
+    public bool IsBloodMoon => this.ActiveNightEvent == NightEventKind.BloodMoon && this.NightEventPhase == NightEventPhase.Active;
+
     public byte MoonPhaseOverride { get; private set; } = WorldEnvironmentSync.AutoMoonPhase;
 
     /// <summary>Computes normalized in-game hour <c>[0, 24)</c> matching client atmospheric lighting.</summary>
@@ -73,7 +76,7 @@ internal sealed class WorldEnvironmentState
     /// <summary>Shifts the world clock forward or backward by <paramref name="deltaTicks"/>.</summary>
     public void AddTimeTicks(long deltaTicks, ushort tickRate)
     {
-        if (this.IsTimeFrozen && tickRate > 0)
+        if (this.IsTimeFrozen)
         {
             double deltaHours = deltaTicks / (double)tickRate * (24.0 / WorldProgression.DefaultDayLengthSeconds);
             this.FrozenHour = WorldProgression.NormalizeHour((float)(this.FrozenHour + deltaHours));
@@ -235,5 +238,6 @@ internal sealed class WorldEnvironmentState
             this.ActiveNightEvent,
             this.NightEventPhase,
             this.MoonPhaseOverride,
-            this.ScheduleRains);
+            this.ScheduleRains,
+            this.IsBloodMoon);
 }

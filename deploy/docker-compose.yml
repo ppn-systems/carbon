@@ -21,10 +21,10 @@ services:
       context: ..
       dockerfile: deploy/Dockerfile.host
     restart: unless-stopped
-    # SIGTERM saves the world before the server exits: up to 15 s for the final save (ADR-128) and 5 s for world
-    # generation builds.
-    # Docker's default of 10 s leaves little room for a slow database.
-    stop_grace_period: 30s
+    # A stop may take up to 55 s (ADR-175 D3): the notice below (at most 15 s), 15 s for the last save, 10 s for friends
+    # and guilds, 5 s for world generation builds and 10 s for a backup that still runs. A container killed earlier loses
+    # what it had not written.
+    stop_grace_period: 60s
     # The server rewrites this file at most every 5 s and only while the world ticks; older than 30 s means it is stuck.
     healthcheck:
       test: ["CMD-SHELL", "[ $$(( $$(date +%s) - $$(stat -c %Y /tmp/carbon-heartbeat) )) -le 30 ]"]
@@ -44,7 +44,7 @@ services:
       CARBON_WS_HOST: "+"
       CARBON_WS_PORT: "57206"
       CARBON_WS_PATH: /ws/
-      # Players are warned this long after `docker stop`. With the final save and world generation it fits stop_grace_period.
+      # Players are warned this long after `docker stop`, before the stop begins.
       CARBON_STOP_NOTICE_SECONDS: "5"
     volumes:
       - carbon_hostdata:/data

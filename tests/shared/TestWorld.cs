@@ -106,7 +106,7 @@ internal static class TestWorld
             WorldId = template.WorldId,
             WorldKind = template.WorldKind,
             GeneratorKind = template.GeneratorKind,
-            WorldSeed = template.WorldSeed,
+            WorldSeed = template.SeedOn(1337UL),
             TileSize = template.TileSize,
             Frequency = template.Frequency,
         };

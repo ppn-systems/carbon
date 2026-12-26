@@ -131,7 +131,7 @@ internal sealed class OrderDesk
 
     private sealed class BackupAfter(Task written) : IServerBackupPort
     {
-        public async Task<(bool Ok, string Message)> BackupAsync(CancellationToken ct = default)
+        public async Task<(bool Ok, string Message)> BackupAsync()
         {
             await written.ConfigureAwait(false);
             return (true, "written");

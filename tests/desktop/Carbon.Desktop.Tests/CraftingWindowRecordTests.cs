@@ -18,7 +18,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>
-/// The frames of the crafting window as they were before it was split into parts (prompt 268): over each tab, the ready
+/// The frames of the crafting window as they were as recorded when its head became a stage (prompt 324, D6): over each tab, the ready
 /// filter, a search, each reason a craft is blocked, a pinned recipe and the cards.
 /// </summary>
 [Collection("GameText")]
@@ -54,7 +54,7 @@ public sealed class CraftingWindowRecordTests : CraftingRecordTestBase
                 this.Stage.Picture(this.Tab, width, height, new Vector2(layout.Ox + layout.PanelW - 16f, layout.Oy + 16f));
             actual[$"over row {width}"] = this.Stage.Picture(this.Tab, width, height, RowPoint(in layout, 2));
             actual[$"over output {width}"] =
-                this.Stage.Picture(this.Tab, width, height, WindowRecordStage.Middle(CraftingModalLayout.GetOutputIconRect(in layout)));
+                this.Stage.Picture(this.Tab, width, height, WindowRecordStage.Middle(CraftingModalLayout.GetStageRect(in layout)));
             actual[$"over ingredient {width}"] =
                 this.Stage.Picture(this.Tab, width, height, WindowRecordStage.Middle(CraftingModalLayout.GetIngredientRect(in layout, 1)));
             actual[$"over craft {width}"] =
@@ -122,44 +122,44 @@ public sealed class CraftingWindowRecordTests : CraftingRecordTestBase
 
     private static readonly Dictionary<string, string> s_frames = new(StringComparer.Ordinal)
     {
-        ["tab 0 1280"] = "3 F0E184C5FD4F5EB5",
-        ["tab 1 1280"] = "4 728BD94C0B3770FB",
-        ["tab 2 1280"] = "4 01D1FA981AD9E826",
-        ["tab 3 1280"] = "3 8C9360D9FE8111CE",
-        ["tab 4 1280"] = "3 F7FAED5AA22EDECA",
-        ["tab 5 1280"] = "4 FADF90A2BA16347E",
-        ["ready 1280"] = "3 419C44ECC9A329FF",
-        ["over close 1280"] = "3 C235A4D5297D0592",
-        ["over row 1280"] = "7 8D4B76CC9F4B956C",
-        ["over output 1280"] = "7 84AAE245C6EBDB99",
-        ["over ingredient 1280"] = "6 79AFCE1A34086E35",
-        ["over craft 1280"] = "3 20B6C968BEB50287",
-        ["over pin 1280"] = "3 ECF29662AFD95938",
-        ["wheeled 1280"] = "3 2019D65874A08BAD",
-        ["searched 1280"] = "4 35EB60FC07607744",
-        ["no result 1280"] = "4 69D265B849140CB7",
-        ["tab 0 800"] = "4 CE6DEE60148F2672",
-        ["tab 1 800"] = "4 F9BFF2C7A7EFC6E3",
-        ["tab 2 800"] = "4 3BC32464E22188D4",
-        ["tab 3 800"] = "3 6A3153932DF006B1",
-        ["tab 4 800"] = "3 72F1EB6F495C2FB2",
-        ["tab 5 800"] = "4 A3F41E3DFA459451",
-        ["ready 800"] = "3 EBE48F952D59BCA8",
-        ["over close 800"] = "3 CC175CFA277B74A8",
-        ["over row 800"] = "7 6264A3551DD2EFD6",
-        ["over output 800"] = "7 CDF4B131A778DB29",
-        ["over ingredient 800"] = "6 CEC2EB6C7C36703C",
-        ["over craft 800"] = "3 1B3ABD934D49A58E",
-        ["over pin 800"] = "3 1ECA01BECC09995D",
-        ["wheeled 800"] = "3 E1C15DC87B8B0A9F",
-        ["searched 800"] = "4 019EFBCF7D5744E4",
-        ["no result 800"] = "4 33C4412AF5503B85",
-        ["ready to craft"] = "3 B0308A93A6B554E9",
-        ["pinned"] = "3 CC0591B32EA8DE94",
-        ["lacks material"] = "4 1924A2F2E4EF359B",
-        ["out of reach"] = "3 8F87EAEE7B28E1D4",
-        ["in reach"] = "4 913461F9D5DE91E3",
-        ["lacks gold"] = "4 5339F95AC0DA3870",
-        ["no room"] = "3 58852D1D56328308",
+        ["tab 0 1280"] = "3 112B049147C8DB5B",
+        ["tab 1 1280"] = "4 F4F0FB58FBED8601",
+        ["tab 2 1280"] = "4 959EF4F8477D41EA",
+        ["tab 3 1280"] = "3 7950636DDB5CF171",
+        ["tab 4 1280"] = "3 FA5824A816AFE1E9",
+        ["tab 5 1280"] = "4 1966FE7C7BEFDCA5",
+        ["ready 1280"] = "3 77A2BF901E7B55EF",
+        ["over close 1280"] = "3 BFC4AA20A716826F",
+        ["over row 1280"] = "7 DB2AACE10B195828",
+        ["over output 1280"] = "7 4F74009903A91D66",
+        ["over ingredient 1280"] = "6 A89E901507AF77CB",
+        ["over craft 1280"] = "3 DE224C8B9E9CC0EF",
+        ["over pin 1280"] = "3 C5F4726FB47F2844",
+        ["wheeled 1280"] = "3 07FE69ADE4F906BF",
+        ["searched 1280"] = "4 A5EA0179FA7BB2A8",
+        ["no result 1280"] = "4 402A59CC0DF2635A",
+        ["tab 0 800"] = "4 7E1BF1950D2DC6FD",
+        ["tab 1 800"] = "4 8B735978E160C3B8",
+        ["tab 2 800"] = "4 80506F578988C625",
+        ["tab 3 800"] = "3 DB83A871F6B35F02",
+        ["tab 4 800"] = "3 A880FDE1F06ACA41",
+        ["tab 5 800"] = "4 EC74A88F925CBB9E",
+        ["ready 800"] = "3 0AA5AA4ED7CDFA11",
+        ["over close 800"] = "3 B874ACB787F4A897",
+        ["over row 800"] = "7 6160CDD0BD012596",
+        ["over output 800"] = "7 B056D91F9F28D5FD",
+        ["over ingredient 800"] = "6 ED099D11EFD8A5F9",
+        ["over craft 800"] = "3 0EE3F91320252D8D",
+        ["over pin 800"] = "3 BAC35A8032045BDB",
+        ["wheeled 800"] = "3 02A7458E3AB32FDB",
+        ["searched 800"] = "4 0A3FE84C673B216A",
+        ["no result 800"] = "4 F2F3B9CDB0C5499A",
+        ["ready to craft"] = "3 A67853FC9672D24E",
+        ["pinned"] = "3 F2EB7622A86F61A4",
+        ["lacks material"] = "4 34F7F73BD793D5F1",
+        ["out of reach"] = "3 68B62184CB67AB5D",
+        ["in reach"] = "4 3958CF07788EA191",
+        ["lacks gold"] = "4 ED8008D95E59CCF3",
+        ["no room"] = "3 05E4F3F050D6CAC6",
     };
 }

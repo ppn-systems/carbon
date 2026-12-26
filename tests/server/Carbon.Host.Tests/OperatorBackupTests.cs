@@ -136,7 +136,7 @@ public sealed class OperatorBackupTests
             clock.Advance(TimeSpan.FromMinutes(minutes));
             off.Step();
             hourly.Step();
-            await Eventually.CompletesAsync(hourly.Scheduled, "the scheduled backup ends");
+            await Eventually.CompletesAsync(hourly.Running, "the scheduled backup ends");
         }
 
         written.Should().Be(2);

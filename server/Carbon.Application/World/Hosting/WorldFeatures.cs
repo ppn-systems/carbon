@@ -262,7 +262,9 @@ internal sealed class WorldFeatures
     public required CreatureSystems Creatures { get; init; }
     public required CavernCryptCoordinator Crypts { get; init; }
     public required Combat.PlayerDamageService Damage { get; init; }
-    public required Combat.MonsterDeathService Deaths { get; init; }
+    public required Combat.MonsterDeath Deaths { get; init; }
+
+    public required Combat.RecentHurters Hurters { get; init; }
     public required DebugArrival DebugArrival { get; init; }
     public required DefenceGrounds Defence { get; init; }
     public required PlayerDepartureService Departure { get; init; }
@@ -285,7 +287,7 @@ internal sealed class WorldFeatures
     public required MapSources MapSources { get; init; }
     public required NeedsService Needs { get; init; }
     public required Persistence.OwedCharacters Owed { get; init; }
-    public required PartyRewards PartyRewards { get; init; }
+    public required PartyVitals PartyVitals { get; init; }
     public required CharacterExchanges Exchanges { get; init; }
     public required CharacterSaveHolds SaveHolds { get; init; }
     public required CharacterSaveQueue SaveQueue { get; init; }
@@ -298,7 +300,9 @@ internal sealed class WorldFeatures
     public required RaidRecovery RaidRecovery { get; init; }
     public required DepartureRecord Record { get; init; }
     public required WorldReload Reload { get; init; }
-    public required Combat.MonsterRewardService Rewards { get; init; }
+    public required Combat.HitPay HitPay { get; init; }
+
+    public required Combat.KillPay KillPay { get; init; }
     public required RunningHunts RunningHunts { get; init; }
     public required SaplingPlanting Saplings { get; init; }
     public required Persistence.WorldSaveService Saves { get; init; }

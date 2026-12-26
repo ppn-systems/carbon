@@ -105,12 +105,12 @@ public sealed class LocalWorldStopTests : IDisposable
     }
 
     [Fact]
-    public void TheClientWaits_LongerThanTheHostGivesItsLastSave()
+    public void TheClientWaits_LongerThanTheHostTakesToStop()
     {
         using LocalWorld world = new(new DesktopOptions());
 
-        LocalWorld.HostSaveBudget.Should().Be(WorldTickRunner.FinalSaveBudget);
-        world.StopTimeout.Should().BeGreaterThan(WorldTickRunner.FinalSaveBudget);
+        LocalWorld.HostStopBudget.Should().Be(StopShares.WithoutNotice);
+        world.StopTimeout.Should().BeGreaterThan(StopShares.WithoutNotice);
     }
 
     private LocalWorld Running(string afterInputCloses, TimeSpan? stopTimeout = null)

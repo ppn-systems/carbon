@@ -406,18 +406,6 @@ public sealed class AuthoritativeWorld
     /// <summary>Gets the doors a stopping server closes.</summary>
     internal ShutdownDoors Doors => _parts.ShutdownDoors;
 
-    /// <summary>Gets how many character saves are queued and not yet written.</summary>
-    internal int PendingSaveCount
-    {
-        get
-        {
-            lock (_gate)
-            {
-                return _parts.SaveQueue.PendingCount;
-            }
-        }
-    }
-
     /// <summary>Test seam: the order of this world's tick.</summary>
     internal Hosting.WorldTickOrder TickOrder => _tick;
 

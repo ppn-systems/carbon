@@ -222,7 +222,7 @@ public sealed class OperatorShutdownTests
         IServerStatusPort status = Substitute.For<IServerStatusPort>();
         status.DescribeStatus().Returns(["players=1"]);
         IServerBackupPort backup = Substitute.For<IServerBackupPort>();
-        backup.BackupAsync(Arg.Any<System.Threading.CancellationToken>()).Returns(Task.FromResult((true, "written")));
+        backup.BackupAsync().Returns(Task.FromResult((true, "written")));
         RoleCommandAuthorization authorization = new(RoleCatalog.CreateDefault());
         ICommandWorld commandWorld = Substitute.For<ICommandWorld>();
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies

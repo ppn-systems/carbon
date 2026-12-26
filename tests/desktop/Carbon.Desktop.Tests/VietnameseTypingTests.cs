@@ -88,11 +88,11 @@ public sealed class VietnameseTypingTests : IDisposable
     {
         using LanguageScene scene = new(_flow);
         scene.Enter(_context);
-        scene.SearchField.IsFocused = true;
+        scene.Page.SearchField.IsFocused = true;
 
         this.Type(Telex);
 
-        scene.SearchField.Text.Should().Be("đường");
+        scene.Page.SearchField.Text.Should().Be("đường");
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public sealed class VietnameseTypingTests : IDisposable
     {
         using LanguageScene scene = new(_flow);
         scene.Enter(_context);
-        scene.SearchField.IsFocused = true;
+        scene.Page.SearchField.IsFocused = true;
         this.Type("abc");
 
         this.Down(Key.Backspace);
@@ -142,7 +142,7 @@ public sealed class VietnameseTypingTests : IDisposable
         _input.Update();
         scene.Update(_context, 1.0 / 60.0);
 
-        scene.SearchField.Text.Should().Be("ab", "one press deletes one letter; holding is repeated by the field's own timer");
+        scene.Page.SearchField.Text.Should().Be("ab", "one press deletes one letter; holding is repeated by the field's own timer");
 
         for (int frame = 0; frame < 30; frame++)
         {
@@ -150,7 +150,7 @@ public sealed class VietnameseTypingTests : IDisposable
             scene.Update(_context, 1.0 / 60.0);
         }
 
-        scene.SearchField.Text.Should().BeEmpty("a held Backspace repeats as before");
+        scene.Page.SearchField.Text.Should().BeEmpty("a held Backspace repeats as before");
     }
 
     private WorldGameplayScene World()
