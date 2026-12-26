@@ -158,7 +158,7 @@ internal sealed partial class MenuRecordStage
 
         int row = (int)Read(profile.Page, "_pickerFocus")!;
         string focus = profile.Page.NameField.IsFocused ? "name" : row < 0 ? "-" : $"row{row.ToString(CultureInfo.InvariantCulture)}";
-        _ = state.Append(CultureInfo.InvariantCulture, $" focus={focus} turn={profile.Page.TurnIndex} scroll={(int)Read(profile.Page, "_optionScroll")!}")
+        _ = state.Append(CultureInfo.InvariantCulture, $" focus={focus} turn={profile.Page.TurnIndex} scroll={(int)Read(Read(profile.Page, "_rows")!, "<Scrolled>k__BackingField")!}")
             .Append(CultureInfo.InvariantCulture, $" saved='{this.Flow.Files.Heroes.Profile.Name}'/{this.Flow.Files.Heroes.Profile.Look.RaceId}/{this.Flow.Files.Heroes.Profile.Look.BodyType}/")
             .Append(string.Concat(Enumerable.Range(0, this.Flow.Files.Heroes.Profile.Look.OptionCount).Select(this.Flow.Files.Heroes.Profile.Look.GetOption)));
     }
