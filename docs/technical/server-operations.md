@@ -1,0 +1,28 @@
+# Running a server
+
+What the person who runs a dedicated server has. Backups and restores are in [persistence.md](persistence.md#backup).
+
+## Status
+
+- Every 60 s one information line: players in a world, connections, memory, tick average, 99th percentile and maximum over the last minute of ticks, overruns (ticks longer than the interval, 33 ms at 30 Hz), ticks lost against the wall clock, the age of the last good save, how long the last save took and the saves still queued.
+- A warning at most once a minute while more than 5 % of the last minute's ticks overran, or every save has failed for 60 s.
+- `/status` prints the same numbers. The owner and the console may run it (`command.status`).
+- Every log line starts with the UTC time. `CARBON_LOG_LEVEL` is `Information` by default.
+
+## Health check
+
+The dedicated server writes the tick number into `carbon-heartbeat` in the temporary directory (`/tmp` in the image) at most every 5 s, and only while the tick counter moves. The compose file's health check fails when the file is older than 30 s. A local world writes none.
+
+## Stopping
+
+| Command | Effect |
+| :--- | :--- |
+| `/stop` | Saves and stops at once. |
+| `/stop <seconds>` | Stops after 10 to 3600 seconds. Players are told when it is set and at 600, 300, 120, 60, 30, 10 and 5 s. |
+| `/stop cancel` | Calls a scheduled stop off and tells the players. |
+
+In the last 60 s the server refuses sign-ins and registration (the client says why and keeps trying, [ADR-129](../adr/ADR-129-a-closing-server-answers-try-again.md)), entering the world, and new tower, rift, guild war, duel and base defence entries.
+
+SIGTERM (`docker stop`) stops at once unless `CARBON_STOP_NOTICE_SECONDS` is set, from 1 to 15: the server then warns the players that long first. The notice comes before the last save, which may take 15 s ([persistence.md](persistence.md#the-last-save)), and up to 5 s of world generation: the compose file sets 5 to fit its `stop_grace_period` of 30 s. Raise the grace period with a longer notice. A second SIGTERM ends the wait.
+
+The server does not know which language a player reads, so it writes its notices in English and in Vietnamese.

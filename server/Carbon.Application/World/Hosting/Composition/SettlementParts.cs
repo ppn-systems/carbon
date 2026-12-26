@@ -52,7 +52,9 @@ internal sealed class SettlementParts
             skyhaven.Populate();
         }
         this.PetIdentities = new Pets.PetIdentities(built.Creature.MonsterIdByArchetype, built.Creature.CreatureCatalog, built.Creature.CreatureContent.Pets);
-        this.Replication = new AoiReplicator(built.Ground.Simulation, built.Ground.Outbound, built.Ground.Visibility, AuthoritativeWorld.DefaultEntityRadius, new SpawnIdentityLookup(built.Ground.Players, built.Ground.ActorsByNetworkId, new LootSpawnIdentity(built.Creature.LyingLoot, built.Ground.Tables, built.Ground.Clock, built.Ground.Players.GetNetworkIdOfCharacter, built.Dependencies.TickRate), built.Hand.Projectiles, built.Ground.Tables, this.PetIdentities.TryResolve).Resolve);
+        EntityPicture picture = new(built.Ground.Simulation, AuthoritativeWorld.DefaultEntityRadius, new SpawnIdentityLookup(built.Ground.Players, built.Ground.ActorsByNetworkId, new LootSpawnIdentity(built.Creature.LyingLoot, built.Ground.Tables, built.Ground.Clock, built.Ground.Players.GetNetworkIdOfCharacter, built.Dependencies.TickRate), built.Hand.Projectiles, built.Ground.Tables, this.PetIdentities.TryResolve).Resolve);
+        this.TickChanges = new TickChanges(built.Ground.Simulation, picture);
+        this.Replication = new AoiReplicator(built.Ground.Simulation, built.Ground.Outbound, built.Ground.Visibility, picture, this.TickChanges);
         built.Creature.LateReplication.Set(this.Replication);
         built.Creature.Creatures.Spawner.ViewHalfExtent = this.Replication.ViewRadius + SpatialAoiTracker.DefaultExitMargin;
     }
@@ -72,6 +74,8 @@ internal sealed class SettlementParts
     internal WorldPopulation Population { get; }
 
     internal AoiReplicator Replication { get; }
+
+    internal TickChanges TickChanges { get; }
 
     internal Seasons.SeasonService Seasons { get; }
 

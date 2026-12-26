@@ -41,17 +41,20 @@ column auction_listings.sockets INTEGER not null
 column auction_listings.state INTEGER not null
 column auction_listings.tier INTEGER not null
 column auction_listings.upgrade_level INTEGER not null
+column bounty_boards.character_id TEXT not null key 1
+column bounty_boards.day_number INTEGER not null
+column bounty_boards.progress INTEGER
+column bounty_boards.required_count INTEGER
+column bounty_boards.slot_index INTEGER
+column bounty_boards.stamp INTEGER not null
+column bounty_boards.target_id INTEGER
+column bounty_boards.turns_used INTEGER not null
 column build_permissions.guest_id INTEGER not null key 2
 column build_permissions.owner_id INTEGER not null key 1
 column character_achievements.character_id TEXT not null key 1
 column character_achievements.counters TEXT not null
 column character_achievements.earned TEXT not null
 column character_achievements.title_id TEXT not null
-column character_bounties.character_id TEXT not null key 1
-column character_bounties.day_number INTEGER not null key 2
-column character_bounties.progress INTEGER not null
-column character_bounties.slot_index INTEGER not null key 3
-column character_bounties.state INTEGER not null
 column character_codex.character_id TEXT not null key 1
 column character_codex.discovered_biome_mask INTEGER not null
 column character_codex.discovered_items_blob BLOB not null
@@ -227,9 +230,9 @@ index auction_listings ix_auction_listings_created unique=0 origin=c partial=0 (
 index auction_listings ix_auction_listings_expiry unique=0 origin=c partial=0 (state, expires_at_ms, listing_id) : CREATE INDEX ix_auction_listings_expiry ON auction_listings (state, expires_at_ms, listing_id)
 index auction_listings ix_auction_listings_price unique=0 origin=c partial=0 (state, price, listing_id) : CREATE INDEX ix_auction_listings_price ON auction_listings (state, price, listing_id)
 index auction_listings ix_auction_listings_seller unique=0 origin=c partial=0 (seller_id, state) : CREATE INDEX ix_auction_listings_seller ON auction_listings (seller_id, state)
+index bounty_boards (implicit) unique=1 origin=pk partial=0 (character_id)
 index build_permissions (implicit) unique=1 origin=pk partial=0 (owner_id, guest_id)
 index character_achievements (implicit) unique=1 origin=pk partial=0 (character_id)
-index character_bounties (implicit) unique=1 origin=pk partial=0 (character_id, day_number, slot_index)
 index character_codex (implicit) unique=1 origin=pk partial=0 (character_id)
 index characters (implicit) unique=1 origin=pk partial=0 (id)
 index characters ix_characters_account_id unique=0 origin=c partial=0 (account_id) : CREATE INDEX ix_characters_account_id ON characters(account_id)

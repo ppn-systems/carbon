@@ -199,9 +199,8 @@ internal sealed class WanderingTraderService
 
     private void Queue(ulong connectionId, SystemNoticeKind kind, string[] args, ulong tick)
     {
-        int offset = _outbound.Pending.Recipients.Count;
-        _outbound.Pending.Recipients.Add(connectionId);
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, 1, kind, args, tick));
+        (int offset, int count) = _outbound.Pending.AddRecipient(connectionId);
+        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, kind, args, tick));
     }
 
     private void RemoveDeparted(long now)

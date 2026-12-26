@@ -119,7 +119,7 @@ internal sealed class PropsInView(LoadedArt art, PropImpactPresenter impacts)
         bool struck = impacts.TryGetHit(tileX, tileY, out PropHitState hit);
         StruckLook look = StruckPropLook.Of(in prop, struck, in hit, frame.Feel, frame.Plain, artPixel);
         _standing.Add(new PropPayload(in prop, look.Trunk, look.HitFlash, look.ScaleY, look.Shine));
-        if (VectorPropRenderer.TryGetLight(in prop, art.Library, out Vector2 at, out float radius, out ColorRgba colour, out float intensity))
+        if (PropLights.TryGet(in prop, art.Library, out Vector2 at, out float radius, out ColorRgba colour, out float intensity))
         {
             _lights.Add(new PointLight(at, radius, colour, intensity));
         }

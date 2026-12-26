@@ -7,11 +7,11 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
+using Carbon.Economy.Bounties;
 using FluentAssertions;
 using Xunit;
 
@@ -26,17 +26,16 @@ public sealed class WorldDirectoryEntryFaultTests
     public async Task InitializeAllFromStore_ForgetsAnEarlierRunsBounties_ButNotABoardWithAContract()
     {
         InMemoryBountyStore bounties = new();
-        Guid character = Guid.NewGuid();
-        BountyProgressRecord held = new(character, 40, 1, BountySlotState.Accepted, 1);
-        await bounties.UpsertAsync(new BountyProgressRecord(character, 1, 0, BountySlotState.Available, 3)).ConfigureAwait(true);
-        await bounties.UpsertAsync(held).ConfigureAwait(true);
+        Guid hunter = Guid.NewGuid();
+        Guid idler = Guid.NewGuid();
+        BountyBoardState held = new(40, 1, 1, new(1, 101, 8, 1));
+        await bounties.SaveBoardsAsync([new(hunter, held), new(idler, new BountyBoardState(1, 1, 3, null))]).ConfigureAwait(true);
         WorldDirectory directory = Create(bounties);
 
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
 
-        (await bounties.LoadBoardAsync(character, 1).ConfigureAwait(true)).Should().Equal(held);
-        await bounties.UpsertAsync(held with { State = BountySlotState.Available }).ConfigureAwait(true);
-        (await bounties.LoadBoardAsync(character, 1).ConfigureAwait(true)).Should().BeEmpty();
+        (await bounties.LoadBoardAsync(hunter).ConfigureAwait(true)).Should().Be(held);
+        (await bounties.LoadBoardAsync(idler).ConfigureAwait(true)).Should().BeNull();
     }
 
     [Fact]

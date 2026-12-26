@@ -7,7 +7,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Contracts.Items;
+using Carbon.Economy.Bounties;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Progression.Quests;
 using FluentAssertions;
@@ -210,51 +210,39 @@ public sealed class StoreRoundTripTests
 
     [Theory]
     [OnEachProvider]
-    public async Task BountyStore_UpsertAndExpiry_AreReadBack(DatabaseProvider provider)
+    public async Task BountyStore_ABoard_IsOneRow_AndReadBackAsSaved(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         Guid character = await CharacterAsync(stores).ConfigureAwait(true);
-        BountyProgressRecord latest = new(character, 20, 2, BountySlotState.Accepted, ushort.MaxValue);
+        BountyBoardState held = new(int.MaxValue, ushort.MaxValue, byte.MaxValue, new(7, ushort.MaxValue, ushort.MaxValue, ushort.MaxValue));
 
-        await stores.Bounties.UpsertAsync(new BountyProgressRecord(character, 19, 0, BountySlotState.Available, 1)).ConfigureAwait(true);
-        await stores.Bounties.UpsertAsync(latest with { State = BountySlotState.Available, Progress = 1 }).ConfigureAwait(true);
-        await stores.Bounties.UpsertAsync(latest).ConfigureAwait(true);
-        await stores.Bounties.DeleteBeforeDayAsync(20).ConfigureAwait(true);
+        (await stores.Bounties.LoadBoardAsync(character).ConfigureAwait(true)).Should().BeNull();
+        await stores.Bounties.SaveBoardsAsync([new(character, new BountyBoardState(19, 3, 1, null))]).ConfigureAwait(true);
+        await stores.Bounties.SaveBoardsAsync([new(character, held)]).ConfigureAwait(true);
 
         using PersistenceStores restarted = database.Open();
-        (await restarted.Bounties.LoadBoardAsync(character, 20).ConfigureAwait(true)).Should().Equal(latest);
-        await restarted.Bounties.UpsertAsync(latest with { State = BountySlotState.Available }).ConfigureAwait(true);
-        (await restarted.Bounties.LoadBoardAsync(character, 19).ConfigureAwait(true)).Should().BeEmpty();
+        (await restarted.Bounties.LoadBoardAsync(character).ConfigureAwait(true)).Should().Be(held);
+        (await database.ScalarAsync("SELECT COUNT(*) FROM bounty_boards;").ConfigureAwait(true)).Should().Be(1);
     }
 
     [Theory]
     [OnEachProvider]
-    public async Task BountyStore_Expiry_KeepsTheWholeBoardThatHoldsAContract(DatabaseProvider provider)
+    public async Task BountyStore_SavesManyBoards_AndForgetsThoseWithoutAContract(DatabaseProvider provider)
     {
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-        Guid character = await CharacterAsync(stores).ConfigureAwait(true);
-        BountyProgressRecord[] held =
-        [
-            new(character, 5, 0, BountySlotState.Available, 0),
-            new(character, 5, 2, BountySlotState.Accepted, 3),
-            new(character, 5, 255, BountySlotState.Available, 2),
-        ];
-        foreach (BountyProgressRecord row in held)
-        {
-            await stores.Bounties.UpsertAsync(row).ConfigureAwait(true);
-        }
+        Guid hunter = await CharacterAsync(stores).ConfigureAwait(true);
+        Guid idler = Guid.NewGuid();
+        BountyBoardState held = new(5, 9, 2, new(0, 101, 8, 0));
+        await stores.Bounties.SaveBoardsAsync([new(hunter, held), new(idler, new BountyBoardState(5, 9, 2, null))]).ConfigureAwait(true);
 
-        await stores.Bounties.UpsertAsync(new BountyProgressRecord(character, 4, 1, BountySlotState.Available, 0)).ConfigureAwait(true);
-        await stores.Bounties.UpsertAsync(new BountyProgressRecord(character, 6, 1, BountySlotState.Available, 0)).ConfigureAwait(true);
-        await stores.Bounties.DeleteBeforeDayAsync(int.MaxValue).ConfigureAwait(true);
+        await stores.Bounties.ForgetBoardsWithoutContractAsync().ConfigureAwait(true);
 
-        using PersistenceStores restarted = database.Open();
-        (await restarted.Bounties.LoadBoardAsync(character, 6).ConfigureAwait(true)).Should().Equal(held);
-        await restarted.Bounties.UpsertAsync(held[1] with { State = BountySlotState.Available }).ConfigureAwait(true);
-        (await restarted.Bounties.LoadBoardAsync(character, 6).ConfigureAwait(true)).Should().BeEmpty();
-        (await restarted.Bounties.LoadBoardAsync(character, 4).ConfigureAwait(true)).Should().BeEmpty();
+        (await stores.Bounties.LoadBoardAsync(hunter).ConfigureAwait(true)).Should().Be(held);
+        (await stores.Bounties.LoadBoardAsync(idler).ConfigureAwait(true)).Should().BeNull();
+        await stores.Bounties.SaveBoardsAsync([new(hunter, held with { Held = null })]).ConfigureAwait(true);
+        (await stores.Bounties.LoadBoardAsync(hunter).ConfigureAwait(true)).Should().Be(held with { Held = null });
     }
 
     [Theory]

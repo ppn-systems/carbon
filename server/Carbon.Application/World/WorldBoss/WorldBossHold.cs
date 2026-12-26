@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.AI.Components;
@@ -118,11 +119,10 @@ internal sealed class WorldBossHold(
             return;
         }
 
-        int offset = outbound.Pending.Recipients.Count;
-        outbound.Pending.Recipients.AddRange(_viewers);
+        (int offset, int count) = outbound.Pending.AddRecipients(CollectionsMarshal.AsSpan(_viewers));
         outbound.Pending.EquipmentChanges.Add(new OutboundEquipmentChange(
             offset,
-            _viewers.Count,
+            count,
             fight.NetworkId,
             meta.HeadId,
             meta.ChestId,
