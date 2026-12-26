@@ -157,14 +157,14 @@ internal sealed class DayNightClockWidget
 
         Span<char> time = stackalloc char[5];
         ReadOnlySpan<char> clock = WorldClock.FormatTime(h, time);
-        spriteBatch.DrawOutlinedString(font, clock, new Vector2(rect.X + TextX, textY), UiPalette.TextPrimary, outline, 1, UiMetrics.BodyScale);
+        spriteBatch.DrawOutlinedString(font, clock, new Vector2(rect.X + TextX, textY), UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         float dayX = rect.X + TextX + font.MeasureString(clock, scale: UiMetrics.BodyScale).Width + 8f;
 
         Span<char> coordinates = stackalloc char[32];
         ReadOnlySpan<char> coords = MinimapRadarWidget.FormatCoordinates((int)MathF.Floor(playerTile.X), (int)MathF.Floor(playerTile.Y), coordinates);
         float coordsX = rect.Right - RightPadding - font.MeasureString(coords, scale: UiMetrics.CaptionScale).Width;
         float captionY = rect.Y + MathF.Floor((rect.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f);
-        spriteBatch.DrawOutlinedString(font, coords, new Vector2(MathF.Floor(coordsX), captionY), UiPalette.TextMuted, outline, 1, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(font, coords, new Vector2(MathF.Floor(coordsX), captionY), UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
 
         if (dayNumber is int day)
         {

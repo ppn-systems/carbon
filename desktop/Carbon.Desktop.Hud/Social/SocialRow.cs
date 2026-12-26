@@ -114,6 +114,6 @@ internal static class SocialRow
         Vector2 at = new(
             MathF.Floor(row.Right - UiMetrics.Space2 - width),
             MathF.Floor(row.Y + ((row.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f)));
-        spriteBatch.DrawOutlinedString(font, status, at, color, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(font, status, at, color, UiPalette.TextOutline, UiMetrics.CaptionScale);
     }
 }

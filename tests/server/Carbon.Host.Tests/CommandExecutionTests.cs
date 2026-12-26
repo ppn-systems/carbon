@@ -132,6 +132,8 @@ public sealed class CommandExecutionTests
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = directory,
+            Loop = directory,
+            Sessions = directory,
             ZoneTransfer = directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
@@ -192,6 +194,8 @@ public sealed class CommandExecutionTests
         return BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
+            Loop = world,
+            Sessions = world,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,

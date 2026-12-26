@@ -1,9 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Buffers;
 using System.Collections.Generic;
-using Carbon.Graphics.Batching.Common;
+using System.Runtime.InteropServices;
 using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
@@ -13,13 +12,13 @@ using Carbon.Graphics.OpenGL.Textures;
 namespace Carbon.Graphics.Fonts.TrueType;
 
 /// <summary>
-/// Zero-dependency, Native-AOT-safe TrueType (<c>.ttf</c>) rasterizer producing packed RGBA8 glyph atlases
+/// Zero-dependency, Native-AOT-safe TrueType (<c>.ttf</c>) rasterizer producing glyph atlases
 /// compatible with <see cref="BitmapFont"/> without requiring external native font libraries.
 /// Supports ordered multi-face font stacks so a fallback face can fill glyphs the primary face lacks (ADR-023 D5).
 /// </summary>
 public static class TrueTypeFontLoader
 {
-    private static List<TrueTypeGlyphBitmap> RasterizeGlyphs(
+    private static List<GlyphBitmap> RasterizeGlyphs(
         IReadOnlyList<FontFaceSource> faces,
         IReadOnlyList<CodePointRange> ranges,
         out FontMetrics metrics)
@@ -54,7 +53,7 @@ public static class TrueTypeFontLoader
             spaceAdvance = MathF.Round(pixelSize * 0.35f);
         }
 
-        List<TrueTypeGlyphBitmap> renderedGlyphs = new(128);
+        List<GlyphBitmap> renderedGlyphs = new(128);
         TrueTypeGlyphRasterizer rasterizer = new();
         HashSet<int> seen = [];
 
@@ -85,7 +84,7 @@ public static class TrueTypeFontLoader
                     continue;
                 }
 
-                TrueTypeGlyphBitmap bitmap = rasterizer.RasterizeGlyph(
+                GlyphBitmap bitmap = rasterizer.RasterizeGlyph(
                     layouts[faceIndex],
                     cp,
                     glyphId,
@@ -129,39 +128,8 @@ public static class TrueTypeFontLoader
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(texelsPerUnit, nameof(texelsPerUnit));
 
         IReadOnlyList<FontFaceSource> effectiveFaces = ScaleFaces(faces, texelsPerUnit);
-        List<TrueTypeGlyphBitmap> renderedGlyphs = RasterizeGlyphs(effectiveFaces, ranges, out FontMetrics metrics);
-        List<RasterizedGlyphInfo> glyphInfos = TrueTypeAtlasPacker.PackPooled(
-            renderedGlyphs,
-            out uint atlasWidth,
-            out uint atlasHeight,
-            out byte[] rentedBuffer,
-            out int byteCount);
-
-        Texture2D? texture = null;
-        BitmapFont? font = null;
-        try
-        {
-            texture = new Texture2D(
-                device.Gl,
-                device.StateCache,
-                atlasWidth,
-                atlasHeight,
-                TextureFormat.Rgba8,
-                TextureFilter.Linear,
-                TextureWrap.ClampToEdge);
-            texture.SetData(rentedBuffer.AsSpan(0, byteCount));
-            font = CreateFont(name, in metrics, glyphInfos, texture, texelsPerUnit);
-            texture = null;
-            BitmapFont result = font;
-            font = null;
-            return result;
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(rentedBuffer);
-            font?.Dispose();
-            texture?.Dispose();
-        }
+        List<GlyphBitmap> renderedGlyphs = RasterizeGlyphs(effectiveFaces, ranges, out FontMetrics metrics);
+        return BitmapFontBaker.Bake(device, name, in metrics, CollectionsMarshal.AsSpan(renderedGlyphs), texelsPerUnit, TextureFilter.Linear, fallbackCodePoint: '?');
     }
 
     private static IReadOnlyList<FontFaceSource> ScaleFaces(IReadOnlyList<FontFaceSource> faces, float texelsPerUnit)
@@ -178,31 +146,5 @@ public static class TrueTypeFontLoader
         }
 
         return scaled;
-    }
-
-    private static BitmapFont CreateFont(
-        string name,
-        in FontMetrics metrics,
-        IReadOnlyList<RasterizedGlyphInfo> glyphs,
-        ITexture texture,
-        float texelsPerUnit)
-    {
-        ArgumentNullException.ThrowIfNull(texture);
-        float u = 1f / texelsPerUnit;
-        BitmapFontAtlas atlas = new(texture, texelsPerUnit);
-        for (int i = 0; i < glyphs.Count; i++)
-        {
-            RasterizedGlyphInfo g = glyphs[i];
-            RectangleF rect = g.Bounds;
-            FontGlyph glyph = new(g.CodePoint, in rect, g.XOffset * u, g.YOffset * u, g.XAdvance * u);
-            atlas.AddGlyph(glyph);
-            if (g.CodePoint == '?')
-            {
-                atlas.FallbackGlyph = glyph;
-            }
-        }
-
-        FontMetrics m = new(metrics.FontSize * u, metrics.LineHeight * u, metrics.BaseLine * u, metrics.SpaceWidth * u, metrics.TabWidth * u);
-        return new BitmapFont(name, atlas, in m);
     }
 }

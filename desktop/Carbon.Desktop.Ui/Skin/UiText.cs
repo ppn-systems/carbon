@@ -35,7 +35,7 @@ public static class UiText
         }
 
         TextMeasureOutcome measured = font.MeasureString(text, TextLayoutOptions.Default, scale);
-        spriteBatch.DrawOutlinedString(font, text, Centered(in bounds, in measured), color, outline, 1, scale);
+        spriteBatch.DrawOutlinedString(font, text, Centered(in bounds, in measured), color, outline, scale);
     }
 
     /// <summary>
@@ -117,7 +117,7 @@ public static class UiText
         ReadOnlySpan<char> fitted = TruncateToWidth(font, text, maxWidth, scratch.Chars, out _, scale);
         if (!fitted.IsEmpty)
         {
-            spriteBatch.DrawOutlinedString(font, fitted, position, color, outline, 1, scale);
+            spriteBatch.DrawOutlinedString(font, fitted, position, color, outline, scale);
         }
     }
 
@@ -145,7 +145,7 @@ public static class UiText
         ReadOnlySpan<char> fitted = TruncateToWidth(font, text, maxWidth, scratch.Chars, out TextMeasureOutcome measured, scale);
         if (!fitted.IsEmpty)
         {
-            spriteBatch.DrawOutlinedString(font, fitted, Centered(in bounds, in measured), color, outline, 1, scale);
+            spriteBatch.DrawOutlinedString(font, fitted, Centered(in bounds, in measured), color, outline, scale);
         }
     }
 

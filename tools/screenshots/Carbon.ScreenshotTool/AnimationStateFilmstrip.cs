@@ -209,16 +209,16 @@ internal static class AnimationStateFilmstrip
 
             geom.End();
             sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
-            sprites.DrawOutlinedString(font, $"MONSTER WALK CYCLES, 8 PHASES PER LOOP ({page + 1}/{(ids.Length + WalkRowsPerPage - 1) / WalkRowsPerPage})", new Vector2(16f, 14f), gold, black, 1, 1.1f);
+            sprites.DrawOutlinedString(font, $"MONSTER WALK CYCLES, 8 PHASES PER LOOP ({page + 1}/{(ids.Length + WalkRowsPerPage - 1) / WalkRowsPerPage})", new Vector2(16f, 14f), gold, black, 1.1f);
             for (int col = 0; col < Columns; col++)
             {
-                sprites.DrawOutlinedString(font, $"{col}/8", new Vector2(LabelWidth + (col * WalkColWidth) + 8f, FirstRowY - 18f), cyan, black, 1, 0.8f);
+                sprites.DrawOutlinedString(font, $"{col}/8", new Vector2(LabelWidth + (col * WalkColWidth) + 8f, FirstRowY - 18f), cyan, black, 0.8f);
             }
 
             for (int row = 0; row < rows; row++)
             {
                 string name = art.TryGetMonster(ids[first + row], out CompiledVectorRig? rig) ? rig.Title : "-";
-                sprites.DrawOutlinedString(font, name, new Vector2(12f, FirstRowY + (row * WalkRowHeight) + 14f), white, black, 1, 0.8f);
+                sprites.DrawOutlinedString(font, name, new Vector2(12f, FirstRowY + (row * WalkRowHeight) + 14f), white, black, 0.8f);
             }
 
             sprites.End();
@@ -505,15 +505,15 @@ internal static class AnimationStateFilmstrip
         ColorRgba gold = new(250, 204, 21, 255);
         ColorRgba white = new(241, 245, 249, 255);
         ColorRgba cyan = new(125, 211, 252, 255);
-        sprites.DrawOutlinedString(font, title, new Vector2(16f, 14f), gold, black, 1, 1.1f);
+        sprites.DrawOutlinedString(font, title, new Vector2(16f, 14f), gold, black, 1.1f);
         for (int col = 0; col < Columns; col++)
         {
-            sprites.DrawOutlinedString(font, colLabel(col), new Vector2(LabelWidth + (col * ColWidth) + 8f, FirstRowY - 18f), cyan, black, 1, 0.8f);
+            sprites.DrawOutlinedString(font, colLabel(col), new Vector2(LabelWidth + (col * ColWidth) + 8f, FirstRowY - 18f), cyan, black, 0.8f);
         }
 
         for (int row = 0; row < rows; row++)
         {
-            sprites.DrawOutlinedString(font, rowLabel(row), new Vector2(12f, FirstRowY + (row * slots * RowHeight) + 40f), white, black, 1, 0.9f);
+            sprites.DrawOutlinedString(font, rowLabel(row), new Vector2(12f, FirstRowY + (row * slots * RowHeight) + 40f), white, black, 0.9f);
         }
 
         sprites.End();

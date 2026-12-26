@@ -18,7 +18,7 @@ internal static class AuctionWords
         if (text.Length > 0)
         {
             float y = MathF.Floor(line.Y + ((line.Height - (f.Font.LineHeight * scale)) * 0.5f));
-            f.SpriteBatch.DrawOutlinedString(f.Font, text, new Vector2(MathF.Floor(x), y), color, UiPalette.TextOutline, 1, scale);
+            f.SpriteBatch.DrawOutlinedString(f.Font, text, new Vector2(MathF.Floor(x), y), color, UiPalette.TextOutline, scale);
         }
     }
 

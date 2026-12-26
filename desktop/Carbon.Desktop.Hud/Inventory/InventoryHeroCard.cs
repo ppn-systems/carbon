@@ -121,5 +121,5 @@ internal sealed class InventoryHeroCard
 
     private static void Text(SpriteBatch spriteBatch, BitmapFont font, string text, float x, float middle, ColorRgba color, float scale) =>
         spriteBatch.DrawOutlinedString(
-            font, text, new Vector2(MathF.Floor(x), MathF.Floor(middle - (font.LineHeight * scale * 0.5f))), color, UiPalette.TextOutline, 1, scale);
+            font, text, new Vector2(MathF.Floor(x), MathF.Floor(middle - (font.LineHeight * scale * 0.5f))), color, UiPalette.TextOutline, scale);
 }

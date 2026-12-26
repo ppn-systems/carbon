@@ -81,7 +81,7 @@ internal static class ItemCardPainter
         float nameX = box.X + ItemCardLayout.SidePad + ItemCardLayout.Well + UiMetrics.Space2;
         TextLayoutOptions nameWrap = new(layout.NameWidth, wordWrap: true);
         spriteBatch.DrawOutlinedString(
-            font, content.Name, new Vector2(nameX, box.Y + ItemCardLayout.SidePad), in nameWrap, content.NameColor.WithAlphaFactor(alpha), outline, 1, UiMetrics.TitleScale);
+            font, content.Name, new Vector2(nameX, box.Y + ItemCardLayout.SidePad), in nameWrap, content.NameColor.WithAlphaFactor(alpha), outline, UiMetrics.TitleScale);
         spriteBatch.DrawOutlinedString(
             font,
             content.Kind,
@@ -89,7 +89,6 @@ internal static class ItemCardPainter
             in nameWrap,
             UiPalette.TextMuted.WithAlphaFactor(alpha),
             outline,
-            1,
             UiMetrics.CaptionScale);
 
         float left = box.X + ItemCardLayout.SidePad;
@@ -101,14 +100,14 @@ internal static class ItemCardPainter
             switch (row.Kind)
             {
                 case ItemCardRowKind.Note:
-                    spriteBatch.DrawOutlinedString(font, row.Text, new Vector2(left, top), in wrap, row.Color.WithAlphaFactor(alpha), outline, 1, UiMetrics.CaptionScale);
+                    spriteBatch.DrawOutlinedString(font, row.Text, new Vector2(left, top), in wrap, row.Color.WithAlphaFactor(alpha), outline, UiMetrics.CaptionScale);
                     break;
                 case ItemCardRowKind.Text:
-                    spriteBatch.DrawOutlinedString(font, row.Text, new Vector2(left, top), in wrap, row.Color.WithAlphaFactor(alpha), outline, 1, UiMetrics.BodyScale);
+                    spriteBatch.DrawOutlinedString(font, row.Text, new Vector2(left, top), in wrap, row.Color.WithAlphaFactor(alpha), outline, UiMetrics.BodyScale);
                     break;
                 case ItemCardRowKind.Stat:
                     float y = MathF.Floor(top + ((ItemCardLayout.RowHeight - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f));
-                    spriteBatch.DrawOutlinedString(font, row.Text, new Vector2(left, y), UiPalette.TextMuted.WithAlphaFactor(alpha), outline, 1, UiMetrics.BodyScale);
+                    spriteBatch.DrawOutlinedString(font, row.Text, new Vector2(left, y), UiPalette.TextMuted.WithAlphaFactor(alpha), outline, UiMetrics.BodyScale);
                     break;
                 case ItemCardRowKind.Rule:
                 default:
@@ -127,7 +126,6 @@ internal static class ItemCardPainter
                 new Vector2(box.X + labelX, MathF.Floor(box.Y + y + ((UiKeyCap.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f))),
                 UiPalette.TextMuted.WithAlphaFactor(alpha),
                 outline,
-                1,
                 UiMetrics.CaptionScale);
         }
 
@@ -152,13 +150,13 @@ internal static class ItemCardPainter
             float y = MathF.Floor(box.Y + layout.Tops[i] + ((ItemCardLayout.RowHeight - (fonts.Ui.LineHeight * UiMetrics.BodyScale)) * 0.5f));
             float width = fonts.Numeric.MeasureString(row.Value, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
             spriteBatch.DrawOutlinedString(
-                fonts.Numeric, row.Value, new Vector2(MathF.Floor(valueRight - width), y), row.Color.WithAlphaFactor(alpha), outline, 1, UiMetrics.BodyScale);
+                fonts.Numeric, row.Value, new Vector2(MathF.Floor(valueRight - width), y), row.Color.WithAlphaFactor(alpha), outline, UiMetrics.BodyScale);
             if (row.Sign != 0)
             {
                 ColorRgba delta = row.Better ? s_better : s_worse;
                 float deltaWidth = fonts.Numeric.MeasureString(row.Delta, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
                 spriteBatch.DrawOutlinedString(
-                    fonts.Numeric, row.Delta, new Vector2(MathF.Floor(right - deltaWidth), y), delta.WithAlphaFactor(alpha), outline, 1, UiMetrics.BodyScale);
+                    fonts.Numeric, row.Delta, new Vector2(MathF.Floor(right - deltaWidth), y), delta.WithAlphaFactor(alpha), outline, UiMetrics.BodyScale);
             }
         }
     }
