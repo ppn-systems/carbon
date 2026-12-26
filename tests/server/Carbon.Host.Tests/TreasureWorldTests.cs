@@ -432,6 +432,46 @@ public sealed class TreasureWorldTests
         (await disk.LoadAsync(restarted.CharacterId).ConfigureAwait(true)).Should().BeNull();
     }
 
+    [Fact]
+    public async Task Leaving_WithAWonHuntAfterTheLastTick_KeepsTheHuntForTheNextStart()
+    {
+        Fixture f = new();
+        _ = f.EnterPartner();
+        await f.RaiseGuardsAsync().ConfigureAwait(true);
+        await f.OpenTradeAsync().ConfigureAwait(true);
+        f.BleedGuardsToDeath();
+        f.Step(2);
+
+        f.World.FailPendingCommands(); // the server stops: no tick is left to drop a treasure
+        CharacterRecord saved = f.Leave("sign out");
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        Fixture restarted = new(store: f.Store, character: saved);
+        await restarted.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
+        restarted.Step(1);
+
+        restarted.Hunt.Should().NotBeNull("nothing was paid, so the row stays");
+    }
+
+    [Fact]
+    public async Task Hunt_ResumedWhileItsGuardsStand_ShowsThemNotTheCircle()
+    {
+        Fixture f = new();
+        await f.RaiseGuardsAsync().ConfigureAwait(true);
+
+        f.UseMap();
+        f.Statuses[^1].Event.Should().Be(TreasureEvent.Guarded);
+        // The line drops in a fight: the body lingers with its guards, and the same character comes back to it.
+        CharacterRecord entered = f.Saved();
+        f.Hero.LastCombatDamageTick = f.World.CurrentTick;
+        f.World.LeaveWorld(Conn).Should().BeTrue();
+        f.Statuses.Clear();
+        f.World.TryEnterWorld(Conn, entered).Status.Should().Be(OpStatus.Ok);
+        f.World.RefreshPlayerVisibility(Conn);
+        f.Step(1);
+
+        f.Statuses.Should().ContainSingle().Which.Event.Should().Be(TreasureEvent.Guarded);
+    }
+
     [Theory]
     [InlineData(MonsterRank.Elite, true)]
     [InlineData(MonsterRank.Boss, true)]

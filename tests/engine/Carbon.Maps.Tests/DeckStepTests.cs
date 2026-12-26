@@ -114,4 +114,18 @@ public sealed class DeckStepTests
         Assert.False(world.ResolveCircleCollision(ref position, 8f, uint.MaxValue, out _));
         Assert.Equal(before, position);
     }
+
+    [Fact]
+    public void ResolveCircleCollision_OnASpurBesideADeck_MeetsNoSlantedWall()
+    {
+        ChunkWorld2D world = DeckGround.Build(bankHeight: 1);
+        MapTile low = new(BiomeKind.LushPlains, 0.4f, 0.5f, 0.5f, false, 0, 0);
+        world.LayTile(3, DeckGround.Deck, low);
+        world.LayTile(4, DeckGround.Deck + 1, low);
+        Vector2 position = new((4f * 32f) + 8f, (DeckGround.Deck * 32f) + 8f);
+        Vector2 before = position;
+
+        Assert.False(world.ResolveCircleCollision(ref position, 6f, uint.MaxValue, out _));
+        Assert.Equal(before, position);
+    }
 }

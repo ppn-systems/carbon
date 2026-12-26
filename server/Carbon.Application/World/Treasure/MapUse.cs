@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items;
 using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
@@ -35,7 +34,7 @@ internal sealed class MapUse(
         if (hunts.Find(state.SourceCharacter.Id) is { } running)
         {
             // One hunt at a time.
-            statuses.QueueLocked(connectionId, TreasureEvent.Circle, running);
+            statuses.QueueLocked(connectionId, running.Standing, running);
             return true;
         }
 
