@@ -1,0 +1,81 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Underground;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Desktop.Tests;
+
+/// <summary>The light of the places under the ground.</summary>
+public sealed class UndergroundLightTests
+{
+    [Fact]
+    public void A_cave_is_dark_alike_at_every_hour_and_an_arena_less_so()
+    {
+        SkyLight noon = SkyLightRule.For(Under(12f, arena: false));
+
+        SkyLightRule.For(Under(0f, arena: false)).Ambient.Should().Be(noon.Ambient);
+        SkyLightRule.For(Under(19f, arena: false)).Ambient.Should().Be(noon.Ambient);
+        SkyLightRule.For(Under(12f, arena: true)).Ambient.X.Should().BeGreaterThan(noon.Ambient.X);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_first_second_is_never_darker_than_the_place(bool reduceFlashes)
+    {
+        float last = ArrivalCurve.Brightness(0f, reduceFlashes);
+        last.Should().Be(3f);
+        for (int ms = 10; ms <= 3000; ms += 10)
+        {
+            float now = ArrivalCurve.Brightness(ms / 1000f, reduceFlashes);
+            now.Should().BeInRange(1f, last);
+            last = now;
+        }
+
+        last.Should().Be(1f);
+    }
+
+    [Fact]
+    public void Torches_catch_one_after_another_and_all_burn_within_the_first_second()
+    {
+        for (int i = 1; i < ArenaTorches.Count; i++)
+        {
+            float age = 0.15f + (0.15f * i);
+            ArrivalCurve.TorchShare(i - 1, ArenaTorches.Count, age, false, false).Should().Be(1f);
+            ArrivalCurve.TorchShare(i, ArenaTorches.Count, age - 0.01f, false, false).Should().Be(0f);
+        }
+
+        ArrivalCurve.TorchShare(ArenaTorches.Count - 1, ArenaTorches.Count, 1f, false, false).Should().Be(1f);
+    }
+
+    [Fact]
+    public void Reduce_motion_lights_every_torch_from_the_start_and_reduce_flashes_fades_them_together()
+    {
+        ArrivalCurve.TorchShare(5, ArenaTorches.Count, 0f, reduceMotion: true, reduceFlashes: false).Should().Be(1f);
+        float first = ArrivalCurve.TorchShare(0, ArenaTorches.Count, 0.3f, false, true);
+        ArrivalCurve.TorchShare(5, ArenaTorches.Count, 0.3f, false, true).Should().Be(first).And.BeApproximately(0.5f, 1e-4f);
+    }
+
+    [Fact]
+    public void Arrival_starts_anew_under_the_ground_and_in_each_rift_room_only()
+    {
+        UndergroundArrival arrival = new();
+        arrival.Advance(new UndergroundSpot(UndergroundPlace.Cave, 0), 0.1f);
+        arrival.Advance(new UndergroundSpot(UndergroundPlace.Cave, 0), 0.5f);
+        arrival.Advance(new UndergroundSpot(UndergroundPlace.Crypt, 0), 0.25f);
+        arrival.Age.Should().BeApproximately(0.75f, 1e-4f);
+
+        arrival.Advance(new UndergroundSpot(UndergroundPlace.RiftRoom, 1), 0.1f);
+        arrival.Age.Should().Be(0f);
+        arrival.Advance(new UndergroundSpot(UndergroundPlace.RiftRoom, 1), 0.1f);
+        arrival.Advance(new UndergroundSpot(UndergroundPlace.RiftRoom, 2), 0.1f);
+        arrival.Age.Should().Be(0f);
+    }
+
+    private static SkyConditions Under(float hour, bool arena) =>
+        new(WorldKind.Dungeon, hour, MoonPhase.FullMoon, NightEventKind.None, NightEventPhase.None, 0f, false, 0f, false, arena);
+}

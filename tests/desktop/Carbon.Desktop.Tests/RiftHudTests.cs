@@ -8,10 +8,11 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Networking.Commerce;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Rift;
+using Carbon.Maps.Tower;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -115,22 +116,24 @@ public sealed class RiftHudTests
     }
 
     [Fact]
-    public void Room_InARun_IsLitByTorchesInsideIt_AndNothingElsewhere()
+    public void Arena_IsLitByTorchesInsideIt_WithOrWithoutARun_AndNothingElsewhere()
     {
-        RiftView run = Apply(default, p => p.Phase = RiftPhase.Run);
         (int x, int y) = RiftArenaLayout.GetOrigin(2, 1);
         Vector2 inRoom = new((x + 10) * 32f, (y + 10) * 32f);
-        Span<(int Tx, int Ty)> torches = stackalloc (int, int)[RiftTorchRenderer.Count];
+        Span<(int Tx, int Ty)> torches = stackalloc (int, int)[ArenaTorches.Count];
 
-        RiftTorchRenderer.CopyTorches(in run, inRoom, 32f, torches).Should().Be(RiftTorchRenderer.Count);
+        ArenaTorches.CopyTorches(UndergroundPlace.RiftRoom, inRoom, 32f, torches).Should().Be(ArenaTorches.Count);
         foreach ((int tx, int ty) in torches)
         {
             RiftArenaLayout.TryGetRoom(tx, ty, out int zone, out int room).Should().BeTrue();
             (zone, room).Should().Be((2, 1));
         }
 
-        RiftTorchRenderer.CopyTorches(default, inRoom, 32f, torches).Should().Be(0);
-        RiftTorchRenderer.CopyTorches(in run, new Vector2(-64f, -64f), 32f, torches).Should().Be(0);
+        (int towerX, int towerY) = TowerArenaLayout.GetOrigin(5);
+        Vector2 onFloor = new((towerX + 10) * 32f, (towerY + 10) * 32f);
+        ArenaTorches.CopyTorches(UndergroundPlace.TowerArena, onFloor, 32f, torches).Should().Be(ArenaTorches.Count);
+        ArenaTorches.CopyTorches(UndergroundPlace.Cave, inRoom, 32f, torches).Should().Be(0);
+        ArenaTorches.CopyTorches(UndergroundPlace.RiftRoom, new Vector2(-64f, -64f), 32f, torches).Should().Be(0);
     }
 
     [Theory]

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
@@ -8,6 +9,7 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.Water;
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Streaming;
 
@@ -56,6 +58,8 @@ internal sealed class FrameClocks
         this.Time += step.Dt;
         this.HeroLight = PlayerLightResolver.Resolve(world, world);
         _sky.Enter(world.WorldKind);
+        Vector2 hero = world.LocalPlayerInterpolatedPosition / chunks.TileSize;
+        _sky.Arrival.Advance(UndergroundPlaces.At(chunks.Generator, (int)MathF.Floor(hero.X), (int)MathF.Floor(hero.Y)), step.Dt);
         _sky.Scene.NightVisionActive = this.HeroLight.HasNightVision;
         WaterView water = world.LocalWater;
         _sky.Scene.Depth = DepthLight.For(in water);

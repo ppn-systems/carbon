@@ -77,12 +77,10 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
 
             post.Composite(
                 in plan,
-                mood.Apply(TimeOfDayGrading.Sample(
-                    clock.Hour,
-                    scene.Light.Rain,
-                    scene.Light.Moon,
-                    scene.Light.BloodMoon,
-                    scene.Light.BloodWarning)),
+                mood.Apply(scene.Underground
+                    ? TimeOfDayGrading.Underground
+                    : TimeOfDayGrading.Sample(
+                        clock.Hour, scene.Light.Rain, scene.Light.Moon, scene.Light.BloodMoon, scene.Light.BloodWarning)),
                 scene.SceneAmbient,
                 frame.Width,
                 frame.Height,

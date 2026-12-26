@@ -5,9 +5,9 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -21,7 +21,8 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 /// Nothing lives in caves, and no rain falls there.
 /// </summary>
 /// <param name="wilds">The wild things, which this finds the places of.</param>
-internal sealed class GroundSky(Wilds wilds)
+/// <param name="arrival">Where under the ground the hero stands and since when.</param>
+internal sealed class GroundSky(Wilds wilds, UndergroundArrival arrival)
 {
     private const float Cell = 1.5f;
 
@@ -45,13 +46,12 @@ internal sealed class GroundSky(Wilds wilds)
         FireScene scene = new(
             sky.Time, WildPixels.Length(Cell, WildPixels.Of(batch)), sky.Rain, sky.Rich && !sky.ReduceMotion, !sky.Rich || sky.ReduceMotion,
             sky.ReduceFlashes, sky.Gloom > 0.02f);
-        RiftView rift = world.Rift.View;
         if (world.WorldKind == WorldKind.Dungeon)
         {
             wilds.Clear();
             _lamps.Glass.Clear(); // the lanterns of the last world are not hung here
             _fires.Draw(batch, chunkWorld, lights, in seen, in scene);
-            RiftTorchRenderer.Draw(batch, in rift, world.LocalPlayerInterpolatedPosition, lights, tileSize, in seen, in scene);
+            ArenaTorches.Draw(batch, arrival, world.LocalPlayerInterpolatedPosition, lights, tileSize, in seen, in scene, sky.ReduceMotion);
             return;
         }
 
@@ -69,6 +69,5 @@ internal sealed class GroundSky(Wilds wilds)
 
         _fires.Draw(batch, chunkWorld, lights, in seen, in scene, roofs);
         _lamps.Draw(batch, chunkWorld, world.WorldKind, lights, in seen, in scene, sky.Gloom, sky.Rich);
-        RiftTorchRenderer.Draw(batch, in rift, world.LocalPlayerInterpolatedPosition, lights, tileSize, in seen, in scene);
     }
 }
