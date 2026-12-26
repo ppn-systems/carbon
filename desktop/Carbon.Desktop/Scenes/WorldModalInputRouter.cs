@@ -11,35 +11,27 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Input;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Character;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Scenes;
 
 /// <summary>
-/// Routes modal mouse/scroll/drop inputs for <see cref="WorldGameplayScene"/> across Settings, Inventory, Character,
-/// Skills, Crafting, and Forge Anvil modals (SRP).
+/// Routes the settings window's presses and the wheel for <see cref="WorldGameplayScene"/> (SRP).
 /// </summary>
 internal sealed class WorldModalInputRouter(
     IWorldSession session,
     HudOverlayRenderer hud,
     HudUiState hudState,
-    InventoryInputController inventoryInput,
     DesktopOptions options,
     MenuFlow flow,
     Action<int> applyZoomPreset,
     Action<Task> startPendingLogout)
 {
-    private readonly CreativeCatalogInput _creative = new(session, hud, hudState, inventoryInput);
-
     /// <summary>Saves the pack choices once the pause menu no longer shows its mods page, whichever way it was left.</summary>
     public void SaveModChoicesOnLeave(bool leavingWorld = false)
     {
@@ -175,11 +167,7 @@ internal sealed class WorldModalInputRouter(
             return;
         }
 
-        if (hud.InventoryDialog.IsOpen)
-        {
-            hud.InventoryDialog.Adjust(-scrollSlotDelta);
-        }
-        else if (this.WindowTookWheel(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
+        if (this.WindowTookWheel(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
         {
             // The window on top used the wheel.
         }
@@ -198,89 +186,9 @@ internal sealed class WorldModalInputRouter(
         }
     }
 
-    public void HandlePlayerModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight)
-    {
-        if (hud.InventoryDialog.IsOpen && hud.PlayerWindow.ActiveTab == PlayerModalTab.Inventory)
-        {
-            inventoryInput.HandleTabInput(in input, windowWidth, windowHeight);
-            hud.InventoryTab.CarriedSlot = inventoryInput.CarriedSlot;
-            return;
-        }
-
-        Vector2 mouseScreen = input.MouseScreenPosition;
-        if (hud.PlayerWindow.ActiveTab == PlayerModalTab.Inventory)
-        {
-            if (session.IsLocalPlayerCreative && _creative.TryHandle(in input, windowWidth, windowHeight))
-            {
-                return;
-            }
-
-            if (input.LeftClickPressed &&
-                hud.InventoryTab.TryHitTestInventoryCharacterDetailsButton(mouseScreen, windowWidth, windowHeight))
-            {
-                inventoryInput.ResetDragState();
-                hud.PlayerWindow.ReturnToInventoryOnClose = true;
-                hud.PlayerWindow.ActiveTab = PlayerModalTab.Character;
-            }
-            else if (input.LeftClickPressed &&
-                     hud.InventoryTab.TryHitTestInventorySkillsButton(mouseScreen, windowWidth, windowHeight))
-            {
-                if (hud.PlayerWindow.HasAccessibleClassSkills(session))
-                {
-                    inventoryInput.ResetDragState();
-                    hud.PlayerWindow.ReturnToInventoryOnClose = true;
-                    hud.PlayerWindow.ActiveTab = PlayerModalTab.Skills;
-                }
-                else
-                {
-                    hud.PushNotification(Abstractions.Localization.GameText.Get("notice.skills_need_class"), NoticeTone.Warning);
-                }
-            }
-            else if (input.LeftClickPressed &&
-                     hud.InventoryTab.TryHitTestInventorySortButton(mouseScreen, windowWidth, windowHeight))
-            {
-                inventoryInput.ResetDragState();
-                _ = session.Bag.TrySortInventory();
-            }
-            else if (input.LeftClickPressed &&
-                     hud.InventoryTab.TryHitTestInventoryQuickStackButton(mouseScreen, windowWidth, windowHeight))
-            {
-                inventoryInput.ResetDragState();
-                inventoryInput.RequestQuickStack();
-            }
-            else
-            {
-                inventoryInput.HandleTabInput(in input, windowWidth, windowHeight);
-            }
-        }
-        else
-        {
-            HudWindowInput frame = WindowFrames.Of(in input, windowWidth, windowHeight);
-            hud.Input.DeliverInput(session, in frame);
-        }
-
-        hud.InventoryTab.CarriedSlot = inventoryInput.CarriedSlot;
-    }
-
     private bool WindowTookWheel(int notches, Vector2 mouse, int windowWidth, int windowHeight)
     {
         HudWindowInput frame = new(mouse, windowWidth, windowHeight);
         return hud.Input.DeliverWheel(session, in frame, notches);
-    }
-
-    public void HandleCarriedDrop(in DesktopInputFrame input)
-    {
-        if (!input.DropItemPressed || hudState.IsCapturingText || !hud.PlayerWindow.IsOpen || inventoryInput.CarriedSlot < 0 || hud.InventoryDialog.IsOpen)
-        {
-            return;
-        }
-
-        _ = inventoryInput.RequestDrop(inventoryInput.CarriedSlot, 1);
-        Span<ItemSlot> afterDrop = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(afterDrop);
-        if (inventoryInput.CarriedSlot >= afterDrop.Length || afterDrop[inventoryInput.CarriedSlot].Quantity <= 1)
-        {
-            inventoryInput.ResetDragState();
-        }
     }
 }

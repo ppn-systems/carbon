@@ -20,21 +20,18 @@ internal sealed class GameplayHotkeyRouter
     private readonly IWorldSession _session;
     private readonly HudOverlayRenderer _hud;
     private readonly HudUiState _state;
-    private readonly InventoryInputController _inventoryInput;
     private readonly Action _toggleForge;
 
     /// <summary>Initializes a new instance of the <see cref="GameplayHotkeyRouter"/> class.</summary>
     /// <param name="session">World session.</param>
     /// <param name="hud">HUD renderer (inventory dialog, status details, toasts, settings).</param>
     /// <param name="state">HUD window state.</param>
-    /// <param name="inventoryInput">Inventory input, whose drag a window change resets.</param>
     /// <param name="toggleForge">Opens or closes the forge window.</param>
-    public GameplayHotkeyRouter(IWorldSession session, HudOverlayRenderer hud, HudUiState state, InventoryInputController inventoryInput, Action toggleForge)
+    public GameplayHotkeyRouter(IWorldSession session, HudOverlayRenderer hud, HudUiState state, Action toggleForge)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));
         _state = state ?? throw new ArgumentNullException(nameof(state));
-        _inventoryInput = inventoryInput ?? throw new ArgumentNullException(nameof(inventoryInput));
         _toggleForge = toggleForge ?? throw new ArgumentNullException(nameof(toggleForge));
     }
 
@@ -114,7 +111,6 @@ internal sealed class GameplayHotkeyRouter
             else if (top is not null)
             {
                 _state.Windows.Close(top);
-                _inventoryInput.ResetDragState();
             }
             else if (_state.BuildPalette.IsDragging)
             {
@@ -165,7 +161,6 @@ internal sealed class GameplayHotkeyRouter
             }
             else
             {
-                _inventoryInput.ResetDragState();
                 _hud.Input.OpenWorldMapModal(_session);
             }
         }
@@ -182,13 +177,11 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleInventoryPressed)
         {
-            _inventoryInput.ResetDragState();
             _ = _hud.PlayerWindow.OpenOrToggle(_session, PlayerModalTab.Inventory);
         }
 
         if (input.ToggleCraftPressed)
         {
-            _inventoryInput.ResetDragState();
             _ = _hud.PlayerWindow.OpenOrToggle(_session, PlayerModalTab.Crafting);
         }
 
@@ -199,7 +192,6 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleRepairPressed)
         {
-            _inventoryInput.ResetDragState();
             _hud.RepairWindow.Toggle();
         }
 
@@ -213,7 +205,6 @@ internal sealed class GameplayHotkeyRouter
             {
                 // The palette hides under a window, so its key brings it back rather than closing it unseen.
                 _state.Windows.CloseAll();
-                _inventoryInput.ResetDragState();
                 if (!_state.BuildPalette.IsOpen)
                 {
                     _state.BuildPalette.Toggle();
@@ -230,7 +221,6 @@ internal sealed class GameplayHotkeyRouter
             else
             {
                 _state.Windows.CloseAll();
-                _inventoryInput.ResetDragState();
                 _hud.SocialWindow.Open(_hud.SocialWindow.State.ActiveTab);
             }
         }
@@ -255,7 +245,6 @@ internal sealed class GameplayHotkeyRouter
             }
             else
             {
-                _inventoryInput.ResetDragState();
                 _hud.Input.OpenCodexModal();
             }
         }
@@ -268,7 +257,6 @@ internal sealed class GameplayHotkeyRouter
             }
             else
             {
-                _inventoryInput.ResetDragState();
                 _hud.Input.OpenPetModal(_session);
             }
         }

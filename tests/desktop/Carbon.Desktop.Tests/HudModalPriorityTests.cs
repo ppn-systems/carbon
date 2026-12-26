@@ -212,10 +212,10 @@ public sealed class HudModalPriorityTests : IDisposable
 
         Open(_hud, name);
         _session.Inner.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32));
-        OpenWindowInput input = new(_session, _hud.Input, _hud.State, null!);
+        OpenWindowInput input = new(_session, _hud.Input, _hud.State);
         DesktopInputFrame frame = default;
 
-        input.Handle(in frame, Width, Height).Should().BeTrue();
+        input.Handle(in frame, Width, Height, 0f).Should().BeTrue();
     }
 
     [Theory]
@@ -345,8 +345,7 @@ public sealed class HudModalPriorityTests : IDisposable
 
     private void Escape()
     {
-        InventoryInputController inventory = new(_session);
-        GameplayHotkeyRouter router = new(_session, _hud, _hud.State, inventory, static () => { });
+        GameplayHotkeyRouter router = new(_session, _hud, _hud.State, static () => { });
         DesktopInputFrame frame = default(DesktopInputFrame) with { EscapePressed = true };
         router.RouteEscape(in frame);
     }

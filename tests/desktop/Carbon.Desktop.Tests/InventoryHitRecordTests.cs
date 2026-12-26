@@ -61,20 +61,21 @@ public sealed class InventoryHitRecordTests : BagRecordTestBase
             for (int x = 0; x < width; x += Raster)
             {
                 Vector2 point = new(x, y);
+                (Vector2 on, int wide, int high) = this.Stage.OnCanvas(point, width, height);
                 _ = answers.Append(tab.Contains(point, width, height) ? 'W' : '-')
                     .Append(tab.HitCloseButton(point, width, height) ? 'X' : '-')
                     .Append(tab.TryHitTestInventorySlot(point, width, height, out ushort slot)
                     ? slot.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-")
-                    .Append(tab.TryHitTestInventoryCharacterDetailsButton(point, width, height) ? 'P' : '-')
-                    .Append(tab.TryHitTestInventorySkillsButton(point, width, height) ? 'K' : '-')
-                    .Append(tab.TryHitTestInventorySortButton(point, width, height) ? 'O' : '-')
-                    .Append(tab.TryHitTestInventoryQuickStackButton(point, width, height) ? 'Q' : '-')
-                    .Append((int)tab.HitTestInventoryDialog(point, width, height))
-                    .Append(tab.TryHitTestCreativeSearchBox(point, width, height, out bool clear) ? clear ? 'C' : 'F' : '-')
-                    .Append(tab.TryHitTestCreativeTrashButton(point, width, height) ? 'D' : '-')
-                    .Append(tab.TryHitTestCreativeCategoryTab(point, width, height, out int category)
+                    .Append(tab.Widget.TryHitTestButton(InventoryButton.Potentials, on, wide, high) ? 'P' : '-')
+                    .Append(tab.Widget.TryHitTestButton(InventoryButton.Skills, on, wide, high) ? 'K' : '-')
+                    .Append(tab.Widget.TryHitTestButton(InventoryButton.Sort, on, wide, high) ? 'O' : '-')
+                    .Append(tab.Widget.TryHitTestButton(InventoryButton.QuickStack, on, wide, high) ? 'Q' : '-')
+                    .Append((int)tab.Widget.Question.HitTest(on, wide, high))
+                    .Append(tab.TryHitTestCreativeSearchBox(on, wide, high, out bool clear) ? clear ? 'C' : 'F' : '-')
+                    .Append(tab.TryHitTestCreativeTrashButton(on, wide, high) ? 'D' : '-')
+                    .Append(tab.TryHitTestCreativeCategoryTab(on, wide, high, out int category)
                     ? category.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-")
-                    .Append(tab.TryHitTestCreativeCatalogItem(this.Stage.World, point, width, height, out ushort item, out int most)
+                    .Append(tab.TryHitTestCreativeCatalogItem(this.Stage.World, on, wide, high, out ushort item, out int most)
                     ? $"{item}x{most}" : "-")
                     .Append(';');
             }

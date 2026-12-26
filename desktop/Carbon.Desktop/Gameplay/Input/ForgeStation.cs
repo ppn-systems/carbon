@@ -14,7 +14,6 @@ internal sealed class ForgeStation(
     IWorldSession session,
     HudWindowRegistry windows,
     ForgeWindow window,
-    InventoryInputController inventoryInput,
     DesktopOptions options)
 {
     private bool _previewStarted;
@@ -26,16 +25,7 @@ internal sealed class ForgeStation(
     /// asks too.
     /// </summary>
     /// <returns><see langword="true"/> when the window is open; <see langword="false"/> when no forge station is in reach.</returns>
-    public bool Open()
-    {
-        if (!window.TryOpen(session))
-        {
-            return false;
-        }
-
-        inventoryInput.ResetDragState();
-        return true;
-    }
+    public bool Open() => window.TryOpen(session);
 
     public void Toggle()
     {

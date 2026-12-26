@@ -39,6 +39,22 @@ public sealed class PlayerWindow : HudWindow
     /// <inheritdoc/>
     public override bool IsCapturingText => this.IsOpen && this.Active.IsCapturingText;
 
+    /// <summary>Puts a stack carried over the bag back without a request.</summary>
+    public void PutDown() => _inventory.PutDown();
+
+    // The bag's page takes its own frame: a drag, a question, the catalog. The other pages hear it as any window does.
+    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    {
+        if (this.ActiveTab == PlayerModalTab.Inventory)
+        {
+            _inventory.HandleInput(session, in input);
+        }
+        else
+        {
+            base.HandleInput(session, in input);
+        }
+    }
+
     internal override bool IsCarryingStack => _inventory.CarriedSlot >= 0 || _inventory.Creative.CarriedItemId != 0;
 
     internal override int FocusPage => ((int)this.ActiveTab << 4) | this.Active.FocusPage;
@@ -80,7 +96,7 @@ public sealed class PlayerWindow : HudWindow
         this.ActiveTab = tab;
         if (tab != PlayerModalTab.Inventory)
         {
-            _inventory.CarriedSlot = -1;
+            this.PutDown();
         }
 
         return true;
@@ -103,7 +119,7 @@ public sealed class PlayerWindow : HudWindow
     internal override void OnClosed()
     {
         this.ReturnToInventoryOnClose = false;
-        _inventory.CarriedSlot = -1;
+        this.PutDown();
     }
 
     internal override void Render(in HudWindowFrame f)

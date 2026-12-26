@@ -4,22 +4,20 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Scenes;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>
-/// Gives a frame's input to the open window: the window itself, or the player modal's router.
+/// Gives a frame's input to the open window.
 /// The order is the scene's input priority.
 /// </summary>
 internal sealed class OpenWindowInput(
     IWorldSession session,
     HudInput hudInput,
-    HudUiState hudState,
-    WorldModalInputRouter modalRouter)
+    HudUiState hudState)
 {
     /// <summary>Returns <see langword="false"/> when no window is open, so the input is the world's.</summary>
-    public bool Handle(in DesktopInputFrame input, int windowWidth, int windowHeight)
+    public bool Handle(in DesktopInputFrame input, int windowWidth, int windowHeight, float dt)
     {
         // A hidden HUD draws no window: the input is the world's.
         if (!hudState.IsVisible)
@@ -31,15 +29,11 @@ internal sealed class OpenWindowInput(
         {
             case null:
                 return false;
-            case PlayerWindow:
-                modalRouter.HandlePlayerModalInput(in input, windowWidth, windowHeight);
-                return true;
-
             // A window that only a server fills has no input of its own in a solo world.
             case PlayerTradeWindow or SocialWindow when hudState.IsSingleplayer:
                 return false;
             default:
-                HudWindowInput frame = WindowFrames.Of(in input, windowWidth, windowHeight);
+                HudWindowInput frame = WindowFrames.Of(in input, windowWidth, windowHeight, dt, hudState.IsCapturingText);
                 hudInput.DeliverInput(session, in frame);
                 return true;
         }

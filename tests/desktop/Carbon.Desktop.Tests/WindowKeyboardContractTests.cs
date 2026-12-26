@@ -92,8 +92,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _fake.Inner.Monsters.Returns(new SyncedMonsterCatalog());
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
-        InventoryInputController inventory = new(_fake);
-        _router = new GameplayHotkeyRouter(_fake, _hud, _state, inventory, () =>
+        _router = new GameplayHotkeyRouter(_fake, _hud, _state, () =>
         {
             bool open = !_hud.ForgeWindow.IsOpen;
             _hud.State.Windows.CloseAll();

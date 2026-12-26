@@ -4,32 +4,28 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Input;
+using Carbon.Desktop.Hud.Windows;
 
-namespace Carbon.Desktop.Gameplay.Input;
+namespace Carbon.Desktop.Hud.Inventory;
 
 /// <summary>The presses on the creative catalog (ADR-078): its tabs, search box, destroy slot, items and what is carried from it.</summary>
-internal sealed class CreativeCatalogInput(
-    IWorldSession session,
-    HudOverlayRenderer hud,
-    HudUiState state,
-    InventoryInputController inventory)
+internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests requests)
 {
-    private CreativeCatalogState Catalog => hud.InventoryTab.Creative;
+    private CreativeCatalogState Catalog => tab.Creative;
 
     /// <summary>Gives the catalog this frame's presses.</summary>
     /// <returns><see langword="true"/> when the frame is used up, so the bag under the catalog takes nothing of it.</returns>
-    public bool TryHandle(in DesktopInputFrame input, int width, int height)
+    public bool TryHandle(IWorldSession session, in HudWindowInput input)
     {
-        Vector2 mouse = input.MouseScreenPosition;
-        if (hud.InventoryTab.TryScrubCreativeScrollbar(mouse, width, height, input.LeftClickPressed, input.LeftMouseDown))
+        Vector2 mouse = input.Mouse;
+        int width = input.ViewportWidth;
+        int height = input.ViewportHeight;
+        if (tab.TryScrubCreativeScrollbar(mouse, width, height, input.LeftPressed, input.LeftHeld))
         {
             return true;
         }
 
-        if (input.LeftClickPressed && (this.TryChangeTab(mouse, width, height) || this.TryDestroy(in input, width, height)))
+        if (input.LeftPressed && (this.TryChangeTab(mouse, width, height) || this.TryDestroy(session, in input)))
         {
             return true;
         }
@@ -37,23 +33,23 @@ internal sealed class CreativeCatalogInput(
         // The survival tab is the bag itself: only what was taken from the catalog is the catalog's there.
         if (!this.Catalog.IsSurvivalTab)
         {
-            if (input.LeftClickPressed && this.TrySearch(mouse, width, height))
+            if (input.LeftPressed && this.TrySearch(mouse, width, height))
             {
                 return true;
             }
 
-            if (this.TryPressItem(in input, width, height))
+            if (this.TryPressItem(session, in input))
             {
                 return true;
             }
         }
 
-        return this.TryPlaceCarried(in input, width, height);
+        return this.TryPlaceCarried(session, in input);
     }
 
     private bool TryChangeTab(Vector2 mouse, int width, int height)
     {
-        if (!hud.InventoryTab.TryHitTestCreativeCategoryTab(mouse, width, height, out int tabIndex))
+        if (!tab.TryHitTestCreativeCategoryTab(mouse, width, height, out int tabIndex))
         {
             return false;
         }
@@ -66,39 +62,39 @@ internal sealed class CreativeCatalogInput(
     }
 
     // The destroy slot takes the carried bag stack or catalog item; empty handed, Shift clears the bag.
-    private bool TryDestroy(in DesktopInputFrame input, int width, int height)
+    private bool TryDestroy(IWorldSession session, in HudWindowInput input)
     {
-        if (!hud.InventoryTab.TryHitTestCreativeTrashButton(input.MouseScreenPosition, width, height))
+        if (!tab.TryHitTestCreativeTrashButton(input.Mouse, input.ViewportWidth, input.ViewportHeight))
         {
             return false;
         }
 
-        if (inventory.CarriedSlot >= 0)
+        if (tab.CarriedSlot >= 0)
         {
-            this.DestroyCarriedStack();
+            this.DestroyCarriedStack(session);
         }
         else if (this.Catalog.CarriedItemId != 0)
         {
             this.Catalog.ClearCarried();
         }
-        else if (input.ShiftHeld)
+        else if (input.Shift)
         {
-            inventory.RequestClearBag();
+            requests.Clear(session);
         }
 
         return true;
     }
 
-    private void DestroyCarriedStack()
+    private void DestroyCarriedStack(IWorldSession session)
     {
-        ushort slot = (ushort)inventory.CarriedSlot;
-        inventory.ResetDragState();
-        inventory.RequestDestroy(slot);
+        ushort slot = (ushort)tab.CarriedSlot;
+        bag.PutDown();
+        requests.Destroy(session, slot);
     }
 
     private bool TrySearch(Vector2 mouse, int width, int height)
     {
-        if (!hud.InventoryTab.TryHitTestCreativeSearchBox(mouse, width, height, out bool clearClicked))
+        if (!tab.TryHitTestCreativeSearchBox(mouse, width, height, out bool clearClicked))
         {
             this.Catalog.SearchInput.IsFocused = false;
             return false;
@@ -114,17 +110,17 @@ internal sealed class CreativeCatalogInput(
         return true;
     }
 
-    private bool TryPressItem(in DesktopInputFrame input, int width, int height)
+    private bool TryPressItem(IWorldSession session, in HudWindowInput input)
     {
-        if (!(input.LeftClickPressed || input.RightClickPressed) ||
-            !hud.InventoryTab.TryHitTestCreativeCatalogItem(session, input.MouseScreenPosition, width, height, out ushort itemId, out int maxStack))
+        if (!(input.LeftPressed || input.RightPressed) ||
+            !tab.TryHitTestCreativeCatalogItem(session, input.Mouse, input.ViewportWidth, input.ViewportHeight, out ushort itemId, out int maxStack))
         {
             return false;
         }
 
-        if (input.LeftClickPressed)
+        if (input.LeftPressed)
         {
-            this.TakeItem(itemId, maxStack, input.ShiftHeld);
+            this.TakeItem(session, itemId, maxStack, input.Shift);
         }
         else if (this.Catalog.CarriedItemId != 0)
         {
@@ -138,11 +134,11 @@ internal sealed class CreativeCatalogInput(
         return true;
     }
 
-    private void TakeItem(ushort itemId, int maxStack, bool shift)
+    private void TakeItem(IWorldSession session, ushort itemId, int maxStack, bool shift)
     {
-        if (inventory.CarriedSlot >= 0)
+        if (tab.CarriedSlot >= 0)
         {
-            this.DestroyCarriedStack();
+            this.DestroyCarriedStack(session);
         }
         else if (shift)
         {
@@ -151,7 +147,7 @@ internal sealed class CreativeCatalogInput(
         }
         else if (this.Catalog.CarriedItemId == 0)
         {
-            inventory.ResetDragState();
+            bag.PutDown();
             this.Catalog.CarriedItemId = itemId;
             this.Catalog.CarriedQuantity = 1;
         }
@@ -166,31 +162,30 @@ internal sealed class CreativeCatalogInput(
     }
 
     // What is carried from the catalog: left puts the stack in a slot or lets it go beside the window, right puts one.
-    private bool TryPlaceCarried(in DesktopInputFrame input, int width, int height)
+    private bool TryPlaceCarried(IWorldSession session, in HudWindowInput input)
     {
-        if (this.Catalog.CarriedItemId == 0 || !(input.LeftClickPressed || input.RightClickPressed))
+        if (this.Catalog.CarriedItemId == 0 || !(input.LeftPressed || input.RightPressed))
         {
             return false;
         }
 
-        Vector2 mouse = input.MouseScreenPosition;
-        if (hud.InventoryTab.TryHitTestInventorySlot(mouse, width, height, out ushort slot))
+        if (tab.TryHitSlot(input.Mouse, input.ViewportWidth, input.ViewportHeight, out ushort slot))
         {
-            ushort quantity = input.LeftClickPressed ? this.Catalog.CarriedQuantity : (ushort)1;
+            ushort quantity = input.LeftPressed ? this.Catalog.CarriedQuantity : (ushort)1;
             _ = session.Bag.TryCreativeSpawnItem(this.Catalog.CarriedItemId, quantity, slot, CreativeInventoryOp.SetSlot);
-            if (input.LeftClickPressed && !input.ShiftHeld)
+            if (input.LeftPressed && !input.Shift)
             {
                 this.Catalog.ClearCarried();
             }
         }
-        else if (!input.LeftClickPressed)
+        else if (!input.LeftPressed)
         {
             this.Catalog.ClearCarried();
         }
-        else if (!hud.Input.IsPointInActiveModal(mouse, width, height))
+        else if (!tab.Contains(input.Mouse, input.ViewportWidth, input.ViewportHeight))
         {
             this.Catalog.ClearCarried();
-            state.Windows.Close(hud.PlayerWindow);
+            tab.CloseWindow();
         }
 
         return true;

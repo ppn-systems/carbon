@@ -10,7 +10,6 @@ using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.Batching.Geometry;
@@ -21,7 +20,6 @@ using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Trade;
-using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -105,13 +103,11 @@ public sealed class WindowFrameTests : IAsyncDisposable
     [Fact]
     public void InventoryCloseButton_Click_ClosesTheWindow()
     {
-        InventoryInputController controller = new(_session);
-        controller.AttachHud(_hud);
         Vector2 close = this.OpenInventoryAndGetCloseCenter();
 
         _hud.Input.TryHitTestModalCloseButton(close, Width, Height).Should().BeTrue();
-        DesktopInputFrame click = default(DesktopInputFrame) with { LeftClickPressed = true, LeftMouseDown = true, MouseScreenPosition = close };
-        controller.HandleTabInput(in click, Width, Height);
+        HudWindowInput click = new(close, Width, Height, LeftPressed: true, LeftHeld: true);
+        _hud.Input.DeliverInput(_session, in click);
 
         _hud.PlayerWindow.IsOpen.Should().BeFalse();
     }
@@ -122,7 +118,7 @@ public sealed class WindowFrameTests : IAsyncDisposable
         Vector2 close = this.OpenInventoryAndGetCloseCenter();
         _hud.InventoryTab.CarriedSlot = PlayerInventoryLayout.BackpackStart;
 
-        ((IInventoryInputHud)_hud).IsPointInActiveModal(close, Width, Height).Should().BeTrue();
+        _hud.InventoryTab.IsOverBag(close, Width, Height).Should().BeTrue();
     }
 
     private Vector2 OpenInventoryAndGetCloseCenter()

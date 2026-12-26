@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Codex;
@@ -78,7 +77,7 @@ public sealed class WindowWheelTests : IDisposable
         (Vector2 over, Func<float> position) = this.Open(window);
         float before = position();
         WorldModalInputRouter router = new(
-            session, _hud, _state, new InventoryInputController(session), new DesktopOptions(), null!, static _ => { }, static _ => { });
+            session, _hud, _state, new DesktopOptions(), null!, static _ => { }, static _ => { });
 
         router.HandleScrollWheel(1, over, Width, Height);
 
