@@ -20,7 +20,6 @@ using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Audio;
-using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Rifts;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.GuildWars;
@@ -94,7 +93,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private ArenaGroundFeed? _arenaGround;
     private GuildWarInteraction? _guildWars;
     private PartyInteraction? _party;
-    private RepairInteraction? _repair;
+    private RepairAutomation? _repairAutomation;
     private IWorldSceneCapture? _worldCapture;
     private GameplayHotkeyRouter? _hotkeys;
     private WorldInteractionInput? _worldInput;
@@ -190,7 +189,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudRenderer.AudioDevices = _flow.Audio.OutputDevices;
         }
         _inventoryInput.AttachHud(_hudRenderer);
-        _repair = new RepairInteraction(_session, _hudState.Windows, _hudRenderer.RepairWindow, _options, _flow.Ui);
+        _repairAutomation = new RepairAutomation(_session, _hudRenderer.RepairWindow, _options);
         _furnaceAutomation = new FurnaceAutomation(_session, _options);
         _nearbyStorage = new NearbyStorage(_session, _hudRenderer);
         _mailAutomation = new MailAutomation(_session, _hudRenderer.MailWindow, _options);
@@ -210,9 +209,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _party = new PartyInteraction(_session, _hudRenderer, _options);
         _riftAutomation = new RiftAutomation(_session, _hudRenderer, _options);
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
-        _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
+        _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _hudRenderer.RepairWindow.Open(RepairVenue.Blacksmith));
         _forge = new ForgeStation(_session, _hudRenderer.PushNotification, _hudState.Windows, _hudRenderer.ForgeWindow, _inventoryInput, _options);
-        _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, _forge.Toggle);
+        _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _forge.Toggle);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade,
             new InteractionWindows(_session, _hudRenderer, this.OpenForgeWindow));
         _modalRouter = new WorldModalInputRouter(
@@ -224,7 +223,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _flow,
             this.ApplyZoomPreset,
             task => _pendingLogoutTask = task);
-        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _repair, _playerTrade);
+        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _playerTrade);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
         _windowReach = new WindowReach(_session, _hudRenderer, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
@@ -420,7 +419,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _riftAutomation?.Step(_frameCount);
         }
 
-        _repair?.Update((float)dt, _frameCount);
+        _repairAutomation?.Step(_frameCount);
+        _hudRenderer.RepairWindow.Sync(_session, (float)dt);
         if (listens)
         {
             _textEntry?.Step(context.Input.Keyboard, (float)dt);
@@ -620,7 +620,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         if (_worldCapture is not null)
         {
             bool interactionsWaiting =
-                _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
+                _trade?.IsCaptureWaiting(_frameCount) == true || _repairAutomation?.IsCaptureWaiting(_frameCount) == true ||
                 _furnaceAutomation?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.IsCaptureWaiting(_frameCount) == true ||
                 _duels?.IsCaptureWaiting(_frameCount) == true || _guildWars?.IsCaptureWaiting(_frameCount) == true ||
                 _party?.IsCaptureWaiting(_frameCount) == true || _riftAutomation?.IsCaptureWaiting(_frameCount) == true ||

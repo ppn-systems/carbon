@@ -28,7 +28,6 @@ using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Character;
@@ -96,8 +95,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
         InventoryInputController inventory = new(_fake);
-        RepairInteraction repair = new(_fake, _state.Windows, _hud.RepairWindow, new DesktopOptions(), _uiScale);
-        _router = new GameplayHotkeyRouter(_fake, _hud, _state, inventory, repair, () =>
+        _router = new GameplayHotkeyRouter(_fake, _hud, _state, inventory, () =>
         {
             bool open = !_hud.ForgeWindow.IsOpen;
             _hud.State.Windows.CloseAll();

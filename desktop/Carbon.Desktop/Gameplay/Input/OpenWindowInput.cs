@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
@@ -21,7 +20,6 @@ internal sealed class OpenWindowInput(
     HudUiState hudState,
     WorldModalInputRouter modalRouter,
     TradeInteraction trade,
-    RepairInteraction repair,
     PlayerTradeInteraction playerTrade)
 {
     /// <summary>Returns <see langword="false"/> when no window is open, so the input is the world's.</summary>
@@ -44,10 +42,7 @@ internal sealed class OpenWindowInput(
             case TradeWindow:
                 trade.HandleWindowInput(input, windowWidth, windowHeight);
                 break;
-            case RepairWindow:
-                repair.HandleWindowInput(input, windowWidth, windowHeight);
-                break;
-            case FurnaceWindow or ChestWindow or GuildVaultWindow or AuctionWindow or MailWindow or BountyBoardWindow:
+            case FurnaceWindow or ChestWindow or GuildVaultWindow or AuctionWindow or MailWindow or BountyBoardWindow or RepairWindow:
                 hudInput.DeliverInput(session, Frame(in input, windowWidth, windowHeight));
                 break;
             case PlayerTradeWindow when !hudState.IsSingleplayer:
