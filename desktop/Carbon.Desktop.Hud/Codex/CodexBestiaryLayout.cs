@@ -12,55 +12,29 @@ namespace Carbon.Desktop.Hud.Codex;
 internal readonly record struct CodexBestiaryLayout(CodexModalLayout Modal)
 {
     public const int Filters = 4;
+    public const int WallColumns = 4;
     public const int PlaceColumns = 3;
-    public const float RowHeight = 30f;
-    public const float RowPitch = 32f;
-    public const float PortraitSide = 128f;
+    public const float StageWidth = 192f;
+    public const float StageHeight = 160f;
+    public const float LowStageHeight = 128f;
     public const float CaptionHeight = 22f;
 
-    public RectangleF ListBounds
+    private const float WallWidth = (WallColumns * CreatureCell.Width) + ((WallColumns - 1) * ItemCell.Gap);
+
+    public RectangleF WallBounds
     {
         get
         {
             RectangleF pane = this.Modal.LeftPane;
             float top = this.FilterRect(0).Bottom + UiMetrics.WindowCardGap;
-            return new RectangleF(
-                pane.X + UiMetrics.CardInset, top, pane.Width - (UiMetrics.CardInset * 2f) - UiScrollBar.Width - UiMetrics.Space1,
-                pane.Bottom - UiMetrics.CardInset - top);
+            return new RectangleF(pane.X + UiMetrics.CardInset, top, WallWidth, pane.Bottom - UiMetrics.CardInset - top);
         }
     }
 
     public RectangleF Track => new(
-        this.Modal.LeftPane.Right - UiMetrics.CardInset - UiScrollBar.Width, this.ListBounds.Y, UiScrollBar.Width, this.ListBounds.Height);
+        this.Modal.LeftPane.Right - UiMetrics.CardInset - UiScrollBar.Width, this.WallBounds.Y, UiScrollBar.Width, this.WallBounds.Height);
 
-    public RectangleF Portrait => new(this.Modal.RightPane.X + UiMetrics.CardInset, this.Modal.RightPane.Y + UiMetrics.CardInset, PortraitSide, PortraitSide);
-
-    public RectangleF Facts
-    {
-        get
-        {
-            float x = this.Portrait.Right + UiMetrics.CardInset;
-            return new RectangleF(x, this.Portrait.Y, this.Modal.RightPane.Right - UiMetrics.CardInset - x, PortraitSide);
-        }
-    }
-
-    public float HabitatCaptionY => this.Portrait.Bottom + UiMetrics.CardInset;
-
-    /// <summary>Gets where the drops begin, under the rows of <paramref name="places"/> places (one row at least).</summary>
-    public float DropsCaptionY(int places) => this.PlaceRect(Math.Max(1, places) - 1).Bottom + UiMetrics.CardInset;
-
-    /// <summary>Gets the cells of the drops, scrolled by <paramref name="range"/>.</summary>
-    public CodexCellGrid Drops(int places, ScrollRange range)
-    {
-        float top = this.DropsCaptionY(places) + CaptionHeight;
-        return new CodexCellGrid(
-            new RectangleF(
-                this.Portrait.X,
-                top,
-                this.Modal.RightPane.Width - (UiMetrics.CardInset * 2f) - UiScrollBar.Width - UiMetrics.Space1,
-                Math.Max(0f, this.Modal.RightPane.Bottom - UiMetrics.CardInset - top)),
-            range);
-    }
+    public CodexCellGrid Wall(ScrollRange range) => new(this.WallBounds, range, CreatureCell.Width, CreatureCell.Height);
 
     public RectangleF FilterRect(int index)
     {
@@ -69,18 +43,58 @@ internal readonly record struct CodexBestiaryLayout(CodexModalLayout Modal)
         return new RectangleF(pane.X + UiMetrics.CardInset + (index * (width + UiMetrics.Space1)), pane.Y + UiMetrics.CardInset, width, UiChip.Height);
     }
 
-    public UiRowList Rows(ScrollRange range) => new(this.ListBounds, RowHeight, RowPitch, range);
+    /// <summary>
+    /// Gets the stage of the creature: lower when the full one would leave the drops under <paramref name="places"/> places
+    /// without a row.
+    /// </summary>
+    public RectangleF Stage(int places)
+    {
+        float height = this.DropsBottom(places, StageHeight) + CaptionHeight + ItemCell.Medium
+            <= this.Modal.RightPane.Bottom - UiMetrics.CardInset ? StageHeight : LowStageHeight;
+        return new RectangleF(this.Modal.RightPane.X + UiMetrics.CardInset, this.Modal.RightPane.Y + UiMetrics.CardInset, StageWidth, height);
+    }
 
-    public void Fit(ScrollRange range, int total) => range.Resize(total, UiRowList.Fitting(this.ListBounds.Height, RowHeight, RowPitch));
+    /// <summary>Gets the column beside the stage: name, level, numbers and the way of knowledge.</summary>
+    public RectangleF Facts
+    {
+        get
+        {
+            float x = this.Modal.RightPane.X + UiMetrics.CardInset + StageWidth + UiMetrics.CardInset;
+            return new RectangleF(
+                x, this.Modal.RightPane.Y + UiMetrics.CardInset, this.Modal.RightPane.Right - UiMetrics.CardInset - x, LowStageHeight);
+        }
+    }
 
-    /// <summary>Gets the place <paramref name="index"/>: every one of them shows, three to a row.</summary>
-    public RectangleF PlaceRect(int index)
+    public float PlacesCaptionY(int places) => this.Stage(places).Bottom + UiMetrics.CardInset;
+
+    /// <summary>Gets the place <paramref name="index"/> of <paramref name="places"/>: every one of them shows, three to a row.</summary>
+    public RectangleF PlaceRect(int index, int places)
     {
         float width = MathF.Floor((this.Modal.RightPane.Width - (UiMetrics.CardInset * 2f) - (UiMetrics.Space1 * (PlaceColumns - 1))) / PlaceColumns);
         return new RectangleF(
-            this.Portrait.X + (index % PlaceColumns * (width + UiMetrics.Space1)),
-            this.HabitatCaptionY + CaptionHeight + (index / PlaceColumns * ItemRow.CompactPitch),
+            this.Modal.RightPane.X + UiMetrics.CardInset + (index % PlaceColumns * (width + UiMetrics.Space1)),
+            this.PlacesCaptionY(places) + CaptionHeight + (index / PlaceColumns * ItemRow.CompactPitch),
             width,
             ItemRow.CompactHeight);
     }
+
+    /// <summary>Gets where the drops begin, under the rows of <paramref name="places"/> places (one row at least).</summary>
+    public float DropsCaptionY(int places) => this.DropsBottom(places, this.Stage(places).Height);
+
+    /// <summary>Gets the cells of the drops, scrolled by <paramref name="range"/>.</summary>
+    public CodexCellGrid Drops(int places, ScrollRange range)
+    {
+        float top = this.DropsCaptionY(places) + CaptionHeight;
+        return new CodexCellGrid(
+            new RectangleF(
+                this.Modal.RightPane.X + UiMetrics.CardInset,
+                top,
+                this.Modal.RightPane.Width - (UiMetrics.CardInset * 2f) - UiScrollBar.Width - UiMetrics.Space1,
+                Math.Max(0f, this.Modal.RightPane.Bottom - UiMetrics.CardInset - top)),
+            range);
+    }
+
+    private float DropsBottom(int places, float stage) =>
+        this.Modal.RightPane.Y + UiMetrics.CardInset + stage + UiMetrics.CardInset + CaptionHeight
+        + ((Math.Max(1, places) - 1) / PlaceColumns * ItemRow.CompactPitch) + ItemRow.CompactHeight + UiMetrics.CardInset;
 }

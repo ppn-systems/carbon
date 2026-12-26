@@ -12,8 +12,6 @@ internal readonly record struct CodexAtlasLayout(CodexModalLayout Modal)
 {
     public const int Columns = 4;
     public const float TileHeight = 86f;
-    public const float RowHeight = 30f;
-    public const float RowPitch = 32f;
 
     private const float GridTop = 28f;
     private const float NativesTop = 94f;
@@ -46,7 +44,5 @@ internal readonly record struct CodexAtlasLayout(CodexModalLayout Modal)
     public RectangleF Track => new(
         this.Modal.RightPane.Right - UiMetrics.CardInset - UiScrollBar.Width, this.NativesBounds.Y, UiScrollBar.Width, this.NativesBounds.Height);
 
-    public UiRowList Rows(ScrollRange range) => new(this.NativesBounds, RowHeight, RowPitch, range);
-
-    public void Fit(ScrollRange range, int total) => range.Resize(total, UiRowList.Fitting(this.NativesBounds.Height, RowHeight, RowPitch));
+    public CodexCellGrid Natives(ScrollRange range) => new(this.NativesBounds, range, CreatureCell.Width, CreatureCell.Height);
 }
