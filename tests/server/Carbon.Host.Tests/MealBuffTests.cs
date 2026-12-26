@@ -178,6 +178,7 @@ public sealed class MealBuffTests
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = database.Characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: database.Characters, chunks: stores.ChunkDeltas),
                 Economy = s_economy,
                 NeedsConfig = s_needs,
                 FoodCatalog = s_foods,

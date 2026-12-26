@@ -13,6 +13,12 @@ One text builds the whole schema on both databases, with one version number: `Sc
 
 A chunk delta also carries the generator version of its world. When that number rises, the server skips the stored chunks of the earlier generator and logs one warning, and those chunks grow from the seed again. What players built or stored in them, buildings and chests included, does not come back (ADR-119).
 
+## What is written together
+
+The world is saved every few seconds, at shutdown, and before a commit that depends on it. One transaction carries the rows that belong to each other: farm plots, the chunks holding chests and plots, the characters that exchanged something with them ([ADR-103](../adr/ADR-103-farming.md) D9), and the bounty board of a hero who claimed a reward ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md) D7). A server that stops before it loses the claim and the reward together, and the contract can be claimed again.
+
+Finished auctions are deleted 7 days after they ended ([auction house](../social/auction-house.md)), and mail operations 7 days after they were made ([mail](../social/mail.md)). A failed sweep is one warning and is tried again 6 hours later.
+
 ## The terrain of a world
 
 The database keeps, for each world whose changes it stores (Skyhaven, the overworld and the caverns), the seed, frequency, tile size and generator the world was first built with ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md)). The frequency and tile size come from `worlds.json`; the seed is the one `worlds.json` gives the world, or else the server's (`CARBON_WORLD_SEED`). A server that would build one of them from other values stops with exit code 5 and one line that names the world, both values and where to set them; nothing is changed. A world that has a row is compared even when `worlds.json` now builds it anew at every start. A world the database does not know yet is added to it. A cavern must have the `worldSeed` of the surface world, or neither has one: otherwise `worlds.json` is refused. A `CARBON_*` variable that is set and cannot be read stops the start too, instead of leaving the default in its place ([server settings](server-settings.md#what-stops-the-start)).

@@ -220,6 +220,7 @@ public sealed class WorldDirectoryLeftoverTests
             {
                 CharacterStore = characters,
                 FarmPlots = this.Plots,
+                WorldRows = this.Plots,
                 Farming = FarmingRules.LoadFromJson(Read("farming.json")),
                 FarmingOdds = FarmingRules.LoadOdds(Read("farming_odds.json")),
                 Economy = economy,

@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Composition;
 
-/// <summary>Builds the countdown, the status reports, the heartbeat and the backups.</summary>
+/// <summary>Builds the countdown, the status reports, the heartbeat, the backups and the sweep.</summary>
 internal static class MonitoringStep
 {
     /// <summary>Creates them.</summary>
@@ -36,6 +36,7 @@ internal static class MonitoringStep
             Heartbeat = heartbeat,
             Status = Status(statistics, worlds, community, logger),
             Backups = Backups(settings.Operations, stores, worlds.Directory, community.Social, texts, stop, logger),
+            Sweep = new FinishedBusinessSweep(stores.Stores.Auction, stores.Stores.Mail, logger, TimeProvider.System, stop.Token),
         };
     }
 

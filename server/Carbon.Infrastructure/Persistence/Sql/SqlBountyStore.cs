@@ -55,22 +55,28 @@ public sealed class SqlBountyStore : IBountyStore
             return;
         }
 
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
+        DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
+        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
+        await this.WriteAsync(conn, tx, boards, ct).ConfigureAwait(false);
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public Task ForgetBoardsWithoutContractAsync(CancellationToken ct = default) => _database.ExecuteAsync(ForgetSql, ct);
+
+    /// <summary>Upserts the boards in a transaction of the caller.</summary>
+    internal async Task WriteAsync(DbConnection conn, DbTransaction tx, IReadOnlyList<BountyBoardRecord> boards, CancellationToken ct)
+    {
         (string Name, object Value)[][] rows = new (string, object)[boards.Count][];
         for (int i = 0; i < rows.Length; i++)
         {
             rows[i] = this.Parameters(boards[i]);
         }
 
-        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
         _ = await _database.ExecuteRowsAsync(conn, tx, SaveSql, rows, ct).ConfigureAwait(false);
-        await tx.CommitAsync(ct).ConfigureAwait(false);
     }
-
-    /// <inheritdoc/>
-    public Task ForgetBoardsWithoutContractAsync(CancellationToken ct = default) => _database.ExecuteAsync(ForgetSql, ct);
 
     private static BountyBoardState? ReadBoard(DbDataReader reader)
     {

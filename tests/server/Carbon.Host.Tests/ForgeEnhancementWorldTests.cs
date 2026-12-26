@@ -56,9 +56,9 @@ public sealed class ForgeEnhancementWorldTests
 
         ForgeEnhancementReceipt receipt = default;
         int attempts = 0;
-        for (uint seed = 1U; seed < 200U && receipt.Outcome != EnhancementOutcome.Success; seed++)
+        for (int roll = 0; roll < 199 && receipt.Outcome != EnhancementOutcome.Success; roll++)
         {
-            WorldMutationOutcome outcome = f.World.TryEnhanceInventoryItem(Smith, 0, (ushort)blessed, seed);
+            WorldMutationOutcome outcome = f.World.TryEnhanceInventoryItem(Smith, 0, (ushort)blessed);
             outcome.Status.Should().Be(OpStatus.Ok);
             receipt = ForgeEnhancementReceipt.Unpack(outcome.Revision);
             receipt.ProtectionConsumed.Should().BeTrue();
@@ -162,13 +162,12 @@ public sealed class ForgeEnhancementWorldTests
 
         ForgeEnhancementReceipt destroyed = default;
         ushort destroyedSlot = 0;
-        uint seed = 1U;
         for (ushort s = 0; s < swords && destroyed.Outcome != EnhancementOutcome.Destroyed; s++)
         {
             ForgeEnhancementReceipt receipt;
             do
             {
-                WorldMutationOutcome outcome = f.World.TryEnhanceInventoryItem(Smith, s, 0, seed++);
+                WorldMutationOutcome outcome = f.World.TryEnhanceInventoryItem(Smith, s, 0);
                 outcome.Status.Should().Be(OpStatus.Ok);
                 receipt = ForgeEnhancementReceipt.Unpack(outcome.Revision);
             }
@@ -200,7 +199,7 @@ public sealed class ForgeEnhancementWorldTests
         List<(ushort SlotIndex, ItemSlot Slot)> before = [];
         f.World.TryGetInventorySnapshot(Smith, before).Should().BeTrue();
 
-        f.World.TryEnhanceInventoryItem(Smith, 0, 0, 1U).Should().Be(new WorldMutationOutcome(OpStatus.Conflict, 0U));
+        f.World.TryEnhanceInventoryItem(Smith, 0, 0).Should().Be(new WorldMutationOutcome(OpStatus.Conflict, 0U));
 
         List<(ushort SlotIndex, ItemSlot Slot)> after = [];
         f.World.TryGetInventorySnapshot(Smith, after).Should().BeTrue();
@@ -237,6 +236,7 @@ public sealed class ForgeEnhancementWorldTests
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = this.Characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(secret),
             });
