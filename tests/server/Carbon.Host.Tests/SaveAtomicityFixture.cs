@@ -186,7 +186,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
     public async Task MoveChestAsync(ulong connection, bool take, ushort bagSlot, ushort quantity)
     {
-        Task<WorldMutationOutcome> move = this.World.Storage
+        Task<WorldMutationOutcome> move = this.World.StorageOf(connection)
             .SubmitChestTransferAsync(connection, this.ChestX, this.ChestY, 0, take, bagSlot, quantity, (ushort)this.Log)
             .AsTask();
         await this.PumpAsync(move).ConfigureAwait(true);

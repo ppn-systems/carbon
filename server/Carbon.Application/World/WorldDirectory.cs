@@ -52,7 +52,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     private readonly WorldSessions _sessions;
     private readonly Parties.PartyPulse _partyPulse;
     private readonly WorldTransfers _transfers;
-    private readonly WorldDirectoryStorageRouter _storageRouter;
     private readonly WorldDirectoryPlayerTradeRouter _playerTradeRouter;
     private readonly WorldDirectoryDuelRouter _duelRouter;
     private readonly WorldDirectoryBountyRouter _bountyRouter;
@@ -168,7 +167,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         }
 
         _worldIds = ids;
-        _storageRouter = new WorldDirectoryStorageRouter(this);
         _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
         _duelRouter = new WorldDirectoryDuelRouter(this);
         _bountyRouter = new WorldDirectoryBountyRouter(this);
@@ -322,9 +320,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
 
     /// <inheritdoc/>
     public ulong CurrentTick => this.DefaultWorld.CurrentTick;
-
-    /// <inheritdoc/>
-    public IWorldStorageService Storage => _storageRouter;
 
     /// <inheritdoc/>
     public IWorldPlayerTradeService PlayerTrade => _playerTradeRouter;
@@ -867,29 +862,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     /// <inheritdoc/>
     public void Handle(ulong connectionId, AchievementAction action, string titleId) =>
         this.Shared.Achievements.OrNull?.Handle(connectionId, action, titleId);
-
-    private sealed class WorldDirectoryStorageRouter(WorldDirectory directory) : IWorldStorageService
-    {
-        public ValueTask<WorldMutationOutcome> SubmitQuickStackAsync(ulong connectionId, ulong excludedSlots) =>
-            directory.ResolveForConnection(connectionId).Storage.SubmitQuickStackAsync(connectionId, excludedSlots);
-
-        public ValueTask<WorldMutationOutcome> SubmitStorageWatchAsync(ulong connectionId, StorageWatchPurpose purpose) =>
-            directory.ResolveForConnection(connectionId).Storage.SubmitStorageWatchAsync(connectionId, purpose);
-
-        public ValueTask<WorldMutationOutcome> SubmitChestOpenAsync(ulong connectionId, int tileX, int tileY, bool open) =>
-            directory.ResolveForConnection(connectionId).Storage.SubmitChestOpenAsync(connectionId, tileX, tileY, open);
-
-        public ValueTask<WorldMutationOutcome> SubmitChestTransferAsync(
-            ulong connectionId,
-            int tileX,
-            int tileY,
-            byte chestSlot,
-            bool take,
-            ushort bagSlot,
-            ushort quantity,
-            ushort expectedItemId) =>
-            directory.ResolveForConnection(connectionId).Storage.SubmitChestTransferAsync(connectionId, tileX, tileY, chestSlot, take, bagSlot, quantity, expectedItemId);
-    }
 
     // A trade is between two players of one world: each request goes to the requester's world, which only finds the
     // other player there (ADR-059).

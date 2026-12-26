@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
+using Carbon.Host.Composition;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Maps;
@@ -107,6 +108,13 @@ internal static class WorldActions
     {
         public IWorldTradeService Trade => world.Features.Trade;
 
+        public IWorldStorageService Storage => world.Features.Chests;
+
         public IWorldSmeltingService Smelting => world.Features.Furnaces;
+    }
+
+    extension(WorldDirectory worlds)
+    {
+        public IWorldStorageService StorageOf(ulong connectionId) => new WorldPorts(worlds).Storage.Resolve(connectionId);
     }
 }
