@@ -52,13 +52,6 @@ public sealed class HudModalPriorityTests : IDisposable
         nameof(ForgeWindow), nameof(SocialWindow), nameof(BountyBoardWindow), nameof(CodexWindow), nameof(PetsWindow), nameof(WorldMapWindow),
     ];
 
-    // The windows the scene gives no input of its own: the click goes to the window.
-    private static readonly string[] s_pointerOnly =
-    [
-        nameof(SkillMasterWindow), nameof(LuckyWheelWindow), nameof(RiftWindow), nameof(WaystoneWindow), nameof(TowerWindow),
-        nameof(PetsWindow), nameof(QuestWindow), nameof(FestivalWindow), nameof(CodexWindow),
-    ];
-
     // The windows that show what the server sends.
     private static readonly string[] s_serverViews =
     [
@@ -208,16 +201,21 @@ public sealed class HudModalPriorityTests : IDisposable
     }
 
     [Theory]
-    [MemberData(nameof(Pairs))]
-    public void DeliverPointerOnly_TwoOpened_GoesToTheCurrentWindow(string first, string second)
+    [MemberData(nameof(Names))]
+    public void AnOpenWindow_KeepsTheInputFromTheWorld(string name)
     {
-        Open(_hud, first);
-        Open(_hud, second);
+        // The player window has its router, and the pause menu's is the scene's, which asks before this.
+        if (name is nameof(PlayerWindow) or Settings)
+        {
+            return;
+        }
 
-        HudWindowInput press = Press();
-        bool taken = _hud.Input.DeliverPointerOnly(Session(), in press);
+        Open(_hud, name);
+        _session.Inner.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32));
+        OpenWindowInput input = new(_session, _hud.Input, _hud.State, null!);
+        DesktopInputFrame frame = default;
 
-        taken.Should().Be(s_pointerOnly.Contains(Winner(first, second)));
+        input.Handle(in frame, Width, Height).Should().BeTrue();
     }
 
     [Theory]

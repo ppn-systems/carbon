@@ -689,7 +689,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _cameraRig?.Resize(width, height);
     }
 
-    /// <summary>Opens the forge window; the one entry point for every forge context (<see cref="ForgeStation.Open"/>).</summary>
+    /// <summary>Opens the forge window from the world (<see cref="ForgeStation.Open"/>).</summary>
     /// <returns><see langword="true"/> when the window is open; <see langword="false"/> when no forge station is in reach.</returns>
     public bool OpenForgeWindow() => _forge?.Open() == true;
 

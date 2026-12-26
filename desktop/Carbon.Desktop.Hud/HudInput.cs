@@ -227,9 +227,6 @@ public sealed class HudInput
     /// <summary>Gets the field typed letters go to: the focused one of the window on top, or <see langword="null"/>.</summary>
     public TextFieldBuffer? TextField => this.Top?.TextField is { IsFocused: true } focused ? focused : null;
 
-    /// <summary>Moves to the next field of the window on top, while one is typed in.</summary>
-    public void CycleTextFields() => this.Top?.CycleTextFields();
-
     /// <summary>Gives a frame's input, its pointer in window pixels, to the window on top.</summary>
     internal void DeliverInput(IWorldSession session, in HudWindowInput input)
     {
@@ -237,21 +234,6 @@ public sealed class HudInput
         {
             window.HandleInput(session, in canvas);
         }
-    }
-
-    /// <summary>
-    /// Gives a frame's input to the open window if the pointer is all it takes. Returns whether such a window is open: the
-    /// world gets no input then, clicked or not.
-    /// </summary>
-    internal bool DeliverPointerOnly(IWorldSession session, in HudWindowInput input)
-    {
-        if (_windows.Current is not HudWindow { TakesPointerOnly: true })
-        {
-            return false;
-        }
-
-        this.DeliverInput(session, in input);
-        return true;
     }
 
     /// <summary>Gives a wheel turn to the window on top; returns whether it used it.</summary>

@@ -25,19 +25,12 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
     private readonly ItemCardPopup _card = new(showValue: false);
     private readonly TradeModalWidget _widget = new();
 
-    /// <summary>UI: how long a request for new stock may go unanswered before it is sent again.</summary>
-    private static readonly TimeSpan s_restockRetry = TimeSpan.FromSeconds(5);
-
     private readonly ToastFeedWidget _toasts;
     private readonly RepairWindow _repair;
     private readonly SkillMasterWindow _skillMaster;
     private readonly ForgeWindow _forge;
-    private readonly TimeProvider _time;
+    private readonly TradeRestock _restock;
     private readonly TradeGestures _gestures;
-
-    // Who was last asked for new stock, and when: an unanswered request is repeated, but not on every frame.
-    private ulong _restockAskedOf;
-    private long _restockAskedAt;
 
     internal TradeWindow(HudSurface surface, ToastFeedWidget toasts, RepairWindow repair, SkillMasterWindow skillMaster, ForgeWindow forge, TimeProvider time)
     {
@@ -46,7 +39,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         _repair = repair;
         _skillMaster = skillMaster;
         _forge = forge;
-        _time = time;
+        _restock = new TradeRestock(time);
         this.Basket = new TradeBasket(surface.State.Marks.IsFavorite);
         _gestures = new TradeGestures(this.Basket, time);
     }
@@ -81,7 +74,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         else
         {
             this.StockScrollOffset = Math.Clamp(this.StockScrollOffset, 0, Math.Max(0, active.ItemIds.Length - TradeModalLayout.MaxStockRows));
-            this.AskForRestock(session, active);
+            _restock.Ask(session, active);
         }
 
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -153,25 +146,6 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         if (said is not null)
         {
             _toasts.Push(said, NoticeTone.Info);
-        }
-    }
-
-    // The server sends stock only when asked, and answers only within its reach, which is shorter than the window's.
-    // A wandering trader does not restock: its window counts to its departure.
-    private void AskForRestock(IWorldSession session, TraderView active)
-    {
-        ulong trader = active.TraderNetworkId;
-        if (!TradeWindowRules.BuysFromPlayers(active) || active.SecondsUntilRestock(_time.GetUtcNow()) != 0 ||
-            !StationNpcReach.IsWithin(session, trader, slackPx: 0f))
-        {
-            return;
-        }
-
-        bool justAsked = trader == _restockAskedOf && _time.GetElapsedTime(_restockAskedAt) < s_restockRetry;
-        if (!justAsked && session.Trading.TryOpen(trader))
-        {
-            _restockAskedOf = trader;
-            _restockAskedAt = _time.GetTimestamp();
         }
     }
 

@@ -36,7 +36,10 @@ public abstract class HudWindow
     /// <summary>Gets whether a stack of this window hangs on the pointer.</summary>
     internal virtual bool IsCarryingStack => false;
 
-    /// <summary>Gets whether the window's whole input is <see cref="HandlePointer"/>; the others are driven by the scene.</summary>
+    /// <summary>
+    /// Gets whether the window's whole input is its left clicks, given to <see cref="HandlePointer"/>; the others hear the
+    /// held pointer, the right button, Enter and Tab too.
+    /// </summary>
     internal virtual bool TakesPointerOnly => false;
 
     internal void Join(HudWindowRegistry registry, int ordinal)

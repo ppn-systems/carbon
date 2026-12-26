@@ -297,7 +297,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         for (int frame = 0; frame < 3; frame++)
         {
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0, ShiftHeld = shift });
-            _ = this.RouteWindowClick(in input);
+            this.RouteWindowClick(in input);
         }
 
         _fake.SeasonExchanges.Should().Equal((7UL, item, (ushort)quantity));
@@ -363,10 +363,10 @@ public sealed class WindowKeyboardContractTests : IDisposable
     private void Deliver(IWorldSession session, DesktopInputFrame input) => _hud.Input.DeliverInput(session, WindowFrames.Of(in input, Width, Height));
 
     // What the scene does with a click while a pointer-only window is open.
-    private bool RouteWindowClick(in DesktopInputFrame input)
+    private void RouteWindowClick(in DesktopInputFrame input)
     {
         HudWindowInput frame = WindowFrames.Of(in input, Width, Height);
-        return _hud.Input.DeliverPointerOnly(_fake, in frame);
+        _hud.Input.DeliverInput(_fake, in frame);
     }
 
     [Fact]
@@ -383,7 +383,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
             if (input.LeftClickPressed)
             {
-                _ = this.RouteWindowClick(in input);
+                this.RouteWindowClick(in input);
             }
         }
 
@@ -403,7 +403,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
             if (input.LeftClickPressed)
             {
-                _ = this.RouteWindowClick(in input);
+                this.RouteWindowClick(in input);
             }
         }
 

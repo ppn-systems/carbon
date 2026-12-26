@@ -95,20 +95,6 @@ public sealed class WorldMapWindow : HudWindow
         this.Registry.Open(this);
     }
 
-    /// <summary>Gets the tile under the cursor when it is over the open World Map's terrain.</summary>
-    public bool TryGetTileAt(Vector2 mousePos, int viewportWidth, int viewportHeight, out int tileX, out int tileY)
-    {
-        tileX = 0;
-        tileY = 0;
-        if (!_surface.State.IsVisible || !this.IsOpen || viewportWidth <= 0 || viewportHeight <= 0)
-        {
-            return false;
-        }
-
-        (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _widget.TryGetTile(mousePos, _exploration.Map.Pins, _exploration.Map.Way, this.Map, viewportWidth, viewportHeight, out tileX, out tileY);
-    }
-
     /// <summary>Commits the active World Map pin name draft and leaves text focus.</summary>
     public void ConfirmWorldMapPinName()
     {

@@ -27,9 +27,10 @@ internal sealed class OpenWindowInput(
             return false;
         }
 
-        HudWindowInput frame = WindowFrames.Of(in input, windowWidth, windowHeight);
         switch (hudState.Windows.Current)
         {
+            case null:
+                return false;
             case PlayerWindow:
                 modalRouter.HandlePlayerModalInput(in input, windowWidth, windowHeight);
                 return true;
@@ -37,13 +38,10 @@ internal sealed class OpenWindowInput(
             // A window that only a server fills has no input of its own in a solo world.
             case PlayerTradeWindow or SocialWindow when hudState.IsSingleplayer:
                 return false;
-            case ForgeWindow or TradeWindow or FurnaceWindow or ChestWindow or GuildVaultWindow or AuctionWindow or MailWindow or BountyBoardWindow or
-                RepairWindow or PlayerTradeWindow or WorldMapWindow or SocialWindow:
+            default:
+                HudWindowInput frame = WindowFrames.Of(in input, windowWidth, windowHeight);
                 hudInput.DeliverInput(session, in frame);
                 return true;
-            default:
-                // A pointer-only window has the click; with no window the input is the world's.
-                return hudInput.DeliverPointerOnly(session, in frame);
         }
     }
 }

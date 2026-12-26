@@ -184,7 +184,7 @@ public sealed class GoodsWindowClickTests : IDisposable
     private void Click(RectangleF drawn)
     {
         HudWindowInput press = new(this.OnScreen(drawn), Width, Height, LeftPressed: true);
-        _ = _hud.Input.DeliverPointerOnly(_session, in press);
+        _hud.Input.DeliverInput(_session, in press);
     }
 
     // Where the middle of a rectangle drawn on the canvas is on the screen.

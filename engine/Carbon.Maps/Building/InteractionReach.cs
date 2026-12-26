@@ -8,7 +8,8 @@ namespace Carbon.Maps.Building;
 
 /// <summary>
 /// The reach of each thing a player walks up to and uses, read by the server's check, the client's key hint and the window
-/// that closes when the player walks away. Crafting stations and station NPCs are <see cref="StationReach"/>'s.
+/// that closes when the player walks away. The distances of doors and of boxes are the key hint's alone: no server check
+/// asks them. Crafting stations and station NPCs are <see cref="StationReach"/>'s.
 /// </summary>
 public static class InteractionReach
 {
