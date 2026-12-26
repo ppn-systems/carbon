@@ -29,7 +29,7 @@ internal static class ShotGlow
 
         if (plain)
         {
-            light = new PointLight(at, 24f, s_warm, 0.25f);
+            light = new PointLight(at, 32f, s_warm, 0.45f);
             return true;
         }
 

@@ -186,7 +186,7 @@ public sealed class ShotTests
         foreach (ushort number in (ushort[])[10, 11, 13])
         {
             ShotGlow.TryOf(ShotTable.Of(number), Vector2.Zero, default, out PointLight light).Should().BeTrue();
-            (light.Radius, light.Intensity).Should().Be((24f, 0.25f));
+            (light.Radius, light.Intensity).Should().Be((32f, 0.45f));
             ShotGlow.TryOf(ShotTable.Of(number), Vector2.Zero, in calm, out _).Should().BeFalse();
             ShotGlow.TryOf(ShotTable.Of(number), Vector2.Zero, in low, out _).Should().BeFalse();
         }
