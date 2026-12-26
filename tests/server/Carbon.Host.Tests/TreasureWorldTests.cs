@@ -13,6 +13,7 @@ using Carbon.Abstractions.World.Admin;
 using Carbon.Contracts.Maps;
 using Carbon.Maps.Weather;
 using Carbon.Application.World;
+using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
 using Carbon.Application.World.Treasure;
@@ -273,24 +274,7 @@ public sealed class TreasureWorldTests
     {
         Fixture f = new();
         await f.RaiseGuardsAsync().ConfigureAwait(true);
-        Entity[] guards = [.. f.Hunt!.Guards];
-
-        foreach (Entity guard in guards)
-        {
-            _ = f.World.StatusRules.Attach(guard);
-            f.World.StatusRules.Apply(guard, "bleeding", StatusSource.None).Should().BeTrue();
-        }
-
-        for (int i = 0; i < 90 && guards.Any(f.World.Simulation.Entities.IsAlive); i++)
-        {
-            foreach (Entity guard in guards.Where(f.World.Simulation.Entities.IsAlive))
-            {
-                f.World.Simulation.Entities.SetHealth(guard, new HealthComponent(0.5f, 100f));
-            }
-
-            f.SetHealth(100f);
-            f.Step(1);
-        }
+        f.BleedGuardsToDeath();
 
         f.Step(1);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
@@ -317,6 +301,86 @@ public sealed class TreasureWorldTests
         f.Step(2 * DigTicks);
         f.Statuses.Count(s => s.Event == TreasureEvent.Found).Should().Be(1);
         (await achievements.CountAsync(f.CharacterId, AchievementCounter.Treasures).ConfigureAwait(true)).Should().Be(1U);
+    }
+
+    [Theory]
+    [InlineData("sign out")]
+    [InlineData("journey")]
+    public async Task Leaving_WithAWonHuntThatATradeHeldBack_DropsTheTreasureOnce(string way)
+    {
+        Fixture f = new();
+        AchievementProbe achievements = new();
+        f.World.Shared.Achievements.Set(achievements.Ledger);
+        _ = f.EnterPartner();
+        await f.RaiseGuardsAsync().ConfigureAwait(true);
+        await f.OpenTradeAsync().ConfigureAwait(true);
+        f.BleedGuardsToDeath();
+        f.Step(2);
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        f.Step(2);
+        f.GroundLootCount.Should().Be(0, "the win waits for the bag while the hunter stays");
+
+        CharacterRecord saved = f.Leave(way);
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        f.Step(2);
+
+        int dropped = f.GroundLootCount;
+        dropped.Should().BeGreaterThan(0);
+        (await f.Store.LoadAsync(f.CharacterId).ConfigureAwait(true)).Should().BeNull();
+
+        await f.EnterAsync(saved).ConfigureAwait(true);
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        f.Step(2);
+        f.Hunt.Should().BeNull();
+        f.GroundLootCount.Should().Be(dropped);
+        (await achievements.CountAsync(f.CharacterId, AchievementCounter.Treasures).ConfigureAwait(true)).Should().Be(1U);
+    }
+
+    [Fact]
+    public async Task Leaving_WithAWonHuntAndAStoreThatFailsFirst_PaysOnceWhenItWorks()
+    {
+        FlakyStore store = new();
+        Fixture f = new(store: store);
+        _ = f.EnterPartner();
+        await f.RaiseGuardsAsync().ConfigureAwait(true);
+        await f.OpenTradeAsync().ConfigureAwait(true);
+        f.BleedGuardsToDeath();
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        store.FailDeletes = true;
+
+        _ = f.Leave("sign out");
+        Func<Task> flush = () => f.World.FlushDirtyPersistenceAsync();
+        await flush.Should().ThrowAsync<IOException>().ConfigureAwait(true);
+        f.Step(5);
+        f.GroundLootCount.Should().Be(0);
+
+        store.FailDeletes = false;
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        f.Step(2);
+        int dropped = f.GroundLootCount;
+        dropped.Should().BeGreaterThan(0);
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        f.Step(2);
+        f.GroundLootCount.Should().Be(dropped);
+    }
+
+    [Fact]
+    public async Task Leaving_WithAGuardStillAlive_PaysNothingAndKeepsTheHunt()
+    {
+        Fixture f = new();
+        await f.RaiseGuardsAsync().ConfigureAwait(true);
+        foreach (Entity guard in f.Hunt!.Guards.Skip(1).ToArray())
+        {
+            f.KillByHand(guard);
+        }
+
+        TreasureHuntRecord record = f.Hunt!.Record;
+        _ = f.Leave("sign out");
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        f.Step(2);
+
+        f.GroundLootCount.Should().Be(0);
+        (await f.Store.LoadAsync(f.CharacterId).ConfigureAwait(true)).Should().Be(record);
     }
 
     [Fact]
@@ -366,6 +430,46 @@ public sealed class TreasureWorldTests
 
         restarted.Statuses.Count(s => s.Event == TreasureEvent.Found).Should().Be(1);
         (await disk.LoadAsync(restarted.CharacterId).ConfigureAwait(true)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Leaving_WithAWonHuntAfterTheLastTick_KeepsTheHuntForTheNextStart()
+    {
+        Fixture f = new();
+        _ = f.EnterPartner();
+        await f.RaiseGuardsAsync().ConfigureAwait(true);
+        await f.OpenTradeAsync().ConfigureAwait(true);
+        f.BleedGuardsToDeath();
+        f.Step(2);
+
+        f.World.FailPendingCommands(); // the server stops: no tick is left to drop a treasure
+        CharacterRecord saved = f.Leave("sign out");
+        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        Fixture restarted = new(store: f.Store, character: saved);
+        await restarted.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
+        restarted.Step(1);
+
+        restarted.Hunt.Should().NotBeNull("nothing was paid, so the row stays");
+    }
+
+    [Fact]
+    public async Task Hunt_ResumedWhileItsGuardsStand_ShowsThemNotTheCircle()
+    {
+        Fixture f = new();
+        await f.RaiseGuardsAsync().ConfigureAwait(true);
+
+        f.UseMap();
+        f.Statuses[^1].Event.Should().Be(TreasureEvent.Guarded);
+        // The line drops in a fight: the body lingers with its guards, and the same character comes back to it.
+        CharacterRecord entered = f.Saved();
+        f.Hero.LastCombatDamageTick = f.World.CurrentTick;
+        f.World.LeaveWorld(Conn).Should().BeTrue();
+        f.Statuses.Clear();
+        f.World.TryEnterWorld(Conn, entered).Status.Should().Be(OpStatus.Ok);
+        f.World.RefreshPlayerVisibility(Conn);
+        f.Step(1);
+
+        f.Statuses.Should().ContainSingle().Which.Event.Should().Be(TreasureEvent.Guarded);
     }
 
     [Theory]
@@ -881,6 +985,68 @@ public sealed class TreasureWorldTests
             }
 
             this.World.Simulation.Entities.IsAlive(guard).Should().BeFalse();
+        }
+
+        // Bled to death by nobody, with the hunter left unharmed.
+        public void BleedGuardsToDeath()
+        {
+            Entity[] guards = [.. this.Hunt!.Guards];
+            foreach (Entity guard in guards)
+            {
+                _ = this.World.StatusRules.Attach(guard);
+                this.World.StatusRules.Apply(guard, "bleeding", StatusSource.None).Should().BeTrue();
+            }
+
+            for (int i = 0; i < 90 && guards.Any(this.World.Simulation.Entities.IsAlive); i++)
+            {
+                foreach (Entity guard in guards.Where(this.World.Simulation.Entities.IsAlive))
+                {
+                    this.World.Simulation.Entities.SetHealth(guard, new HealthComponent(0.5f, 100f));
+                }
+
+                this.SetHealth(100f);
+                this.Step(1);
+            }
+        }
+
+        public async Task OpenTradeAsync()
+        {
+            ref Transform2D partner = ref this.World.Simulation.Entities.GetTransform(this.PartnerState.Entity);
+            partner = partner with { Position = this.World.Simulation.Entities.GetTransform(this.Hero.Entity).Position };
+            this.Step(1);
+            Task<WorldMutationOutcome> request = this.World.PlayerTrade.SubmitTradeRequestAsync(Conn, this.PartnerState.Session.PlayerNetworkId).AsTask();
+            this.Step(1);
+            (await request.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+            Task<WorldMutationOutcome> accept = this.World.PlayerTrade.SubmitTradeRespondAsync(Conn + 1UL, this.Hero.Session.PlayerNetworkId, accept: true).AsTask();
+            this.Step(1);
+            (await accept.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+            this.World.IsBagFrozen(Conn).Should().BeTrue();
+        }
+
+        public CharacterRecord Leave(string way)
+        {
+            CharacterRecord? left;
+            if (way == "journey")
+            {
+                this.World.TrySnapshotAndLeaveForTransfer(Conn, out left, out _, out _).Should().BeTrue();
+            }
+            else
+            {
+                this.World.LeaveWorld(Conn).Should().BeTrue();
+                this.World.TryGetPendingCharacterSnapshot(this.CharacterId, out left).Should().BeTrue();
+            }
+
+            this.World.Players.TryGetByConnection(Conn, out _).Should().BeFalse();
+            return left!;
+        }
+
+        private PlayerState PartnerState
+        {
+            get
+            {
+                this.World.Players.TryGetByConnection(Conn + 1UL, out PlayerState? state).Should().BeTrue();
+                return state!;
+            }
         }
 
         public async Task WinAsync()

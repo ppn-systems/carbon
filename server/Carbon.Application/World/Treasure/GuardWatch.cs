@@ -38,7 +38,7 @@ internal sealed class GuardWatch(
             guards.RemoveLocked(hunt, i);
         }
 
-        if (!lost && hunt.Guards.Count == 0)
+        if (!lost && hunt.IsWon)
         {
             return !prize.TryWinLocked(state, hunt);
         }

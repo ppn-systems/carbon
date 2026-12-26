@@ -74,6 +74,19 @@ public sealed class PetRoster
         return true;
     }
 
+    /// <summary>Brings back every knocked out pet whose wait is over, chosen or not (<see cref="PetRecord.TryRecover"/>).</summary>
+    /// <returns>Whether any came back now.</returns>
+    public bool TryRecoverDue(long nowMs)
+    {
+        bool recovered = false;
+        for (int i = 0; i < _pets.Count; i++)
+        {
+            recovered |= _pets[i].TryRecover(nowMs);
+        }
+
+        return recovered;
+    }
+
     /// <summary>Releases a pet; false when the slot is empty.</summary>
     public bool TryRelease(int slot)
     {

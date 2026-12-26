@@ -83,7 +83,7 @@ public sealed class CreativeBagTests
     {
         InventoryDraft draft = Empty();
 
-        CreativeBag.TryAdd(s_rules, in draft, itemId, 1).Should().BeFalse();
+        CreativeBag.TryAdd(s_rules, in draft, itemId, 1).Should().Be(CreativeAdd.UnknownItem);
 
         draft.FreeSlots.Should().Be(PlayerInventoryLayout.TotalCapacity);
     }
@@ -96,7 +96,7 @@ public sealed class CreativeBagTests
         draft.Set(0, in upgraded);
         draft.Set(2, new ItemSlot(Wood, WoodStack - 3));
 
-        CreativeBag.TryAdd(s_rules, in draft, Wood, 5).Should().BeTrue();
+        CreativeBag.TryAdd(s_rules, in draft, Wood, 5).Should().Be(CreativeAdd.Added);
 
         draft.Slots[0].Should().Be(upgraded);
         draft.Slots[1].Should().Be(new ItemSlot(Wood, 2));
@@ -112,9 +112,26 @@ public sealed class CreativeBagTests
             draft.Set(i, s_rules.FreshStack(Pick, 1));
         }
 
-        CreativeBag.TryAdd(s_rules, in draft, Wood, 5).Should().BeTrue();
+        CreativeBag.TryAdd(s_rules, in draft, Wood, 5).Should().Be(CreativeAdd.NoRoom);
 
         draft.Count(Wood).Should().Be(0);
+    }
+
+    [Fact]
+    public void TryAdd_OfWhichOnlyAPartFits_PutsThatPartIn()
+    {
+        InventoryDraft draft = Empty();
+        for (int i = 1; i < PlayerInventoryLayout.BagLimit; i++)
+        {
+            draft.Set(i, s_rules.FreshStack(Pick, 1));
+        }
+
+        draft.Set(0, new ItemSlot(Wood, WoodStack - 3));
+
+        CreativeBag.TryAdd(s_rules, in draft, Wood, 5).Should().Be(CreativeAdd.Added);
+
+        draft.Slots[0].Should().Be(new ItemSlot(Wood, WoodStack));
+        draft.Count(Wood).Should().Be(WoodStack);
     }
 
     [Theory]
@@ -124,7 +141,7 @@ public sealed class CreativeBagTests
     {
         InventoryDraft draft = Empty();
 
-        CreativeBag.TryAdd(s_rules, in draft, Wood, asked).Should().BeTrue();
+        CreativeBag.TryAdd(s_rules, in draft, Wood, asked).Should().Be(CreativeAdd.Added);
 
         draft.Count(Wood).Should().Be(Math.Min(largest, WoodStack));
     }

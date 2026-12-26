@@ -40,40 +40,49 @@ internal sealed class TreasureSession(Func<TcpSession?> tcp, Action<string> answ
         }
     }
 
-    /// <summary>Applies one push (network thread).</summary>
     /// <inheritdoc/>
-    public bool TryDig() => this.TryRequest(TreasureAction.Dig);
+    public bool TryDig()
+    {
+        if (!this.View.CanDig)
+        {
+            return false;
+        }
+
+        _began(PlayerAct.Dig);
+        _ = this.SendAsync(TreasureAction.Dig);
+        return true;
+    }
 
     /// <inheritdoc/>
-    public bool TryGiveUp() => this.TryRequest(TreasureAction.GiveUp);
-
-    private bool TryRequest(TreasureAction action)
+    public bool TryGiveUp()
     {
         if (!this.View.IsHunting)
         {
             return false;
         }
 
-        if (action == TreasureAction.Dig)
-        {
-            _began(PlayerAct.Dig);
-        }
-
-        _ = this.SendAsync(action);
+        _ = this.SendAsync(TreasureAction.GiveUp);
         return true;
     }
 
-    // What happens next arrives as a push; only a request sent too fast is worth a word of its own.
+    // What happens next arrives as a push; only a refusal is worth a word of its own.
     private async Task SendAsync(TreasureAction action)
     {
         using PacketScope<TreasureDig> lease = PacketFactory<TreasureDig>.Acquire();
         lease.Value.Action = action;
-        if (await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.TreasureDig).ConfigureAwait(false) == OpStatus.RateLimited)
+        this.OnAnswer(await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.TreasureDig).ConfigureAwait(false));
+    }
+
+    /// <summary>Takes the server's answer to a request of the tracker (network thread).</summary>
+    public void OnAnswer(OpStatus status)
+    {
+        if (status != OpStatus.Ok)
         {
-            _answered(RequestRejections.TooFastKey);
+            _answered(status == OpStatus.RateLimited ? RequestRejections.TooFastKey : "refusal.forbidden");
         }
     }
 
+    /// <summary>Applies one push (network thread).</summary>
     public void OnStatus(TreasureStatus packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
