@@ -23,6 +23,9 @@ internal sealed class TreasureHunt(TreasureHuntRecord record)
 
     public bool IsGuarded { get; set; }
 
+    /// <summary>Guarded and no guard left: the treasure is the hunter's.</summary>
+    public bool IsWon => this.IsGuarded && this.Guards.Count == 0;
+
     /// <summary>Tick the digger went beyond the leash; <c>0</c> while near.</summary>
     public ulong AwaySinceTick { get; set; }
 }

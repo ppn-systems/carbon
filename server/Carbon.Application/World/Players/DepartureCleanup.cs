@@ -13,6 +13,7 @@ internal sealed class DepartureCleanup(
     WarfieldService warfield,
     MapStudy maps,
     RunningHunts hunts,
+    TreasurePrize prizes,
     WorldBountyCoordinator bounties,
     CodexSaver codexSaver,
     PetSpawner pets)
@@ -23,6 +24,12 @@ internal sealed class DepartureCleanup(
         // After the snapshot: it must hold the values from before the war (ADR-097).
         warfield.War?.Fighters.RemoveLocked(state);
         maps.ForgetLocked(state.SourceCharacter.Id);
+        // A win that waited for the bag is paid now: the hunt leaves with the hunter.
+        if (hunts.Find(state.SourceCharacter.Id) is { IsWon: true } won)
+        {
+            _ = prizes.TryWinLocked(state, won);
+        }
+
         hunts.LeaveLocked(state.SourceCharacter.Id);
         bounties.OnPlayerRemovedLocked(state.SourceCharacter.Id);
         codexSaver.OnPlayerRemovedLocked(state);
