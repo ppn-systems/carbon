@@ -20,7 +20,7 @@ public sealed class CompiledItemVectorArt
 
     // Where along the shaft the bend begins, how far the tip goes at the last step and in how many pieces a line follows.
     private const float BendFrom = 0.35f;
-    private const float BendReach = 5f;
+    private const float BendAside = 5f;
     private const int BendPieces = 4;
 
     private readonly CompiledItemVectorArt? _inHand;
@@ -212,7 +212,7 @@ public sealed class CompiledItemVectorArt
 
         float share = MathF.Min(1f, (along - BendFrom) / (1f - BendFrom));
         Vector2 aside = new(-shaft.Y / length, shaft.X / length);
-        return point + (aside * BendReach * share * share * steps / BendSteps);
+        return point + (aside * BendAside * share * share * steps / BendSteps);
     }
 
     private static CompiledVectorShape Moved(in CompiledVectorShape s, Vector2 p0, Vector2 p1, Vector2[]? points) =>

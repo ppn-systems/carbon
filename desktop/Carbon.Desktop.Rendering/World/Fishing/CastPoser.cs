@@ -16,7 +16,7 @@ internal static class CastPoser
     public const string ShowClip = "fish_hold";
 
     /// <summary>How far a bite drops the tip, in degrees.</summary>
-    public const float BiteDrop = 12f;
+    public const float BiteDip = 12f;
 
     private const float Degrees = MathF.PI / 180f;
     private const float Back = -124f;
@@ -55,18 +55,18 @@ internal static class CastPoser
                 tip = Whip(beat.Age, held);
                 break;
             case CastMoment.Bite:
-                tip = held + BiteDrop;
+                tip = held + BiteDip;
                 bent = beat.Progress;
                 break;
             case CastMoment.Lift:
                 float free = Math.Clamp((beat.Progress - CastStory.BreakShare) / (1f - CastStory.BreakShare), 0f, 1f);
-                tip = float.Lerp(held + BiteDrop, view == RigView.Front ? -20f : Lifted, free);
+                tip = float.Lerp(held + BiteDip, view == RigView.Front ? -20f : Lifted, free);
                 bent = 1f - (free * 0.75f);
                 break;
             case CastMoment.Snap when !scene.Still:
                 // The rod springs straight and past it, then comes to rest.
                 float swing = MathF.Cos(beat.Age * 20f) * MathF.Exp(-beat.Age * 6f);
-                tip = held - (16f * MathF.Exp(-beat.Age * 4f) * MathF.Cos(beat.Age * 14f)) + (BiteDrop * MathF.Exp(-beat.Age * 30f));
+                tip = held - (16f * MathF.Exp(-beat.Age * 4f) * MathF.Cos(beat.Age * 14f)) + (BiteDip * MathF.Exp(-beat.Age * 30f));
                 bent = swing;
                 break;
             case CastMoment.None:

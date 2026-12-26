@@ -12,7 +12,7 @@ internal static class CastLine
     private const float SlackShare = 0.12f;
     private const float SlackMost = 24f;
     private const float ShakeUnits = 1.6f;
-    private const float ShakeSpeed = 46f;
+    private const float ShakeRadians = 46f;
 
     /// <summary>Gets the line of a moment, to a float or a fish.</summary>
     /// <param name="scene">The cast.</param>
@@ -27,7 +27,7 @@ internal static class CastLine
             CastMoment.Throw when beat.Age > CastStory.WindSeconds => new LinePose(end, 6f * (1f - beat.Progress), 0f, Shown: true),
             CastMoment.Wait or CastMoment.Nibble => new LinePose(end, slack, 0f, Shown: true),
             CastMoment.Bite => new LinePose(
-                end, slack * (1f - beat.Progress), scene.Still || beat.Progress < 1f ? 0f : MathF.Sin(scene.Time * ShakeSpeed) * ShakeUnits, Shown: true),
+                end, slack * (1f - beat.Progress), scene.Still || beat.Progress < 1f ? 0f : MathF.Sin(scene.Time * ShakeRadians) * ShakeUnits, Shown: true),
             CastMoment.Lift => new LinePose(end, 0f, 0f, Shown: true),
             CastMoment.Empty => new LinePose(end, slack * 0.5f * (1f - beat.Progress), 0f, Shown: true),
             CastMoment.CalledOff => new LinePose(end, slack * (1f + beat.Progress) * (1f - beat.Progress), 0f, Shown: true),
