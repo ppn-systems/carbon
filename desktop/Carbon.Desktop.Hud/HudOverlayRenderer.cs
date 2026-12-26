@@ -49,7 +49,7 @@ namespace Carbon.Desktop.Hud;
 /// Screen-space MMORPG HUD facade composing single-responsibility RPG widgets
 /// framed by <see cref="NineSliceUiSkin"/> + <see cref="UiPalette"/> in strict 3-pass Z order (SRP / ISP / DIP).
 /// </summary>
-public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
+public sealed class HudOverlayRenderer : IDisposable
 {
     private readonly HudResourceSet _resources;
     private readonly HudSurface _surface;
@@ -207,7 +207,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         };
 
         // Every window is registered here, once, in the order they are drawn in.
-        this.InventoryTab = new InventoryTab(_surface);
+        this.InventoryTab = new InventoryTab(_surface, _toasts.Feed);
         this.CharacterTab = new CharacterTab(_surface);
         this.CraftingTab = new CraftingTab(_surface);
         this.SkillsTab = new SkillsTab(_surface);
@@ -239,6 +239,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _ = windows.Register(this.WorldMapWindow);
 
         this.Input = new HudInput(_surface, windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.StatusStrip);
+        this.Typing = new HudTyping(_surface, windows, this.Input);
     }
 
     /// <summary>Gets the elements in the order each pass takes them (tests).</summary>
@@ -355,6 +356,9 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <summary>Gets the HUD's hit-tests, clicks, scrolls and text input (window pixels in, mapped onto the canvas).</summary>
     public HudInput Input { get; }
 
+    /// <summary>Gets where typed letters and editing keys go.</summary>
+    public HudTyping Typing { get; }
+
     /// <summary>Gets the persisted client HUD &amp; display settings.</summary>
     public UiSettings Settings { get; }
 
@@ -394,40 +398,11 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _surface.Art = art;
     }
 
-    /// <inheritdoc/>
-    void IInventoryInputHud.ClosePlayerWindow() => _state.Windows.Close(this.PlayerWindow);
-
-    /// <inheritdoc/>
-    int IInventoryInputHud.CarriedInventorySlot
-    {
-        get => this.InventoryTab.CarriedSlot;
-        set => this.InventoryTab.CarriedSlot = value;
-    }
-
     /// <summary>Sets where the world is played, so each server and local world keeps its own explored map (ADR-116).</summary>
     public string PlayPlace { set => _exploration.Map.Place = value; }
 
     /// <summary>Gets the inventory split/confirm dialog state (ADR-020).</summary>
     public InventoryDialogState InventoryDialog => this.InventoryTab.Widget.Question.State;
-
-    /// <inheritdoc/>
-    public CharacterMarks Marks => _state.Marks;
-
-    /// <inheritdoc/>
-    bool IInventoryInputHud.IsPointInActiveModal(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
-        // The inventory's close button counts as outside its window, so inventory input closes the window from it as
-        // from any click outside. Not while an item is carried: a click outside drops that item.
-        !(this.InventoryTab.CarriedSlot < 0 && this.PlayerWindow.ActiveTab == PlayerModalTab.Inventory &&
-            this.Input.TryHitTestModalCloseButton(mousePos, viewportWidth, viewportHeight)) &&
-        this.Input.IsPointInActiveModal(mousePos, viewportWidth, viewportHeight);
-
-    /// <inheritdoc/>
-    bool IInventoryInputHud.TryHitTestInventorySlot(Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort slotIndex) =>
-        this.InventoryTab.TryHitTestInventorySlot(mousePos, viewportWidth, viewportHeight, out slotIndex);
-
-    /// <inheritdoc/>
-    InventoryDialogButton IInventoryInputHud.HitTestInventoryDialog(Vector2 mousePos, int viewportWidth, int viewportHeight) =>
-        this.InventoryTab.HitTestInventoryDialog(mousePos, viewportWidth, viewportHeight);
 
     /// <summary>Gets the active page of the Settings modal (for tests).</summary>
     internal SettingsPage CurrentSettingsPage => this.SettingsWindow.Widget.CurrentPage;

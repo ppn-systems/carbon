@@ -18,7 +18,7 @@ internal sealed class WorldLoader(IReadOnlyList<AuthoritativeWorld> worlds, Shar
     {
         if (bounties is not null)
         {
-            await bounties.ForgetEarlierRunsAsync(ct).ConfigureAwait(false);
+            await bounties.Progress.ForgetEarlierRunsAsync(ct).ConfigureAwait(false);
         }
 
         // The rights are one table for every world, so one world hands them over.

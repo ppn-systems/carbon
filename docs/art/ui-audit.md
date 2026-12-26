@@ -115,7 +115,7 @@ Windows: inventory drop dialog, social confirm dialog.
 Found by reading `desktop/Carbon.Desktop/Gameplay/Input/GameplayHotkeyRouter.cs`; no image.
 
 - With another window open, E, C, O and J switch to their window; M does nothing (the map opens only when no window is open).
-- No focus navigation in in-world windows: Tab locks a target, and only chat and social use it to move (`desktop/Carbon.Desktop/Scenes/WorldModalInputRouter.cs:96`). Trade, crafting, forge and the skill windows need the mouse.
+- No focus navigation in in-world windows: Tab locks a target, and only chat and social use it to move (`desktop/Carbon.Desktop.Hud/Windows/HudWindow.cs:119`). Trade, crafting, forge and the skill windows need the mouse.
 - Esc fails on the furnace (problem 1).
 - Fix: one written contract (Esc closes the top layer, a window's key toggles it, another window's key switches, Enter confirms a dialog) applied in the router.
 
@@ -183,7 +183,7 @@ Chest, bounty board, lucky wheel, skill master, codex tabs, social tabs, setting
 
 Not captured, so not audited: status-effect strip, tooltip and details; boss health bar; monster target card; boot splash; world loading; the menu mods scene; creative catalog; respec popup; local-cheats confirm; bounty tracker; world-event and mod-sync banners; guild browser detail for a member.
 
-In `tools/screenshots`, `menu_login` and `menu_register` show the join gate (ADR-075) and `char_creator` the profile screen (ADR-074); a scenario that does not reach what it names now fails instead of saving a picture.
+In `tools/screenshots`, `menu_login` and `menu_register` show the join gate (ADR-075) and `menu_profile` the profile screen (ADR-074); a scenario that does not reach what it names now fails instead of saving a picture.
 
 ## Proposed implementation
 

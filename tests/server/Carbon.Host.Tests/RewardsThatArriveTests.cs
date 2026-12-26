@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.Bounties;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
@@ -15,6 +15,7 @@ using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
 using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
+using Carbon.Economy.Bounties;
 
 namespace Carbon.Host.Tests;
 
@@ -147,6 +148,21 @@ public sealed class RewardsThatArriveTests
         f.Player(1UL).Inventory.Slots.ToArray().Should().Equal(rolled);
     }
 
+    [Theory]
+    [InlineData(CurrencyKind.Gold, "gold")]
+    [InlineData(CurrencyKind.Diamond, "diamond")]
+    public async Task ClaimedContract_IsNamedByWhatItPaid(CurrencyKind currency, string named)
+    {
+        (BountyBoardFixture board, byte slot, BountyContractTemplate contract) = await ReadyContractAsync(currency).ConfigureAwait(true);
+
+        (await board.ActAsync(BountyActionKind.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
+        board.Step();
+
+        long amount = currency == CurrencyKind.Gold ? Math.Min(contract.RewardGold, board.Hero.Wallet.Gold) : contract.RewardDiamonds;
+        board.Sink.SystemNotices.Where(n => n.Kind == SystemNoticeKind.BountyClaimed).Select(n => n.Args).Should()
+            .ContainSingle().Which.Should().Equal(named, amount.ToString(CultureInfo.InvariantCulture));
+    }
+
     private static void OneShortOfTheCap(Wallet wallet, CurrencyKind currency) =>
         wallet.Restore(
             currency == CurrencyKind.Gold ? wallet.GoldCap - 1L : wallet.Gold,
@@ -175,16 +191,9 @@ public sealed class RewardsThatArriveTests
                 WorldBountyOutcome accepted = await board.ActAsync(BountyActionKind.Accept, slot).ConfigureAwait(true);
                 accepted.Status.Should().Be(OpStatus.Ok);
                 accepted.DayNumber.Should().Be(1);
-                if (contract.ObjectiveKind == BountyObjectiveKind.DeliverMaterial)
+                for (int i = 0; i < contract.RequiredCount; i++)
                 {
-                    board.Hero.Inventory.SetSlot(5, new ItemSlot(contract.TargetId, contract.RequiredCount));
-                }
-                else
-                {
-                    for (int i = 0; i < contract.RequiredCount; i++)
-                    {
-                        board.Kill(contract.TargetId);
-                    }
+                    board.Kill(contract.TargetId);
                 }
 
                 return (board, slot, contract);

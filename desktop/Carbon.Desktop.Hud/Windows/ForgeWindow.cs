@@ -35,6 +35,18 @@ public sealed class ForgeWindow : HudWindow
     /// <summary>Gets or sets whether a screenshot preview holds the window open away from any forge.</summary>
     public bool IsPreview { get; set; }
 
+    /// <summary>Closes the window, or opens it with a station in reach (the forge key).</summary>
+    public void Toggle(IWorldSession session)
+    {
+        if (this.IsOpen)
+        {
+            this.Registry.Close(this);
+            return;
+        }
+
+        _ = this.TryOpen(session);
+    }
+
     internal override bool StaysOpen(IWorldSession session) =>
         this.IsPreview || session.IsNearForgeStation(StationReach.NpcPx + StationNpcReach.SlackPx);
 

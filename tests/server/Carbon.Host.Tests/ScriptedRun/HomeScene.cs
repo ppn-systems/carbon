@@ -5,7 +5,6 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.Persistence;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
@@ -93,7 +92,7 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
         }
 
         await world.WaitForCodexHydrationAsync().ConfigureAwait(false);
-        await world.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(false);
+        await world.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(false);
         stage.Step(4);
         parties.Service.Command(Keeper, PartyAction.Invite, "Friend");
         _services.Flush();
@@ -162,8 +161,8 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
             return outcome;
         }
 
-        WorldBountyOutcome board = await ActAsync(BountyActionKind.Query, 0).ConfigureAwait(false);
-        byte contract = (byte)Enumerable.Range(0, board.Entries.Length).First(i => board.Entries[i].ObjectiveKind != BountyObjectiveKind.DeliverMaterial);
+        _ = await ActAsync(BountyActionKind.Query, 0).ConfigureAwait(false);
+        const byte contract = 0;
         BountyContractEntry entry = (await ActAsync(BountyActionKind.Accept, contract).ConfigureAwait(false)).Entries[contract];
         MonsterScaling scaling = new(_creatures.Spawning);
         ushort kind = 0;

@@ -55,10 +55,9 @@ public sealed class PartyPingClientTests : IDisposable
         _input = new WorldInteractionInput(
             _session,
             _hud,
-            new InventoryInputController(_session),
             new InteractionController(_session),
             new TraderSearch(_session),
-            new WindowOpener(_session, _hud, static () => false));
+            new WindowOpener(_session, _hud));
     }
 
     public void Dispose()

@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Codex;
@@ -24,7 +23,7 @@ using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -77,10 +76,9 @@ public sealed class WindowWheelTests : IDisposable
         IWorldSession session = window == "social" ? _social : _config;
         (Vector2 over, Func<float> position) = this.Open(window);
         float before = position();
-        WorldModalInputRouter router = new(
-            session, _hud, _state, new InventoryInputController(session), new DesktopOptions(), null!, static _ => { }, static _ => { });
+        WheelInput wheel = new(session, _hud);
 
-        router.HandleScrollWheel(1, over, Width, Height);
+        wheel.Handle(1, over, Width, Height);
 
         position().Should().BeGreaterThan(before, "the list scrolls down, and the map zooms out");
     }

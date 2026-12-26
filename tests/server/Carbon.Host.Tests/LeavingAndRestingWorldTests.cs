@@ -6,7 +6,6 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
-using Carbon.Application.World.Actions;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Cooldowns;
@@ -35,7 +34,7 @@ public sealed class LeavingAndRestingWorldTests
     private const uint Sword = 3;
     private const uint SailBoat = 404;
     private const uint Horse = 440;
-    private const uint Skill = PlayerActionService.SkillAbilityIdBase + 1U;
+    private const uint Skill = AbilityIds.SkillBase + 1U;
 
     private static readonly DateTimeOffset s_start = new(2026, 12, 1, 0, 0, 0, TimeSpan.Zero);
 
@@ -56,10 +55,10 @@ public sealed class LeavingAndRestingWorldTests
         CooldownTracker tracker = Tracker(world, Hero(world));
         ulong now = world.CurrentTick;
         tracker.GetRemainingTicks(Skill, now).Should().Be(270U);
-        tracker.GetRemainingTicks(PlayerActionService.ConsumableAbilityId, now).Should().Be(15U);
-        tracker.GetRemainingTicks(PlayerActionService.AttackAbilityId, now).Should().Be(0U);
-        tracker.GetRemainingTicks(PlayerActionService.ActionLockAbilityId, now).Should().Be(0U);
-        tracker.GetRemainingTicks(PlayerActionService.FireworkAbilityId, now).Should().Be(0U);
+        tracker.GetRemainingTicks(AbilityIds.Consumable, now).Should().Be(15U);
+        tracker.GetRemainingTicks(AbilityIds.Attack, now).Should().Be(0U);
+        tracker.GetRemainingTicks(AbilityIds.ActionLock, now).Should().Be(0U);
+        tracker.GetRemainingTicks(AbilityIds.Firework, now).Should().Be(0U);
 
         for (int i = 0; i < 10; i++)
         {
@@ -203,10 +202,10 @@ public sealed class LeavingAndRestingWorldTests
             .GetOrAdd(hero.Entity, static () => new CooldownTracker());
         ulong now = world.CurrentTick;
         tracker.StartCooldown(Skill, now, 300U);
-        tracker.StartCooldown(PlayerActionService.ConsumableAbilityId, now, 45U);
-        tracker.StartCooldown(PlayerActionService.AttackAbilityId, now, 300U);
-        tracker.StartCooldown(PlayerActionService.ActionLockAbilityId, now, 300U);
-        tracker.StartCooldown(PlayerActionService.FireworkAbilityId, now, 300U);
+        tracker.StartCooldown(AbilityIds.Consumable, now, 45U);
+        tracker.StartCooldown(AbilityIds.Attack, now, 300U);
+        tracker.StartCooldown(AbilityIds.ActionLock, now, 300U);
+        tracker.StartCooldown(AbilityIds.Firework, now, 300U);
     }
 
     private static CooldownTracker Tracker(AuthoritativeWorld world, PlayerState hero)

@@ -21,12 +21,6 @@ internal interface IPlayerActionContext : ICharacterChanges
     /// <summary>Ends the protection of a player who acts (ADR-124 D3).</summary>
     void EndProtection(PlayerState state);
 
-    /// <summary>Starts a meal when the active slot holds food; returns whether the item was handled as food.</summary>
-    bool TryBeginEating(PlayerState state, in ItemSlot activeSlot);
-
-    /// <summary>Gets the pause between one player's fireworks (<c>festival.json</c>, ADR-109 D5).</summary>
-    float FireworkCooldownSeconds { get; }
-
     /// <summary>Uses a placeable kit or a sapling on the aimed tile; returns whether anything was put down.</summary>
     bool UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype);
 
@@ -38,27 +32,6 @@ internal interface IPlayerActionContext : ICharacterChanges
 
     /// <summary>Applies skill status procs (bleed, burn, poison, stun, slow) to struck monsters (ADR-048).</summary>
     void ApplySkillProcToMonsters(PlayerState state, SkillDefinition skill, in SkillSpec spec, ReadOnlySpan<Entity> targets);
-
-    /// <summary>Queues a post-tick home recall for <paramref name="state"/> (for example via a recall scroll).</summary>
-    bool TryRequestHomeRecall(PlayerState state);
-
-    /// <summary>Starts a base defence battle beside a guard post (ADR-096); false leaves the war horn in the bag.</summary>
-    bool TryStartDefence(PlayerState state) => false;
-
-    /// <summary>Resets all allocated primary attributes and refunds 100% of spent Potential when consuming a respec elixir (ADR-081).</summary>
-    bool TryResetAttributesFromConsumable(PlayerState state) => false;
-
-    /// <summary>Offers the taming bait to a monster (ADR-104); returns whether <paramref name="itemId"/> was the bait.</summary>
-    bool TryUseTamingTreat(PlayerState state, uint itemId) => false;
-
-    /// <summary>Starts a treasure hunt when <paramref name="itemId"/> is a map (ADR-088); returns whether it was one.</summary>
-    bool TryUseTreasureMap(PlayerState state, uint itemId) => false;
-
-    /// <summary>Whether the item is a treasure map that does not work in this world.</summary>
-    bool IsTreasureMapOutOfPlace(uint itemId) => false;
-
-    /// <summary>Records an item discovery in the player's Codex (ADR-079).</summary>
-    void RecordItemDiscovered(PlayerState state, uint itemId) { }
 
     /// <summary>Gets whether the player is on a boat, where nothing is attacked or cast (ADR-094 D3).</summary>
     bool IsAboard(PlayerState state);

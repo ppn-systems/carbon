@@ -12,10 +12,10 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Contracts.Entities;
-using Carbon.Progression.Actors;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
+using Carbon.ScreenshotTool.Drivers;
+using Carbon.ScreenshotTool.Previews;
 
 namespace Carbon.ScreenshotTool;
 
@@ -62,7 +62,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
     }
 
     public IWorldSceneCapture CreateWorldCapture(IWorldSession session, HudOverlayRenderer hud, DesktopOptions worldOptions) =>
-        new WorldCaptureAdapter(session, hud, worldOptions);
+        new WorldCaptureAdapter(new CaptureSetup(session, hud, worldOptions, ToolWords.Read(Environment.GetEnvironmentVariable)));
 
     private sealed class MenuCaptureAdapter(MenuSceneCapture inner, DesktopCaptureSession owner) : IMenuSceneCapture
     {
@@ -75,73 +75,35 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         }
     }
 
-    private sealed class WorldCaptureAdapter(IWorldSession session, HudOverlayRenderer hud, DesktopOptions options) : IWorldSceneCapture
+    private sealed class WorldCaptureAdapter : IWorldSceneCapture
     {
-        private const int ModalOpenFrame = 15;
-        private const int ModalSettleFrames = 45;
-
-        private readonly ScreenshotAids _aids = new(options);
-        private readonly AutoCapture _capture = new(options);
-        private readonly CaptureSubject _subject = new(options.CaptureSubject);
-        private readonly EnchantCaptureDriver _enchant = new(session, hud, options);
-        private readonly EquipArmorDriver _equip = new(session);
-        private readonly CommerceCaptureDriver _commerce = new(session, hud, options.CaptureModal);
-        private readonly NoticeCaptureDriver _notices = new(session);
-        private readonly ArrivalCaptureDriver _arrivals = new(session);
-        private readonly TravelCaptureDriver _travel = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_TRAVEL"), Environment.GetEnvironmentVariable("CARBON_CAPTURE_FLIGHT_FRAME"));
-        private readonly bool _reduceMotion = Environment.GetEnvironmentVariable("CARBON_CAPTURE_REDUCE_MOTION") == "1";
-        private readonly SampleStatePreview _sample = new(session, options.UiPreview);
-        private readonly MomentCaptureDriver _moment = new(session, options.UiPreview, Environment.GetEnvironmentVariable("CARBON_PREVIEW_AGE"));
-        private readonly SkillCastCaptureDriver _cast = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_CAST"));
-        private readonly ActCaptureDriver _act = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_ACT"));
+        private readonly CaptureSetup _setup;
+        private readonly UiPreview _preview;
+        private readonly CaptureDrivers _drivers;
+        private readonly AutoCapture _capture;
         private Func<string?>? _missing;
-        private readonly VoyageCaptureDriver _voyage = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_VOYAGE"));
-        private readonly FishingCaptureDriver _fishing = new(session, Environment.GetEnvironmentVariable("CARBON_CAPTURE_FISHING"));
 
-        public DesktopInputFrame PinInput(in DesktopInputFrame input) => _aids.PinMouse(input, hud);
-
-        public void BeforeUpdate(int frame)
+        public WorldCaptureAdapter(CaptureSetup setup)
         {
-            hud.Settings.Display.ReduceMotion |= _reduceMotion;
-            _enchant.Update(frame);
-            _equip.Update(frame);
-            _notices.Update(frame);
-            if (!_equip.IsCaptureWaiting(frame))
-            {
-                _travel.Update(frame);
-            }
-
-            _sample.Update(frame);
-            _cast.Update(frame);
-            _moment.Update(hud, frame);
-            _act.Update(frame);
-            _arrivals.Update(frame);
-            _voyage.Update(frame);
-            _fishing.Update(frame);
+            _setup = setup;
+            _preview = PreviewList.Create(new PreviewSeed(setup.Session, setup.Hud, setup.Words, setup.Options.UiPreview ?? string.Empty, string.Empty));
+            _drivers = new CaptureDrivers(DriverList.Create(setup, _preview));
+            _capture = new AutoCapture(setup.Options);
         }
+
+        public DesktopInputFrame PinInput(in DesktopInputFrame input) => _preview.PinInput(
+            _setup.Options.CaptureMouse is (float x, float y) ? input with { MouseScreenPosition = new Vector2(x, y) } : input);
+
+        public void BeforeUpdate(int frame) => _drivers.Update(frame);
 
         public Vector2? ApplyFrameAids(int windowWidth, int windowHeight, CombatFeedbackTracker feedback, int frame)
         {
-            Vector2? pos = _aids.Apply(hud, session, windowWidth, windowHeight, feedback);
-            return _enchant.TooltipMouse(frame, windowWidth, windowHeight) ?? pos;
+            Vector2? pointer = _preview.Apply(new PreviewFrame(windowWidth, windowHeight, feedback));
+            return _drivers.Mouse(frame, windowWidth, windowHeight) ?? pointer;
         }
 
         public Vector2 SteerMovement(Vector2 move, IReadOnlyList<RemoteEntityView> remotes, Vector2 playerPos) =>
-            _fishing.Steer(_voyage.Steer(_subject.Steer(move, remotes, playerPos)));
-
-        // The keeper arrives a moment after the world does: open the shop once, when the keeper is in view.
-        private bool OpenFestivalShop(IReadOnlyList<RemoteEntityView> remotes)
-        {
-            for (int i = 0; i < remotes.Count && !hud.FestivalWindow.IsOpen; i++)
-            {
-                if (remotes[i].Kind == EntityKind.Npc && remotes[i].ArchetypeId == WorldActorCatalog.FestivalKeeper)
-                {
-                    hud.FestivalWindow.Open(remotes[i].NetworkId);
-                }
-            }
-
-            return hud.FestivalWindow.IsOpen;
-        }
+            _drivers.Steer(move, remotes, playerPos);
 
         public void AfterFrame(
             SceneContext context,
@@ -152,39 +114,16 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
             Func<Vector2, Vector2> worldToScreen,
             bool playerDead)
         {
-            bool shopWaiting = options.CaptureModal == "festival" && !this.OpenFestivalShop(remotes);
-            _commerce.Update(frame, remotes);
-            // A window rises into place over ModalTransition's open time; the capture waits until it has settled.
-            bool windowArriving = options.CaptureModal.Length > 0 && frame < ModalOpenFrame + ModalSettleFrames;
-            if (frame == ModalOpenFrame && options.CaptureModal.Length > 0 && options.CaptureModal != "festival" && !CommerceCaptureDriver.Opens(options.CaptureModal))
-            {
-                CaptureModalOpener.Open(hud, session, options.CaptureModal);
-            }
-
-            _capture.AfterFrame(
-                context,
-                frame,
-                otherInteractionsWaiting ||
-                shopWaiting ||
-                windowArriving ||
-                _enchant.IsCaptureWaiting(frame) ||
-                _equip.IsCaptureWaiting(frame) ||
-                _commerce.IsCaptureWaiting(frame) ||
-                _notices.IsCaptureWaiting(frame) ||
-                _travel.IsCaptureWaiting(frame) ||
-                _cast.IsCaptureWaiting(frame) ||
-                _moment.IsCaptureWaiting(frame) ||
-                _act.IsCaptureWaiting(frame) ||
-                _arrivals.IsCaptureWaiting ||
-                _voyage.IsCaptureWaiting(frame) ||
-                _fishing.IsCaptureWaiting(frame) ||
-                _sample.IsCaptureWaiting(frame) ||
-                _subject.IsCaptureWaiting(frame, remotes, water, worldToScreen, context.WindowWidth, context.WindowHeight, playerDead, session.Rift.View.IsSelfDown),
-                _missing ??= this.Missing);
+            // The window is asked for its size only when the drivers are asked to wait.
+            Vector2 window = otherInteractionsWaiting ? default : new Vector2(context.WindowWidth, context.WindowHeight);
+            CaptureFrame view = new(frame, remotes, water, worldToScreen, window, playerDead, _setup.Session.Rift.View.IsSelfDown);
+            _drivers.AfterRender(view);
+            _capture.AfterFrame(context, frame, otherInteractionsWaiting || _drivers.IsCaptureWaiting(view), _missing ??= this.Missing);
         }
 
+        // The scene check speaks before the drivers do: it knows the window that was asked for.
         private string? Missing() =>
-            SceneCheck.Missing(options, hud.State, session, hud.HasOpenChatOffer) ??
-            _subject.Failure ?? _commerce.Failure ?? _enchant.Failure ?? _equip.Failure ?? _notices.Failure ?? _travel.Failure ?? _sample.Failure ?? _cast.Failure ?? _moment.Failure ?? _act.Failure ?? _voyage.Failure ?? _fishing.Failure;
+            _drivers.Refusal(SceneCheck.Missing(_setup.Options, _setup.Hud.State, _setup.Session, _setup.Hud.HasOpenChatOffer,
+                _drivers.ReportsItsWindow));
     }
 }

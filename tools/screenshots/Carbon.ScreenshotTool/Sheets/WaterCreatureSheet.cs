@@ -24,7 +24,7 @@ internal sealed class WaterCreatureSheet : IShowcaseSheet
 
     public void Draw(SheetSurface surface)
     {
-        surface.Clear(new Vector4(0.03f, 0.12f, 0.18f, 1.0f));
+        surface.Clear(SheetColours.DeepWater);
         surface.Geometry.Begin(surface.Screen);
         float step = surface.Width / (float)(s_lineup.Length + 1);
         for (int i = 0; i < s_lineup.Length; i++)

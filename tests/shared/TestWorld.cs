@@ -5,6 +5,7 @@ using System.Text.Json;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
+using Carbon.Application.Bounties;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World;
@@ -111,13 +112,17 @@ internal static class TestWorld
         };
 
     /// <summary>The same dependencies with a bounty board that keeps its contracts in <paramref name="store"/>.</summary>
-    public static AuthoritativeWorldDependencies WithBounties(this AuthoritativeWorldDependencies dependencies, IBountyStore store)
+    public static AuthoritativeWorldDependencies WithBounties(
+        this AuthoritativeWorldDependencies dependencies, IBountyStore store, GameplayEntropy? rolledWith = null, BountyBoardPolicy? policy = null)
     {
         ItemRules rules = dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
-        return dependencies with
+        SharedBounties bounties = new(store, rolledWith ?? dependencies.Entropy, dependencies.Creatures, rules.ItemCatalog);
+        if (policy is not null)
         {
-            Shared = new SharedWorldState(new InMemoryTowerStore(), new SharedBounties(store, dependencies.Entropy, dependencies.Creatures, rules.ItemCatalog)),
-        };
+            bounties.Service.UpdatePolicy(policy);
+        }
+
+        return dependencies with { Shared = new SharedWorldState(new InMemoryTowerStore(), bounties) };
     }
 
     /// <summary>One world.</summary>
