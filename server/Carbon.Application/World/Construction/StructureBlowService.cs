@@ -54,8 +54,7 @@ internal sealed class StructureBlowService(
     // A refused blow answers as a prop that resists does, to the striker alone: the piece's state is as it was.
     private void QueueUnchanged(ulong connectionId, int tileX, int tileY)
     {
-        int offset = outbound.Pending.Recipients.Count;
-        outbound.Pending.Recipients.Add(connectionId);
-        outbound.Pending.StructureChanges.Add(OutboundStructureChange.Of(buildings, offset, 1, tileX, tileY));
+        (int offset, int count) = outbound.Pending.AddRecipient(connectionId);
+        outbound.Pending.StructureChanges.Add(OutboundStructureChange.Of(buildings, offset, count, tileX, tileY));
     }
 }

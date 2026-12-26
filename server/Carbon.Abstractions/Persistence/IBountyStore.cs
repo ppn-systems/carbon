@@ -4,34 +4,27 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Economy.Bounties;
 
 namespace Carbon.Abstractions.Persistence;
 
 /// <summary>
-/// Persistence store for per-character daily bounty board progress (ADR-077).
+/// Persistence store of the daily bounty boards, one per character (ADR-077). Whether a stored board still stands on today
+/// is for <see cref="BountyDay"/> to say.
 /// </summary>
 public interface IBountyStore
 {
-    /// <summary>
-    /// Loads the rows of the board <paramref name="characterId"/> stands on: those of the newest day that holds an accepted
-    /// or unclaimed contract, else those of <paramref name="today"/>.
-    /// </summary>
+    /// <summary>The stored board of <paramref name="characterId"/>, or <see langword="null"/>.</summary>
     /// <param name="characterId">Character identifier.</param>
-    /// <param name="today">The server's day number.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>The persisted rows of that one day, ordered by slot.</returns>
-    Task<IReadOnlyList<BountyProgressRecord>> LoadBoardAsync(Guid characterId, int today, CancellationToken ct = default);
+    Task<BountyBoardState?> LoadBoardAsync(Guid characterId, CancellationToken ct = default);
 
-    /// <summary>Inserts or updates a single bounty slot record.</summary>
-    /// <param name="record">Progress record to persist.</param>
+    /// <summary>Saves the boards, all of them or none.</summary>
+    /// <param name="boards">The boards, each of another character.</param>
     /// <param name="ct">Cancellation token.</param>
-    Task UpsertAsync(BountyProgressRecord record, CancellationToken ct = default);
+    Task SaveBoardsAsync(IReadOnlyList<BountyBoardRecord> boards, CancellationToken ct = default);
 
-    /// <summary>
-    /// Deletes the rows of days strictly earlier than <paramref name="minDayNumber"/>. The board of a character's day that
-    /// holds an accepted or unclaimed contract is kept whole.
-    /// </summary>
-    /// <param name="minDayNumber">Exclusive upper bound on <c>day_number</c> to purge.</param>
+    /// <summary>Forgets every board that holds no contract.</summary>
     /// <param name="ct">Cancellation token.</param>
-    Task DeleteBeforeDayAsync(int minDayNumber, CancellationToken ct = default);
+    Task ForgetBoardsWithoutContractAsync(CancellationToken ct = default);
 }

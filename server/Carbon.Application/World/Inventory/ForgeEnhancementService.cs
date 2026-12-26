@@ -16,6 +16,8 @@ using Carbon.Items.Containers;
 using Carbon.Progression.Quests;
 using Carbon.Economy.Enhancement;
 using System;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
 
 namespace Carbon.Application.World.Inventory;
 
@@ -34,6 +36,7 @@ internal sealed class ForgeEnhancementService
     private readonly ICharacterChanges _changes;
     private readonly PowerAwardService _power;
     private readonly PlayerDeeds _deeds;
+    private readonly List<ulong> _audience = new(64);
 
     /// <summary>Initializes a new instance of the <see cref="ForgeEnhancementService"/> class.</summary>
     public ForgeEnhancementService(
@@ -123,14 +126,11 @@ internal sealed class ForgeEnhancementService
 
             if (announce)
             {
-                int offset = _outbound.Pending.Recipients.Count;
-                foreach (ulong connection in _players.ConnectionIds)
-                {
-                    _outbound.Pending.Recipients.Add(connection);
-                }
-
+                _audience.Clear();
+                _audience.AddRange(_players.ConnectionIds);
+                (int offset, int count) = _outbound.Pending.AddRecipients(CollectionsMarshal.AsSpan(_audience));
                 _outbound.Pending.EnhancementAnnouncements.Add(new OutboundEnhancementAnnouncement(
-                    offset, _outbound.Pending.Recipients.Count - offset, state.SourceCharacter.Name, (ushort)attempt.ItemId, attempt.Outcome, announceLevel));
+                    offset, count, state.SourceCharacter.Name, (ushort)attempt.ItemId, attempt.Outcome, announceLevel));
             }
         }
 

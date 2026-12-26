@@ -23,10 +23,10 @@ internal sealed class CanopyPass(PropsInView props, LoadedArt art, HeroSight sig
             ref readonly CanopyPayload crown = ref crowns[order[i].Index];
             MapProp tree = crown.Prop;
             float sway = WindField.SwayWithStrength(frame.Time, tree.WorldPosition, frame.Wind, tree.Scale);
-            byte alpha = sight.Over(SightKeys.Of(in tree, trunk: false), VectorPropRenderer.CrownBox(in tree, art.Library), HeroSight.CrownFaded);
+            byte alpha = sight.Over(SightKeys.Of(in tree, trunk: false), PropStance.CrownBox(in tree, art.Library), HeroSight.CrownFaded);
             VectorPropRenderer.DrawCanopy(batch, in tree, art.Library, alpha, sway + crown.ShakeX);
             marks.Caps.OnCrown(batch, frame.Chunks, in tree, art.Library, sway + crown.ShakeX, alpha);
-            marks.Drips.AddCrown(frame.Chunks, in tree, VectorPropRenderer.CrownBox(in tree, art.Library));
+            marks.Drips.AddCrown(frame.Chunks, in tree, PropStance.CrownBox(in tree, art.Library));
             if (alpha == 255)
             {
                 // Leaves leave the canopy centre and land on the ground about 12 units below the prop origin.

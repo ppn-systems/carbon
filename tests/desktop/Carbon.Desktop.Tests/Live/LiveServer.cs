@@ -193,7 +193,7 @@ internal sealed class LiveServer : IAsyncDisposable
             Time = new TickClock(ManualClock.DefaultStart, FixedTickClock.WorldTickRate, () => this.Worlds?.CurrentTick ?? 0UL, ClockTicks),
         });
 
-        ChatParts chat = new(chatRules, sinks.Chat, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds);
+        ChatParts chat = new(chatRules, sinks.Chat, _stores.ChatModeration, () => this.Worlds.CurrentTick, fees: this.Worlds.SendersChat);
         _roster = chat.Roster;
         _social = new SocialParts(
             new SocialRules(),
@@ -201,29 +201,29 @@ internal sealed class LiveServer : IAsyncDisposable
             chat.Notices,
             nameMask,
             _stores.Social,
-            () => this.Worlds.DefaultWorld.GuildCreateGold,
+            () => this.Worlds.DefaultWorld.Features.Tables.Guild.CreateGold,
             blocks: chat.BlockLists,
-            gold: this.Worlds,
+            gold: this.Worlds.SendersChat,
             vault: _stores.GuildVault,
-            vaultWorld: this.Worlds,
-            vaultConfig: () => this.Worlds.DefaultWorld.GuildConfig);
+            vaultWorld: this.Worlds.VaultSteps,
+            vaultConfig: () => this.Worlds.DefaultWorld.Features.Tables.Guild);
         PartyParts party = new(
             new PartyRules(), new PartyOutboundSink(sender), chat.Notices, connectionId => this.Worlds.ResolveForConnection(connectionId).WorldId, chat.BlockLists);
         this.Worlds.Shared.JoinParties(party.Roster, party.Heartbeat);
-        AuctionService auction = new(_stores.Auction, this.Worlds, new AuctionOutboundSink(sender), () => this.Worlds.DefaultWorld.AuctionTerms, NullLogger.Instance);
+        AuctionService auction = new(_stores.Auction, this.Worlds.AuctionSteps, new AuctionOutboundSink(sender), () => this.Worlds.DefaultWorld.Features.Tables.AuctionTerms, NullLogger.Instance);
         MailService mail = new(
             _stores.Mail,
-            this.Worlds,
+            this.Worlds.MailSteps,
             new MailOutboundSink(sender),
             chat.Moderation,
             chatRules.MaskedWords,
-            () => this.Worlds.DefaultWorld.MailTerms,
+            () => this.Worlds.DefaultWorld.Features.Tables.MailTerms,
             name => chat.Roster.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
             NullLogger.Instance);
         this.Worlds.Shared.SystemMail.Set(mail);
         this.Worlds.Shared.Notices.Set(chat.Notices);
         this.Worlds.Shared.BlockList.Set(chat.BlockLists);
-        ChatRouter chatRouter = chat.Router(this.Worlds, _social.GuildChannel, party.Roster);
+        ChatRouter chatRouter = chat.Router(this.Worlds.SendersChat, _social.GuildChannel, party.Roster);
         this.Worlds.Shared.Presence.Set(new PlayerPresenceFanout(chat.Presence, _social.Presence, party.Presence));
         await this.Worlds.InitializeAllFromStoreAsync().ConfigureAwait(true);
 

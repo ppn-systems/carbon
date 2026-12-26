@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
@@ -28,7 +29,7 @@ namespace Carbon.Application.World.Storage;
 /// that record but not yet in the live bag. Complete (tick) gives it, or returns what did not move. So the live bag never
 /// holds more than the truth. Everything but the submits runs under the world lock.
 /// </summary>
-internal sealed class GuildVaultWorldService
+internal sealed class GuildVaultWorldService : IPreparedStepWorld<GuildVaultTicket>
 {
     private static readonly Lazy<(int X, int Y)> s_tile = new(ReadSkyhavenTile);
 
@@ -95,9 +96,13 @@ internal sealed class GuildVaultWorldService
     /// <summary>Gets the tick queue; the world completes, drains and closes it.</summary>
     public HeldCommitQueue<GuildVaultTicket> Commits => _queue;
 
+    /// <inheritdoc/>
+    public ValueTask CompleteAsync(GuildVaultTicket ticket, bool committed) => _queue.CompleteAsync(ticket, committed);
+
     public async ValueTask PrepareAsync(GuildVaultTicket ticket)
     {
-        ArgumentNullException.ThrowIfNull(ticket);
+        System.ArgumentNullException.ThrowIfNull(ticket);
+        ticket.Origin = this;
         WorldCommandKind kind = WorldCommandKind.GuildVaultOpen + (byte)ticket.Action;
         // A save the tick asks for runs here, off the tick, and the request is prepared again (twice at most).
         for (int attempt = 0; ; attempt++)

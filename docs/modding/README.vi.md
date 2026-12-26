@@ -162,7 +162,7 @@ Hình vật phẩm có thể thêm `iconShapes`, chỉ vẽ trong icon; `heldRes
 - **Mỗi lệnh thuộc về một mod.** Hai mod khai báo cùng một tên lệnh sẽ bị từ chối khi nạp, kèm tên cả hai.
 - **Mỗi rule một quyền.** `requiredPermission` được hỏi cho từng rule `on_command` khi lệnh chạy; rule không ghi quyền dành cho bất kỳ ai được dùng `/mods`. Rule mà người gọi không được chạy bị bỏ qua, và lệnh chỉ bị từ chối khi không còn rule nào. Lệnh hiện trong danh sách của người được chạy ít nhất một rule.
 - **Không đoán trước được `chance`**: kết quả được tung từ khóa bí mật của máy chủ, và hai sự kiện giống hệt nhau vẫn tung riêng.
-- Gõ `/mods` trong chat để xem các mod đang chạy và `/reload` để nhận config, script và gói tài nguyên đã sửa. `/reload` nhận tất cả hoặc không nhận gì: tệp hay script hỏng được nêu tên trong câu trả lời và máy chủ giữ nguyên dữ liệu cũ. Các tệp cần khởi động lại được liệt kê trong [server settings](../server-settings.md#reloading-the-config-while-the-server-runs).
+- Gõ `/mods` trong chat để xem các mod đang chạy và `/reload` để nhận config, script và gói tài nguyên đã sửa. `/reload` nhận tất cả hoặc không nhận gì: tệp hay script hỏng được nêu tên trong câu trả lời và máy chủ giữ nguyên dữ liệu cũ. Các tệp cần khởi động lại được liệt kê trong [server settings](../technical/server-settings.md#reloading-the-config-while-the-server-runs).
 
 ## 6. Đồng Bộ Resource Pack Server → Client & Quản Lý Trong Game
 

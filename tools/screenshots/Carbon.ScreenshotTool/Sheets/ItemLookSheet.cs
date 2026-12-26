@@ -139,7 +139,7 @@ internal sealed class ItemLookSheet : IShowcaseSheet
                 Vector2 centre = new(cell.X + (Icon * 0.5f), cell.Y + (Icon * 0.5f));
                 VectorRigRenderer.DrawItemIcon(surface.Geometry, art, centre, Icon);
                 ItemArtTint black = ItemArtTint.Silhouette(s_black);
-                RigShapePainter.DrawItemShapes(surface.Geometry, art, centre + new Vector2(Icon + 2f, 0f), Icon / 20f, 0f, in black);
+                ItemShapePainter.Draw(surface.Geometry, art, centre + new Vector2(Icon + 2f, 0f), Icon / 20f, 0f, in black);
             }
         }
 

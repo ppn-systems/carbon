@@ -49,7 +49,7 @@ internal static class CapeRenderer
         bool profile = view == RigView.Side;
         bool shaded = EffectDetail.For(batch, 1f).Quality != GraphicsQuality.Low;
         float extra = springRadians * (LowerSwing - 1f);
-        ColorRgba ink = HitFlash.Apply(RigSpace.Outline, hitFlash * 0.45f);
+        ColorRgba ink = HitFlash.Apply(RigInk.Outline, hitFlash * 0.45f);
 
         // Profile capes trail behind the back; from the front and the back they spread from both shoulders.
         float wide = view == RigView.Back ? 1.1f : 1f;
@@ -132,9 +132,10 @@ internal static class CapeRenderer
 
     private static void ToScreen(Span<Vector2> points, Vector2 pivot, in BonePose pose, Vector2 origin, float sx, float sy)
     {
+        ShapePlacement at = new(pivot, in pose, origin, sx, sy);
         for (int i = 0; i < points.Length; i++)
         {
-            points[i] = RigSpace.Transform(points[i], pivot, in pose, origin, sx, sy);
+            points[i] = at.Place(points[i]);
         }
     }
 

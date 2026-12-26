@@ -405,7 +405,7 @@ public sealed partial class FarmingWorldTests
             Mail = new MailRecord(1L, Guid.NewGuid(), "Sender", owner, "Owner", string.Empty, 5L, [], long.MaxValue),
         };
 
-        ValueTask prepared = f.World.PrepareMailAsync(claim);
+        ValueTask prepared = f.World.Features.Mail.PrepareAsync(claim);
         // The commit saves the harvest first and then asks again, which takes another tick.
         Task answered = prepared.AsTask();
         await Eventually.UntilAsync(() => answered.IsCompleted, "the ticked world must answer", f.World.StepFixedTick, pauseMilliseconds: 2).ConfigureAwait(true);
@@ -530,7 +530,7 @@ public sealed partial class FarmingWorldTests
             Kind = MailRequestKind.Claim,
             Mail = new MailRecord(1L, Guid.NewGuid(), "Sender", owner, "Owner", string.Empty, 5L, [], long.MaxValue),
         };
-        Task answered = f.World.PrepareMailAsync(claim).AsTask();
+        Task answered = f.World.Features.Mail.PrepareAsync(claim).AsTask();
         await Eventually.UntilAsync(() => answered.IsCompleted, "the ticked world must answer", f.World.StepFixedTick, pauseMilliseconds: 2).ConfigureAwait(true);
 
         await answered.ConfigureAwait(true);

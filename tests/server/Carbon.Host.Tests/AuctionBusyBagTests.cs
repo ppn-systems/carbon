@@ -61,12 +61,12 @@ public sealed class AuctionBusyBagTests
             Capacity = 8,
             Vault = new ItemSlot[8],
         };
-        await f.PumpAsync(f.World.PrepareVaultAsync(vault).AsTask()).ConfigureAwait(true);
+        await f.PumpAsync(f.World.VaultSteps.PrepareAsync(vault).AsTask()).ConfigureAwait(true);
         f.World.DefaultWorld.IsBagLocked(Seller).Should().BeTrue("the vault commit is still open");
 
         await AssertRefusedAsync(f).ConfigureAwait(true);
 
-        await f.PumpAsync(f.World.CompleteVaultAsync(vault, committed: false).AsTask()).ConfigureAwait(true);
+        await f.PumpAsync(f.World.VaultSteps.CompleteAsync(vault, committed: false).AsTask()).ConfigureAwait(true);
         (await f.ListAsync(Seller, 0, 100L).ConfigureAwait(true)).Should().Be(AuctionResultCode.Ok, "the bag is free again");
     }
 

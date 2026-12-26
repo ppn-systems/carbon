@@ -19,7 +19,7 @@ public sealed class HostExitCodeTests
     {
         string[] table =
         [
-            .. File.ReadAllLines(Path.Combine(RepositoryPaths.Root, "docs", "persistence.md"))
+            .. File.ReadAllLines(Path.Combine(RepositoryPaths.Root, "docs", "technical", "persistence.md"))
                 .SkipWhile(static line => line != "## Exit codes")
                 .Where(static line => line.StartsWith("| ", StringComparison.Ordinal) && char.IsAsciiDigit(line[2])),
         ];

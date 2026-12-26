@@ -3,7 +3,6 @@
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Building.Structures;
@@ -22,11 +21,7 @@ public sealed class FootprintDrawingTests
     {
         CompiledStructureArt stall = Stall();
         using HeadlessGeometry once = new();
-        BonePose pose = BonePose.Identity;
-        foreach (CompiledVectorShape shape in stall.Shapes)
-        {
-            RigShapePainter.DrawShapeAt(once.Batch, in shape, in pose, new Vector2(3 * Tile, 4 * Tile), 1f, 1f);
-        }
+        ShapeListPainter.Draw(once.Batch, stall.Shapes, new Vector2(3 * Tile, 4 * Tile), 1f, 1f);
 
         using HeadlessGeometry ghost = Ghost(StructureRotation.North);
 

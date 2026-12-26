@@ -5,7 +5,7 @@
 - **Amended by**: [ADR-026](ADR-026-server-secret-gameplay-entropy.md) — gameplay rolls use a server-only secret, not the world seed
 - **Amended**: 2026-11-27 — [Sell basket and buy cart](#sell-basket-and-buy-cart-d18d23) (D18–D23)
 - **Scope**: `engine/Carbon.Maps`, `engine/Carbon.Economy`, `contracts/Carbon.Contracts.Items`, `server/Carbon.Application`, `server/Carbon.Infrastructure`, `desktop/`, `resources/config`, `resources/art/structures`
-- **Design doc**: [`docs/villages-and-traders.md`](../villages-and-traders.md)
+- **Design doc**: [`docs/world/villages-and-traders.md`](../world/villages-and-traders.md)
 
 ## Context
 

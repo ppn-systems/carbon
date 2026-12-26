@@ -54,7 +54,7 @@ internal static class ArmorFinish
         forgeLevel == 0 ? ItemArtTint.None : EnhancementTierStyles.Get(forgeLevel).Tint;
 
     /// <summary>The outline of a worn piece is always the dark ink: forge and enchant colours never replace it.</summary>
-    internal static ColorRgba PieceOutline(float hitFlash) => HitFlash.Apply(RigSpace.Outline, hitFlash * 0.45f);
+    internal static ColorRgba PieceOutline(float hitFlash) => HitFlash.Apply(RigInk.Outline, hitFlash * 0.45f);
 
     /// <summary>Gets the pulsing colour an enchanted piece carries on its lit edge, or transparent for a plain one.</summary>
     internal static ColorRgba AuraLight(byte glow, float fxTime)

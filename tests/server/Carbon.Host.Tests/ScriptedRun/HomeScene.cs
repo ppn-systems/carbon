@@ -92,7 +92,7 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
         }
 
         await world.WaitForCodexHydrationAsync().ConfigureAwait(false);
-        await world.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(false);
+        await world.BountyBook.Loader.WaitForPendingAsync().ConfigureAwait(false);
         stage.Step(4);
         parties.Service.Command(Keeper, PartyAction.Invite, "Friend");
         _services.Flush();

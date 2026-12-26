@@ -75,7 +75,7 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public uint Sword => this.Economy.Items.ResolveId("wood_sword");
 
-    public static async Task<GuildVaultFixture> CreateAsync(DatabaseProvider provider, TestDatabase? database = null, ManualClock? time = null, Func<GuildVaultFixture, IGuildVaultWorld>? vaultWorld = null,
+    public static async Task<GuildVaultFixture> CreateAsync(DatabaseProvider provider, TestDatabase? database = null, ManualClock? time = null, Func<GuildVaultFixture, IPreparedStepWorld<GuildVaultTicket>>? vaultWorld = null,
         bool duelsAtTheVault = false)
     {
         GuildVaultFixture f = new(database ?? TestDatabase.Create(provider), database is null)
@@ -97,7 +97,7 @@ internal sealed class GuildVaultFixture : IDisposable
             () => 0L,
             time: f.Time,
             vault: f.Vault,
-            vaultWorld: vaultWorld?.Invoke(f) ?? f.World,
+            vaultWorld: vaultWorld?.Invoke(f) ?? f.World.VaultSteps,
             vaultConfig: () => f.Config);
         f.Social.Load(await f.Stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(true));
         return f;
