@@ -4,7 +4,6 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Host.Tests;
 using System;
 using System.Numerics;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;

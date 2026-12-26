@@ -20,7 +20,6 @@ using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.C2S;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social.C2S;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
