@@ -22,7 +22,7 @@ namespace Carbon.Desktop.Hud.Character;
 /// </summary>
 internal sealed class AttributeList
 {
-    private const float PriceRight = 6f;
+    private const float RightInset = 6f;
     private const float SignRoom = 11f;
     private const float CrossSide = 8f;
 
@@ -38,7 +38,7 @@ internal sealed class AttributeList
 
     /// <summary>Gets the width the two lines of a row have, from the row's left padding to its plus button.</summary>
     public static float LineWidth(in CharacterSheetLayout layout) =>
-        layout.Plus(0).X - layout.AttributeRow(0).X - UiMetrics.Space2 - PriceRight;
+        layout.Plus(0).X - layout.AttributeRow(0).X - UiMetrics.Space2 - RightInset;
 
     /// <summary>Gets the attribute whose plus button is at <paramref name="mouse"/>.</summary>
     public static bool TryHitPlus(in CharacterSheetLayout layout, Vector2 mouse, out PrimaryAttributeId attribute)
@@ -123,7 +123,7 @@ internal sealed class AttributeList
             {
                 string price = this.Price(row, offer.Cost);
                 ColorRgba color = offer.Affordable ? UiPalette.TextWarm : UiPalette.TextMuted;
-                _ = SheetText.DrawRight(spriteBatch, font, price, layout.Plus(row).X - PriceRight, box.Y + 3f, color);
+                _ = SheetText.DrawRight(spriteBatch, font, price, layout.Plus(row).X - RightInset, box.Y + 3f, color);
                 nameRoom = this.Cross(font, row, offer.Cost, in layout).X - left - UiMetrics.Space1;
             }
 
@@ -168,7 +168,7 @@ internal sealed class AttributeList
         _prices[row].Get((cost, GameText.Current.Version), static k => GameText.Numbers.Quantity(k.Cost));
 
     private float PriceLeft(BitmapFont font, int row, ulong cost, in CharacterSheetLayout layout) =>
-        MathF.Floor(layout.Plus(row).X - PriceRight - font.MeasureString(this.Price(row, cost), scale: UiMetrics.BodyScale).Width);
+        MathF.Floor(layout.Plus(row).X - RightInset - font.MeasureString(this.Price(row, cost), scale: UiMetrics.BodyScale).Width);
 
     private RectangleF Cross(BitmapFont font, int row, ulong cost, in CharacterSheetLayout layout) =>
         new(this.PriceLeft(font, row, cost, in layout) - SignRoom - CrossSide, layout.AttributeRow(row).Y + 6f, CrossSide, CrossSide);
