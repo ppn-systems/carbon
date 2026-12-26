@@ -60,7 +60,7 @@ internal sealed class CodexModalWidget
         ArgumentNullException.ThrowIfNull(state);
 
         CodexModalLayout layout = CodexModalLayout.Compute(viewportWidth, viewportHeight);
-        CodexFrame frame = new(world, state, layout, art, fonts, screenProj, viewportWidth, viewportHeight, mouse, pointerDown, animTime, quality);
+        CodexFrame frame = new(world, state, layout, art, fonts, screenProj, viewportWidth, viewportHeight, mouse, pointerDown, animTime, quality, reduceMotion);
         ICodexPage page = this.Page(state);
         page.Prepare(in frame);
 

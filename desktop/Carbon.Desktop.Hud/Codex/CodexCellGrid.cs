@@ -10,24 +10,25 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Hud.Codex;
 
 /// <summary>
-/// Item cells in as many rows as they need, scrolled by rows: drawing, hovering, clicks and focus read it alike.
+/// Cells of one size in as many rows as they need, scrolled by rows: drawing, hovering, clicks and focus read it alike.
 /// </summary>
 /// <param name="Bounds">The area of the cells, without the scroll bar.</param>
 /// <param name="Range">Which rows show.</param>
-internal readonly record struct CodexCellGrid(RectangleF Bounds, ScrollRange Range)
+/// <param name="CellWidth">How wide a cell is.</param>
+/// <param name="CellHeight">How high a cell is.</param>
+internal readonly record struct CodexCellGrid(
+    RectangleF Bounds, ScrollRange Range, float CellWidth = ItemCell.Medium, float CellHeight = ItemCell.Medium)
 {
-    private const float Pitch = ItemCell.Medium + ItemCell.Gap;
-
     /// <summary>Gets how many cells stand in a row.</summary>
-    public int Columns => Math.Max(1, (int)((this.Bounds.Width + ItemCell.Gap) / Pitch));
+    public int Columns => Math.Max(1, (int)((this.Bounds.Width + ItemCell.Gap) / (this.CellWidth + ItemCell.Gap)));
 
     /// <summary>Gets the scroll bar's place, beside the cells.</summary>
     public RectangleF Track => new(
-        this.Bounds.Right + UiMetrics.Space1, this.Bounds.Y, UiScrollBar.Width, (Math.Max(1, this.Range.Visible) * Pitch) - ItemCell.Gap);
+        this.Bounds.Right + UiMetrics.Space1, this.Bounds.Y, UiScrollBar.Width, (Math.Max(1, this.Range.Visible) * (this.CellHeight + ItemCell.Gap)) - ItemCell.Gap);
 
     /// <summary>Sizes the scroll range for <paramref name="total"/> cells.</summary>
     public void Fit(int total) =>
-        this.Range.Resize((total + this.Columns - 1) / this.Columns, Math.Max(1, UiRowList.Fitting(this.Bounds.Height, ItemCell.Medium, Pitch)));
+        this.Range.Resize((total + this.Columns - 1) / this.Columns, Math.Max(1, UiRowList.Fitting(this.Bounds.Height, this.CellHeight, this.CellHeight + ItemCell.Gap)));
 
     /// <summary>Gets the cell at <paramref name="visible"/>, counted from the first one shown, and which item of the list it holds.</summary>
     public bool TryGet(int visible, int total, out int index, out RectangleF cell)
@@ -40,7 +41,11 @@ internal readonly record struct CodexCellGrid(RectangleF Bounds, ScrollRange Ran
             return false;
         }
 
-        cell = new RectangleF(this.Bounds.X + (visible % columns * Pitch), this.Bounds.Y + (visible / columns * Pitch), ItemCell.Medium, ItemCell.Medium);
+        cell = new RectangleF(
+            this.Bounds.X + (visible % columns * (this.CellWidth + ItemCell.Gap)),
+            this.Bounds.Y + (visible / columns * (this.CellHeight + ItemCell.Gap)),
+            this.CellWidth,
+            this.CellHeight);
         return true;
     }
 

@@ -20,6 +20,13 @@ internal sealed class RiftRuns(float tileSize)
 
     public RiftRun? this[int zone] => _runs[zone];
 
+    /// <summary>Gets where the member of a seat enters a room of a zone: the middle of their tile.</summary>
+    public Vector2 EntryOf(int zone, int room, int seat)
+    {
+        (int x, int y) = RiftArenaLayout.GetEntryTile(zone, room, seat);
+        return new Vector2((x + 0.5f) * tileSize, (y + 0.5f) * tileSize);
+    }
+
     /// <summary>Takes a free zone for a run whose members are still on the way.</summary>
     /// <returns>The zone, or -1 when all are in use.</returns>
     public int TryReserve(long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members)

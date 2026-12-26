@@ -11,6 +11,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Networking.Codex;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
@@ -104,10 +105,14 @@ public sealed class CodexCompletenessTests : IDisposable
         HashSet<ushort> listed = [];
         for (int notch = 0; notch < 60; notch++)
         {
+            // Every column of the wall, and no click on its scroll bar.
             for (float y = chip.Bottom + 6f; y < layout.LeftPane.Bottom; y += 16f)
             {
-                _ = _codex.HandleClick(new Vector2(layout.LeftPane.X + 60f, y), state, _world, Width, 720);
-                _ = listed.Add(state.SelectedMonsterArchetypeId);
+                for (float x = layout.LeftPane.X + 30f; x < new CodexBestiaryLayout(layout).Track.X; x += CreatureCell.Width + ItemCell.Gap)
+                {
+                    _ = _codex.HandleClick(new Vector2(x, y), state, _world, Width, 720);
+                    _ = listed.Add(state.SelectedMonsterArchetypeId);
+                }
             }
 
             _codex.HandleScroll(1, new Vector2(layout.LeftPane.X + 60f, layout.LeftPane.Bottom - 60f), state, _world, Width, 720);
