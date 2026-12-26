@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,7 +11,6 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.World;
@@ -340,13 +340,12 @@ internal sealed class Bot : IAsyncDisposable
         }
     }
 
-    private MultiplayerSession NewSession() => new(new DesktopOptions
-    {
-        ServerHost = _host,
-        ServerTcpPort = _port,
-        CharacterName = _name,
-        AccountFile = Path.Combine(_directory, "account.ini"),
-        ConfigCacheDirectory = Path.Combine(_directory, "config"),
-        ServerAssetCacheDirectory = Path.Combine(_directory, "assets"),
-    });
+    private MultiplayerSession NewSession() => new(
+        new ServerOptions { ServerHost = _host, ServerTcpPort = _port, CharacterName = _name },
+        new PathOptions
+        {
+            AccountFile = Path.Combine(_directory, "account.ini"),
+            ConfigCacheDirectory = Path.Combine(_directory, "config"),
+            ServerAssetCacheDirectory = Path.Combine(_directory, "assets"),
+        });
 }

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using Carbon.Desktop.Hud.Elements;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Hud.Minimap;
@@ -80,7 +80,7 @@ public sealed class MinimapTests
     public async Task Collect_NpcRolesFromTheSession_MarkTradersAndBlacksmiths()
     {
         // The minimap reads NPC roles through the session (INpcCapabilityLookup), like the trade and forge prompts.
-        MultiplayerSession session = new(new DesktopOptions());
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
         try
         {
             Vector2 player = new(0.5f * TileSize, 0.5f * TileSize);

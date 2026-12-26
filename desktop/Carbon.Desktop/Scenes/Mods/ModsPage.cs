@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Settings;
@@ -49,7 +49,7 @@ internal sealed class ModsPage : IMenuPage, IDisposable
     private Vector2 _lastMousePos = new(-1000f, -1000f);
 
     public ModsPage(
-        DesktopOptions options,
+        PathOptions options,
         IWorldSession session,
         EffectiveModAssets assets,
         IUiSoundSink? sounds,

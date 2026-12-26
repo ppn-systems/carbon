@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,7 +12,6 @@ using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.RecordedRun;
@@ -43,7 +43,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
 
     public HarvestAnswerTests()
     {
-        _session = new MultiplayerSession(new DesktopOptions { ConfigCacheDirectory = _cache }, new ManualClock());
+        _session = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache }, new ManualClock());
         _features = new JoinRunFeatures(_session);
     }
 

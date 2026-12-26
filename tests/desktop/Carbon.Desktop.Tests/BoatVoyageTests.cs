@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Host.Tests;
 using System;
 using System.Numerics;
@@ -9,7 +10,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
@@ -53,7 +53,7 @@ public sealed class BoatVoyageTests
             TileSize = Tile,
             Frequency = ProceduralWorldGenerator.DefaultFrequency,
         });
-        MultiplayerSession client = new(new DesktopOptions());
+        MultiplayerSession client = new(new ServerOptions(), new PathOptions());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);
         Lay(server.Chunks);

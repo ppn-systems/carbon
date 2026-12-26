@@ -17,7 +17,7 @@ Previously:
   - Define `MoonPhase : byte` (`FullMoon = 0` .. `WaxingGibbous = 7`) in `Carbon.Contracts.Maps`.
   - Compute lunar day index around `LunarDayBoundaryHour = 12f` (`12:00` noon) so an entire night (`19:00..05:00`) keeps one consistent moon phase and scheduled night event.
 - **D2 — Gradual Day-Night Cadence & Temporal Visual Smoothing.**
-  - Align `WorldProgression.DefaultDayLengthSeconds` to `600f` (10 real minutes per in-game day = 25s per in-game hour), matching `DesktopOptions.DayLengthSeconds`.
+  - Align `WorldProgression.DefaultDayLengthSeconds` to `600f` (10 real minutes per in-game day = 25s per in-game hour), matching `ViewOptions.DayLengthSeconds`.
   - Widen twilight ambient and color-grading keyframes across `15.8h..21.6h` and `03.8h..08.2h`, and smoothly damp client `Atmosphere` state across frames so neither natural clock progression nor `/time`, `/weather`, `/moon`, or `/event` snaps visually in a single frame.
 - **D3 — Moon-Driven Night Darkness & Darkness-Aware Entity Overlays.**
   - Modulate deep-night ambient light, shadow lift, and radial vignette continuously by effective moon illumination (`FullMoon = 1.0` down to `NewMoon = 0.0`, further dimmed up to 65% by rain/thunder clouds).

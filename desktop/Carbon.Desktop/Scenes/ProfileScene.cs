@@ -23,7 +23,7 @@ internal sealed class ProfileScene : MenuPageScene
             flow.Files.Heroes,
             races ?? flow.Session.Races.Current ?? RaceCatalog.LoadShippedDefaults(),
             flow.Mods.VectorArt,
-            flow.Options.MenuMotion,
+            flow.Options.View.MenuMotion,
             flow.Audio,
             returnFactory ?? (() => new StartScene(this.Flow)));
     }
