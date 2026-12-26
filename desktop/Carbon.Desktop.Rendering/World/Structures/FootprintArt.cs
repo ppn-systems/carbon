@@ -44,10 +44,9 @@ internal static class FootprintArt
         BonePose pose = TurnedPose(in drawing);
         float scale = tileSize / 32f;
         Vector2 origin = new(anchorX * tileSize, anchorY * tileSize);
-        for (int i = 0; i < drawing.Shapes.Length; i++)
-        {
-            RigShapePainter.DrawShapeAt(batch, in drawing.Shapes[i], in pose, origin, scale, scale, hitFlash: 0f, alpha: alpha);
-        }
+        ShapePlacement at = new(Vector2.Zero, in pose, origin, scale, scale);
+        ShapeColouring colouring = new(0f, alpha);
+        ShapeListPainter.Draw(batch, drawing.Shapes, in at, in colouring);
     }
 
     // The footprint turn of the baked tile, as a pose.

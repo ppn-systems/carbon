@@ -31,12 +31,12 @@ internal static class MountPose
     public static void Write(Span<BonePose> bones, CompiledVectorRig rig, RigView view, in MountPoseInput input)
     {
         ArgumentNullException.ThrowIfNull(rig);
-        CompiledVectorRig.SampleClip(input.Clip, input.Time, isNormalized: false, bones);
+        input.Clip.Sample(input.Time, isNormalized: false, bones);
         if (input.Layers.HasCrossFade)
         {
             Span<BonePose> from = stackalloc BonePose[(int)VectorBoneId.Count];
-            CompiledVectorRig.SampleClip(input.Layers.FromClip!, input.Layers.FromTime, input.Layers.FromIsNormalized, from);
-            CompiledVectorRig.BlendFrom(bones, from, input.Layers.FromWeight);
+            input.Layers.FromClip!.Sample(input.Layers.FromTime, input.Layers.FromIsNormalized, from);
+            BonePose.BlendFrom(bones, from, input.Layers.FromWeight);
         }
 
         MountIdleLife life = input.Life;
@@ -44,8 +44,8 @@ internal static class MountPose
         if (life.Rest > 0f && rig.TryGetAnimation(RestClip, out CompiledVectorAnimation? rest))
         {
             Span<BonePose> resting = stackalloc BonePose[(int)VectorBoneId.Count];
-            CompiledVectorRig.SampleClip(rest, input.Time, isNormalized: false, resting);
-            CompiledVectorRig.BlendFrom(bones, resting, life.Rest);
+            rest.Sample(input.Time, isNormalized: false, resting);
+            BonePose.BlendFrom(bones, resting, life.Rest);
             pant = life.Rest;
         }
 

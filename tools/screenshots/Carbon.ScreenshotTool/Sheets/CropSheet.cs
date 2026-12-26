@@ -6,7 +6,6 @@ using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Farming;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -196,11 +195,7 @@ internal sealed class CropSheet : IShowcaseSheet
             return;
         }
 
-        BonePose pose = BonePose.Identity;
-        foreach (CompiledVectorShape shape in structure.Shapes)
-        {
-            RigShapePainter.DrawShapeAt(geom, in shape, in pose, origin, 1f, 1f);
-        }
+        ShapeListPainter.Draw(geom, structure.Shapes, origin, 1f, 1f);
     }
 
     private static void Label(SheetSurface surface, string text, float x, float y) =>

@@ -69,7 +69,7 @@ internal static class ForgeSheen
         ArgumentNullException.ThrowIfNull(item);
         if (level == 0)
         {
-            RigShapePainter.DrawItemShapes(batch, item, center, scale, rotationRad, ItemArtTint.None, alpha: alpha);
+            ItemShapePainter.Draw(batch, item, center, scale, rotationRad, ItemArtTint.None, alpha: alpha);
             return;
         }
 
@@ -80,7 +80,7 @@ internal static class ForgeSheen
         }
 
         ItemLightSweep sweep = quality == GraphicsQuality.Low ? default : GetSweep(in style, time);
-        RigShapePainter.DrawItemShapes(batch, item, center, scale, rotationRad, style.Tint, in sweep, alpha);
+        ItemShapePainter.Draw(batch, item, center, scale, rotationRad, style.Tint, in sweep, alpha);
         if (style.Sparkles > 0 && quality != GraphicsQuality.Low)
         {
             DrawSparkles(batch, item, center, scale, rotationRad, style.Sparkles, px, time);

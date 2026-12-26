@@ -113,7 +113,7 @@ A boss is told first (0.6 s of a shadow growing on the ground, its rim dithered,
 
 ## 4. Tooling
 
-- `tools/screenshots/filmstrip.sh [out_dir]` → renders `hero_attacks.png` offline along with skill and `anim_*.png` filmstrip pages (transitions, locomotion, walk cycles, hurt, death, jump, secondary motion).
+- `tools/screenshots/filmstrip.sh [out_dir]` → renders the `hero_attacks` sheet offline along with skill and `anim_*` filmstrip pages (transitions, locomotion, walk cycles, hurt, death, jump, secondary motion).
 - Clip switches cross-fade, hits add a hurt pose and capes and tails spring on top of the clip; the layer order and the rig fields are in [ADR-063](../adr/ADR-063-rig-animation-layering-model.md).
 - `cast_day`, `cast_night` and `cast_badge` scenarios learn a skill from a scroll and cast it on open ground (a town refuses both).
 - `combat_fists` / `combat_sword` scenarios with `CARBON_FRAME_STATS=1200` measure steady-state CPU/alloc/draws.

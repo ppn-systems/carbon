@@ -7,7 +7,7 @@
 
 ## Context
 
-Forge upgrades (`+0..+10`) previously used hardcoded `ItemEnhancementPolicy` tables, charged no gold, and replied with a bare `MutationResult`. MMO enhancement requires config-driven rates, failure outcomes (no-change, downgrade, destroy), protection scrolls, and explicit result/announcement packets ([docs/enhancement.md](../enhancement.md)).
+Forge upgrades (`+0..+10`) previously used hardcoded `ItemEnhancementPolicy` tables, charged no gold, and replied with a bare `MutationResult`. MMO enhancement requires config-driven rates, failure outcomes (no-change, downgrade, destroy), protection scrolls, and explicit result/announcement packets ([docs/enhancement.md](../gameplay/enhancement.md)).
 
 ## Decision
 
@@ -54,4 +54,4 @@ and costs ignored the item tier. The owner wants Forge to be a long MMORPG grind
 
 Consequences: existing +N items keep their level but lose stats (e.g. +10 is ×1.35, not ×2.2) and their effective max
 durability shrinks; stored durability above the new maximum is clamped on load. Worn armour on other players still
-shows no forge/enchant effect (ADR-054, Consequences). Tables and hours: [docs/enhancement.md](../enhancement.md).
+shows no forge/enchant effect (ADR-054, Consequences). Tables and hours: [docs/enhancement.md](../gameplay/enhancement.md).

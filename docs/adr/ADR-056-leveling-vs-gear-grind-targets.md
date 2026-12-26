@@ -2,13 +2,13 @@
 
 - **Date**: 2026-12-01
 - **Status**: Superseded by [ADR-080](ADR-080-power-potential-progression-and-timed-skill-mastery.md)
-- **Scope**: `resources/config/progression.json`, `resources/config/economy.json` (`designTargets`), `docs/progression.md`, `docs/balance/README.md`, `tools/balance-sim/Carbon.BalanceSim`.
+- **Scope**: `resources/config/progression.json`, `resources/config/economy.json` (`designTargets`), `docs/gameplay/progression.md`, `docs/balance/README.md`, `tools/balance-sim/Carbon.BalanceSim`.
 
 ## Context
 
 Three owner targets were set separately, and the whole-game simulation (`tools/balance-sim`, `docs/balance`, prompt #22) shows they cannot all hold:
 
-1. **Time to level**: L1 → 99 in ~100 h (`docs/progression.md` §5, `TimeToLevelSimulationTests`, 80–120 h).
+1. **Time to level**: L1 → 99 in ~100 h (`docs/gameplay/progression.md` §5, `TimeToLevelSimulationTests`, 80–120 h).
 2. **Gear grind**: a tier's armour set and weapon take 3–6 h (tiers 1–2), 15–30 h (3–4) and 50–100 h (5–6) to farm (`GearEconomyTests.GearCost_HoursToObtain_MeetsGrindTargets`). That is at least 136 h for all six tiers.
 3. **Prompt #22 timing**: each tier's kit is worn within 30 % of its level band (minimum 2 levels), never more than 30 % early, and no tier is skipped.
 
