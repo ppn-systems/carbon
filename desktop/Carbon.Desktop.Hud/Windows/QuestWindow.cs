@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Rift;
@@ -24,6 +23,7 @@ public sealed class QuestWindow : HudWindow
 {
     private readonly HudSurface _surface;
     private readonly QuestModalWidget _widget = new();
+    private readonly QuestSubjects _subjects = new();
     private readonly AskFirst<string> _skip = new(LeaveConfirm.MaxSeconds);
 
     internal QuestWindow(HudSurface surface) => _surface = surface;
@@ -89,10 +89,13 @@ public sealed class QuestWindow : HudWindow
         }
 
         DisplaySettings display = _surface.Settings.Display;
-        ThingStageStyle style = new(f.Quality, ForgeSheen.QualityFor(display, _surface.QualityInUse), f.ReduceMotion, display.ReduceFlashes);
+        ThingStageStyle style = ThingStageStyle.Of(in f, display, _surface.QualityInUse);
         float? finished = this.HandIn.Shown is null ? null : this.HandIn.Since;
+        QuestDefinition quest = quests[chosen];
+        QuestSubject subject = _subjects.Of(f.World, quest);
         return new QuestPage(
-            quests[chosen], chosen == view.Completed, this.NpcNetworkId, _surface.State.PointerDown, this.IsAskingToSkip(f.World), style, finished);
+            quest, chosen == view.Completed, this.NpcNetworkId, _surface.State.PointerDown, this.IsAskingToSkip(f.World), style, finished,
+            subject, QuestLetter.Portrayed(QuestOffer.SpeakerOf(f.World, this.NpcNetworkId), subject));
     }
 
     // Enter without a focused control ends the moment, as a click does.
@@ -157,9 +160,14 @@ public sealed class QuestWindow : HudWindow
             {
                 _ = session.Quests.TrySend(QuestAction.Accept, npc, tracked: false);
             }
-            else if (QuestOffer.CanTurnIn(session, npc) && session.Quests.TrySend(QuestAction.TurnIn, npc, tracked: false))
+            else if (QuestOffer.CanTurnIn(session, npc))
             {
-                this.HandIn.Asked(session.Quests.View.Completed);
+                // Read before the send: the answer moves the count past the quest that was asked about.
+                int completed = session.Quests.View.Completed;
+                if (session.Quests.TrySend(QuestAction.TurnIn, npc, tracked: false))
+                {
+                    this.HandIn.Asked(completed);
+                }
             }
         }
         else if (QuestWindowLayout.Track(in panel).Contains(p.Mouse))

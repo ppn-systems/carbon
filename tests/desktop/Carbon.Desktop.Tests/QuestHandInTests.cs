@@ -5,6 +5,7 @@ using System.Linq;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Graphics.Batching.Common;
@@ -50,9 +51,9 @@ public sealed class QuestHandInTests : IDisposable
         _stage.Draw(this.Window, Width, Height, at: 2f);
 
         this.Window.Log.Chosen.Should().Be(s_gather, "the letter handed in stays");
-        _stage.Draw(this.Window, Width, Height, at: 2f + QuestHandIn.Seconds - 0.01f);
+        _stage.Draw(this.Window, Width, Height, at: 2f + HandInMoment.Seconds - 0.01f);
         this.Window.Log.Chosen.Should().Be(s_gather);
-        _stage.Draw(this.Window, Width, Height, at: 2.01f + QuestHandIn.Seconds);
+        _stage.Draw(this.Window, Width, Height, at: 2.01f + HandInMoment.Seconds);
 
         this.Window.Log.Chosen.Should().Be(s_gather + 1);
     }

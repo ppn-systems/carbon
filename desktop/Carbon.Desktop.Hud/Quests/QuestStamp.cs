@@ -6,6 +6,8 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt.Interface;
+using Carbon.Graphics.Batching.ArtPixels;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Fonts.Layout;
@@ -20,25 +22,28 @@ internal static class QuestStamp
     private const float PadX = 18f;
     private const float Height = 36f;
     private const float Foot = 22f;
-    private const float Press = 1.3f;
 
     private static readonly ColorRgba s_ground = new(8, 20, 16, 235);
 
     public static void DrawGeometry(in HudWindowFrame f, in RectangleF stage, float since, in ThingStageStyle style)
     {
-        StageMoment moment = StageMoment.At(since, QuestHandIn.Seconds, f.AnimTime, in style, Press);
+        StageMoment moment = HandInMoment.Look(since, f.AnimTime, in style);
         if (!moment.Running)
         {
             return;
         }
 
-        RectangleF plate = Plate(in f, in stage, moment.Scale);
-        byte alpha = (byte)(255f * moment.Opacity);
-        ColorRgba ink = UiPalette.SuccessText.WithAlpha(alpha);
-        GeometryBatch batch = f.Geometry;
+        Mark(f.Geometry, Plate(in f, in stage, moment.Scale), moment.Opacity);
+    }
 
-        // The plate with its corner cells cut, a frame two cells thick and a thin inner line: a seal of squares.
-        Notched(batch, plate, s_ground.WithAlpha((byte)(s_ground.A * moment.Opacity)), Cell * 2f);
+    /// <summary>The plate with its corner cells cut, a frame two cells thick and a thin inner line: a seal of squares.</summary>
+    public static void Mark(GeometryBatch batch, in RectangleF plate, float opacity)
+    {
+        // On the art grid, or the figure on the stage, which is laid over the sharp shapes, would hide it.
+        using ArtPixelScope scope = InterfaceArt.Scope(batch);
+        byte alpha = (byte)(255f * opacity);
+        ColorRgba ink = UiPalette.SuccessText.WithAlpha(alpha);
+        Notched(batch, plate, s_ground.WithAlpha((byte)(s_ground.A * opacity)), Cell * 2f);
         Frame(batch, plate, ink, Cell, Cell * 2f);
         RectangleF inner = new(plate.X + (Cell * 2f), plate.Y + (Cell * 2f), plate.Width - (Cell * 4f), plate.Height - (Cell * 4f));
         Frame(batch, inner, ink.WithAlpha((byte)(alpha * 0.45f)), Cell, Cell);
@@ -46,7 +51,7 @@ internal static class QuestStamp
 
     public static void DrawText(in HudWindowFrame f, in RectangleF stage, float since, in ThingStageStyle style)
     {
-        StageMoment moment = StageMoment.At(since, QuestHandIn.Seconds, f.AnimTime, in style, Press);
+        StageMoment moment = HandInMoment.Look(since, f.AnimTime, in style);
         if (!moment.Running)
         {
             return;

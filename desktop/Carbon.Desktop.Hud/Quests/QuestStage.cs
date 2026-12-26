@@ -10,7 +10,6 @@ using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Interface;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Hud.Quests;
 
@@ -36,22 +35,20 @@ internal sealed class QuestStage
 
     private static readonly ColorRgba s_lantern = new(226, 150, 86, 255);
 
-    private (string Quest, int Items, int Monsters) _subjectKey;
-    private QuestSubject _subject;
     private string _shown = string.Empty;
     private float _came = -100f;
 
     public static void DrawSkin(in HudWindowFrame f, in RectangleF stage) => ThingStage.DrawWell(f.SpriteBatch, f.Skin, in stage);
 
-    public void DrawGeometry(in HudWindowFrame f, QuestDefinition quest, in RectangleF stage, in ThingStageStyle style)
+    public void DrawGeometry(in HudWindowFrame f, in QuestPage page, in RectangleF stage, in ThingStageStyle style)
     {
-        if (!ReferenceEquals(_shown, quest.Id))
+        if (!ReferenceEquals(_shown, page.Quest.Id))
         {
-            _shown = quest.Id;
+            _shown = page.Quest.Id;
             _came = f.AnimTime;
         }
 
-        QuestSubject subject = this.SubjectOf(in f, quest);
+        QuestSubject subject = page.Subject;
         Vector2 center = new(stage.Center.X, stage.Y + MathF.Round(stage.Height * Middle));
         float age = f.AnimTime - _came;
         float scale = ThingStageMotion.Scale(age, style.ReduceMotion);
@@ -109,18 +106,5 @@ internal sealed class QuestStage
             default:
                 break;
         }
-    }
-
-    // The catalogs arrive with the config, so a picture found before them is looked for again.
-    private QuestSubject SubjectOf(in HudWindowFrame f, QuestDefinition quest)
-    {
-        (string, int, int) key = (quest.Id, f.World.Items.Rules.ItemCatalog.Count, f.World.Monsters.Current.Count);
-        if (_subjectKey != key)
-        {
-            _subjectKey = key;
-            _subject = QuestSubject.Find(f.World, QuestPicture.Of(quest));
-        }
-
-        return _subject;
     }
 }

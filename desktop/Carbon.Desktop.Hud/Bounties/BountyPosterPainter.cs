@@ -18,14 +18,14 @@ namespace Carbon.Desktop.Hud.Bounties;
 internal sealed class BountyPosterPainter
 {
     private const float SignCell = 4f;
-    private const float SignMiddle = 52f;
-    private const float NameTop = 92f;
-    private const float RuleTop = 116f;
-    private const float RowsTop = 126f;
+    private const float SignMiddle = 48f;
+    private const float NameTop = 82f;
+    private const float RuleTop = 104f;
+    private const float RowsTop = 112f;
     private const float RowH = 22f;
     private const float IconLeft = 14f;
     private const float TextLeft = 40f;
-    private const float StatusTop = 188f;
+    private const float StatusTop = 184f;
 
     private static readonly ColorRgba s_hover = new(255, 255, 255, 12);
     private static readonly ColorRgba s_chosen = new(255, 255, 255, 16);

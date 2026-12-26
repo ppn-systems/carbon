@@ -2,10 +2,13 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.VectorArt.Interface;
+using Carbon.Graphics.Batching.ArtPixels;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -25,7 +28,6 @@ internal sealed class BountyStagePainter
     private const float SignCell = 7f;
     private const float WaxRadius = 26f;
     private const float WaxCell = 4f;
-    private const float Press = 1.3f;
     private const float Strength = 1.6f;
 
     private static readonly ColorRgba s_paper = new(206, 180, 134, 255);
@@ -66,7 +68,11 @@ internal sealed class BountyStagePainter
 
         if (page.Pane == BountyPaneKind.Paid)
         {
-            Seal(in f, c, in stage, in style, paidSince);
+            StageMoment moment = HandInMoment.Look(paidSince, f.AnimTime, in style);
+            if (moment.Running)
+            {
+                Seal(f.Geometry, c.Tier, new Vector2(stage.Center.X + 62f, stage.Bottom - 46f), in moment);
+            }
         }
     }
 
@@ -88,18 +94,14 @@ internal sealed class BountyStagePainter
         Wax(batch, new Vector2(sheet.Center.X, sheet.Bottom - 16f), 14f * scale, 255);
     }
 
-    private static void Seal(in HudWindowFrame f, BountyContractView c, in RectangleF stage, in ThingStageStyle style, float since)
+    /// <summary>The wax seal of a handed-in contract, with the sign of its rank.</summary>
+    public static void Seal(GeometryBatch batch, BountyTier tier, Vector2 center, in StageMoment moment)
     {
-        StageMoment moment = StageMoment.At(since, BountyHandIn.Seconds, f.AnimTime, in style, Press);
-        if (!moment.Running)
-        {
-            return;
-        }
-
+        // On the art grid, or the creature, which is laid over the sharp shapes, would hide it.
+        using ArtPixelScope scope = InterfaceArt.Scope(batch);
         byte alpha = (byte)(255f * moment.Opacity);
-        Vector2 center = new(stage.Center.X + 62f, stage.Bottom - 46f);
-        Wax(f.Geometry, center, WaxRadius * moment.Scale, alpha);
-        BountyRankSign.Draw(f.Geometry, c.Tier, center, 2f * moment.Scale, s_waxLight.WithAlpha(alpha));
+        Wax(batch, center, WaxRadius * moment.Scale, alpha);
+        BountyRankSign.Draw(batch, tier, center, 2f * moment.Scale, s_waxLight.WithAlpha(alpha));
     }
 
     // A disc of wax in whole cells, lighter above and darker below, with drips at its rim.

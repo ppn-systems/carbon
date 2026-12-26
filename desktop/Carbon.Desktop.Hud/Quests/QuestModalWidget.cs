@@ -56,7 +56,7 @@ internal sealed class QuestModalWidget
         if (page is { } drawn)
         {
             ThingStageStyle style = drawn.Style;
-            _stage.DrawGeometry(in f, drawn.Quest, in stage, in style);
+            _stage.DrawGeometry(in f, in drawn, in stage, in style);
             _letter.DrawGeometry(in f, in drawn, in panel);
             _footer.DrawGeometry(in f, in drawn);
             if (drawn.FinishedSince is { } since)

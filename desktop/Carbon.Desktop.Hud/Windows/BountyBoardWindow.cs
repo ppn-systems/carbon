@@ -11,7 +11,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Windows;
@@ -158,7 +157,7 @@ public sealed class BountyBoardWindow : HudWindow
         this.HandIn.Follow(in board, f.AnimTime);
         BountyPage page = BountyPage.Of(in board, this.Choice, this.HandIn);
         DisplaySettings display = _surface.Settings.Display;
-        ThingStageStyle style = new(f.Quality, ForgeSheen.QualityFor(display, _surface.QualityInUse), f.ReduceMotion, display.ReduceFlashes);
+        ThingStageStyle style = ThingStageStyle.Of(in f, display, _surface.QualityInUse);
         _widget.Render(in f, in page, in style, this.HandIn.Since, _surface.State.PointerDown, this.BoardTile);
     }
 

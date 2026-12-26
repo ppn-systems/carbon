@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
@@ -86,10 +87,10 @@ public sealed class BountyBoardBehaviourTests : IDisposable
     public void AnAnsweredHandIn_ShowsTheSeal_ThenTheOfferAgain()
     {
         this.HandedIn(Offers(), BountyRefusal.None).Should().NotBeNull();
-        _stage.Draw(this.Window, Width, Height, at: 2f + BountyHandIn.Seconds - 0.01f);
+        _stage.Draw(this.Window, Width, Height, at: 2f + HandInMoment.Seconds - 0.01f);
         this.Window.HandIn.Shown.Should().NotBeNull();
 
-        _stage.Draw(this.Window, Width, Height, at: 2.01f + BountyHandIn.Seconds);
+        _stage.Draw(this.Window, Width, Height, at: 2.01f + HandInMoment.Seconds);
 
         this.Window.HandIn.Shown.Should().BeNull();
     }

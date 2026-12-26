@@ -13,8 +13,7 @@ public sealed class StageMomentTests
     private const float Start = 3f;
     private const float Length = 1.2f;
 
-    private static ThingStageStyle Style(bool still = false, bool gentle = false, GraphicsQuality light = GraphicsQuality.High) =>
-        new(light, light, still, gentle);
+    private static ThingStageStyle Style(bool still = false) => new(GraphicsQuality.High, GraphicsQuality.High, still, false);
 
     private static StageMoment At(float age, ThingStageStyle style) => StageMoment.At(Start, Length, Start + age, in style, 1.3f);
 
@@ -31,7 +30,6 @@ public sealed class StageMomentTests
         StageMoment settled = At(0.6f, Style());
 
         first.Scale.Should().BeApproximately(1.3f, 0.001f);
-        first.Light.Should().BeGreaterThan(0f);
         settled.Scale.Should().Be(1f);
         settled.Opacity.Should().Be(1f);
     }
@@ -46,9 +44,11 @@ public sealed class StageMomentTests
     }
 
     [Fact]
-    public void ReduceFlashes_GivesLessThanHalfTheLight_AndLowQualityNone()
+    public void AHandIn_PressesItsMarkFromLarge_UntilItsTimeIsOver()
     {
-        At(0.05f, Style(gentle: true)).Light.Should().BeApproximately(At(0.05f, Style()).Light * 0.35f, 0.001f);
-        At(0.05f, Style(light: GraphicsQuality.Low)).Light.Should().Be(0f);
+        ThingStageStyle style = Style();
+
+        HandInMoment.Look(Start, Start, in style).Scale.Should().BeApproximately(1.3f, 0.001f);
+        HandInMoment.Look(Start, Start + HandInMoment.Seconds + 0.01f, in style).Should().Be(StageMoment.None);
     }
 }

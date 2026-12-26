@@ -112,7 +112,7 @@ public sealed class BooksWindowAllocationTests : IDisposable
         QuestCatalog catalog = _world.Quests.Catalog;
         QuestPage? page = new QuestPage(
             catalog[duringItsMoment ? 2 : 3], !duringItsMoment, 0UL, PointerDown: false, AskingToSkip: false, default,
-            duringItsMoment ? 0.2f : null);
+            duringItsMoment ? 0.2f : null, default, 0);
 
         this.Allocated(() => widget.Render(in frame, log, 0UL, pointerDown: false, in page)).Should().Be(0L);
     }

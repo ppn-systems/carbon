@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.PlayerFrame;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
@@ -27,7 +26,7 @@ internal sealed class QuestLetter
     private readonly CachedLabel<(string Id, long Progress, int Count, int Version)> _count = new();
     private readonly CachedLabel<string> _titleKey = new();
     private readonly CachedLabel<string> _goalKey = new();
-    private readonly PortraitBust _bust = new();
+    private readonly SpeakerHead _head = new();
 
     /// <summary>The words of a quest; the first quest's name the key that boards the balloon, the first night's the key that lies down.</summary>
     public static string BodyText(string questId) => GameText.Format(
@@ -36,17 +35,8 @@ internal sealed class QuestLetter
         new TextArg("rest", GameText.KeyName(GameAction.Rest)));
 
     /// <summary>The archetype that stands beside the words, or 0: nobody speaks, or the speaker is on the stage.</summary>
-    public static int Portrayed(in HudWindowFrame f, in QuestPage page)
-    {
-        int speaker = QuestOffer.SpeakerOf(f.World, page.NpcNetworkId);
-        if (speaker == 0)
-        {
-            return 0;
-        }
-
-        QuestSubject subject = QuestSubject.Find(f.World, QuestPicture.Of(page.Quest));
-        return subject.Kind == QuestPictureKind.Npc && subject.Id == (uint)speaker ? 0 : speaker;
-    }
+    public static int Portrayed(int speaker, QuestSubject subject) =>
+        subject.Kind == QuestPictureKind.Npc && subject.Id == (uint)speaker ? 0 : speaker;
 
     public void DrawSkin(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
     {
@@ -55,7 +45,7 @@ internal sealed class QuestLetter
         UiGauge.Draw(
             f.SpriteBatch, f.Skin, in gauge, (float)progress / QuestGoalRules.Needed(page.Quest),
             QuestGoalRules.IsReached(page.Quest, progress) ? UiPalette.SuccessText : UiPalette.Ember);
-        if (Portrayed(in f, in page) != 0)
+        if (page.Speaker != 0)
         {
             RectangleF portrait = QuestWindowLayout.Portrait(in panel);
             f.Skin.DrawFill(f.SpriteBatch, in portrait, UiPalette.GlassCell);
@@ -64,14 +54,13 @@ internal sealed class QuestLetter
 
     public void DrawGeometry(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
     {
-        int speaker = Portrayed(in f, in page);
-        if (speaker == 0 || f.Art is not { } art || !art.TryGetNpc((ushort)speaker, out CompiledVectorRig? rig))
+        if (page.Speaker == 0 || f.Art is not { } art || !art.TryGetNpc((ushort)page.Speaker, out CompiledVectorRig? rig))
         {
             return;
         }
 
         RectangleF portrait = QuestWindowLayout.Portrait(in panel);
-        InterfaceArt.Portrait(f.Geometry, _bust.Of(rig), portrait.Center + new Vector2(0f, 2f), QuestWindowLayout.PortraitSide, art, f.AnimTime);
+        InterfaceArt.Portrait(f.Geometry, _head.Of(rig), portrait.Center + new Vector2(0f, 2f), QuestWindowLayout.PortraitSide, art, f.AnimTime);
     }
 
     public void DrawText(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
@@ -80,7 +69,7 @@ internal sealed class QuestLetter
         ColorRgba outline = UiPalette.TextOutline;
         int version = GameText.Current.Version;
         QuestDefinition quest = page.Quest;
-        RectangleF words = QuestWindowLayout.Words(in panel, Portrayed(in f, in page) != 0);
+        RectangleF words = QuestWindowLayout.Words(in panel, page.Speaker != 0);
         string title = GameText.Get(_titleKey.Get(quest.Id, static id => "quest." + id + ".title"));
         UiText.DrawTruncatedOutlinedString(f.SpriteBatch, font, title, new Vector2(words.X, words.Y), words.Width, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
         string text = _text.Get((quest.Id, version), static k => BodyText(k.Id));

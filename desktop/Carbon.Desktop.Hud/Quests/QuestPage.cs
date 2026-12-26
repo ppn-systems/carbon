@@ -13,6 +13,8 @@ namespace Carbon.Desktop.Hud.Quests;
 /// <param name="AskingToSkip">Whether skipping waits for a second press.</param>
 /// <param name="Style">The player's settings.</param>
 /// <param name="FinishedSince">When the quest was handed in, while the finished letter stays; else <see langword="null"/>.</param>
+/// <param name="Subject">What the stage shows.</param>
+/// <param name="Speaker">The archetype that stands beside the words, else 0.</param>
 internal readonly record struct QuestPage(
     QuestDefinition Quest,
     bool Current,
@@ -20,7 +22,9 @@ internal readonly record struct QuestPage(
     bool PointerDown,
     bool AskingToSkip,
     ThingStageStyle Style,
-    float? FinishedSince)
+    float? FinishedSince,
+    QuestSubject Subject,
+    int Speaker)
 {
     /// <summary>The goal's progress to show: a finished quest is full, a talk quest counts only when it is handed in.</summary>
     public long Progress(Carbon.Desktop.Abstractions.World.IWorldReadModel world) =>
