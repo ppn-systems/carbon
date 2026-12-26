@@ -28,7 +28,7 @@ public sealed class NearbyChatWorldTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
+            AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
@@ -80,7 +80,7 @@ public sealed class NearbyChatWorldTests
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
             await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
-            AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
+            AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
             {
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),

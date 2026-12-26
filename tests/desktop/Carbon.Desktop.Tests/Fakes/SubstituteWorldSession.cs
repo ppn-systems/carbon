@@ -283,7 +283,7 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     void global::Carbon.Desktop.Abstractions.World.ICombatEventFeed.DrainItemBreakEvents(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.Events.ItemBreakEvent> destination) => this.Inner.DrainItemBreakEvents(destination);
 
-    void global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.DrainChangedChunks(global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> maps, global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> meshes) => this.Inner.DrainChangedChunks(maps, meshes);
+    void global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.DrainChangedChunks(global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> maps, global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> meshes, global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> tiles) => this.Inner.DrainChangedChunks(maps, meshes, tiles);
 
     void global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.DrainDirtyChunks(global::System.Collections.Generic.List<(global::System.Int32, global::System.Int32)> destination) => this.Inner.DrainDirtyChunks(destination);
 

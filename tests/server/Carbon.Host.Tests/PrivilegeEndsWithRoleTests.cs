@@ -40,14 +40,14 @@ public sealed class PrivilegeEndsWithRoleTests
         AccountRecord account = new(Guid.NewGuid(), "Tester", "TESTER", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false, "gm");
         _ = await accounts.TryCreateAsync(account).ConfigureAwait(true);
         _ = tracker.RegisterSession(connection, account.Id, account.Username, account.RoleId);
-        ChatParts chat = new(new ChatRules(), world.OutboundSink, null, () => world.CurrentTick);
+        ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null, () => world.CurrentTick);
         chat.Presence.OnPlayerEntered(connection, player!.SourceCharacter.Id, "Tester", player.Session.PlayerNetworkId);
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
-            OutboundSink = world.OutboundSink,
+            OutboundSink = world.Sinks.Commands,
             Authorization = authorization,
             RoleTracker = tracker,
             Accounts = accounts,

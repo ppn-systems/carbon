@@ -44,7 +44,7 @@ internal static class TestWorld
     /// A test changes what it cares about with a <c>with</c> expression. No economy and no optional store means that
     /// feature is off; the rift store is there because the rift world cannot run without one.
     /// </summary>
-    public static AuthoritativeWorldDependencies Dependencies(IWorldOutboundSink outbound)
+    public static AuthoritativeWorldDependencies Dependencies(WorldSinks sinks)
     {
         NeedsConfig needs = new();
         return new AuthoritativeWorldDependencies
@@ -58,7 +58,7 @@ internal static class TestWorld
             TickRate = TickRate,
             ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
             CharacterStore = Substitute.For<ICharacterStore>(),
-            OutboundSink = outbound,
+            Sinks = sinks,
             Time = new ManualClock(),
             NeedsConfig = needs,
             FoodCatalog = new FoodCatalog([], needs.FoodMax),
@@ -99,8 +99,8 @@ internal static class TestWorld
     }
 
     /// <summary>The same for one world of a catalog.</summary>
-    public static AuthoritativeWorldDependencies Dependencies(WorldTemplate template, IWorldOutboundSink outbound) =>
-        Dependencies(outbound) with
+    public static AuthoritativeWorldDependencies Dependencies(WorldTemplate template, WorldSinks sinks) =>
+        Dependencies(sinks) with
         {
             WorldId = template.WorldId,
             WorldKind = template.WorldKind,
@@ -122,14 +122,14 @@ internal static class TestWorld
 
     /// <summary>One world.</summary>
     public static AuthoritativeWorld Create(
-        IWorldOutboundSink outbound, Func<AuthoritativeWorldDependencies, AuthoritativeWorldDependencies>? configure = null)
+        WorldSinks sinks, Func<AuthoritativeWorldDependencies, AuthoritativeWorldDependencies>? configure = null)
     {
-        AuthoritativeWorldDependencies dependencies = Dependencies(outbound);
+        AuthoritativeWorldDependencies dependencies = Dependencies(sinks);
         return new AuthoritativeWorld(configure?.Invoke(dependencies) ?? dependencies);
     }
 
     /// <summary>Every world of the shipped catalog.</summary>
     public static WorldDirectory CreateDirectory(
-        IWorldOutboundSink outbound, Func<AuthoritativeWorldDependencies, AuthoritativeWorldDependencies> configure) =>
-        new(WorldTemplateCatalog.LoadEmbedded(), template => configure(Dependencies(template, outbound)));
+        WorldSinks sinks, Func<AuthoritativeWorldDependencies, AuthoritativeWorldDependencies> configure) =>
+        new(WorldTemplateCatalog.LoadEmbedded(), template => configure(Dependencies(template, sinks)));
 }

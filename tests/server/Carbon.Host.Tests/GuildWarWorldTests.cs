@@ -828,7 +828,7 @@ public sealed class GuildWarWorldTests(ITestOutputHelper output)
     [OnEachProvider]
     public async Task TickWithTwentyFighters_AllocatesNothingInSteadyState(DatabaseProvider provider)
     {
-        using F f = await F.CreateAsync(provider, new NullOutboundSink()).ConfigureAwait(true);
+        using F f = await F.CreateAsync(provider, new TestSinks()).ConfigureAwait(true);
         ulong[] a = await f.GuildAsync("AAA", 10).ConfigureAwait(true);
         ulong[] b = await f.GuildAsync("BBB", 10).ConfigureAwait(true);
         // What the battlefield's tick costs with nobody on it, whatever the worlds do by themselves.

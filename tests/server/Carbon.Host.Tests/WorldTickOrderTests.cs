@@ -1,12 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
 using Carbon.Application.World.Hosting;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -96,7 +94,7 @@ public sealed class WorldTickOrderTests
     [Fact]
     public void Tick_UnderTheLock_RunsItsStepsInThisOrder()
     {
-        AuthoritativeWorld world = TestWorld.Create(Substitute.For<IWorldOutboundSink>());
+        AuthoritativeWorld world = TestWorld.Create(new TestSinks());
 
         Names(world.TickOrder.Locked).Should().Equal(s_locked);
     }
@@ -104,7 +102,7 @@ public sealed class WorldTickOrderTests
     [Fact]
     public void Tick_AfterTheLock_RunsItsStepsInThisOrder()
     {
-        AuthoritativeWorld world = TestWorld.Create(Substitute.For<IWorldOutboundSink>());
+        AuthoritativeWorld world = TestWorld.Create(new TestSinks());
 
         Names(world.TickOrder.Unlocked).Should().Equal(s_unlocked);
     }
