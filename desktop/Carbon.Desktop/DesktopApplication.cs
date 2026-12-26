@@ -96,6 +96,7 @@ internal static class DesktopApplication
                     modAudioDirectories: modAssets.Audio);
                 menuFlow = ComposeMenuFlow(openSession(), options, camera, localWorld, modAssets, audio, files);
                 menuFlow.Window = w;
+                menuFlow.GraphicsChip = w.Device.Capabilities?.Renderer;
                 menuFlow.Capture = capture;
                 sceneDirector.ChangeScene(
                     options.AutoLogin || capture?.SkipSplash == true

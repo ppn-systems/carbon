@@ -21,4 +21,26 @@ public sealed class LocalAvatarSwingTests
         avatar.TryAnswerSwing(3, 4, 32f, 10.1).Should().BeTrue();
         avatar.TryAnswerSwing(3, 4, 32f, 10.5).Should().BeFalse("a repair that follows is not the swing's answer");
     }
+
+    [Fact]
+    public void TryAnswerHarvest_AfterOneAnswer_IsUsedUp()
+    {
+        LocalAvatar avatar = new(new ReplicatedWorld());
+        avatar.RecordHarvest(3, 4, 10.0);
+
+        avatar.TryAnswerHarvest(5, 4, 10.1).Should().BeFalse("that is another tile");
+        avatar.TryAnswerHarvest(3, 4, 10.1).Should().BeTrue();
+        avatar.TryAnswerHarvest(3, 4, 10.5).Should().BeFalse("a second blow is somebody else's");
+    }
+
+    [Theory]
+    [InlineData(12.0, true)]
+    [InlineData(12.1, false)]
+    public void TryAnswerHarvest_AfterTwoSeconds_IsNotTheHeros(double now, bool answers)
+    {
+        LocalAvatar avatar = new(new ReplicatedWorld());
+        avatar.RecordHarvest(3, 4, 10.0);
+
+        avatar.TryAnswerHarvest(3, 4, now).Should().Be(answers);
+    }
 }

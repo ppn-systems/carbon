@@ -101,7 +101,7 @@ public sealed class FirstStartAndSignInTextTests : IDisposable
         using MenuFlow flow = this.Flow(autoLogin: false);
         using LanguageScene language = new(flow);
         language.Enter(_context);
-        int languages = language.FilteredLocales.Count;
+        int languages = language.Page.Selection.Listed.Count;
 
         for (int i = 0; i < languages; i++)
         {

@@ -39,6 +39,18 @@ public abstract class HudServerWindow<TView> : HudViewWindow<TView>
         this.Followed(session, active);
     }
 
+    internal sealed override void LetGo(IWorldSession session)
+    {
+        if (this.Active(session) is not null)
+        {
+            this.Dismiss(session);
+        }
+
+        this.Showing(null, _shown);
+        this.Show(null);
+        _shown = false;
+    }
+
     /// <summary>Reads what came from the server beside the view, such as the answer to a request.</summary>
     internal virtual void Follow(IWorldSession session, float dt)
     {

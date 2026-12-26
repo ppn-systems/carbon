@@ -49,7 +49,10 @@ public sealed class ModManifest
     [JsonInclude]
     public string[] Dependencies { get; internal set; } = [];
 
-    /// <summary>Whether the mod pack is active (can be overridden by <c>mods/mods.json</c>).</summary>
+    /// <summary>
+    /// Whether the mod pack is on until <c>mods/mods.json</c> says otherwise: its <c>disabledMods</c> switches it off, and
+    /// its <c>loadOrder</c> switches on a pack that is off here.
+    /// </summary>
     [JsonInclude]
     public bool Enabled { get; internal set; } = true;
 
