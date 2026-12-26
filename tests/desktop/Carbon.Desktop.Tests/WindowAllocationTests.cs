@@ -219,6 +219,21 @@ public sealed class WindowAllocationTests : IDisposable
     }
 
     [Fact]
+    public void CharacterSheet_WithATipOpen_AllocatesNothing()
+    {
+        _world.Progression.Current.Should().NotBeNull();
+        CharacterSheetLayout layout = CharacterSheetLayout.For(Width, Height);
+        Vector2 armour = layout.ValueRow(10).Center;
+
+        this.Allocated(() =>
+        {
+            _fonts ??= new GameFontSet(_font);
+            HudWindowFrame frame = this.Frame(armour);
+            _sheet.Render(in frame, pointerDown: false);
+        }).Should().Be(0L);
+    }
+
+    [Fact]
     public void LuckyWheel_UnchangedFrames_AllocateNothing()
     {
         LuckyWheelTable table = _world.Items.Rules.LuckyWheel;

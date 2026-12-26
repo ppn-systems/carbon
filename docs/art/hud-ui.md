@@ -8,7 +8,7 @@ The shared parts are in `desktop/Carbon.Desktop.Ui/Skin` and `desktop/Carbon.Des
 
 1. **Frame** (`UiWindowFrame`): a flat dark panel that casts a soft shadow, with a hairline edge, a 2 px ember line in two tones on top, a header band of 38 px and a large left title. No icon, stud or ornament. Confirm dialogs have the same shadow and line. The world behind is dimmed with `UiPalette.Scrim`. The Low preset leaves the shadow out. A window never scales: it rises into place as it opens (`ModalTransition`); with Reduce Motion it only fades.
 2. **Close**: a bare cross at the top right, with a highlight on hover and press. Draw it and hit-test it from `UiWindowFrame.CloseRect`.
-3. **Buttons** (`UiButton`): a flat fill, drawn over the rectangle that is clicked, lit by a 2 px line on top and standing on a 3 px lip. Primary (ember) is the action the window is for, danger (red) destroys or removes, secondary is everything else. Every button has normal, hover, pressed and disabled. A pressed button loses its lip, and its face and label move down by two units (`UiButton.DrawLabel`).
+3. **Buttons** (`UiButton`): a flat fill, drawn over the rectangle that is clicked, lit by a 2 px line on top and standing on a 3 px lip. Primary (ember) is the action the window is for, danger (red) destroys or removes, secondary is everything else; an exit which always stands on a page is secondary, and the question that follows it is what turns red. Every button has normal, hover, pressed and disabled. A pressed button loses its lip, and its face and label move down by two units (`UiButton.DrawLabel`).
 4. **Disabled** is flat grey with dim text, the same for every kind. Disable a button whose action would be refused, and show the reason beside it.
 5. **Cards** (`UiSurface.DrawCard`): a faint fill with a lit top edge, no outline.
 6. **Cells and rows.** `ItemCell` is the only way to draw an item in a box, in three sizes (36, 44 and 56 px), and every mark has its own place: rarity bar at the foot, set-aside bar on the left, wear bar above the foot, ember ring when chosen, brackets outside on hover, amount or +N bottom right, star top right. `ItemRow` shows an item as a line, `UiRow` any other list row (faint at rest, ember bar on the left when chosen), `BagGrid` the player's bag.
@@ -123,12 +123,18 @@ Pictures are in [docs/screenshots/two-who-agreed](../screenshots/two-who-agreed/
 Crafting, the forge with its enchant and gem tabs, repair, the character sheet, the two skill windows and the build palette are put together from the shared parts. What they add to the rules above:
 
 1. **One thing once**: a price, a requirement or a value is written in one place. A skill's requirement stands at the right of its name (skills) or on the card's last row (Skill Master).
-2. **Why not**: a disabled action says why next to it, and a shortfall is written in the danger colour beside what the player has.
+2. **Why not**: a disabled action says why next to it, and a shortfall is written in the danger colour beside what the player has. The character sheet writes a price the Potential cannot pay muted, with the cross of rule 11, never in red.
 3. **Cards of a skill** keep the summary to two lines; hovering shows all of it.
 4. **Spending** asks with `UiConfirmDialog`: Tab reaches Cancel first, and Enter spends only while the action button has the focus.
 5. **Build palette**: cards are 96 units high and nothing is written over the picture. The corner number is the hammer tier still needed, a gold dot means materials are short. Categories with more than eight pieces have a pager, and the wheel turns the same pages.
 
 Before and after at 1280x720 are in [docs/screenshots/making-windows](../screenshots/making-windows/).
+
+## The character sheet
+
+The window about the hero shows the hero. Left card: the name across it, the bust of one's own look in a well framed in the realm's colour, and beside it title or realm, level, Power and a gauge of the way to the next realm. Under them every one of the 14 values in its group (`SheetValues`, one list for words, writer and tip). Right card: the Potential as one number beside its flame sign, then one row per attribute with its points of the cap, what a point gives, a thin gauge of the cap at its foot and the price as sign and number. A price that can be paid is light and its plus ember; one that cannot is muted with a cross. When the Potential pays for no open price one line under the header says where it comes from. A value a point would change is green with a small arrow before the new number. Resting on a value or a row, or on a plus by keyboard, opens a tip with the numbers of the synced rules.
+
+[Before and after](../screenshots/319-the-pages-of-a-guild-and-a-codex/sheet_stats.jpg).
 
 ## Captures
 
