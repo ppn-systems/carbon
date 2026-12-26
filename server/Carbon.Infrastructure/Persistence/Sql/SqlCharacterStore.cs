@@ -96,7 +96,7 @@ public sealed class SqlCharacterStore : ICharacterStore
         List<CharacterRecord> results = [];
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
-            results.Add(CharacterColumns.Read(reader, _database));
+            results.Add(CharacterColumns.Read(reader));
         }
 
         return results;

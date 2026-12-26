@@ -13,14 +13,14 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlCodexStore : ICodexStore
 {
     private const string LoadSql = """
-        SELECT kills_blob, discovered_biome_mask, discovered_items_blob, updated_at_utc
+        SELECT kills_blob, discovered_biome_mask, discovered_items_blob, updated_at_ms
         FROM character_codex
         WHERE character_id = @charId;
         """;
 
     private const string UpsertSql = """
         INSERT INTO character_codex (
-            character_id, kills_blob, discovered_biome_mask, discovered_items_blob, updated_at_utc)
+            character_id, kills_blob, discovered_biome_mask, discovered_items_blob, updated_at_ms)
         VALUES (
             @charId, @killsBlob, @biomeMask, @itemsBlob, @updated)
         ON CONFLICT (character_id)
@@ -28,7 +28,7 @@ public sealed class SqlCodexStore : ICodexStore
             kills_blob = excluded.kills_blob,
             discovered_biome_mask = excluded.discovered_biome_mask,
             discovered_items_blob = excluded.discovered_items_blob,
-            updated_at_utc = excluded.updated_at_utc;
+            updated_at_ms = excluded.updated_at_ms;
         """;
 
     private readonly SqlDatabase _database;
@@ -55,7 +55,7 @@ public sealed class SqlCodexStore : ICodexStore
         uint biomeMask = unchecked((uint)reader.GetInt64(1));
         byte[] itemsBlob = await reader.IsDBNullAsync(2, ct).ConfigureAwait(false) ? [] : (byte[])reader.GetValue(2);
 
-        return new CharacterCodexRecord(characterId, killsBlob, biomeMask, itemsBlob, _database.ReadTime(reader, 3));
+        return new CharacterCodexRecord(characterId, killsBlob, biomeMask, itemsBlob, DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(3)));
     }
 
     /// <inheritdoc/>
@@ -69,6 +69,6 @@ public sealed class SqlCodexStore : ICodexStore
             ("@killsBlob", record.KillsBlob),
             ("@biomeMask", unchecked((long)record.DiscoveredBiomeMask)),
             ("@itemsBlob", record.DiscoveredItemsBlob),
-            ("@updated", _database.TimeValue(DateTimeOffset.UtcNow)));
+            ("@updated", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
     }
 }

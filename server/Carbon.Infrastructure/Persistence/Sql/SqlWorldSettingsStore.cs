@@ -13,7 +13,7 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlWorldSettingsStore : IWorldSettingsStore
 {
     private const string InsertIfAbsentSql = """
-        INSERT INTO world_settings (id, seed, frequency, tile_size, created_at_utc)
+        INSERT INTO world_settings (id, seed, frequency, tile_size, created_at_ms)
         VALUES (1, @seed, @frequency, @tile, @created)
         ON CONFLICT (id) DO NOTHING;
         """;
@@ -34,9 +34,9 @@ public sealed class SqlWorldSettingsStore : IWorldSettingsStore
             InsertIfAbsentSql,
             ct,
             ("@seed", unchecked((long)candidate.Seed)),
-            ("@frequency", (double)candidate.Frequency),
-            ("@tile", (double)candidate.TileSize),
-            ("@created", _database.TimeValue(DateTimeOffset.UtcNow))).ConfigureAwait(false);
+            ("@frequency", candidate.Frequency),
+            ("@tile", candidate.TileSize),
+            ("@created", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())).ConfigureAwait(false);
 
         DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
@@ -45,7 +45,7 @@ public sealed class SqlWorldSettingsStore : IWorldSettingsStore
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
         return await reader.ReadAsync(ct).ConfigureAwait(false)
-            ? new WorldSettingsRecord(unchecked((ulong)reader.GetInt64(0)), (float)reader.GetDouble(1), (float)reader.GetDouble(2))
+            ? new WorldSettingsRecord(unchecked((ulong)reader.GetInt64(0)), reader.GetFloat(1), reader.GetFloat(2))
             : throw new InvalidOperationException("world_settings has no row after insert.");
     }
 }

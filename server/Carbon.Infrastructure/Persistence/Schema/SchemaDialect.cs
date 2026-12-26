@@ -15,8 +15,20 @@ internal abstract class SchemaDialect
     /// </summary>
     public abstract string LookSql { get; }
 
-    /// <summary>The statement that builds the schema.</summary>
-    public abstract string Statement { get; }
+    /// <summary>The type of an id.</summary>
+    public abstract string Id { get; }
+
+    /// <summary>The type of a large number.</summary>
+    public abstract string Large { get; }
+
+    /// <summary>The type of bytes.</summary>
+    public abstract string Bytes { get; }
+
+    /// <summary>The type of a yes or no.</summary>
+    public abstract string Flag { get; }
+
+    /// <summary>The literal of no bytes.</summary>
+    public abstract string EmptyBytes { get; }
 
     /// <summary>What the operator does with a database that is refused, after "To start anew, ".</summary>
     public abstract string Remedy { get; }

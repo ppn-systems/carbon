@@ -13,20 +13,20 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlChatModerationStore : IChatModerationStore
 {
     private const string LoadSql = """
-        SELECT blocked_names, muted_until_utc, mute_level
+        SELECT blocked_names, muted_until_ms, mute_level
         FROM chat_moderation
         WHERE character_id = @id
         LIMIT 1;
         """;
 
     private const string UpsertSql = """
-        INSERT INTO chat_moderation (character_id, blocked_names, muted_until_utc, mute_level, updated_at_utc)
+        INSERT INTO chat_moderation (character_id, blocked_names, muted_until_ms, mute_level, updated_at_ms)
         VALUES (@id, @blocked, @muted, @level, @updated)
         ON CONFLICT (character_id) DO UPDATE
         SET blocked_names = excluded.blocked_names,
-            muted_until_utc = excluded.muted_until_utc,
+            muted_until_ms = excluded.muted_until_ms,
             mute_level = excluded.mute_level,
-            updated_at_utc = excluded.updated_at_utc;
+            updated_at_ms = excluded.updated_at_ms;
         """;
 
     private readonly SqlDatabase _database;
@@ -68,7 +68,6 @@ public sealed class SqlChatModerationStore : IChatModerationStore
             // 0 when never muted.
             ("@muted", record.MutedUntilUtc <= DateTimeOffset.UnixEpoch ? 0L : record.MutedUntilUtc.ToUnixTimeMilliseconds()),
             ("@level", (int)record.MuteLevel),
-            // Unix milliseconds on both databases: the column is a number.
             ("@updated", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
     }
 }

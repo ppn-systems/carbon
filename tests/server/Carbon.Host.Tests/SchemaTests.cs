@@ -51,38 +51,17 @@ public sealed class SchemaTests
         (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version;").ConfigureAwait(true)).Should().Be(1);
     }
 
-    /// <summary>What the two schema texts have grown apart in, beyond the words the databases need (ADR-167).</summary>
+    /// <summary>
+    /// Both databases grow from one schema (ADR-167), so their records differ only in the words for an id, a large number,
+    /// bytes and a yes or no.
+    /// </summary>
     [Fact]
-    public async Task RecordedSchemas_DifferInTheGrownColumns()
+    public async Task RecordedSchemas_DifferOnlyInTheFourWordsOfADialect()
     {
         SchemaDifferences.Between(
                 await File.ReadAllLinesAsync(Recorded("sqlite.txt")).ConfigureAwait(true),
                 await File.ReadAllLinesAsync(Recorded("postgres.txt")).ConfigureAwait(true))
-            .Should().Equal(
-                "accounts.created_at_utc: kind INTEGER / timestamptz",
-                "accounts.normalized_username: kind TEXT / varchar",
-                "accounts.role_id: kind TEXT / varchar",
-                "accounts.username: kind TEXT / varchar",
-                "build_permissions.updated_at_utc: kind INTEGER / timestamptz",
-                "character_bounties.slot_index: kind INTEGER / int2",
-                "character_bounties.state: kind INTEGER / int2",
-                "character_bounties.updated_at_utc: kind INTEGER / timestamptz",
-                "character_codex.updated_at_utc: kind INTEGER / timestamptz",
-                "characters.class_id: kind INTEGER / int2",
-                "characters.name: kind TEXT / varchar",
-                "characters.selected_hotbar_slot: kind INTEGER / int2",
-                "characters.updated_at_utc: kind INTEGER / timestamptz",
-                "gameplay_secret.created_at_utc: kind INTEGER / timestamptz",
-                "gameplay_secret.id: kind INTEGER / int2",
-                "guild_applications.character_name: kind TEXT / varchar",
-                "remember_tokens.created_at_utc: kind INTEGER / timestamptz",
-                "remember_tokens.expires_at_utc: kind INTEGER / timestamptz",
-                "trader_stock.updated_at_utc: kind INTEGER / timestamptz",
-                "world_chunk_deltas.updated_at_utc: kind INTEGER / timestamptz",
-                "world_settings.created_at_utc: kind INTEGER / timestamptz",
-                "world_settings.frequency: kind REAL / float8",
-                "world_settings.id: kind INTEGER / int2",
-                "world_settings.tile_size: kind REAL / float8");
+            .Should().BeEmpty();
     }
 
     [Theory]

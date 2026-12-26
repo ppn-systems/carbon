@@ -16,10 +16,10 @@ public sealed class SqlBuildPermissionStore : IBuildPermissionStore
     private const string LoadAllSql = "SELECT owner_id, guest_id FROM build_permissions;";
 
     private const string GrantSql = """
-        INSERT INTO build_permissions (owner_id, guest_id, updated_at_utc)
+        INSERT INTO build_permissions (owner_id, guest_id, updated_at_ms)
         VALUES (@owner, @guest, @updated)
         ON CONFLICT (owner_id, guest_id) DO UPDATE
-        SET updated_at_utc = excluded.updated_at_utc;
+        SET updated_at_ms = excluded.updated_at_ms;
         """;
 
     private const string RevokeSql = "DELETE FROM build_permissions WHERE owner_id = @owner AND guest_id = @guest;";
@@ -56,7 +56,7 @@ public sealed class SqlBuildPermissionStore : IBuildPermissionStore
             ct,
             ("@owner", unchecked((long)ownerId)),
             ("@guest", unchecked((long)guestId)),
-            ("@updated", _database.TimeValue(DateTimeOffset.UtcNow)));
+            ("@updated", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
 
     /// <inheritdoc/>
     public Task RevokeAsync(ulong ownerId, ulong guestId, CancellationToken ct = default) =>

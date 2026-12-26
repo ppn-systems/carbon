@@ -32,11 +32,6 @@ public abstract class SqlDatabase
     /// <returns>The parameter value.</returns>
     public abstract object IdValue(Guid id);
 
-    /// <summary>Converts a timestamp to the value the database stores.</summary>
-    /// <param name="value">The timestamp.</param>
-    /// <returns>The parameter value.</returns>
-    public abstract object TimeValue(DateTimeOffset value);
-
     /// <summary>Runs one statement once for each row, inside an open transaction.</summary>
     /// <param name="conn">Open connection.</param>
     /// <param name="tx">The transaction the rows belong to.</param>
@@ -46,12 +41,6 @@ public abstract class SqlDatabase
     /// <returns>The rows the runs changed.</returns>
     public abstract Task<int> ExecuteRowsAsync(
         DbConnection conn, DbTransaction tx, string sql, IReadOnlyList<(string Name, object Value)[]> rows, CancellationToken ct);
-
-    /// <summary>Converts a stored timestamp back.</summary>
-    /// <param name="reader">The row.</param>
-    /// <param name="ordinal">The column.</param>
-    /// <returns>The timestamp.</returns>
-    public abstract DateTimeOffset ReadTime(DbDataReader reader, int ordinal);
 
     /// <summary>Runs one statement on a connection of its own.</summary>
     /// <param name="sql">The statement.</param>

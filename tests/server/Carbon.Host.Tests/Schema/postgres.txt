@@ -1,10 +1,10 @@
-column accounts.created_at_utc timestamptz not null
+column accounts.created_at_ms int8 not null
 column accounts.id uuid not null
 column accounts.is_banned bool not null default false
-column accounts.normalized_username varchar(32) not null
+column accounts.normalized_username text not null
 column accounts.password_verifier text not null
-column accounts.role_id varchar(32) not null default 'player'::character varying
-column accounts.username varchar(32) not null
+column accounts.role_id text not null default 'player'::text
+column accounts.username text not null
 column auction_claims.character_id uuid not null
 column auction_claims.claimed_op uuid
 column auction_claims.created_at_ms int8 not null
@@ -41,7 +41,7 @@ column auction_listings.tier int4 not null
 column auction_listings.upgrade_level int4 not null
 column build_permissions.guest_id int8 not null
 column build_permissions.owner_id int8 not null
-column build_permissions.updated_at_utc timestamptz not null
+column build_permissions.updated_at_ms int8 not null
 column character_achievements.character_id uuid not null
 column character_achievements.counters text not null
 column character_achievements.earned text not null
@@ -49,18 +49,18 @@ column character_achievements.title_id text not null
 column character_bounties.character_id uuid not null
 column character_bounties.day_number int4 not null
 column character_bounties.progress int4 not null
-column character_bounties.slot_index int2 not null
-column character_bounties.state int2 not null
-column character_bounties.updated_at_utc timestamptz not null
+column character_bounties.slot_index int4 not null
+column character_bounties.state int4 not null
+column character_bounties.updated_at_ms int8 not null
 column character_codex.character_id uuid not null
 column character_codex.discovered_biome_mask int8 not null default 0
 column character_codex.discovered_items_blob bytea not null
 column character_codex.kills_blob bytea not null
-column character_codex.updated_at_utc timestamptz not null
+column character_codex.updated_at_ms int8 not null
 column characters.account_id uuid not null
 column characters.appearance bytea not null default '\x'::bytea
 column characters.character_flags int8 not null default 1
-column characters.class_id int2 not null default 0
+column characters.class_id int4 not null default 0
 column characters.current_health float4 not null
 column characters.current_mana float4 not null default 80.0
 column characters.current_stamina float4 not null default 100.0
@@ -73,11 +73,11 @@ column characters.home_x int4 not null default 0
 column characters.home_y int4 not null default 0
 column characters.id uuid not null
 column characters.inventory_blob bytea not null
-column characters.last_online_utc int8 not null default 0
+column characters.last_online_ms int8 not null default 0
 column characters.max_health float4 not null
 column characters.max_mana float4 not null default 80.0
 column characters.max_stamina float4 not null default 100.0
-column characters.name varchar(32) not null
+column characters.name text not null
 column characters.needs_food float4 not null default '-1'::integer
 column characters.needs_malnutrition float4 not null default 0
 column characters.needs_rest float4 not null default '-1'::integer
@@ -95,18 +95,18 @@ column characters.quests_done int4 not null default 0
 column characters.return_position_x float4 not null default 0
 column characters.return_position_y float4 not null default 0
 column characters.return_world_id text not null default 'overworld'::text
-column characters.selected_hotbar_slot int2 not null default 0
+column characters.selected_hotbar_slot int4 not null default 0
 column characters.shrine_day int4 not null default 0
 column characters.shrine_tiles text
 column characters.status_effects text not null default ''::text
-column characters.updated_at_utc timestamptz not null
+column characters.updated_at_ms int8 not null
 column characters.wallet_sequence int8 not null default 0
 column characters.world_id text not null default 'skyhaven'::text
 column chat_moderation.blocked_names text not null
 column chat_moderation.character_id uuid not null
 column chat_moderation.mute_level int4 not null
-column chat_moderation.muted_until_utc int8 not null
-column chat_moderation.updated_at_utc int8 not null
+column chat_moderation.muted_until_ms int8 not null
+column chat_moderation.updated_at_ms int8 not null
 column farm_plots.crop int4 not null
 column farm_plots.grown_seconds int8 not null
 column farm_plots.owner_id int8 not null
@@ -117,20 +117,20 @@ column farm_plots.tile_y int4 not null
 column farm_plots.watered_until int8 not null
 column farm_plots.world_id text not null
 column friends.character_id uuid not null
-column friends.created_at_utc int8 not null
+column friends.created_at_ms int8 not null
 column friends.friend_id uuid not null
 column friends.friend_name text not null
-column gameplay_secret.created_at_utc timestamptz not null
-column gameplay_secret.id int2 not null
+column gameplay_secret.created_at_ms int8 not null
+column gameplay_secret.id int4 not null
 column gameplay_secret.secret bytea not null
 column guild_applications.character_id uuid not null
-column guild_applications.character_name varchar(32) not null
-column guild_applications.created_at_utc int8 not null
+column guild_applications.character_name text not null
+column guild_applications.created_at_ms int8 not null
 column guild_applications.guild_id uuid not null
 column guild_members.character_id uuid not null
 column guild_members.character_name text not null
 column guild_members.guild_id uuid not null
-column guild_members.joined_at_utc int8 not null default 0
+column guild_members.joined_at_ms int8 not null default 0
 column guild_members.rank int4 not null
 column guild_vault_log.amount int8 not null
 column guild_vault_log.at_ms int8 not null
@@ -160,7 +160,7 @@ column guild_war_results.second_guild_id uuid not null
 column guild_war_results.second_renown int4 not null
 column guild_war_results.second_score int4 not null
 column guild_war_results.war_id uuid not null
-column guilds.created_at_utc int8 not null
+column guilds.created_at_ms int8 not null
 column guilds.donated_gold int8 not null default 0
 column guilds.guild_id uuid not null
 column guilds.name text not null
@@ -173,25 +173,25 @@ column mail_boxes.owner_id uuid not null
 column mail_boxes.received int8 not null
 column mail_operations.at_ms int8 not null
 column mail_operations.operation_id uuid not null
-column mail_send_days.day int8 not null
+column mail_send_days.day int4 not null
 column mail_send_days.sender_id uuid not null
-column mail_send_days.sent int8 not null
+column mail_send_days.sent int4 not null
 column mails.body text not null
 column mails.expires_at_ms int8 not null
 column mails.gold int8 not null
-column mails.has_contents int8 not null
-column mails.is_read int8 not null
+column mails.has_contents bool not null
+column mails.is_read bool not null
 column mails.items bytea not null
 column mails.mail_id int8 not null
 column mails.recipient_id uuid not null
 column mails.recipient_name text not null
-column mails.returned int8 not null
+column mails.returned bool not null
 column mails.sender_id uuid not null
 column mails.sender_name text not null
 column mails.sent_at_ms int8 not null
 column remember_tokens.account_id uuid not null
-column remember_tokens.created_at_utc timestamptz not null
-column remember_tokens.expires_at_utc timestamptz not null
+column remember_tokens.created_at_ms int8 not null
+column remember_tokens.expires_at_ms int8 not null
 column remember_tokens.token_hash bytea not null
 column rift_progress.best_tier int4 not null
 column rift_progress.character_id uuid not null
@@ -204,7 +204,7 @@ column tower_progress.week int4 not null
 column trader_stock.epoch int8 not null
 column trader_stock.sold bytea not null
 column trader_stock.trader_key int8 not null
-column trader_stock.updated_at_utc timestamptz not null
+column trader_stock.updated_at_ms int8 not null
 column treasure_hunts.centre_x int4 not null
 column treasure_hunts.centre_y int4 not null
 column treasure_hunts.character_id uuid not null
@@ -217,13 +217,13 @@ column world_chunk_deltas.chunk_y int4 not null
 column world_chunk_deltas.generator_version int4 not null
 column world_chunk_deltas.payload bytea not null
 column world_chunk_deltas.revision int8 not null
-column world_chunk_deltas.updated_at_utc timestamptz not null
+column world_chunk_deltas.updated_at_ms int8 not null
 column world_chunk_deltas.world_id text not null default 'overworld'::text
-column world_settings.created_at_utc timestamptz not null
-column world_settings.frequency float8 not null
-column world_settings.id int2 not null
+column world_settings.created_at_ms int8 not null
+column world_settings.frequency float4 not null
+column world_settings.id int4 not null
 column world_settings.seed int8 not null
-column world_settings.tile_size float8 not null
+column world_settings.tile_size float4 not null
 constraint accounts accounts_normalized_username_key UNIQUE (normalized_username)
 constraint accounts accounts_pkey PRIMARY KEY (id)
 constraint auction_claims auction_claims_pkey PRIMARY KEY (listing_id)
@@ -308,6 +308,6 @@ index CREATE UNIQUE INDEX rift_progress_pkey ON public.rift_progress USING btree
 index CREATE UNIQUE INDEX tower_progress_pkey ON public.tower_progress USING btree (character_id)
 index CREATE UNIQUE INDEX trader_stock_pkey ON public.trader_stock USING btree (trader_key)
 index CREATE UNIQUE INDEX treasure_hunts_pkey ON public.treasure_hunts USING btree (character_id)
-index CREATE UNIQUE INDEX ux_characters_lower_name ON public.characters USING btree (lower((name)::text))
+index CREATE UNIQUE INDEX ux_characters_lower_name ON public.characters USING btree (lower(name))
 index CREATE UNIQUE INDEX world_chunk_deltas_pkey ON public.world_chunk_deltas USING btree (world_id, chunk_x, chunk_y)
 index CREATE UNIQUE INDEX world_settings_pkey ON public.world_settings USING btree (id)

@@ -20,30 +20,30 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlSocialStore : ISocialStore
 {
     private const string FriendsLoadSql = """
-        SELECT f.friend_id, f.friend_name, c.power, c.class_id, c.last_online_utc
+        SELECT f.friend_id, f.friend_name, c.power, c.class_id, c.last_online_ms
         FROM friends f
         LEFT JOIN characters c ON c.id = f.friend_id
         WHERE f.character_id = @id;
         """;
 
     private const string FriendInsertSql = """
-        INSERT INTO friends (character_id, friend_id, friend_name, created_at_utc)
+        INSERT INTO friends (character_id, friend_id, friend_name, created_at_ms)
         VALUES (@id, @friend, @name, @created)
         ON CONFLICT (character_id, friend_id) DO UPDATE SET friend_name = excluded.friend_name;
         """;
 
     private const string FriendDeleteSql = "DELETE FROM friends WHERE (character_id = @a AND friend_id = @b) OR (character_id = @b AND friend_id = @a);";
 
-    private const string GuildsLoadSql = "SELECT guild_id, name, tag, created_at_utc, notice, renown FROM guilds;";
+    private const string GuildsLoadSql = "SELECT guild_id, name, tag, created_at_ms, notice, renown FROM guilds;";
 
     private const string MembersLoadSql = """
-        SELECT m.guild_id, m.character_id, m.character_name, m.rank, c.power, c.class_id, c.last_online_utc, m.joined_at_utc
+        SELECT m.guild_id, m.character_id, m.character_name, m.rank, c.power, c.class_id, c.last_online_ms, m.joined_at_ms
         FROM guild_members m
         LEFT JOIN characters c ON c.id = m.character_id;
         """;
 
     private const string GuildUpsertSql = """
-        INSERT INTO guilds (guild_id, name, name_key, tag, created_at_utc, notice)
+        INSERT INTO guilds (guild_id, name, name_key, tag, created_at_ms, notice)
         VALUES (@id, @name, @key, @tag, @created, @notice)
         ON CONFLICT (guild_id) DO UPDATE SET name = excluded.name, name_key = excluded.name_key, tag = excluded.tag, notice = excluded.notice;
         """;
@@ -51,10 +51,10 @@ public sealed class SqlSocialStore : ISocialStore
     private const string MembersDeleteSql = "DELETE FROM guild_members WHERE guild_id = @id;";
 
     private const string MemberInsertSql = """
-        INSERT INTO guild_members (character_id, guild_id, character_name, rank, joined_at_utc)
+        INSERT INTO guild_members (character_id, guild_id, character_name, rank, joined_at_ms)
         VALUES (@character, @id, @name, @rank, @joined)
         ON CONFLICT (character_id) DO UPDATE SET guild_id = excluded.guild_id, character_name = excluded.character_name, rank = excluded.rank,
-            joined_at_utc = excluded.joined_at_utc;
+            joined_at_ms = excluded.joined_at_ms;
         """;
 
     private const string GuildDeleteSql = "DELETE FROM guilds WHERE guild_id = @id;";
@@ -64,15 +64,15 @@ public sealed class SqlSocialStore : ISocialStore
     private const string VaultLogDeleteSql = "DELETE FROM guild_vault_log WHERE guild_id = @id;";
 
     private const string ApplicationsLoadSql = """
-        SELECT a.guild_id, a.character_id, a.character_name, a.created_at_utc, c.power, c.class_id
+        SELECT a.guild_id, a.character_id, a.character_name, a.created_at_ms, c.power, c.class_id
         FROM guild_applications a
         LEFT JOIN characters c ON c.id = a.character_id;
         """;
 
     private const string ApplicationUpsertSql = """
-        INSERT INTO guild_applications (guild_id, character_id, character_name, created_at_utc)
+        INSERT INTO guild_applications (guild_id, character_id, character_name, created_at_ms)
         VALUES (@guild, @character, @name, @created)
-        ON CONFLICT (guild_id, character_id) DO UPDATE SET character_name = excluded.character_name, created_at_utc = excluded.created_at_utc;
+        ON CONFLICT (guild_id, character_id) DO UPDATE SET character_name = excluded.character_name, created_at_ms = excluded.created_at_ms;
         """;
 
     private const string ApplicationDeleteSql = "DELETE FROM guild_applications WHERE guild_id = @guild AND character_id = @character;";

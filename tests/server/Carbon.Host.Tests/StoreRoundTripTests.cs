@@ -315,17 +315,16 @@ public sealed class StoreRoundTripTests
 
         foreach ((string table, string column) in new[]
         {
-            ("trader_stock", "updated_at_utc"),
-            ("build_permissions", "updated_at_utc"),
-            ("gameplay_secret", "created_at_utc"),
-            ("world_settings", "created_at_utc"),
-            ("chat_moderation", "updated_at_utc"),
-            ("character_bounties", "updated_at_utc"),
+            ("trader_stock", "updated_at_ms"),
+            ("build_permissions", "updated_at_ms"),
+            ("gameplay_secret", "created_at_ms"),
+            ("world_settings", "created_at_ms"),
+            ("chat_moderation", "updated_at_ms"),
+            ("character_bounties", "updated_at_ms"),
         })
         {
-            // SQLite and chat moderation keep Unix milliseconds; PostgreSQL otherwise keeps TIMESTAMPTZ.
-            object? value = await database.ValueAsync($"SELECT {column} FROM {table};").ConfigureAwait(true);
-            DateTimeOffset written = value is DateTime stamp ? new DateTimeOffset(stamp) : DateTimeOffset.FromUnixTimeMilliseconds((long)value!);
+            DateTimeOffset written = DateTimeOffset.FromUnixTimeMilliseconds(
+                await database.ScalarAsync($"SELECT {column} FROM {table};").ConfigureAwait(true));
             written.Should().BeOnOrAfter(before, table).And.BeOnOrBefore(DateTimeOffset.UtcNow.AddSeconds(1), table);
         }
     }

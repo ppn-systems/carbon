@@ -14,21 +14,21 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlAccountStore : IAccountStore
 {
     private const string FindByUsernameSql = """
-        SELECT id, username, normalized_username, password_verifier, created_at_utc, is_banned, role_id
+        SELECT id, username, normalized_username, password_verifier, created_at_ms, is_banned, role_id
         FROM accounts
         WHERE normalized_username = @norm
         LIMIT 1;
         """;
 
     private const string FindByIdSql = """
-        SELECT id, username, normalized_username, password_verifier, created_at_utc, is_banned, role_id
+        SELECT id, username, normalized_username, password_verifier, created_at_ms, is_banned, role_id
         FROM accounts
         WHERE id = @id
         LIMIT 1;
         """;
 
     private const string InsertSql = """
-        INSERT INTO accounts (id, username, normalized_username, password_verifier, created_at_utc, is_banned, role_id)
+        INSERT INTO accounts (id, username, normalized_username, password_verifier, created_at_ms, is_banned, role_id)
         VALUES (@id, @name, @norm, @verifier, @created, @banned, @role)
         ON CONFLICT (normalized_username) DO NOTHING;
         """;
@@ -71,7 +71,7 @@ public sealed class SqlAccountStore : IAccountStore
             ("@name", account.Username),
             ("@norm", account.NormalizedUsername),
             ("@verifier", account.PasswordVerifier.Stored),
-            ("@created", _database.TimeValue(account.CreatedAtUtc)),
+            ("@created", account.CreatedAtUtc.ToUnixTimeMilliseconds()),
             ("@banned", account.IsBanned),
             ("@role", account.RoleId)).ConfigureAwait(false) == 1;
     }
@@ -140,7 +140,7 @@ public sealed class SqlAccountStore : IAccountStore
                 reader.GetString(1),
                 reader.GetString(2),
                 new PasswordVerifier(reader.GetString(3)),
-                _database.ReadTime(reader, 4),
+                DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(4)),
                 reader.GetBoolean(5),
                 reader.GetString(6))
             : null;

@@ -80,8 +80,8 @@ internal static partial class SchemaDifferences
         string plain = CastRegex().Replace(value, string.Empty);
         return plain switch
         {
-            "false" => "0",
-            "true" => "1",
+            "false" or "FALSE" => "0",
+            "true" or "TRUE" => "1",
             "'\\x'" => "X''",
             "'-1'" => "-1",
             _ => plain,

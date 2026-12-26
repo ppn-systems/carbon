@@ -21,7 +21,7 @@ namespace Carbon.Infrastructure.Persistence.Schema;
 public sealed class DatabaseSchema
 {
     /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 9;
+    public const int Version = 10;
 
     private const string MarkSql = "INSERT INTO schema_version (version) VALUES (@version);";
 
@@ -74,7 +74,7 @@ public sealed class DatabaseSchema
             return;
         }
 
-        await SqlStatements.ExecuteAsync(conn, tx, _dialect.Statement, ct).ConfigureAwait(false);
+        await SqlStatements.ExecuteAsync(conn, tx, SchemaText.For(_dialect), ct).ConfigureAwait(false);
         await SqlStatements.ExecuteAsync(conn, tx, MarkSql, ct, ("@version", Version)).ConfigureAwait(false);
         await tx.CommitAsync(ct).ConfigureAwait(false);
     }

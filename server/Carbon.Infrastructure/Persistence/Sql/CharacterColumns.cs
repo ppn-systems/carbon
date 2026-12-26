@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Data.Common;
-using System.Globalization;
 using System.Linq;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
@@ -32,15 +31,15 @@ internal static class CharacterColumns
     private static readonly Column s_positionY = s_positionX.Then("position_y", static (c, _) => c.PositionY);
     private static readonly Column s_currentHealth = s_positionY.Then("current_health", static (c, _) => c.CurrentHealth);
     private static readonly Column s_maxHealth = s_currentHealth.Then("max_health", static (c, _) => c.MaxHealth);
-    private static readonly Column s_hotbarSlot = s_maxHealth.Then("selected_hotbar_slot", static (c, _) => (short)c.SelectedHotbarSlot);
+    private static readonly Column s_hotbarSlot = s_maxHealth.Then("selected_hotbar_slot", static (c, _) => (int)c.SelectedHotbarSlot);
     private static readonly Column s_inventory = s_hotbarSlot.Then("inventory_blob", static (c, _) => c.InventoryBlob);
-    private static readonly Column s_updatedAt = s_inventory.Then("updated_at_utc", static (c, db) => db.TimeValue(c.UpdatedAtUtc));
+    private static readonly Column s_updatedAt = s_inventory.Then("updated_at_ms", static (c, _) => c.UpdatedAtUtc.ToUnixTimeMilliseconds());
     private static readonly Column s_potential = s_updatedAt.Then("potential", static (c, _) => unchecked((long)c.Potential));
     private static readonly Column s_currentMana = s_potential.Then("current_mana", static (c, _) => c.CurrentMana);
     private static readonly Column s_maxMana = s_currentMana.Then("max_mana", static (c, _) => c.MaxMana);
     private static readonly Column s_currentStamina = s_maxMana.Then("current_stamina", static (c, _) => c.CurrentStamina);
     private static readonly Column s_maxStamina = s_currentStamina.Then("max_stamina", static (c, _) => c.MaxStamina);
-    private static readonly Column s_class = s_maxStamina.Then("class_id", static (c, _) => (short)c.Class);
+    private static readonly Column s_class = s_maxStamina.Then("class_id", static (c, _) => (int)c.Class);
     private static readonly Column s_flags = s_class.Then("character_flags", static (c, _) => unchecked((long)(ulong)c.Flags));
     private static readonly Column s_progression = s_flags.Then("progression_blob", static (c, _) => c.ProgressionBlob);
     private static readonly Column s_gold = s_progression.Then("gold", static (c, _) => c.Gold);
@@ -56,7 +55,7 @@ internal static class CharacterColumns
     private static readonly Column s_returnX = s_returnWorldId.Then("return_position_x", static (c, _) => c.ReturnPositionX);
     private static readonly Column s_returnY = s_returnX.Then("return_position_y", static (c, _) => c.ReturnPositionY);
     private static readonly Column s_hasReturn = s_returnY.Then("has_return_position", static (c, _) => c.HasReturnPosition);
-    private static readonly Column s_lastOnline = s_hasReturn.Then("last_online_utc", static (c, _) => c.LastOnlineUtcMs);
+    private static readonly Column s_lastOnline = s_hasReturn.Then("last_online_ms", static (c, _) => c.LastOnlineUtcMs);
     private static readonly Column s_questsDone = s_lastOnline.Then("quests_done", static (c, _) => c.Quest.Completed);
     private static readonly Column s_questAccepted = s_questsDone.Then("quest_accepted", static (c, _) => c.Quest.Accepted);
     private static readonly Column s_questProgress = s_questAccepted.Then("quest_progress", static (c, _) => c.Quest.Progress);
@@ -116,7 +115,7 @@ internal static class CharacterColumns
     }
 
     /// <summary>Reads the row of a select over <see cref="SelectList"/>.</summary>
-    public static CharacterRecord Read(DbDataReader reader, SqlDatabase database) => new(
+    public static CharacterRecord Read(DbDataReader reader) => new(
         SqlStatements.ReadId(reader, s_id.Ordinal),
         SqlStatements.ReadId(reader, s_accountId.Ordinal),
         reader.GetString(s_name.Ordinal),
@@ -126,15 +125,15 @@ internal static class CharacterColumns
         reader.GetFloat(s_positionY.Ordinal),
         reader.GetFloat(s_currentHealth.Ordinal),
         reader.GetFloat(s_maxHealth.Ordinal),
-        (byte)SmallNumber(reader, s_hotbarSlot),
+        (byte)reader.GetInt32(s_hotbarSlot.Ordinal),
         reader.GetFieldValue<byte[]>(s_inventory.Ordinal),
-        database.ReadTime(reader, s_updatedAt.Ordinal),
+        DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(s_updatedAt.Ordinal)),
         unchecked((ulong)Math.Max(0L, reader.GetInt64(s_potential.Ordinal))),
         reader.GetFloat(s_currentMana.Ordinal),
         reader.GetFloat(s_maxMana.Ordinal),
         reader.GetFloat(s_currentStamina.Ordinal),
         reader.GetFloat(s_maxStamina.Ordinal),
-        (HeroArchetypeClass)(byte)Math.Clamp(SmallNumber(reader, s_class), 0, byte.MaxValue),
+        (HeroArchetypeClass)(byte)Math.Clamp(reader.GetInt32(s_class.Ordinal), 0, byte.MaxValue),
         (CharacterTraits)unchecked((ulong)reader.GetInt64(s_flags.Ordinal)),
         reader.GetFieldValue<byte[]>(s_progression.Ordinal),
         reader.GetInt64(s_gold.Ordinal),
@@ -164,10 +163,6 @@ internal static class CharacterColumns
         reader.GetString(s_homeWorld.Ordinal) is { Length: > 0 } homeWorld
             ? new CharacterHome(homeWorld, reader.GetInt32(s_homeX.Ordinal), reader.GetInt32(s_homeY.Ordinal))
             : default);
-
-    // SMALLINT on PostgreSQL, which reads as Int16 only, and INTEGER on SQLite.
-    private static int SmallNumber(DbDataReader reader, Column column) =>
-        Convert.ToInt32(reader.GetValue(column.Ordinal), CultureInfo.InvariantCulture);
 
     private sealed class Column
     {

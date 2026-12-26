@@ -25,13 +25,13 @@ public sealed class SqlBountyStore : IBountyStore
         """;
 
     private const string UpsertSql = """
-        INSERT INTO character_bounties (character_id, day_number, slot_index, state, progress, updated_at_utc)
+        INSERT INTO character_bounties (character_id, day_number, slot_index, state, progress, updated_at_ms)
         VALUES (@charId, @day, @slot, @state, @progress, @updated)
         ON CONFLICT (character_id, day_number, slot_index)
         DO UPDATE SET
             state = excluded.state,
             progress = excluded.progress,
-            updated_at_utc = excluded.updated_at_utc;
+            updated_at_ms = excluded.updated_at_ms;
         """;
 
     private const string DeleteBeforeSql = """
@@ -63,8 +63,8 @@ public sealed class SqlBountyStore : IBountyStore
             LoadSql,
             ("@charId", _database.IdValue(characterId)),
             ("@day", today),
-            ("@held1", (short)BountySlotStates.Holding[0]),
-            ("@held2", (short)BountySlotStates.Holding[1]));
+            ("@held1", (int)BountySlotStates.Holding[0]),
+            ("@held2", (int)BountySlotStates.Holding[1]));
         await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
         DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
@@ -72,8 +72,8 @@ public sealed class SqlBountyStore : IBountyStore
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
         {
             int dayNumber = reader.GetInt32(0);
-            byte slotIndex = (byte)reader.GetInt16(1);
-            BountySlotState state = (BountySlotState)reader.GetInt16(2);
+            byte slotIndex = (byte)reader.GetInt32(1);
+            BountySlotState state = (BountySlotState)reader.GetInt32(2);
             ushort progress = (ushort)Math.Clamp(reader.GetInt32(3), 0, ushort.MaxValue);
             rows.Add(new BountyProgressRecord(characterId, dayNumber, slotIndex, state, progress));
         }
@@ -90,10 +90,10 @@ public sealed class SqlBountyStore : IBountyStore
             ct,
             ("@charId", _database.IdValue(record.CharacterId)),
             ("@day", record.DayNumber),
-            ("@slot", (short)record.SlotIndex),
-            ("@state", (short)record.State),
+            ("@slot", (int)record.SlotIndex),
+            ("@state", (int)record.State),
             ("@progress", (int)record.Progress),
-            ("@updated", _database.TimeValue(DateTimeOffset.UtcNow)));
+            ("@updated", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
     }
 
     /// <inheritdoc/>
@@ -102,6 +102,6 @@ public sealed class SqlBountyStore : IBountyStore
             DeleteBeforeSql,
             ct,
             ("@minDay", minDayNumber),
-            ("@held1", (short)BountySlotStates.Holding[0]),
-            ("@held2", (short)BountySlotStates.Holding[1]));
+            ("@held1", (int)BountySlotStates.Holding[0]),
+            ("@held2", (int)BountySlotStates.Holding[1]));
 }

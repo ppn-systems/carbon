@@ -14,18 +14,18 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlChunkDeltaStore : IChunkDeltaStore
 {
     private const string LoadAllSql = """
-        SELECT chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc, world_id
+        SELECT chunk_x, chunk_y, revision, generator_version, payload, updated_at_ms, world_id
         FROM world_chunk_deltas;
         """;
 
     internal const string UpsertSql = """
-        INSERT INTO world_chunk_deltas (world_id, chunk_x, chunk_y, revision, generator_version, payload, updated_at_utc)
+        INSERT INTO world_chunk_deltas (world_id, chunk_x, chunk_y, revision, generator_version, payload, updated_at_ms)
         VALUES (@world_id, @cx, @cy, @rev, @ver, @payload, @updated)
         ON CONFLICT (world_id, chunk_x, chunk_y) DO UPDATE
         SET revision = excluded.revision,
             generator_version = excluded.generator_version,
             payload = excluded.payload,
-            updated_at_utc = excluded.updated_at_utc;
+            updated_at_ms = excluded.updated_at_ms;
         """;
 
     private readonly SqlDatabase _database;
@@ -54,7 +54,7 @@ public sealed class SqlChunkDeltaStore : IChunkDeltaStore
                 (uint)reader.GetInt64(2),
                 (ushort)reader.GetInt32(3),
                 payload,
-                _database.ReadTime(reader, 5),
+                DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(5)),
                 reader.GetString(6)));
         }
 
@@ -82,7 +82,7 @@ public sealed class SqlChunkDeltaStore : IChunkDeltaStore
                 ("@rev", (long)d.Revision),
                 ("@ver", (int)d.GeneratorVersion),
                 ("@payload", d.Payload),
-                ("@updated", _database.TimeValue(d.UpdatedAtUtc)),
+                ("@updated", d.UpdatedAtUtc.ToUnixTimeMilliseconds()),
             ];
         }
 

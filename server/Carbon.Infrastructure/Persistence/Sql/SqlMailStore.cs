@@ -35,25 +35,25 @@ public sealed class SqlMailStore : SqlCommitStore, IMailStore
 
     private const string CountSql = "SELECT COUNT(*)" + Inbox + ";";
 
-    private const string UnreadSql = "SELECT COUNT(*)" + Inbox + " AND is_read = 0;";
+    private const string UnreadSql = "SELECT COUNT(*)" + Inbox + " AND NOT is_read;";
 
     private const string RecipientSql = "SELECT id, name FROM characters WHERE LOWER(name) = LOWER(@name) LIMIT 1;";
 
     private const string ExpiredSql = "SELECT COUNT(*) FROM mails WHERE expires_at_ms <= @now;";
 
-    private const string DropExpiredSql = "DELETE FROM mails WHERE expires_at_ms <= @now AND (returned = 1 OR has_contents = 0);";
+    private const string DropExpiredSql = "DELETE FROM mails WHERE expires_at_ms <= @now AND (returned OR NOT has_contents);";
 
     // Every right-hand side reads the row as it was, so the two characters change places.
     private const string ReturnExpiredSql =
         "UPDATE mails SET recipient_id = sender_id, recipient_name = sender_name, sender_id = recipient_id, sender_name = recipient_name, " +
-        "returned = 1, is_read = 0, sent_at_ms = @now, expires_at_ms = @expires " +
-        "WHERE expires_at_ms <= @now AND returned = 0 AND has_contents = 1;";
+        "returned = TRUE, is_read = FALSE, sent_at_ms = @now, expires_at_ms = @expires " +
+        "WHERE expires_at_ms <= @now AND NOT returned AND has_contents;";
 
     private const string DropOperationsSql = "DELETE FROM mail_operations WHERE at_ms <= @before;";
 
-    private const string ReadSql = "UPDATE mails SET is_read = 1 WHERE mail_id = @id AND recipient_id = @owner;";
+    private const string ReadSql = "UPDATE mails SET is_read = TRUE WHERE mail_id = @id AND recipient_id = @owner;";
 
-    private const string DeleteSql = "DELETE FROM mails WHERE mail_id = @id AND recipient_id = @owner AND has_contents = 0;";
+    private const string DeleteSql = "DELETE FROM mails WHERE mail_id = @id AND recipient_id = @owner AND NOT has_contents;";
 
     private const string ExistsSql = "SELECT COUNT(*) FROM mails WHERE mail_id = @id AND recipient_id = @owner;";
 
@@ -68,11 +68,11 @@ public sealed class SqlMailStore : SqlCommitStore, IMailStore
 
     private const string InsertSql =
         "INSERT INTO mails (" + MailColumns + ", has_contents, sent_at_ms) VALUES (@id, @sender, @senderName, @owner, @ownerName, " +
-        "@body, @gold, @items, @expires, 0, 0, @contents, @now);";
+        "@body, @gold, @items, @expires, FALSE, FALSE, @contents, @now);";
 
     private const string ClaimSql =
-        "UPDATE mails SET gold = 0, items = @items, has_contents = 0, is_read = 1 " +
-        "WHERE mail_id = @id AND recipient_id = @owner AND has_contents = 1 AND expires_at_ms > @now;";
+        "UPDATE mails SET gold = 0, items = @items, has_contents = FALSE, is_read = TRUE " +
+        "WHERE mail_id = @id AND recipient_id = @owner AND has_contents AND expires_at_ms > @now;";
 
     private const string OperationSql = "INSERT INTO mail_operations (operation_id, at_ms) VALUES (@op, @now);";
 
@@ -254,7 +254,7 @@ public sealed class SqlMailStore : SqlCommitStore, IMailStore
             ("@gold", mail.Gold),
             ("@items", Pack(mail.Items)),
             ("@expires", mail.ExpiresAtUnixMs),
-            ("@contents", mail.HasContents ? 1 : 0),
+            ("@contents", mail.HasContents),
             ("@now", nowUnixMs)).ConfigureAwait(false);
 
     private static byte[] Pack(ItemSlot[] items)
@@ -329,8 +329,8 @@ public sealed class SqlMailStore : SqlCommitStore, IMailStore
                 Number(reader, 6),
                 Unpack((byte[])reader.GetValue(7), id),
                 Number(reader, 8),
-                Number(reader, 9) != 0L,
-                Number(reader, 10) != 0L));
+                reader.GetBoolean(9),
+                reader.GetBoolean(10)));
         }
 
         return rows;

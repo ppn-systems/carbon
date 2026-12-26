@@ -141,13 +141,9 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
 
         public override object IdValue(Guid id) => id.ToString("D");
 
-        public override object TimeValue(DateTimeOffset value) => value.ToUnixTimeMilliseconds();
-
         public override Task<int> ExecuteRowsAsync(
             DbConnection conn, DbTransaction tx, string sql, IReadOnlyList<(string Name, object Value)[]> rows, CancellationToken ct) =>
             Task.FromResult(rows.Count);
-
-        public override DateTimeOffset ReadTime(DbDataReader reader, int ordinal) => throw new NotSupportedException();
 
         public override string Larger(string first, string second) => throw new NotSupportedException();
 

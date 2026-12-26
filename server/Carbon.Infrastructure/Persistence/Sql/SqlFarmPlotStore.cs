@@ -117,7 +117,7 @@ public sealed class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
                 ("@rev", (long)chunk.Revision),
                 ("@ver", (int)chunk.GeneratorVersion),
                 ("@payload", chunk.Payload),
-                ("@updated", this.Database.TimeValue(chunk.UpdatedAtUtc))).ConfigureAwait(false);
+                ("@updated", chunk.UpdatedAtUtc.ToUnixTimeMilliseconds())).ConfigureAwait(false);
         }
 
         // A farm save does not fail for a character that is gone.
