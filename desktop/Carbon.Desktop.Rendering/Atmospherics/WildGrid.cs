@@ -31,5 +31,5 @@ internal static class WildGrid
 
     /// <summary>Gets the biome under a world position.</summary>
     public static BiomeKind BiomeAt(ChunkWorld2D world, float tileSize, Vector2 position) =>
-        world.PeekTileAtWorld((int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize)).Biome;
+        world.Ground.PeekTile((int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize)).Biome;
 }

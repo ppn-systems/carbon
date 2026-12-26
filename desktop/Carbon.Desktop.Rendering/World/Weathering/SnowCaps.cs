@@ -75,7 +75,7 @@ internal sealed class SnowCaps
 
         int tx = (int)MathF.Floor(prop.WorldPositionX / world.TileSize);
         int ty = (int)MathF.Floor(prop.WorldPositionY / world.TileSize);
-        return SnowLand.Is(world.PeekTileAtWorld(tx, ty).Biome);
+        return SnowLand.Is(world.Ground.PeekTile(tx, ty).Biome);
     }
 
     private void Draw(GeometryBatch batch, CompiledVectorShape[] shapes, Vector2 origin, Vector2 scale, byte alpha)

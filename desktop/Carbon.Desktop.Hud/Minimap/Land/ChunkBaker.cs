@@ -28,10 +28,10 @@ internal static class ChunkBaker
         Chunk2D? east = null;
         if (world is not null)
         {
-            _ = world.TryGetChunk(chunk.ChunkX, chunk.ChunkY - 1, out north);
-            _ = world.TryGetChunk(chunk.ChunkX, chunk.ChunkY + 1, out south);
-            _ = world.TryGetChunk(chunk.ChunkX - 1, chunk.ChunkY, out west);
-            _ = world.TryGetChunk(chunk.ChunkX + 1, chunk.ChunkY, out east);
+            _ = world.Chunks.TryGet(chunk.ChunkX, chunk.ChunkY - 1, out north);
+            _ = world.Chunks.TryGet(chunk.ChunkX, chunk.ChunkY + 1, out south);
+            _ = world.Chunks.TryGet(chunk.ChunkX - 1, chunk.ChunkY, out west);
+            _ = world.Chunks.TryGet(chunk.ChunkX + 1, chunk.ChunkY, out east);
         }
 
         Span<bool> canopy = stackalloc bool[Chunk2D.Size * Chunk2D.Size];

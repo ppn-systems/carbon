@@ -55,7 +55,7 @@ internal sealed class ArrivalSpot(ChunkWorld2D chunkWorld, float tileSize)
     private bool IsFree(int tileX, int tileY)
     {
         // Loads the chunk, so that its props stand where the walkability grid looks for them.
-        _ = chunkWorld.GetTileAtWorld(tileX, tileY);
+        _ = chunkWorld.Chunks.LoadTile(tileX, tileY);
         return chunkWorld.NavGrid.IsWalkable(tileX, tileY) &&
             (!chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) || structure.Category != StructureCategory.Door);
     }

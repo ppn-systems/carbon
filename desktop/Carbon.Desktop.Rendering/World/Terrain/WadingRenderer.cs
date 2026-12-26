@@ -67,15 +67,15 @@ internal static class WadingRenderer
     {
         ArgumentNullException.ThrowIfNull(world);
         float halfWidth = MathF.Max(radius * 1.45f, bodyHeight * 0.27f);
-        SwimState state = world.GetSwimStateAt(position);
+        SwimState state = world.Water.GetSwimStateAt(position);
         if (state is SwimState.Swimming or SwimState.Diving)
         {
             float sink = (state == SwimState.Swimming ? SwimSinkFraction : DiveSinkFraction) * bodyHeight;
-            float down = state == SwimState.Diving ? DepthLight.ShareOfDeep(world.GetWaterDepthAt(position)) : 0f;
+            float down = state == SwimState.Diving ? DepthLight.ShareOfDeep(world.Water.GetWaterDepthAt(position)) : 0f;
             return new Wade(1f, sink, halfWidth, state, bodyHeight, down);
         }
 
-        float depth = world.GetWaterDepth(position);
+        float depth = world.Water.GetWaterDepth(position);
         return new Wade(depth, depth * MaxSinkFraction * bodyHeight, halfWidth, depth > MinDepth ? SwimState.Wading : SwimState.Walking, bodyHeight);
     }
 

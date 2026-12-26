@@ -18,7 +18,7 @@ internal static class GroundColour
     public static ColorRgba At(IWorldReadModel world, IVectorArtLibrary? art, Vector2 position)
     {
         float tile = world.ChunkWorld.TileSize;
-        byte biome = (byte)world.ChunkWorld.PeekTileAtWorld((int)MathF.Floor(position.X / tile), (int)MathF.Floor(position.Y / tile)).Biome;
+        byte biome = (byte)world.ChunkWorld.Ground.PeekTile((int)MathF.Floor(position.X / tile), (int)MathF.Floor(position.Y / tile)).Biome;
         return art is not null && art.TryGetBiome(biome, out CompiledBiomeArt? look) ? look.GroundColor : s_plain;
     }
 }

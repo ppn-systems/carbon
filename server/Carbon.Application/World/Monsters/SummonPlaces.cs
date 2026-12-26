@@ -23,7 +23,7 @@ internal sealed class SummonPlaces(ChunkWorld2D chunkWorld, float tileSize)
         ITileWalkabilityGrid? ground = chunkWorld.NavGrid?.ForTerrainMask(terrain);
         place = wanted;
         Ray2D way = new(caller, wanted - caller, Vector2.Distance(caller, wanted));
-        if (this.CanStand(ground, wanted) && !chunkWorld.RaycastWay(in way, terrain, out _))
+        if (this.CanStand(ground, wanted) && !chunkWorld.Physics.RaycastWay(in way, terrain, out _))
         {
             return true;
         }

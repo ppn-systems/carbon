@@ -25,15 +25,15 @@ public sealed class ChunkRingStreamerTests
     {
         _ring.Recentre(_world, Centre(0, 0));
         Vector2 position = Centre(stepX, stepY);
-        int before = _world.LoadedChunkCount;
+        int before = _world.Chunks.ActiveCount;
         float previous = 0f;
 
         for (int frame = 0; frame < newChunks; frame++)
         {
-            int loaded = _world.LoadedChunkCount;
+            int loaded = _world.Chunks.ActiveCount;
             _ring.Follow(_world, position).Should().Be(frame == 0);
 
-            (_world.LoadedChunkCount - loaded).Should().Be(1, "frame {0}", frame);
+            (_world.Chunks.ActiveCount - loaded).Should().Be(1, "frame {0}", frame);
             float nearestMissing = this.NearestMissing(stepX, stepY, position);
             nearestMissing.Should().BeGreaterThanOrEqualTo(previous);
             previous = nearestMissing;
@@ -41,7 +41,7 @@ public sealed class ChunkRingStreamerTests
         }
 
         this.AllLoaded(stepX, stepY, ChunkRingStreamer.LoadRadius).Should().BeTrue();
-        _world.LoadedChunkCount.Should().Be(before + newChunks);
+        _world.Chunks.ActiveCount.Should().Be(before + newChunks);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class ChunkRingStreamerTests
         {
             for (int x = centreX - radius; x <= centreX + radius; x++)
             {
-                if (!_world.TryGetChunk(x, y, out Chunk2D? _))
+                if (!_world.Chunks.TryGet(x, y, out Chunk2D? _))
                 {
                     return false;
                 }
@@ -102,7 +102,7 @@ public sealed class ChunkRingStreamerTests
         {
             for (int x = centreX - ChunkRingStreamer.LoadRadius; x <= centreX + ChunkRingStreamer.LoadRadius; x++)
             {
-                if (!_world.TryGetChunk(x, y, out Chunk2D? _))
+                if (!_world.Chunks.TryGet(x, y, out Chunk2D? _))
                 {
                     nearest = float.Min(nearest, Vector2.DistanceSquared(position, Centre(x, y)));
                 }

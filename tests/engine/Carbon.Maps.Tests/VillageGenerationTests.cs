@@ -755,7 +755,7 @@ public sealed class VillageGenerationTests
                 }
 
                 bool door = world.Buildings.TryGetStructure(nx, ny, out StructureTile s) && s.Category == StructureCategory.Door;
-                if ((world.Buildings.IsSolidAt(nx, ny) && !door) || (!plot.Contains(nx, ny) && world.PeekTileAtWorld(nx, ny).IsSolid))
+                if ((world.Buildings.IsSolidAt(nx, ny) && !door) || (!plot.Contains(nx, ny) && world.Ground.PeekTile(nx, ny).IsSolid))
                 {
                     continue;
                 }

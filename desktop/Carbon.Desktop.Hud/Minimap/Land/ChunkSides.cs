@@ -11,22 +11,22 @@ internal static class ChunkSides
     public static LoadedSides LoadedAround(ChunkWorld2D world, int chunkX, int chunkY)
     {
         LoadedSides sides = LoadedSides.None;
-        if (world.TryGetChunk(chunkX, chunkY - 1, out _))
+        if (world.Chunks.TryGet(chunkX, chunkY - 1, out _))
         {
             sides |= LoadedSides.North;
         }
 
-        if (world.TryGetChunk(chunkX, chunkY + 1, out _))
+        if (world.Chunks.TryGet(chunkX, chunkY + 1, out _))
         {
             sides |= LoadedSides.South;
         }
 
-        if (world.TryGetChunk(chunkX - 1, chunkY, out _))
+        if (world.Chunks.TryGet(chunkX - 1, chunkY, out _))
         {
             sides |= LoadedSides.West;
         }
 
-        if (world.TryGetChunk(chunkX + 1, chunkY, out _))
+        if (world.Chunks.TryGet(chunkX + 1, chunkY, out _))
         {
             sides |= LoadedSides.East;
         }

@@ -30,14 +30,14 @@ public sealed class RayEntersBlockedTileTests
         Vector2 origin = new(originX, originY);
         Ray2D ray = new(origin, new Vector2(aimX, aimY) - origin, 400f);
 
-        Assert.True(world.RaycastWay(in ray, uint.MaxValue, out RaycastHit2D hit));
+        Assert.True(world.Physics.RaycastWay(in ray, uint.MaxValue, out RaycastHit2D hit));
         Assert.Equal(entered, hit.Distance, 0.01f);
     }
 
     private static ChunkWorld2D Plain()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);
-        _ = world.GetOrCreateChunk(0, 0).Props.RemoveAll(static _ => true);
+        _ = world.Chunks.GetOrCreate(0, 0).Props.RemoveAll(static _ => true);
         for (int y = 0; y < Chunk2D.Size; y++)
         {
             for (int x = 0; x < Chunk2D.Size; x++)

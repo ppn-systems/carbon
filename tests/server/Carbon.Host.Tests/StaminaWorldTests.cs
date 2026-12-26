@@ -343,7 +343,7 @@ public sealed class StaminaWorldTests
             {
                 foreach ((int dx, int dy) in Ring(r))
                 {
-                    if (mirror.TryGetPropAt(sx + dx, sy + dy, out MapProp prop) &&
+                    if (mirror.Props.TryGetPropAt(sx + dx, sy + dy, out MapProp prop) &&
                         prop.Category != PropCategory.Mineral &&
                         prop.Destructibility.IsDestructible &&
                         !prop.Destructibility.IsDestroyed &&

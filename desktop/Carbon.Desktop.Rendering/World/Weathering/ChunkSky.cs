@@ -79,7 +79,7 @@ internal sealed class ChunkSky
         }
 
         // A bridge deck is open to the sky, though water lies under it.
-        _reach[i] = !roofed && WaterWading.IsWater(tile.Biome) && world.IsBridgeAtWorld(tx, ty)
+        _reach[i] = !roofed && WaterWading.IsWater(tile.Biome) && world.Buildings.Bridges.IsBridgeAt(tx, ty)
             ? SkyReachRule.Bank(world, tx, ty)
             : SkyReachRule.Of(in tile, roofed);
     }

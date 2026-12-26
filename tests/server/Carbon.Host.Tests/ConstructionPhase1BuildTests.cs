@@ -190,7 +190,7 @@ public sealed class ConstructionPhase1BuildTests
             bool ok = true;
             for (int dx = -1; dx <= 1; dx++)
             {
-                if (!world.Chunks.TryGetPropAt(cx + dx, cy + dy, out _) && !world.Chunks.Buildings.TryGetStructure(cx + dx, cy + dy, out _))
+                if (!world.Chunks.Props.TryGetPropAt(cx + dx, cy + dy, out _) && !world.Chunks.Buildings.TryGetStructure(cx + dx, cy + dy, out _))
                 {
                     continue;
                 }
@@ -224,7 +224,7 @@ public sealed class ConstructionPhase1BuildTests
                 {
                     for (int x = 0; x < width && clear; x++)
                     {
-                        if (world.Chunks.TryGetPropAt(cx + dx + x, cy + dy + y, out _) ||
+                        if (world.Chunks.Props.TryGetPropAt(cx + dx + x, cy + dy + y, out _) ||
                             world.Chunks.Buildings.TryGetStructure(cx + dx + x, cy + dy + y, out _))
                         {
                             clear = false;
