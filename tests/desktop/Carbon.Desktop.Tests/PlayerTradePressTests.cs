@@ -7,9 +7,7 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Input;
@@ -31,17 +29,17 @@ public sealed class PlayerTradePressTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly WindowRecordStage _stage = new();
     private readonly ManualClock _clock = new();
+    private readonly WindowRecordStage _stage;
     private readonly PressRecorder _trade = new();
-    private readonly PlayerTradeInteraction _interaction;
-    private int _frame;
+    private readonly PlayerTradeDriver _interaction;
 
     public PlayerTradePressTests()
     {
+        _stage = new WindowRecordStage(_clock);
         _stage.World.Inner.PlayerTrade.Returns(_trade);
         _stage.World.Inner.RemoteEntities.Returns([]);
-        _interaction = new PlayerTradeInteraction(_stage.World, _stage.Hud, new DesktopOptions(), _clock);
+        _interaction = new PlayerTradeDriver(_stage.World, _stage.Hud, _clock);
     }
 
     public void Dispose() => _stage.Dispose();
@@ -124,11 +122,11 @@ public sealed class PlayerTradePressTests : IDisposable
         session.OnInvite(invite);
         ChatLine line = new() { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.TradeInvite, Args = ["Ann"], NoticeId = 1U };
         _stage.State.Chat.Add(line);
-        _interaction.Sync(++_frame);
+        _interaction.Sync();
 
         using PlayerTradeStatus busy = new() { SessionId = 0, Phase = PlayerTradePhase.Closed, Result = PlayerTradeResult.Busy, PartnerNetworkId = 5 };
         session.OnStatus(busy);
-        _interaction.Sync(++_frame);
+        _interaction.Sync();
 
         session.Invites.Should().ContainSingle().Which.RequesterName.Should().Be("Ann");
         line.HasOpenOffer.Should().BeTrue();
@@ -145,7 +143,7 @@ public sealed class PlayerTradePressTests : IDisposable
 
         // The request ends after the card was drawn and before the click on it.
         _trade.Active = null;
-        _interaction.Sync(++_frame);
+        _interaction.Sync();
         DesktopInputFrame click = this.ClickOn(InvitationLayout.Dismiss(in card));
         _ = _interaction.Requests.HandleCard(in click, Width, Height);
 
@@ -170,7 +168,7 @@ public sealed class PlayerTradePressTests : IDisposable
     {
         _trade.Active = view;
         _stage.State.FrameTime = _clock.GetUtcNow();
-        _interaction.Sync(++_frame);
+        _interaction.Sync();
     }
 
     // A frame: the push is mirrored and the window drawn.

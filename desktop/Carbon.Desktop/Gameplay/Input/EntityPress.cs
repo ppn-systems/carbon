@@ -71,13 +71,9 @@ internal sealed class EntityPress(IWorldSession session, HudOverlayRenderer hud,
     // A forge artisan needs its forge in reach; every other NPC the player near it.
     private bool TryReachWindow(in RemoteEntityView npc, Vector2 aim, out InteractionKind window)
     {
-        NpcCapabilities capabilities = session.GetNpcCapabilities(npc.ArchetypeId);
-        window = NpcServices.WindowOf(capabilities, session.Quests.IsGoalNpc(npc.ArchetypeId));
-        if (window == InteractionKind.None && (capabilities & NpcCapabilities.ForgeArtisan) != 0)
-        {
-            window = InteractionKind.Forge;
-        }
-
+        // The trader press was asked before this one: a trader that reaches here gives no trade, so its next offer answers.
+        NpcCapabilities capabilities = session.GetNpcCapabilities(npc.ArchetypeId) & ~NpcCapabilities.Trader;
+        window = WindowOpener.KindOf(capabilities, session.Quests.IsGoalNpc(npc.ArchetypeId));
         if (window == InteractionKind.None || Vector2.DistanceSquared(aim, npc.Position) > NpcClickRadius * NpcClickRadius)
         {
             return false;
@@ -85,6 +81,6 @@ internal sealed class EntityPress(IWorldSession session, HudOverlayRenderer hud,
 
         return window == InteractionKind.Forge
             ? session.IsNearForgeStation()
-            : NpcServices.IsInClickReach(session.LocalPlayerInterpolatedPosition, npc.Position);
+            : WindowOpener.IsInClickReach(session.LocalPlayerInterpolatedPosition, npc.Position);
     }
 }

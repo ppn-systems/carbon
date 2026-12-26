@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Windows;
 using System;
 using System.Collections.Generic;
@@ -97,11 +95,9 @@ public sealed class HudInputRoutingTests : IDisposable
     public void ForgeClick_OutsideTheOpenForge_ClosesIt()
     {
         _hud.State.Windows.Open(_hud.ForgeWindow);
-        HudPointer pointer = new(
-            QuietWorld.For<IWorldReadModel>(), Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(),
-            Substitute.For<ISocialSession>(), new Vector2(2f, 2f), Width, Height);
+        HudWindowInput press = new(new Vector2(2f, 2f), Width, Height, LeftPressed: true);
 
-        _hud.Input.DeliverClick(in pointer).Should().BeTrue();
+        _hud.Input.DeliverInput(QuietWorld.For<IWorldSession>(), in press);
 
         _hud.ForgeWindow.IsOpen.Should().BeFalse();
     }

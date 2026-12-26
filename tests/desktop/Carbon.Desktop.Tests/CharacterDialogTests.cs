@@ -5,9 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Windows;
@@ -39,7 +36,6 @@ public sealed class CharacterDialogTests : IDisposable
     private readonly SubstituteWorldSession _session = new();
     private readonly HudUiState _state = new();
     private readonly ManualClock _clock = new();
-    private readonly IGameplayController _controller = Substitute.For<IGameplayController>();
     private readonly HudOverlayRenderer _hud;
 
     public CharacterDialogTests()
@@ -66,14 +62,14 @@ public sealed class CharacterDialogTests : IDisposable
     {
         this.Press(Plus(Attack));
         _hud.CharacterTab.IsCharacterUpgradePopupOpen.Should().BeTrue();
-        _controller.ReceivedCalls().Should().BeEmpty("the window asks first");
+        this.NothingWasBought();
 
         _hud.CharacterTab.CloseCharacterUpgradePopup();
         _session.Inner.LocalPlayerPotential.Returns(_config.AttributeSteps.GetAttributeCost(Attack).ComputeBatchCost(0U, 1));
         this.Press(Plus(Attack));
 
         _hud.CharacterTab.IsCharacterUpgradePopupOpen.Should().BeFalse();
-        _ = _controller.Received(1).TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)Attack, 1);
+        _ = _session.Inner.Received(1).TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)Attack, 1);
     }
 
     [Fact]
@@ -83,16 +79,16 @@ public sealed class CharacterDialogTests : IDisposable
         this.Press(Plus(Attack));
         _clock.Advance(TimeSpan.FromSeconds(0.1));
         this.Press(dialog.Confirm);
-        _controller.ReceivedCalls().Should().BeEmpty();
+        this.NothingWasBought();
 
         _clock.Advance(TimeSpan.FromSeconds(1.0));
         this.Press(dialog.Plus);
         this.Press(dialog.Plus);
         this.Press(dialog.Minus);
-        _controller.ReceivedCalls().Should().BeEmpty("choosing an amount spends nothing");
+        this.NothingWasBought();
         this.Press(dialog.Confirm);
 
-        _ = _controller.Received(1).TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)Attack, 2);
+        _ = _session.Inner.Received(1).TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)Attack, 2);
         _hud.CharacterTab.IsCharacterUpgradePopupOpen.Should().BeFalse();
     }
 
@@ -108,7 +104,7 @@ public sealed class CharacterDialogTests : IDisposable
         this.Press(dialog.Max);
         this.Press(dialog.Confirm);
 
-        _ = _controller.Received(1).TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)Attack, 7);
+        _ = _session.Inner.Received(1).TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)Attack, 7);
     }
 
     [Theory]
@@ -126,7 +122,7 @@ public sealed class CharacterDialogTests : IDisposable
 
         _hud.CharacterTab.IsCharacterUpgradePopupOpen.Should().BeFalse();
         _hud.PlayerWindow.IsOpen.Should().BeTrue();
-        _controller.ReceivedCalls().Should().BeEmpty();
+        this.NothingWasBought();
     }
 
     [Fact]
@@ -138,12 +134,12 @@ public sealed class CharacterDialogTests : IDisposable
         _hud.CharacterTab.IsCharacterRespecPopupOpen.Should().BeTrue();
         _clock.Advance(TimeSpan.FromSeconds(1.0));
         this.Press(dialog.Confirm);
-        _controller.ReceivedCalls().Should().BeEmpty("there is no elixir");
+        this.NothingWasBought();
 
         _session.Inner.IsLocalPlayerCreative.Returns(true);
         this.Press(dialog.Confirm);
 
-        _ = _controller.Received(1).TryRespecAttributes();
+        _ = _session.Inner.Received(1).TryRespecAttributes();
         _hud.CharacterTab.IsCharacterRespecPopupOpen.Should().BeFalse();
     }
 
@@ -186,6 +182,12 @@ public sealed class CharacterDialogTests : IDisposable
         layout.StatRow(CharacterStatsPreview.DisplayRowCount + 2, groupsAbove: 2).Bottom.Should().BeLessThanOrEqualTo(layout.LeftCard.Bottom);
     }
 
+    private void NothingWasBought()
+    {
+        _session.Inner.DidNotReceiveWithAnyArgs().TryAllocateCharacterPoint(default, default, default);
+        _session.Inner.DidNotReceiveWithAnyArgs().TryRespecAttributes();
+    }
+
     private static UiDialogLayout Dialog(bool stepper) =>
         UiDialogLayout.For(Width, Height, hasCell: false, hasStepper: stepper, hasMax: stepper);
 
@@ -195,9 +197,7 @@ public sealed class CharacterDialogTests : IDisposable
     private void Press(RectangleF button)
     {
         _hud.PlayerWindow.ActiveTab = PlayerModalTab.Character;
-        HudPointer pointer = new(
-            _session, _controller, Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(),
-            new Vector2(button.X + 1f, button.Y + 1f), Width, Height);
-        _ = _hud.CharacterTab.HandlePointer(in pointer);
+        HudWindowInput pointer = new(new Vector2(button.X + 1f, button.Y + 1f), Width, Height);
+        _ = _hud.CharacterTab.HandlePointer(_session, in pointer);
     }
 }

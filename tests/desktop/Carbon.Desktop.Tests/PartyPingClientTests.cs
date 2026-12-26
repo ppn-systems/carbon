@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Windows;
 using System;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Gameplay.Input;
@@ -14,7 +14,6 @@ using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Networking.Parties;
-using Carbon.Desktop.Scenes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Generators;
@@ -58,8 +57,8 @@ public sealed class PartyPingClientTests : IDisposable
             _hud,
             new InventoryInputController(_session),
             new InteractionController(_session),
-            new TradeInteraction(_session, _hud, new DesktopOptions(), static (in _) => false, static () => false, static () => { }, _clock),
-            new InteractionWindows(_session, _hud, static () => false));
+            new TraderSearch(_session),
+            new WindowOpener(_session, _hud, static () => false));
     }
 
     public void Dispose()
@@ -142,33 +141,23 @@ public sealed class PartyPingClientTests : IDisposable
     }
 
     [Fact]
-    public void TheWorldMap_GivesTheTileUnderTheCursor_OnlyOverItsTerrain()
+    public void AMiddleClickOnTheWorldMap_PingsTheTileUnderIt_OnlyOverItsTerrain()
     {
         _hud.State.Windows.Open(_hud.WorldMapWindow);
         _hud.WorldMapWindow.Map.Camera.Place(new Vector2(100f, -40f));
 
-        _hud.WorldMapWindow.TryGetTileAt(new Vector2(0f, 0f), Width, Height, out _, out _).Should().BeFalse();
-        bool centre = _hud.WorldMapWindow.TryGetTileAt(new Vector2(560f, 370f), Width, Height, out int x, out int y);
+        this.PingTheMap(new Vector2(0f, 0f));
+        _sent.DidNotReceiveWithAnyArgs().TryPing(default, default, default);
+        this.PingTheMap(new Vector2(560f, 370f));
 
-        centre.Should().BeTrue();
-        x.Should().BeInRange(0, 200);
-        y.Should().BeInRange(-140, 60);
+        _sent.Received(1).TryPing(Arg.Is<int>(x => x >= 0 && x <= 200), Arg.Is<int>(y => y >= -140 && y <= 60), PartyPingKind.Danger);
     }
 
-    [Fact]
-    public void AMiddleClickOnTheWorldMap_PingsTheTileThere()
+    private void PingTheMap(Vector2 at)
     {
-        _hud.State.Windows.Open(_hud.WorldMapWindow);
-        _hud.WorldMapWindow.Map.Camera.Place(new Vector2(100f, -40f));
-        Vector2 onTerrain = new(560f, 370f);
-        _hud.WorldMapWindow.TryGetTileAt(onTerrain, Width, Height, out int x, out int y).Should().BeTrue();
-        WorldModalInputRouter router = new(
-            _session, _hud, _state, new InventoryInputController(_session), new DesktopOptions(), null!, static _ => { }, static _ => { });
-        DesktopInputFrame click = Frame(onTerrain) with { MiddleClickPressed = true, PingKind = PartyPingKind.Danger };
-
-        router.HandleWorldMapModalInput(in click, Width, Height);
-
-        _sent.Received(1).TryPing(x, y, PartyPingKind.Danger);
+        DesktopInputFrame click = Frame(at) with { MiddleClickPressed = true, PingKind = PartyPingKind.Danger };
+        HudWindowInput frame = WindowFrames.Of(in click, Width, Height);
+        _hud.Input.DeliverInput(_session, in frame);
     }
 
     private static DesktopInputFrame Frame(Vector2 mouse) => default(DesktopInputFrame) with { MouseScreenPosition = mouse };

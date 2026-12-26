@@ -13,7 +13,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Catalog;
@@ -228,7 +227,7 @@ public sealed class TradeBasketTests
     public void Controller_ShiftClickOnABagItem_MovesTheStackToTheBasketAndSellsNothing()
     {
         RecordingTraderSession session = new();
-        TradeWindowController window = new(new TradeBasket());
+        TradeGestures window = new(new TradeBasket());
         ItemSlot[] bag = Bag();
         TradeWindowHit pelt = new(TradeWindowTarget.Bag, 1);
 
@@ -243,7 +242,7 @@ public sealed class TradeBasketTests
     public void Controller_DragABagItemOntoToSell_MovesTheWholeStack_DropElsewhereMovesNothing()
     {
         RecordingTraderSession session = new();
-        TradeWindowController window = new(new TradeBasket());
+        TradeGestures window = new(new TradeBasket());
         ItemSlot[] bag = Bag();
         TradeWindowHit crystal = new(TradeWindowTarget.Bag, 0);
 
@@ -265,14 +264,14 @@ public sealed class TradeBasketTests
     public void Controller_ClickOnAStockRowAndOnSell_StagesThenSendsOnlyOnTheButton()
     {
         RecordingTraderSession session = new();
-        TradeWindowController window = new(new TradeBasket());
+        TradeGestures window = new(new TradeBasket());
         ItemSlot[] bag = Bag();
 
         Frame(window, new TradeWindowHit(TradeWindowTarget.Stock, 1), pressed: true, down: true, shift: true, Vector2.Zero, bag, session);
         Frame(window, new TradeWindowHit(TradeWindowTarget.Bag, 0), pressed: true, down: true, shift: false, Vector2.Zero, bag, session);
         Frame(window, new TradeWindowHit(TradeWindowTarget.Bag, 0), pressed: false, down: false, shift: false, Vector2.Zero, bag, session);
         session.Sent.Should().BeEmpty("clicks on stock and bag only stage");
-        window.Basket.Cart.InCartAt(1).Should().Be(TradeWindowController.BulkBuy);
+        window.Basket.Cart.InCartAt(1).Should().Be(TradeGestures.BulkBuy);
         window.Basket.Sale.ReservedAt(0).Should().Be(1);
 
         Frame(window, new TradeWindowHit(TradeWindowTarget.SellButton), pressed: true, down: true, shift: false, Vector2.Zero, bag, session);
@@ -284,7 +283,7 @@ public sealed class TradeBasketTests
     public void Controller_WindowClosesOrPlayerWalksAway_ReturnsEverythingAndSendsNothing()
     {
         RecordingTraderSession session = new();
-        TradeWindowController window = new(new TradeBasket());
+        TradeGestures window = new(new TradeBasket());
         ItemSlot[] bag = Bag();
         window.Basket.Sale.AddFromBag(1, bag[1], View(), wholeStack: true);
         window.Basket.Cart.AddFromStock(0, View(), 1);
@@ -301,7 +300,7 @@ public sealed class TradeBasketTests
     public void Controller_Sync_AppliesTheServersAnswer()
     {
         RecordingTraderSession session = new();
-        TradeWindowController window = new(new TradeBasket());
+        TradeGestures window = new(new TradeBasket());
         ItemSlot[] bag = Bag();
         window.Basket.Sale.AddFromBag(1, bag[1], View(), wholeStack: true);
         window.Basket.Sale.Press(session, Trader, this.Later());
@@ -439,7 +438,7 @@ public sealed class TradeBasketTests
         }
     }
 
-    private static void Frame(TradeWindowController window, TradeWindowHit hit, bool pressed, bool down, bool shift, Vector2 mouse, ItemSlot[] bag, RecordingTraderSession session) =>
+    private static void Frame(TradeGestures window, TradeWindowHit hit, bool pressed, bool down, bool shift, Vector2 mouse, ItemSlot[] bag, RecordingTraderSession session) =>
         _ = window.Handle(hit, pressed, down, shift, mouse, bag, View(), 1_000L, session);
 
     [Fact]

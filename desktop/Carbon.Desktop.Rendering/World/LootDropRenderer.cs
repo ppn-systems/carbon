@@ -22,11 +22,13 @@ namespace Carbon.Desktop.Rendering.World;
 /// </summary>
 internal static class LootDropRenderer
 {
-    private const float ItemSize = 18f;
-    private const float CurrencySize = 14f;
-    private const float RestLift = 3f;
-    private const float BeamRise = 9f; // the beam leaves from the upper half of the item, so the item never covers it
-    private const float RingRadius = 10.5f;
+    private const float ItemSize = 24f; // 16 art pixels: a sword and an axe are told apart on the grass
+    private const float CurrencySize = 18f;
+    private const float RestLift = 4f;
+    private const float MarksBelow = 4f; // the marks on the ground lie this far under the drop's position
+    private const float ShadowRadius = 10f;
+    private const float BeamRise = 12f; // the beam leaves from the upper half of the item, so the item never covers it
+    private const float RingRadius = 14f;
     private const float SparklePeriod = 2.5f;
     private const float SparkleSeconds = 0.3f;
     private const float StarStepSeconds = 0.25f;
@@ -56,16 +58,17 @@ internal static class LootDropRenderer
 
     /// <summary>Gets the y in world units of the top of a drop's icon as it is drawn in <paramref name="pose"/>.</summary>
     public static float IconTop(in RemoteEntityView remote, in LootPose pose) =>
-        remote.Position.Y + pose.Offset.Y - RestLift - ((remote.LootCurrency == LootCurrency.None ? ItemSize : CurrencySize) * 0.5f);
+        remote.Position.Y + pose.Offset.Y - RestLift - (SizeOf(in remote) * 0.5f) -
+        (remote.LootCurrency == LootCurrency.None && LootHeap.Shown(remote.LootCount, plain: false) > 1 ? LootHeap.Rise : 0f);
 
     /// <summary>The marks on the ground under a drop: its shadow, the ring of its rarity and the legendary star.</summary>
     public static void DrawGround(GeometryBatch batch, in RemoteEntityView remote, in LootLook look)
     {
-        Vector2 ground = remote.Position + new Vector2(look.Pose.Offset.X, 3f);
+        Vector2 ground = remote.Position + new Vector2(look.Pose.Offset.X, MarksBelow);
         float lift = Math.Clamp(-look.Pose.Offset.Y / LootMotion.ArcHeight, 0f, 1f);
         float shrink = 1f - (0.45f * lift);
         byte alpha = (byte)((remote.IsLootLocked ? 55f : 110f) * shrink);
-        PixelGround.Disk(batch, ground, 7.5f * shrink, 7.5f * shrink * PixelGround.Flatten, s_shadow.WithAlpha(alpha));
+        PixelGround.Disk(batch, ground, ShadowRadius * shrink, ShadowRadius * shrink * PixelGround.Flatten, s_shadow.WithAlpha(alpha));
         if (!look.Pose.Landed)
         {
             return;
@@ -100,7 +103,7 @@ internal static class LootDropRenderer
 
         (float width, float height) = BeamOf(look.Rarity);
         bool beam = height > 0f && !remote.IsLootLocked && look.Pose.Beam > 0f;
-        Vector2 foot = remote.Position + new Vector2(0f, 3f);
+        Vector2 foot = remote.Position + new Vector2(0f, MarksBelow);
         if (beam)
         {
             DrawBeam(batch, px, foot - new Vector2(0f, BeamRise), width, height * look.Pose.Beam, look);
@@ -115,16 +118,23 @@ internal static class LootDropRenderer
         };
         if (!hasArt || lootArt is null)
         {
-            PixelGround.Disk(batch, at, 6f, 6f, new ColorRgba(250, 204, 21, alpha));
+            PixelGround.Disk(batch, at, 8f, 8f, new ColorRgba(250, 204, 21, alpha));
             return;
         }
 
-        float size = remote.LootCurrency == LootCurrency.None ? ItemSize : CurrencySize;
+        float size = SizeOf(in remote);
         // Prompt #19: a forged drop shows its sheen and an enchanted one its aura (packed EnchantGlow), as in the bag.
         float stroke = batch.MinLineThickness > 0f ? batch.MinLineThickness : 1f;
         GraphicsQuality fx = look.Plain || batch.MinLineThickness <= 0f ? GraphicsQuality.Low : GraphicsQuality.Medium;
         EnchantGlow glow = remote.IsLootLocked ? EnchantGlow.None : EnchantGlow.Unpack(remote.WeaponEnchantLines);
         Vector2 orbit = new(size * 0.55f, size * 0.4f);
+        int shown = remote.LootCurrency == LootCurrency.None ? LootHeap.Shown(remote.LootCount, look.Plain) : 1;
+        for (int behind = shown - 2; behind >= 0; behind--)
+        {
+            // The pieces behind carry no aura: one stack, one glow.
+            ForgeSheen.Draw(batch, lootArt, at + LootHeap.Behind(behind), size / 20f, 0f, remote.WeaponUpgradeLevel, stroke, look.Time, GraphicsQuality.Low, alpha, hasAura: true);
+        }
+
         EnchantAura.DrawBehind(batch, lootArt, at, size / 20f, 0f, glow, stroke, orbit, look.Time, fx);
         ForgeSheen.Draw(batch, lootArt, at, size / 20f, 0f, remote.WeaponUpgradeLevel, stroke, look.Time, look.ReduceFlashes ? GraphicsQuality.Low : fx, alpha, glow.Lines > 0);
         EnchantAura.DrawInFront(batch, at, glow, stroke, orbit, look.Time, fx);
@@ -139,6 +149,8 @@ internal static class LootDropRenderer
             DrawSparkle(batch, px, at + new Vector2(size * 0.28f, -size * 0.28f), remote.NetworkId, look);
         }
     }
+
+    private static float SizeOf(in RemoteEntityView remote) => remote.LootCurrency == LootCurrency.None ? ItemSize : CurrencySize;
 
     private static void DrawBeam(GeometryBatch batch, float px, Vector2 foot, float width, float height, in LootLook look)
     {
@@ -183,7 +195,7 @@ internal static class LootDropRenderer
         for (int i = 0; i < count; i++)
         {
             float phase = ((time * 0.55f) + (i / (float)count) + (seed % 13 * 0.077f)) % 1f;
-            float x = ((i & 1) == 0 ? -1f : 1f) * (5f + (i * 1.3f));
+            float x = ((i & 1) == 0 ? -1f : 1f) * (7f + (i * 1.6f));
             Vector2 at = foot + new Vector2(x, -3f - (phase * height));
             byte alpha = (byte)(240f * Math.Clamp((1f - phase) * 2f, 0f, 1f));
             int column = (int)MathF.Round(at.X / px);
