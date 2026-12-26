@@ -197,6 +197,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
         {
             _towerEntry = new TowerEntryService(
                 _transfers,
+                new ArenaEntry(_transfers, tower.WorldId, WorldTransferPurpose.Tower, _logger),
                 this.ByWorldId(static world => true, static world => world.Features.TowerKeeper),
                 tower.WorldId,
                 tower.Features.TowerAdmission!,

@@ -325,6 +325,12 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong ConnectionId, WorldTransferOutcome Transfer)> ZoneTransfers { get; } = [];
 
-    public override void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer) =>
+    /// <summary>Gets or sets what happens once a move between worlds is done and is about to be told, such as a fault.</summary>
+    public Action<ulong>? ZoneTransferSending { get; set; }
+
+    public override void SendWorldZoneTransfer(ulong connectionId, in WorldTransferOutcome transfer)
+    {
         this.ZoneTransfers.Add((connectionId, transfer));
+        this.ZoneTransferSending?.Invoke(connectionId);
+    }
 }

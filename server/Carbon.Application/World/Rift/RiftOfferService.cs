@@ -37,6 +37,7 @@ internal sealed class RiftOfferService
     private readonly List<RiftOffer> _riftOffers = [];
     private readonly HashSet<long> _riftStarting = [];
     private readonly IWorldJourneys _journeys;
+    private readonly ArenaEntry _entry;
     private readonly RiftAdmission _rift;
     private readonly RiftKeeperDesk _hub;
     private readonly RiftLedger _ledger;
@@ -81,6 +82,7 @@ internal sealed class RiftOfferService
         ILogger? logger)
     {
         _journeys = journeys;
+        _entry = new ArenaEntry(journeys, riftWorldId, WorldTransferPurpose.Rift, logger);
         _rift = rift;
         _hub = hub;
         _ledger = ledger;
@@ -520,10 +522,7 @@ internal sealed class RiftOfferService
             {
                 for (int i = 0; i < going.Count; i++)
                 {
-                    WorldTransferOutcome transfer = await _journeys
-                        .TravelAsync(new WorldJourney(connections[i], _riftWorldId, WorldTransferPurpose.Rift) { Destination = entries[i] })
-                        .ConfigureAwait(false);
-                    if (transfer.Status == OpStatus.Ok)
+                    if (await _entry.TryEnterAsync(connections[i], entries[i]).ConfigureAwait(false))
                     {
                         arrived.Add(going[i].Id);
                     }
