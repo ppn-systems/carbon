@@ -39,15 +39,18 @@ internal sealed class CharacterHold(
     public CharacterRecord Record(PlayerState state, GoodsHandover handover)
     {
         InventoryContainer bag = state.Inventory;
-        ItemSlot[]? before = null;
-        if (handover.Coming.Length > 0)
+        ItemSlot[] before = handover.Coming.Length > 0 ? bag.Slots.ToArray() : [];
+        CharacterRecord record;
+        try
         {
-            before = bag.Slots.ToArray();
-            _ = handover.PutComing(bag, tables.ItemRules);
-        }
+            if (handover.Coming.Length > 0)
+            {
+                _ = handover.PutComing(bag, tables.ItemRules);
+            }
 
-        CharacterRecord record = records.Build(state, serializeInventory: true);
-        if (before is not null)
+            record = records.Build(state, serializeInventory: true);
+        }
+        finally
         {
             for (int i = 0; i < before.Length; i++)
             {

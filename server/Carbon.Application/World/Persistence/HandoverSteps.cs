@@ -124,22 +124,34 @@ internal sealed class HandoverSteps<TTicket> : IPreparedStepWorld<TTicket>
         Guid characterId = state.SourceCharacter.Id;
         ItemSlot[] before = handover.Leaving.Count > 0 ? state.Inventory.Slots.ToArray() : [];
         handover.Take(state.Inventory, state.Wallet, _clock.CurrentTick);
-        _room.Keep(state, handover.GoldRoom);
-        Task priorWrites = _hold.BeginAsync(characterId);
-        CharacterRecord record = _hold.Record(state, handover);
-        ticket.Held = new HeldStep(characterId, record, priorWrites, handover);
-        _news.Tell(state, before, handover);
+        try
+        {
+            _room.Keep(state, handover.GoldRoom);
+            Task priorWrites = _hold.BeginAsync(characterId);
+            CharacterRecord record = _hold.Record(state, handover);
+            _news.Tell(state, before, handover);
+            ticket.Held = new HeldStep(characterId, record, priorWrites, handover);
+        }
+        catch
+        {
+            // Nothing is left half done (D5): no commit will come for this ticket.
+            this.EndLocked(characterId, handover, committed: false);
+            throw;
+        }
     }
 
     private void CompleteLocked(TTicket ticket, bool committed)
     {
-        if (ticket.Held is not { } step)
+        if (ticket.Held is { } step)
         {
-            return;
+            this.EndLocked(step.CharacterId, step.Handover, committed);
         }
+    }
 
-        _hold.Release(step.CharacterId);
-        _room.Release(step.CharacterId);
-        _delivery.Deliver(step.CharacterId, step.Handover.Ending(committed));
+    private void EndLocked(Guid characterId, GoodsHandover handover, bool committed)
+    {
+        _hold.Release(characterId);
+        _room.Release(characterId);
+        _delivery.Deliver(characterId, handover.Ending(committed));
     }
 }
