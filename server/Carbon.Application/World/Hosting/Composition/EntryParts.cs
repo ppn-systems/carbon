@@ -24,7 +24,7 @@ internal sealed class EntryParts
             new PlayerRestore(built.Character.ProgressionService, built.Command.CreativeModes, built.Ground.Cooldowns, built.Ground.CooldownLedger, built.Ground.Time, built.Dependencies.TickRate),
             exploration,
             new PlayerRegistration(built.Ground.Players, built.Field.Settlement, built.Arena.Warfield, built.Settlement.Replication),
-            new PlayerGreeting(built.Settlement.WorldBounties, built.Character.CodexSaver, built.Character.Codex, built.Character.QuestEntry, built.Command.Shrines),
+            new PlayerGreeting(built.Settlement.BountyArrivals, built.Character.CodexSaver, built.Character.Codex, built.Character.QuestEntry, built.Command.Shrines),
             built.Character.Changes);
         PlayerWelcome welcome = new(
             built.Ground.Environment, built.Ground.Clock, built.Lifecycle.Night, built.Ground.Sinks.Environment, built.Character.CodexLoader, built.Treasure.HuntLoads,

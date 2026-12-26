@@ -26,7 +26,7 @@ internal sealed class RiftItemRewards(
     /// <returns><see langword="true"/> when they go by mail.</returns>
     public bool GiveLocked(PlayerState? state, ulong connectionId, Guid characterId, string name, int shards, int scrolls)
     {
-        if (this.Stacks(shards, scrolls) is not { Length: > 0 } stacks || tables.Economy?.Items is null)
+        if (this.Stacks(shards, scrolls) is not { Length: > 0 } stacks)
         {
             return false;
         }

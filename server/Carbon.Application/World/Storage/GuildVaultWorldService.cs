@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
@@ -17,7 +18,6 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
-using Carbon.Simulation.World;
 using Carbon.Application.World.Replication;
 
 namespace Carbon.Application.World.Storage;
@@ -36,7 +36,7 @@ internal sealed class GuildVaultWorldService
     private readonly HeldCharacterSettlement _settlement;
     private readonly BagReplicator _replicator;
     private readonly PlayerRegistry _players;
-    private readonly WorldSimulation _simulation;
+    private readonly LivingPlayers _living;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly CharacterPersistenceService _persistence;
     private readonly WorldTables _tables;
@@ -51,8 +51,7 @@ internal sealed class GuildVaultWorldService
 
     public GuildVaultWorldService(
         string worldId,
-        PlayerRegistry players,
-        WorldSimulation simulation,
+        PlayerRegistry players, LivingPlayers living,
         ChunkWorld2D chunkWorld,
         float tileSize,
         CharacterPersistenceService persistence,
@@ -65,7 +64,7 @@ internal sealed class GuildVaultWorldService
     {
         _hasChest = HasChest(worldId);
         _players = players;
-        _simulation = simulation;
+        _living = living;
         _chunkWorld = chunkWorld;
         _tileSize = tileSize;
         _persistence = persistence;
@@ -143,15 +142,14 @@ internal sealed class GuildVaultWorldService
 
     private GuildVaultResult PrepareLocked(GuildVaultTicket ticket)
     {
-        if (!_players.TryGetByConnection(ticket.ConnectionId, out PlayerState? state) || state.IsDead ||
-            state.SourceCharacter.Id != ticket.CharacterId || !_simulation.Entities.HasTransform(state.Entity))
+        if (!_living.TryGet(ticket.ConnectionId, out PlayerState? state, out Vector2 position) || state.SourceCharacter.Id != ticket.CharacterId)
         {
             return GuildVaultResult.Unavailable;
         }
 
         (int x, int y) = ChestTile;
         if (!_hasChest ||
-            !StationReach.CanReachTile(_chunkWorld.Buildings, _simulation.Entities.GetTransform(state.Entity).Position, _tileSize, x, y, StationReach.StructureTiles))
+            !StationReach.CanReachTile(_chunkWorld.Buildings, position, _tileSize, x, y, StationReach.StructureTiles))
         {
             return GuildVaultResult.OutOfReach;
         }

@@ -37,6 +37,7 @@ internal static class UiPixelGlyphs
         0b0001000, 0b0010100, 0b0100010, 0b0001000, 0b0010100, 0b0100010, 0b0000000,
         0b1111110, 0b1111111, 0b1111110, 0b1000000, 0b1000000, 0b1000000, 0b1000000,
         0b0011100, 0b0011100, 0b0001000, 0b0111110, 0b1111111, 0b1111111, 0b0000000,
+        0b0001000, 0b0001100, 0b0011100, 0b0111110, 0b1110111, 0b1100011, 0b0111110,
     ];
 
     /// <summary>Gets the side of one square in canvas units: a whole number of screen pixels.</summary>

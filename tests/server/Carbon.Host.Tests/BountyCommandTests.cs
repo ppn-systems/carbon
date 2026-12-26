@@ -5,12 +5,12 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Commerce;
-using Carbon.Application.Bounties;
 using Carbon.Application.World.Rift;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using FluentAssertions;
 using Xunit;
+using Carbon.Economy.Bounties;
 
 namespace Carbon.Host.Tests;
 

@@ -71,6 +71,8 @@ Consuming **Marrow-Cleansing Elixir** (*Tẩy Tủy Đan*, item `370`, crafted a
 
 ---
 
+The character sheet shows each attribute's points of the realm's cap, what a point gives, and the price; its tips quote the mitigation curves and caps of this file, so no number of them stands in client code or in a language file ([the sheet](art/hud-ui.md#the-character-sheet)). Players read `TN` as Potential and `SM` as Power wherever there is room.
+
 ## 4. Base Stats, Derived Stats & Combat Math
 
 `stat = base + raceModifiers + Σ(steps × perStep) + gear` (clamped by `caps` in `progression.json`):

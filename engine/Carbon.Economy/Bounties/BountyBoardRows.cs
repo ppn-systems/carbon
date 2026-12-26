@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Application.Bounties;
+namespace Carbon.Economy.Bounties;
 
 /// <summary>
 /// The rows a board keeps about itself beside its slots (ADR-077 D4), under slot numbers no contract slot has. Each holds

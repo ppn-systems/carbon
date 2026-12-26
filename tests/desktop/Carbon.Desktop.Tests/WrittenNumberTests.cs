@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Linq;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
@@ -56,10 +56,10 @@ public sealed class WrittenNumberTests : IDisposable
     public void Percentage_WithAFraction_TakesTheDecimalMark(string language, string expected)
     {
         Speak(language);
-        CharacterStatsPreview preview = new();
         DerivedCharacterStats stats = default(DerivedCharacterStats) with { CritChance = 0.035f };
+        SheetReading reading = new(stats, ProgressionConfig.LoadShippedDefaults(), 1);
 
-        preview.FormatStat(7, in stats).Should().Be(expected);
+        SheetValues.All.Single(static v => v.LabelKey == "stat.crit").Write(reading).Should().Be(expected);
     }
 
     [Theory]
@@ -105,8 +105,8 @@ public sealed class WrittenNumberTests : IDisposable
     }
 
     [Theory]
-    [InlineData("en", "Power: 12,345,678 SM")]
-    [InlineData("vi", "Sức mạnh: 12.345.678 SM")]
+    [InlineData("en", "Power: 12,345,678")]
+    [InlineData("vi", "Sức mạnh: 12.345.678")]
     public void ExactPower_GroupsEveryThreeDigits(string language, string expected)
     {
         Speak(language);
@@ -135,7 +135,10 @@ public sealed class WrittenNumberTests : IDisposable
         CharacterStatsPreview preview = new();
         _ = preview.Update(
             ProgressionConfig.LoadShippedDefaults(), ItemRules.LoadShippedDefaults(), stage: 1, potential: 0UL, [], [], 0, hovered: null);
-        string english = preview.DescribePerPoint(PrimaryAttributeId.MagicResist);
+        SheetValueTexts texts = new();
+        int regen = SheetValues.All.IndexOf(SheetValues.All.Single(static v => v.LabelKey == "stat.hp_regen"));
+        texts.Refresh(preview);
+        string english = texts.Get(regen, out _);
         FestivalShopLabels shop = new();
         SyncedItemCatalog items = new();
         Festival festival = FestivalCatalog.Embedded.Get(SeasonKind.Christmas)!;
@@ -143,7 +146,8 @@ public sealed class WrittenNumberTests : IDisposable
 
         localizer.SetLanguage("vi").Should().BeTrue();
 
-        preview.DescribePerPoint(PrimaryAttributeId.MagicResist).Should().NotBe(english);
+        texts.Refresh(preview);
+        texts.Get(regen, out _).Should().NotBe(english);
         shop.Price(items, festival, 0, 1200, localizer.Version).Should().StartWith("1.200 ");
     }
 

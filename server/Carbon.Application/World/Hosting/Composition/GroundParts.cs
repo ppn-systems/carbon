@@ -74,6 +74,7 @@ internal sealed class GroundParts
         {
             WorldPhysics = this.ChunkWorld,
         };
+        this.LivingPlayers = new(this.Players, this.Simulation);
         this.RewardDelivery = new(this.BagReplicator, this.Tables, this.Clock);
         this.Area = new AreaOfInterest(this.Players, this.Simulation, this.Outbound, built.Dependencies.TileSize * 24f, built.Dependencies.TileSize);
         this.NpcReach = new Actors.NpcReach(this.Simulation, this.ActorsByNetworkId, this.Npcs, WorldLayers.Npc);
@@ -141,6 +142,8 @@ internal sealed class GroundParts
     internal OutboundTickBuffer Outbound { get; }
 
     internal BagReplicator BagReplicator { get; }
+
+    internal Players.LivingPlayers LivingPlayers { get; }
 
     internal Players.RewardDelivery RewardDelivery { get; }
 

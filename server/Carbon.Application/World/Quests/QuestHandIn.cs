@@ -1,15 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Collections.Generic;
-using System.Numerics;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Progression.Quests;
-using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Quests;
 
@@ -19,8 +14,7 @@ internal sealed class QuestHandIn(
     QuestReward reward,
     QuestJournal journal,
     ICharacterChanges characters,
-    Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
-    WorldSimulation simulation)
+    NpcReach people)
 {
     /// <summary>
     /// Pays the reward and opens the next quest, all or nothing: with no room for the items or the gold nothing changes.
@@ -58,11 +52,6 @@ internal sealed class QuestHandIn(
     }
 
     private bool IsBesideNpc(PlayerState state, ulong npcNetworkId, ushort archetypeId) =>
-        actorsByNetworkId.TryGetValue(npcNetworkId, out NpcActorProfile npc) &&
-        npc.Kind == EntityKind.Npc && npc.ArchetypeId == archetypeId &&
-        simulation.TryGetEntityByNetworkId(npcNetworkId, out Carbon.Simulation.ECS.Entity entity) &&
-        simulation.Entities.HasTransform(entity) && simulation.Entities.HasTransform(state.Entity) &&
-        Vector2.DistanceSquared(
-            simulation.Entities.GetTransform(state.Entity).Position,
-            simulation.Entities.GetTransform(entity).Position) <= EconomyService.VendorRangeSq;
+        people.TryGetPerson(npcNetworkId, out NpcActorProfile npc) && npc.ArchetypeId == archetypeId &&
+        people.TryGetBody(npcNetworkId, out Carbon.Simulation.ECS.Entity body) && people.IsBeside(state.Entity, body);
 }

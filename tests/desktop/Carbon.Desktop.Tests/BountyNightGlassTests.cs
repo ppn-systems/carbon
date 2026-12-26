@@ -54,7 +54,6 @@ public sealed class BountyNightGlassTests
     [InlineData(BountySlotState.Available, false, true, UiButtonKind.Secondary, false)]
     [InlineData(BountySlotState.Accepted, true, false, UiButtonKind.Secondary, true)]
     [InlineData(BountySlotState.Completed, true, false, UiButtonKind.Primary, true)]
-    [InlineData(BountySlotState.Claimed, false, false, UiButtonKind.Secondary, false)]
     public void Button_PerState_GivesKindAndDisabled(BountySlotState state, bool hasActive, bool noTurns, UiButtonKind kind, bool enabled)
     {
         BountyContractView contract = new(0, BountyObjectiveKind.KillOverworldMonster, state, 1, 8, 0, 40, 0, 0, 0, 0);
@@ -83,12 +82,6 @@ public sealed class BountyNightGlassTests
         BountyContractView[] ready = [.. open];
         ready[2] = ready[2] with { State = BountySlotState.Completed };
         Accents(ready, hasActive: true).Should().Be(1);
-
-        BountyContractView[] delivering = [.. open];
-        delivering[2] = delivering[2] with { State = BountySlotState.Accepted, ObjectiveKind = BountyObjectiveKind.DeliverMaterial, RequiredCount = 5, CurrentCount = 4 };
-        Accents(delivering, hasActive: true).Should().Be(0, "four of five cannot be handed in");
-        delivering[2] = delivering[2] with { CurrentCount = 5 };
-        Accents(delivering, hasActive: true).Should().Be(1);
     }
 
     private static int Accents(BountyContractView[] contracts, bool hasActive) =>

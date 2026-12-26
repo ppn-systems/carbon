@@ -158,14 +158,14 @@ public sealed class BountyContractWaitsTests
         s.WindToDay(5);
         s.Enter(s.Home);
         (byte slot, BountyContractEntry accepted) = await s.AcceptHuntAsync(s.Home, kills: 1).ConfigureAwait(true);
-        await s.Home.BountyCoordinator.FlushDirtyAsync().ConfigureAwait(true);
+        await s.Home.BountyBook.FlushDirtyAsync().ConfigureAwait(true);
         for (int i = 0; i < accepted.RequiredCount; i++)
         {
             s.Kill(s.Home, accepted.TargetId);
         }
 
         TaskCompletionSource write = store.HoldNextWrite();
-        Task completion = s.Home.BountyCoordinator.FlushDirtyAsync();
+        Task completion = s.Home.BountyBook.FlushDirtyAsync();
         s.WindToDay(7);
         Task<WorldBountyOutcome> claim = s.ActAsync(s.Home, BountyActionKind.Claim, slot);
         write.SetException(new IOException("the store is down"));
@@ -191,7 +191,7 @@ public sealed class BountyContractWaitsTests
         first.Kill(first.Home, accepted.TargetId);
         await first.SignOutAsync(first.Home).ConfigureAwait(true);
         Server second = await Server.StartAsync(store, bootSalt: 2UL).ConfigureAwait(true);
-        second.UsePool(9999, store);
+        second.UsePool(9999);
         second.Enter(second.Home);
 
         WorldBountyOutcome board = await second.ActAsync(second.Home, BountyActionKind.Query).ConfigureAwait(true);
@@ -206,7 +206,7 @@ public sealed class BountyContractWaitsTests
     {
         InMemoryBountyStore store = new();
         Server s = await Server.StartAsync(store).ConfigureAwait(true);
-        s.UsePool(9999, store);
+        s.UsePool(9999);
         s.Enter(s.Home);
 
         WorldBountyOutcome board = await s.ActAsync(s.Home, BountyActionKind.Query).ConfigureAwait(true);
@@ -226,7 +226,7 @@ public sealed class BountyContractWaitsTests
         first.GetCharacterContracts(hero, 1).Should().NotEqual(second.GetCharacterContracts(hero, 1));
 
         static BountyService Service(ulong bootSalt) =>
-            new(new GameplayEntropy(TestGameplayEntropy.Key(1UL), bootSalt, TestWorld.TickRate), TestGameplayEntropy.Key(1UL), new InMemoryBountyStore());
+            new(new GameplayEntropy(TestGameplayEntropy.Key(1UL), bootSalt, TestWorld.TickRate), TestGameplayEntropy.Key(1UL));
     }
 
     // A store whose next write waits, and fails or succeeds as the test says.
@@ -293,18 +293,8 @@ public sealed class BountyContractWaitsTests
         }
 
         // Every monster of the pools is the one species, and it lives in the caverns.
-        public void UsePool(ushort species, IBountyStore store)
-        {
-            BountyService service = new(
-                new GameplayEntropy(TestGameplayEntropy.Key(1UL), 1UL, TestWorld.TickRate),
-                new GameplayEntropy(TestGameplayEntropy.Key(1UL), 1UL, TestWorld.TickRate).BountyKey,
-                store,
-                new BountyBoardPolicy([species], [species], [1], [species], [362], 362));
-            foreach (AuthoritativeWorld world in this.Directory.Worlds)
-            {
-                world.BountyCoordinator.SetBountyService(service);
-            }
-        }
+        public void UsePool(ushort species) =>
+            this.Directory.Worlds[0].Shared.Bounties!.Service.UpdatePolicy(new BountyBoardPolicy([species], [species], [species]));
 
         // The worlds tick together, so every clock is wound.
         public void WindToDay(int day)
@@ -324,7 +314,7 @@ public sealed class BountyContractWaitsTests
 
         public async Task SignOutAsync(AuthoritativeWorld world)
         {
-            await world.BountyCoordinator.FlushDirtyAsync().ConfigureAwait(true);
+            await world.BountyBook.FlushDirtyAsync().ConfigureAwait(true);
             _hero = this.Leave(world);
         }
 
@@ -332,13 +322,13 @@ public sealed class BountyContractWaitsTests
         {
             _hero = this.Leave(from);
             this.Enter(to);
-            await to.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+            await to.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
         }
 
         public void Kill(AuthoritativeWorld world, ushort archetypeId)
         {
             world.Players.TryGetByConnection(Connection, out PlayerState? hunter).Should().BeTrue();
-            world.BountyCoordinator.OnMonsterKilledLocked(hunter!, archetypeId);
+            world.BountyKills.OnMonsterKilledLocked(hunter!, archetypeId);
         }
 
         // Accepts the first hunt that takes at least so many kills.

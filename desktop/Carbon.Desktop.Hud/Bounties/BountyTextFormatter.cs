@@ -5,7 +5,6 @@ using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bounties;
-using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Hud.Bounties;
 
@@ -14,18 +13,8 @@ namespace Carbon.Desktop.Hud.Bounties;
 /// </summary>
 internal static class BountyTextFormatter
 {
-    public static string ResolveTargetName(IWorldReadModel world, BountyObjectiveKind kind, ushort targetId)
+    public static string ResolveTargetName(IWorldReadModel world, ushort targetId)
     {
-        if (kind == BountyObjectiveKind.DeliverMaterial)
-        {
-            if (world.Items.Rules.ItemCatalog.TryGet(targetId, out ItemCatalogEntry? item))
-            {
-                return GameText.ItemName(item.Code, item.Name);
-            }
-
-            return string.Create(CultureInfo.InvariantCulture, $"#{targetId}");
-        }
-
         if (world.ResolveMonsterNameKey(targetId) is { } monsterKey)
         {
             return GameText.Get(monsterKey);
@@ -56,7 +45,7 @@ internal static class BountyTextFormatter
 
     public static string FormatObjective(CachedText cache, IWorldReadModel world, in BountyContractView contract)
     {
-        string target = ResolveTargetName(world, contract.ObjectiveKind, contract.TargetId);
+        string target = ResolveTargetName(world, contract.TargetId);
         return contract.ObjectiveKind switch
         {
             BountyObjectiveKind.KillOverworldMonster => cache.Format(
@@ -66,11 +55,6 @@ internal static class BountyTextFormatter
                 new TextArg("req", contract.RequiredCount)),
             BountyObjectiveKind.KillCavernMonster => cache.Format(
                 "bounty.obj.cavern",
-                new TextArg("target", target),
-                new TextArg("cur", contract.CurrentCount),
-                new TextArg("req", contract.RequiredCount)),
-            BountyObjectiveKind.DeliverMaterial => cache.Format(
-                "bounty.obj.deliver",
                 new TextArg("target", target),
                 new TextArg("cur", contract.CurrentCount),
                 new TextArg("req", contract.RequiredCount)),
