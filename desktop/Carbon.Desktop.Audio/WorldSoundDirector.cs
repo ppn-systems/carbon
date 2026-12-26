@@ -3,563 +3,145 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Maps.Biomes;
-using Carbon.Maps.Hydrology;
-using Carbon.Maps.Props;
 using Carbon.Desktop.Abstractions.Audio;
 
 namespace Carbon.Desktop.Audio;
 
 /// <summary>
-/// Turns world state and feedback events into cues (ADR-057): combat, movement, harvest, loot, systems, modal
-/// open/close, ambience by biome/day/rain and music by zone/biome/day with combat and boss takeovers. Client only:
-/// it observes, never sends. Allocation-free per frame.
+/// Turns world state and feedback events into cues (ADR-057). It keeps the order in which the voices speak in a frame
+/// and the frame before; each voice keeps its own state. Client only: it observes, never sends. Allocation-free.
 /// </summary>
 public sealed class WorldSoundDirector : IWorldSoundSink
 {
-    /// <summary>Seconds combat music lingers after the last local strike or hit.</summary>
-    public const float CombatLingerSeconds = 8f;
-
-    /// <summary>Distance (world pixels) at which a wounded boss counts as engaged.</summary>
-    public const float BossEngageDistance = 640f;
-
-    /// <summary>How far music and ambience go down while the heart beats.</summary>
-    public const float HeartbeatDuckDecibels = -4f;
-
-    private const int MaxTrackedProjectiles = 64;
-    private const int MaxTrackedStatusActors = 64;
-
     private readonly GameAudio _audio;
-    private readonly ulong[] _projectileIds = new ulong[MaxTrackedProjectiles];
-    private readonly Vector2[] _projectilePositions = new Vector2[MaxTrackedProjectiles];
-    private readonly ulong[] _seenIds = new ulong[MaxTrackedProjectiles];
-    private readonly Vector2[] _seenPositions = new Vector2[MaxTrackedProjectiles];
-    private readonly ulong[] _statusActorIds = new ulong[MaxTrackedStatusActors];
-    private readonly ActorVisualEffectMask[] _statusActorMasks = new ActorVisualEffectMask[MaxTrackedStatusActors];
-    private readonly ulong[] _seenStatusIds = new ulong[MaxTrackedStatusActors];
-    private readonly ActorVisualEffectMask[] _seenStatusMasks = new ActorVisualEffectMask[MaxTrackedStatusActors];
-    private int _projectileCount;
-    private int _statusActorCount;
     private WorldSoundFrame _previous;
     private bool _primed;
-    private bool _remotesPrimed;
-    private float _stepTimer;
-
-    private float _swimTimer;
-    private float _combatTimer;
-    private ulong _bossId;
-
-    // The blow that kills a boss is presented after the boss has left view, so it is remembered for a moment.
-    private const float BossMemorySeconds = 3f;
-    private ulong _rememberedBossId;
-    private float _rememberedBossSeconds;
-    private readonly SoundLoop _furnaceLoop = new(AudioCueIds.Furnace);
-    private readonly SoundLoop _campfireLoop = new(AudioCueIds.Campfire);
-    private readonly SoundLoop _rainLoop = new(AudioCueIds.Rain);
     private readonly ActorVoices _voices;
-    private readonly BossEntranceVoice _bossVoice;
+    private readonly BossVoice _boss;
+    private readonly SightedRound _sighted;
+    private readonly StatusVoice _statuses;
+    private readonly HeroMovementVoice _movement;
+    private readonly ActVoice _act;
+    private readonly SpoilsVoice _spoils;
+    private readonly ResultsVoice _results;
+    private readonly DoorVoice _doors;
+    private readonly JourneyVoice _journey;
+    private readonly HeartbeatVoice _heart;
+    private readonly HearthVoice _hearth;
+    private readonly WreckVoice _wreck;
+    private readonly SheetVoice _sheets;
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
-    private BiomeBed _bed;
-    private bool _lowHealth;
-    private float _beatTimer;
+    private readonly MusicVoice _music;
+    private readonly BlowVoice _blows;
 
     /// <summary>Initializes a new instance of the <see cref="WorldSoundDirector"/> class.</summary>
-    /// <param name="audio">Audio service.</param>
     public WorldSoundDirector(GameAudio audio)
     {
         _audio = audio ?? throw new ArgumentNullException(nameof(audio));
+        _movement = new HeroMovementVoice(audio);
+        _act = new ActVoice(audio);
+        _spoils = new SpoilsVoice(audio);
+        _results = new ResultsVoice(audio);
+        _doors = new DoorVoice(audio);
+        _journey = new JourneyVoice(audio);
+        _heart = new HeartbeatVoice(audio);
+        _hearth = new HearthVoice(audio);
+        _wreck = new WreckVoice(audio);
+        _sheets = new SheetVoice(audio);
         _voices = new ActorVoices(audio);
-        _bossVoice = new BossEntranceVoice(audio);
+        _boss = new BossVoice(audio);
+        _music = new MusicVoice(audio);
+        _blows = new BlowVoice(audio, _voices, _boss, _music);
+        _statuses = new StatusVoice(audio);
+        _sighted = new SightedRound(_voices, new ArrowVoice(audio), _statuses, _boss);
     }
 
     /// <summary>Gets the music cue the director last asked for (tests, diagnostics).</summary>
-    public string? DesiredMusic { get; private set; }
+    public string? DesiredMusic => _music.Music;
 
     /// <summary>Gets the ambience cue the director last asked for.</summary>
-    public string? DesiredAmbience { get; private set; }
+    public string? DesiredAmbience => _music.Ambience;
 
     /// <summary>Gets a value indicating whether a boss fight is driving the music.</summary>
-    internal bool BossEngaged => _bossId != 0;
+    internal bool BossEngaged => _boss.Engaged;
 
     /// <summary>Advances one frame.</summary>
-    /// <param name="frame">This frame's world state.</param>
-    /// <param name="remotes">Visible remote entities (projectiles and bosses are read from it).</param>
-    /// <param name="dt">Frame seconds.</param>
     public void Update(in WorldSoundFrame frame, IReadOnlyList<RemoteEntityView> remotes, float dt)
     {
         ArgumentNullException.ThrowIfNull(remotes);
         _audio.Engine.ListenerPosition = frame.Listener;
-        _combatTimer = MathF.Max(0f, _combatTimer - dt);
-        _rememberedBossSeconds = MathF.Max(0f, _rememberedBossSeconds - dt);
-        if (!_primed)
+        _music.Advance(dt);
+        _boss.Advance(dt);
+        _previous = _primed ? _previous : frame;
+        _primed = true;
+
+        _movement.Update(frame.Stance, _previous.Stance, frame.Around.TileSize, frame.Health.Dead, dt);
+        this.UpdateEdges(in frame);
+        _cast.Update(_audio, frame.Line, _previous.Line.View.Phase, frame.Stance.Position, dt);
+        _thunder.Follow(_audio, frame.Around, _previous.Around, frame.Stance.Position, dt);
+        _heart.Update(frame.Health, frame.Results.Open, dt);
+        _voices.Advance(dt);
+        _hearth.Update(frame.Around, frame.Stance.Position);
+        // While the link is down the world stands still: whoever was in sight is forgotten, and nobody is heard.
+        if (frame.Around.Severed)
         {
-            _previous = frame;
-            _primed = true;
+            _sighted.Forget();
+        }
+        else
+        {
+            _sighted.Hear(remotes, frame.Stance.Position);
         }
 
-        this.UpdateMovement(in frame, dt);
-        this.UpdateEdges(in frame);
-        _cast.Update(_audio, in frame, _previous.Fishing.Phase, dt);
-        this.UpdateThunder(in frame, dt);
-        this.UpdateHeartbeat(in frame, dt);
-        _voices.Advance(dt);
-        this.UpdateLoops(in frame);
-        this.UpdateRemotes(in frame, remotes);
-        this.UpdateBeds(in frame, dt);
+        _music.Update(frame.Stance.Biome, frame.Around, frame.Health.Dead, _boss.Engaged, dt);
         _previous = frame;
     }
 
     /// <summary>Voices a forge animation beat (replaces the old <c>[ForgeSfx]</c> console line).</summary>
-    /// <param name="cue">Forge beat.</param>
-    public void OnForgeCue(ForgeSfxCue cue) => _audio.Play(cue switch
-    {
-        ForgeSfxCue.ChargeStart => AudioCueIds.ForgeCharge,
-        ForgeSfxCue.HammerStrike => AudioCueIds.ForgeHammer,
-        ForgeSfxCue.SuccessChime => AudioCueIds.ForgeSuccess,
-        ForgeSfxCue.DullClank => AudioCueIds.ForgeNoChange,
-        ForgeSfxCue.Crack => AudioCueIds.ForgeCrack,
-        ForgeSfxCue.Shatter or _ => AudioCueIds.ForgeShatter,
-    });
+    public void OnForgeCue(ForgeSfxCue cue) => _results.Forge(cue);
 
-    /// <summary>Voices a player-to-player trade moment (ADR-059): request, button, swap, or an end without one.</summary>
-    /// <param name="cue">Trade moment.</param>
-    public void OnPlayerTradeCue(PlayerTradeSfxCue cue) => _audio.Play(cue switch
-    {
-        PlayerTradeSfxCue.Invite => AudioCueIds.UiNotify,
-        PlayerTradeSfxCue.Button => AudioCueIds.UiClick,
-        PlayerTradeSfxCue.Completed => AudioCueIds.TradeSell,
-        PlayerTradeSfxCue.Ended or _ => AudioCueIds.UiError,
-    });
+    /// <summary>Voices a player-to-player trade moment.</summary>
+    public void OnPlayerTradeCue(PlayerTradeSfxCue cue) => _results.PlayerTrade(cue);
 
     /// <summary>Voices a HUD toast.</summary>
-    public void OnNotification() => _audio.Play(AudioCueIds.UiNotify);
+    public void OnNotification() => _results.Notify();
 
     /// <summary>Voices a refused action (no text needed: the sound says "no").</summary>
-    public void OnRefused() => _audio.Play(AudioCueIds.UiError);
+    public void OnRefused() => _results.Refuse();
 
     /// <inheritdoc />
-    public void OnStrikeContact(in StrikeImpactEvent hit)
-    {
-        if (hit.IsLocalVictim)
-        {
-            _combatTimer = CombatLingerSeconds;
-            _audio.Play(AudioCueIds.PlayerHurt);
-            return;
-        }
-
-        if (hit.IsLocalAttacker)
-        {
-            _combatTimer = CombatLingerSeconds;
-            _audio.PlayAt(hit.IsCritical ? AudioCueIds.Crit : AudioCueIds.Hit, hit.WorldPosition);
-        }
-
-        DefenderVoice defender = _voices.Hit(hit.DefenderNetworkId, hit.WorldPosition, hit.IsKilled);
-        if (defender == DefenderVoice.Player)
-        {
-            _audio.PlayAt(AudioCueIds.OtherPlayerHurt, hit.WorldPosition);
-        }
-        else if (defender == DefenderVoice.Unknown && !hit.IsLocalAttacker)
-        {
-            _audio.PlayAt(AudioCueIds.MonsterHurt, hit.WorldPosition);
-        }
-
-        if (!hit.IsKilled)
-        {
-            return;
-        }
-
-        if (hit.DefenderNetworkId != 0 && hit.DefenderNetworkId == _rememberedBossId && _rememberedBossSeconds > 0f)
-        {
-            _audio.PlayAt(AudioCueIds.BossDeath, hit.WorldPosition);
-            _rememberedBossId = 0;
-            _bossId = 0;
-        }
-        else if (defender == DefenderVoice.Unknown)
-        {
-            _audio.PlayAt(AudioCueIds.MonsterDeath, hit.WorldPosition);
-        }
-    }
+    public void OnStrikeContact(in StrikeImpactEvent hit) => _blows.Landed(in hit);
 
     /// <inheritdoc />
-    public void OnPropImpact(in PropImpactEvent impact, bool isLocalStrike)
-    {
-        if (impact.WasTierBlocked)
-        {
-            if (isLocalStrike)
-            {
-                this.OnRefused();
-            }
-
-            return;
-        }
-
-        if (impact.Category == PropCategory.Structure && impact.IsDestroyed)
-        {
-            _audio.PlayAt(AudioCueIds.BuildBreak, impact.WorldPosition);
-            return;
-        }
-
-        if (impact.Category == PropCategory.Structure && !isLocalStrike)
-        {
-            _audio.PlayAt(AudioCueIds.StructureSiegeHit, impact.WorldPosition);
-            return;
-        }
-
-        _audio.PlayAt(WorldSoundCues.HarvestCue(impact.Category, impact.PropType, impact.Material), impact.WorldPosition);
-
-        // A felled tree is heard to break when it meets the ground.
-        if (impact.IsDestroyed && !(MapProp.IsTree(impact.PropType) && impact.Previous.IsFullStage))
-        {
-            _audio.PlayAt(AudioCueIds.HarvestBreak, impact.WorldPosition);
-        }
-    }
+    public void OnPropImpact(in PropImpactEvent impact, bool isLocalStrike) => _wreck.Impact(in impact, isLocalStrike);
 
     /// <inheritdoc />
-    public void OnTreeLanded(Vector2 position) => _audio.PlayAt(AudioCueIds.HarvestBreak, position);
+    public void OnTreeLanded(Vector2 position) => _wreck.TreeLanded(position);
 
     /// <inheritdoc />
-    public void OnItemBreak(in ItemBreakEvent itemBreak) => _audio.PlayAt(AudioCueIds.ForgeCrack, itemBreak.WorldPosition);
+    public void OnItemBreak(in ItemBreakEvent itemBreak) => _wreck.ItemBroke(in itemBreak);
 
     /// <inheritdoc />
-    public void OnWorldVfx(in WorldVfxEvent vfx)
-    {
-        string? cue = WorldSoundCues.VfxCue(vfx.ClipId);
-        if (cue is not null)
-        {
-            _audio.PlayAt(cue, vfx.Position);
-        }
-    }
-
-    private static bool IsNewAction(in ActionState now, in ActionState before) =>
-        now.IsActive && (!before.IsActive || now.Kind != before.Kind || now.ComboStep != before.ComboStep || now.RemainingSeconds > before.RemainingSeconds + 0.01f);
-
-    private void UpdateMovement(in WorldSoundFrame frame, float dt)
-    {
-        bool grounded = frame.JumpHeight <= 0.01f;
-        bool wasGrounded = _previous.JumpHeight <= 0.01f;
-        if (wasGrounded && !grounded)
-        {
-            _audio.Play(AudioCueIds.Jump);
-        }
-        else if (!wasGrounded && grounded)
-        {
-            _audio.Play(frame.Swim == SwimState.Walking ? AudioCueIds.Land : AudioCueIds.Splash);
-        }
-
-        bool inDeepWater = frame.Swim is SwimState.Swimming or SwimState.Diving;
-        if (inDeepWater && _previous.Swim is SwimState.Walking or SwimState.Wading)
-        {
-            _audio.Play(AudioCueIds.Splash);
-        }
-
-        if (!frame.Moving || frame.Dead)
-        {
-            _stepTimer = 0f;
-            _swimTimer = 0f;
-            return;
-        }
-
-        if (inDeepWater)
-        {
-            _swimTimer -= dt;
-            if (_swimTimer <= 0f)
-            {
-                _audio.Play(AudioCueIds.Swim);
-                _swimTimer = 0.85f;
-            }
-
-            return;
-        }
-
-        if (!grounded)
-        {
-            return;
-        }
-
-        _stepTimer -= dt;
-        if (_stepTimer <= 0f)
-        {
-            _audio.Play(WorldSoundCues.StepCue(frame.Biome, frame.Floor, frame.Swim));
-            _stepTimer = frame.Sprinting ? 0.27f : 0.38f;
-        }
-    }
-
-    // A meal and a swing are heard as they start; the hammer when it lands (ADR-135).
-    private static bool IsHeard(in ActionState action, in ActionState before)
-    {
-        bool fresh = IsNewAction(in action, in before);
-        if (ActAnimations.ActOf(action.Kind) != PlayerAct.Hammer)
-        {
-            return fresh;
-        }
-
-        float contact = ActPicture.ContactFraction(action.Kind, action.Mends);
-        return action.IsActive && action.Progress >= contact && (fresh || before.Progress < contact);
-    }
+    public void OnWorldVfx(in WorldVfxEvent vfx) => _sheets.Appeared(in vfx);
 
     private void UpdateEdges(in WorldSoundFrame frame)
     {
-        ActionState action = frame.Action;
-        ActionState before = _previous.Action;
-        if (IsHeard(in action, in before) && WorldSoundCues.ActionCue(action.Kind, frame.Consumed, action.OnTile) is string actionCue)
-        {
-            _audio.Play(actionCue);
-        }
+        _act.Update(frame.Stance, _previous.Stance);
+        _music.Mourn(frame.Health.Dead, _previous.Health.Dead);
+        _spoils.Update(frame.Purse, _previous.Purse, frame.Results);
+        _results.Update(frame.Results, _previous.Results);
+        _doors.Update(frame.Around.DoorsMoved);
 
-        if (frame.Dead && !_previous.Dead)
+        if (_journey.Update(frame.Around, _previous.Around))
         {
-            _audio.Play(AudioCueIds.PlayerDeath);
-            _audio.Play(AudioCueIds.DeathSting);
-            _audio.PlayMusic(null, 1f);
-            this.DesiredMusic = null;
-        }
-
-        if (_previous.Level > 0 && frame.Level > _previous.Level)
-        {
-            _audio.Play(AudioCueIds.LevelUp);
-        }
-
-        if (frame.Gold != _previous.Gold)
-        {
-            if (frame.TraderOpen)
-            {
-                _audio.Play(frame.Gold < _previous.Gold ? AudioCueIds.TradeBuy : AudioCueIds.TradeSell);
-            }
-            else if (frame.Gold > _previous.Gold)
-            {
-                _audio.Play(AudioCueIds.LootGold);
-            }
-        }
-
-        if (frame.Diamonds > _previous.Diamonds)
-        {
-            _audio.Play(AudioCueIds.LootDiamond);
-        }
-
-        if (frame.BagItemCount > _previous.BagItemCount && !frame.WindowOpen && frame.Gold == _previous.Gold)
-        {
-            _audio.Play(AudioCueIds.LootItem);
-        }
-
-        if (frame.WindowSerial != _previous.WindowSerial)
-        {
-            _audio.Play(frame.WindowOpen ? AudioCueIds.UiOpen : AudioCueIds.UiClose);
-        }
-
-        if (frame.PingSerial != _previous.PingSerial)
-        {
-            _audio.Play(AudioCueIds.UiNotify);
-        }
-
-        if (frame.EnchantSerial != _previous.EnchantSerial)
-        {
-            _audio.Play(AudioCueIds.EnchantRoll);
-            _audio.Play(frame.EnchantSucceeded ? AudioCueIds.EnchantSuccess : AudioCueIds.EnchantFail);
-        }
-
-        if (frame.RepairSerial != _previous.RepairSerial)
-        {
-            _audio.Play(frame.RepairSucceeded ? AudioCueIds.Repair : AudioCueIds.UiError);
-        }
-
-        foreach (DoorMove door in frame.DoorsMoved.Span)
-        {
-            _audio.PlayAt(door.Opened ? AudioCueIds.DoorOpen : AudioCueIds.DoorClose, door.Position);
-        }
-
-        if (!string.Equals(frame.WorldId, _previous.WorldId, StringComparison.Ordinal))
-        {
-            bool airship = (frame.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub || _previous.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub) &&
-                !ArenaWorlds.Contains(frame.WorldId) && !ArenaWorlds.Contains(_previous.WorldId);
-            _audio.Play(airship ? AudioCueIds.Airship : AudioCueIds.Portal);
-            _bossId = 0;
-            _rememberedBossId = 0;
-            _projectileCount = 0;
-            _statusActorCount = 0;
-            _remotesPrimed = false;
-            _voices.Reset();
+            _boss.Forget();
+            _sighted.Forget();
             _thunder.Clear();
-            _bed = default;
+            _music.Forget();
         }
 
-        if ((frame.LocalVisualEffects & ActorVisualEffectMask.Slimed) != 0 &&
-            (_previous.LocalVisualEffects & ActorVisualEffectMask.Slimed) == 0)
-        {
-            _audio.Play(AudioCueIds.StatusSlimed);
-        }
-
-        if ((frame.LocalVisualEffects & ActorVisualEffectMask.WarHaste) != 0 &&
-            (_previous.LocalVisualEffects & ActorVisualEffectMask.WarHaste) == 0)
-        {
-            _audio.Play(AudioCueIds.StatusWarHaste);
-        }
-    }
-
-    // ADR-091: a warned strike landed; its thunder arrives later the farther it fell.
-    private void UpdateThunder(in WorldSoundFrame frame, float dt)
-    {
-        _thunder.Update(_audio, dt);
-        if (frame.LandedStrikes != _previous.LandedStrikes)
-        {
-            _thunder.Add(frame.StrikePosition, Vector2.Distance(frame.StrikePosition, frame.PlayerPosition) / frame.TileSize);
-            _thunder.Update(_audio, 0f);
-        }
-    }
-
-    private void UpdateHeartbeat(in WorldSoundFrame frame, float dt)
-    {
-        _lowHealth = LowHealthWarning.IsActive(_lowHealth, frame.Health, frame.MaxHealth, frame.Dead, frame.WindowOpen);
-        if (!_lowHealth)
-        {
-            _beatTimer = 0f;
-            return;
-        }
-
-        // Held a few frames at a time, so it ends by itself when the director stops running.
-        _audio.Engine.HoldBedDuck(HeartbeatDuckDecibels, 0.25f);
-        float period = LowHealthWarning.PeriodSeconds(frame.Health / frame.MaxHealth);
-        _beatTimer = MathF.Min(_beatTimer - dt, period);
-        if (_beatTimer <= 0f)
-        {
-            _audio.Play(AudioCueIds.Heartbeat);
-            _beatTimer += period;
-        }
-    }
-
-    private void UpdateLoops(in WorldSoundFrame frame)
-    {
-        _audio.Keep(_furnaceLoop, frame.HasLitFurnace, frame.FurnacePosition);
-        _audio.Keep(_campfireLoop, frame.HasCampfire, frame.CampfirePosition);
-        _audio.Keep(_rainLoop, frame.Rain > 0.15f && frame.WorldKind != Carbon.Contracts.Common.WorldKind.Dungeon, frame.PlayerPosition);
-    }
-
-    private void UpdateRemotes(in WorldSoundFrame frame, IReadOnlyList<RemoteEntityView> remotes)
-    {
-        int seen = 0;
-        int seenStatus = 0;
-        ulong boss = 0;
-        float bossDistance = float.MaxValue;
-        bool bossArrived = false;
-        Vector2 bossPosition = default;
-        for (int i = 0; i < remotes.Count; i++)
-        {
-            RemoteEntityView entity = remotes[i];
-            _voices.Observe(in entity);
-            if (entity.Kind == EntityKind.Projectile && seen < MaxTrackedProjectiles)
-            {
-                _seenIds[seen] = entity.NetworkId;
-                _seenPositions[seen] = entity.Position;
-                seen++;
-                if (Array.IndexOf(_projectileIds, entity.NetworkId, 0, _projectileCount) < 0)
-                {
-                    _audio.PlayAt(AudioCueIds.ProjectileLaunch, entity.Position);
-                }
-
-                continue;
-            }
-
-            ActorVisualEffectMask audioVfx = entity.VisualEffects & (ActorVisualEffectMask.Slimed | ActorVisualEffectMask.WarHaste);
-            if (audioVfx != ActorVisualEffectMask.None && seenStatus < MaxTrackedStatusActors)
-            {
-                _seenStatusIds[seenStatus] = entity.NetworkId;
-                _seenStatusMasks[seenStatus] = audioVfx;
-                seenStatus++;
-
-                if (_remotesPrimed)
-                {
-                    ActorVisualEffectMask prevMask = ActorVisualEffectMask.None;
-                    int prevIdx = Array.IndexOf(_statusActorIds, entity.NetworkId, 0, _statusActorCount);
-                    if (prevIdx >= 0)
-                    {
-                        prevMask = _statusActorMasks[prevIdx];
-                    }
-
-                    if ((audioVfx & ActorVisualEffectMask.WarHaste) != 0 &&
-                        (prevMask & ActorVisualEffectMask.WarHaste) == 0)
-                    {
-                        _audio.PlayAt(AudioCueIds.StatusWarHaste, entity.Position);
-                    }
-
-                    if ((audioVfx & ActorVisualEffectMask.Slimed) != 0 &&
-                        (prevMask & ActorVisualEffectMask.Slimed) == 0)
-                    {
-                        _audio.PlayAt(AudioCueIds.StatusSlimed, entity.Position);
-                    }
-                }
-            }
-
-            if (entity.Kind == EntityKind.Monster && entity.Rank == MonsterRank.Boss && entity.CurrentHealth > 0f)
-            {
-                float distance = Vector2.Distance(entity.Position, frame.PlayerPosition);
-                _bossVoice.Observe(in entity, entity.Position, distance < BossEngageDistance);
-                if (entity.CurrentHealth < entity.MaxHealth && distance < BossEngageDistance && distance < bossDistance)
-                {
-                    boss = entity.NetworkId;
-                    bossDistance = distance;
-                    bossPosition = entity.Position;
-                    bossArrived = BossEntranceVoice.Arrived(in entity);
-                }
-            }
-        }
-
-        for (int i = 0; i < _projectileCount; i++)
-        {
-            if (Array.IndexOf(_seenIds, _projectileIds[i], 0, seen) < 0)
-            {
-                _audio.PlayAt(AudioCueIds.ProjectileImpact, _projectilePositions[i]);
-            }
-        }
-
-        Array.Copy(_seenIds, _projectileIds, seen);
-        Array.Copy(_seenPositions, _projectilePositions, seen);
-        _projectileCount = seen;
-
-        Array.Copy(_seenStatusIds, _statusActorIds, seenStatus);
-        Array.Copy(_seenStatusMasks, _statusActorMasks, seenStatus);
-        _statusActorCount = seenStatus;
-        _remotesPrimed = true;
-
-        // A boss seen arriving has roared already; one that was there all along roars at its first wound.
-        if (boss != 0 && boss != _bossId && !bossArrived)
-        {
-            _audio.PlayAt(AudioCueIds.BossRoar, bossPosition);
-        }
-
-        _bossId = boss;
-        if (boss != 0)
-        {
-            _rememberedBossId = boss;
-            _rememberedBossSeconds = BossMemorySeconds;
-        }
-    }
-
-    private void UpdateBeds(in WorldSoundFrame frame, float dt)
-    {
-        BiomeKind biome = _bed.Follow(frame.Biome, dt);
-        string ambience = WorldSoundCues.AmbienceCue(biome, frame.Night);
-        if (!string.Equals(ambience, this.DesiredAmbience, StringComparison.Ordinal))
-        {
-            this.DesiredAmbience = ambience;
-            _audio.PlayAmbience(ambience);
-        }
-
-        if (frame.Dead)
-        {
-            return;
-        }
-
-        string music = _audio.CombatMusic && _bossId != 0 ? AudioCueIds.MusicBoss
-            : _audio.CombatMusic && _combatTimer > 0f ? AudioCueIds.MusicCombat
-            : WorldSoundCues.ExplorationMusic(frame.WorldKind, biome, frame.Night);
-        if (!string.Equals(music, this.DesiredMusic, StringComparison.Ordinal))
-        {
-            this.DesiredMusic = music;
-            _audio.PlayMusic(music, music == AudioCueIds.MusicBoss ? 1.2f : 3f);
-        }
+        _statuses.HearHero(frame.Stance.Effects, _previous.Stance.Effects);
     }
 }

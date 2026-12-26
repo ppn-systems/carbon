@@ -127,12 +127,12 @@ public sealed class SoundsOfTheWorldTests
         RemoteEntityView[] attacking = Pack(AttackPhase.Windup, [.. six, 600f, 100f]);
         attacking[7] = attacking[7] with { Attack = default };
         this.Step(attacking);
-        _sound.Started.Should().HaveCount(ActorVoices.MaxCreatureVoices);
+        _sound.Started.Should().HaveCount(CreatureChoir.MaxVoices);
         _sound.VoicesStopped.Should().Be(0);
 
         attacking[7] = Monster(8, Wolf, 100f, AttackPhase.Windup);
         this.Step(attacking);
-        _sound.Started.Should().HaveCount(ActorVoices.MaxCreatureVoices + 1);
+        _sound.Started.Should().HaveCount(CreatureChoir.MaxVoices + 1);
         _sound.VoicesStopped.Should().Be(1, "the farthest of the six made room");
     }
 
@@ -159,8 +159,7 @@ public sealed class SoundsOfTheWorldTests
     }
 
     [Theory]
-    [InlineData(ActionAnimationKind.SelfAura)]
-    [InlineData(ActionAnimationKind.FlameBurst)]
+    [InlineData(ActionAnimationKind.ConsumeItem)]
     [InlineData(ActionAnimationKind.None)]
     public void OtherPlayer_ActionWithoutAWeapon_IsSilentAndDoesNotHoldBackTheNextSwing(ActionAnimationKind kind)
     {
@@ -172,6 +171,19 @@ public sealed class SoundsOfTheWorldTests
         this.Step(idle);
         this.Step(idle with { AttackAnimRemaining = 0.3f, ActiveActionKind = ActionAnimationKind.Punch });
         _sound.Count("punch").Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(ActionAnimationKind.SelfAura, "skill_nature")]
+    [InlineData(ActionAnimationKind.FlameBurst, "skill_fire")]
+    public void OtherPlayer_Skill_IsHeardOnceByItsElement(ActionAnimationKind kind, string file)
+    {
+        RemoteEntityView idle = Player(9);
+        this.Step(idle);
+        this.Step(idle with { AttackAnimRemaining = 0.3f, ActiveActionKind = kind });
+        this.Step(idle with { AttackAnimRemaining = 0.25f, ActiveActionKind = kind });
+
+        _sound.Started.Should().Equal(file);
     }
 
     [Fact]
@@ -191,6 +203,25 @@ public sealed class SoundsOfTheWorldTests
     public void OtherPlayer_AlreadySwingingWhenSeen_IsSilent()
     {
         this.Step(Player(9) with { AttackAnimRemaining = 0.3f, ActiveActionKind = ActionAnimationKind.SwordSlash });
+
+        _sound.Started.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Reconnect_WhileTheLinkIsDown_ForgetsInSilence_AndNoArrowStrikes()
+    {
+        RemoteEntityView arrow = new(3, EntityKind.Projectile, "arrow", new Vector2(64f, 0f), Vector2.Zero, 2f, 1f, 1f);
+        this.Step();
+        this.Step(arrow);
+        _sound.Started.Clear();
+
+        // The link drops, the roster is forgotten, and the world is filled again.
+        WorldSoundFrame severed = Meadow();
+        severed.Around = severed.Around with { Severed = true };
+        _director.Update(severed, [arrow], Frame);
+        _director.Update(severed, [], Frame);
+        this.Step(arrow);
+        this.Step(arrow);
 
         _sound.Started.Should().BeEmpty();
     }
@@ -253,10 +284,9 @@ public sealed class SoundsOfTheWorldTests
     {
         WorldSoundFrame frame = Meadow();
         _director.Update(frame, [], 0f);
-        frame.LandedStrikes = 1;
-        frame.StrikePosition = new Vector2(tiles * frame.TileSize, 0f);
+        frame.Around = frame.Around with { LandedStrikes = 1, StrikePosition = new Vector2(tiles * frame.Around.TileSize, 0f) };
         // The hero hears from where they stand; the camera sits by the strike so that no distance cull hides a late clap.
-        frame.Listener = frame.StrikePosition;
+        frame.Listener = frame.Around.StrikePosition;
         _director.Update(frame, [], 0f);
 
         _director.Update(frame, [], seconds - 0.02f);
@@ -286,8 +316,8 @@ public sealed class SoundsOfTheWorldTests
         this.Beats(5f).Should().BePositive();
         _sound.Started.Clear();
         WorldSoundFrame frame = Hurt(5f);
-        frame.Dead = dead;
-        frame.WindowOpen = windowOpen;
+        frame.Health = frame.Health with { Dead = dead };
+        frame.Results = frame.Results with { Open = windowOpen };
         for (int i = 0; i < 40; i++)
         {
             _director.Update(frame, [], Frame);
@@ -401,8 +431,8 @@ public sealed class SoundsOfTheWorldTests
     {
         this.Stand(BiomeKind.LushPlains, 0.1f);
         WorldSoundFrame frame = Meadow();
-        frame.WorldId = "rift";
-        frame.Biome = BiomeKind.FrozenTundra;
+        frame.Around = frame.Around with { WorldId = "rift" };
+        frame.Stance = frame.Stance with { Biome = BiomeKind.FrozenTundra };
         _director.Update(frame, [], Frame);
 
         _director.DesiredAmbience.Should().Be("amb_snow");
@@ -420,7 +450,7 @@ public sealed class SoundsOfTheWorldTests
         {
             if (own)
             {
-                frame.Action = new ActionState(ActionAnimationKind.Hammer, Seconds, Seconds - elapsed, Vector2.UnitX, 0U, 0, OnTile: true);
+                frame.Stance = frame.Stance with { Action = new ActionState(ActionAnimationKind.Hammer, Seconds, Seconds - elapsed, Vector2.UnitX, 0U, 0, OnTile: true) };
             }
 
             _director.Update(frame, own ? [] : [Hammering(Seconds - elapsed)], 0.02f);
@@ -449,7 +479,7 @@ public sealed class SoundsOfTheWorldTests
 
         AllocationResult window = AllocationProbe.Measure(400, warmupIterations: 400, i =>
         {
-            frame.LandedStrikes = (uint)(i / 8);
+            frame.Around = frame.Around with { LandedStrikes = (uint)(i / 8) };
             measured.Update(frame, frames[i / 8 % 2], Frame);
             quiet.Update(Frame);
         });
@@ -471,19 +501,15 @@ public sealed class SoundsOfTheWorldTests
 
     private static WorldSoundFrame Meadow() => new()
     {
-        WorldKind = WorldKind.Overworld,
-        WorldId = "overworld",
-        Biome = BiomeKind.LushPlains,
-        TileSize = 32f,
-        Health = 100f,
-        MaxHealth = 100f,
-        Action = ActionState.None,
+        Stance = new HeroStance { Biome = BiomeKind.LushPlains, Action = ActionState.None },
+        Health = new HeroHealth(100f, 100f, Dead: false),
+        Around = new Surroundings { WorldKind = WorldKind.Overworld, WorldId = "overworld", TileSize = 32f },
     };
 
     private static WorldSoundFrame Hurt(float health)
     {
         WorldSoundFrame frame = Meadow();
-        frame.Health = health;
+        frame.Health = frame.Health with { Current = health };
         return frame;
     }
 
@@ -535,7 +561,7 @@ public sealed class SoundsOfTheWorldTests
     private void Stand(BiomeKind biome, float seconds)
     {
         WorldSoundFrame frame = Meadow();
-        frame.Biome = biome;
+        frame.Stance = frame.Stance with { Biome = biome };
         for (int i = 0; i < (int)MathF.Round(seconds / Frame); i++)
         {
             _director.Update(frame, [], Frame);
