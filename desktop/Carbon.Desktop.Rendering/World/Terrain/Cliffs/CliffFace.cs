@@ -22,6 +22,6 @@ internal static class CliffFace
             return;
         }
 
-        CliffFacePainter.Add(builder, a, b, wtx, wty, in rock, ground);
+        CliffFacePainter.Add(builder, a, b, wty, in rock, ground);
     }
 }

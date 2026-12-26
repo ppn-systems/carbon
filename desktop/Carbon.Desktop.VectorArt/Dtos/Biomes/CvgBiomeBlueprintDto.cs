@@ -14,7 +14,6 @@ internal sealed class CvgBiomeBlueprintDto
     public string MinimapColor { get; set; } = "#56964A";
     public string CliffBase { get; set; } = "#464C52";
     public string CliffStrata { get; set; } = "#363B41";
-    public string CliffHighlight { get; set; } = "#A5ACB4E6";
     public string CliffShadow { get; set; } = "#24282D";
     public int DetailChancePercent { get; set; } = 16;
     public Dictionary<string, string> Palette { get; set; } = [];

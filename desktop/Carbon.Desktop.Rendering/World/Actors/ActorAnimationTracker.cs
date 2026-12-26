@@ -62,6 +62,7 @@ internal sealed class ActorAnimationTracker
         public uint Mount;
         public float MountSeen;
         public bool HasMount;
+        public float Flight;
     }
 
     private readonly Dictionary<ulong, ActorAnimState> _states = new(64);
@@ -188,6 +189,12 @@ internal sealed class ActorAnimationTracker
         _states.TryGetValue(actorKey, out ActorAnimState state) && state.Clip is not null
             ? (state.Before, animTime - state.SwitchTime)
             : (null, 0f);
+
+    /// <summary>Notes how clear of the ground the animal of <paramref name="actorKey"/> is this frame, 0 to 1.</summary>
+    public void NoteFlight(ulong actorKey, float share) => CollectionsMarshal.GetValueRefOrAddDefault(_states, actorKey, out _).Flight = share;
+
+    /// <summary>Gets the share noted by <see cref="NoteFlight"/> last, 0 for an actor never noted.</summary>
+    public float Flight(ulong actorKey) => _states.TryGetValue(actorKey, out ActorAnimState state) ? state.Flight : 0f;
 
     /// <summary>Notes which mount item <paramref name="actorKey"/> rides this frame and returns the one noted before.</summary>
     /// <param name="actorKey">The rider's key.</param>

@@ -381,7 +381,7 @@ public sealed class FireLightTests
             Vector2.Distance(lamps.Lamps[0], trader).Should().BeLessThanOrEqualTo(68f);
 
             // Where each lantern has its own light, the nearest one still reaches the trader from its glass.
-            lamps.Lanterns.Min(pillar => Vector2.Distance(new Vector2((pillar.Tx + 0.5f) * TileSize, (pillar.Ty + 0.25f) * TileSize), trader))
+            lamps.Lanterns.Min(pillar => Vector2.Distance(new Vector2((pillar.Tx + 0.5f) * TileSize, (pillar.Ty + 0.0625f) * TileSize), trader))
                 .Should().BeLessThan(StationLights.StallLamp.Radius);
         }
     }
@@ -407,7 +407,8 @@ public sealed class FireLightTests
         for (int i = 0; i < 2; i++)
         {
             (int tx, int ty) = lamps.Layout.Lanterns[i];
-            Vector2 glass = new((tx + 0.5f) * TileSize, (ty + 0.25f) * TileSize);
+            // Under the cap of the post (prompt 285, D5).
+            Vector2 glass = new((tx + 0.5f) * TileSize, (ty + 0.0625f) * TileSize);
             StationLights.Shine(expected, in lamp, glass, 1.3f, AmbientAnimator.Hash01(2003u, i), steady: false, in view);
         }
 
