@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -9,14 +10,14 @@ namespace Carbon.Desktop.Rendering.Atmospherics;
 internal static class SkyShadows
 {
     /// <summary>Draws the shade over the view.</summary>
-    public static void Draw(GeometryBatch batch, LandBirdPainter? birds, in SkyFrame sky, float tileSize, float minX, float minY, float maxX, float maxY)
+    public static void Draw(GeometryBatch batch, LandBirdPainter? birds, in SkyFrame sky, float tileSize, in ViewBounds view)
     {
-        RectangleF view = new(minX, minY, maxX - minX, maxY - minY);
+        RectangleF seen = view.Rect;
         if (sky.Rich)
         {
-            CloudShade.Draw(batch, in view, sky.ReduceMotion ? 0f : sky.Time, sky.Night, sky.Rain);
+            CloudShade.Draw(batch, in seen, sky.ReduceMotion ? 0f : sky.Time, sky.Night, sky.Rain);
         }
 
-        birds?.DrawShadows(batch, in sky, in view, tileSize);
+        birds?.DrawShadows(batch, in sky, in seen, tileSize);
     }
 }

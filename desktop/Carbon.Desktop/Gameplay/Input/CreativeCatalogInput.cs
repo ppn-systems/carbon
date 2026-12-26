@@ -132,7 +132,7 @@ internal sealed class CreativeCatalogInput(
         }
         else
         {
-            _ = session.TryCreativeSpawnItem(itemId, 1, 0, CreativeInventoryOp.AddToBag);
+            _ = session.Bag.TryCreativeSpawnItem(itemId, 1, 0, CreativeInventoryOp.AddToBag);
         }
 
         return true;
@@ -146,7 +146,7 @@ internal sealed class CreativeCatalogInput(
         }
         else if (shift)
         {
-            _ = session.TryCreativeSpawnItem(itemId, (ushort)Math.Clamp(maxStack, 1, ushort.MaxValue), 0, CreativeInventoryOp.AddToBag);
+            _ = session.Bag.TryCreativeSpawnItem(itemId, (ushort)Math.Clamp(maxStack, 1, ushort.MaxValue), 0, CreativeInventoryOp.AddToBag);
             this.Catalog.ClearCarried();
         }
         else if (this.Catalog.CarriedItemId == 0)
@@ -177,7 +177,7 @@ internal sealed class CreativeCatalogInput(
         if (hud.InventoryTab.TryHitTestInventorySlot(mouse, width, height, out ushort slot))
         {
             ushort quantity = input.LeftClickPressed ? this.Catalog.CarriedQuantity : (ushort)1;
-            _ = session.TryCreativeSpawnItem(this.Catalog.CarriedItemId, quantity, slot, CreativeInventoryOp.SetSlot);
+            _ = session.Bag.TryCreativeSpawnItem(this.Catalog.CarriedItemId, quantity, slot, CreativeInventoryOp.SetSlot);
             if (input.LeftClickPressed && !input.ShiftHeld)
             {
                 this.Catalog.ClearCarried();

@@ -84,13 +84,13 @@ internal sealed class WorldAdminInventoryService
         while (remaining > 0)
         {
             int batch = Math.Min(remaining, maxStack);
-            ItemSlot incoming = new(item.Id, batch, 0UL, item.MaxDurability);
+            ItemSlot incoming = _tables.ItemRules.FreshStack(item.Id, batch);
             int overflow = PlayerInventoryLayout.TryAddBagItem(inv, in incoming, maxStack);
             remaining -= batch;
             if (overflow > 0)
             {
                 Vector2 pos = _simulation.Entities.GetTransform(target.Entity).Position;
-                ItemSlot drop = new(item.Id, overflow + Math.Max(0, remaining), 0UL, item.MaxDurability);
+                ItemSlot drop = _tables.ItemRules.FreshStack(item.Id, overflow + Math.Max(0, remaining));
                 _groundLoot.Spawn(pos, in drop);
                 break;
             }

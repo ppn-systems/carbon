@@ -255,7 +255,7 @@ public sealed class SharedAddressLiveTests
                     if (frame % 3 == 0)
                     {
                         _ = client.TryTriggerPrimaryAction(client.LocalPlayerInterpolatedPosition + (heading * 24f), out _);
-                        client.SelectHotbarSlot((byte)(frame / 3 % 9));
+                        client.Bag.SelectHotbarSlot((byte)(frame / 3 % 9));
                     }
                 }
 

@@ -4,8 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -13,8 +14,8 @@ using Carbon.Graphics.OpenGL.Device;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
-using NSubstitute;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -64,7 +65,7 @@ public sealed class WorldSkyClockTests : IDisposable
             atmosphere.Advance(new ServerSky(23f), 1f / 60f, 1f);
             batch.Begin();
             atmosphere.Ground.Draw(
-                batch, world, chunks, chunks.TileSize, [], atmosphere.Frame(rich: true), forest.X - 600f, forest.Y - 340f, forest.X + 600f, forest.Y + 340f);
+                batch, world, chunks, chunks.TileSize, [], atmosphere.Frame(rich: true), new ViewBounds(forest.X - 600f, forest.Y - 340f, forest.X + 600f, forest.Y + 340f));
             batch.End();
             lit.Clear();
             atmosphere.Wilds.CollectLights(lit, atmosphere.Frame(rich: true));
@@ -158,5 +159,5 @@ public sealed class WorldSkyClockTests : IDisposable
     }
 
     private static Vector2[] Shade(GeometryCapture capture, WorldSky atmosphere) =>
-        [.. capture.Draw(batch => SkyShadows.Draw(batch, atmosphere.Overhead.Birds, atmosphere.Frame(rich: true), 32f, -1000f, -600f, 1000f, 600f)).Select(v => v.Position)];
+        [.. capture.Draw(batch => SkyShadows.Draw(batch, atmosphere.Overhead.Birds, atmosphere.Frame(rich: true), 32f, new ViewBounds(-1000f, -600f, 1000f, 600f))).Select(v => v.Position)];
 }

@@ -8,7 +8,7 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Props;
 using Carbon.Simulation.ECS;
@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Rendering.World;
 /// Draws what lies on the ground under everything that stands (SRP): shadows of trees, props and actors, the markers
 /// under actors, the marks of drops and the danger zones of attacks. Nothing here can cover a body.
 /// </summary>
-internal sealed class GroundPass(LootDropTracker loot)
+internal sealed class GroundPass(LootDropTracker loot, LoadedArt art, ImpactPresenter impact)
 {
     /// <summary>Peak alpha of the sun shadow of a prop that is not a tree.</summary>
     private const float PropShadowDarkness = 55f;
@@ -51,25 +51,29 @@ internal sealed class GroundPass(LootDropTracker loot)
         ActorFeedbackRenderer.DrawContactShadow(batch, foot, radius);
     }
 
-    /// <summary>Shadows, markers, drop marks and then the danger zones of everyone who stands on the ground.</summary>
-    public void DrawActors(
-        GeometryBatch batch,
-        IWorldReadModel world,
-        List<Entity> entities,
-        List<RemoteEntityView> remotes,
-        IVectorArtLibrary? art,
-        in SunShadow.State sun,
-        ImpactFeelOptions feel,
-        bool previewDowned,
-        bool plain,
-        float animTime,
-        float dt,
-        MonsterSpectacle spectacle,
-        MountChoreography mounts)
+    /// <summary>The wake of whoever wades and the dust of whoever jumps.</summary>
+    public void DrawWakes(in WorldFrame frame, GeometryBatch batch)
     {
+        art.Actors.DrawWakes(batch, frame.Chunks, frame.Hero, frame.Feel, frame.Time);
+        art.Actors.DrawJumpDust(batch);
+    }
+
+    /// <summary>Shadows, markers, drop marks, then the danger zones of everyone who stands on the ground and of the dying.</summary>
+    public void DrawActors(in WorldFrame frame, GeometryBatch batch, FiguresInView figures)
+    {
+        IWorldReadModel world = frame.World;
+        SunShadow.State sun = frame.Sun;
+        ImpactFeelOptions feel = frame.Feel;
+        float animTime = frame.Time;
+        bool plain = frame.Plain;
+        MonsterSpectacle spectacle = art.Actors.Spectacle;
+        MountChoreography mounts = art.Actors.Mounts;
+        List<Entity> entities = figures.Entities;
+        List<RemoteEntityView> remotes = figures.Remotes;
+        spectacle.Collect(world, remotes, impact, feel, plain, frame.Dt);
         for (int i = 0; i < entities.Count; i++)
         {
-            if (ActorFooting.TryLocal(world, entities[i], art, previewDowned, animTime, out ActorFooting footing))
+            if (ActorFooting.TryLocal(world, entities[i], art.Library, frame.Downed, animTime, out ActorFooting footing))
             {
                 this.DrawLocal(batch, world, in footing, in sun, mounts, feel, animTime);
             }
@@ -91,7 +95,7 @@ internal sealed class GroundPass(LootDropTracker loot)
                 continue;
             }
 
-            ActorFooting footing = ActorFooting.Remote(world, in remote, art);
+            ActorFooting footing = ActorFooting.Remote(world, in remote, art.Library);
             // The shadow of an arriving figure goes where it goes and grows with it.
             (Vector2 shift, float size) = spectacle.TryGet(remote.NetworkId, out ArrivalFigure stage)
                 ? (stage.Frame.Offset, stage.Frame.Shadow)
@@ -103,7 +107,7 @@ internal sealed class GroundPass(LootDropTracker loot)
 
             if (remote.Kind == EntityKind.Npc)
             {
-                _markers.DrawVillager(batch, remote.NetworkId, in footing, remote.Position, playerPos, dt);
+                _markers.DrawVillager(batch, remote.NetworkId, in footing, remote.Position, playerPos, frame.Dt);
             }
             else if (remote.Kind == EntityKind.Monster && remote.NetworkId == world.LockedTargetNetworkId)
             {
@@ -122,11 +126,13 @@ internal sealed class GroundPass(LootDropTracker loot)
             RemoteEntityView remote = remotes[i];
             if (remote.Kind is EntityKind.Monster or EntityKind.Pet && (remote.Attack.IsActive || remote.Attack.StrikeSeconds < AttackTelegraphRenderer.StrikeFlashSeconds))
             {
-                Vector2 foot = ActorFooting.Remote(world, in remote, art).Foot;
+                Vector2 foot = ActorFooting.Remote(world, in remote, art.Library).Foot;
                 // ADR-036 D10: the zone takes the colour of the effect the monster can apply (green for poison).
                 AttackTelegraphRenderer.Draw(batch, foot, remote.Attack, animTime, _monsterTints.Resolve(world, remote.ArchetypeId), feel, plain);
             }
         }
+
+        art.Actors.Dying.DrawShadows(batch, figures.Dying, in sun);
     }
 
     private void DrawLocal(GeometryBatch batch, IWorldReadModel world, in ActorFooting footing, in SunShadow.State sun, MountChoreography mounts, ImpactFeelOptions feel, float animTime)

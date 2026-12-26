@@ -261,6 +261,32 @@ public sealed partial class FarmingWorldTests
         f.State(Owner).IsInventoryDirty.Should().Be(!fullBag);
     }
 
+    [Theory]
+    [InlineData(2, "Ok slots[0:408x63 1:406x1 0:408x64 34:126x2] gold 0 diamonds 0 wallet 0 bag marked")]
+    [InlineData(1, "Ok slots[0:408x63 1:406x1 0:408x64 35:126x2] gold 0 diamonds 0 wallet 0 bag marked")]
+    [InlineData(0, "InventoryFull slots[0:408x63 1:406x1] gold 0 diamonds 0 wallet 0 bag unmarked")]
+    [InlineData(-1, "Forbidden slots[0:408x63 1:406x1] gold 0 diamonds 0 wallet 0 bag unmarked")]
+    public void Harvest_Table(int free, string expected)
+    {
+        Fixture f = new(fixedIds: true);
+        (int x, int y) = f.RipeWheat();
+        if (free < 0)
+        {
+            PaymentPicture.Lock(f.World, f.State(Owner));
+        }
+        else
+        {
+            PaymentPicture.LeaveFree(f.State(Owner), free);
+        }
+
+        PaymentPicture picture = PaymentPicture.Take(f.State(Owner), f.Sink);
+
+        OpStatus status = f.Act(FarmActionKind.Harvest, x, y, Fixture.CanSlot);
+        f.World.StepFixedTick();
+
+        $"{status} {picture.Read()}".Should().Be(expected);
+    }
+
     [Fact]
     public async Task Demolish_RemovesTheRecordInTheSameSave()
     {
@@ -639,6 +665,8 @@ public sealed partial class FarmingWorldTests
         private readonly Dictionary<ulong, Guid> _ids;
         private readonly RecordingOutboundSink _recording = new();
         private ulong _sequence;
+
+        public RecordingOutboundSink Sink => _recording;
 
         public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, TestSinks? sink = null, ITreasureHuntStore? hunts = null, bool fixedIds = false, bool fields = true)
         {

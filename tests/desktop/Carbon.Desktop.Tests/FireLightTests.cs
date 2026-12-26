@@ -18,6 +18,7 @@ using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.World;
@@ -314,14 +315,18 @@ public sealed class FireLightTests
         List<PointLight> lights = [];
 
         IReadOnlyList<VertexColor> ground = capture.Draw(
-            b => atmosphere.Ground.Draw(b, session, world, TileSize, lights, atmosphere.Frame(rich: true), 0f, 0f, 320f, 200f));
-        IReadOnlyList<VertexColor> overlay = capture.Draw(b => atmosphere.Overhead.Draw(b, atmosphere.Frame(rich: true), 0f, 0f, 320f, 200f));
+            b => atmosphere.Ground.Draw(b, session, world, TileSize, lights, atmosphere.Frame(rich: true), new ViewBounds(0f, 0f, 320f, 200f)));
+        IReadOnlyList<VertexColor> overlay = capture.Draw(b => atmosphere.Overhead.Draw(b, atmosphere.Frame(rich: true), new ViewBounds(0f, 0f, 320f, 200f)));
 
         ground.Should().Contain(v => IsFlame(v), "the ground of the sky draws the flames");
         overlay.Should().NotContain(v => IsFlame(v));
         string root = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
         string hub = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "WorldSceneRenderer.cs"), CancellationToken.None);
-        hub.IndexOf("_actors.Draw", StringComparison.Ordinal).Should().BeGreaterThan(hub.IndexOf("_sky.Ground.Draw(", StringComparison.Ordinal));
+        string land = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "Passes", "LandPass.cs"), CancellationToken.None);
+        land.Should().Contain("sky.Ground.Draw(");
+        int figures = hub.IndexOf("_standing.Draw(", StringComparison.Ordinal);
+        figures.Should().BeGreaterThan(hub.IndexOf("_land.Draw(", StringComparison.Ordinal));
+        hub.IndexOf("_land.Draw(", StringComparison.Ordinal).Should().BeGreaterThan(0);
     }
 
     [Fact]
@@ -437,7 +442,7 @@ public sealed class FireLightTests
         List<PointLight> lights = [];
         SkyFrame frame = sky.Frame(rich: true);
 
-        _ = capture.Draw(b => sky.Ground.Draw(b, world, world.ChunkWorld, TileSize, lights, in frame, 0f, 0f, 640f, 360f));
+        _ = capture.Draw(b => sky.Ground.Draw(b, world, world.ChunkWorld, TileSize, lights, in frame, new ViewBounds(0f, 0f, 640f, 360f)));
 
         sky.Ground.LanternGlass.Shining.Length.Should().Be(0);
     }

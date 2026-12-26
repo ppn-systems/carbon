@@ -2,19 +2,19 @@
 
 using System;
 using System.Numerics;
-using FluentAssertions;
-using Xunit;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Items.Catalog;
 using Carbon.Testing;
-using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Compilation;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
@@ -75,7 +75,7 @@ public sealed class WeaponTrailTests
         rig.EvaluatePose(HeroAttackPose.ClipName(style)!, "idle", action.Progress, isNormalized: true, bones);
         float restWeight = RigPoser.Pose(rig, bones, RigView.Side, HeroAttackPose.ClipName(style)!, item, in action, 0f);
         HeldItemPose drawn = EquippedItemPose.Compute(
-            rig, item, foot + WorldSceneRenderer.AttackLean(in action), Direction8.East, rig.WorldHeight / rig.DesignHeight, mirrorX: false, in bones[(int)VectorBoneId.ArmFront], in action, 0f, restWeight);
+            rig, item, foot + ActorClipResolver.AttackLean(in action), Direction8.East, rig.WorldHeight / rig.DesignHeight, mirrorX: false, in bones[(int)VectorBoneId.ArmFront], in action, 0f, restWeight);
         Vector2.Distance(outer[^1], drawn.ToWorld(item.TipPoint)).Should().BeLessThan(1e-3f, "the ribbon ends exactly at the tip drawn this frame");
 
         float travelled = 0f;
@@ -126,12 +126,12 @@ public sealed class WeaponTrailTests
     [Fact]
     public void ReleaseVfxProgress_MeleeUsesTheTrail_RangedStartsAtRelease()
     {
-        WorldSceneRenderer.ReleaseVfxProgress(ActionAnimationKind.SwordSlash, 0, 0.4f).Should().BeNull("the old body ribbon is replaced by the weapon trail");
-        WorldSceneRenderer.ReleaseVfxProgress(ActionAnimationKind.Punch, 1, 0.4f).Should().BeNull();
+        ActorClipResolver.ReleaseVfxProgress(ActionAnimationKind.SwordSlash, 0, 0.4f).Should().BeNull("the old body ribbon is replaced by the weapon trail");
+        ActorClipResolver.ReleaseVfxProgress(ActionAnimationKind.Punch, 1, 0.4f).Should().BeNull();
         float release = HeroAttackTiming.For(HeroAttackStyle.BowShot).ContactFraction;
-        WorldSceneRenderer.ReleaseVfxProgress(ActionAnimationKind.BowShot, 0, release * 0.5f).Should().BeNull("no release streak while drawing");
-        WorldSceneRenderer.ReleaseVfxProgress(ActionAnimationKind.BowShot, 0, release).Should().Be(0f);
-        WorldSceneRenderer.ReleaseVfxProgress(ActionAnimationKind.SpinSlash, 0, 0.4f).Should().Be(0.4f, "skills keep their VFX timing");
+        ActorClipResolver.ReleaseVfxProgress(ActionAnimationKind.BowShot, 0, release * 0.5f).Should().BeNull("no release streak while drawing");
+        ActorClipResolver.ReleaseVfxProgress(ActionAnimationKind.BowShot, 0, release).Should().Be(0f);
+        ActorClipResolver.ReleaseVfxProgress(ActionAnimationKind.SpinSlash, 0, 0.4f).Should().Be(0.4f, "skills keep their VFX timing");
     }
 
     [Fact]

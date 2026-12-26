@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
@@ -17,13 +18,13 @@ internal sealed class HouseSurvey(
     private int _revision = -1;
     private TileBounds _scanned;
 
-    public void Refresh(BuildingGrid grid, float minX, float minY, float maxX, float maxY)
+    public void Refresh(BuildingGrid grid, in ViewBounds view)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        int vMinX = (int)MathF.Floor(minX / tileSize);
-        int vMinY = (int)MathF.Floor(minY / tileSize);
-        int vMaxX = (int)MathF.Floor(maxX / tileSize);
-        int vMaxY = (int)MathF.Floor(maxY / tileSize);
+        int vMinX = (int)MathF.Floor(view.MinX / tileSize);
+        int vMinY = (int)MathF.Floor(view.MinY / tileSize);
+        int vMaxX = (int)MathF.Floor(view.MaxX / tileSize);
+        int vMaxY = (int)MathF.Floor(view.MaxY / tileSize);
         bool inside = vMinX >= _scanned.MinX && vMinY >= _scanned.MinY && vMaxX <= _scanned.MaxX && vMaxY <= _scanned.MaxY;
         if (grid.Revision == _revision && inside)
         {

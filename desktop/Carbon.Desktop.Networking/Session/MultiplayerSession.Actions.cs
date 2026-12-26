@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -27,7 +28,7 @@ public sealed partial class MultiplayerSession
     {
         lock (_world.Gate)
         {
-            _refusals.CheckPickup(_pictures.Views, lootNetworkId, _inventory.Container, _gameData.Items);
+            _refusals.CheckPickup(_pictures.Views, lootNetworkId, _bag.Container, _gameData.Items);
         }
 
         return _actions.TryPickupLoot(lootNetworkId);
@@ -54,31 +55,7 @@ public sealed partial class MultiplayerSession
         _growth.TryToggleRest();
 
     /// <inheritdoc/>
-    public void SelectHotbarSlot(byte slotIndex) => _inventory.SelectHotbarSlot(slotIndex);
-
-    /// <inheritdoc/>
-    public bool TryMoveInventorySlot(ushort fromSlot, ushort toSlot) => _inventory.TryMoveInventorySlot(fromSlot, toSlot);
-
-    /// <inheritdoc/>
-    public bool TryQuickMoveInventorySlot(ushort slotIndex) => _inventory.TryQuickMoveInventorySlot(slotIndex);
-
-    /// <inheritdoc/>
-    public bool TryDropInventoryItem(ushort slotIndex, int quantity) => _inventory.TryDropInventoryItem(slotIndex, quantity);
-
-    /// <inheritdoc/>
-    public bool TrySplitInventorySlot(ushort fromSlot, int quantity) => _inventory.TrySplitInventorySlot(fromSlot, quantity);
-
-    /// <inheritdoc/>
-    public bool TrySortInventory() => _inventory.TrySortInventory();
-
-    /// <inheritdoc/>
-    public bool TryDestroyInventoryItem(ushort slotIndex, int quantity) => _inventory.TryDestroyInventoryItem(slotIndex, quantity);
-
-    /// <inheritdoc/>
-    public bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation) => _inventory.TryCreativeSpawnItem(itemId, quantity, targetSlot, operation);
-
-    /// <inheritdoc/>
-    public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1) => _inventory.TryCraftRecipe(recipeId, quantity);
+    public IBagRequests Bag => _bagRequests;
 
     /// <inheritdoc/>
     public bool TrySetCreativeFlight(bool isFlying)

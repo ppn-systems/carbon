@@ -42,14 +42,14 @@ internal sealed class ConstructionSiteRenderer
         world.CopyConstructionMarkers(_markers);
     }
 
-    /// <summary>Draws blueprint / frame sites and deconstruction bars inside the visible world rectangle.</summary>
-    public void DrawMarkers(GeometryBatch batch, IVectorArtLibrary? art, float tileSize, float minX, float minY, float maxX, float maxY, float animTime, RoofCover? cover = null)
+    /// <summary>Draws blueprint / frame sites and deconstruction bars in view.</summary>
+    public void DrawMarkers(GeometryBatch batch, IVectorArtLibrary? art, float tileSize, in ViewBounds view, float animTime, RoofCover? cover = null)
     {
         for (int i = 0; i < _markers.Count; i++)
         {
             ConstructionMarker m = _markers[i];
             RectangleF area = new(m.AnchorX * tileSize, m.AnchorY * tileSize, m.Width * tileSize, m.Height * tileSize);
-            if (area.X > maxX || area.Y > maxY || area.X + area.Width < minX || area.Y + area.Height < minY)
+            if (!view.Overlaps(area.X, area.Y, area.X + area.Width, area.Y + area.Height))
             {
                 continue;
             }

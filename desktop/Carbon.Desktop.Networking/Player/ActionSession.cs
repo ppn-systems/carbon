@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
@@ -36,14 +35,14 @@ internal sealed class ActionSession : SessionFeature
     private readonly SyncedItemCatalog _items;
     private readonly SyncedFoodCatalog _foods;
     private readonly SyncedSkillCatalog _skills;
-    private readonly InventorySession _inventory;
+    private readonly InventoryBag _bag;
     private readonly LocomotionSession _locomotion;
     private readonly StatusEffectState _statusEffects;
     private readonly TargetLock _target;
     private readonly LocalActionState _action;
     private readonly OwnActs _acts;
     private readonly FishingSession _fishing;
-    private readonly ServerConnection _connection;
+    private readonly PacketOutbox _outbox;
     private readonly GameplayCommandSender _commands;
     private readonly SessionFeedback _feedback;
     private readonly Func<float> _buildReachTiles;
@@ -56,14 +55,14 @@ internal sealed class ActionSession : SessionFeature
         SyncedItemCatalog items,
         SyncedFoodCatalog foods,
         SyncedSkillCatalog skills,
-        InventorySession inventory,
+        InventoryBag bag,
         LocomotionSession locomotion,
         StatusEffectState statusEffects,
         TargetLock target,
         LocalActionState action,
         OwnActs acts,
         FishingSession fishing,
-        ServerConnection connection,
+        PacketOutbox outbox,
         GameplayCommandSender commands,
         SessionFeedback feedback,
         Func<float> buildReachTiles)
@@ -74,26 +73,24 @@ internal sealed class ActionSession : SessionFeature
         _items = items ?? throw new ArgumentNullException(nameof(items));
         _foods = foods ?? throw new ArgumentNullException(nameof(foods));
         _skills = skills ?? throw new ArgumentNullException(nameof(skills));
-        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _target = target ?? throw new ArgumentNullException(nameof(target));
         _action = action ?? throw new ArgumentNullException(nameof(action));
         _acts = acts ?? throw new ArgumentNullException(nameof(acts));
         _fishing = fishing ?? throw new ArgumentNullException(nameof(fishing));
-        _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _buildReachTiles = buildReachTiles ?? throw new ArgumentNullException(nameof(buildReachTiles));
     }
 
-    private bool CanSend => _avatar.IsReady && _connection.Tcp is { IsConnected: true };
-
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk)
     {
         invalidatedChunk = default;
-        if (!this.CanSend || _locomotion.IsAboardNow() || _locomotion.IsRidingNow())
+        if (!_outbox.CanSend || _locomotion.IsAboardNow() || _locomotion.IsRidingNow())
         {
             return false;
         }
@@ -116,7 +113,7 @@ internal sealed class ActionSession : SessionFeature
         bool onActionLock;
         lock (_world.Gate)
         {
-            activeSlot = _inventory.Container.GetSlot(_inventory.SelectedSlot);
+            activeSlot = _bag.Container.GetSlot(_bag.SelectedSlot);
             hasArchetype = activeSlot.ItemId > 0 && _items.Rules.Items.TryGet(activeSlot.ItemId, out archetype);
             if (!hasArchetype)
             {
@@ -184,7 +181,7 @@ internal sealed class ActionSession : SessionFeature
 
         _acts.BeginPrimaryAction(archetype, activeSlot.ItemId);
 
-        byte slot = _inventory.SelectedSlot;
+        byte slot = _bag.SelectedSlot;
         _avatar.RecordSwing(aimWorldPosition, Stopwatch.GetElapsedTime(0).TotalSeconds);
         _ = _commands.SendAttackInputAsync(targetNetId, aimWorldPosition, slot);
         // The wait starts with the send: the server's word of it comes only with the next stats.
@@ -240,7 +237,7 @@ internal sealed class ActionSession : SessionFeature
     {
         byte abilityCode = AbilityInputEncoding.EncodeSkill(skillId);
         if (abilityCode == 0 || // the code of hotbar slot 1: sending it would use that item
-            !this.CanSend ||
+            !_outbox.CanSend ||
             !_skills.Current.TryGet(skillId, out SkillDefinition? skillDef) ||
             skillDef is null)
         {
@@ -323,7 +320,7 @@ internal sealed class ActionSession : SessionFeature
         ulong targetNetId;
         lock (_world.Gate)
         {
-            heldItemId = _inventory.Container.GetSlot(_inventory.SelectedSlot).ItemId;
+            heldItemId = _bag.Container.GetSlot(_bag.SelectedSlot).ItemId;
             targetNetId = _target.NetworkId;
         }
 
@@ -346,7 +343,7 @@ internal sealed class ActionSession : SessionFeature
     public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk)
     {
         modifiedChunk = default;
-        if (!this.CanSend || _locomotion.IsRidingNow())
+        if (!_outbox.CanSend || _locomotion.IsRidingNow())
         {
             return false;
         }
@@ -390,7 +387,7 @@ internal sealed class ActionSession : SessionFeature
         ItemSlot heldSlot;
         lock (_world.Gate)
         {
-            heldSlot = _inventory.Container.GetSlot(_inventory.SelectedSlot);
+            heldSlot = _bag.Container.GetSlot(_bag.SelectedSlot);
         }
 
         if (_locomotion.RefuseSwingWhileExhausted(_items.Rules.Items.TryGet(heldSlot.ItemId, out ItemArchetype? held) ? held : null))
@@ -409,7 +406,7 @@ internal sealed class ActionSession : SessionFeature
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryPickupLoot(ulong lootNetworkId)
     {
-        if (lootNetworkId == 0UL || !this.CanSend)
+        if (lootNetworkId == 0UL || !_outbox.CanSend)
         {
             return false;
         }
@@ -425,7 +422,7 @@ internal sealed class ActionSession : SessionFeature
         lock (_world.Gate)
         {
             return _local.SkillCooldowns.GetValueOrDefault(ItemUseRules.PotionWaitId) > 0f &&
-                ItemUseRules.WaitsForPotionCooldown(_items, _foods, _inventory.Container.GetSlot(_inventory.SelectedSlot).ItemId);
+                ItemUseRules.WaitsForPotionCooldown(_items, _foods, _bag.Container.GetSlot(_bag.SelectedSlot).ItemId);
         }
     }
 

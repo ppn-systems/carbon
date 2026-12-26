@@ -33,12 +33,11 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
 {
     private const float FeedbackSeconds = 1.25f;
 
-    private readonly Func<TcpSession?> _tcp;
-    private readonly ReplicatedWorld _world;
-    private readonly LocalAvatar _avatar;
+    private readonly PacketOutbox _outbox;
     private readonly LocalPlayerState _local;
     private readonly SyncedItemCatalog _items;
-    private readonly InventorySession _inventory;
+    private readonly InventoryBag _bag;
+    private readonly ItemRequestNumbers _numbers;
     private readonly SessionFeedback _feedback;
     private readonly ForgeNotices _notices;
     private readonly Action<PlayerAct> _began;
@@ -47,33 +46,32 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
     private EnchantOutcomeView _lastEnchantResult;
 
     /// <summary>Initializes the session.</summary>
-    /// <param name="tcp">Gets the current TCP session, or <see langword="null"/>.</param>
-    /// <param name="world">The replicated world; results are recorded under its lock.</param>
-    /// <param name="avatar">The player's own character.</param>
+    /// <param name="outbox">Where requests are sent from.</param>
     /// <param name="local">The player's gold.</param>
     /// <param name="items">The item rules in use.</param>
-    /// <param name="inventory">The bag the items and costs are in.</param>
+    /// <param name="bag">The bag the items and costs are in; results are recorded under its lock, the world's.</param>
+    /// <param name="notices">What is told about the replies.</param>
+    /// <param name="numbers">The numbers of item requests.</param>
     /// <param name="feedback">Where notices go.</param>
     /// <param name="began">Starts the player's own act where they stand.</param>
     public ForgeSession(
-        Func<TcpSession?> tcp,
-        ReplicatedWorld world,
-        LocalAvatar avatar,
+        PacketOutbox outbox,
         LocalPlayerState local,
         SyncedItemCatalog items,
-        InventorySession inventory,
+        InventoryBag bag,
+        ForgeNotices notices,
+        ItemRequestNumbers numbers,
         SessionFeedback feedback,
         Action<PlayerAct> began)
     {
-        _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
-        _world = world ?? throw new ArgumentNullException(nameof(world));
-        _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
+        _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _items = items ?? throw new ArgumentNullException(nameof(items));
-        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
+        _numbers = numbers ?? throw new ArgumentNullException(nameof(numbers));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _began = began ?? throw new ArgumentNullException(nameof(began));
-        _notices = new ForgeNotices(avatar, items, inventory, feedback);
+        _notices = notices ?? throw new ArgumentNullException(nameof(notices));
     }
 
     /// <inheritdoc/>
@@ -100,19 +98,17 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
     {
         get
         {
-            lock (_world.Gate)
+            lock (_bag.Gate)
             {
                 return _lastEnchantResult;
             }
         }
     }
 
-    private bool CanSend => _avatar.IsReady && _tcp() is { IsConnected: true };
-
     /// <inheritdoc/>
     public bool TryUpgrade(ushort slotIndex, ushort protectionItemId = 0)
     {
-        if (!this.CanSend ||
+        if (!_outbox.CanSend ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
@@ -120,16 +116,16 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
 
         // A local pre-check only avoids pointless requests; the server re-checks every cost and rolls the outcome.
         string? missing;
-        lock (_world.Gate)
+        lock (_bag.Gate)
         {
             ItemRules rules = _items.Rules;
-            ItemSlot target = _inventory.Container.GetSlot(slotIndex);
+            ItemSlot target = _bag.Container.GetSlot(slotIndex);
             if (!ItemEnhancementPolicy.TryGetStep(rules, in target, out EnhancementStep? step))
             {
                 return false;
             }
 
-            EnhancementStock stock = ItemEnhancementPolicy.CheckStock(_inventory.Container.Slots, step, protectionItemId);
+            EnhancementStock stock = ItemEnhancementPolicy.CheckStock(_bag.Container.Slots, step, protectionItemId);
             missing = stock == EnhancementStock.MissingMaterial ? GameText.Get("forge.missing_materials")
                 : _local.Gold < step.Gold ? GameText.Get("forge.not_enough_gold")
                 : stock == EnhancementStock.MissingProtection ? GameText.Get("forge.no_scroll")
@@ -146,7 +142,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
             return false;
         }
 
-        ushort seq = _inventory.NextSequence();
+        ushort seq = _numbers.Next();
         this.SendUpgrade(slotIndex, protectionItemId, seq);
         return true;
     }
@@ -154,7 +150,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
     /// <inheritdoc/>
     public bool TryEnchant(ushort slotIndex, EnchantAction action, ushort scrollItemId, byte lineIndex)
     {
-        if (!this.CanSend ||
+        if (!_outbox.CanSend ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity ||
             scrollItemId == 0)
         {
@@ -164,10 +160,10 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
         // A local pre-check only avoids pointless requests; the server re-checks everything and rolls the line (ADR-052).
         // A refusal shows only on the panel (dimmed button, red cost, shake), never as a HUD sentence.
         ushort expectedItemId;
-        lock (_world.Gate)
+        lock (_bag.Gate)
         {
             ItemRules rules = _items.Rules;
-            ItemSlot target = _inventory.Container.GetSlot(slotIndex);
+            ItemSlot target = _bag.Container.GetSlot(slotIndex);
             if (target.IsEmpty)
             {
                 return false;
@@ -178,13 +174,13 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
             long gold = action == EnchantAction.Enchant
                 ? rules.Enchantments.Cost.GetEnchantGold(tier, target.Enchantments.AppliedCount)
                 : rules.Enchantments.Cost.GetServiceGold(tier, target.Enchantments.AppliedCount);
-            if (_inventory.Container.CountItem(scrollItemId) < 1 || _local.Gold < gold)
+            if (_bag.Container.CountItem(scrollItemId) < 1 || _local.Gold < gold)
             {
                 return false;
             }
         }
 
-        ushort seq = _inventory.NextSequence();
+        ushort seq = _numbers.Next();
         this.SendEnchant(slotIndex, expectedItemId, action, scrollItemId, lineIndex, seq);
         return true;
     }
@@ -193,13 +189,13 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
     public bool TrySocket(SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex)
     {
         // The socket tab only offers actions it could check; the server re-checks everything and rolls the cut (ADR-093).
-        if (!this.CanSend ||
+        if (!_outbox.CanSend ||
             slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
             return false;
         }
 
-        this.SendSocket(action, slotIndex, socketIndex, gemSlotIndex, _inventory.NextSequence(), _notices.OnSocketRefused);
+        this.SendSocket(action, slotIndex, socketIndex, gemSlotIndex, _numbers.Next(), _notices.OnSocketRefused);
         return true;
     }
 
@@ -248,7 +244,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
 
     private void Forget()
     {
-        lock (_world.Gate)
+        lock (_bag.Gate)
         {
             this.ResetLocked();
         }
@@ -256,7 +252,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
 
     internal void ApplyForgeReply(OpStatus status, EnhancementOutcome outcome, ushort itemId, byte newLevel, bool protectionConsumed)
     {
-        lock (_world.Gate)
+        lock (_bag.Gate)
         {
             if (status == OpStatus.Ok)
             {
@@ -273,7 +269,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
 
     internal void ApplyEnchantReply(EnchantOutcomeView result, OpStatus status)
     {
-        lock (_world.Gate)
+        lock (_bag.Gate)
         {
             _lastEnchantResult = result;
             _ = Interlocked.Increment(ref _enchantResultSerial);
@@ -283,7 +279,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
 
     private async Task ExecuteUpgradeRequestAsync(ushort slotIndex, ushort protectionItemId, ushort seq)
     {
-        TcpSession? tcp = _tcp();
+        TcpSession? tcp = _outbox.Current;
         if (tcp is null || !tcp.IsConnected)
         {
             return;
@@ -316,7 +312,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
 
     private async Task ExecuteEnchantRequestAsync(ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex, ushort seq)
     {
-        TcpSession? tcp = _tcp();
+        TcpSession? tcp = _outbox.Current;
         if (tcp is null || !tcp.IsConnected)
         {
             return;
@@ -367,7 +363,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
         ushort seq,
         Action<OpStatus> onRefused)
     {
-        TcpSession? tcp = _tcp();
+        TcpSession? tcp = _outbox.Current;
         if (tcp is null || !tcp.IsConnected)
         {
             return;

@@ -4,17 +4,17 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Progression.Races;
-using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.ScreenshotTool.Sheets;
 
@@ -113,7 +113,7 @@ internal sealed class HeroBodySheet : IShowcaseSheet
                 }
 
                 ActionState action = kind == ActionAnimationKind.None ? default : new(kind, 1f, 1f - t, Vector2.UnitX, itemId, 0);
-                string shown = clip ?? WorldSceneRenderer.ResolveCharacterClip(rig, action, 0f, moving: false);
+                string shown = clip ?? ActorClipResolver.ResolveCharacterClip(rig, action, 0f, moving: false);
                 bool normalized = clip is null or "downed";
                 VectorRigRenderer.DrawEntityRig(
                     geom,

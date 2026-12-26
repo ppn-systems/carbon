@@ -25,14 +25,14 @@ namespace Carbon.Desktop.Networking.Commerce;
 /// Prevents overlapping spin submissions while awaiting the server's authoritative <see cref="LuckyWheelSpinResult"/>.
 /// </summary>
 internal sealed class LuckyWheelSession(
-    Func<TcpSession?> tcp, ReplicatedWorld world, LocalAvatar avatar, SyncedItemCatalog items, InventorySession inventory)
+    Func<TcpSession?> tcp, ReplicatedWorld world, LocalAvatar avatar, SyncedItemCatalog items, ItemRequestNumbers numbers)
     : SessionFeature, ILuckyWheelSession
 {
     private readonly Func<TcpSession?> _tcp = tcp ?? throw new ArgumentNullException(nameof(tcp));
     private readonly ReplicatedWorld _world = world ?? throw new ArgumentNullException(nameof(world));
     private readonly LocalAvatar _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
     private readonly SyncedItemCatalog _items = items ?? throw new ArgumentNullException(nameof(items));
-    private readonly InventorySession _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+    private readonly ItemRequestNumbers _numbers = numbers ?? throw new ArgumentNullException(nameof(numbers));
     private int _pendingFlag;
     private uint _resultSerial;
     private LuckyWheelOutcomeView _lastResult;
@@ -77,7 +77,7 @@ internal sealed class LuckyWheelSession(
             }
         }
 
-        ushort seq = _inventory.NextSequence();
+        ushort seq = _numbers.Next();
         if (Interlocked.CompareExchange(ref _pendingFlag, 1, 0) != 0)
         {
             return false;
