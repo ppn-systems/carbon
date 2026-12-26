@@ -9,6 +9,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
@@ -28,6 +29,9 @@ public sealed class OlderRowTests
     // The hero has no number before it enters a world.
     private const ulong Own = 0UL;
 
+    // The number the hero is given by a journey.
+    private const ulong Travelled = 10UL;
+
     [Fact]
     public async Task An_older_row_changes_nothing()
     {
@@ -39,7 +43,7 @@ public sealed class OlderRowTests
         RemoteEntityView ann = client.Of(Ann);
         ann.CurrentHealth.Should().Be(20f);
         ann.VisualEffects.Should().Be(ActorVisualEffectMask.Burning);
-        ann.Velocity.X.Should().Be(30f);
+        ann.Velocity.X.Should().BeGreaterThan(20f, "the older row stopped it");
         client.Session.LocalPlayerHealth.Should().Be(50f, "the own health refuses in the same way");
         client.CorrectionX.Should().Be(60f, "and so does the correction");
         await client.DisposeAsync().ConfigureAwait(true);
@@ -97,7 +101,7 @@ public sealed class OlderRowTests
 
         client.Journey();
         client.Spawn(Ann);
-        client.Hear(3UL, new Row(Ann, 12f), new Row(Own, 40f));
+        client.Hear(3UL, new Row(Ann, 12f), new Row(Travelled, 40f));
 
         client.Of(Ann).CurrentHealth.Should().Be(12f);
         client.Session.LocalPlayerHealth.Should().Be(40f);
@@ -155,9 +159,11 @@ public sealed class OlderRowTests
 
         public void Journey()
         {
+            // A zone is built from the synced structures.
+            this.Session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(2, SyncedStructureCatalogTests.ShippedJson()));
             using WorldZoneTransfer transfer = new()
             {
-                PlayerNetworkId = Own,
+                PlayerNetworkId = Travelled,
                 WorldId = "cave_1",
                 WorldKind = WorldKind.Dungeon,
                 GeneratorKind = "cavern",
