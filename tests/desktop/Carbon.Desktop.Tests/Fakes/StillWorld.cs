@@ -91,10 +91,10 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public ulong WorldSeed => 1337UL;
     public string WorldId { get; set; } = "overworld";
     public WorldKind WorldKind { get; set; } = WorldKind.Overworld;
-    public float? AuthoritativeTimeHour { get; set; } = 22f;
-    public bool? AuthoritativeIsNight { get; set; } = true;
-    public WeatherKind? AuthoritativeWeather { get; set; } = WeatherKind.Rain;
-    public float? AuthoritativeRainIntensity { get; set; } = 1f;
+    public float? AuthoritativeTimeHour => 22f;
+    public bool? AuthoritativeIsNight => true;
+    public WeatherKind? AuthoritativeWeather => WeatherKind.Rain;
+    public float? AuthoritativeRainIntensity => 1f;
     public int? AuthoritativeDayNumber => 3;
 
     public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination) => destination.Clear();
@@ -134,11 +134,11 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public Carbon.Desktop.Abstractions.World.Defence.IDefenceSession Defence => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Lightning.ILightningSession Lightning { get; set; } = QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Lightning.ILightningSession Lightning => QuietFeatures.Instance;
 
     public Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession WorldBoss => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Seasons.ISeasonSession Season { get; set; } = QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Seasons.ISeasonSession Season => QuietFeatures.Instance;
 
     public Carbon.Desktop.Abstractions.World.Quests.IQuestSession Quests => QuietFeatures.Instance;
 
@@ -150,7 +150,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public Carbon.Desktop.Abstractions.World.Achievements.IAchievementSession Achievements => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.IDeathSession Death { get; set; } = QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.IDeathSession Death => QuietFeatures.Instance;
     public bool IsLocalPlayerCreativeFlying { get; set; }
     public float GetSkillCooldown(ushort skillId) => 0f;
     public HeroArchetypeClass LocalPlayerClass => default;
@@ -192,28 +192,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
         }
     }
 
-    public List<DyingMonsterView> Dying { get; } = [];
-
-    public int CopyDyingMonstersTo(Span<DyingMonsterView> destination)
-    {
-        for (int i = 0; i < this.Dying.Count; i++)
-        {
-            destination[i] = this.Dying[i];
-        }
-
-        return this.Dying.Count;
-    }
-
-    public Carbon.Desktop.Abstractions.World.WaterView LocalWater { get; set; }
-
-    public List<PropImpactEvent> PropImpacts { get; } = [];
-
-    public void DrainPropImpactEvents(List<PropImpactEvent> destination)
-    {
-        destination.Clear();
-        destination.AddRange(this.PropImpacts);
-        this.PropImpacts.Clear();
-    }
+    public void DrainPropImpactEvents(List<PropImpactEvent> destination) => destination.Clear();
 
     public SyncedItemCatalog Items { get; }
     public SyncedFoodCatalog Foods { get; }
