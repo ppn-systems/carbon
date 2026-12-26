@@ -154,7 +154,7 @@ public static class ItemUseRules
         }
 
         SkillRankCheck next = SkillRankRequirement.Check(
-            world.Progression.Current?.SkillTraining, skill, world.GetSkillRank(skill.Id), world.LocalPlayerPower, world.IsLocalPlayerCreative);
+            world.Progression?.Current?.SkillTraining, skill, world.GetSkillRank(skill.Id), world.LocalPlayerPower, world.IsLocalPlayerCreative);
         if (next.Verdict == SkillRankVerdict.HighestRank)
         {
             return Warning("hud.skills.scroll_max_rank");
