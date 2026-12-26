@@ -256,6 +256,71 @@ internal static class VectorPropRenderer
         }
     }
 
+    /// <summary>
+    /// Gets the shapes of a standing prop or a stump and where they hang, for what lies on its upper edge. Lean and sway
+    /// are not in it; a sapling has none.
+    /// </summary>
+    public static bool TryGetBodyDrawing(
+        in MapProp prop, IVectorArtLibrary? art, out CompiledVectorShape[] shapes, out Vector2 origin, out Vector2 scale)
+    {
+        if (prop.GrowthStage == TreeGrowthStage.Stump)
+        {
+            return TryGetRemnantDrawing(in prop, art, out shapes, out origin, out scale);
+        }
+
+        shapes = [];
+        origin = prop.WorldPosition;
+        scale = default;
+        if (prop.GrowthStage == TreeGrowthStage.Sapling || art is null || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt))
+        {
+            return false;
+        }
+
+        Stand stand = StandOf(in prop, propArt);
+        shapes = propArt.GroundShapesOf(stand.Hash);
+        scale = new Vector2(stand.ScaleX, stand.Scale);
+        return true;
+    }
+
+    /// <summary>Gets the shapes of what is left of a prop and where they hang.</summary>
+    public static bool TryGetRemnantDrawing(
+        in MapProp prop, IVectorArtLibrary? art, out CompiledVectorShape[] shapes, out Vector2 origin, out Vector2 scale)
+    {
+        shapes = [];
+        origin = prop.WorldPosition;
+        scale = default;
+        if (art is null || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt) || propArt.RemnantVariants.Length == 0)
+        {
+            return false;
+        }
+
+        uint h = Seed(in prop);
+        shapes = propArt.RemnantVariants[Math.Min(propArt.SelectVariantIndex(h, out _), propArt.RemnantVariants.Length - 1)];
+        float size = RemnantScale(in prop, propArt);
+        scale = new Vector2(propArt.AllowMirror && ((h >> 5) & 1u) != 0 ? -size : size, size);
+        return true;
+    }
+
+    /// <summary>Gets the shapes of a tree's crown and where they hang, sway aside.</summary>
+    public static bool TryGetCrownDrawing(
+        in MapProp prop, IVectorArtLibrary? art, out CompiledVectorShape[] shapes, out Vector2 origin, out Vector2 scale)
+    {
+        shapes = [];
+        origin = prop.WorldPosition;
+        scale = default;
+        if (art is null || !art.TryGetProp((byte)prop.Type, out CompiledPropArt? propArt) || !propArt.HasCanopy)
+        {
+            return false;
+        }
+
+        Stand stand = StandOf(in prop, propArt);
+        shapes = propArt.CanopyCrowns[propArt.SelectCrownIndex(stand.Hash)][stand.Variant];
+        float size = stand.Scale * CanopyScale(in prop);
+        origin = AboutFoot(stand.Foot, prop.WorldPosition + CrownOffset(in prop, propArt, stand.Scale, size, stand.Mirror), DamageLean(in prop), 1f);
+        scale = new Vector2(stand.Mirror ? -size : size, size);
+        return true;
+    }
+
     /// <summary>Gets the box in world units the crown of <paramref name="prop"/> is drawn in, sway aside.</summary>
     public static RectangleF CrownBox(in MapProp prop, IVectorArtLibrary? art)
     {

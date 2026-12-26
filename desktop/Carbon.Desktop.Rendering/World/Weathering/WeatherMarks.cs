@@ -27,6 +27,9 @@ internal sealed class WeatherMarks
     /// <summary>Gets the drips.</summary>
     public Drips Drips { get; } = new();
 
+    /// <summary>Gets the snow on top of what stands.</summary>
+    public SnowCaps Caps { get; } = new();
+
     /// <summary>Forgets what belongs to the world left behind.</summary>
     public void Clear()
     {
@@ -41,6 +44,7 @@ internal sealed class WeatherMarks
         _walkers.Collect(world, art, in view, previewDowned, sky.Time);
         this.Puddles.Follow(world.ChunkWorld, sky.Ground.Puddles);
         this.Drips.Clear();
+        this.Caps.Snow = sky.Ground.Snow;
         if (sky.Rich)
         {
             this.Prints.Step(_walkers.All, seconds, sky.Ground.SinceRain <= 0f);

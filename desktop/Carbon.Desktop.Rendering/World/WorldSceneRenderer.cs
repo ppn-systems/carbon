@@ -588,6 +588,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         {
             MapProp remnant = remnantSpan[i].Prop;
             VectorPropRenderer.DrawDestroyedRemnant(_geometryBatch, in remnant, _art);
+            _weatherMarks.Caps.OnRemnant(_geometryBatch, _boundChunkWorld!, in remnant, _art);
         }
 
         if (aim.HasTile && !_placementGhost.TryDraw(_geometryBatch, world, _art, tileSize, aim.TileX, aim.TileY, buildPalette))
@@ -773,6 +774,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
                     VectorPropRenderer.DrawGround(
                         _geometryBatch, in propPayload.Prop, _art, propPayload.ShakeOffset, propPayload.HitFlash, swayX,
                         propPayload.ScaleY, propPayload.Shine, this.TrunkAlpha(in propPayload.Prop));
+                    _weatherMarks.Caps.OnBody(_geometryBatch, world.ChunkWorld, in propPayload.Prop, _art, propPayload.ShakeOffset);
                     this.DimSpentShrine(world, in propPayload.Prop, tileSize);
                     break;
                 case GroundItemKind.FallingProp:
@@ -865,6 +867,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             float sway = WindField.SwayWithStrength(_animTime, tree.WorldPosition, _frameWindStrength, tree.Scale);
             byte alpha = _sight.Over(SightKey(in tree, trunk: false), VectorPropRenderer.CrownBox(in tree, _art), HeroSight.CrownFaded);
             VectorPropRenderer.DrawCanopy(_geometryBatch, in tree, _art, alpha, sway + canopyItem.ShakeX);
+            _weatherMarks.Caps.OnCrown(_geometryBatch, _boundChunkWorld!, in tree, _art, sway + canopyItem.ShakeX, alpha);
             this.HangADrip(in tree);
             if (alpha == 255)
             {
