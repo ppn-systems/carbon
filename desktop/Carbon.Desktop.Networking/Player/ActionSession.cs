@@ -198,11 +198,7 @@ internal sealed class ActionSession : SessionFeature
         {
             Vector2 playerPos = _avatar.Position;
             bool inReach = archetype.Category == ItemCategory.Placeable
-                ? new ThingReach(_buildReachTiles(), ReachMeasure.ToTileCentre).Covers(
-                    playerPos,
-                    _avatar.TileSize,
-                    (int)MathF.Floor(aimWorldPosition.X / _avatar.TileSize),
-                    (int)MathF.Floor(aimWorldPosition.Y / _avatar.TileSize))
+                ? IsPlacementInReach(playerPos, aimWorldPosition, _avatar.TileSize, _buildReachTiles())
                 : IsToolStrikeInReach(playerPos, aimWorldPosition, _avatar.TileSize);
             if (inReach)
             {
@@ -215,6 +211,17 @@ internal sealed class ActionSession : SessionFeature
 
         return false;
     }
+
+    /// <summary>
+    /// Gets whether a placement aimed at <paramref name="aimWorldPosition"/> is within build reach, measured as the server
+    /// measures it: from the player to the aimed tile's centre.
+    /// </summary>
+    internal static bool IsPlacementInReach(Vector2 playerPos, Vector2 aimWorldPosition, float tileSize, float reachTiles) =>
+        new ThingReach(reachTiles, ReachMeasure.ToTileCentre).Covers(
+            playerPos,
+            tileSize,
+            (int)MathF.Floor(aimWorldPosition.X / tileSize),
+            (int)MathF.Floor(aimWorldPosition.Y / tileSize));
 
     /// <summary>
     /// Returns whether a tool swing aimed at <paramref name="aimWorldPosition"/> reaches the aimed tile, measured as the

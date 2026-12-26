@@ -398,8 +398,9 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         _world.Post(WorldInboxEvent.ForPropChanged(tileX, tileY, durability, isDestroyed, stage));
     }
 
-    public void ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage)
+    public void ApplyMapPropChanged(in WorldInboxEvent news)
     {
+        (int tileX, int tileY) = (news.TileX, news.TileY);
         lock (_world.Gate)
         {
             if (_world.ChunkWorld is null)
@@ -417,7 +418,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
             // Props change for players far off too; a warning about the held item is only the hero's for a tile in reach.
             bool heroCouldStrike = _avatar.HarvestTarget == (tileX, tileY) ||
                 ToolReach.IsWithin(_avatar.PositionLocked, tileX, tileY, _world.ChunkWorld.TileSize);
-            if (_props.ApplyLocked(WorldInboxEvent.ForPropChanged(tileX, tileY, durability, isDestroyed, stage)) is { } impact && heroCouldStrike)
+            if (_props.ApplyLocked(in news) is { } impact && heroCouldStrike)
             {
                 _blows.OnPropStruckLocked(in impact);
             }
@@ -436,8 +437,9 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         _world.Post(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState, isDamaged, noRoof));
     }
 
-    public void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof)
+    public void ApplyMapStructureChanged(in WorldInboxEvent news)
     {
+        (int tileX, int tileY, byte structureType) = (news.TileX, news.TileY, news.StructureType);
         lock (_world.Gate)
         {
             if (_world.ChunkWorld is null)
@@ -450,7 +452,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
                 : (byte)0;
             double now = NowSeconds();
             bool answersBlow = _avatar.TryAnswerSwing(tileX, tileY, _world.ChunkWorld.TileSize, now);
-            if (_pieces.ApplyLocked(WorldInboxEvent.ForStructureChanged(tileX, tileY, structureType, doorState, isDamaged, noRoof)) &&
+            if (_pieces.ApplyLocked(in news) &&
                 answersBlow)
             {
                 _blows.OnPieceResistedLocked(now);

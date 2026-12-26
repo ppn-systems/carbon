@@ -686,6 +686,22 @@ public sealed class MapNewsTests
         placed.DoorState.Should().Be(state);
     }
 
+    [Theory]
+    [InlineData(StructureKind.Furnace)]
+    [InlineData(StructureKind.WoodDoor)]
+    public void ApplyStructureChanged_OnlyTheStateOfAPieceOnABridge_BakesItsOwnChunk(StructureKind kind)
+    {
+        _applier.ApplyStructureChanged(30, 16, (byte)kind, doorState: 0);
+        _world.Construction.SetRecord(30, 16, new StructureRecord(1UL, 0, 0, StructureRotation.North, StructureKind.WoodBridge));
+        _applier.World.Changed.Clear();
+
+        _applier.ApplyStructureChanged(30, 16, (byte)kind, (byte)DoorState.Open);
+
+        _world.Construction.TryGetRecord(30, 16, out StructureRecord record).Should().BeTrue();
+        record.FloorBeneath.Should().Be(StructureKind.WoodBridge, "the piece still stands on the bridge");
+        this.QueuedMeshes.Should().ContainSingle();
+    }
+
     [Fact]
     public void ApplyStructureChanged_NoRoofMarkOnBareGround_IsSetAndTakenBack()
     {

@@ -15,7 +15,8 @@ internal readonly struct TileDrawing
 {
     private readonly (StructureKind, DoorState, bool, StructureKind, StructureRotation, byte, byte) _picture;
     private readonly bool _supportsRoof;
-    private readonly bool _readAlongRuns;
+    private readonly bool _isRunPiece;
+    private readonly bool _standsOnRunPiece;
 
     private TileDrawing(bool occupied, in StructureTile tile, in StructureRecord record, bool closesRoom, bool supportsRoof)
     {
@@ -28,8 +29,9 @@ internal readonly struct TileDrawing
             record.AnchorOffsetY);
         this.ClosesRoom = closesRoom;
         _supportsRoof = supportsRoof;
+        _isRunPiece = occupied && IsReadAlongRuns(tile.Type);
         // Furniture on a bridge keeps the bridge beneath it, and the run is read through it.
-        _readAlongRuns = (occupied && IsReadAlongRuns(tile.Type)) || IsReadAlongRuns(record.FloorBeneath);
+        _standsOnRunPiece = IsReadAlongRuns(record.FloorBeneath);
     }
 
     /// <summary>Gets whether the tile bounds a room.</summary>
@@ -53,12 +55,16 @@ internal readonly struct TileDrawing
 
     /// <summary>
     /// Gets how many tiles around the change shows in. Walls, floors and doors join across a border, the roof tint
-    /// reaches further, and chest halves and bridge direction are read along whole runs.
+    /// reaches further, and chest halves and bridge direction are read along whole runs. A door or furnace that only
+    /// changes its state leaves the run beneath it as it was.
     /// </summary>
     public int ReachTo(in TileDrawing after) =>
-        _readAlongRuns || after._readAlongRuns ? Chunk2D.Size
+        _isRunPiece || after._isRunPiece ||
+        ((_standsOnRunPiece || after._standsOnRunPiece) && !this.DiffersOnlyInState(in after)) ? Chunk2D.Size
         : _supportsRoof != after._supportsRoof ? RoomDetector.RoofTintReach
         : 1;
+
+    private bool DiffersOnlyInState(in TileDrawing after) => (_picture with { Item2 = after._picture.Item2 }) == after._picture;
 
     private static bool IsReadAlongRuns(StructureKind kind) => kind is StructureKind.WoodChest or StructureKind.WoodBridge;
 }

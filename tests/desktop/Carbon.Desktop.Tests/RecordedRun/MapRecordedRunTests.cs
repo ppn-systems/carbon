@@ -272,10 +272,10 @@ public sealed class MapRecordedRunTests : IAsyncDisposable
         this.Sink.ApplyConstructionMarker(new ConstructionMarker(x, y, 1, 1, kind, StructureRotation.North, stage, progress, deconstruction));
 
     private void Piece(int x, int y, StructureKind kind, DoorState door = default, bool damaged = false, bool noRoof = false) =>
-        this.Sink.ApplyMapStructureChanged(x, y, (byte)kind, (byte)door, damaged, noRoof);
+        this.Sink.ApplyMapStructureChanged(WorldInboxEvent.ForStructureChanged(x, y, (byte)kind, (byte)door, damaged, noRoof));
 
     private void Prop(int x, int y, float durability, bool destroyed, TreeGrowthStage stage) =>
-        this.Sink.ApplyMapPropChanged(x, y, durability, destroyed, stage);
+        this.Sink.ApplyMapPropChanged(WorldInboxEvent.ForPropChanged(x, y, durability, destroyed, stage));
 
     private void Preview(int x, int y)
     {

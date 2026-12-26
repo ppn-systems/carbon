@@ -60,7 +60,7 @@ public sealed class BuildingFaultTests : IAsyncDisposable
     [Fact]
     public void Demolish_WithoutALink_LeavesTheWallStanding()
     {
-        this.Sink.ApplyMapStructureChanged(17, 16, (byte)StructureKind.WoodWall, 0, false, false);
+        this.Sink.ApplyMapStructureChanged(WorldInboxEvent.ForStructureChanged(17, 16, (byte)StructureKind.WoodWall, 0));
 
         bool asked = _session.Building.TryDemolishStructure(At(17, 16));
 

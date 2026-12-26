@@ -39,9 +39,7 @@ public sealed partial class MultiplayerSession
         _construction.OnChunkDeltaImportedLocked(delta);
     }
 
-    void IWorldInboxSink.ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, Carbon.Maps.Props.Growth.TreeGrowthStage stage) =>
-        _zone.ApplyMapPropChanged(tileX, tileY, durability, isDestroyed, stage);
+    void IWorldInboxSink.ApplyMapPropChanged(in WorldInboxEvent evt) => _zone.ApplyMapPropChanged(in evt);
 
-    void IWorldInboxSink.ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof) =>
-        _zone.ApplyMapStructureChanged(tileX, tileY, structureType, doorState, isDamaged, noRoof);
+    void IWorldInboxSink.ApplyMapStructureChanged(in WorldInboxEvent evt) => _zone.ApplyMapStructureChanged(in evt);
 }
