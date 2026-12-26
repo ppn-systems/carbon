@@ -105,7 +105,7 @@ public sealed class ClientIniFileTests
         defaults.Display.ScreenShake.Should().BeTrue();
         defaults.Display.ReduceFlashes.Should().BeFalse();
         defaults.Display.CameraZoomPreset.Should().Be(2);
-        defaults.Display.GraphicsQuality.Should().Be(GraphicsQuality.High);
+        defaults.Display.GraphicsQuality.Should().BeNull();
         defaults.Display.UiScaleChoice.Should().BeNull();
         defaults.General.Language.Should().BeEmpty();
         defaults.Display.PixelArtMode.Should().BeTrue();

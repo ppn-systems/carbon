@@ -26,8 +26,8 @@ internal sealed class SettingsDisplayRows
             SettingsModalAction.ZoomChanged);
         this.Quality = SettingRow.Choice(
             "settings.graphics_quality",
-            () => GameText.Get(SettingsOptionLabels.GraphicsQualityLabelKey(display.GraphicsQuality ?? this.QualityInUse)),
-            () => this.Change(() => display.CycleGraphicsQuality(this.QualityInUse)));
+            () => GameText.Get(SettingsOptionLabels.GraphicsQualityLabelKey(display.GraphicsQuality)),
+            () => this.Change(display.CycleGraphicsQuality));
         this.UiScale = SettingRow.Choice(
             "settings.ui_scale",
             () => GameText.Get(SettingsOptionLabels.UiScaleLabelKey(display.UiScaleChoice)),
@@ -66,8 +66,6 @@ internal sealed class SettingsDisplayRows
     public SettingRow UiScale { get; }
 
     public SettingRow PixelArt { get; }
-
-    private GraphicsQuality QualityInUse => _context().QualityInUse ?? GraphicsQualityPolicy.BeforeFirstFrame;
 
     /// <summary>Takes the language after the one shown.</summary>
     internal static void TakeNextLanguage(UiSettingsStore store)
