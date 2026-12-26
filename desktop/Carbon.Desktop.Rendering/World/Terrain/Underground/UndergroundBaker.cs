@@ -1,0 +1,143 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Graphics.Batching.Procedural;
+using Carbon.Maps.Caverns;
+using Carbon.Maps.Data;
+using Carbon.Maps.Streaming;
+
+namespace Carbon.Desktop.Rendering.World.Terrain.Underground;
+
+/// <summary>
+/// The ground of the places under the ground, one tile at a time: rock and its walls, the floor of the place, the shade on
+/// it and what is cut into either. Each tile draws its own square only. Owned by one baker; not thread-safe.
+/// </summary>
+internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
+{
+    private const int WardenReach = 4;
+    private const int WardenDepth = 16;
+
+    // The landmarks of the squares the chunk being baked reaches into: at most three each way.
+    private readonly CaveLandmark[] _landmarks = new CaveLandmark[9];
+    private ChunkWorld2D? _world;
+    private int _landmarkCount;
+
+    /// <summary>Finds the landmarks of a chunk before its tiles are baked.</summary>
+    public void Begin(Chunk2D chunk, ChunkWorld2D world)
+    {
+        _world = world;
+        _landmarkCount = 0;
+        if (world.Generator is not ICavernPocketSites)
+        {
+            return;
+        }
+
+        WorldRock rock = new(world);
+        int x0 = chunk.ChunkX * Chunk2D.Size;
+        int y0 = chunk.ChunkY * Chunk2D.Size;
+        for (int sy = FloorDiv(y0 - 1, CaveLandmarks.Square); sy <= FloorDiv(y0 + Chunk2D.Size, CaveLandmarks.Square); sy++)
+        {
+            for (int sx = FloorDiv(x0, CaveLandmarks.Square); sx <= FloorDiv(x0 + Chunk2D.Size - 1, CaveLandmarks.Square); sx++)
+            {
+                if (CaveLandmarks.TryFind(sx, sy, in rock, out CaveLandmark landmark) &&
+                    UndergroundPlaces.At(world.Generator, landmark.TileX, landmark.TileY).Place == UndergroundPlace.Cave)
+                {
+                    _landmarks[_landmarkCount++] = landmark;
+                }
+            }
+        }
+    }
+
+    /// <summary>Bakes one tile of the underground.</summary>
+    /// <param name="builder">Destination builder.</param>
+    /// <param name="lx">Column in the chunk.</param>
+    /// <param name="ly">Row in the chunk.</param>
+    /// <param name="tileX">World column.</param>
+    /// <param name="tileY">World row.</param>
+    public void Bake(ChunkMeshBuilder builder, int lx, int ly, int tileX, int tileY)
+    {
+        ChunkWorld2D world = _world ?? throw new InvalidOperationException("Begin names the world first.");
+        UndergroundSpot spot = UndergroundPlaces.At(world.Generator, tileX, tileY);
+        TileCanvas canvas = new(builder, tileX, tileY, world.TileSize);
+        RockNeighbourhood around = new(tiles, lx, ly);
+        if (around.Rock(0, 0))
+        {
+            WallStyle wall = spot.Place == UndergroundPlace.Cave ? WallStyle.Rough : WallStyle.Ashlar;
+            RockPainter.Paint(in canvas, in around, in wall);
+            this.PaintInWall(in canvas, in around);
+            return;
+        }
+
+        FloorStyle floor = FloorStyle.Of(spot.Place);
+        if (spot.Place == UndergroundPlace.Cave)
+        {
+            CaveFloorPainter.Paint(in canvas, in around, in floor);
+        }
+        else
+        {
+            SlabFloorPainter.Paint(in canvas, in around, spot.Place, in floor);
+        }
+
+        if (spot.Place is UndergroundPlace.RiftRoom or UndergroundPlace.TowerArena)
+        {
+            SealPainter.Paint(in canvas, in spot);
+        }
+
+        FloorShadePainter.Paint(in canvas, in around);
+    }
+
+    private void PaintInWall(in TileCanvas canvas, in RockNeighbourhood around)
+    {
+        for (int i = 0; i < _landmarkCount; i++)
+        {
+            CaveLandmark landmark = _landmarks[i];
+            if (canvas.TileX >= landmark.TileX && canvas.TileX < landmark.TileX + landmark.Width &&
+                (canvas.TileY == landmark.TileY || canvas.TileY == landmark.TileY - 1))
+            {
+                CaveLandmarkPainter.Paint(in canvas, in landmark);
+            }
+        }
+
+        // A tall wall's face lies in this tile and in the one above it.
+        for (int row = 0; row <= 1; row++)
+        {
+            if (around.Rock(0, row) && !around.Rock(0, row + 1) && this.HoldsWarden(canvas.TileX, canvas.TileY + row))
+            {
+                WardenPainter.Paint(in canvas, canvas.TileY + row);
+            }
+        }
+    }
+
+    // A warden stands in every second column of the wall behind the chest.
+    private bool HoldsWarden(int tileX, int tileY)
+    {
+        ChunkWorld2D world = _world!;
+        if (world.Generator is not ICavernPocketSites caves ||
+            !caves.TryGetPocketGrandHall(
+                FloorDiv(tileX, caves.PocketStride), FloorDiv(tileY, caves.PocketStride), out _, out (int TileX, int TileY) chest))
+        {
+            return false;
+        }
+
+        int aside = Math.Abs(tileX - chest.TileX);
+        if (aside > WardenReach || (aside & 1) != 0 || tileY >= chest.TileY || chest.TileY - tileY > WardenDepth)
+        {
+            return false;
+        }
+
+        // Only the first wall north of the chest: nothing but floor lies between.
+        for (int y = tileY + 1; y < chest.TileY; y++)
+        {
+            MapTile between = world.PeekTileAtWorld(tileX, y);
+            if (RockNeighbourhood.IsRock(in between))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static int FloorDiv(int value, int divisor) => (int)Math.Floor(value / (double)divisor);
+}

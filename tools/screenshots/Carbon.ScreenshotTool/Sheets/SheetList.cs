@@ -29,6 +29,7 @@ internal static class SheetList
         new HeroImpactFilmstrip(),
         new ActorsLootFilmstrip(),
         new FireWeatherSheet(),
+        new UndergroundSheet(),
         new ArenaFilmstrip(),
         new FlightSheet(),
         new MountsFilmstrip(),
