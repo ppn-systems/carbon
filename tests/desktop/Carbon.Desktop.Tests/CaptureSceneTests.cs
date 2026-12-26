@@ -50,8 +50,14 @@ public sealed class CaptureSceneTests
 
     [Theory]
     [MemberData(nameof(Modals))]
-    public void Scenario_Window_IsOneTheCheckKnows(string scenario, string modal) =>
-        SceneCheck.KnowsModal(modal).Should().BeTrue($"{scenario} names it");
+    public void Scenario_Window_IsOneTheCheckOrADriverAnswersFor(string scenario, string modal)
+    {
+        CaptureSetup setup = new(QuietWorld.For<IWorldSession>(), Hud: null!, new DesktopOptions { CaptureModal = modal },
+            ToolWords.Read(static _ => null));
+        CaptureDrivers drivers = new(DriverList.Create(setup, PreviewList.Create(Seed(""))));
+
+        (drivers.ReportsItsWindow || SceneCheck.KnowsModal(modal)).Should().BeTrue($"{scenario} names it");
+    }
 
     [Theory]
     [MemberData(nameof(MenuScenes))]
@@ -159,7 +165,7 @@ public sealed class CaptureSceneTests
         new(QuietWorld.For<IWorldSession>(), Hud: null!, ToolWords.Read(static _ => null), name, Argument: string.Empty);
 
     private static string? Missing(DesktopOptions options) =>
-        SceneCheck.Missing(options, new HudUiState(), QuietWorld.For<IWorldSession>(), chatOffer: false);
+        SceneCheck.Missing(options, new HudUiState(), QuietWorld.For<IWorldSession>(), chatOffer: false, windowReported: false);
 
     private static string Words(string env) =>
         string.Join(' ', env.Split(' ', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal));

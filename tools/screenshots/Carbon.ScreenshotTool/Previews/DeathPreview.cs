@@ -12,6 +12,9 @@ internal sealed class DeathPreview(PreviewSeed seed) : MomentPreview(seed)
 {
     private readonly PreviewSeed _seed = seed;
 
+    // The loot countdown runs on the wall clock: staged once, a slow machine would show another number.
+    protected override bool IsStagedEveryFrame => true;
+
     protected override bool TryStart()
     {
         _seed.Hud.State.DeathPreview = new DeathView(DeathCause.Monster, 0, "monster.wild_slime.name", GoldDropped: 120,

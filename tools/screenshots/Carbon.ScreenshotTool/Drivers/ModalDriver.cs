@@ -19,7 +19,7 @@ internal sealed class ModalDriver(CaptureSetup setup, bool staged) : CaptureDriv
     {
         if (view.Frame == OpenFrame && _modal.Length > 0 && !staged)
         {
-            CaptureModalOpener.Open(setup.Hud, setup.Session, _modal, setup.Words);
+            CaptureModalOpener.Open(setup.Hud, setup.Session, _modal, setup.Words, setup.Options.ModsDirectory);
         }
     }
 

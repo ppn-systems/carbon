@@ -28,11 +28,14 @@ internal abstract class MomentPreview(PreviewSeed seed) : UiPreview
 
     public override void Update(int frame)
     {
-        if (frame >= StartFrame && !_started)
+        if (frame >= StartFrame && (!_started || this.IsStagedEveryFrame))
         {
             _started = this.TryStart();
         }
     }
+
+    /// <summary>Gets whether the moment is staged anew in every frame, so that a countdown in it stands still.</summary>
+    protected virtual bool IsStagedEveryFrame => false;
 
     /// <summary>Starts the moment; returns <see langword="false"/> to be asked again next frame.</summary>
     protected abstract bool TryStart();

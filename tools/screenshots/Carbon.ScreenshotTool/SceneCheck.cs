@@ -27,7 +27,8 @@ internal static class SceneCheck
     /// <param name="state">The HUD state.</param>
     /// <param name="session">The session.</param>
     /// <param name="chatOffer">Whether chat holds an open invitation.</param>
-    public static string? Missing(DesktopOptions options, HudUiState state, IWorldSession session, bool chatOffer)
+    /// <param name="windowReported">Whether a driver answers for the asked window.</param>
+    public static string? Missing(DesktopOptions options, HudUiState state, IWorldSession session, bool chatOffer, bool windowReported)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(state);
@@ -42,7 +43,7 @@ internal static class SceneCheck
             return $"unknown CARBON_UI_PREVIEW '{preview}'";
         }
 
-        if (options.CaptureModal.Length > 0 && IsModalOpen(options.CaptureModal, state) is not true)
+        if (!windowReported && options.CaptureModal.Length > 0 && IsModalOpen(options.CaptureModal, state) is not true)
         {
             return $"the '{options.CaptureModal}' window";
         }
@@ -92,8 +93,7 @@ internal static class SceneCheck
     /// <summary>Gets whether <paramref name="modal"/> is a window this check can tell is open.</summary>
     public static bool KnowsModal(string modal) => IsModalOpen(modal, new HudUiState()) is not null;
 
-    // chest, chest_double, auction and sale_warning are staged by the commerce driver, which reports its own failure;
-    // sealed_chest is a notice over the world.
+    // sealed_chest is a notice over the world. A window a driver stages is not listed: the driver answers for it.
     private static bool? IsModalOpen(string modal, HudUiState state) => modal switch
     {
         "settings" or "options" or "controls" or "audio" or "mods" => state.Windows.Current is SettingsWindow,
@@ -116,7 +116,7 @@ internal static class SceneCheck
         "skill_master" => state.Windows.Current is SkillMasterWindow,
         "build" => state.BuildPalette.IsOpen,
         "festival" => state.Windows.Current is FestivalWindow,
-        "chest" or "chest_double" or "auction" or "auction_search" or "sale_warning" or "sealed_chest" => true,
+        "sealed_chest" => true,
         _ => null,
     };
 }

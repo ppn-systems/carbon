@@ -123,6 +123,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
 
         // The scene check speaks before the drivers do: it knows the window that was asked for.
         private string? Missing() =>
-            _drivers.Refusal(SceneCheck.Missing(_setup.Options, _setup.Hud.State, _setup.Session, _setup.Hud.HasOpenChatOffer));
+            _drivers.Refusal(SceneCheck.Missing(_setup.Options, _setup.Hud.State, _setup.Session, _setup.Hud.HasOpenChatOffer,
+                _drivers.ReportsItsWindow));
     }
 }

@@ -25,7 +25,8 @@ internal static class CaptureModalOpener
     /// <param name="world">The world read model (player-window tabs check class skills).</param>
     /// <param name="modal">The knob value.</param>
     /// <param name="words">The tool's own words.</param>
-    public static void Open(HudOverlayRenderer hud, IWorldReadModel world, string modal, ToolWords words)
+    /// <param name="modsDirectory">The scenario\'s mods folder, for the <c>mods</c> window.</param>
+    public static void Open(HudOverlayRenderer hud, IWorldReadModel world, string modal, ToolWords words, string? modsDirectory)
     {
         ArgumentNullException.ThrowIfNull(hud);
         ArgumentNullException.ThrowIfNull(world);
@@ -109,7 +110,7 @@ internal static class CaptureModalOpener
         }
 
         // The pause menu reads the packs when Esc opens it, which a capture does not press.
-        if (string.Equals(modal, "mods", StringComparison.Ordinal) && words.ModsDirectory is { Length: > 0 } mods)
+        if (string.Equals(modal, "mods", StringComparison.Ordinal) && modsDirectory is { Length: > 0 } mods)
         {
             CaptureListSamples.Packs(mods);
             hud.ModSettings.Load(mods, [], isConnected: true);

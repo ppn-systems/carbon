@@ -19,6 +19,8 @@ internal abstract class StagedWindowDriver(bool asked) : CaptureDriver
 
     public override bool OpensItsOwnWindow => asked;
 
+    public override bool ReportsItsWindow => asked;
+
     private bool IsUnfinished => asked && !this.Ready;
 
     public override string? Failure => this.IsUnfinished ? "the chest, auction or sale window" : null;

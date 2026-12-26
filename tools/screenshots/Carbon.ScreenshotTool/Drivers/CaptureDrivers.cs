@@ -27,6 +27,23 @@ internal sealed class CaptureDrivers(IReadOnlyList<CaptureDriver> drivers)
         }
     }
 
+    /// <summary>Gets whether a driver says itself when the asked window is not up.</summary>
+    public bool ReportsItsWindow
+    {
+        get
+        {
+            for (int i = 0; i < drivers.Count; i++)
+            {
+                if (drivers[i].ReportsItsWindow)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+
     /// <summary>Gets why the shot is refused: what the scene check says, before what a driver says.</summary>
     public string? Refusal(string? scene) => scene ?? this.Failure;
 

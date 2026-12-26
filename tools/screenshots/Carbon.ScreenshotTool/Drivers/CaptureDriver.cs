@@ -36,4 +36,7 @@ internal abstract class CaptureDriver
 
     /// <summary>Gets whether the driver brings the scenario's window up itself.</summary>
     public virtual bool OpensItsOwnWindow => false;
+
+    /// <summary>Gets whether <see cref="Failure"/> speaks for the asked window, so the scene check leaves it alone.</summary>
+    public virtual bool ReportsItsWindow => false;
 }

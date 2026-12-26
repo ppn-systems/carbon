@@ -20,8 +20,8 @@ internal sealed class ToolWords
     /// <summary>Gets <c>CARBON_PREVIEW_AGE</c>, seconds into a moment preview at the shot.</summary>
     public string? PreviewAge { get; init; }
 
-    /// <summary>Gets <c>CARBON_OMEN_SECONDS</c>, the time left of the boss omen sample.</summary>
-    public float OmenSeconds { get; init; } = 40f;
+    /// <summary>Gets <c>CARBON_OMEN_SECONDS</c>, the time left of the boss omen sample; 40 when not given.</summary>
+    public float OmenSeconds { get; init; }
 
     /// <summary>Gets <c>CARBON_CAPTURE_CAST</c>, the skill to cast.</summary>
     public string? Cast { get; init; }
@@ -44,17 +44,14 @@ internal sealed class ToolWords
     /// <summary>Gets whether <c>CARBON_EQUIP_ARMOR=1</c>.</summary>
     public bool EquipArmor { get; init; }
 
-    /// <summary>Gets <c>CARBON_AUCTION_PRICE</c>, the price of the first listing.</summary>
-    public long AuctionPrice { get; init; } = 250L;
+    /// <summary>Gets <c>CARBON_AUCTION_PRICE</c>, the price of the first listing; 250 when not given.</summary>
+    public long AuctionPrice { get; init; }
 
     /// <summary>Gets <c>CARBON_CRAFTING_SEARCH</c>.</summary>
     public string? CraftingSearch { get; init; }
 
     /// <summary>Gets <c>CARBON_CRAFTING_ITEM</c>.</summary>
     public string? CraftingItem { get; init; }
-
-    /// <summary>Gets <c>CARBON_MODS_DIR</c>.</summary>
-    public string? ModsDirectory { get; init; }
 
     /// <summary>Reads the words with <paramref name="get"/>, the environment's reader.</summary>
     public static ToolWords Read(Func<string, string?> get)
@@ -79,7 +76,6 @@ internal sealed class ToolWords
                 : 250L,
             CraftingSearch = get("CARBON_CRAFTING_SEARCH"),
             CraftingItem = get("CARBON_CRAFTING_ITEM"),
-            ModsDirectory = get("CARBON_MODS_DIR"),
         };
     }
 }

@@ -1,6 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.StatusEffects;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
 using Carbon.ScreenshotTool;
@@ -14,6 +19,20 @@ namespace Carbon.Desktop.Tests;
 /// <summary>A preview that shows nothing saves no picture and says why.</summary>
 public sealed class CapturePreviewFailureTests
 {
+    [Fact]
+    public void Apply_Death_StagesAFreshLootCountdownEveryFrame()
+    {
+        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        UiPreview death = PreviewList.Create(
+            new PreviewSeed(QuietWorld.For<IWorldSession>(), hud, ToolWords.Read(static _ => null), "death", Argument: string.Empty));
+
+        death.Update(40);
+        DeathView? first = hud.State.DeathPreview;
+        death.Update(41);
+
+        hud.State.DeathPreview.Should().NotBe(first, "a countdown staged once runs on while the frames do not");
+    }
+
     [Theory]
     [InlineData("inventory-tooltip:15")]
     [InlineData("inventory-split:15")]
