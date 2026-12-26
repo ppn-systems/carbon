@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -20,6 +21,7 @@ using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.Rendering.World.Boats;
+using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Maps.Hydrology;
 
@@ -30,6 +32,8 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
+
+    private readonly HeldTip _rodTip = new();
 
     public void Draw(
         GeometryBatch batch,
@@ -63,7 +67,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
         bool moving = ActorGait.IsDrawnWalking(remote.Velocity);
         bool attacking = remote.AttackAnimRemaining > 0f;
-        float sessionFlash = remote.HitFlashRemaining > 0f ? Math.Clamp(remote.HitFlashRemaining / 0.16f, 0f, 0.8f) : 0f;
+        float sessionFlash = remote.HitFlashRemaining > 0f ? Math.Clamp(remote.HitFlashRemaining / HurtWindow.Seconds, 0f, 0.8f) : 0f;
         float flash = feel.ScaleFlash(MathF.Max(sessionFlash, impact.FlashFor(remote.NetworkId) * 0.9f));
 
         CompiledVectorRig? rig = null;
@@ -72,6 +76,15 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         uint wadeSeed = (uint)remote.NetworkId;
         WadingRenderer.Wade wade = footing.Wade;
         bool remoteRiding = footing.IsRiding;
+        CastScene fishing = default;
+        if (remote.Kind == EntityKind.Player && remote.Cast.Cast != SeenCast.None)
+        {
+            bool hasRod = SeenAngler.HoldsRod(world, in remote, in footing);
+            fishing = CastDirector.OfAnother(remote.Cast, remote.Position, world.ChunkWorld.TileSize, hasRod, feel, animTime);
+        }
+
+        CastBody body = CastBody.OfAnother(in fishing, remote.Position, moving);
+        dir8 = body.Facing(dir8);
         bool suppressWade = footing.ClearOfWater;
         WaterFeel water = new(feel.ReduceMotion, feel.ReduceFlashes, plain);
         MountScene mounted = default;
@@ -143,14 +156,13 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     }
                 }
 
-                if (remote.MaxHealth > 0f && remote.CurrentHealth <= 0f)
+                if (IsDead(in remote))
                 {
-                    // A dead player lies where they fell until they respawn (ADR-031).
                     clip = DownedClip;
                     norm = true;
                     eval = 1f;
                 }
-                else if (attacking && ActPicture.IsShown(remote.ActiveActionKind, moving, footing.Aboard || remoteRiding || wade.State != SwimState.Walking))
+                else if (attacking && !body.Posed && ActPicture.IsShown(remote.ActiveActionKind, moving, footing.Aboard || remoteRiding || wade.State != SwimState.Walking))
                 {
                     remoteAction = new ActionState(
                         remote.ActiveActionKind,
@@ -266,9 +278,20 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                 (clip, eval, remoteRunLean) = (stride.Clip, stride.Time, stride.RunLean);
             }
 
+            if (body.Pose.Clip is { } holding)
+            {
+                clip = holding;
+            }
+
+            if (!body.Pose.ShowsRod)
+            {
+                remoteWeapon = null;
+                remoteLoadout = remoteLoadout with { WeaponId = 0 };
+            }
+
             if (rig is not null)
             {
-                bool remoteDead = remote.Kind == EntityKind.Player && remote.MaxHealth > 0f && remote.CurrentHealth <= 0f;
+                bool remoteDead = IsDead(in remote);
                 bool suppressRemoteArms = remoteDead || remoteAction.IsActive || attacking || remote.Attack.IsActive;
                 JumpVisualState jumpPose = remoteDead
                     ? default
@@ -330,7 +353,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     flash,
                     equippedItem: remoteWeapon,
                     action: remoteAction,
-                    swingTimer: ActPicture.SwingSeconds(remote.ActiveActionKind, remoteAction.IsActive, remote.AttackAnimRemaining),
+                    swingTimer: body.Posed ? 0f : ActPicture.SwingSeconds(remote.ActiveActionKind, remoteAction.IsActive, remote.AttackAnimRemaining),
                     palette: palette,
                     equipment: remoteLoadout,
                     art: art,
@@ -350,7 +373,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                         LegsTime = legsTime,
                         Upright = acting && feel.ReduceMotion,
                     }, remote.HitFlashRemaining, remoteDead),
-                    reduceFlashes: feel.ReduceFlashes);
+                    reduceFlashes: feel.ReduceFlashes,
+                    heldTipAngle: body.TipAngle,
+                    heldTip: _rodTip,
+                    heldBend: body.Pose.Bend);
+                Vector2 rodTip = _rodTip.Position ?? (remote.Position + new Vector2(0f, -20f));
                 if (tinted)
                 {
                     WadingRenderer.DrawFront(batch, bodyMark, art, world.ChunkWorld.TileSize, footPos, in wade, remote.Velocity, dir8, animTime, wadeSeed, water);
@@ -384,6 +411,9 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
                     ActorStatusPainter.Draw(batch, stand + jumpOffset, r, figureHeight, vfx, glyphTime, remote.NetworkId);
                 }
 
+                // What is held up sinks with a wader and rises with a jump.
+                Vector2 standing = remote.Position + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink);
+                FishingPresenter.Draw(batch, art, in fishing, rodTip, standing, ItemRarities.Of(world.Items.Rules, fishing.ItemId));
                 return;
             }
         }
@@ -392,6 +422,10 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, ActorAnimatio
         ActorStatusPainter.DrawBehind(batch, footPos + jumpOffset, r, r * 2f, vfx, animTime, remote.NetworkId);
         ActorStatusPainter.Draw(batch, footPos + jumpOffset, r, r * 2f, vfx, animTime, remote.NetworkId);
     }
+
+    // A dead player lies where they fell until they respawn (ADR-031).
+    internal static bool IsDead(in RemoteEntityView remote) =>
+        remote.Kind == EntityKind.Player && remote.MaxHealth > 0f && remote.CurrentHealth <= 0f;
 
     // The item, its beam and what glints around it; the marks under it are on the ground already.
     private void DrawLoot(GeometryBatch batch, IWorldReadModel world, in RemoteEntityView remote, List<PointLight> lights, ImpactFeelOptions feel, bool plain, float animTime)

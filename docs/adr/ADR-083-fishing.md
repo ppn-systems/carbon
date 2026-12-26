@@ -3,6 +3,7 @@
 - **Date**: 2026-12-23
 - **Status**: Accepted
 - **Scope**: `contracts/Carbon.Contracts.Items/`, `engine/Carbon.Items/`, `engine/Carbon.Economy/`, `server/`, `desktop/`, `resources/config/`, `resources/localization/`
+- **Amended by**: [ADR-153](ADR-153-others-see-a-cast.md) (người khác thấy một lượt câu; D2 và D8)
 
 ## Context
 

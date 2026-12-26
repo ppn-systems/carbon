@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.S2C;
+using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
@@ -11,7 +12,7 @@ using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Replication;
 
-/// <summary>Who comes and goes, what they wear and where they are: spawns, despawns, gear and the delta batch.</summary>
+/// <summary>Who comes and goes, what they wear, where they are and what they fish: spawns, despawns, gear, deltas and casts.</summary>
 internal sealed class RemoteEntitySession : SessionFeature
 {
     private readonly ReplicatedWorld _world;
@@ -102,6 +103,19 @@ internal sealed class RemoteEntitySession : SessionFeature
         }
     }
 
+    /// <summary>Takes what another player is seen to do with a line (ADR-153).</summary>
+    public void OnAnglerSeen(AnglerSeen pkt)
+    {
+        lock (_world.Gate)
+        {
+            if (_world.Entities.TryGet(pkt.NetworkId, out RemoteEntityState? angler))
+            {
+                angler.SeeCast(pkt);
+                _world.Entities.Changed();
+            }
+        }
+    }
+
     public void OnEntityDeltaBatch(EntityDeltaBatch pkt)
     {
         double snapshotTime = pkt.ServerTick / (double)_clock.TickRate;
@@ -122,6 +136,7 @@ internal sealed class RemoteEntitySession : SessionFeature
         subscriptions.Add(tcp.On<EntityDespawn>(this.OnEntityDespawn));
         subscriptions.Add(tcp.On<EntityDeltaBatch>(this.OnEntityDeltaBatch));
         subscriptions.Add(tcp.On<EntityEquipmentChanged>(this.OnEntityEquipmentChanged));
+        subscriptions.Add(tcp.On<AnglerSeen>(this.OnAnglerSeen));
     }
 
     /// <inheritdoc/>

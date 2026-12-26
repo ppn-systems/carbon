@@ -31,6 +31,11 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
     private const float Column = 160f;
     private const float Row = 168f;
     private const float FirstY = 160f;
+
+    // The first page holds a fifth row, so its rows stand closer, those who face up and down the page less off their line.
+    private const float CloseRow = 138f;
+    private const float CloseFirstY = 128f;
+    private const float CloseShare = 0.4f;
     private const uint IronRod = 372U;
     private const uint Minnow = 374U;
 
@@ -63,6 +68,19 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
         new("low held", FishingPhase.Caught, CastStory.LiftSeconds + 0.4f, Low: true),
     ];
 
+    // What another angler looks like: the word told of the cast and how long ago.
+    private static readonly (string Label, SeenCast Cast, float Age)[] s_seen =
+    [
+        ("thrown", SeenCast.Thrown, 0.38f),
+        ("found lying", SeenCast.Lying, 0.6f),
+        ("as it ends", SeenCast.Landed, 0.2f),
+        ("landed", SeenCast.Landed, SeenCastStory.BiteSeconds + 0.5f),
+        ("held", SeenCast.Landed, SeenCastStory.BiteSeconds + CastStory.LiftSeconds + 0.4f),
+        ("got away", SeenCast.GotAway, SeenCastStory.BiteSeconds + 0.2f),
+        ("came back bare", SeenCast.Empty, 0.28f),
+        ("wound in", SeenCast.CalledOff, 0.2f),
+    ];
+
     public void Draw(SheetSurface surface)
     {
         VectorArtLibrary art = surface.Art;
@@ -76,11 +94,16 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
         {
             for (int col = 0; col < s_first.Length; col++)
             {
-                Cell(surface, hero, iron, FootAt(col, row, s_rows[row]), s_rows[row], s_first[col], s_fish[0]);
+                Cell(surface, hero, iron, FootAt(col, row, s_rows[row], CloseRow, CloseFirstY, CloseShare), s_rows[row], s_first[col], s_fish[0]);
             }
         }
 
-        End(surface, s_first, "A CAST: EAST, WEST, NORTH, SOUTH", "fishing.bmp");
+        for (int col = 0; col < s_seen.Length; col++)
+        {
+            Seen(surface, hero, iron, FootAt(col, s_rows.Length, Direction8.East, CloseRow, CloseFirstY), col, s_fish[0]);
+        }
+
+        End(surface, s_first, "A CAST: EAST, WEST, NORTH, SOUTH; LAST ROW AS OTHERS SEE IT", "fishing.bmp", seen: true);
 
         Begin(surface);
         for (int col = 0; col < s_second.Length; col++)
@@ -104,7 +127,7 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
             }
         }
 
-        End(surface, s_second, "ENDS AND LOW: EAST, WEST; RARITIES; WOOD, IRON, CRYSTAL", "fishing_ends.bmp");
+        End(surface, s_second, "ENDS AND LOW: EAST, WEST; RARITIES; WOOD, IRON, CRYSTAL", "fishing_ends.bmp", seen: false);
     }
 
     private static void Begin(SheetSurface surface)
@@ -115,7 +138,7 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
         geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen);
     }
 
-    private static void End(SheetSurface surface, Shot[] shots, string title, string file)
+    private static void End(SheetSurface surface, Shot[] shots, string title, string file, bool seen)
     {
         GeometryBatch geom = surface.Geometry;
         SpriteBatch sprites = surface.Sprites;
@@ -128,16 +151,22 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
             surface.Label(shots[col].Label, new Vector2((col * Column) + 60f, 30f), SheetColours.White, 0.65f);
         }
 
+        for (int col = 0; seen && col < s_seen.Length; col++)
+        {
+            float under = CloseFirstY + (s_rows.Length * CloseRow) + 14f;
+            surface.Label(s_seen[col].Label, new Vector2((col * Column) + 24f, under), SheetColours.White, 0.65f);
+        }
+
         sprites.End();
         surface.Save(file);
     }
 
     // The figure stands away from where it casts, so the whole cast stays in its cell.
-    private static Vector2 FootAt(int col, int row, Direction8 direction)
+    private static Vector2 FootAt(int col, int row, Direction8 direction, float pitch = Row, float first = FirstY, float share = 1f)
     {
         float x = direction == Direction8.East ? 46f : direction == Direction8.West ? 114f : 80f;
         float y = direction == Direction8.South ? -40f : direction == Direction8.North ? 30f : 0f;
-        return new Vector2((col * Column) + x, FirstY + (row * Row) + y) / Zoom;
+        return new Vector2((col * Column) + x, first + (row * pitch) + (y * share)) / Zoom;
     }
 
     // Tells the director what the server would have, at the times it would have, then draws the last of it.
@@ -151,7 +180,6 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
         (uint Fish, ItemRarity Rarity) catchOf)
     {
         GeometryBatch geom = surface.Geometry;
-        VectorArtLibrary art = surface.Art;
         geom.MinLineThickness = shot.Low ? 0f : ArtPixel;
         float reach = direction == Direction8.South ? 30f : direction == Direction8.North ? 40f : 42f;
         Vector2 water = foot + (direction.ToVector() * reach);
@@ -185,6 +213,32 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
             scene = At(shot.Phase, 10f + age);
         }
 
+        Figure(surface, hero, rod, foot, direction, in scene, catchOf.Rarity);
+        FishingPresenter.DrawBiteMark(geom, in scene, foot);
+    }
+
+    // The same cast as another sees it: told as the server tells it, and drawn without the mark of a bite.
+    private static void Seen(
+        SheetSurface surface, CompiledVectorRig hero, CompiledItemVectorArt rod, Vector2 foot, int col, (uint Fish, ItemRarity Rarity) catchOf)
+    {
+        surface.Geometry.MinLineThickness = ArtPixel;
+        Vector2 water = foot + (Direction8.East.ToVector() * 42f);
+        RemoteCast cast = new(s_seen[col].Cast, (int)MathF.Floor(water.X / Tile), (int)MathF.Floor(water.Y / Tile), (ushort)catchOf.Fish, s_seen[col].Age);
+        CastScene scene = CastDirector.OfAnother(in cast, foot, Tile, true, new ImpactFeelOptions(), 10f + cast.Age);
+        Figure(surface, hero, rod, foot, Direction8.East, in scene, catchOf.Rarity);
+    }
+
+    private static void Figure(
+        SheetSurface surface,
+        CompiledVectorRig hero,
+        CompiledItemVectorArt rod,
+        Vector2 foot,
+        Direction8 direction,
+        in CastScene scene,
+        ItemRarity rarity)
+    {
+        GeometryBatch geom = surface.Geometry;
+        VectorArtLibrary art = surface.Art;
         CastPose pose = CastPoser.Of(in scene, foot);
         ActorFeedbackRenderer.DrawContactShadow(geom, foot, 9f);
         HeldTip tip = new();
@@ -192,7 +246,7 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
             geom, hero, foot, scene.Shows ? scene.Facing : direction, pose.Clip ?? "idle", 0.2f, isNormalized: false,
             equippedItem: pose.ShowsRod ? rod : null, art: art, heldTipAngle: scene.Shows ? pose.RodAngle : null, heldTip: tip,
             heldBend: pose.Bend);
-        FishingPresenter.Draw(geom, art, in scene, tip.Position ?? foot, foot, catchOf.Rarity);
+        FishingPresenter.Draw(geom, art, in scene, tip.Position ?? foot, foot, rarity);
     }
 
     // The first moment the float of this seed twitches, a little way in.

@@ -38,7 +38,7 @@ internal sealed class OwnBlows
         _local.Health = pkt.RemainingHealth;
         if (pkt.Damage > 0f)
         {
-            _action.HitFlashTimer = HitFlash.Seconds;
+            _action.HitFlashTimer = HurtWindow.Seconds;
             _action.VignetteTimer = IWorldCombatView.HitVignetteFadeSeconds;
         }
 
