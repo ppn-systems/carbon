@@ -62,7 +62,8 @@ internal static class MonitoringStep
                 return players.Count;
             },
             () => worlds.Wire.Transports.ResolveHub()?.Count ?? 0,
-            () => worlds.Directory.Saves.PendingCount + community.Social.Flushing.QueuedSaveCount,
+            worlds.Directory.Saves.CountUnsaved,
+            () => community.Social.Flushing.QueuedSaveCount,
             logger,
             TimeProvider.System);
 

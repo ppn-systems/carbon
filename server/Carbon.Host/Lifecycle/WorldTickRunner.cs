@@ -71,8 +71,8 @@ internal sealed class WorldTickRunner
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _stopHost = stopHost ?? throw new ArgumentNullException(nameof(stopHost));
-        _tickInterval = TimeSpan.FromSeconds(1.0 / Math.Max(1, (int)world.TickRate));
-        _flushEveryTicks = flushEveryTicks is > 0 ? flushEveryTicks.Value : Math.Max(1, world.TickRate * 10);
+        _tickInterval = TimeSpan.FromSeconds(1.0 / world.TickRate);
+        _flushEveryTicks = flushEveryTicks is > 0 ? flushEveryTicks.Value : world.TickRate * 10;
     }
 
     /// <summary>Gets where each tick's time is recorded.</summary>

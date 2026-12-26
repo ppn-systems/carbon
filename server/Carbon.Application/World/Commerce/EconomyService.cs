@@ -53,7 +53,7 @@ internal sealed class EconomyService
         TileWalkabilityGrid ground)
     {
         _entropy = entropy ?? throw new ArgumentNullException(nameof(entropy));
-        _tickRate = tickRate == 0 ? (ushort)30 : tickRate;
+        _tickRate = tickRate;
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _groundLoot = groundLoot ?? throw new ArgumentNullException(nameof(groundLoot));

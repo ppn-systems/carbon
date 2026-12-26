@@ -35,15 +35,15 @@ public sealed class ModScriptCommandExecutor
         IScriptContext context,
         ModScriptRolls rolls,
         IWorldAdminService? world,
-        IOnlinePlayerRoster? roster = null,
-        ushort tickRate = 30)
+        IOnlinePlayerRoster? roster,
+        ushort tickRate)
     {
         _runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
         _context = context ?? throw new ArgumentNullException(nameof(context));
         _rolls = rolls ?? throw new ArgumentNullException(nameof(rolls));
         _world = world;
         _roster = roster;
-        _tickRate = tickRate > 0 ? tickRate : (ushort)30;
+        _tickRate = tickRate;
     }
 
     /// <summary>Runs <paramref name="commandName"/> on behalf of <paramref name="invocation"/>.</summary>

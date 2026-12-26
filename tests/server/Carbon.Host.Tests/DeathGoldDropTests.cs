@@ -182,7 +182,8 @@ public sealed class DeathGoldDropTests
                 this.Clock,
                 (_, _, _) => false,
                 this.GroundLoot,
-                _ => { });
+                _ => { },
+                30);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,

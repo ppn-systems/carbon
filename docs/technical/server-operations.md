@@ -4,7 +4,7 @@ What the person who runs a dedicated server has. Backups and restores are in [pe
 
 ## Status
 
-- Every 60 s one information line: players in a world, connections, memory, tick average, 99th percentile and maximum over the last minute of ticks, overruns (ticks longer than the interval, 33 ms at 30 Hz), ticks lost against the wall clock, the age of the last good save, how long the last save took and the saves still queued.
+- Every 60 s one information line: players in a world, connections, memory, tick average, 99th percentile and maximum over the last minute of ticks, overruns (ticks longer than the interval, 33 ms at 30 Hz), ticks lost against the wall clock, the age of the last good save, how long the last save took and what a crash now would lose: `unsaved_characters`, `unsaved_chunks` (the worlds, counted as the last line of a failed stop counts them) and `unsaved_social` (friends and guilds still to be written).
 - A warning at most once a minute while more than 5 % of the last minute's ticks overran, or every save has failed for 60 s.
 - `/status` prints the same numbers. The owner and the console may run it (`command.status`).
 - Every log line starts with the UTC time. `CARBON_LOG_LEVEL` is `Information` by default.
@@ -12,6 +12,8 @@ What the person who runs a dedicated server has. Backups and restores are in [pe
 ## Health check
 
 The dedicated server writes the tick number into `carbon-heartbeat` in the temporary directory (`/tmp` in the image) at most every 5 s, and only while the tick counter moves. The compose file's health check fails when the file is older than 30 s. A local world writes none.
+
+A failed health check restarts nothing by itself: a world that is stuck is shown as unhealthy and stays stuck until the operator restarts it.
 
 ## Stopping
 
@@ -22,6 +24,8 @@ The dedicated server writes the tick number into `carbon-heartbeat` in the tempo
 | `/stop cancel` | Calls a scheduled stop off and tells the players. |
 
 In the last 60 s the server refuses sign-ins and registration (the client says why and keeps trying, [ADR-129](../adr/ADR-129-a-closing-server-answers-try-again.md)), entering the world, and new tower, rift, guild war, duel and base defence entries.
+
+Under the compose file `/stop` starts the server anew, because its restart policy is `unless-stopped`; `docker compose stop carbon-host` keeps it down.
 
 SIGTERM (`docker stop`) stops at once unless `CARBON_STOP_NOTICE_SECONDS` is set, from 1 to 15: the server then warns the players that long first (the compose file sets 5). A second SIGTERM ends the wait.
 
