@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
@@ -11,8 +10,6 @@ using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using System;
-using System.Collections.Generic;
-using System.Numerics;
 using System.Threading;
 
 namespace Carbon.Application.World.Progression;
@@ -28,8 +25,7 @@ internal sealed class CharacterGrowth(
     CharacterProgressionService progression,
     PlayerUpdateReplicator updates,
     TimeProvider time,
-    Dictionary<ulong, NpcActorProfile> actors,
-    NpcCatalog npcs)
+    NpcReach people)
 {
     /// <summary>Spends unspent points; takes the world lock.</summary>
     public OpStatus TryAllocatePoint(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1)
@@ -76,19 +72,12 @@ internal sealed class CharacterGrowth(
 
             if (operation == SkillTrainingOp.Start || npcNetworkId != 0UL)
             {
-                if (!actors.TryGetValue(npcNetworkId, out NpcActorProfile npcMeta) ||
-                    npcMeta.Kind != EntityKind.Npc ||
-                    (npcs.GetSpec(npcMeta.ArchetypeId).Capabilities & NpcCapabilities.SkillMaster) == 0)
+                if (!people.TryGetPerson(npcNetworkId, NpcCapabilities.SkillMaster, out _))
                 {
                     return OpStatus.Invalid;
                 }
 
-                if (!simulation.TryGetEntityByNetworkId(npcNetworkId, out Entity npcEntity) ||
-                    !simulation.Entities.HasTransform(state.Entity) ||
-                    !simulation.Entities.HasTransform(npcEntity) ||
-                    Vector2.DistanceSquared(
-                        simulation.Entities.GetTransform(state.Entity).Position,
-                        simulation.Entities.GetTransform(npcEntity).Position) > EconomyService.VendorRangeSq)
+                if (!people.TryGetBody(npcNetworkId, out Entity master) || !people.IsBeside(state.Entity, master))
                 {
                     return OpStatus.Forbidden;
                 }

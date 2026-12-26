@@ -12,7 +12,7 @@ using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Actors;
 
-/// <summary>Whether an NPC that offers something stands near a point. Called only under the world lock.</summary>
+/// <summary>The people of the world a player walks up to: who they are and who stands beside them. Called only under the world lock.</summary>
 internal sealed class NpcReach
 {
     private readonly WorldSimulation _simulation;
@@ -28,6 +28,23 @@ internal sealed class NpcReach
         _npcs = npcs;
         _npcLayer = npcLayer;
     }
+
+    /// <summary>Gets the NPC with that network id.</summary>
+    public bool TryGetPerson(ulong networkId, out NpcActorProfile person) =>
+        _actorsByNetworkId.TryGetValue(networkId, out person) && person.Kind == EntityKind.Npc;
+
+    /// <summary>Gets the NPC with that network id who offers <paramref name="capability"/>.</summary>
+    public bool TryGetPerson(ulong networkId, NpcCapabilities capability, out NpcActorProfile person) =>
+        this.TryGetPerson(networkId, out person) && (_npcs.GetSpec(person.ArchetypeId).Capabilities & capability) != 0;
+
+    /// <summary>Gets the body of that person, when they have a place in the world.</summary>
+    public bool TryGetBody(ulong networkId, out Entity body) =>
+        _simulation.TryGetEntityByNetworkId(networkId, out body) && _simulation.Entities.HasTransform(body);
+
+    /// <summary>Gets whether <paramref name="player"/> stands within talking reach of <paramref name="body"/>.</summary>
+    public bool IsBeside(Entity player, Entity body) =>
+        _simulation.Entities.HasTransform(player) && _simulation.Entities.HasTransform(body) &&
+        this.IsWithinReach(_simulation.Entities.GetTransform(player).Position, body);
 
     /// <summary>Gets whether an NPC with any of the capabilities stands within the squared radius.</summary>
     public bool HasCapableNpcNear(Vector2 worldPos, float radiusSq, NpcCapabilities requiredCapabilities)
@@ -96,8 +113,7 @@ internal sealed class NpcReach
         foreach (KeyValuePair<ulong, NpcActorProfile> actor in _actorsByNetworkId)
         {
             if (actor.Value.Kind == EntityKind.Npc && (_npcs.GetSpec(actor.Value.ArchetypeId).Capabilities & NpcCapabilities.Auction) != 0 &&
-                _simulation.TryGetEntityByNetworkId(actor.Key, out Entity npc) && _simulation.Entities.HasTransform(npc) &&
-                Vector2.DistanceSquared(position, _simulation.Entities.GetTransform(npc).Position) <= StationReach.NpcPx * StationReach.NpcPx)
+                this.TryGetBody(actor.Key, out Entity npc) && this.IsWithinReach(position, npc))
             {
                 return true;
             }
@@ -105,4 +121,7 @@ internal sealed class NpcReach
 
         return false;
     }
+
+    private bool IsWithinReach(Vector2 position, Entity body) =>
+        Vector2.DistanceSquared(position, _simulation.Entities.GetTransform(body).Position) <= StationReach.NpcPx * StationReach.NpcPx;
 }

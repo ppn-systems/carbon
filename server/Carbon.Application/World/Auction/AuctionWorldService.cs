@@ -13,7 +13,6 @@ using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Simulation.World;
 
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Replication;
@@ -30,8 +29,7 @@ internal sealed class AuctionWorldService
     private readonly HeldCommitQueue<AuctionTicket> _queue;
     private readonly HeldCharacterSettlement _settlement;
     private readonly BagReplicator _replicator;
-    private readonly PlayerRegistry _players;
-    private readonly WorldSimulation _simulation;
+    private readonly LivingPlayers _living;
     private readonly CharacterPersistenceService _persistence;
     private readonly WorldTables _tables;
     private readonly Func<Vector2, bool> _isNearAuctioneer;
@@ -41,8 +39,7 @@ internal sealed class AuctionWorldService
     private readonly IWorldClock _clock;
 
     public AuctionWorldService(
-        PlayerRegistry players,
-        WorldSimulation simulation,
+        LivingPlayers living,
         CharacterPersistenceService persistence,
         HeldCharacterSettlement settlement,
         BagReplicator replicator,
@@ -53,8 +50,7 @@ internal sealed class AuctionWorldService
         Func<ulong, bool> isBagLocked,
         IWorldClock clock)
     {
-        _players = players;
-        _simulation = simulation;
+        _living = living;
         _persistence = persistence;
         _settlement = settlement;
         _replicator = replicator;
@@ -108,8 +104,7 @@ internal sealed class AuctionWorldService
 
     private AuctionResultCode PrepareLocked(AuctionTicket ticket)
     {
-        if (!_players.TryGetByConnection(ticket.ConnectionId, out PlayerState? state) || state.IsDead ||
-            !_simulation.Entities.HasTransform(state.Entity))
+        if (!_living.TryGet(ticket.ConnectionId, out PlayerState? state, out Vector2 position))
         {
             return AuctionResultCode.Unavailable;
         }
@@ -124,7 +119,7 @@ internal sealed class AuctionWorldService
             return AuctionResultCode.Ok;
         }
 
-        if (!_isNearAuctioneer(_simulation.Entities.GetTransform(state.Entity).Position))
+        if (!_isNearAuctioneer(position))
         {
             return AuctionResultCode.OutOfReach;
         }
