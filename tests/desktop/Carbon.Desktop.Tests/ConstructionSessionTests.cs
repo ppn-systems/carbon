@@ -3,8 +3,11 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
@@ -30,7 +33,7 @@ public sealed class ConstructionSessionTests
         _world = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL));
         (int sx, int sy) = _world.SpawnTile;
         _world.UpdateAroundPosition(new Vector2(sx * TileSize, sy * TileSize), chunkRadius: 2, evictionRadius: 4);
-        ConstructionSession probe = new();
+        PlacementPreview probe = new();
         for (int dy = -12; dy <= 12 && _freeTile == default; dy++)
         {
             for (int dx = -12; dx <= 12; dx++)
@@ -48,9 +51,9 @@ public sealed class ConstructionSessionTests
     public void PreviewLocked_LocalPlayerOnTheTile_IsBlockedByEntity()
     {
         _freeTile.Should().NotBe((0, 0), "the spawn area has a free tile for a wall");
-        ConstructionSession construction = new();
+        PlacementPreview preview = new();
 
-        BuildOutcomeCode result = construction.PreviewLocked(_world, _catalog, [], TileCenter(_freeTile), TileSize, _freeTile.X, _freeTile.Y, StructureKind.WoodWall, StructureRotation.North);
+        BuildOutcomeCode result = preview.PreviewLocked(_world, _catalog, [], TileCenter(_freeTile), TileSize, _freeTile.X, _freeTile.Y, StructureKind.WoodWall, StructureRotation.North);
 
         result.Should().Be(BuildOutcomeCode.BlockedByEntity);
     }
@@ -61,29 +64,30 @@ public sealed class ConstructionSessionTests
     [InlineData(EntityKind.Projectile, BuildOutcomeCode.Ok)]
     public void PreviewLocked_RemoteOnTheTile_BlocksUnlessLootOrProjectile(EntityKind kind, BuildOutcomeCode expected)
     {
-        ConstructionSession construction = new();
+        PlacementPreview preview = new();
         RemoteEntityView remote = new(1UL, kind, string.Empty, TileCenter(_freeTile), Vector2.Zero, 7f, 1f, 1f);
 
-        BuildOutcomeCode result = construction.PreviewLocked(_world, _catalog, [remote], s_farAway, TileSize, _freeTile.X, _freeTile.Y, StructureKind.WoodWall, StructureRotation.North);
+        BuildOutcomeCode result = preview.PreviewLocked(_world, _catalog, [remote], s_farAway, TileSize, _freeTile.X, _freeTile.Y, StructureKind.WoodWall, StructureRotation.North);
 
         result.Should().Be(expected);
     }
 
     [Fact]
-    public void ApplyMarkerLocked_Blueprint_ImportsTheSiteSoPreviewsSeeIt_ThenCompleteForgetsIt()
+    public void ApplyConstructionMarker_Blueprint_ImportsTheSiteSoPreviewsSeeIt_ThenCompleteForgetsIt()
     {
-        ConstructionSession construction = new();
+        ConstructionSession construction = this.SessionOver(_world);
         ConstructionMarker blueprint = new(_freeTile.X, _freeTile.Y, 1, 1, StructureKind.WoodWall, StructureRotation.North, ConstructionStage.Blueprint, 0.5f, IsDeconstruction: false);
 
-        construction.ApplyMarkerLocked(in blueprint, _world, _catalog);
+        construction.ApplyConstructionMarker(in blueprint);
 
         List<ConstructionMarker> markers = [];
-        construction.CopyMarkersLocked(markers);
+        construction.CopyConstructionMarkers(markers);
         markers.Should().ContainSingle().Which.Should().Be(blueprint);
-        construction.PreviewLocked(_world, _catalog, [], s_farAway, TileSize, _freeTile.X, _freeTile.Y, StructureKind.WoodWall, StructureRotation.North)
+        new PlacementPreview()
+            .PreviewLocked(_world, _catalog, [], s_farAway, TileSize, _freeTile.X, _freeTile.Y, StructureKind.WoodWall, StructureRotation.North)
             .Should().Be(BuildOutcomeCode.BlockedByConstructionSite, "the client ledger imported the pushed site");
 
-        construction.ApplyMarkerLocked(blueprint with { Stage = ConstructionStage.Complete, Progress = 1f }, _world, _catalog);
+        construction.ApplyConstructionMarker(blueprint with { Stage = ConstructionStage.Complete, Progress = 1f });
 
         _world.Construction.TryGetSiteAt(_freeTile.X, _freeTile.Y, out _, out _, out _).Should().BeFalse("a finished site leaves the ledger");
     }
@@ -91,16 +95,22 @@ public sealed class ConstructionSessionTests
     [Fact]
     public void ClearLocked_ForgetsEveryMarker()
     {
-        ConstructionSession construction = new();
+        ConstructionSession construction = this.SessionOver(null);
         ConstructionMarker marker = new(1, 1, 1, 1, StructureKind.WoodWall, StructureRotation.North, ConstructionStage.Frame, 0.1f, IsDeconstruction: true);
-        construction.ApplyMarkerLocked(in marker, world: null, _catalog);
+        construction.ApplyConstructionMarker(in marker);
 
         construction.ClearLocked();
 
         List<ConstructionMarker> markers = [];
-        construction.CopyMarkersLocked(markers);
+        construction.CopyConstructionMarkers(markers);
         markers.Should().BeEmpty();
     }
 
     private static Vector2 TileCenter((int X, int Y) tile) => new((tile.X + 0.5f) * TileSize, (tile.Y + 0.5f) * TileSize);
+
+    private ConstructionSession SessionOver(ChunkWorld2D? world)
+    {
+        ReplicatedWorld replicated = new() { ChunkWorld = world };
+        return new ConstructionSession(replicated, new LocalAvatar(replicated), new SyncedStructureCatalog(), static () => []);
+    }
 }

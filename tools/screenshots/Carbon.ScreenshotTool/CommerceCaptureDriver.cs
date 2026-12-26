@@ -99,7 +99,7 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
             if (found > 0 && _tries % 2 == 0)
             {
                 (int sx, int sy) = s_around[_tries / 2 / found % 4];
-                _ = session.TryPlaceStructure(_chests[_tries / 2 % found].X + sx, _chests[_tries / 2 % found].Y + sy, StructureKind.WoodChest);
+                _ = session.Building.TryPlaceStructure(_chests[_tries / 2 % found].X + sx, _chests[_tries / 2 % found].Y + sy, StructureKind.WoodChest);
                 _tries++;
                 return;
             }
@@ -107,7 +107,7 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
             float tile = session.ChunkWorld.TileSize;
             Vector2 me = session.LocalPlayerInterpolatedPosition;
             (int dx, int dy) = s_around[_tries++ % s_around.Length];
-            _ = session.TryPlaceStructure((int)MathF.Floor(me.X / tile) + dx, (int)MathF.Floor(me.Y / tile) + dy, StructureKind.WoodChest);
+            _ = session.Building.TryPlaceStructure((int)MathF.Floor(me.X / tile) + dx, (int)MathF.Floor(me.Y / tile) + dy, StructureKind.WoodChest);
         }
         else if (hud.ChestWindow.Content is null)
         {

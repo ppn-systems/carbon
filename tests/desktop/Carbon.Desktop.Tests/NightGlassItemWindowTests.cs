@@ -7,6 +7,7 @@ using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -96,7 +97,8 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
         HudWindowInput press = new(cross, Width, Height, LeftPressed: true);
         _hud.Input.DeliverInput(session, in press);
 
-        session.ReceivedCalls().Should().NotContain(call => call.GetMethodInfo().Name.StartsWith("Try", System.StringComparison.Ordinal));
+        session.ReceivedCalls().Concat(session.Building.ReceivedCalls()).Concat(session.Bag.ReceivedCalls())
+            .Should().NotContain(call => call.GetMethodInfo().Name.StartsWith("Try", System.StringComparison.Ordinal));
         _hud.PlayerWindow.IsOpen.Should().BeFalse();
     }
 
