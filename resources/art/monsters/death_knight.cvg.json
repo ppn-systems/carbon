@@ -684,7 +684,7 @@
         { "t": 1.0, "bones": {} }
       ]
     },
-    "attack_cast": {
+    "attack_spell": {
       "duration": 0.55,
       "loop": false,
       "phaseMarks": { "windupEnd": 0.45, "travelEnd": 0.65, "activeEnd": 0.8 },

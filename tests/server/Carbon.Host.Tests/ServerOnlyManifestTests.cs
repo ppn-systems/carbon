@@ -2,6 +2,7 @@
 
 using Carbon.Contracts.Config.S2C;
 using Carbon.Economy;
+using Carbon.Host.Composition;
 using Carbon.Infrastructure.Config;
 using FluentAssertions;
 using Xunit;
@@ -14,7 +15,7 @@ public sealed class ServerOnlyManifestTests
     [Fact]
     public void Manifest_ForAClient_DoesNotNameTheChancesOfRareFinds()
     {
-        GameConfigStore config = GameConfigStore.Load(GameEconomy.FindConfigDirectory(System.AppContext.BaseDirectory)!, Program.ServerOnlyDocuments);
+        GameConfigStore config = GameConfigStore.Load(GameEconomy.FindConfigDirectory(System.AppContext.BaseDirectory)!, ContentStep.ServerOnlyDocuments);
 
         using ConfigManifest manifest = config.CreateManifest();
 

@@ -93,7 +93,7 @@ internal sealed class LakeArena
         ChunkWorld2D world = new(new ProceduralWorldGenerator(99UL), tileSize: Tile);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
         Chunk2D chunk = world.GetOrCreateChunk(0, 0);
-        chunk.ClearProps();
+        _ = chunk.Props.RemoveAll(static _ => true);
         for (int y = 0; y < Chunk2D.Size; y++)
         {
             for (int x = 0; x < Chunk2D.Size; x++)

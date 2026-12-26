@@ -31,7 +31,7 @@ stage,monster,biomes,ttk_s,ttd_s,ttk_over_median
 27,frost_wolf,FrozenTundra AlpinePeaks,4.46,21,0.494
 27,gnoll_raider,LushPlains Savanna,8.2,20,0.909
 27,gnoll_trapper,LushPlains Savanna,5.84,32,0.648
-27,moss_warden,AncientForest BlossomWoods,18.93,20,2.099
+27,moss_warden,AncientForest BlossomWoods,18.93,21,2.099
 27,orc_shaman,Savanna MistySwamp TropicalJungle,9.02,16,1
 27,rock_golem,DuneDesert RedMesa VolcanicAshland Cavern,10.13,18,1.123
 27,shade_panther,BlossomWoods TropicalJungle,9.9,13,1.097
@@ -50,7 +50,7 @@ stage,monster,biomes,ttk_s,ttd_s,ttk_over_median
 44,dust_djinn,DuneDesert,13.26,23,1.25
 44,gnoll_raider,LushPlains Savanna,8.92,25,0.841
 44,gnoll_trapper,LushPlains Savanna,6.21,40,0.585
-44,moss_warden,AncientForest BlossomWoods,21.98,26,2.073
+44,moss_warden,AncientForest BlossomWoods,21.98,27,2.073
 44,orc_shaman,Savanna MistySwamp TropicalJungle,9.81,20,0.925
 44,rock_golem,DuneDesert RedMesa VolcanicAshland Cavern,11.66,23,1.1
 44,sand_wyrm,DuneDesert RedMesa,17.78,14,1.677
@@ -72,7 +72,7 @@ stage,monster,biomes,ttk_s,ttd_s,ttk_over_median
 64,dust_djinn,DuneDesert,8.71,24,1.221
 64,gnoll_raider,LushPlains Savanna,5.79,26,0.811
 64,gnoll_trapper,LushPlains Savanna,3.94,42,0.551
-64,moss_warden,AncientForest BlossomWoods,15.13,27,2.119
+64,moss_warden,AncientForest BlossomWoods,15.13,28,2.119
 64,orc_shaman,Savanna MistySwamp TropicalJungle,6.37,21,0.892
 64,rock_golem,DuneDesert RedMesa VolcanicAshland Cavern,7.97,24,1.116
 64,sand_wyrm,DuneDesert RedMesa,12.05,14,1.688
@@ -94,7 +94,7 @@ stage,monster,biomes,ttk_s,ttd_s,ttk_over_median
 87,dust_djinn,DuneDesert,8.3,29,1.235
 87,gnoll_raider,LushPlains Savanna,5.45,31,0.811
 87,gnoll_trapper,LushPlains Savanna,3.62,51,0.539
-87,moss_warden,AncientForest BlossomWoods,14.99,33,2.231
+87,moss_warden,AncientForest BlossomWoods,14.99,34,2.231
 87,orc_shaman,Savanna MistySwamp TropicalJungle,5.99,25,0.892
 87,rock_golem,DuneDesert RedMesa VolcanicAshland Cavern,7.85,29,1.168
 87,sand_wyrm,DuneDesert RedMesa,11.79,17,1.755

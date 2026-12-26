@@ -34,9 +34,12 @@ internal readonly record struct CastFrame(Vector2 Origin, Vector2 Aim, float Sec
     public int Step => (int)MathF.Round(this.Seconds * StepsPerSecond);
 
     /// <summary>Gets the frame at <paramref name="progress"/> of an action of <paramref name="kind"/>.</summary>
-    public static CastFrame At(Vector2 origin, Vector2 aim, ActionAnimationKind kind, float progress, bool reduceMotion, float impactDistance = 0f)
+    public static CastFrame At(Vector2 origin, Vector2 aim, ActionAnimationKind kind, float progress, bool reduceMotion, float impactDistance = 0f) =>
+        Lasting(origin, aim, DurationOf(kind), progress, reduceMotion, impactDistance);
+
+    /// <summary>Gets the frame at <paramref name="progress"/> of an effect that lasts <paramref name="duration"/> seconds.</summary>
+    public static CastFrame Lasting(Vector2 origin, Vector2 aim, float duration, float progress, bool reduceMotion, float impactDistance = 0f)
     {
-        float duration = DurationOf(kind);
         float p = Math.Clamp(progress, 0f, 1f);
         float shown = reduceMotion ? ReducedMotionPose : p;
         float seconds = MathF.Floor((shown * duration * StepsPerSecond) + 1e-3f) / StepsPerSecond;

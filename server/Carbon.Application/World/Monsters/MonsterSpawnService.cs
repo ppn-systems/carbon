@@ -447,6 +447,5 @@ internal sealed class MonsterSpawnService
         }
 
         _simulation.Events.Clear<AttackPhaseChangedEvent>();
-        _simulation.Events.Clear<ProjectileLaunchedEvent>();
     }
 }

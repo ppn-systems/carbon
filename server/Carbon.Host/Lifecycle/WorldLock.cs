@@ -14,9 +14,6 @@ namespace Carbon.Host.Lifecycle;
 /// </summary>
 internal static class WorldLock
 {
-    /// <summary>The process exit code of a host that found its world open in another host.</summary>
-    public const int AlreadyOpenExitCode = 3;
-
     /// <summary>Appended to the database path; the client looks for the same name before it deletes a world.</summary>
     public const string FileSuffix = ".lock";
 
