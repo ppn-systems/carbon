@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -40,15 +39,6 @@ internal static class NameplateStyle
         <= 2 => Name,
         <= 9 => s_stronger,
         _ => s_farStronger,
-    };
-
-    /// <summary>Gets how many diamonds mark a rank on a named plate.</summary>
-    public static int Diamonds(MonsterRank rank) => rank switch
-    {
-        MonsterRank.Veteran => 1,
-        MonsterRank.Elite or MonsterRank.Champion => 2,
-        MonsterRank.Mythic or MonsterRank.Boss => 3,
-        MonsterRank.Normal or _ => 0,
     };
 
     /// <summary>

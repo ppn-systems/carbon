@@ -23,11 +23,9 @@ internal static class NameplateRenderer
                 continue;
             }
 
-            if (plate.Tier == NameplateTier.Pip)
+            if (plate.BarWidth <= 0f)
             {
-                Vector2 pip = new(plate.CentreX, plate.Bottom - plate.Scale.Round(4f));
-                NameplateStyle.DrawDiamond(batch, pip, plate.Scale.Round(NameplatePlate.PipSize), plate.Accent, plate.Alpha, plate.Scale);
-                continue;
+                DrawMarks(batch, in plate);
             }
 
             float barTop = plate.Bottom - plate.Scale.Line(1f) - plate.BarHeight;
@@ -58,7 +56,7 @@ internal static class NameplateRenderer
             float nameY = plate.TextBottom - plate.LineHeight;
             float x = MathF.Floor(plate.CentreX - (plate.NameRowWidth * 0.5f));
             ColorRgba outline = NameplateStyle.Fade(UiPalette.TextOutline, plate.Alpha);
-            if (title.Level.Length > 0 && plate.Tier == NameplateTier.Full)
+            if (title.Level.Length > 0)
             {
                 spriteBatch.DrawOutlinedString(nameFont, title.Level, scale.Units(x, nameY), NameplateStyle.Fade(plate.LevelColor, plate.Alpha), outline, 1f);
                 x += scale.Round(title.LevelWidth + NameplatePlate.LevelGap);
@@ -74,6 +72,21 @@ internal static class NameplateRenderer
                 Vector2 realm = scale.Units(plate.CentreX - (title.RealmWidth * scale.Pixels * 0.5f), nameY - plate.RealmHeight);
                 spriteBatch.DrawOutlinedString(realmFont, title.Realm, realm, NameplateStyle.Fade(plate.RealmColor, plate.Alpha), outline, 1f);
             }
+        }
+    }
+
+    // The diamonds of a plate without a bar: beside its name, or alone in its place.
+    private static void DrawMarks(GeometryBatch batch, in NameplatePlate plate)
+    {
+        float step = plate.Scale.Round(NameplatePlate.DiamondStep);
+        bool named = plate.Title is not null;
+        float x = named
+            ? MathF.Floor(plate.CentreX - (plate.NameRowWidth * 0.5f)) - plate.Scale.Round(8f)
+            : plate.CentreX + MathF.Floor((plate.Shows.Diamonds - 1) * step * 0.5f);
+        float y = named ? plate.TextBottom - MathF.Floor(plate.LineHeight * 0.5f) : plate.Bottom - plate.Scale.Round(4f);
+        for (int i = 0; i < plate.Shows.Diamonds; i++)
+        {
+            NameplateStyle.DrawDiamond(batch, new Vector2(x - (i * step), y), plate.Scale.Round(6f), plate.Accent, plate.Alpha, plate.Scale);
         }
     }
 
@@ -106,7 +119,7 @@ internal static class NameplateRenderer
             batch.FillRectangle(new RectangleF(x, top, fill, plate.Scale.Line(2f)), NameplateStyle.Fade(new ColorRgba(255, 255, 255, 85), alpha));
         }
 
-        if (plate.Tier == NameplateTier.Full)
+        if (plate.Shows.Bar == PlateBar.Target)
         {
             for (int segment = 1; segment <= 3; segment++)
             {
@@ -115,7 +128,7 @@ internal static class NameplateRenderer
             }
         }
 
-        for (int i = 0; i < plate.Diamonds; i++)
+        for (int i = 0; i < plate.Shows.Diamonds; i++)
         {
             Vector2 centre = new(x - plate.Scale.Round(6f) - (i * plate.Scale.Round(NameplatePlate.DiamondStep)), top + MathF.Floor(height * 0.5f));
             NameplateStyle.DrawDiamond(batch, centre, plate.Scale.Round(6f), plate.Accent, alpha, plate.Scale);

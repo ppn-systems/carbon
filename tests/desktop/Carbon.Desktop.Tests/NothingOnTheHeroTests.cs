@@ -72,6 +72,40 @@ public sealed class NothingOnTheHeroTests
     }
 
     [Fact]
+    public void The_heros_name_leaves_in_a_fight_and_comes_back()
+    {
+        StillWorld world = new();
+        Vector2 hero = new(40f * 32f, 40f * 32f);
+        world.StandHero(hero);
+        world.Entities.Clear();
+        world.Entities.Add(Monster(7UL, hero + new Vector2(120f, 0f)));
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using GameFontSet fonts = new(font);
+        CameraRig2D camera = new(new Camera2D(1280, 720), false);
+        camera.SnapTo(hero);
+        CombatFeedbackTracker feedback = new();
+        OverlayLayout layout = new(new LootLabelRenderer(new LootDropTracker()));
+        float time = 0f;
+        float Alpha(float seconds)
+        {
+            for (float passed = 0f; passed < seconds; passed += 0.1f)
+            {
+                time += 0.1f;
+                feedback.Update(world, world, 0.1f, time, null);
+                layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, time) with { Art = HeroArt.Library, RealmTitles = true });
+            }
+
+            return layout.Plates.ToArray().Where(static p => p.Id == ulong.MaxValue).Select(static p => p.Alpha).FirstOrDefault();
+        }
+
+        Alpha(1f).Should().Be(1f, "at rest the hero has their name");
+        world.Combat(new CombatFeedbackEvent(hero, 4f, false, false, TargetNetworkId: 7UL));
+        Alpha(0.5f).Should().Be(0f, "a blow was given to a monster");
+        Alpha(5f).Should().Be(0f, "six seconds have not passed");
+        Alpha(1f).Should().Be(1f, "the fight is over");
+    }
+
+    [Fact]
     public void The_plate_of_the_target_is_placed_first()
     {
         NameplatePlacement placement = new();

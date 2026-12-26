@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Maps.Building;
-using System;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -20,20 +19,18 @@ internal sealed class PlateWriter
 {
     private readonly NameplateTitleCache _titles = new();
 
-    /// <summary>Writes the plate of another actor; <see cref="NameplatePlate.Tier"/> is set.</summary>
+    /// <summary>Writes the plate of another actor; <see cref="NameplatePlate.Shows"/> is set.</summary>
     public void Write(ref NameplatePlate plate, in RemoteEntityView actor, in OverlayFrame frame, float distanceSq)
     {
         IWorldReadModel world = frame.World;
         plate.Accent = AccentOf(in actor, frame.Art);
-        bool boss = actor.Rank == MonsterRank.Boss;
-        bool hurt = NameplateTiers.IsHurt(in actor);
-        (plate.BarWidth, plate.BarHeight) = actor.MaxHealth <= 0f ? (0f, 0f) : plate.Tier switch
+        PlateContent shows = plate.Shows;
+        (plate.BarWidth, plate.BarHeight) = actor.MaxHealth <= 0f ? (0f, 0f) : shows.Bar switch
         {
-            NameplateTier.Full => (actor.MaxHealth >= 120f ? 76f : 68f, 9f),
-            NameplateTier.Named => (boss ? 72f : 52f, 6f),
-            NameplateTier.SmallBar => (36f, 5f),
-            NameplateTier.Tag => hurt ? (52f, 6f) : (0f, 0f),
-            NameplateTier.Pip or _ => (0f, 0f),
+            PlateBar.Target => (actor.MaxHealth >= 120f ? 76f : 68f, 8f),
+            PlateBar.Named => (shows.Diamonds >= 3 ? 72f : 52f, 5f),
+            PlateBar.Small => (36f, 4f),
+            PlateBar.None or _ => (0f, 0f),
         };
         OverlayScale scale = frame.Scale;
         plate.Scale = scale;
@@ -45,23 +42,17 @@ internal sealed class PlateWriter
             EntityKind.Monster or EntityKind.Projectile or EntityKind.LootDrop or _ =>
                 actor.CurrentHealth > actor.MaxHealth * 0.45f ? new ColorRgba(225, 29, 72, 255) : new ColorRgba(249, 115, 22, 255),
         };
-        plate.Diamonds = plate.Tier switch
-        {
-            NameplateTier.Full => Math.Max(1, NameplateStyle.Diamonds(actor.Rank)),
-            NameplateTier.Named => NameplateStyle.Diamonds(actor.Rank),
-            NameplateTier.Pip or NameplateTier.SmallBar or NameplateTier.Tag or _ => 0,
-        };
-        if (plate.Tier is NameplateTier.Pip or NameplateTier.SmallBar)
+        if (!shows.Name)
         {
             return;
         }
 
         GameFontSet fonts = frame.Fonts;
-        plate.NameFont = plate.Tier switch
+        plate.NameFont = shows.Face switch
         {
-            NameplateTier.Named => fonts.Caption,
-            NameplateTier.Full when boss => fonts.Display,
-            NameplateTier.Full or NameplateTier.Tag or NameplateTier.Pip or NameplateTier.SmallBar or _ => fonts.Ui,
+            PlateFace.Caption => fonts.Caption,
+            PlateFace.Display => fonts.Display,
+            PlateFace.Ui or _ => fonts.Ui,
         };
         plate.RealmFont = fonts.Caption;
 
@@ -76,9 +67,9 @@ internal sealed class PlateWriter
             isPlayer ? world.GetGuildTag(actor.Name) : string.Empty,
             isPlayer ? world.Achievements.GetTitle(actor.Name) : string.Empty,
             realm?.Code ?? "forsaken_stray",
-            plate.Tier == NameplateTier.Full ? actor.Level : (ushort)0,
+            shows.Level ? actor.Level : (ushort)0,
             nearForge,
-            frame.RealmTitles,
+            frame.RealmTitles && shows.TitleRow,
             GameText.Current.Version);
         plate.Title = _titles.Get(actor.NetworkId, in key, plate.NameFont, plate.RealmFont);
         plate.RealmColor = PowerRealmPalette.Accent(realm?.Tier ?? 1);

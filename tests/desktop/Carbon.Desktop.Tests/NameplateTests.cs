@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
@@ -11,7 +11,7 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>Plates over the world (prompt 148): no two shown ones overlap, and each actor gets the tier it earns.</summary>
+/// <summary>Plates over the world (prompt 148): no two shown ones overlap, and each actor shows what the table says.</summary>
 public sealed class NameplateTests
 {
     [Fact]
@@ -133,28 +133,78 @@ public sealed class NameplateTests
         window.Bytes.Should().Be(0, window.ToString());
     }
 
+    // kind, rank, distance, target, hurt, attacked lately: what stands over the head.
     [Theory]
-    [InlineData((byte)MonsterRank.Normal, false, false, false, (byte)NameplateTier.Pip)]
-    [InlineData((byte)MonsterRank.Veteran, false, false, false, (byte)NameplateTier.Pip)]
-    [InlineData((byte)MonsterRank.Normal, false, false, true, (byte)NameplateTier.SmallBar)]
-    [InlineData((byte)MonsterRank.Normal, false, true, true, (byte)NameplateTier.Named)]
-    [InlineData((byte)MonsterRank.Veteran, false, false, true, (byte)NameplateTier.Named)]
-    [InlineData((byte)MonsterRank.Elite, false, false, false, (byte)NameplateTier.Named)]
-    [InlineData((byte)MonsterRank.Boss, false, false, false, (byte)NameplateTier.Named)]
-    [InlineData((byte)MonsterRank.Normal, true, false, false, (byte)NameplateTier.Full)]
-    public void Tier_OfAMonster_FollowsTargetRankAttackAndHealth(byte rank, bool target, bool attacking, bool hurt, byte tier)
+    [InlineData(EntityKind.Monster, MonsterRank.Normal, 100f, false, false, false, "")]
+    [InlineData(EntityKind.Monster, MonsterRank.Normal, 100f, false, true, false, "bar:Small")]
+    [InlineData(EntityKind.Monster, MonsterRank.Normal, 100f, false, false, true, "name bar:Named")]
+    [InlineData(EntityKind.Monster, MonsterRank.Normal, 500f, true, false, false, "level name bar:Target")]
+    [InlineData(EntityKind.Monster, MonsterRank.Veteran, 100f, false, false, false, "diamonds:1")]
+    [InlineData(EntityKind.Monster, MonsterRank.Veteran, 100f, false, true, false, "name bar:Named diamonds:1")]
+    [InlineData(EntityKind.Monster, MonsterRank.Veteran, 100f, false, false, true, "name bar:Named diamonds:1")]
+    [InlineData(EntityKind.Monster, MonsterRank.Elite, 300f, false, false, false, "name diamonds:2")]
+    [InlineData(EntityKind.Monster, MonsterRank.Elite, 300f, false, true, false, "name bar:Named diamonds:2")]
+    [InlineData(EntityKind.Monster, MonsterRank.Boss, 300f, false, false, false, "name diamonds:3")]
+    [InlineData(EntityKind.Monster, MonsterRank.Boss, 300f, true, false, false, "level name bar:Target diamonds:3 Display")]
+    [InlineData(EntityKind.Monster, MonsterRank.Boss, 400f, false, false, false, "")]
+    [InlineData(EntityKind.Player, MonsterRank.Normal, 300f, false, false, false, "name")]
+    [InlineData(EntityKind.Player, MonsterRank.Normal, 300f, false, true, false, "name bar:Named")]
+    [InlineData(EntityKind.Player, MonsterRank.Normal, 100f, false, false, false, "title name")]
+    [InlineData(EntityKind.Player, MonsterRank.Normal, 300f, true, false, false, "title name bar:Named")]
+    [InlineData(EntityKind.Pet, MonsterRank.Normal, 300f, false, false, false, "Caption")]
+    [InlineData(EntityKind.Pet, MonsterRank.Normal, 300f, false, true, false, "bar:Named Caption")]
+    [InlineData(EntityKind.Pet, MonsterRank.Normal, 100f, false, false, false, "name Caption")]
+    [InlineData(EntityKind.Pet, MonsterRank.Normal, 100f, true, false, false, "name bar:Named Caption")]
+    [InlineData(EntityKind.Npc, MonsterRank.Normal, 300f, false, false, false, "")]
+    [InlineData(EntityKind.Npc, MonsterRank.Normal, 100f, false, false, false, "name")]
+    [InlineData(EntityKind.Npc, MonsterRank.Normal, 300f, true, false, false, "name")]
+    public void The_table_says_what_each_actor_shows(
+        EntityKind kind, MonsterRank rank, float distance, bool target, bool hurt, bool attacked, string shown)
     {
-        RemoteEntityView monster = new(7UL, EntityKind.Monster, "Slime", Vector2.Zero, Vector2.Zero, 7f, hurt ? 5f : 10f, 10f, Rank: (MonsterRank)rank);
+        PlateSubject subject = new(kind, rank, distance * distance, target, hurt, attacked);
 
-        NameplateTiers.Of(in monster, target, attacking).Should().Be((NameplateTier)tier);
+        Words(PlateRule.For(in subject)).Should().Be(shown);
     }
 
-    [Fact]
-    public void Tier_OfAVillager_IsItsName()
-    {
-        RemoteEntityView villager = new(8UL, EntityKind.Npc, "Elder", Vector2.Zero, Vector2.Zero, 7f, 10f, 10f);
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void The_table_shows_the_hero_at_rest_only(bool inFight, bool shown) => PlateRule.ShowsHero(inFight).Should().Be(shown);
 
-        NameplateTiers.Of(in villager, isTarget: true, isAttacking: false).Should().Be(NameplateTier.Tag);
+    private static string Words(PlateContent shows)
+    {
+        List<string> words = [];
+        if (shows.TitleRow)
+        {
+            words.Add("title");
+        }
+
+        if (shows.Level)
+        {
+            words.Add("level");
+        }
+
+        if (shows.Name)
+        {
+            words.Add("name");
+        }
+
+        if (shows.Bar != PlateBar.None)
+        {
+            words.Add("bar:" + shows.Bar);
+        }
+
+        if (shows.Diamonds > 0)
+        {
+            words.Add("diamonds:" + shows.Diamonds);
+        }
+
+        if (shows.Face != PlateFace.Ui)
+        {
+            words.Add(shows.Face.ToString());
+        }
+
+        return string.Join(' ', words);
     }
 
     [Theory]

@@ -39,7 +39,7 @@ public sealed class NameplateLayoutTests
         IReadOnlyList<NameplatePlate> plates = Layout([locked, hovered], 1UL, hovered.Position, fonts);
         IReadOnlyList<NameplatePlate> far = Layout([locked, villager], 1UL, villager.Position, fonts);
 
-        plates.Should().HaveCount(2).And.OnlyContain(p => p.Tier == NameplateTier.Full);
+        plates.Should().HaveCount(2).And.OnlyContain(p => p.Shows.Level);
         far.Should().Contain(p => p.Id == 3UL, "a villager under the pointer is named beyond its usual radius");
     }
 
@@ -51,7 +51,7 @@ public sealed class NameplateLayoutTests
 
         NameplatePlate plate = Layout([Monster(1UL, Vector2.Zero, MonsterRank.Boss)], 1UL, null, fonts).Single();
 
-        plate.Diamonds.Should().Be(3);
+        plate.Shows.Diamonds.Should().Be(3);
     }
 
     [Fact]

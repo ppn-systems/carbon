@@ -47,6 +47,9 @@ internal readonly record struct OverlayFrame
     /// <summary>Gets the lights of the frame, which a plate is bright by.</summary>
     public List<PointLight>? Lights { get; init; }
 
+    /// <summary>Gets whether the hero is in a fight, when nothing stands over them.</summary>
+    public bool InFight => this.Feedback.InFight(this.World);
+
     public bool RealmTitles { get; init; }
 
     public bool CombatNumbers { get; init; }

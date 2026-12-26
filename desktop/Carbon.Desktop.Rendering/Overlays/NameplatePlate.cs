@@ -17,7 +17,7 @@ internal struct NameplatePlate
 
     public ulong Id;
     public OverlayScale Scale;
-    public NameplateTier Tier;
+    public PlateContent Shows;
     public bool Wanted;
     public float CentreX;
 
@@ -40,7 +40,6 @@ internal struct NameplatePlate
     public ColorRgba LevelColor;
     public ColorRgba RealmColor;
     public ColorRgba Accent;
-    public int Diamonds;
     public float Alpha;
 
     /// <summary>Gets the width in pixels of the level and the name in one row.</summary>
@@ -50,6 +49,9 @@ internal struct NameplatePlate
 
     /// <summary>Gets the width in pixels of the wider row.</summary>
     public readonly float TextWidth => this.Title is { } title ? MathF.Max(this.NameRowWidth, this.Scale.Span(title.RealmWidth)) : 0f;
+
+    /// <summary>Gets the width in pixels of the diamonds that stand beside a name without a bar.</summary>
+    public readonly float Marks => this.Shows.Diamonds * this.Scale.Round(DiamondStep);
 
     /// <summary>Gets the height in pixels of the name's row.</summary>
     public readonly float LineHeight => this.Title is { } title ? this.Scale.Span(title.LineHeight) : 0f;

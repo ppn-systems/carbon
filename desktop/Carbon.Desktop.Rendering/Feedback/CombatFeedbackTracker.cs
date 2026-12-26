@@ -29,6 +29,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     private readonly List<ulong> _ghostRemoveScratch = new(16);
     private readonly DebrisParticleEmitter _debris = new();
     private readonly VitalsDisplayState _vitals = new();
+    private readonly FightMemory _fight = new();
     private ulong _engagedTargetId;
     private float _engagedTargetTimer;
 
@@ -74,6 +75,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
 
         _debris.Update(frameDt);
 
+        _fight.Step(frameDt);
         _combatScratch.Clear();
         combat.DrainCombatEvents(_combatScratch);
         _texts.Update(frameDt);
@@ -84,10 +86,17 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
                 ? StatusEffectTints.ForEffect(combat.StatusEffectDefinitions, ev.StatusEffectId)
                 : CombatTextFeed.ColorFor(in ev);
             _texts.Add(in ev, color);
+            _fight.Note(in ev, terrain.RemoteEntities);
         }
 
         this.UpdateRemoteGhostRatios(terrain.RemoteEntities, frameDt, aimedWorldPos);
     }
+
+    /// <summary>
+    /// Gets whether the hero is in a fight: a monster is locked, or a blow was given to or taken from one a moment ago. The
+    /// pointer over a monster is no fight.
+    /// </summary>
+    internal bool InFight(IWorldReadModel world) => _fight.Holds(world.LockedTargetNetworkId, world.RemoteEntities);
 
     /// <summary>Gets the smoothed ghost-damage HP ratio (<c>[0..1]</c>) for a remote entity.</summary>
     public float GetEntityGhostRatio(ulong networkId, float currentHealth, float maxHealth)

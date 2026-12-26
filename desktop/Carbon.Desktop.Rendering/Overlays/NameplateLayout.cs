@@ -18,8 +18,6 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// </summary>
 internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMemories memories)
 {
-    private const float NameplateRadiusSq = 380f * 380f;
-    private const float VillagerRadiusSq = 160f * 160f;
     private const ulong LocalPlateId = ulong.MaxValue;
 
     // Screen pixels a plate keeps from the sail beside its owner.
@@ -103,11 +101,19 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
         IWorldReadModel world = frame.World;
         float distSq = Vector2.DistanceSquared(world.LocalPlayerInterpolatedPosition, r.Position);
         this.ShowFace(in r, in frame);
-        float radiusSq = r.Kind == EntityKind.Npc ? VillagerRadiusSq : NameplateRadiusSq;
+        bool attacking = r.Kind == EntityKind.Monster && _memories.Attacking(r.NetworkId, r.AttackAnimRemaining > 0f, dt);
+        PlateSubject subject = new(r.Kind, r.Rank, distSq, isTarget, PlateRule.IsHurt(in r), attacking);
+        PlateContent shows = PlateRule.For(in subject);
         // A newcomer gets its plate once it is there (ADR-134).
-        bool wanted = (distSq <= radiusSq || isTarget) && PlateNight.Shows(in r, distSq, frame.Darkness, frame.LightSpan) &&
+        bool wanted = !shows.IsNothing && PlateNight.Shows(in r, distSq, frame.Darkness, frame.LightSpan) &&
             !(r.Kind == EntityKind.Monster && ArrivalBeats.IsArriving(r.Rank, r.ArrivalSeconds));
-        if (!wanted && _memories.AlphaOf(r.NetworkId) <= 0f)
+        if (!wanted)
+        {
+            // It fades with what it said within reach.
+            shows = PlateRule.For(subject with { DistanceSq = 0f });
+        }
+
+        if (!wanted && (shows.IsNothing || _memories.AlphaOf(r.NetworkId) <= 0f))
         {
             return;
         }
@@ -125,11 +131,10 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
             _targetHead = PlateClearance.HeadUnder(in frame, crownWorld);
         }
 
-        bool attacking = r.Kind == EntityKind.Monster && _memories.Attacking(r.NetworkId, r.AttackAnimRemaining > 0f, dt);
         NameplatePlate plate = new()
         {
             Id = r.NetworkId,
-            Tier = NameplateTiers.Of(in r, isTarget, attacking),
+            Shows = shows,
             Wanted = wanted,
             Scale = frame.Scale,
             CentreX = MathF.Floor(head.X),
@@ -177,8 +182,8 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
         NameplatePlate plate = new()
         {
             Id = LocalPlateId,
-            Tier = NameplateTier.Tag,
-            Wanted = true,
+            Shows = new PlateContent(Name: true, TitleRow: true),
+            Wanted = PlateRule.ShowsHero(frame.InFight),
             CentreX = MathF.Floor(head.X),
             Bottom = MathF.Floor(head.Y),
         };
@@ -188,7 +193,8 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
             plate.Sail = PlateClearance.Sail(in frame, HeroOutline.HeldItemId(world), world.LocalFacingDirection, world.LocalPlayerInterpolatedPosition);
         }
 
-        this.Place(in plate, frame.Camera.Camera.WorldToScreen(in feet).Y, PlatePriority.Near, 0f, mustShow: true);
+        PlatePriority priority = plate.Wanted ? PlatePriority.Near : PlatePriority.Leaving;
+        this.Place(in plate, frame.Camera.Camera.WorldToScreen(in feet).Y, priority, 0f, mustShow: plate.Wanted);
     }
 
     /// <summary>Takes each plate to the place it was given and steps its fade, once the placing is solved.</summary>
@@ -214,18 +220,20 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
     private void Place(in NameplatePlate plate, float feetY, PlatePriority priority, float distSq, bool mustShow)
     {
         OverlayScale scale = plate.Scale;
-        float diamonds = plate.Diamonds * scale.Round(NameplatePlate.DiamondStep) * 2f;
+        float diamonds = plate.Marks * 2f;
         float width = plate.BarWidth > 0f ? plate.BarWidth + diamonds + scale.Line(3f) : 0f;
         float height = plate.BarWidth > 0f ? plate.BarHeight + scale.Line(2f) : 0f;
         if (plate.Title is not null)
         {
-            width = MathF.Max(width, plate.TextWidth + (scale.Round(NameplatePlate.QuadPad) * 2f));
+            float row = plate.TextWidth + (scale.Round(NameplatePlate.QuadPad) * 2f);
+            width = MathF.Max(width, plate.BarWidth > 0f ? row : row + diamonds);
             height += plate.LineHeight + plate.RealmHeight + (plate.BarWidth > 0f ? scale.Round(NameplatePlate.RowGap - 1f) : 0f);
         }
 
-        if (plate.Tier == NameplateTier.Pip)
+        else if (plate.BarWidth <= 0f)
         {
-            width = height = scale.Round(NameplatePlate.PipSize + 4f);
+            width = (diamonds * 0.5f) + scale.Round(4f);
+            height = scale.Round(NameplatePlate.PipSize + 4f);
         }
 
         float centre = plate.CentreX;

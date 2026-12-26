@@ -1,0 +1,15 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Entities;
+
+namespace Carbon.Desktop.Rendering.Overlays;
+
+/// <summary>What <see cref="PlateRule"/> asks about one actor.</summary>
+/// <param name="Kind">What it is.</param>
+/// <param name="Rank">A monster's rank.</param>
+/// <param name="DistanceSq">Squared world distance to the hero.</param>
+/// <param name="IsTarget">Whether it is locked or under the pointer.</param>
+/// <param name="IsHurt">Whether it has lost health.</param>
+/// <param name="AttackedLately">Whether it attacked a moment ago.</param>
+internal readonly record struct PlateSubject(
+    EntityKind Kind, MonsterRank Rank, float DistanceSq, bool IsTarget, bool IsHurt, bool AttackedLately);

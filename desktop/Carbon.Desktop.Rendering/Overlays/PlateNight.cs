@@ -20,7 +20,7 @@ internal static class PlateNight
     /// </summary>
     public static bool Shows(in RemoteEntityView actor, float distanceSq, float darkness, ReadOnlySpan<PointLight> lights)
     {
-        if (actor.Kind != EntityKind.Monster || darkness <= 0.05f || NameplateTiers.IsHurt(in actor) || actor.AttackAnimRemaining > 0f)
+        if (actor.Kind != EntityKind.Monster || darkness <= 0.05f || PlateRule.IsHurt(in actor) || actor.AttackAnimRemaining > 0f)
         {
             return true;
         }
