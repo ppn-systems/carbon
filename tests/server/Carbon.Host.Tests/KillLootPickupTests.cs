@@ -276,7 +276,8 @@ public sealed class KillLootPickupTests
                 this.Clock,
                 (_, _, _) => false,
                 this.GroundLoot,
-                state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1);
+                state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1,
+                30);
             this.Pickup = new GroundLootPickupService(
                 this.Simulation,
                 loot.Book,
@@ -284,7 +285,7 @@ public sealed class KillLootPickupTests
                 this.Clock,
                 static (_, _) => true,
                 new BagPickup(tables, loot.Book, new BagReplicator(this.Outbound), new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static _ => false, static (_, _) => { }),
-                new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), static (_, _, amount) => amount));
+                new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(state => this.DirtyMarks[state] = this.DirtyMarks.GetValueOrDefault(state) + 1), LonePartyGold.Create(this.Simulation, new RecordingCharacterChanges(), new BagReplicator(this.Outbound), this.Clock)));
             this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, new BagReplicator(this.Outbound));
             this.Killer = this.CreatePlayer(1UL, 900UL, "Killer");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");

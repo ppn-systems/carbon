@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Tests.Fakes;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -10,6 +11,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -37,7 +39,7 @@ public sealed class NameplateLayoutTests
         IReadOnlyList<NameplatePlate> plates = Layout([locked, hovered], 1UL, hovered.Position, fonts);
         IReadOnlyList<NameplatePlate> far = Layout([locked, villager], 1UL, villager.Position, fonts);
 
-        plates.Should().HaveCount(2).And.OnlyContain(p => p.Tier == NameplateTier.Full);
+        plates.Should().HaveCount(2).And.OnlyContain(p => p.Shows.Level);
         far.Should().Contain(p => p.Id == 3UL, "a villager under the pointer is named beyond its usual radius");
     }
 
@@ -49,11 +51,11 @@ public sealed class NameplateLayoutTests
 
         NameplatePlate plate = Layout([Monster(1UL, Vector2.Zero, MonsterRank.Boss)], 1UL, null, fonts).Single();
 
-        plate.Diamonds.Should().Be(3);
+        plate.Shows.Diamonds.Should().Be(3);
     }
 
     [Fact]
-    public void TextQuad_OfABossName_IsMeasuredInTheDisplayFontItIsDrawnIn()
+    public void RowQuad_OfABossName_IsMeasuredInTheDisplayFontItIsDrawnIn()
     {
         using BitmapFont ui = Bake(1f);
         using BitmapFont display = Bake(2f);
@@ -61,10 +63,10 @@ public sealed class NameplateLayoutTests
 
         NameplatePlate plate = Layout([Monster(1UL, Vector2.Zero, MonsterRank.Boss)], 1UL, null, fonts).Single();
 
-        float level = display.MeasureString(plate.Title!.Level, TextLayoutOptions.Default, 1f).Width;
+        float level = display.MeasureString(plate.Title!.Lead, TextLayoutOptions.Default, 1f).Width;
         float name = display.MeasureString(plate.Title.Name, TextLayoutOptions.Default, 1f).Width;
         plate.NameFont.Should().BeSameAs(display);
-        plate.TextQuad.Width.Should().Be(level + NameplatePlate.LevelGap + name + (NameplatePlate.QuadPad * 2f));
+        plate.RowQuad(titleRow: false).Width.Should().Be(MathF.Ceiling(level + NameplatePlate.LeadGap + name + (NameplatePlate.QuadPad * 2f)));
     }
 
     [Fact]
@@ -76,11 +78,11 @@ public sealed class NameplateLayoutTests
 
         using GameFontSet fonts = new(ui, ui, arcane, ui);
 
-        BitmapFont drawnIn = LootLabelRenderer.FontOf(in drop, ui, fonts);
-        RectangleF quad = LootLabelRenderer.QuadOf(Vector2.Zero, "+3 Iron Sword", drawnIn);
+        BitmapFont drawnIn = LootLabelText.FontOf(in drop, fonts);
+        RectangleF quad = LootLabelRenderer.QuadOf(Vector2.Zero, "+3 Iron Sword", drawnIn, OverlayScale.One);
 
         drawnIn.Should().BeSameAs(arcane);
-        quad.Width.Should().Be(arcane.MeasureString("+3 Iron Sword", TextLayoutOptions.Default, 1f).Width + 8f);
+        quad.Width.Should().Be(MathF.Ceiling(arcane.MeasureString("+3 Iron Sword", TextLayoutOptions.Default, 1f).Width + 8f));
     }
 
     private static RemoteEntityView Monster(ulong id, Vector2 position, MonsterRank rank) =>
@@ -95,12 +97,12 @@ public sealed class NameplateLayoutTests
         feedback.Update(world, world, 0.016f, 0f, pointer);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(Vector2.Zero);
-        NameplateLayout layout = new();
+        OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
 
         // A second frame, past the 150 ms fade.
         for (int frame = 1; frame <= 3; frame++)
         {
-            layout.Layout(world, null, feedback, camera, fonts.Ui, fonts, 1280, 720, frame * 0.1f, 0f, default, false, null, null, -1, default, false);
+            layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, frame * 0.1f));
         }
 
         return layout.Plates.ToArray();

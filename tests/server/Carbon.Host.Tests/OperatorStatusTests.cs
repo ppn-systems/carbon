@@ -8,6 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World;
 using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
 using Carbon.Testing;
@@ -116,7 +117,7 @@ public sealed partial class OperatorStatusTests
 
         List<string> lines = logger.At(LogLevel.Information);
         lines.Should().HaveCount(3);
-        foreach (string name in (string[])["players=3", "connections=4", "tick_avg=", "tick_p99=", "tick_max=", "overruns=", "ticks_lost=", "last_save_age=60s", "pending_saves=2", "memory="])
+        foreach (string name in (string[])["players=3", "connections=4", "tick_avg=", "tick_p99=", "tick_max=", "overruns=", "ticks_lost=", "last_save_age=60s", "unsaved_characters=2", "unsaved_chunks=5", "unsaved_social=1", "memory="])
         {
             lines[0].Should().Contain(name);
         }
@@ -238,7 +239,7 @@ public sealed partial class OperatorStatusTests
             start.ArgumentList.Add("-c");
             start.ArgumentList.Add(script);
             using Process process = Process.Start(start)!;
-            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+            await Eventually.CompletesAsync(process.WaitForExitAsync(), "the server process exits").ConfigureAwait(false);
             return process.ExitCode;
         }
     }
@@ -298,7 +299,7 @@ public sealed partial class OperatorStatusTests
     }
 
     private static ServerStatusReporter Reporter(TickStatistics statistics, TimeProvider clock, ILogger logger) =>
-        new(statistics, () => 3, () => 4, () => 2, logger, clock);
+        new(statistics, () => 3, () => 4, () => new UnsavedWorldRows(2, 5), () => 1, logger, clock);
 
     [GeneratedRegex("test: \\[\"CMD-SHELL\", \"(\\[ .*heartbeat.*)\"\\]")]
     private static partial Regex HeartbeatCheck();

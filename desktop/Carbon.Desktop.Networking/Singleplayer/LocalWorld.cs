@@ -21,8 +21,11 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
     private const string LocalUsername = "local";
     private const int MaxStartAttempts = 2;
 
-    /// <summary>The host's own limit for its last save; a test compares it with the host's.</summary>
-    internal static readonly TimeSpan HostSaveBudget = TimeSpan.FromSeconds(15);
+    /// <summary>
+    /// How long a stop of the host may take without a notice: the last save, friends and guilds, builds and a backup that
+    /// still runs (ADR-175 D3). A test compares it with the host's.
+    /// </summary>
+    internal static readonly TimeSpan HostStopBudget = TimeSpan.FromSeconds(40);
 
     private readonly DesktopOptions _options;
     private readonly Lock _stdinLock = new();
@@ -36,7 +39,7 @@ public sealed class LocalWorld : ILocalWorld, IDisposable
         _options = options ?? throw new ArgumentNullException(nameof(options));
 
     /// <summary>Gets how long a stopping host is waited for before it is killed.</summary>
-    internal TimeSpan StopTimeout { get; init; } = HostSaveBudget + TimeSpan.FromSeconds(5);
+    internal TimeSpan StopTimeout { get; init; } = HostStopBudget + TimeSpan.FromSeconds(5);
 
     /// <inheritdoc/>
     public bool IsRunning

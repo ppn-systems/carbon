@@ -82,6 +82,27 @@ public sealed class ActorPlacementTests : IAsyncDisposable
     }
 
     [Theory]
+    [InlineData(SeasonKind.Christmas)]
+    [InlineData(SeasonKind.Halloween)]
+    [InlineData(SeasonKind.Tet)]
+    [InlineData(SeasonKind.HungKings)]
+    [InlineData(SeasonKind.MidAutumn)]
+    public void FestivalHat_IsCountedInTheHeightOfWhoWearsIt(SeasonKind season)
+    {
+        using SeasonStatus status = new() { Season = season };
+        ((SeasonSession)this.SessionField("_season")).OnStatus(status);
+        ushort costume = this._session.Season.Festivals.Get(season)!.CostumeMonster;
+        RemoteEntityView monster = new(
+            1UL, EntityKind.Monster, "Slime", new Vector2(100f, 200f), Vector2.Zero, 8f, 10f, 10f, costume, SpawnAgeSeconds: 10f);
+
+        using GeometryBatch batch = this.Begun();
+        new FestivalHatPainter(new LoadedArt(s_art, new LootDropTracker())).DrawCostume(batch, this._session, in monster);
+
+        float top = FigureCrown.FootY(in monster) - FigureCrown.Height(in monster, s_art, this._session);
+        VertexHeights(batch).Should().NotBeEmpty().And.OnlyContain(y => y >= top - 1f, "no part of the hat is over its wearer");
+    }
+
+    [Theory]
     [InlineData(EntityKind.Monster, MonsterRank.Mythic, 1, 1.24f)]
     [InlineData(EntityKind.Monster, MonsterRank.Normal, 1, 1f)]
     [InlineData(EntityKind.Pet, MonsterRank.Normal, 1, 0.65f)]
@@ -91,7 +112,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         s_art.TryGetMonster(Slime, out CompiledVectorRig? rig).Should().BeTrue();
         RemoteEntityView actor = new(1UL, kind, "Slime", new Vector2(100f, 200f), Vector2.Zero, 8f, 10f, 10f, Slime, Level: (ushort)level, Rank: rank);
 
-        Vector2 crown = NameplateLayout.ResolveHeadCrownWorld(in actor, s_art, this._session);
+        Vector2 crown = FigureCrown.Over(in actor, s_art, this._session);
 
         crown.Y.Should().BeApproximately(208f - (rig!.WorldHeight * scale) - 4f, 0.01f);
     }
@@ -110,12 +131,12 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         RemoteEntityView rider = walker with { EquippedWeaponId = 442 };
         RemoteEntityView fallen = rider with { CurrentHealth = 0f };
 
-        float onFoot = NameplateLayout.ResolveHeadCrownWorld(in walker, s_art, this._session).Y;
+        float onFoot = FigureCrown.Over(in walker, s_art, this._session).Y;
         s_art.TryGetRide(442U, out CompiledRideArt? stag).Should().BeTrue();
 
-        NameplateLayout.ResolveHeadCrownWorld(in rider, s_art, this._session).Y
+        FigureCrown.Over(in rider, s_art, this._session).Y
             .Should().BeApproximately(onFoot - RiderSeat.Lift(stag!), 0.01f);
-        NameplateLayout.ResolveHeadCrownWorld(in fallen, s_art, this._session).Y
+        FigureCrown.Over(in fallen, s_art, this._session).Y
             .Should().BeApproximately(onFoot, 0.01f);
     }
 

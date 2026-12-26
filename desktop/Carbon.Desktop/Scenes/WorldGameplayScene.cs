@@ -277,10 +277,10 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             {
                 _hudState.Windows.CloseAll();
                 _hudRenderer.SettingsWindow.ReleaseSlider();
-
-                // The frame ends here, so tell the server now rather than after the respawn.
-                _hudRenderer.FurnaceWindow.Sync(_session, (float)dt);
             }
+
+            // The frame ends here, so tell the server now rather than after the respawn, of a view that comes late too.
+            _hudState.Windows.LetGoAll(_session);
 
             // An offer can be answered for this player meanwhile; its buttons go with it.
             _players!.StepOffers(_frameCount);
@@ -423,7 +423,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         {
             if (_exit.IsShowingSavingNotice && _hudRenderer is not null)
             {
-                _exit.Draw(context, spriteBatch, _hudRenderer.WorldFontSet.Ui);
+                _exit.Draw(context, spriteBatch, _hudRenderer);
             }
 
             return;

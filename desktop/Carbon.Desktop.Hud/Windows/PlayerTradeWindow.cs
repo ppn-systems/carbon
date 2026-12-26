@@ -21,6 +21,7 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
     private readonly PlayerTradeGestures _gestures;
     private readonly LockPause _lockPause;
     private bool _shown;
+    private uint? _cancelledAtDeath;
 
     internal PlayerTradeWindow(HudSurface surface, TimeProvider time)
     {
@@ -65,6 +66,25 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
 
         _shown = this.Content is not null;
         this.Held = active;
+    }
+
+    // A trade stays until the server answers, so the one cancelled is remembered and not cancelled again.
+    internal override void LetGo(IWorldSession session)
+    {
+        IPlayerTradeSession trade = session.PlayerTrade;
+        PlayerTradeView? active = trade.Active;
+        if (active is null)
+        {
+            _cancelledAtDeath = null;
+        }
+        else if (active.IsWindowOpen && active.SessionId != _cancelledAtDeath && trade.TrySend(active, PlayerTradeAction.Cancel))
+        {
+            _cancelledAtDeath = active.SessionId;
+        }
+
+        this.Show(null);
+        _shown = false;
+        this.Held = null;
     }
 
     internal override void HandleInput(IWorldSession session, in HudWindowInput input)

@@ -58,7 +58,7 @@ internal static class WorldProbe
 
     public static WorldBossFight BossFight(AuthoritativeWorld world) => Parts(world).BossFight;
 
-    public static TreasureGuards TreasureGuards(AuthoritativeWorld world) => Field<TreasureGuards>(Parts(world).Weather, "_treasureGuards");
+    public static TreasureGuards TreasureGuards(AuthoritativeWorld world) => Parts(world).TreasureGuards;
 
     public static OutboundTickBuffer Outbound(AuthoritativeWorld world) => Parts(world).Outbound;
 

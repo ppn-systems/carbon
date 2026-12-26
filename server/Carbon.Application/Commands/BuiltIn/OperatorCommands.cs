@@ -55,7 +55,7 @@ public sealed class OperatorCommands
             return CommandOutcome.Fail(CommandFeedbackCode.NotAvailableInZone, "backup");
         }
 
-        (bool ok, string message) = await _backup.BackupAsync(ct).ConfigureAwait(false);
+        (bool ok, string message) = await _backup.BackupAsync().ConfigureAwait(false);
         return ok
             ? CommandOutcome.Ok(CommandFeedbackCode.ModScriptMessage, message)
             : CommandOutcome.Fail(CommandFeedbackCode.ModScriptMessage, message);

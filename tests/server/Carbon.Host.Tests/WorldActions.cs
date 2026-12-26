@@ -74,10 +74,15 @@ internal static class WorldActions
     public static ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(this AuthoritativeWorld world, ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
         world.Features.SeasonRequests.SubmitSeasonExchangeAsync(connectionId, keeperNetworkId, itemId, quantity);
 
-    public static OpStatus TrySeasonSwitch(this AuthoritativeWorld world, ushort season) => world.Features.Seasons.TrySwitch(season);
+    public static OpStatus TrySeasonSwitch(this AuthoritativeWorld world, ushort season) => world.Features.SeasonNow.TrySwitch(season);
 
-    public static OpStatus TrySeasonExchange(this AuthoritativeWorld world, ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
-        world.Features.Seasons.TryExchange(connectionId, keeperNetworkId, itemId, quantity);
+    public static OpStatus TrySeasonExchange(this AuthoritativeWorld world, ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity)
+    {
+        lock (world.Gate)
+        {
+            return world.Features.FestivalExchange.TryExchangeLocked(connectionId, keeperNetworkId, itemId, quantity);
+        }
+    }
 
 
     public static ValueTask<WorldMutationOutcome> SubmitPetCommandAsync(this AuthoritativeWorld world, ulong connectionId, PetAction action, byte slot, byte bagSlot) =>

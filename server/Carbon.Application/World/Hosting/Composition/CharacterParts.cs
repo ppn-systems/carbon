@@ -145,7 +145,7 @@ internal sealed class CharacterParts
 
     internal InventoryService Inventory { get; }
 
-    internal Hosting.Late<Combat.MonsterDeathService> LateDeaths { get; }
+    internal Hosting.Late<Combat.MonsterDeath> LateDeaths { get; }
 
     internal Hosting.Late<Persistence.WorldSaveService> LateSaves { get; }
 

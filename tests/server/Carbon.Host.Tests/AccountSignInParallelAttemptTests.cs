@@ -11,6 +11,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Application.Identity;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -62,7 +63,7 @@ public sealed class AccountSignInParallelAttemptTests
 
         login.IsCompleted.Should().BeFalse("the handler's thread came back while the hash is still running");
         release.Set();
-        (await login.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(true)).Status.Should().Be(AuthStatus.Ok);
+        (await Eventually.CompletesAsync(login, "the sign-in is answered").ConfigureAwait(true)).Status.Should().Be(AuthStatus.Ok);
     }
 
     private static TestAccounts CreateService(IPasswordHasher hasher)

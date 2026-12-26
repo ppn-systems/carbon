@@ -5,6 +5,7 @@
 - **Builds on**: [ADR-015](ADR-015-survival-needs-persistence.md), [ADR-046](ADR-046-construction-upgrades.md), [ADR-091](ADR-091-weather-with-gameplay-effect.md)
 - **Amended by**: [ADR-113](ADR-113-farm-plots-in-a-defence-battle.md) — plots broken in a defence battle keep their crop; [ADR-125](ADR-125-sprinklers-and-bedroom-rest.md) — sprinklers water plots; [ADR-138](ADR-138-one-hero-one-connection.md) — a journey is told even when its save fails, and entry refuses a record older than the one waiting
 - **Scope**: `contracts/`, `engine/`, `server/`, `desktop/`, `resources/`
+- **Amended**: 2026-12-26, [ADR-175](ADR-175-what-a-server-keeps-and-how-it-ends.md) D7: the transaction of D9 carries the bounty boards too and is not the farm's.
 
 ## Context
 

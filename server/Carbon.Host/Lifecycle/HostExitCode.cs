@@ -20,7 +20,7 @@ internal enum HostExitCode
     /// <summary>The database holds another schema version (ADR-119).</summary>
     SchemaMismatch = 4,
 
-    /// <summary>The database holds a world of another terrain (ADR-128).</summary>
+    /// <summary>The database holds a world grown from other values (ADR-175 D1).</summary>
     TerrainMismatch = 5,
 
     /// <summary>The final save failed: rows of the world were lost (ADR-128).</summary>

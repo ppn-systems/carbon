@@ -81,8 +81,7 @@ public sealed class SharedAddressLiveTests
         _ = await first.CheckProfileStatusAsync("127.0.0.1", host.Port, "player0").ConfigureAwait(true);
         MultiplayerSession second = host.NewClient();
 
-        AuthenticationOutcome outcome = await second.LoginAsync("127.0.0.1", host.Port, "player1", Password)
-            .WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
+        AuthenticationOutcome outcome = await Eventually.CompletesAsync(second.LoginAsync("127.0.0.1", host.Port, "player1", Password), "the live server answers").ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthenticationStatus.ServerBusy);
         outcome.RetryAfter.Should().BePositive("the server says how long to wait");
@@ -155,7 +154,7 @@ public sealed class SharedAddressLiveTests
             }
 
             host.Port = FreeTcpPort();
-            HostRuntimeOptions file = new() { WorldSeed = 1337UL, TileSize = 32f, Frequency = 0.0008f };
+            HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new()
             {
                 WebSocketPort = 0,
@@ -169,8 +168,6 @@ public sealed class SharedAddressLiveTests
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
             {
                 WorldSeed = file.WorldSeed,
-                TileSize = file.TileSize,
-                Frequency = file.Frequency,
                 TickRate = FixedTickClock.WorldTickRate,
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(host._database)),
                 CharacterStore = characters,

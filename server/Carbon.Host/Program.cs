@@ -4,6 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
+using Carbon.Application.World.Entropy;
 using Carbon.Host.Composition;
 using Carbon.Host.Lifecycle;
 using Microsoft.Extensions.Logging;
@@ -42,7 +43,9 @@ public static class Program
         using StopRequest stop = new(logger, settings.Operations.StopNoticeSeconds);
         using HostStores stores = await StoreStep.OpenAsync(settings.Launch).ConfigureAwait(false);
         HostContent content = ContentStep.Load(settings.Launch, logger);
-        HostWorlds worlds = WorldStep.Create(settings, content, stores, WireStep.Create(loggers), logger);
+        await WorldSettingsStep.CheckAsync(stores.Stores.WorldSettings, content.Worlds, settings.Launch.WorldSeed).ConfigureAwait(false);
+        GameplayEntropy entropy = await EntropyStep.LoadAsync(stores, settings.Launch).ConfigureAwait(false);
+        HostWorlds worlds = WorldStep.Create(settings, content, stores, entropy, WireStep.Create(loggers), logger);
         using HostCommunity community = await CommunityStep.CreateAsync(content, stores, worlds, logger).ConfigureAwait(false);
         using HostAccounts accounts = AccountStep.Create(settings, stores, worlds, logger);
         await WorldBootStep.LoadAsync(settings, worlds, community, logger).ConfigureAwait(false);
@@ -54,7 +57,7 @@ public static class Program
                 logger.LogInformation(
                     "Boot verification succeeded (Provider={Provider}, Seed={Seed}, GeneratorVersion={Version}).",
                     settings.Launch.Database.Provider,
-                    settings.Launch.World.Seed,
+                    settings.Launch.WorldSeed,
                     AuthoritativeWorld.GeneratorVersion);
             }
 

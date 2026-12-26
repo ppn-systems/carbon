@@ -11,7 +11,7 @@ namespace Carbon.Host.Lifecycle;
 /// <summary>Once a second, beside the tick: the stop countdown, the status reports, the heartbeat and the scheduled backup.</summary>
 internal static class OperationsLoop
 {
-    /// <summary>Runs until <paramref name="ct"/> is cancelled, then waits for a scheduled backup.</summary>
+    /// <summary>Runs until <paramref name="ct"/> is cancelled. A backup that still runs then is the stop's to wait for.</summary>
     public static async Task RunAsync(
         StopCountdown countdown,
         ServerStatusReporter status,
@@ -47,7 +47,5 @@ internal static class OperationsLoop
         {
             // Orderly shutdown.
         }
-
-        await backups.Scheduled.ConfigureAwait(false);
     }
 }

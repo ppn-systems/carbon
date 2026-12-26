@@ -32,10 +32,9 @@ internal sealed class TickStatistics : IFlushObserver
     public TickStatistics(int tickRate, TimeProvider time)
     {
         ArgumentNullException.ThrowIfNull(time);
-        int rate = Math.Max(1, tickRate);
         _time = time;
-        _interval = Math.Max(1L, time.TimestampFrequency / rate);
-        _starts = new long[rate * 60];
+        _interval = Math.Max(1L, time.TimestampFrequency / tickRate);
+        _starts = new long[tickRate * 60];
         _durations = new long[_starts.Length];
         _sorted = new long[_starts.Length];
     }

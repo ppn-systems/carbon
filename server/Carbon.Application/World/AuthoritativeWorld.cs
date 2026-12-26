@@ -406,18 +406,6 @@ public sealed class AuthoritativeWorld
     /// <summary>Gets the doors a stopping server closes.</summary>
     internal ShutdownDoors Doors => _parts.ShutdownDoors;
 
-    /// <summary>Gets how many character saves are queued and not yet written.</summary>
-    internal int PendingSaveCount
-    {
-        get
-        {
-            lock (_gate)
-            {
-                return _parts.SaveQueue.PendingCount;
-            }
-        }
-    }
-
     /// <summary>Test seam: the order of this world's tick.</summary>
     internal Hosting.WorldTickOrder TickOrder => _tick;
 
@@ -604,7 +592,7 @@ public sealed class AuthoritativeWorld
                 if (!state.KnowsWorld)
                 {
                     state.KnowsWorld = true;
-                    _parts.Seasons.ShowLocked(state, _parts.Clock.CurrentTick);
+                    _parts.SeasonNews.ShowLocked(state, _parts.Clock.CurrentTick);
                     _parts.RunningHunts.ShowLocked(state);
                 }
             }
@@ -837,7 +825,7 @@ public sealed class AuthoritativeWorld
 
             if (Carbon.Economy.Seasons.SeasonCodes.TryParse(overrides.Season, out Carbon.Contracts.Common.SeasonKind forced))
             {
-                _parts.Seasons.Switch.Force(forced);
+                _parts.Shared.SeasonSwitch.Force(forced);
             }
 
             string spawnText = movesSpawn ? $"{spawnX},{spawnY}" : "default";
