@@ -175,7 +175,7 @@ internal static class WorldSeams
             {
                 lock (world.Gate)
                 {
-                    return world.Features.ChunkWorld.WaterRules;
+                    return world.Features.ChunkWorld.Water.Rules;
                 }
             }
         }

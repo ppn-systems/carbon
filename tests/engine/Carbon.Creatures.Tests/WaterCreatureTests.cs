@@ -130,7 +130,7 @@ public sealed class WaterCreatureTests
         for (int t = 0; t < 360; t++)
         {
             arena.StepTick();
-            WaterDepthTier under = arena.Map.GetWaterTierAt(arena.Position(creature));
+            WaterDepthTier under = arena.Map.Water.GetWaterTierAt(arena.Position(creature));
             habitat.Contains(under).Should().BeTrue($"'{id}' left its water for {under} at tick {t} ({arena.Position(creature) / Tile})");
             closest = MathF.Min(closest, arena.Distance(creature, player));
         }
@@ -173,7 +173,7 @@ public sealed class WaterCreatureTests
         for (int t = 0; t < 240; t++)
         {
             arena.StepTick();
-            WaterDepthTier under = arena.Map.GetWaterTierAt(arena.Position(crab));
+            WaterDepthTier under = arena.Map.Water.GetWaterTierAt(arena.Position(crab));
             habitat.Contains(under).Should().BeTrue($"shore_crab left its habitat for {under} at tick {t}");
             if (arena.World.Entities.GetHealth(player).Current < full)
             {

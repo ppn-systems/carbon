@@ -115,7 +115,7 @@ internal sealed class MoonPools
             !IsDeepShade(world, home);
     }
 
-    private static bool IsDry(ChunkWorld2D world, Vector2 at) => world.GetWaterDepthAt(at) <= 0f;
+    private static bool IsDry(ChunkWorld2D world, Vector2 at) => world.Water.GetWaterDepthAt(at) <= 0f;
 
     private static bool IsDeepShade(ChunkWorld2D world, Vector2 at)
     {

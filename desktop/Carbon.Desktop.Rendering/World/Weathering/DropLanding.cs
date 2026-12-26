@@ -30,7 +30,7 @@ internal static class DropLanding
         Vector2 origin = WildPixels.Snap(at, cell);
         int tx = (int)MathF.Floor(at.X / world.TileSize);
         int ty = (int)MathF.Floor(at.Y / world.TileSize);
-        if (WaterWading.IsWater(world.Ground.PeekTile(tx, ty).Biome) && !world.IsBridgeAtWorld(tx, ty))
+        if (WaterWading.IsWater(world.Ground.PeekTile(tx, ty).Biome) && !world.Buildings.Bridges.IsBridgeAt(tx, ty))
         {
             RainSplashes.DrawRing(batch, origin, ringAge, cell);
         }

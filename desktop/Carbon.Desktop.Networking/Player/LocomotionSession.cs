@@ -86,7 +86,7 @@ internal sealed class LocomotionSession : SessionFeature
         _ = this.Stamina.Config.Apply(catalog);
         if (_waterRules.Apply(catalog) && _world.ChunkWorld is not null)
         {
-            _world.ChunkWorld.WaterRules = _waterRules.Current;
+            _world.ChunkWorld.Water.Rules = _waterRules.Current;
         }
     }
 

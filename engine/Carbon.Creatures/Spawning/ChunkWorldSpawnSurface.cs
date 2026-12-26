@@ -59,7 +59,7 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     {
         int tx = (int)MathF.Floor(worldPosition.X / _world.TileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _world.TileSize);
-        tier = _world.GetWaterTierAt(worldPosition);
+        tier = _world.Water.GetWaterTierAt(worldPosition);
         return tier != WaterDepthTier.Dry &&
                !_world.Props.HasSolidPropAt(tx, ty) &&
                !this.IsBlockedByLandmark(tx, ty) &&

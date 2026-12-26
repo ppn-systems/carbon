@@ -47,7 +47,7 @@ public sealed class WaterWadingTests
     {
         ChunkWorld2D world = CreateLakeWorld();
 
-        Assert.Equal(0f, world.GetWaterDepth(Centre(LandEdgeX, 8)));
+        Assert.Equal(0f, world.Water.GetWaterDepth(Centre(LandEdgeX, 8)));
         Assert.Equal(1.0f, world.GetMoveSpeedMultiplier(Centre(LandEdgeX, 8)));
     }
 
@@ -59,7 +59,7 @@ public sealed class WaterWadingTests
         float previous = 0f;
         for (float x = (LandEdgeX + 1) * Tile; x < DeepStartX * Tile; x += 2f)
         {
-            float depth = world.GetWaterDepth(new Vector2(x, 8.5f * Tile));
+            float depth = world.Water.GetWaterDepth(new Vector2(x, 8.5f * Tile));
             Assert.True(depth >= previous - 0.0001f, $"depth dropped at x={x}: {previous} -> {depth}");
             Assert.InRange(depth, 0f, 1f);
             previous = depth;
@@ -73,7 +73,7 @@ public sealed class WaterWadingTests
     {
         ChunkWorld2D world = CreateLakeWorld();
 
-        Assert.Equal(1f, world.GetWaterDepth(new Vector2((DeepStartX * Tile) - 1f, 8.5f * Tile)), 3);
+        Assert.Equal(1f, world.Water.GetWaterDepth(new Vector2((DeepStartX * Tile) - 1f, 8.5f * Tile)), 3);
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class WaterWadingTests
         ChunkWorld2D world = CreateLakeWorld();
 
         Assert.True(world.Ground.PeekTile(DeepStartX, 8).IsSolid);
-        Assert.Equal(0f, world.GetWaterDepth(Centre(DeepStartX, 8)));
+        Assert.Equal(0f, world.Water.GetWaterDepth(Centre(DeepStartX, 8)));
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class WaterWadingTests
                     ? BiomeKind.LushPlains
                     : x >= DeepStartX ? BiomeKind.DeepOcean : BiomeKind.ShallowWater;
                 chunk.SetTile(x, y, new MapTile(biome, 0.3f, 0.5f, 0.5f, IsSolid: biome == BiomeKind.DeepOcean, Variant: 0));
-                Assert.False(world.IsBridgeAtWorld(x, y), $"test lake overlaps a bridge at ({x}, {y})");
+                Assert.False(world.Buildings.Bridges.IsBridgeAt(x, y), $"test lake overlaps a bridge at ({x}, {y})");
             }
         }
 

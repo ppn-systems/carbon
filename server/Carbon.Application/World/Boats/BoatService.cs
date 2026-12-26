@@ -57,7 +57,7 @@ internal sealed class BoatService
         if (state.BoatMovingSeconds >= BoatWearPeriodSeconds)
         {
             state.BoatMovingSeconds -= BoatWearPeriodSeconds;
-            this.WearBoatLocked(state, _chunkWorld.WaterRules.BoatWearPerMinute);
+            this.WearBoatLocked(state, _chunkWorld.Water.Rules.BoatWearPerMinute);
         }
     }
 

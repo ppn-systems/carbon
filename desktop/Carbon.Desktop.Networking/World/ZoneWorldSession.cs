@@ -157,7 +157,8 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         _world.Seed = worldSeed;
 
         Carbon.Maps.Generators.IWorldGenerator generator = this.CreateZoneGenerator(_world.GeneratorKind, worldSeed, frequency, _avatar.TileSize);
-        _world.ChunkWorld = new ChunkWorld2D(generator, _avatar.TileSize, frequency) { WaterRules = _locomotion.WaterRules };
+        _world.ChunkWorld = new ChunkWorld2D(generator, _avatar.TileSize, frequency);
+        _world.ChunkWorld.Water.Rules = _locomotion.WaterRules;
         if (string.Equals(_world.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase))
         {
             Carbon.Maps.Worlds.SkyhavenLayout.MaterializeSkyhaven(_world.ChunkWorld, generator.Structures);

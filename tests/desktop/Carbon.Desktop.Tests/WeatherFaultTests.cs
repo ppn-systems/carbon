@@ -59,7 +59,7 @@ public sealed class WeatherFaultTests
     {
         (ChunkWorld2D world, int x, int y) = Shore();
         world.Buildings.ForcePlaceStructure(x, y, StructureKind.WoodBridge);
-        world.IsBridgeAtWorld(x, y).Should().BeTrue();
+        world.Buildings.Bridges.IsBridgeAt(x, y).Should().BeTrue();
         world.Chunks.TryGet(Floor(x), Floor(y), out Chunk2D? chunk).Should().BeTrue();
         ChunkSky sky = new();
 

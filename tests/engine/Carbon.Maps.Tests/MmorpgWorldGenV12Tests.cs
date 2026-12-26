@@ -195,7 +195,7 @@ public sealed class MmorpgWorldGenV12Tests
         StructureTile bridge = TestStructures.Blueprint(StructureKind.WoodBridge);
         world.Buildings.PlaceStructure(10, 10, in bridge);
 
-        Assert.True(world.IsBridgeAtWorld(10, 10));
+        Assert.True(world.Buildings.Bridges.IsBridgeAt(10, 10));
         Assert.Equal(TileWalkability.WalkableFast, world.NavGrid.GetWalkability(10, 10));
 
         Vector2 bridgeCenter = new(10.5f * 32f, 10.5f * 32f);

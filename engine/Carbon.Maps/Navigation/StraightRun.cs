@@ -34,7 +34,7 @@ public static class StraightRun
             }
 
             if (!grid.CanTraverse(x, y, nextX, nextY) ||
-                chunks.GetSwimStateAt(at) is not (SwimState.Walking or SwimState.Wading))
+                chunks.Water.GetSwimStateAt(at) is not (SwimState.Walking or SwimState.Wading))
             {
                 return false;
             }

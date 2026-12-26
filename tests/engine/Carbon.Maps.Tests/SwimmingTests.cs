@@ -35,20 +35,20 @@ public sealed class SwimmingTests
     {
         ChunkWorld2D world = CreateLake();
 
-        Assert.Equal(SwimState.Walking, world.GetSwimStateAt(Centre(4)));
-        Assert.Equal(SwimState.Wading, world.GetSwimStateAt(Centre(6)));
-        Assert.Equal(SwimState.Wading, world.GetSwimStateAt(Centre(7)));
-        Assert.Equal(SwimState.Swimming, world.GetSwimStateAt(Centre(8)));
-        Assert.Equal(SwimState.Diving, world.GetSwimStateAt(Centre(9)));
-        Assert.Equal(WaterDepthTier.Abyss, world.GetWaterTierAt(Centre(11)));
-        Assert.Equal(SwimState.Diving, world.GetSwimStateAt(Centre(11)));
+        Assert.Equal(SwimState.Walking, world.Water.GetSwimStateAt(Centre(4)));
+        Assert.Equal(SwimState.Wading, world.Water.GetSwimStateAt(Centre(6)));
+        Assert.Equal(SwimState.Wading, world.Water.GetSwimStateAt(Centre(7)));
+        Assert.Equal(SwimState.Swimming, world.Water.GetSwimStateAt(Centre(8)));
+        Assert.Equal(SwimState.Diving, world.Water.GetSwimStateAt(Centre(9)));
+        Assert.Equal(WaterDepthTier.Abyss, world.Water.GetWaterTierAt(Centre(11)));
+        Assert.Equal(SwimState.Diving, world.Water.GetSwimStateAt(Centre(11)));
     }
 
     [Fact]
     public void GetMoveSpeedMultiplier_TileCentres_FollowTheWaterRulesForTheirDepth()
     {
         ChunkWorld2D world = CreateLake();
-        WaterRules rules = world.WaterRules;
+        WaterRules rules = world.Water.Rules;
 
         float previous = world.GetMoveSpeedMultiplier(Centre(4));
         foreach ((int x, float depth) in s_columns)
@@ -68,7 +68,7 @@ public sealed class SwimmingTests
         ChunkWorld2D world = CreateLake();
         float shipped = world.GetMoveSpeedMultiplier(Centre(9));
 
-        world.WaterRules = WaterRules.Default with { DeepSpeed = 0.9f, AbyssSpeed = 0.9f, MediumSpeed = 0.9f };
+        world.Water.Rules = WaterRules.Default with { DeepSpeed = 0.9f, AbyssSpeed = 0.9f, MediumSpeed = 0.9f };
 
         Assert.NotEqual(shipped, world.GetMoveSpeedMultiplier(Centre(9)));
         Assert.Equal(0.9f, world.GetMoveSpeedMultiplier(Centre(9)), 4);

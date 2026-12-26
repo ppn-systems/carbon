@@ -73,7 +73,7 @@ internal sealed class VoyageCaptureDriver(CaptureSetup setup) : CaptureDriver
         _ready |= _session.ChunkWorld.FloatsHull(player);
         if (!_found)
         {
-            _found = ShoreSearch.TryFind(_session.ChunkWorld, player, static (world, at) => world.GetWaterTierAt(at) >= WaterDepthTier.Shallow, out _water);
+            _found = ShoreSearch.TryFind(_session.ChunkWorld, player, static (world, at) => world.Water.GetWaterTierAt(at) >= WaterDepthTier.Shallow, out _water);
         }
 
         return !_ready && _found && Vector2.DistanceSquared(_water, player) > 4f ? Vector2.Normalize(_water - player) : Vector2.Zero;

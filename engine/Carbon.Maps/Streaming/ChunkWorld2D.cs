@@ -35,7 +35,7 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     private readonly SiteBook _siteBook;
     private readonly RecordBook _records;
     private readonly ChunkBuildingImport _buildingImport;
-    private readonly ChunkWorldWaterQueries _waterQueries;
+    private readonly TerrainSpeed _speed;
     private readonly RayTerrain _rayTerrain;
     private readonly TileWalkabilityGrid _navGrid;
     private readonly CliffSurface _surface;
@@ -48,6 +48,9 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
 
     /// <summary>Gets the ground, tile by tile; reading it loads nothing.</summary>
     public TileGround Ground { get; }
+
+    /// <summary>Gets the water: depth, swimming and the rules for both.</summary>
+    public WorldWater Water { get; }
 
     /// <summary>Gets the natural props.</summary>
     public WorldProps Props { get; }
@@ -80,16 +83,6 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
     /// Gets the physical dimension of each tile in world units.
     /// </summary>
     public float TileSize => _tileSize;
-
-    /// <summary>
-    /// Gets or sets the water movement and oxygen rules (<c>water.json</c>, ADR-032). The server and the client set
-    /// them from the same synced document, so prediction moves swimmers at the server's speed.
-    /// </summary>
-    public WaterRules WaterRules
-    {
-        get => _waterQueries.Rules;
-        set => _waterQueries.Rules = value ?? throw new ArgumentNullException(nameof(value));
-    }
 
     /// <summary>
     /// Gets the world spawn coordinate vector located on safe, natural starter land.
@@ -148,7 +141,8 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         this.Ground = new TileGround(this.Chunks, generator, _frequency, _tileSize);
         _surface = new CliffSurface(this.Ground);
         _navGrid = new TileWalkabilityGrid(this.Ground, _buildings, this.Props, _surface);
-        _waterQueries = new ChunkWorldWaterQueries(this.Ground, _buildings);
+        this.Water = new WorldWater(this.Ground, _buildings);
+        _speed = new TerrainSpeed(this.Ground, _buildings, this.Water);
         _collision = new WorldCollision(this.Ground, _buildings, _navGrid, _surface, this.Chunks);
         _ray = new WorldRaycast(this.Chunks, _tileSize);
         _rayTerrain = new RayTerrain(this.Ground, _buildings, this.Props, _surface, _navGrid);
@@ -258,59 +252,16 @@ public sealed class ChunkWorld2D : IWorldPhysics2D
         this.Chunks.Stream(centerChunkX, centerChunkY, chunkRadius, evictionRadius, stream);
     }
 
-    /// <summary>
-    /// Checks whether a player-built wooden bridge spans <paramref name="worldTileX"/>, <paramref name="worldTileY"/> without generating chunks.
-    /// </summary>
-    public bool IsBridgeAtWorld(int worldTileX, int worldTileY) =>
-        _waterQueries.IsBridgeAtWorld(worldTileX, worldTileY);
-
     /// <inheritdoc/>
     public float GetMoveSpeedMultiplier(Vector2 worldPosition, uint terrainMask) =>
-        _waterQueries.GetMoveSpeedMultiplier(worldPosition, terrainMask);
+        _speed.Multiplier(worldPosition, terrainMask);
 
     /// <inheritdoc/>
     public float GetMoveSpeedMultiplier(Vector2 worldPosition) =>
-        _waterQueries.GetMoveSpeedMultiplier(worldPosition);
+        _speed.Multiplier(worldPosition);
 
     /// <inheritdoc/>
-    public bool FloatsHull(Vector2 worldPosition) => this.GetWaterTierAt(worldPosition) >= WaterDepthTier.Shallow;
-
-    /// <summary>
-    /// Gets the water depth (<see cref="WaterDepth"/>) at a position, blended bilinearly between the four nearest tile
-    /// centres so it changes smoothly inside a tile. Dry land, bridges and piers report 0. Allocation-free.
-    /// </summary>
-    /// <param name="worldPosition">Position in world units.</param>
-    /// <returns>The depth; 0 out of the water.</returns>
-    public float GetWaterDepthAt(Vector2 worldPosition) =>
-        _waterQueries.GetWaterDepthAt(worldPosition);
-
-    /// <summary>Gets the depth tier of the water tile under a position: <see cref="WaterDepthTier.Dry"/> on land, bridges and piers.</summary>
-    /// <param name="worldPosition">Position in world units.</param>
-    /// <returns>The tier.</returns>
-    public WaterDepthTier GetWaterTierAt(Vector2 worldPosition) =>
-        _waterQueries.GetWaterTierAt(worldPosition);
-
-    /// <summary>Gets the depth tier of a tile: <see cref="WaterDepthTier.Dry"/> on land, bridges and piers.</summary>
-    /// <param name="tileX">Tile column.</param>
-    /// <param name="tileY">Tile row.</param>
-    /// <returns>The tier.</returns>
-    public WaterDepthTier GetWaterTierAt(int tileX, int tileY) =>
-        _waterQueries.GetWaterTierAt(tileX, tileY);
-
-    /// <summary>Gets how a player moves at a position: walking, wading, swimming or diving (ADR-032 D10).</summary>
-    /// <param name="worldPosition">Position in world units.</param>
-    /// <returns>The swim state.</returns>
-    public SwimState GetSwimStateAt(Vector2 worldPosition) =>
-        _waterQueries.GetSwimStateAt(worldPosition);
-
-    /// <summary>
-    /// Gets the normalized wading depth of shallow water at <paramref name="worldPosition"/> (see <see cref="WaterWading"/>).
-    /// Dry land, bridges and deep (impassable) water all report 0. Allocation-free; reads at most 25 tiles.
-    /// </summary>
-    /// <param name="worldPosition">Position in world units.</param>
-    /// <returns>Depth in [0, 1]: near 0 at the waterline, 1 at full wading depth.</returns>
-    public float GetWaterDepth(Vector2 worldPosition) =>
-        _waterQueries.GetWaterDepth(worldPosition);
+    public bool FloatsHull(Vector2 worldPosition) => this.Water.GetWaterTierAt(worldPosition) >= WaterDepthTier.Shallow;
 
     /// <summary>
     /// Samples the visual/walkable height level at <paramref name="worldPosition"/>, treating 45° chamfer cut-away

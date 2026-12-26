@@ -41,7 +41,7 @@ internal sealed class MonsterBlowReactions(
     {
         if (boats.IsAboardLocked(state))
         {
-            boats.WearBoatLocked(state, chunkWorld.WaterRules.BoatWearPerHit);
+            boats.WearBoatLocked(state, chunkWorld.Water.Rules.BoatWearPerHit);
         }
 
         mounts.UnsaddleOnHitLocked(state);

@@ -4,66 +4,46 @@ using System;
 using System.Numerics;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
-using Carbon.Physics.Obstacles;
 
 namespace Carbon.Maps.Streaming;
 
-/// <summary>
-/// Allocation-free water depth, wading/swimming state, bridge deck, and terrain movement speed queries for
-/// <see cref="ChunkWorld2D"/>.
-/// </summary>
-internal sealed class ChunkWorldWaterQueries
+/// <summary>The water of a world: how deep it is, how one moves in it and by which rules. Loads nothing, allocates nothing.</summary>
+public sealed class WorldWater
 {
     private readonly TileGround _ground;
     private readonly BuildingGrid _buildings;
     private readonly float _tileSize;
+    private WaterRules _rules = WaterRules.Default;
 
-    public ChunkWorldWaterQueries(TileGround ground, BuildingGrid buildings)
+    internal WorldWater(TileGround ground, BuildingGrid buildings)
     {
         _ground = ground;
         _buildings = buildings;
         _tileSize = ground.TileSize;
     }
 
-    public WaterRules Rules { get; set; } = WaterRules.Default;
-
-    public bool IsBridgeAtWorld(int worldTileX, int worldTileY) => _buildings.Bridges.IsBridgeAt(worldTileX, worldTileY);
-
-    public float GetMoveSpeedMultiplier(Vector2 worldPosition, uint terrainMask) =>
-        TerrainMask.IsWaterBound(terrainMask) ? 1f : this.GetMoveSpeedMultiplier(worldPosition);
-
-    public float GetMoveSpeedMultiplier(Vector2 worldPosition)
+    /// <summary>
+    /// Gets or sets the water movement and oxygen rules (<c>water.json</c>, ADR-032). The server and the client set
+    /// them from the same synced document, so prediction moves swimmers at the server's speed.
+    /// </summary>
+    public WaterRules Rules
     {
-        int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
-        int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
-        if (_buildings.TryGetStructure(tx, ty, out StructureTile structure) && !structure.IsSolid && structure.MoveSpeedMultiplier > 0f)
-        {
-            return structure.MoveSpeedMultiplier;
-        }
-
-        MapTile tile = _ground.PeekTile(tx, ty);
-        if (tile.Biome == BiomeKind.VolcanicAshland && tile.IsSolid)
-        {
-            return 0f;
-        }
-
-        if (WaterWading.IsWater(tile.Biome))
-        {
-            // Wading, swimming and diving slow with depth (water.json, ADR-032 D10), blended across tiles.
-            return this.Rules.SpeedAtDepth(this.GetWaterDepthAt(worldPosition));
-        }
-
-        return tile.MoveSpeedMultiplier;
+        get => _rules;
+        set => _rules = value ?? throw new ArgumentNullException(nameof(value));
     }
 
+    /// <summary>
+    /// Gets the water depth (<see cref="WaterDepth"/>) at a position, blended bilinearly between the four nearest tile
+    /// centres so it changes smoothly inside a tile. Dry land, bridges and piers report 0. Allocation-free.
+    /// </summary>
+    /// <param name="worldPosition">Position in world units.</param>
+    /// <returns>The depth; 0 out of the water.</returns>
     public float GetWaterDepthAt(Vector2 worldPosition)
     {
         int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
-        if (!WaterWading.IsWater(_ground.PeekTile(tx, ty).Biome) || this.IsBridgeAtWorld(tx, ty))
+        if (!WaterWading.IsWater(_ground.PeekTile(tx, ty).Biome) || _buildings.Bridges.IsBridgeAt(tx, ty))
         {
             return 0f;
         }
@@ -83,6 +63,9 @@ internal sealed class ChunkWorldWaterQueries
         return MathF.Max(top + ((bottom - top) * fy), WaterDepth.MinDepth);
     }
 
+    /// <summary>Gets the depth tier of the water tile under a position: <see cref="WaterDepthTier.Dry"/> on land, bridges and piers.</summary>
+    /// <param name="worldPosition">Position in world units.</param>
+    /// <returns>The tier.</returns>
     public WaterDepthTier GetWaterTierAt(Vector2 worldPosition)
     {
         int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
@@ -90,17 +73,30 @@ internal sealed class ChunkWorldWaterQueries
         return this.GetWaterTierAt(tx, ty);
     }
 
+    /// <summary>Gets the depth tier of a tile: <see cref="WaterDepthTier.Dry"/> on land, bridges and piers.</summary>
+    /// <param name="tileX">Tile column.</param>
+    /// <param name="tileY">Tile row.</param>
+    /// <returns>The tier.</returns>
     public WaterDepthTier GetWaterTierAt(int tileX, int tileY) =>
-        this.IsBridgeAtWorld(tileX, tileY) ? WaterDepthTier.Dry : WaterDepth.TierOf(_ground.PeekTile(tileX, tileY));
+        _buildings.Bridges.IsBridgeAt(tileX, tileY) ? WaterDepthTier.Dry : WaterDepth.TierOf(_ground.PeekTile(tileX, tileY));
 
+    /// <summary>Gets how a player moves at a position: walking, wading, swimming or diving (ADR-032 D10).</summary>
+    /// <param name="worldPosition">Position in world units.</param>
+    /// <returns>The swim state.</returns>
     public SwimState GetSwimStateAt(Vector2 worldPosition) => WaterRules.SwimStateOf(this.GetWaterTierAt(worldPosition));
 
+    /// <summary>
+    /// Gets the normalized wading depth of shallow water at <paramref name="worldPosition"/> (see <see cref="WaterWading"/>).
+    /// Dry land, bridges and deep (impassable) water all report 0. Allocation-free; reads at most 25 tiles.
+    /// </summary>
+    /// <param name="worldPosition">Position in world units.</param>
+    /// <returns>Depth in [0, 1]: near 0 at the waterline, 1 at full wading depth.</returns>
     public float GetWaterDepth(Vector2 worldPosition)
     {
         int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
         if (_ground.PeekTile(tx, ty).Biome != BiomeKind.ShallowWater ||
-            this.IsBridgeAtWorld(tx, ty))
+            _buildings.Bridges.IsBridgeAt(tx, ty))
         {
             return 0f;
         }
