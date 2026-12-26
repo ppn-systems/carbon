@@ -101,7 +101,7 @@ internal sealed class WorldTickOrder
             // After the observation, which regenerates health.
             new("shrines", world.Shrines.StepLocked),
             new("linger", world.Linger.StepLocked),
-            new("clear-dirty", world.Replication.ClearDirtyFlags),
+            new("clear-dirty", world.TickChanges.ClearDirtyFlags),
             new("swap-outbound", () =>
             {
                 world.Outbound.Swap();

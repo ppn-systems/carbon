@@ -147,6 +147,8 @@ internal sealed class WorldFeatures
     public required ShrineService Shrines { get; init; }
     public required LingerService Linger { get; init; }
     public required AoiReplicator Replication { get; init; }
+
+    public required TickChanges TickChanges { get; init; }
     public required PowerAwardService Power { get; init; }
     public required FastTravelService FastTravel { get; init; }
     public required WorldLifecycleEventBuffer LifecycleEvents { get; init; }

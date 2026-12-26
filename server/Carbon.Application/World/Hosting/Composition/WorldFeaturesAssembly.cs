@@ -98,6 +98,7 @@ internal static class WorldFeaturesAssembly
         Shrines = built.Command.Shrines,
         Linger = built.Lifecycle.Linger,
         Replication = built.Settlement.Replication,
+        TickChanges = built.Settlement.TickChanges,
         Power = built.Character.Power,
         FastTravel = built.Field.FastTravel,
         LifecycleEvents = built.Ground.LifecycleEvents,
