@@ -5,8 +5,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
@@ -114,6 +116,39 @@ public sealed class SeasonWorldTests
         f.StepSecond();
         f.Sink.SeasonStatuses[^1].Season.Should().Be(SeasonKind.Christmas);
         f.Hub.TrySeasonSwitch(99).Should().Be(OpStatus.Invalid);
+    }
+
+    [Theory]
+    [InlineData(SeasonKind.Christmas)]
+    [InlineData(SeasonKind.None)]
+    public async Task Status_AfterAMoveToAnotherWorld_IsToldAgainOnlyWhileSomethingRuns_AndTheNoticeNotAtAll(SeasonKind running)
+    {
+        Fixture f = new("2026-12-23T12:00:00");
+        f.Enter(Conn);
+        f.StepSecond();
+        if (running == SeasonKind.None)
+        {
+            f.Hub.TrySeasonSwitch((ushort)SeasonKind.None).Should().Be(OpStatus.Ok);
+            f.StepSecond();
+        }
+
+        f.Sink.SeasonStatuses.Clear();
+        f.Sink.SystemNotices.Clear();
+
+        await f.TravelAsync(Conn, "overworld").ConfigureAwait(true);
+        f.Show(Conn);
+        f.StepSecond();
+
+        if (running == SeasonKind.None)
+        {
+            f.Sink.SeasonStatuses.Should().BeEmpty();
+        }
+        else
+        {
+            f.Sink.SeasonStatuses.Should().Equal((Conn, SeasonKind.Christmas, Unix("2027-01-03T00:00:00")));
+        }
+
+        f.Sink.SystemNotices.Should().NotContain(n => n.Kind == SystemNoticeKind.SeasonRunning || n.Kind == SystemNoticeKind.SeasonEnded);
     }
 
     [Fact]
@@ -380,6 +415,13 @@ public sealed class SeasonWorldTests
             this.Enter(connection, worldId, shown: true, items);
 
         public void Show(ulong connection) => _directory.RefreshPlayerVisibility(connection);
+
+        public async Task TravelAsync(ulong connection, string worldId)
+        {
+            WorldTransferOutcome outcome = await _directory.Operator.SubmitAdminWorldTransferAsync(connection, worldId).ConfigureAwait(true);
+            outcome.Status.Should().Be(OpStatus.Ok);
+            this.World(worldId).Players.TryGetByConnection(connection, out _).Should().BeTrue();
+        }
 
         private PlayerState Enter(ulong connection, string worldId, bool shown, (int Slot, ItemSlot Item)[] items)
         {

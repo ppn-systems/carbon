@@ -1,13 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Replication;
-using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Weather;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.S2C;
@@ -22,21 +20,18 @@ internal sealed class WorldAdminEnvironmentService : IAdminAct
 {
     private readonly ushort _tickRate;
     private readonly WorldEnvironmentState _environment;
-    private readonly PlayerRegistry _players;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly EnvironmentBroadcast _broadcast;
     private readonly IWorldClock _clock;
 
     public WorldAdminEnvironmentService(
         ushort tickRate,
         WorldEnvironmentState environment,
-        PlayerRegistry players,
-        OutboundTickBuffer outbound,
+        EnvironmentBroadcast broadcast,
         IWorldClock clock)
     {
         _tickRate = tickRate;
         _environment = environment;
-        _players = players;
-        _outbound = outbound;
+        _broadcast = broadcast;
         _clock = clock;
     }
 
@@ -161,9 +156,6 @@ internal sealed class WorldAdminEnvironmentService : IAdminAct
     private void QueueEnvironmentSyncForAllPlayersLocked()
     {
         WorldEnvironmentSnapshot snapshot = _environment.Snapshot(_clock.CurrentTick);
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
-        {
-            _outbound.Pending.EnvironmentSyncs.Add((kvp.Key, snapshot));
-        }
+        _broadcast.QueueLocked(in snapshot);
     }
 }

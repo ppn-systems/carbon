@@ -54,7 +54,7 @@ public static class BitmapFontBaker
             if (glyph.Width > 0 && glyph.Height > 0)
             {
                 cells[i] = (glyph.Width, glyph.Height);
-                cells[count + i] = (glyph.Width + (margin * 2), glyph.Height + (margin * 2));
+                cells[count + i] = (GlyphEdge.CellSize(glyph.Width, margin), GlyphEdge.CellSize(glyph.Height, margin));
             }
         }
 
