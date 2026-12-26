@@ -198,6 +198,7 @@ companion_gets() { # $1 = scenario client words, then the words its companion mu
 companion_gets "CARBON_COMPANION_TRADE=request" CARBON_PLAYER_TRADE=request CARBON_CHARACTER=bartholomewvale
 companion_gets "CARBON_COMPANION_MAIL=send" CARBON_MAIL=send
 companion_gets "CARBON_COMPANION_DUEL=invite" CARBON_DUEL=invite
+companion_gets "CARBON_COMPANION_JOURNEY=recall-seen" CARBON_CAPTURE_JOURNEY=recall-seen CARBON_AUTO_WALK=0,0
 companion_gets "CARBON_COMPANION_PARTY=invite:aria" CARBON_PARTY=invite:aria
 grep -q '^CARBON_RIFT=' "$TREE/seen/shots_kind_b" 2>/dev/null && fail "a party without a rift: the companion got CARBON_RIFT"
 companion_gets "CARBON_COMPANION_PARTY=accept CARBON_COMPANION_RIFT=agree" CARBON_PARTY=accept CARBON_RIFT=agree

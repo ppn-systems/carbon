@@ -89,6 +89,12 @@ internal sealed class PlayerActs
     public void Tell(PlayerState state, PlayerAct act, Vector2 aim, ushort heldItemId)
     {
         ArgumentNullException.ThrowIfNull(state);
+        // ADR-187 D2: work breaks a journey being prepared, also when the others are not told again.
+        if (state.Journey is { } journey && IsWork(act))
+        {
+            journey.Acted = true;
+        }
+
         ulong tick = _clock.CurrentTick;
         if (act == PlayerAct.None || !state.LastAct.Allows(act, tick))
         {
@@ -101,6 +107,9 @@ internal sealed class PlayerActs
             _outbound.Pending.PlayerActs.Add(new OutboundPlayerAct(offset, count, state.Session.PlayerNetworkId, act, heldItemId, aim.X, aim.Y));
         }
     }
+
+    private static bool IsWork(PlayerAct act) =>
+        act is PlayerAct.Swing or PlayerAct.Hammer or PlayerAct.Fell or PlayerAct.Dig or PlayerAct.Sow or PlayerAct.Pour or PlayerAct.Till;
 
     private static ushort HeldItem(PlayerState state)
     {

@@ -20,6 +20,9 @@ internal sealed class LoadedArt
 
     public WorldActorRenderer Actors { get; private set; } = null!;
 
+    /// <summary>Gets the preparations staged in the frame being drawn.</summary>
+    public Structures.JourneyStage Journeys { get; } = new();
+
     /// <summary>Takes new art; what the actors were doing is forgotten with the old.</summary>
     public void Use(IVectorArtLibrary? library)
     {

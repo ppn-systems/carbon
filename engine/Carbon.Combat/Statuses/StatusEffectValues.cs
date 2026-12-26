@@ -23,6 +23,9 @@ public readonly record struct StatusEffectValues(
     bool ExtinguishedByWater,
     ActorVisualEffectMask VisualMask)
 {
+    /// <summary>Gets whether death leaves the effect in place (ADR-187 D4).</summary>
+    public bool SurvivesDeath { get; init; }
+
     /// <summary>
     /// Gets the strength used by <see cref="StatusStacking.Strongest"/> at one level: magnitude plus the speed, damage and
     /// view reductions.

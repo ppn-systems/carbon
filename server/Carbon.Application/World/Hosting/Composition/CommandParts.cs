@@ -68,7 +68,7 @@ internal sealed class CommandParts
         this.SocketWork = new Sockets.SocketWork(
             works, built.Character.Venues, built.Ground.Tables, built.Ground.Clock, built.Ground.Entropy, built.Character.PlayerDeeds, built.Character.Chat);
         this.Shrines = new Shrines.ShrineService(
-            built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Hand.Mounts.IsRidingLocked, built.Dependencies.TickRate);
+            built.Ground.Players, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Field.Stillness, built.Dependencies.TickRate);
         this.Harvest = new Props.PropHarvestCommandService(
             built.Gate, built.Ground.ChunkWorld, built.Hand.PropStrikes, built.Hand.PropNotice, built.Hand.Reach, built.Hand.Stamina, built.Hand.Cadence, built.Ground.BagReplicator,
             built.Ground.Tables, built.Hand.Vehicles, built.Ground.Traits.IsBuildingForbidden, built.Ground.Commands);

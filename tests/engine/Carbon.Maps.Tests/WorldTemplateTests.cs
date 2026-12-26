@@ -19,7 +19,7 @@ public sealed class WorldTemplateTests
     public void SeedOn_AWrittenSeedCounts_AndALeftOutOneIsTheServers(string written, ulong? own, ulong built)
     {
         WorldTemplate template = WorldTemplateCatalog.LoadFromJson(
-            $$"""{ "worlds": [ { "worldId": "a", "worldKind": "Overworld", "generatorKind": "procedural", {{written}} "tileSize": 32, "frequency": 0.0008 } ] }""")
+            $$"""{ "journeys": { "waystoneSeconds": 5, "recallSeconds": 5, "balloonSeconds": 2, "breakDistance": 4 }, "worlds": [ { "worldId": "a", "worldKind": "Overworld", "generatorKind": "procedural", {{written}} "tileSize": 32, "frequency": 0.0008 } ] }""")
             .All[0];
 
         template.OwnSeed.Should().Be(own);
@@ -36,7 +36,7 @@ public sealed class WorldTemplateTests
     {
         Action load = () => WorldTemplateCatalog.LoadFromJson(
             $$"""
-            { "worlds": [
+            { "journeys": { "waystoneSeconds": 5, "recallSeconds": 5, "balloonSeconds": 2, "breakDistance": 4 }, "worlds": [
                 { "worldId": "up", "worldKind": "Overworld", "generatorKind": "procedural", {{surface}} "tileSize": 32, "frequency": 0.0008 },
                 { "worldId": "down", "worldKind": "Dungeon", "generatorKind": "cavern", {{cavern}} "tileSize": 32, "frequency": 0.0008 }
             ] }

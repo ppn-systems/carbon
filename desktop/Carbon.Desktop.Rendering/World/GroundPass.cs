@@ -11,6 +11,7 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Passes;
+using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Props;
 using Carbon.Simulation.ECS;
@@ -71,11 +72,17 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
         MountChoreography mounts = art.Actors.Mounts;
         List<Entity> entities = figures.Entities;
         List<RemoteEntityView> remotes = figures.Remotes;
+        JourneyStage journeys = art.Journeys;
+        journeys.Begin();
         for (int i = 0; i < entities.Count; i++)
         {
             if (ActorFooting.TryLocal(world, entities[i], art.Library, frame.Downed, animTime, out ActorFooting footing))
             {
                 this.DrawLocal(batch, world, in footing, in sun, mounts, feel, animTime);
+                if (entities[i] == world.LocalPlayer)
+                {
+                    journeys.DrawOwn(batch, world, footing.Foot, animTime, feel.ReduceMotion, feel.ReduceFlashes);
+                }
             }
         }
 
@@ -115,6 +122,10 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
             }
 
             GroundMarkerRenderer.DrawStatusRings(batch, in footing, remote.VisualEffects, animTime, feel.ReduceFlashes);
+            if ((remote.VisualEffects & ActorVisualEffectMask.Preparing) != 0)
+            {
+                journeys.DrawOther(batch, world, remote.NetworkId, footing.Foot, animTime, feel.ReduceMotion, feel.ReduceFlashes);
+            }
         }
 
         // The squares of arrivals and phases that lie flat, over the shadows.
