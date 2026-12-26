@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
@@ -255,7 +256,7 @@ internal sealed class TowerWorldFixture : IDisposable
         TickRate = TickRate,
         Economy = Economy,
         Entropy = TestGameplayEntropy.Create(95UL),
-        TowerStore = this.Store,
+        Shared = new SharedWorldState(this.Store),
         Time = this.Time,
     });
 
