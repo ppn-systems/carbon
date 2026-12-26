@@ -4,7 +4,6 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Validation;
 using Carbon.Survival.Serialization;
@@ -72,16 +71,7 @@ public sealed class StaminaConfig
     public static StaminaConfig LoadFromJson(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        StaminaConfig config;
-        try
-        {
-            config = JsonSerializer.Deserialize(json, SurvivalJsonContext.Default.StaminaConfig)
-                ?? throw new InvalidDataException("stamina.json is empty.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"stamina.json is malformed: {ex.Message}", ex);
-        }
+        StaminaConfig config = RuleDocumentReader.Read(json, SurvivalJsonContext.Default.StaminaConfig, "stamina.json");
 
         config.Validate();
         return config;

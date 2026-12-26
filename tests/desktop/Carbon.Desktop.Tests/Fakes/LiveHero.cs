@@ -87,8 +87,8 @@ internal sealed class LiveHero : IAsyncDisposable
         GameConfigStore gameConfig = GameConfigStore.Load(config);
         ServerGameConfig? farmRules = farming ? ServerGameConfig.Load(gameConfig.Catalog) : null;
         // No wandering monsters: these tests are about what the client is shown, and one beside the hero takes their strikes.
-        CreatureContent creatures = CreatureContent.LoadDefault();
-        creatures.Spawning.PlayerBudget = 0;
+        CreatureContent loaded = CreatureContent.LoadDefault();
+        CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { PlayerBudget = 0 } };
         WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
         {
             WorldSeed = file.WorldSeed,

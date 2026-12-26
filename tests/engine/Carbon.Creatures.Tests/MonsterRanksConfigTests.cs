@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.IO;
 using System;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures.Scaling;
@@ -129,14 +130,14 @@ public sealed class MonsterRanksConfigTests
     [InlineData("{ \"rank\": \"Boss\", ", "{ \"rank\": \"Mythic\", ", "*tiers[5]*Boss*")]
     [InlineData("\"procChance\": 0.35, ", "", "*procEffectKey*")]
     [InlineData("\"fallback\": \"Elite\"", "\"fallback\": \"Boss\"", "*eliteSpecies*fallback*")]
-    public void FromJson_InvalidRanks_ThrowsArgumentException(string find, string replace, string message)
+    public void FromJson_InvalidRanks_ThrowsInvalidDataException(string find, string replace, string message)
     {
         string json = CreatureTestData.SpawningJson.Replace(find, replace, StringComparison.Ordinal);
         json.Should().NotBe(CreatureTestData.SpawningJson, "the test must actually mutate the shipped file");
 
-        Action load = () => SpawningConfig.FromJson(json);
+        Action load = () => SpawningCompiler.LoadFromJson(json);
 
-        load.Should().Throw<ArgumentException>().WithMessage(message);
+        load.Should().Throw<InvalidDataException>().WithMessage(message);
     }
 
     private static MonsterRanksConfig Load(string source) =>

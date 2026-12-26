@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
-using Carbon.Economy.Serialization;
 using Carbon.Economy.Config.Modeling;
+using Carbon.Economy.Serialization;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Economy.Config;
 
@@ -68,20 +68,7 @@ public sealed record EconomyConfig
     public static EconomyConfig LoadFromJson(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        EconomyConfig? config;
-        try
-        {
-            config = JsonSerializer.Deserialize(json, EconomyJsonContext.Default.EconomyConfig);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"economy.json is malformed: {ex.Message}", ex);
-        }
-
-        if (config is null)
-        {
-            throw new InvalidDataException("economy.json is empty.");
-        }
+        EconomyConfig config = RuleDocumentReader.Read(json, EconomyJsonContext.Default.EconomyConfig, "economy.json");
 
         config.Validate();
         return config;

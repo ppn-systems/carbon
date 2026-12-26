@@ -2,9 +2,9 @@
 
 using System;
 using System.IO;
-using System.Text.Json;
 using Carbon.Economy.Serialization;
 using Carbon.Items.Rift;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Economy.Rift;
 
@@ -60,16 +60,7 @@ public sealed class RiftTable
     public static RiftTable LoadFromJson(string json)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
-        RiftDocument document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, EconomyJsonContext.Default.RiftDocument)
-                ?? throw new InvalidDataException("rift.json is empty.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"rift.json is not valid: {ex.Message}", ex);
-        }
+        RiftDocument document = RuleDocumentReader.Read(json, EconomyJsonContext.Default.RiftDocument, "rift.json");
 
         Require(document.Version == 1, "version must be 1");
         Require(document.RunSeconds > 0 && document.OfferSeconds > 0 && document.ReconnectSeconds > 0 && document.RespawnSeconds > 0, "times must be positive");

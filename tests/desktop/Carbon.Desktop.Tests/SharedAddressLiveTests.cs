@@ -163,8 +163,8 @@ public sealed class SharedAddressLiveTests
                 UdpPort = FreeUdpPort(),
             };
             string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            CreatureContent creatures = CreatureContent.LoadDefault();
-            creatures.Spawning.PlayerBudget = 0;
+            CreatureContent loaded = CreatureContent.LoadDefault();
+            CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { PlayerBudget = 0 } };
             SessionTransportRegistry transports = new();
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
             {

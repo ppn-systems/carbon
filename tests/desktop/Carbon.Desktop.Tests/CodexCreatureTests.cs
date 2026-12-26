@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Testing;
+using System.IO;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Codex;
@@ -48,7 +50,7 @@ public sealed class CodexCreatureTests
     [Fact]
     public void ACreatureNeverMet_GivesNoName()
     {
-        MonsterDefinition monster = new() { Id = "slime", DisplayName = "Wild Slime" };
+        MonsterDefinition monster = MonsterCompiler.LoadFromJson(File.ReadAllText(RepositoryPaths.ConfigFile("monsters.json"))).GetDefinition(0);
 
         // The cell's tip and the page both take the name from here.
         CreatureCell.Name(new CreatureStudy(monster, new CodexMonsterKnowledge(0U, Boss: false, Creative: false)))

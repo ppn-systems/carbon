@@ -19,7 +19,7 @@ internal static class DurabilityBarStyle
     /// <param name="maxDurability">Effective maximum durability.</param>
     /// <returns>The bar colour.</returns>
     public static ColorRgba GetFill(RepairTable repair, float durability, float maxDurability) =>
-        repair.GetDurabilityBand(durability, maxDurability) switch
+        repair.Bands.Of(durability, maxDurability) switch
         {
             DurabilityBand.Critical => UiPalette.HpFill,
             DurabilityBand.Low => UiPalette.DurabilityLowFill,

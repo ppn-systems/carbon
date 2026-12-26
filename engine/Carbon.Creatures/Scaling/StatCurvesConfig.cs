@@ -1,21 +1,27 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Text.Json.Serialization;
+
 namespace Carbon.Creatures.Scaling;
 
 /// <summary>
 /// Per-stat level scaling curves.
 /// </summary>
-public sealed class StatCurvesConfig
+public sealed record StatCurvesConfig
 {
     /// <summary>Gets the health curve.</summary>
-    public StatCurve Hp { get; set; } = new();
+    [JsonInclude]
+    public StatCurve Hp { get; internal set; } = new();
 
     /// <summary>Gets the damage curve.</summary>
-    public StatCurve Damage { get; set; } = new();
+    [JsonInclude]
+    public StatCurve Damage { get; internal set; } = new();
 
     /// <summary>Gets the armor curve.</summary>
-    public StatCurve Armor { get; set; } = new();
+    [JsonInclude]
+    public StatCurve Armor { get; internal set; } = new();
 
     /// <summary>Gets the movement speed curve.</summary>
-    public StatCurve Speed { get; set; } = new();
+    [JsonInclude]
+    public StatCurve Speed { get; internal set; } = new();
 }

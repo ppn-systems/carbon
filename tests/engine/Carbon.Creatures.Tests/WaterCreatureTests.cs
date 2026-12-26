@@ -64,7 +64,7 @@ public sealed class WaterCreatureTests
     public void Constructor_LandTableListingAWaterCreature_Throws()
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();
-        config.SpawnTables = [.. config.SpawnTables, new SpawnTable { Biome = BiomeKind.ShallowWater, Entries = [new SpawnTableEntry { Monster = "shore_crab", Weight = 1f }] }];
+        config = config with { SpawnTables = [.. config.SpawnTables, new SpawnTable { Biome = BiomeKind.ShallowWater, Entries = [new SpawnTableEntry { Monster = "shore_crab", Weight = 1f }] }] };
 
         Action create = () => _ = new MonsterSpawnerSystem(CreatureTestData.LoadCatalog(), config, new FixedBiomeSampler(BiomeKind.LushPlains), Vector2.Zero, TestGameplayKeys.Entropy(1UL));
 
@@ -75,7 +75,7 @@ public sealed class WaterCreatureTests
     public void Constructor_WaterTableListingACreatureOfOtherWater_Throws()
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();
-        config.WaterSpawnTables = [.. config.WaterSpawnTables.Where(t => t.Tier != WaterDepthTier.Abyss), new WaterSpawnTable { Tier = WaterDepthTier.Abyss, Entries = [new SpawnTableEntry { Monster = "shore_crab", Weight = 1f }] }];
+        config = config with { WaterSpawnTables = [.. config.WaterSpawnTables.Where(t => t.Tier != WaterDepthTier.Abyss), new WaterSpawnTable { Tier = WaterDepthTier.Abyss, Entries = [new SpawnTableEntry { Monster = "shore_crab", Weight = 1f }] }] };
 
         Action create = () => _ = new MonsterSpawnerSystem(CreatureTestData.LoadCatalog(), config, new FixedBiomeSampler(BiomeKind.LushPlains), Vector2.Zero, TestGameplayKeys.Entropy(1UL));
 

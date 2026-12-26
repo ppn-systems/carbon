@@ -19,86 +19,98 @@ public sealed class MonsterDefinition : IDataDefinition<string>
     public const int OpenEndedLevel = 100;
 
     /// <summary>Gets the unique snake_case monster identifier.</summary>
-    public string Id { get; set; } = string.Empty;
+    [JsonInclude]
+    public string Id { get; internal set; } = string.Empty;
 
     /// <summary>Gets the display name.</summary>
-    public string DisplayName { get; set; } = string.Empty;
+    [JsonInclude]
+    public string DisplayName { get; internal set; } = string.Empty;
 
     /// <summary>
     /// Gets the protocol archetype id replicated in <c>EntitySpawn</c>; clients resolve the vector rig from it
     /// (see <c>WorldActorCatalog</c>). Elite variants may share their base monster's archetype.
     /// </summary>
-    public ushort ArchetypeId { get; set; }
+    public ushort ArchetypeId { get; init; }
 
     /// <summary>Gets the client visual archetype key used to pick sprites / animation sets.</summary>
-    public string VisualArchetype { get; set; } = string.Empty;
+    [JsonInclude]
+    public string VisualArchetype { get; internal set; } = string.Empty;
 
     /// <summary>Gets the loot table identifier (by convention equal to <see cref="Id"/>).</summary>
-    public string LootTableId { get; set; } = string.Empty;
+    [JsonInclude]
+    public string LootTableId { get; internal set; } = string.Empty;
 
     /// <summary>Gets a value indicating whether this definition is an elite variant.</summary>
-    public bool IsElite { get; set; }
+    public bool IsElite { get; init; }
 
     /// <summary>
     /// Gets a value indicating whether this is a boss (ADR-032 D15): it rises only at its lair, never from a spawn
     /// table, and rolls loot with the boss multipliers.
     /// </summary>
-    public bool IsBoss { get; set; }
+    public bool IsBoss { get; init; }
 
     /// <summary>Gets the boss enrage multipliers (bosses only; the defaults apply when omitted).</summary>
-    public BossEnrageConfig Enrage { get; set; } = new();
+    [JsonInclude]
+    public BossEnrageConfig Enrage { get; internal set; } = new();
 
     /// <summary>Gets the optional identifier of the elite variant spawned on an elite roll.</summary>
-    public string? EliteVariant { get; set; }
+    public string? EliteVariant { get; init; }
 
     /// <summary>Gets the collision radius.</summary>
-    public float Radius { get; set; } = 8f;
+    [JsonInclude]
+    public float Radius { get; internal set; } = 8f;
 
     /// <summary>Gets the level-1 daytime base stats.</summary>
-    public MonsterBaseStats Stats { get; set; } = new();
+    [JsonInclude]
+    public MonsterBaseStats Stats { get; internal set; } = new();
 
     /// <summary>Gets the target detection radius.</summary>
-    public float AggroRange { get; set; }
+    public float AggroRange { get; init; }
 
     /// <summary>Gets the tether radius around the spawn point before leashing home.</summary>
-    public float LeashRange { get; set; }
+    public float LeashRange { get; init; }
 
     /// <summary>Gets the distance at which the monster stops chasing and starts fighting.</summary>
-    public float EngageRange { get; set; }
+    public float EngageRange { get; init; }
 
     /// <summary>Gets the distance below which the monster backs off (kiting); 0 for melee brawlers.</summary>
-    public float RetreatRange { get; set; }
+    public float RetreatRange { get; init; }
 
     /// <summary>Gets the idle patrol radius around the spawn point.</summary>
-    public float PatrolRadius { get; set; }
+    public float PatrolRadius { get; init; }
 
     /// <summary>Gets the lowest level at which this monster spawns (aligned with its loot table band).</summary>
-    public int MinLevel { get; set; } = 1;
+    [JsonInclude]
+    public int MinLevel { get; internal set; } = 1;
 
     /// <summary>Gets the highest level at which this monster spawns.</summary>
-    public int MaxLevel { get; set; } = OpenEndedLevel;
+    [JsonInclude]
+    public int MaxLevel { get; internal set; } = OpenEndedLevel;
 
     /// <summary>Gets a value indicating whether the species stops appearing above <see cref="MaxLevel"/>.</summary>
     [JsonIgnore]
     public bool HasLevelCap => this.MaxLevel < OpenEndedLevel;
 
     /// <summary>Gets the biomes this monster naturally inhabits.</summary>
-    public IReadOnlyList<BiomeKind> PreferredBiomes { get; set; } = [];
+    [JsonInclude]
+    public IReadOnlyList<BiomeKind> PreferredBiomes { get; internal set; } = [];
 
     /// <summary>
     /// Gets the depth tiers a water creature lives in (ADR-032 D14), or <see langword="null"/> for a land monster. A
     /// water creature spawns only from the water spawn tables of those tiers and never leaves them.
     /// </summary>
-    public WaterHabitat? Habitat { get; set; }
+    public WaterHabitat? Habitat { get; init; }
 
     /// <summary>Gets the tactical personality (positioning role, pack, flee, give-up, night aggression).</summary>
-    public MonsterBehaviorDefinition Behavior { get; set; } = new();
+    [JsonInclude]
+    public MonsterBehaviorDefinition Behavior { get; internal set; } = new();
 
     /// <summary>Gets the optional rare per-instance status proc trait rolled at spawn.</summary>
-    public MonsterRareProcDefinition? RareProc { get; set; }
+    public MonsterRareProcDefinition? RareProc { get; init; }
 
     /// <summary>Gets the attack profiles in priority order.</summary>
-    public IReadOnlyList<AttackProfileDefinition> Attacks { get; set; } = [];
+    [JsonInclude]
+    public IReadOnlyList<AttackProfileDefinition> Attacks { get; internal set; } = [];
 
     /// <summary>Whether a boss is enraged at <paramref name="healthFraction"/>: it moves faster and hits harder.</summary>
     /// <param name="healthFraction">Share of its health left.</param>

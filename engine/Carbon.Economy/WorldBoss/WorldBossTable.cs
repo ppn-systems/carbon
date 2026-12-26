@@ -4,12 +4,12 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using Carbon.Economy.Serialization;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Economy.WorldBoss;
 
@@ -39,16 +39,7 @@ public sealed class WorldBossTable
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
         ArgumentNullException.ThrowIfNull(items);
 
-        WorldBossDocument document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, EconomyJsonContext.Default.WorldBossDocument)
-                ?? throw new InvalidDataException("world_boss.json is empty.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"world_boss.json is not valid: {ex.Message}", ex);
-        }
+        WorldBossDocument document = RuleDocumentReader.Read(json, EconomyJsonContext.Default.WorldBossDocument, "world_boss.json");
 
         Require(document.PeriodSeconds > 0 && document.AnnounceSeconds > 0 && document.DurationSeconds > 0, "the times must be positive");
         Require(document.AnnounceSeconds + document.DurationSeconds < document.PeriodSeconds, "a turn must end before the next is announced");

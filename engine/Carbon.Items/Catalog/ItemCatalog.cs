@@ -5,11 +5,11 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using System.Text.Json;
 using Carbon.Data.Registry;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Items.Catalog;
 
@@ -42,17 +42,9 @@ public sealed class ItemCatalog : IStackSizeProvider
     public static ItemCatalog LoadFromJson(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        ItemCatalogDocument? document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, ItemsJsonContext.Default.ItemCatalogDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"items.json is malformed: {ex.Message}", ex);
-        }
+        ItemCatalogDocument document = RuleDocumentReader.Read(json, ItemsJsonContext.Default.ItemCatalogDocument, "items.json");
 
-        return Create(document?.Items ?? throw new InvalidDataException("items.json is empty."));
+        return Create(document.Items ?? throw new InvalidDataException("items.json is empty."));
     }
 
     /// <summary>

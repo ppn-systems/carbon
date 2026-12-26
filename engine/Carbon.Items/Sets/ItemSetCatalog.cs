@@ -6,12 +6,12 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
-using System.Text.Json;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Items.Sets.Config;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Items.Sets;
 
@@ -98,17 +98,9 @@ public sealed class ItemSetCatalog
     {
         ArgumentNullException.ThrowIfNull(json);
         ArgumentNullException.ThrowIfNull(items);
-        ItemSetDocument? document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, ItemsJsonContext.Default.ItemSetDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"item_sets.json is malformed: {ex.Message}", ex);
-        }
+        ItemSetDocument document = RuleDocumentReader.Read(json, ItemsJsonContext.Default.ItemSetDocument, "item_sets.json", "item_sets.json: has no sets list.");
 
-        IReadOnlyList<ItemSetEntryDefinition> entries = document?.Sets ?? throw Fail("has no sets list.");
+        IReadOnlyList<ItemSetEntryDefinition> entries = document.Sets ?? throw Fail("has no sets list.");
         ImmutableArray<ItemSetDefinition>.Builder sets = ImmutableArray.CreateBuilder<ItemSetDefinition>(entries.Count);
         Dictionary<uint, int> setByItem = [];
         HashSet<string> ids = new(StringComparer.Ordinal);
