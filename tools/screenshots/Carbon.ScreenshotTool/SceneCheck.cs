@@ -61,7 +61,7 @@ internal static class SceneCheck
             return "the repair window";
         }
 
-        bool tradeShown = PlayerTradeInteraction.IsSceneShown(options.PlayerTradeAuto, state, session.PlayerTrade);
+        bool tradeShown = PlayerTradeCaptureAutomation.IsSceneShown(options.PlayerTradeAuto, state, session.PlayerTrade);
         bool mailShown = MailInteraction.IsSceneShown(options.MailAuto, state.Mail, state.MailView);
         bool partyShown = options.PartyCapture switch
         {

@@ -12,6 +12,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Gameplay.PlayerTrade;
+using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Hud.PlayerTrade;
@@ -114,6 +115,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
     private readonly HudOverlayRenderer _hud;
     private readonly FakeTrade _trade;
     private readonly PlayerTradeInteraction _interaction;
+    private readonly PlayerTargetFrame _targetFrame;
     private readonly List<string> _calls = [];
     private readonly List<string> _record = [];
     private readonly List<(string Sender, ChatLine Line)> _offers = [];
@@ -138,6 +140,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
         _world.Inventory[2] = new ItemSlot(9, 1);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), _state);
         _interaction = new PlayerTradeInteraction(_world, _hud, new DesktopOptions(), _clock);
+        _targetFrame = new PlayerTargetFrame(_world, _hud);
         _interaction.SfxCue += cue => _calls.Add("sfx " + cue);
     }
 
@@ -325,6 +328,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
     private void Step(string name, DesktopInputFrame input = default)
     {
         _state.FrameTime = _clock.GetUtcNow();
+        _targetFrame.Prune();
         _interaction.Sync(++_frame);
         if (_state.PlayerTrade is not null)
         {
@@ -338,7 +342,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
         this.Write(name);
     }
 
-    private void PressHud(DesktopInputFrame input) => _ = _interaction.HandleHudClick(input, Width, Height);
+    private void PressHud(DesktopInputFrame input) => _ = _interaction.HandleHudClick(input, Width, Height) || _targetFrame.HandleClick(input, Width, Height);
 
     // Long enough that no control still pauses after turning into something else.
     private void Wait(string name, int seconds = 1)

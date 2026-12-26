@@ -29,6 +29,7 @@ using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Gameplay.PlayerTrade;
+using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Rendering.Overlays;
@@ -94,6 +95,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private MailInteraction? _mail;
     private BountyBoardInteraction? _bountyBoard;
     private PlayerTradeInteraction? _playerTrade;
+    private PlayerTargetFrame? _targetFrame;
     private readonly TreasureInteraction _treasure = new();
     private DuelInteraction? _duels;
     private readonly PressOwners _presses = new();
@@ -205,6 +207,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _mail = new MailInteraction(_session, _hudRenderer, _options);
         _bountyBoard = new BountyBoardInteraction(_session, _hudRenderer);
         _playerTrade = new PlayerTradeInteraction(_session, _hudRenderer, _options);
+        _targetFrame = new PlayerTargetFrame(_session, _hudRenderer);
         if (_sound is not null)
         {
             _playerTrade.SfxCue += _sound.OnPlayerTradeCue;
@@ -241,7 +244,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _hudState, _flow);
         _textEntry = new TextEntry(_session, _hudState, _hudRenderer.Input, _hudRenderer.Settings);
         _pointer = new PointerOverHud(_session, _hudRenderer);
-        _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _party, _guildWars, _duels, _playerTrade);
+        _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _party, _guildWars, _duels, _playerTrade, _targetFrame);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
         if (!_options.MacroView)
         {
@@ -420,6 +423,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _mail?.Automate(_frameCount);
         if (!_hudState.IsSingleplayer)
         {
+            _targetFrame?.Prune();
             _playerTrade?.Sync(_frameCount);
             _duels?.Sync(_frameCount);
             _guildWars?.Sync(_frameCount);

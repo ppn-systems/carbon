@@ -193,7 +193,7 @@ public sealed class PlayerTradeClientTests
             .Select(static l => "player_trade." + l[..l.IndexOf('=', StringComparison.Ordinal)].Trim())];
         foreach (PlayerTradeResult result in Enum.GetValues<PlayerTradeResult>().Where(static r => r != PlayerTradeResult.None))
         {
-            keys.Should().Contain(PlayerTradeInteraction.ResultKey(result));
+            keys.Should().Contain(TradeRequests.ResultKey(result));
         }
 
         keys.Should().Contain(["player_trade.icon.trade", "player_trade.icon.whisper", "player_trade.icon.friend", "player_trade.icon.guild", "player_trade.request_sent"]);

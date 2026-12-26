@@ -68,7 +68,7 @@ public sealed class TradeLiveTests
             await live.UntilAsync(() => bob.Client.PlayerTrade.Invites.Count == 1, "bob is asked again").ConfigureAwait(true);
             bob.Client.PlayerTrade.TryRespond(aliceId, accept: false).Should().BeTrue();
             await live.UntilAsync(() => alice.Client.PlayerTrade.LastEnd.Result == PlayerTradeResult.Declined, "alice hears the answer").ConfigureAwait(true);
-            GameText.Get(PlayerTradeInteraction.ResultKey(alice.Client.PlayerTrade.LastEnd.Result))
+            GameText.Get(TradeRequests.ResultKey(alice.Client.PlayerTrade.LastEnd.Result))
                 .Should().Be(GameText.Get("player_trade.result.declined"));
 
             live.ShouldHaveSent(typeof(PlayerTradeRequest), typeof(PlayerTradeRespond), typeof(PlayerTradeOffer), typeof(PlayerTradeCommand));
