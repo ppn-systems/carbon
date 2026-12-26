@@ -22,7 +22,8 @@ internal sealed class MonsterDeath
     private readonly RecentHurters _hurters;
     private readonly KillClaims _claims;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
-    private readonly MonsterRewardService _rewards;
+    private readonly HitPay _hitPay;
+    private readonly KillPay _killPay;
 
     /// <summary>Initializes a new instance of the <see cref="MonsterDeath"/> class.</summary>
     public MonsterDeath(
@@ -30,20 +31,22 @@ internal sealed class MonsterDeath
         RecentHurters hurters,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         KillClaims claims,
-        MonsterRewardService rewards)
+        HitPay hitPay,
+        KillPay killPay)
     {
         _simulation = simulation;
         _hurters = hurters;
         _actorsByNetworkId = actorsByNetworkId;
         _claims = claims;
-        _rewards = rewards;
+        _hitPay = hitPay;
+        _killPay = killPay;
     }
 
     /// <summary>A hit that took health: notes who hurt the monster and pays what the hit itself earns.</summary>
     public void OnHurt(PlayerState attacker, ulong monsterNetworkId, float effectiveDamage, bool isKilled)
     {
         _hurters.Note(attacker, monsterNetworkId);
-        _rewards.OnDamaged(attacker, monsterNetworkId, effectiveDamage, isKilled);
+        _hitPay.Pay(attacker, monsterNetworkId, effectiveDamage, isKilled);
     }
 
     /// <summary>A damage pulse of <paramref name="caster"/> that took health.</summary>
@@ -54,7 +57,7 @@ internal sealed class MonsterDeath
         // The event boss counts a pulse's damage apart: it is no blow, and the pet hears nothing of it (ADR-102).
         if (!_claims.TryTakePulse(caster, monsterNetworkId, damage))
         {
-            _rewards.OnDamaged(caster, monsterNetworkId, damage, isKilled);
+            _hitPay.Pay(caster, monsterNetworkId, damage, isKilled);
         }
     }
 
@@ -96,7 +99,7 @@ internal sealed class MonsterDeath
         _claims.Died(in meta);
         if (!_claims.PaysNoKill(in meta) && _hurters.Credited(monster) is { } credited)
         {
-            _rewards.Pay(credited, networkId, in meta, position);
+            _killPay.Pay(credited, networkId, in meta, position);
         }
     }
 }

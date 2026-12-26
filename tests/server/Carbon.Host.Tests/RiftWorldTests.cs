@@ -809,7 +809,7 @@ public sealed class RiftWorldTests
 
     private static void KillByHand(RiftWorldFixture f, Hero hero, ulong networkId, Entity monster)
     {
-        f.Rift.Rewards.OnDamaged(f.State(hero), networkId, 1000f, true);
+        f.Rift.HitPay.Pay(f.State(hero), networkId, 1000f, true);
         f.Rift.Deaths.Die(monster);
     }
 

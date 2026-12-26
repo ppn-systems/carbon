@@ -39,7 +39,9 @@ internal static class WorldSeams
 
         internal Application.World.Combat.CombatService Combat => world.Features.Combat;
 
-        internal Application.World.Combat.MonsterRewardService Rewards => world.Features.Rewards;
+        internal Application.World.Combat.HitPay HitPay => world.Features.HitPay;
+
+        internal Application.World.Combat.KillPay KillPay => world.Features.KillPay;
 
         internal Application.World.Combat.MonsterDeath Deaths => world.Features.Deaths;
 
@@ -251,7 +253,7 @@ internal static class WorldSeams
             float left = MathF.Max(0f, hp.Current - damage);
             parts.Simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
             parts.Hurters.Note(state, boss.NetworkId);
-            parts.Rewards.OnDamaged(state, boss.NetworkId, hp.Current - left, left <= 0f);
+            parts.HitPay.Pay(state, boss.NetworkId, hp.Current - left, left <= 0f);
             if (left <= 0f)
             {
                 parts.Deaths.Die(target);

@@ -43,13 +43,12 @@ internal sealed class ConflictParts
         Combat.WornPieceDrop wornPiece = new(built.Character.Commerce, built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables);
         Combat.KillLoot loot = new(
             built.Character.Commerce, built.Character.ProgressionService, built.Ground.Environment, built.Creature.Creatures, wornPiece, spoils);
-        this.Rewards = new Combat.MonsterRewardService(
-            built.Ground.ActorsByNetworkId, claims, killPower, loot, announcement, credit, built.Arena.PartyNearby,
-            built.Pet.PetAttention, built.Pet.TameClaims, built.Pet.PetGrowth, built.Ground.Traits.IsArena);
+        this.HitPay = new Combat.HitPay(built.Ground.ActorsByNetworkId, claims, built.Pet.PetAttention, built.Pet.TameClaims, killPower);
+        this.KillPay = new Combat.KillPay(built.Arena.PartyNearby, loot, built.Pet.PetGrowth, killPower, announcement, credit);
         Combat.RecentHurters hurters = new(built.Ground.Simulation, built.Ground.Players);
         this.Hurters = hurters;
         this.Deaths = new Combat.MonsterDeath(
-            built.Ground.Simulation, hurters, built.Ground.ActorsByNetworkId, claims, this.Rewards);
+            built.Ground.Simulation, hurters, built.Ground.ActorsByNetworkId, claims, this.HitPay, this.KillPay);
         built.Character.LateDeaths.Set(this.Deaths);
         this.StatusPulses = new StatusEffects.StatusPulseService(
             built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Character.NeedsStatuses, new OwnerStatusList(built.Character.StatusEffects, built.Character.NeedsStatuses, built.Dependencies.TickRate),
@@ -64,7 +63,9 @@ internal sealed class ConflictParts
 
     internal Combat.RecentHurters Hurters { get; }
 
-    internal Combat.MonsterRewardService Rewards { get; }
+    internal Combat.HitPay HitPay { get; }
+
+    internal Combat.KillPay KillPay { get; }
 
     internal StatusPulseService StatusPulses { get; }
 
