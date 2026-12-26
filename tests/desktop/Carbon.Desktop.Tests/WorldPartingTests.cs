@@ -3,6 +3,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Numerics;
+using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.S2C;
@@ -12,12 +14,22 @@ using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Props;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Tests.RecordedRun;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.OpenGL.Device;
 using Carbon.Testing;
 using FluentAssertions;
+using Silk.NET.OpenGL;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -104,6 +116,38 @@ public sealed class WorldPartingTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task SignOut_DropsTheSheetsStillToBeDrawn()
+    {
+        _session.Feedback.Vfx.Add(default);
+        _session.Feedback.Combat.Add(default);
+
+        await _session.LogoutAsync().ConfigureAwait(true);
+
+        _session.Feedback.Vfx.Should().BeEmpty();
+        _session.Feedback.Combat.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Journey_DropsWhatWaitsToBeDrawnOfTheWorldLeft_AndKeepsTheNotices()
+    {
+        _session.Feedback.Combat.Add(default);
+        _session.Feedback.StrikeImpacts.Add(default);
+        _session.Feedback.PropImpacts.Add(default);
+        _session.Feedback.ItemBreaks.Add(default);
+        _session.Feedback.Vfx.Add(new WorldVfxEvent(default, Vector2.Zero, DelaySeconds: 0.11f));
+        _session.Feedback.Notify(HudNotice.Info("still to be read"));
+
+        this.Journey();
+
+        _session.Feedback.Combat.Should().BeEmpty();
+        _session.Feedback.StrikeImpacts.Should().BeEmpty();
+        _session.Feedback.PropImpacts.Should().BeEmpty();
+        _session.Feedback.ItemBreaks.Should().BeEmpty();
+        _session.Feedback.Vfx.Should().BeEmpty();
+        _session.Feedback.Notices.Should().ContainSingle();
+    }
+
+    [Fact]
     public void Journey_ABlowOfTheNewWorldBeforeTheFrame_IsStillShown()
     {
         _session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
@@ -120,6 +164,33 @@ public sealed class WorldPartingTests : IAsyncDisposable
         _session.Feedback.StrikeImpacts.Should().HaveCount(waiting);
     }
 
+    [Fact]
+    public void Renderer_AnotherWorld_DropsNumbersSheetsAndBentGrass_KeepingTheHeroesBars()
+    {
+        using GL gl = HeadlessGl.Create();
+        using GraphicsDevice device = new(gl);
+        using WorldSceneRenderer renderer = new(device, new DesktopOptions(), VectorArtLibrary.LoadOrDefault());
+        renderer.EnsureWorldBound(new StillWorld());
+        CombatFeedbackTracker tracker = Field<CombatFeedbackTracker>(renderer);
+        tracker.Texts.Add(new CombatFeedbackEvent(Vector2.Zero, 4f, IsCritical: false, IsHeal: false), default);
+        tracker.SpawnStrikeBurst(Vector2.Zero, Vector2.UnitX, default, 1f);
+        SpriteVfxLayer sheets = Field<SpriteVfxLayer>(Part(renderer, "SpriteVfxPass"));
+        SetField(sheets, "_count", 1);
+        GrassBend grass = Field<GrassBend>(Part(renderer, "StandingPass"));
+        FoliageTrampleCache bent = Field<FoliageTrampleCache>(grass);
+        bent.BeginFrame(0f);
+        _ = bent.Smooth(FoliageTrampleCache.TileKey(1, 1), 1f);
+        object bars = tracker.Vitals;
+
+        renderer.EnsureWorldBound(new StillWorld());
+
+        Enumerable.Range(0, CombatTextFeed.Capacity).Count(i => CombatTextFeed.IsAlive(tracker.Texts.FromOldest(i))).Should().Be(0);
+        tracker.LiveParticleCount.Should().Be(0);
+        ((int)sheets.GetType().GetField("_count", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(sheets)!).Should().Be(0);
+        bent.Count.Should().Be(0);
+        tracker.Vitals.Should().BeSameAs(bars);
+    }
+
     private void Journey()
     {
         using WorldZoneTransfer transfer = new()
@@ -133,4 +204,15 @@ public sealed class WorldPartingTests : IAsyncDisposable
         };
         _features.Take(transfer);
     }
+
+    // The one field of a type, found by its type so that a rename does not break the test.
+    private static T Field<T>(object of) => (T)of.GetType().GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
+        .Single(static f => f.FieldType == typeof(T)).GetValue(of)!;
+
+    // The one field of a type the test cannot name.
+    private static object Part(object of, string typeName) => of.GetType().GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
+        .Single(f => f.FieldType.Name == typeName).GetValue(of)!;
+
+    private static void SetField(object of, string name, object value) =>
+        of.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(of, value);
 }
