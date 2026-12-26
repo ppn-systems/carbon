@@ -100,6 +100,9 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
         this.Record(nameof(SendFishingStatus), connectionId, phase, tileX, tileY, itemId);
 
+    public override void SendAnglerSeen(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId) =>
+        this.Record(nameof(SendAnglerSeen), recipientConnectionIds.ToArray(), networkId, cast, tileX, tileY, itemId);
+
     public override void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status) =>
         this.Record(nameof(SendRiftStatus), connectionId, status);
 

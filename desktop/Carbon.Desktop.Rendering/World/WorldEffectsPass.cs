@@ -72,9 +72,9 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         feedback.DrawDebrisParticles(batch);
         WorldActorRenderer.DrawActionTrails(batch, world, world, frame.Hero, frame.Feel.ReduceMotion, frame.Feel.ReduceFlashes);
         CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, frame.View, collectLights);
-        _balloons.Draw(
-            batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, frame.View, frame.Time, frame.Sky.Night,
-            frame.Sky.Rain, frame.Feel.ReduceMotion || frame.Plain, frame.Feel.ReduceFlashes, sight);
+        BalloonSky air = new(
+            frame.Time, frame.Sky.Night, frame.Sky.Rain, frame.Feel.ReduceMotion || frame.Plain, frame.Feel.ReduceFlashes);
+        _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, frame.View, in air, sight);
     }
 
     // Cast effects hold their shape and only fade with Reduce Motion.

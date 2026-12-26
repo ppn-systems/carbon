@@ -125,7 +125,9 @@ internal sealed class WorldFeatures
     public required MonsterBlowReactions Blows { get; init; }
     public required DespawnStep Despawns { get; init; }
     public required FishingLines Fishing { get; init; }
-    public required TowerService Tower { get; init; }
+    public required TowerKeeperService TowerKeeper { get; init; }
+    public required TowerService? Tower { get; init; }
+    public required TowerAdmission? TowerAdmission { get; init; }
     public required RiftService Rift { get; init; }
     public required RiftPayoutStep RiftPayouts { get; init; }
     public required PropRegrowthService PropRegrowth { get; init; }
@@ -251,7 +253,6 @@ internal sealed class WorldFeatures
     public required StatusEffectService StatusEffects { get; init; }
     public required Quests.StoredBests StoredBests { get; init; }
     public required WorldTables Tables { get; init; }
-    public required Tower.TowerBests TowerBests { get; init; }
     public required PlayerTradeTable TradeTable { get; init; }
     public required TraderSalesLedger TraderSales { get; init; }
     public required WorldTraits Traits { get; init; }

@@ -67,7 +67,7 @@ internal static class WorldSeams
 
         internal BountyKillCounter BountyKills => world.Features.BountyKills;
 
-        internal TowerService Towers => world.Features.Tower;
+        internal TowerAdmission Towers => world.Features.TowerAdmission!;
 
         internal RiftService Rifts => world.Features.Rift;
 

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -11,6 +12,7 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Boats;
+using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -145,6 +147,7 @@ internal sealed class NameplateLayout
             }
 
             Vector2 crownWorld = ResolveHeadCrownWorld(in r, art, world);
+            crownWorld.Y = MathF.Min(crownWorld.Y, AboveCatch(world, art, in r, reduceMotion));
             Vector2 head = cameraRig.Camera.WorldToScreen(in crownWorld);
             if (head.X < -90f || head.X > viewportWidth + 90f || head.Y < -70f || head.Y > viewportHeight + 70f)
             {
@@ -283,6 +286,23 @@ internal sealed class NameplateLayout
             : 0f;
         return new Vector2(remote.Position.X, footY - worldHeight - lift - CrownClearance) +
             (BoatAboard.Is(world, in remote) ? Sailing(art, remote.EquippedWeaponId, ActorClipResolver.Facing(in remote)) : Vector2.Zero);
+    }
+
+    /// <summary>
+    /// Where a plate must stay so as not to cover the fish an angler holds up, jumping or not; no limit without one
+    /// (ADR-153 D10).
+    /// </summary>
+    internal static float AboveCatch(IWorldReadModel world, IVectorArtLibrary? art, in RemoteEntityView remote, bool reduceMotion)
+    {
+        if (remote.Cast.Cast != SeenCast.Landed)
+        {
+            return float.PositiveInfinity;
+        }
+
+        ActorFooting footing = ActorFooting.Remote(world, in remote, art);
+        return SeenAngler.HoldsUpCatch(world, in remote, in footing, reduceMotion)
+            ? remote.Position.Y - footing.Jump - FishingCatchPainter.HeldTop - CrownClearance
+            : float.PositiveInfinity;
     }
 
     // How far the deck of a boat moves a sailor's plate from where they would stand.

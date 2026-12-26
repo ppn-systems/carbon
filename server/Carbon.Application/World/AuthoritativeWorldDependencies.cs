@@ -139,9 +139,6 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the farm plot store.</summary>
     public required IFarmPlotStore? FarmPlots { get; init; }
 
-    /// <summary>Gets the challenge tower progress store (ADR-095); without one the tower is closed.</summary>
-    public required ITowerStore? TowerStore { get; init; }
-
     /// <summary>Rift progress (ADR-106); <see langword="null"/> disables party rifts.</summary>
     public required IRiftStore? RiftStore { get; init; }
 

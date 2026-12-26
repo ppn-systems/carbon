@@ -5,9 +5,11 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Simulation.ECS;
@@ -63,13 +65,21 @@ internal sealed class FiguresInView(LoadedArt art, LootDropTracker loot, ImpactP
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView remote = remotes[i];
-            if (frame.View.Reaches(remote.Position, Margin) && !(remote.Kind == EntityKind.LootDrop && loot.IsHeld(remote.NetworkId)))
+            // An angler outside the view is drawn while the float of their line is in it (ADR-153 D11).
+            bool inView = frame.View.Reaches(remote.Position, Margin) ||
+                (remote.Cast.Cast != SeenCast.None &&
+                    frame.View.Reaches(CastDirector.WaterOf(remote.Cast.TileX, remote.Cast.TileY, world.ChunkWorld.TileSize), Margin) &&
+                    SeenCastStory.MomentOf(remote.Cast, frame.Feel.ReduceMotion) != CastMoment.None);
+            if (inView && !(remote.Kind == EntityKind.LootDrop && loot.IsHeld(remote.NetworkId)))
             {
                 _remotes.Add(remote);
                 grass.Add(remote.Position);
                 this.Glow(in remote, 1f, frame.Time);
             }
         }
+
+        // The arrivals and phases of the monsters in view move on here; the passes only draw them.
+        art.Actors.Spectacle.Collect(world, _remotes, impact, frame.Feel, frame.Plain, frame.Dt);
     }
 
     /// <summary>Hands over the lights of the figures, at the point of the frame where they belong.</summary>
