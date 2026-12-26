@@ -13,6 +13,7 @@ using Xunit;
 namespace Carbon.Desktop.Tests;
 
 /// <summary>The names of villages in both languages (ADR-152 D2, D3).</summary>
+[Collection("GameText")]
 public sealed class VillageNamesTests
 {
     private static readonly string[] s_languages = ["en", "vi"];

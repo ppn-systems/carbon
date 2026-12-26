@@ -240,7 +240,7 @@ internal sealed class WorldMapMarkCollector
         // A list serves the last added of a rank first: caves go in first, villages last.
         for (int served = CaveServed; served <= VillageServed; served++)
         {
-            AddPlacesServed(list, from.Chunks.Landmarks, served, in view, in plot);
+            AddPlacesServed(list, from.Chunks.Landmarks, from.World.WorldSeed, served, in view, in plot);
         }
 
         if (_balloon.Find(from.World.ChunkWorld) is (int x, int y))
@@ -253,7 +253,8 @@ internal sealed class WorldMapMarkCollector
         }
     }
 
-    private static void AddPlacesServed(MapMarkList list, IReadOnlyList<MapLandmark> places, int served, in WorldMapView view, in WorldMapPlot plot)
+    private static void AddPlacesServed(
+        MapMarkList list, IReadOnlyList<MapLandmark> places, ulong worldSeed, int served, in WorldMapView view, in WorldMapPlot plot)
     {
         for (int i = 0; i < places.Count; i++)
         {
@@ -268,7 +269,7 @@ internal sealed class WorldMapMarkCollector
             list.Add(new MapMark(KindOf(place.Type), MapMarkRank.Village, at, LandmarkGlyphs.HalfSize(place.Type, LandmarkGlyphs.WorldMapCell))
             {
                 Variant = (byte)place.Type,
-                Name = view.PixelsPerTile >= namedFrom ? WorldMapLandmarkNames.Name(in place) : null,
+                Name = view.PixelsPerTile >= namedFrom ? WorldMapLandmarkNames.Name(in place, worldSeed) : null,
                 NameColor = UiPalette.TextWarm,
                 NameScale = UiMetrics.CaptionScale,
             });
