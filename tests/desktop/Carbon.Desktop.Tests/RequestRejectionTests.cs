@@ -29,6 +29,7 @@ using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -151,7 +152,7 @@ public sealed class RequestRejectionTests
         TcpSession tcp = await SignInAsync(connection, host.TcpPort, "forge_tester").ConfigureAwait(true);
         MultiplayerSession client = new(new DesktopOptions());
         await using ConfiguredAsyncDisposable clientScope = client.ConfigureAwait(true);
-        ForgeSession forge = Forge(() => tcp, client);
+        AnvilRequests forge = Forge(() => tcp, client);
         string tooFast = GameText.Get(RequestRejections.TooFastKey);
         List<HudNotice> notices = [];
         Stopwatch clock = new();
@@ -160,7 +161,7 @@ public sealed class RequestRejectionTests
         {
             notices.Clear();
             clock.Restart();
-            forge.SendUpgrade(0, 0, (ushort)(i + 1));
+            forge.SendUpgrade(0, 0);
             await Eventually.UntilAsync(
                 () =>
                 {
@@ -199,9 +200,9 @@ public sealed class RequestRejectionTests
         using TcpSession tcp = await ConnectToSilentServerAsync(silent).ConfigureAwait(true);
         MultiplayerSession client = new(new DesktopOptions());
         await using ConfiguredAsyncDisposable clientScope = client.ConfigureAwait(true);
-        ForgeSession forge = Forge(() => tcp, client);
+        AnvilRequests forge = Forge(() => tcp, client);
 
-        forge.SendUpgrade(0, 0, 1);
+        forge.SendUpgrade(0, 0);
 
         // Past the 4 s request timeout: the absence of a callback is the behaviour under test.
         await Task.Delay(TimeSpan.FromSeconds(5)).ConfigureAwait(true);
@@ -211,17 +212,15 @@ public sealed class RequestRejectionTests
     }
 
     // The forge of a client that is not signed in, sending over the test's own connection.
-    private static ForgeSession Forge(Func<TcpSession?> tcp, MultiplayerSession client)
+    private static AnvilRequests Forge(Func<TcpSession?> tcp, MultiplayerSession client)
     {
         T Part<T>(string field) => (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client)!;
-        return new ForgeSession(
+        ForgeNotices notices = new(Part<LocalAvatar>("_avatar"), Part<GameConfigSession>("_gameData").Items, Part<InventoryGainTracker>("_gains"), Part<SessionFeedback>("_feedback"));
+        return new AnvilRequests(
             new PacketOutbox(tcp, static () => false),
-            Part<LocalPlayerState>("_local"),
-            Part<GameConfigSession>("_gameData").Items,
-            Part<InventoryBag>("_bag"),
-            new ForgeNotices(Part<LocalAvatar>("_avatar"), Part<GameConfigSession>("_gameData").Items, Part<InventoryGainTracker>("_gains"), Part<SessionFeedback>("_feedback")),
+            new ForgeResults(Part<InventoryBag>("_bag"), notices),
+            notices,
             new ItemRequestNumbers(),
-            Part<SessionFeedback>("_feedback"),
             static _ => { });
     }
 
@@ -279,7 +278,7 @@ public sealed class RequestRejectionTests
             string root = Path.Combine(Path.GetTempPath(), $"carbon-rejection-{Guid.NewGuid():N}");
             _ = Directory.CreateDirectory(root);
             SqliteConnectionFactory database = new($"Data Source={Path.Combine(root, "world.db")}");
-            await new SqliteSchema(database).EnsureAsync().ConfigureAwait(false);
+            await new DatabaseSchema(database).EnsureAsync().ConfigureAwait(false);
             SqlCharacterStore characters = new(new SqliteDatabase(database));
             TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry registry = new();

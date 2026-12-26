@@ -98,10 +98,4 @@ internal sealed class PetSession(PacketOutbox outbox, TimeProvider? clock = null
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<PetStatus>(this.OnStatus));
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
 }

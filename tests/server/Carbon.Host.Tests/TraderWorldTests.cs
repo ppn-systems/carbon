@@ -13,6 +13,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Economy;
 using Carbon.Economy.Trading;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
@@ -135,7 +136,7 @@ public sealed partial class TraderWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = MerchantFrontTile();
@@ -178,7 +179,7 @@ public sealed partial class TraderWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.Smithy);
 
@@ -241,7 +242,7 @@ public sealed partial class TraderWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = MerchantFrontTile();
@@ -295,7 +296,7 @@ public sealed partial class TraderWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = MerchantFrontTile();
@@ -351,7 +352,7 @@ public sealed partial class TraderWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.OreExchange);
@@ -409,7 +410,7 @@ public sealed partial class TraderWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.FoodMarket);
@@ -469,7 +470,7 @@ public sealed partial class TraderWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.Smithy);
@@ -577,7 +578,7 @@ public sealed partial class TraderWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             FailFirstSaveTraderStockStore repository = new();
@@ -639,7 +640,7 @@ public sealed partial class TraderWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             FailFirstSaveTraderStockStore traders = new(failing == FailingStore.Trader);
@@ -692,7 +693,7 @@ public sealed partial class TraderWorldTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
             FailFirstSaveTraderStockStore traders = new(failFirstSave: false);

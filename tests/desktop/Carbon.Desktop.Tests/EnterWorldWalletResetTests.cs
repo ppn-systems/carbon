@@ -18,6 +18,7 @@ using Carbon.Economy;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -58,7 +59,7 @@ public sealed class EnterWorldWalletResetTests
         try
         {
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
             SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             using TestAccounts authService = new(new SqlAccountStore(new SqliteDatabase(dbFactory)), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry transports = new();
@@ -93,7 +94,7 @@ public sealed class EnterWorldWalletResetTests
                 LocalPlayerState local = (LocalPlayerState)typeof(MultiplayerSession)
                     .GetField("_local", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client)!;
                 using WalletSync old = new() { Sequence = ulong.MaxValue, Gold = 999 };
-                local.ApplyWalletSync(old).Should().BeTrue();
+                local.Purse.Take(old).Should().BeTrue();
 
                 // A request that is never answered: whatever the entry does after the reply does not run.
                 using CancellationTokenSource cancelled = new();
@@ -102,7 +103,7 @@ public sealed class EnterWorldWalletResetTests
                 await enter.Should().ThrowAsync<OperationCanceledException>().ConfigureAwait(true);
 
                 client.LocalPlayerGold.Should().Be(0);
-                local.HasWalletSync.Should().BeFalse();
+                local.Purse.HasWalletSync.Should().BeFalse();
             }
             finally
             {

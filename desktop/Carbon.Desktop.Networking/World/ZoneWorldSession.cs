@@ -151,14 +151,14 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         float frequency,
         Vector2 initialPos)
     {
-        _world.Id = string.IsNullOrWhiteSpace(worldId) ? "skyhaven" : worldId;
+        _world.Id = ReplicatedWorld.Named(worldId);
         _world.Kind = worldKind;
-        _world.GeneratorKind = string.IsNullOrWhiteSpace(generatorKind) ? "skyhaven" : generatorKind;
+        _world.GeneratorKind = ReplicatedWorld.Named(generatorKind);
         _world.Seed = worldSeed;
 
         Carbon.Maps.Generators.IWorldGenerator generator = this.CreateZoneGenerator(_world.GeneratorKind, worldSeed, frequency, _avatar.TileSize);
         _world.ChunkWorld = new ChunkWorld2D(generator, _avatar.TileSize, frequency) { WaterRules = _locomotion.WaterRules };
-        if (string.Equals(_world.GeneratorKind, "skyhaven", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(_world.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase))
         {
             Carbon.Maps.Worlds.SkyhavenLayout.MaterializeSkyhaven(_world.ChunkWorld, generator.Structures);
         }

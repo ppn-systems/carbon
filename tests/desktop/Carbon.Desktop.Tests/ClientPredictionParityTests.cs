@@ -46,8 +46,8 @@ public sealed class ClientPredictionParityTests
         session.Feature<GameConfigSession>().Apply(new ConfigCatalog(1, [new ConfigCatalogEntry(ProgressionConfig.DocumentName, ConfigContentHash.Compute(bytes), 1, bytes)]));
 
         LocalPlayerState local = (LocalPlayerState)typeof(MultiplayerSession).GetField("_local", Private)!.GetValue(session)!;
-        local.Progression.AddAttribute(PrimaryAttributeId.MaxHealth, 10);
-        local.Progression.AddAttribute(PrimaryAttributeId.MaxMana, 10);
+        local.Growth.Progression.AddAttribute(PrimaryAttributeId.MaxHealth, 10);
+        local.Growth.Progression.AddAttribute(PrimaryAttributeId.MaxMana, 10);
 
         Movement(session).ComputePredictedMovementAndMana(out float scaledMove, out float scaledMana);
         scaledMove.Should().BeGreaterThanOrEqualTo(1f, "client move speed prediction matches server");

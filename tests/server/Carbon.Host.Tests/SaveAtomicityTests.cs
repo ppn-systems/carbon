@@ -506,7 +506,7 @@ public sealed class SaveAtomicityTests
         PlayerCodexState stored = new();
         _ = stored.RecordMonsterKill(134);
         _ = stored.TryDiscoverItem(999);
-        FlakyCodexStore codex = new(CodexBinaryCodec.Serialize(characterId, stored, DateTimeOffset.UnixEpoch)) { Fails = true };
+        FlakyCodexStore codex = new(CodexBinaryCodec.Serialize(characterId, stored)) { Fails = true };
         using F f = await F.CreateAsync().ConfigureAwait(true);
         AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
         {
@@ -540,7 +540,7 @@ public sealed class SaveAtomicityTests
     [Fact]
     public async Task Codex_WhoseStoreIsDown_IsAskedOncePerFlush()
     {
-        FlakyCodexStore codex = new(CodexBinaryCodec.Serialize(Guid.NewGuid(), new PlayerCodexState(), DateTimeOffset.UnixEpoch)) { Fails = true };
+        FlakyCodexStore codex = new(CodexBinaryCodec.Serialize(Guid.NewGuid(), new PlayerCodexState())) { Fails = true };
         using F f = await F.CreateAsync().ConfigureAwait(true);
         AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
         {

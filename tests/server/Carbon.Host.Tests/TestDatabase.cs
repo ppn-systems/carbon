@@ -127,10 +127,17 @@ internal sealed class TestDatabase : IDisposable
         : new PostgresDatabase(_postgres ??= PostgresDataSourceFactory.Create(this.ConnectionString));
 
     /// <summary>Makes the database refuse one kind of write to one table, until <see cref="RepairAsync"/>.</summary>
-    public Task BreakAsync(string table, string operation) => this.ExecuteAsync(this.Provider == DatabaseProvider.Sqlite
-        ? $"CREATE TRIGGER broken BEFORE {operation} ON {table} BEGIN SELECT RAISE(ABORT, 'broken'); END;"
-        : "CREATE OR REPLACE FUNCTION broken() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'broken'; END $$; " +
-          $"CREATE TRIGGER broken BEFORE {operation} ON {table} FOR EACH ROW EXECUTE FUNCTION broken();");
+    /// <param name="table">The table.</param>
+    /// <param name="operation">The kind of write.</param>
+    /// <param name="when">Which rows, over <c>NEW</c> or <c>OLD</c>; every row when <see langword="null"/>.</param>
+    public Task BreakAsync(string table, string operation, string? when = null)
+    {
+        string rows = when is null ? string.Empty : $" WHEN ({when})";
+        return this.ExecuteAsync(this.Provider == DatabaseProvider.Sqlite
+            ? $"CREATE TRIGGER broken BEFORE {operation} ON {table}{rows} BEGIN SELECT RAISE(ABORT, 'broken'); END;"
+            : "CREATE OR REPLACE FUNCTION broken() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'broken'; END $$; " +
+              $"CREATE TRIGGER broken BEFORE {operation} ON {table} FOR EACH ROW{rows} EXECUTE FUNCTION broken();");
+    }
 
     public Task RepairAsync(string table) => this.ExecuteAsync(
         this.Provider == DatabaseProvider.Sqlite ? "DROP TRIGGER broken;" : $"DROP TRIGGER broken ON {table};");

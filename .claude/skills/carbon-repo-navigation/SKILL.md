@@ -34,5 +34,5 @@ description: >-
 ## Persistence
 
 - SQLite and PostgreSQL change together, with every store, decorator and double.
-- There are no migrations (ADR-119). Change the statement in `SqliteSchema` and `PostgresSchema`, raise both version numbers and update `tests/server/Carbon.Host.Tests/Schema/*.txt`.
+- There are no migrations (ADR-119). Change the text in `Persistence/Schema/SchemaText`, raise `DatabaseSchema.Version` and update `tests/server/Carbon.Host.Tests/Schema/*.txt`.
 - Do not write code that reads an old format. A database of another version stops the server and is not changed.

@@ -1,0 +1,131 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
+using Carbon.Abstractions.Social;
+using Carbon.Contracts.Social;
+using Carbon.Infrastructure.Persistence;
+using Carbon.Items.Containers;
+using Carbon.Social.Guilds;
+using FluentAssertions;
+using Xunit;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>A commit that writes several rows of a table writes all of them or nothing, the last one failing included.</summary>
+public sealed class StoreRowsTests
+{
+    private const long Now = 1_800_000_000_000L;
+
+    private static readonly DateTimeOffset s_time = DateTimeOffset.FromUnixTimeMilliseconds(Now);
+
+    [Theory]
+    [OnEachProvider]
+    public async Task Guild_OfFiftyMembers_IsSavedAndReadBack(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        GuildRecord guild = Guild(Members(SocialLimits.MaxGuildMembers));
+
+        await stores.Social.Guilds.SaveGuildAsync(guild).ConfigureAwait(true);
+        await stores.Social.Guilds.SaveGuildAsync(guild).ConfigureAwait(true);
+
+        GuildRecord loaded = (await stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Subject;
+        loaded.Members.Should().BeEquivalentTo(guild.Members);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task SaveGuild_FailingAtTheLastMember_LeavesTheGuildAsItWas(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        GuildRecord before = Guild(Members(3));
+        await stores.Social.Guilds.SaveGuildAsync(before).ConfigureAwait(true);
+        await database.BreakAsync("guild_members", "INSERT", "NEW.character_name = 'Member49'").ConfigureAwait(true);
+
+        await FluentActions.Awaiting(() => stores.Social.Guilds.SaveGuildAsync(
+                before with { Notice = "new", Members = Members(SocialLimits.MaxGuildMembers) }))
+            .Should().ThrowAsync<Exception>();
+
+        GuildRecord loaded = (await stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Subject;
+        loaded.Notice.Should().BeEmpty();
+        loaded.Members.Should().BeEquivalentTo(before.Members);
+    }
+
+    [Theory]
+    [OnEachProvider]
+    public async Task VaultCommit_FailingAtTheLastSlot_LeavesNothingBehind(DatabaseProvider provider)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        CharacterRecord actor = await CharacterAsync(stores).ConfigureAwait(true);
+        GuildRecord guild = Guild([new GuildMember(actor.Id, "Ann", GuildRank.Leader)]);
+        await stores.Social.Guilds.SaveGuildAsync(guild).ConfigureAwait(true);
+        GuildVaultSlotRecord[] stored = [new(0, Item(1)), new(1, Item(2))];
+        await stores.GuildVault.CommitAsync(Commit(actor, guild.GuildId, stored)).ConfigureAwait(true);
+        await database.BreakAsync("guild_vault_slots", "INSERT", "NEW.slot = 3").ConfigureAwait(true);
+
+        GuildVaultCommit commit = Commit(
+            actor with { Gold = 999L }, guild.GuildId, [new(0, default), new(1, Item(9)), new(2, Item(3)), new(3, Item(4))]);
+        await FluentActions.Awaiting(() => stores.GuildVault.CommitAsync(commit)).Should().ThrowAsync<Exception>();
+
+        (await stores.GuildVault.LoadAsync(guild.GuildId).ConfigureAwait(true)).Slots.Should().Equal(stored);
+        (await stores.GuildVault.LoadLogAsync(guild.GuildId, 10).ConfigureAwait(true)).Should().HaveCount(1);
+        (await stores.GuildVault.IsCommittedAsync(commit.OperationId).ConfigureAwait(true)).Should().BeFalse();
+        (await stores.Characters.FindByIdAsync(actor.Id).ConfigureAwait(true))!.Gold.Should().Be(0L);
+
+        static GuildVaultCommit Commit(CharacterRecord actor, Guid guild, IReadOnlyList<GuildVaultSlotRecord> slots) => new(
+            Guid.NewGuid(), guild, actor, slots, 1, 0L,
+            new GuildVaultLogEntry(actor.Id, "Ann", GuildVaultLogKind.Deposit, 1, 1L, Now), Now);
+    }
+
+    [Theory]
+    [OnEachProvider("farm_plots", "DELETE", "OLD.tile_x = 2")]
+    [OnEachProvider("farm_plots", "INSERT", "NEW.tile_x = 12")]
+    [OnEachProvider("world_chunk_deltas", "INSERT", "NEW.chunk_x = 22")]
+    public async Task FarmCommit_FailingAtTheLastRowOfAKind_LeavesNothingBehind(
+        DatabaseProvider provider, string table, string operation, string lastRow)
+    {
+        using TestDatabase database = TestDatabase.Create(provider);
+        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        CharacterRecord farmer = await CharacterAsync(stores).ConfigureAwait(true);
+        FarmPlotRecord[] planted = [.. Enumerable.Range(0, 3).Select(Plot)];
+        await stores.FarmPlots.CommitAsync(new FarmCommit("skyhaven", planted, [], [], [])).ConfigureAwait(true);
+        await database.BreakAsync(table, operation, lastRow).ConfigureAwait(true);
+
+        FarmCommit commit = new(
+            "skyhaven",
+            [.. Enumerable.Range(10, 3).Select(Plot)],
+            [.. planted.Select(plot => (plot.TileX, plot.TileY))],
+            [.. Enumerable.Range(20, 3).Select(x => new ChunkDeltaRecord(x, 0, 1U, 1, [1], "skyhaven"))],
+            [farmer with { Gold = 999L }]);
+        await FluentActions.Awaiting(() => stores.FarmPlots.CommitAsync(commit)).Should().ThrowAsync<Exception>();
+
+        (await stores.FarmPlots.LoadAsync("skyhaven").ConfigureAwait(true)).Should().BeEquivalentTo(planted);
+        (await stores.ChunkDeltas.LoadAllAsync().ConfigureAwait(true)).Should().BeEmpty();
+        (await stores.Characters.FindByIdAsync(farmer.Id).ConfigureAwait(true))!.Gold.Should().Be(0L);
+
+        static FarmPlotRecord Plot(int x) => new("skyhaven", x, 0, 1UL, 1, 1L, 2L, 3L, 4L);
+    }
+
+    private static ItemSlot Item(uint id) => new(id, 1, id, 1f, 0, 0f);
+
+    private static GuildMember[] Members(int count) => [.. Enumerable.Range(0, count)
+        .Select(i => new GuildMember(Guid.NewGuid(), $"Member{i}", i == 0 ? GuildRank.Leader : GuildRank.Member, JoinedUnixSeconds: i))];
+
+    private static GuildRecord Guild(IReadOnlyList<GuildMember> members) => new(Guid.NewGuid(), "Rows", "RW", s_time, members);
+
+    private static async Task<CharacterRecord> CharacterAsync(PersistenceStores stores)
+    {
+        AccountRecord account = new(Guid.NewGuid(), "ann", "ANN", new PasswordVerifier(string.Empty), s_time, IsBanned: false);
+        (await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
+        CharacterRecord character = new(Guid.NewGuid(), account.Id, "Ann", 100UL, TestLooks.Human, 0f, 0f, 1f, 1f, 0, [], s_time);
+        (await stores.Characters.TryCreateAsync(character).ConfigureAwait(true)).Should().BeTrue();
+        return character;
+    }
+}

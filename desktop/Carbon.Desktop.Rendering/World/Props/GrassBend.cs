@@ -58,6 +58,13 @@ internal sealed class GrassBend
         }
     }
 
+    /// <summary>Lets every plant stand again, with the feet of the last frame.</summary>
+    public void Forget()
+    {
+        _trample.Forget();
+        _count = 0;
+    }
+
     /// <summary>Starts the smoothing of a frame.</summary>
     /// <param name="time">Animation time in seconds.</param>
     public void BeginFrame(float time) => _trample.BeginFrame(time);

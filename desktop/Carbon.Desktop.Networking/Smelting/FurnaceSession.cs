@@ -139,10 +139,4 @@ internal sealed class FurnaceSession(PacketOutbox outbox, Action<PlayerAct, int,
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FurnaceStatus>(this.OnStatus));
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Close();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Close();
 }
