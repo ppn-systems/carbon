@@ -12,7 +12,6 @@ using Carbon.Application.World.Water;
 using Carbon.Application.World.Weather;
 using Carbon.Maps.Weather;
 using Carbon.Combat.Statuses;
-using System.Collections.Generic;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -54,7 +53,6 @@ internal sealed class HandParts
 
         this.Stamina = new StaminaService(built.Ground.Simulation, built.Dependencies.Stamina, built.Ground.Outbound);
         this.Protection = new Players.PlayerProtection(built.Ground.Simulation, built.Character.StatusEffects, built.Dependencies.TickRate, built.Ground.Clock);
-        void CollectKnowers(ulong networkId, List<ulong> knowers) => built.Creature.LateReplication.Value.CollectKnowers(networkId, knowers);
         this.Acts = new PlayerActs(
             built.Ground.Players,
             built.Ground.Simulation,
@@ -62,7 +60,7 @@ internal sealed class HandParts
             built.Ground.Clock,
             built.Dependencies.TileSize,
             built.Dependencies.TickRate,
-            CollectKnowers);
+            built.Ground.Onlookers);
         this.Consumables = new(built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects);
         this.Oxygen = new OxygenService(built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Ground.Outbound, this.Boats.IsAboardLocked);
         this.WeatherRules = built.Dependencies.Weather;

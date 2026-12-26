@@ -75,7 +75,6 @@ public sealed class WorldSceneRenderer : IDisposable
     private readonly WeatherPass _weather;
     private readonly SpriteVfxPass _vfx;
     private readonly WorldLightingPass _lighting;
-    private readonly StrikePass _strikes;
     private readonly ScreenPass _screen;
 
     /// <summary>
@@ -100,8 +99,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _vfx.UseDirectories([.. mods.Vfx]);
         HeroSight sight = new();
         GrassBend grass = new();
-        _strikes = new StrikePass(_sky.Scene, _impact);
-        _clocks = new FrameClocks(_sky, _feedback, _impact, _propImpacts, _art, _strikes);
+        _clocks = new FrameClocks(_sky, _feedback, _impact, _propImpacts, _art, _preset);
         _lighting = new WorldLightingPass(device, _sky.Scene, _sky.Clock, _sky.Wilds, _lights);
         _composer = new FrameComposer(device, _sky, _impact, _clocks, _lighting);
         _props = new PropsInView(_art, _propImpacts);
@@ -112,10 +110,10 @@ public sealed class WorldSceneRenderer : IDisposable
         _aim = new AimPass(_art);
         _effects = new WorldEffectsPass(_feedback, _townSky, sight);
         _groundEffects = new GroundEffectsPass(this.DuelRing, this.WarFlags, _effects);
-        _ground = new GroundPass(_loot, _art, _impact);
+        _ground = new GroundPass(_loot, _art);
         _houses = new HousesPass(_bound, _art);
         _decorations = new FestivalDecorationPainter(_art);
-        _standing = new StandingPass(new PropsPainter(_art, _props, grass, sight), _figurePainter, _houses, sight, _art);
+        _standing = new StandingPass(new PropsPainter(_art, _props, _propImpacts, grass, sight), _figurePainter, _houses, sight, _art, grass);
         _canopies = new CanopyPass(_props, _art, sight);
         _weather = new WeatherPass(_art, _sky);
         _overlays = new WorldEntityOverlayRenderer(_loot, _art, _feedback);
@@ -202,9 +200,6 @@ public sealed class WorldSceneRenderer : IDisposable
 
     /// <summary>Gets what moves the clocks of a frame (tests).</summary>
     internal FrameClocks Clocks => _clocks;
-
-    /// <summary>Gets the lightning and fireworks (tests).</summary>
-    internal StrikePass Strikes => _strikes;
 
     /// <summary>Gets the hit presentation (tests).</summary>
     internal ImpactPresenter Impact => _impact;
@@ -318,7 +313,7 @@ public sealed class WorldSceneRenderer : IDisposable
         this.EnsureGpuResources();
         this.EnsureWorldBound(world);
         _lights.Clear();
-        _clocks.Advance(world, chunks, cameraRig, in step, aim.Position, _feel, _preset.Quality == GraphicsQuality.Low);
+        _clocks.Advance(world, chunks, cameraRig, in step, aim.Position, _feel);
         _vfx.Update(world, step.Dt);
         FrameSettings settings = new(_feel, _preset, this.PixelArtMode, this.PixelScaleChoice, this.PreviewDowned, this.ShowDebugOverlay);
         WorldFrame frame = _composer.Compose(_geometryBatch, world, chunks, cameraRig, in step, in settings);
@@ -344,7 +339,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _omen.Draw(_geometryBatch, world, _art.Library, _impact, frame.Feel, _lights, frame.Plain, DateTimeOffset.UtcNow);
         _ground.DrawActors(in frame, _geometryBatch, _figures);
         _standing.Draw(in frame, _geometryBatch, _lights, _order);
-        _figurePainter.DrawActs(_geometryBatch, _bound.Houses?.Cover); // over what is worked and who works it
+        _art.Actors.DrawActCells(_geometryBatch, _bound.Houses?.Cover); // over what is worked and who works it
         _aim.DrawSites(in frame, _geometryBatch, _bound.Houses?.Cover);
         _canopies.Draw(in frame, _geometryBatch);
         _effects.Draw(in frame, _geometryBatch, _lights, _bound.Houses?.InView);
@@ -355,7 +350,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _lighting.Draw(_geometryBatch, sprites, _preset.Plan, in frame);
         _vfx.DrawOver(sprites, in frame);
         _houses.DrawMask(in frame, _geometryBatch);
-        _strikes.Draw(in frame, _geometryBatch);
+        StrikePass.Draw(in frame, _geometryBatch);
         _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights, _vfx.HeroBadgeBox);
     }
 

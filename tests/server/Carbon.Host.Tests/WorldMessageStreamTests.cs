@@ -10,6 +10,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.Parties;
 using Carbon.Application.World;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
@@ -530,7 +531,7 @@ public sealed partial class WorldMessageStreamTests
                 Economy = s_economy.Value,
                 Entropy = TestGameplayEntropy.Create(111UL),
                 RiftStore = rifts,
-                TowerStore = towers,
+                Shared = new SharedWorldState(towers),
                 Time = _clock,
             });
             directory.Shared.JoinParties(service.Roster, service.Heartbeat);

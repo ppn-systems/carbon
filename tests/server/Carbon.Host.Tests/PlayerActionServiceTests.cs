@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World;
 using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.Linq;
@@ -846,7 +847,7 @@ public sealed class PlayerActionServiceTests
             this.Stamina = new StaminaService(this.Simulation, StaminaTestConfig.Create(itemSwingCosts), this.Outbound);
             this.Wear = new EquipmentWearService(tables, this.Outbound, new BagReplicator(this.Outbound), this.Host, this.Host);
             this.Actions = new PlayerActionService(this.Simulation, 30, MonsterLayer, 1U, tables, this.Clock, new BagReplicator(this.Outbound), combat, this.Projectiles, swingTarget, swing, inventory, needs, this.Stamina, new ConsumableEffects(this.Simulation, combat), this.Host, TestGameplayEntropy.Create(1UL), this.Wear, this.Host,
-                new PlayerActs(new PlayerRegistry(), this.Simulation, this.Outbound, this.Clock, 32f, 30, static (_, _) => { }));
+                new PlayerActs(new PlayerRegistry(), this.Simulation, this.Outbound, this.Clock, 32f, 30, new Onlookers(new SpatialAoiTracker(), this.Outbound)));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(

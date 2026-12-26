@@ -1,33 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Seasons;
-using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Passes;
 
 /// <summary>Lightning and fireworks: what flashes over the lit world, each in a batch only when there is something.</summary>
-internal sealed class StrikePass(SceneSky scene, ImpactPresenter impact)
+internal static class StrikePass
 {
-    private LightningImpulse _impulse;
-
-    /// <summary>Takes a strike that landed: it lights the sky and shakes the view.</summary>
-    public void Advance(IWorldReadModel world, float tileSize, float dt, ImpactFeelOptions feel)
-    {
-        (uint landed, Vector2 strike) = world.Lightning.Landed();
-        float trauma = _impulse.Step(dt, landed, strike, world.LocalPlayerInterpolatedPosition, tileSize, feel.ReduceFlashes);
-        scene.StrikeBoost = _impulse.Boost;
-        if (trauma > 0f && feel.ScreenShake)
-        {
-            impact.AddTrauma(trauma);
-        }
-    }
-
-    public void Draw(in WorldFrame frame, GeometryBatch batch)
+    public static void Draw(in WorldFrame frame, GeometryBatch batch)
     {
         DrawLightning(in frame, batch);
         DrawFireworks(in frame, batch);
