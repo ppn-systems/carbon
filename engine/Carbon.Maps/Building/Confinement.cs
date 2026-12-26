@@ -20,10 +20,10 @@ internal sealed class Confinement
 {
     private readonly BuildingGrid _grid;
     private readonly IConstructionEnvironment _environment;
-    private readonly PlacementValidator _structures;
+    private readonly StructureRights _structures;
     private readonly BuildAuthority _authority;
 
-    public Confinement(BuildingGrid grid, IConstructionEnvironment environment, PlacementValidator structures, BuildAuthority authority)
+    public Confinement(BuildingGrid grid, IConstructionEnvironment environment, StructureRights structures, BuildAuthority authority)
     {
         _grid = grid;
         _environment = environment;
@@ -89,7 +89,7 @@ internal sealed class Confinement
 
     // What the player may take down themselves holds nobody: walling oneself in against another's house gives no right.
     private bool MayChange(in BuildActor actor, int tileX, int tileY) =>
-        _structures.TryResolveStructure(tileX, tileY, out ResolvedStructure piece) &&
+        _structures.TryResolve(tileX, tileY, out ResolvedStructure piece) &&
         _authority.Judge(actor, piece.Record.OwnerId, piece.Footprint) == BuildOutcomeCode.Ok;
 
     private struct Walls : IAreaBoundary

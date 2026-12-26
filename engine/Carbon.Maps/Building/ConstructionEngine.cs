@@ -24,9 +24,7 @@ public sealed class ConstructionEngine
     private readonly StructureCatalog _catalog;
     private readonly BuildAuthority _authority;
     private readonly PlacementValidator _validator;
-    private readonly Confinement _confinement;
     private readonly StructureMaintenance _maintenance;
-    private readonly RoofMarkRight _roofRight;
 
     /// <summary>Initializes a new instance of the <see cref="ConstructionEngine"/> class.</summary>
     /// <param name="grid">Grid of completed structures.</param>
@@ -47,14 +45,16 @@ public sealed class ConstructionEngine
         ArgumentNullException.ThrowIfNull(environment);
         ArgumentNullException.ThrowIfNull(permissions);
         _authority = new BuildAuthority(_grid, _ledger, permissions);
+        this.Rights = new StructureRights(_grid, _ledger, _catalog, environment, _authority);
         _validator = new PlacementValidator(_grid, _ledger, _catalog, environment, _authority);
-        _confinement = new Confinement(_grid, environment, _validator, _authority);
-        _maintenance = new StructureMaintenance(_grid, _ledger, _catalog, _authority, _validator);
-        _roofRight = new RoofMarkRight(_grid, _ledger, _authority);
+        _maintenance = new StructureMaintenance(_grid, _ledger, _catalog, _authority, this.Rights);
     }
 
     /// <summary>Gets the structure catalog.</summary>
     public StructureCatalog Catalog => _catalog;
+
+    /// <summary>Gets what covers a tile and who may change it.</summary>
+    public StructureRights Rights { get; }
 
     /// <summary>Gets the construction site / ownership store.</summary>
     public ConstructionLedger Ledger => _ledger;
@@ -395,50 +395,6 @@ public sealed class ConstructionEngine
         _maintenance.ApplyDamage(worldTileX, worldTileY, damage, dropSink);
 
     /// <summary>
-    /// Judges whether the actor may strike the completed structure on a tile: the right of <see cref="JudgeStructure"/>,
-    /// or, for a walled-in player, the piece that holds them (<see cref="Confinement"/>).
-    /// </summary>
-    /// <param name="actor">Server-resolved acting player.</param>
-    /// <param name="worldTileX">The struck tile X.</param>
-    /// <param name="worldTileY">The struck tile Y.</param>
-    /// <returns><see cref="BuildOutcomeCode.Ok"/> or the refusal.</returns>
-    public BuildOutcomeCode JudgeBlow(in BuildActor actor, int worldTileX, int worldTileY)
-    {
-        BuildOutcomeCode right = this.JudgeStructure(actor, worldTileX, worldTileY);
-        return right == BuildOutcomeCode.PermissionDenied &&
-            _confinement.IsHeldBy(actor, worldTileX, worldTileY)
-                ? BuildOutcomeCode.Ok
-                : right;
-    }
-
-    /// <summary>Judges whether the actor may change the completed structure on a tile (<see cref="BuildAuthority"/>).</summary>
-    /// <param name="actor">Server-resolved acting player.</param>
-    /// <param name="worldTileX">Any footprint tile X.</param>
-    /// <param name="worldTileY">Any footprint tile Y.</param>
-    /// <returns><see cref="BuildOutcomeCode.Ok"/> also when nothing stands there.</returns>
-    public BuildOutcomeCode JudgeStructure(in BuildActor actor, int worldTileX, int worldTileY) =>
-        _validator.TryResolveStructure(worldTileX, worldTileY, out ResolvedStructure resolved)
-            ? _authority.Judge(actor, resolved.Record.OwnerId, resolved.Footprint)
-            : BuildOutcomeCode.Ok;
-
-    /// <summary>Judges whether the actor may set or clear the no-roof mark on a tile (<see cref="RoofMarkRight"/>).</summary>
-    /// <param name="actor">Server-resolved acting player.</param>
-    /// <param name="worldTileX">World tile X.</param>
-    /// <param name="worldTileY">World tile Y.</param>
-    /// <returns><see cref="BuildOutcomeCode.Ok"/> or the refusal.</returns>
-    public BuildOutcomeCode JudgeRoofMark(in BuildActor actor, int worldTileX, int worldTileY) =>
-        _ledger.TryGetRecord(worldTileX, worldTileY, out _)
-            ? this.JudgeStructure(actor, worldTileX, worldTileY)
-            : _roofRight.Judge(actor, worldTileX, worldTileY);
-
-    /// <summary>Gets whether the tile carries a structure owned by a world faction (a generated village).</summary>
-    /// <param name="worldTileX">World tile X.</param>
-    /// <param name="worldTileY">World tile Y.</param>
-    /// <returns><see langword="true"/> when players may not modify or build on the tile.</returns>
-    public bool IsFactionProtected(int worldTileX, int worldTileY) =>
-        _validator.IsFactionProtected(worldTileX, worldTileY);
-
-    /// <summary>
     /// Describes the completed structure covering a tile, so it can be built again after a base defence battle
     /// (ADR-096 D4). Furnace contents are left empty for the caller to fill.
     /// </summary>
@@ -453,7 +409,7 @@ public sealed class ConstructionEngine
         ruin = null;
         anchorX = worldTileX;
         anchorY = worldTileY;
-        if (!_validator.TryResolveStructure(worldTileX, worldTileY, out ResolvedStructure resolved) || resolved.Definition is null)
+        if (!this.Rights.TryResolve(worldTileX, worldTileY, out ResolvedStructure resolved) || resolved.Definition is null)
         {
             return false;
         }

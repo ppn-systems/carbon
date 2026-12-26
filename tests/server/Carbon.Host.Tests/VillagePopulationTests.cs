@@ -189,7 +189,7 @@ public sealed class VillagePopulationTests
         BuildActor player = new(StructureOwners.ToPlayerOwnerId(77UL), wall.Key.X, wall.Key.Y + 1, ToolTier: 9);
 
         service.ApplyDeconstructionWork(player, wall.Key.X, wall.Key.Y, 1e9f, new NullSink()).Code.Should().Be(BuildOutcomeCode.ProtectedSettlement);
-        service.JudgeBlow(player, wall.Key.X, wall.Key.Y).Should().Be(BuildOutcomeCode.ProtectedSettlement);
+        service.Rights.JudgeBlow(player, wall.Key.X, wall.Key.Y).Should().Be(BuildOutcomeCode.ProtectedSettlement);
         h.Chunks.Buildings.TryGetStructure(wall.Key.X, wall.Key.Y, out StructureTile after).Should().BeTrue();
         after.CurrentDurability.Should().Be(wall.Value.CurrentDurability);
     }

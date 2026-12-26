@@ -553,7 +553,7 @@ public sealed class VillageGenerationTests
         FakeInventory refunds = new();
 
         Assert.Equal(BuildOutcomeCode.ProtectedSettlement, service.ApplyDeconstructionWork(player, wallX, wallY, 1_000_000f, refunds).Code);
-        Assert.Equal(BuildOutcomeCode.ProtectedSettlement, service.JudgeBlow(player, wallX, wallY));
+        Assert.Equal(BuildOutcomeCode.ProtectedSettlement, service.Rights.JudgeBlow(player, wallX, wallY));
         Assert.True(world.Buildings.TryGetStructure(wallX, wallY, out StructureTile wall) && !wall.IsDestroyed, "the wall must be untouched");
 
         // No furniture or blueprint may be placed on a village floor.

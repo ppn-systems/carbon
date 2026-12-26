@@ -17,7 +17,7 @@ internal sealed class StructureMaintenance
     private readonly ConstructionLedger _ledger;
     private readonly StructureCatalog _catalog;
     private readonly BuildAuthority _authority;
-    private readonly PlacementValidator _validator;
+    private readonly StructureRights _rights;
     private readonly Dictionary<(int X, int Y), float> _deconstructProgress = new();
 
     public StructureMaintenance(
@@ -25,13 +25,13 @@ internal sealed class StructureMaintenance
         ConstructionLedger ledger,
         StructureCatalog catalog,
         BuildAuthority authority,
-        PlacementValidator validator)
+        StructureRights rights)
     {
         _grid = grid;
         _ledger = ledger;
         _catalog = catalog;
         _authority = authority;
-        _validator = validator;
+        _rights = rights;
     }
 
     public BuildMutationOutcome ApplyDeconstructionWork(
@@ -136,7 +136,7 @@ internal sealed class StructureMaintenance
             return BuildMutationOutcome.Fail(BuildOutcomeCode.InvalidArgument);
         }
 
-        if (!_validator.TryResolveStructure(worldTileX, worldTileY, out ResolvedStructure resolved))
+        if (!_rights.TryResolve(worldTileX, worldTileY, out ResolvedStructure resolved))
         {
             return BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
         }
@@ -168,7 +168,7 @@ internal sealed class StructureMaintenance
         out ResolvedStructure resolved,
         out BuildMutationOutcome failure)
     {
-        if (!_validator.TryResolveStructure(worldTileX, worldTileY, out resolved))
+        if (!_rights.TryResolve(worldTileX, worldTileY, out resolved))
         {
             failure = BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
             return false;

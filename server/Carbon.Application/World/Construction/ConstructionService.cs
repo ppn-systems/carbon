@@ -90,7 +90,7 @@ internal sealed class ConstructionService
     public Action<int, int, int, int>? FootprintChanged { get; set; }
 
     /// <summary>Gets whether the tile carries a village structure.</summary>
-    public bool IsFactionProtected(int tileX, int tileY) => _building.IsFactionProtected(tileX, tileY);
+    public bool IsFactionProtected(int tileX, int tileY) => _building.Rights.IsFactionProtected(tileX, tileY);
 
     /// <summary>Gets the structure definitions used by the server.</summary>
     public StructureCatalog Catalog => _building.Catalog;
@@ -451,7 +451,7 @@ internal sealed class ConstructionService
     /// <summary>Marks or clears an open-sky no-roof zone at the tile after ownership verification (ADR-046).</summary>
     public BuildOutcomeCode SetNoRoof(in BuildActor actor, int tileX, int tileY, bool noRoof)
     {
-        BuildOutcomeCode right = _building.JudgeRoofMark(actor, tileX, tileY);
+        BuildOutcomeCode right = _building.Rights.JudgeRoofMark(actor, tileX, tileY);
         if (right != BuildOutcomeCode.Ok)
         {
             return right;
@@ -472,7 +472,7 @@ internal sealed class ConstructionService
     /// </summary>
     public BuildOutcomeCode DamageStructureFromMonster(int tileX, int tileY, float damage)
     {
-        if (_building.IsFactionProtected(tileX, tileY))
+        if (_building.Rights.IsFactionProtected(tileX, tileY))
         {
             return BuildOutcomeCode.ProtectedSettlement;
         }
@@ -544,7 +544,7 @@ internal sealed class ConstructionService
     /// <returns><see cref="BuildOutcomeCode.PermissionDenied"/> or <see cref="BuildOutcomeCode.ProtectedSettlement"/> when refused.</returns>
     public BuildOutcomeCode DamageStructure(in BuildActor actor, int tileX, int tileY, float damage, bool dropRefund = true)
     {
-        BuildOutcomeCode right = _building.JudgeBlow(actor, tileX, tileY);
+        BuildOutcomeCode right = _building.Rights.JudgeBlow(actor, tileX, tileY);
         if (right != BuildOutcomeCode.Ok || damage <= 0f)
         {
             return right;

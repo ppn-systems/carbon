@@ -101,9 +101,6 @@ internal sealed class PlacementValidator
         return BuildOutcomeCode.Ok;
     }
 
-    public bool IsFactionProtected(int worldTileX, int worldTileY) =>
-        _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord record) && StructureOwners.IsFaction(record.OwnerId);
-
     public bool IsAnyEntityInside(in Footprint footprint)
     {
         foreach ((int x, int y) in footprint)
@@ -158,22 +155,6 @@ internal sealed class PlacementValidator
         return true;
     }
 
-    public bool TryResolveStructure(int worldTileX, int worldTileY, out ResolvedStructure resolved)
-    {
-        resolved = default;
-        if (!_grid.TryGetStructure(worldTileX, worldTileY, out StructureTile tile) || !tile.IsOccupied)
-        {
-            return false;
-        }
-
-        // Structures without a record (world-generated) are unowned single tiles.
-        bool hasRecord = _ledger.TryGetRecord(worldTileX, worldTileY, out StructureRecord record);
-        StructureDefinition? definition = _catalog.TryGet(tile.Type, out StructureDefinition def) ? def : null;
-        (int width, int height) = definition is not null && hasRecord ? definition.GetFootprint(record.Rotation) : (1, 1);
-        resolved = new ResolvedStructure(new Footprint(worldTileX - record.AnchorOffsetX, worldTileY - record.AnchorOffsetY, width, height), record, definition);
-        return true;
-    }
-
     private BuildOutcomeCode ValidateTile(
         StructureDefinition definition,
         int x,
@@ -224,7 +205,7 @@ internal sealed class PlacementValidator
             return BuildOutcomeCode.BlockedByConstructionSite;
         }
 
-        if (this.IsFactionProtected(x, y))
+        if (_authority.IsFactionProtected(x, y))
         {
             return BuildOutcomeCode.ProtectedSettlement;
         }

@@ -75,6 +75,10 @@ public sealed class BuildAuthority
         return code;
     }
 
+    /// <summary>Gets whether the tile carries a structure owned by a world faction (a generated village).</summary>
+    public bool IsFactionProtected(int tileX, int tileY) =>
+        _ledger.TryGetRecord(tileX, tileY, out StructureRecord record) && StructureOwners.IsFaction(record.OwnerId);
+
     /// <summary>Gets the owner of the floor on a tile, seen or covered by a piece (0 = no floor, or nobody's).</summary>
     /// <param name="worldTileX">World tile X.</param>
     /// <param name="worldTileY">World tile Y.</param>
