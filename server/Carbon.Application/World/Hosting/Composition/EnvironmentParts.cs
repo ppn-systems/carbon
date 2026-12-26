@@ -19,7 +19,7 @@ internal sealed class EnvironmentParts
             built.Ground.Players, built.Ground.Simulation, built.Character.BagLocks, built.Ground.Tables,
             new LuckyWheel.FortuneTellerReach(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Npcs),
             new LuckyWheel.LuckyWheelDraws(built.Ground.Entropy, built.Ground.Clock),
-            new LuckyWheel.LuckyWheelAward(built.Ground.BagReplicator, built.Character.Changes, built.Ground.Clock)));
+            new LuckyWheel.LuckyWheelAward(built.Ground.BagReplicator, built.Ground.RewardDelivery, built.Character.Changes)));
         this.WorldBoss = new WorldBoss.WorldBossService(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.ActorsByNetworkId, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Character.StatusEffects,
             built.Character.ProgressionService, built.Creature.Construction.Catalog, built.Ground.Tables, built.Ground.Entropy, built.Creature.GroundLoot, built.Ground.Outbound, built.Ground.RewardDelivery, built.Ground.Time, built.Ground.Logger,
@@ -37,7 +37,7 @@ internal sealed class EnvironmentParts
             new Fishing.BiteWait(fishingRolls, built.Ground.ChunkWorld, this.Weather, built.Hand.WeatherRules?.RainFishingWaitMultiplier ?? 1f, built.Dependencies.TileSize, built.Dependencies.TickRate));
         Fishing.FishLanding landing = new(
             new Fishing.BitingFish(fishingRolls, built.Ground.Tables, built.Ground.Environment, built.Ground.ChunkWorld, built.Ground.Clock, built.Dependencies.TickRate),
-            new Fishing.CatchBag(built.Character.Codex, built.Creature.GroundLoot, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Ground.Clock, built.Dependencies.TickRate),
+            new Fishing.CatchBag(built.Character.Codex, built.Creature.GroundLoot, built.Ground.RewardDelivery, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Ground.Clock, built.Dependencies.TickRate),
             built.Character.PlayerDeeds, built.Treasure.MapSources, built.Hand.Wear, this.FishingLines);
         this.Reel = new Fishing.FishingReel(built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, landing, built.Ground.Clock, built.Dependencies.TickRate);
         this.HomeBeds = new(built.Ground.ChunkWorld.Buildings, built.Ground.ChunkWorld.Construction, built.Ground.BuildRights.Table);
