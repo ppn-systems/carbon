@@ -19,7 +19,6 @@ internal sealed class RiftParts
         }
 
         ArenaTicks ticks = new(built.Ground.Clock, built.Dependencies.TickRate);
-        this.Ticks = ticks;
         RiftRuns runs = new(built.Dependencies.TileSize);
         RiftBodies bodies = new(built.Ground.Simulation, built.Character.StatusEffects, built.Environment.Revival, built.Creature.Aggro);
         this.Fates = new RiftFates(runs, bodies, built.Ground.Tables, ticks);
@@ -39,7 +38,8 @@ internal sealed class RiftParts
         RiftRunStep step = new(built.Ground.Players, departures, members, this.Waves, rewards, this.Exits, reports);
         this.Rift = new RiftService(runs, census, step, built.Ground.Tables, ticks);
         this.Admission = new RiftAdmission(built.Gate, runs, this.Exits, built.Ground.Players, built.Ground.Tables, ticks);
-        this.Draw = new RiftDraw(built.Ground.Entropy, ticks, built.Ground.Time, built.Ground.Tables);
+        RiftDraw draw = new(built.Ground.Entropy, ticks, built.Ground.Time, built.Ground.Tables);
+        this.Offers = new RiftOfferParts(built, this.Admission, draw, ticks);
     }
 
     internal RiftPayouts Payouts { get; }
@@ -58,9 +58,7 @@ internal sealed class RiftParts
 
     internal RiftProgressSaves? Saves { get; }
 
-    internal RiftDraw? Draw { get; }
+    internal RiftOfferParts? Offers { get; }
 
     internal RiftWaves? Waves { get; }
-
-    internal ArenaTicks? Ticks { get; }
 }

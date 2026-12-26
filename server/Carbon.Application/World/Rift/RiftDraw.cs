@@ -20,8 +20,6 @@ internal sealed class RiftDraw(GameplayEntropy entropy, ArenaTicks ticks, TimePr
 
     public DateTimeOffset Now => time.GetUtcNow();
 
-    public TimeProvider Time => time;
-
     /// <summary>Gets the rift world's tick on which an offer made now runs out.</summary>
     public ulong OfferDeadline => ticks.Now + ticks.In(this.Table!.OfferSeconds);
 
