@@ -100,13 +100,15 @@ public sealed class FishingTests
 
         cast.Beat.Moment.Should().Be(CastMoment.Throw);
         flying.Beat.Moment.Should().Be(CastMoment.Throw);
-        flying.Beat.Progress.Should().BeInRange(0.5f, 0.9f);
+        flying.Beat.Progress.Should().BeApproximately(
+            (CastStory.WindSeconds + (CastStory.FlightSeconds * 0.5f)) / CastStory.LandsAfter(still: false), 0.01f);
         waiting.Beat.Moment.Should().Be(CastMoment.Wait);
+        CastFloat.Of(in waiting, s_fisher, s_fisher).Under.Should().BeInRange(0, 1);
         bite.Beat.Moment.Should().Be(CastMoment.Bite);
         biting.Beat.Progress.Should().Be(1f, "the line is taut by then");
         CastFloat.Of(in biting, s_fisher, s_fisher).Under.Should().BeGreaterThanOrEqualTo(3);
-        (CastPoser.Of(in biting, s_fisher).RodAngle - CastPoser.Of(in waiting, s_fisher).RodAngle)
-            .Should().NotBe(0f, "a fish pulls the rod");
+        MathF.Abs(CastPoser.Of(in biting, s_fisher).RodAngle - CastPoser.Of(in waiting, s_fisher).RodAngle)
+            .Should().BeApproximately(CastPoser.BiteDip * MathF.PI / 180f, 0.001f, "a fish pulls the rod");
         caught.Beat.Moment.Should().Be(CastMoment.Lift);
         caught.ItemId.Should().Be(Minnow, "the fish is the one the packet names");
         held.Beat.Moment.Should().Be(CastMoment.Hold);
@@ -125,7 +127,7 @@ public sealed class FishingTests
         CastScene ended = stage.At(end, 12f);
         CastScene later = stage.At(end, 12.01f + lasts);
 
-        ended.Beat.Moment.Should().BeOneOf(CastMoment.Empty, CastMoment.CalledOff);
+        ended.Beat.Moment.Should().Be(end == FishingPhase.Missed ? CastMoment.Empty : CastMoment.CalledOff);
         ended.Beat.Progress.Should().Be(0f);
         later.Shows.Should().BeFalse();
     }
