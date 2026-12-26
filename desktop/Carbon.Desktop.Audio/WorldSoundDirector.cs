@@ -48,6 +48,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly StatusVoice _statuses;
     private readonly HeroMovementVoice _movement;
     private readonly ActVoice _act;
+    private readonly SpoilsVoice _spoils;
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
     private BiomeBed _bed;
@@ -61,6 +62,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _audio = audio ?? throw new ArgumentNullException(nameof(audio));
         _movement = new HeroMovementVoice(audio);
         _act = new ActVoice(audio);
+        _spoils = new SpoilsVoice(audio);
         _voices = new ActorVoices(audio);
         _bossVoice = new BossEntranceVoice(audio);
         _arrows = new ArrowVoice(audio);
@@ -240,32 +242,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             this.DesiredMusic = null;
         }
 
-        if (_previous.Purse.Level > 0 && frame.Purse.Level > _previous.Purse.Level)
-        {
-            _audio.Play(AudioCueIds.LevelUp);
-        }
-
-        if (frame.Purse.Gold != _previous.Purse.Gold)
-        {
-            if (frame.Results.Trader)
-            {
-                _audio.Play(WorldSoundCues.TradeCue(frame.Purse.Gold < _previous.Purse.Gold));
-            }
-            else if (frame.Purse.Gold > _previous.Purse.Gold)
-            {
-                _audio.Play(AudioCueIds.LootGold);
-            }
-        }
-
-        if (frame.Purse.Diamonds > _previous.Purse.Diamonds)
-        {
-            _audio.Play(AudioCueIds.LootDiamond);
-        }
-
-        if (frame.Purse.BagItems > _previous.Purse.BagItems && !frame.Results.Open && frame.Purse.Gold == _previous.Purse.Gold)
-        {
-            _audio.Play(AudioCueIds.LootItem);
-        }
+        _spoils.Update(frame.Purse, _previous.Purse, frame.Results);
 
         if (frame.Results.WindowSerial != _previous.Results.WindowSerial)
         {
