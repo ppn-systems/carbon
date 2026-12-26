@@ -27,4 +27,4 @@ A waystone, the recall scroll and the balloon moved their traveller at once. The
 
 ## Consequences
 
-`WireProtocol.Version` rises for the new message. The database schema does not change: the return place is already stored, and the wait is a saved status.
+The wire gains one message before release, so `WireProtocol.Version` stays (ADR-073). The database schema does not change: the return place is already stored, and the wait is a saved status.
