@@ -93,7 +93,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _farmPlots = farmPlots ?? throw new ArgumentNullException(nameof(farmPlots));
         _disposed = disposed;
-        _mapMutations = new MapMutationApplier(world.ChangedMapChunks, world.ChangedMeshChunks, feedback.PropImpacts, feedback.Combat, feedback.Notices);
+        _mapMutations = new MapMutationApplier(world.ChangedMapChunks, world.ChangedMeshChunks, world.ChangedTileChunks, feedback.PropImpacts, feedback.Combat, feedback.Notices);
     }
 
     /// <summary>Gets which chunk deltas are asked for.</summary>
