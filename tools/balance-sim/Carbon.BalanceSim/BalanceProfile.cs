@@ -35,6 +35,12 @@ internal sealed record BalanceProfile
     /// <summary>Gets the hours an active player plays in a week.</summary>
     public double HoursPerWeek { get; init; } = 15d;
 
+    /// <summary>
+    /// Gets the seconds that pass in the world for each second played: what a skill in training advances by, as it goes on
+    /// while the player is away.
+    /// </summary>
+    public double CalendarSecondsPerPlaySecond => 7d * 24d / this.HoursPerWeek;
+
     /// <summary>Gets the seconds between fights: finding the next target, looting and resting.</summary>
     public double SecondsBetweenKills { get; init; } = 18d;
 

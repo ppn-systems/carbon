@@ -49,7 +49,7 @@ public sealed class EndgamePaceTests
         EndgamePace pace = Pace(content, profile, out _);
         Carbon.Progression.Characters.PowerStageCurve curve = content.Progression.StagePower;
 
-        double above = pace.Hours(curve.GetStagePowerThreshold(profile.TargetLevel), curve.GetStagePowerThreshold(profile.TargetLevel + 1));
+        double above = pace.Hours(curve.GetStagePowerThreshold(profile.TargetLevel), curve.GetStagePowerThreshold(profile.TargetLevel + 1)) * run.HoursPerHuntingHour;
 
         double last = run.Levels.Last(l => l.Level == profile.TargetLevel - 1).HoursInLevel;
         above.Should().BeInRange(last * 0.75d, last * 1.25d);
