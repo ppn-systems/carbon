@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
@@ -28,8 +29,6 @@ namespace Carbon.Host.Tests;
 
 public sealed class PrimaryActionTests
 {
-    private const uint MonsterLayer = 2U;
-
     [Fact]
     public void Attack_HealingConsumableWhileHurt_HealsUsesOneAndStartsTheConsumableCooldown()
     {
@@ -321,7 +320,7 @@ public sealed class PrimaryActionTests
     {
         ActionHarness h = new();
         Entity mob = h.Simulation.SpawnNetworkEntity(500UL, new Vector2(5f, 0f), 8f);
-        h.Simulation.Entities.SetCollider(mob, new Collider2D(ColliderKind.Circle, 8f, false, MonsterLayer, 0U));
+        h.Simulation.Entities.SetCollider(mob, new Collider2D(ColliderKind.Circle, 8f, false, WorldLayers.Monster, 0U));
         h.Simulation.Entities.SetHealth(mob, new HealthComponent(1000f, 1000f));
         h.Player.PendingAttackAim = new Vector2(50f, 0f);
 
@@ -869,25 +868,26 @@ public sealed class PrimaryActionTests
         h.IsCooldownReady(AbilityIds.SkillBase + SkillCatalog.WhirlwindId).Should().BeTrue();
     }
 
-    [Fact]
-    public void UseSkill_InvulnerableTarget_DoesNotApplySkillProcs()
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void UseSkill_ProcOfACertainChance_TakesOnlyOnAVulnerableTarget(bool invulnerable, bool takes)
     {
-        ActionHarness h = new();
-        h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, 1);
-        _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.WhirlwindId);
-        h.Host.RecomputeDerivedStats(h.Player);
-        h.Player.RestoreMana(999f);
-        h.Player.RestoreStamina(999f);
+        SkillDefinition[] certain = [.. SkillCatalog.Skills.All.ToArray().Select(s => s.Id == SkillCatalog.WhirlwindId ? s with { ProcChance = 1f } : s)];
+        ActionHarness h = new(new(certain));
+        h.Ready(SkillCatalog.WhirlwindId);
         h.Hold(new ItemSlot(h.Find(i => i.BaseDamage > 0f && i.ProjectileSpeed <= 0f).Id, 1));
-
         Entity mob = h.SpawnMonster(health: 500f);
         h.Simulation.Entities.SetTransform(mob, new Transform2D(new Vector2(20f, 0f)));
-        h.Simulation.Entities.SetComponent(mob, new Carbon.Combat.Components.CombatStateComponent(Carbon.Combat.Statuses.CrowdControlMask.Invulnerable));
+        if (invulnerable)
+        {
+            h.Simulation.Entities.SetComponent(mob, new Carbon.Combat.Components.CombatStateComponent(Carbon.Combat.Statuses.CrowdControlMask.Invulnerable));
+        }
 
         h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId);
         h.Attack();
 
-        h.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(mob, out _).Should().BeFalse("invulnerable targets take zero damage and must not receive skill status procs");
+        h.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(mob, out _).Should().Be(takes);
     }
 
     [Fact]

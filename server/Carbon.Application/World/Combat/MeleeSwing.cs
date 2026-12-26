@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Application.World.Actions;
-using Carbon.Application.World.Acts;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Props;
@@ -23,7 +22,7 @@ namespace Carbon.Application.World.Combat;
 internal sealed class MeleeSwing(
     CombatService combat,
     PropSwing propSwing,
-    PlayerActs acts,
+    HeldItemUse use,
     CriticalRolls criticals,
     DuelBlows duel,
     EquipmentWearService wear,
@@ -33,7 +32,7 @@ internal sealed class MeleeSwing(
 
     private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
     private readonly PropSwing _propSwing = propSwing ?? throw new ArgumentNullException(nameof(propSwing));
-    private readonly PlayerActs _acts = acts ?? throw new ArgumentNullException(nameof(acts));
+    private readonly HeldItemUse _use = use ?? throw new ArgumentNullException(nameof(use));
     private readonly CriticalRolls _criticals = criticals ?? throw new ArgumentNullException(nameof(criticals));
     private readonly DuelBlows _duel = duel ?? throw new ArgumentNullException(nameof(duel));
     private readonly EquipmentWearService _wear = wear ?? throw new ArgumentNullException(nameof(wear));
@@ -43,7 +42,7 @@ internal sealed class MeleeSwing(
     public void Swing(PlayerState state, in ItemSlot held, Vector2 origin, Vector2 aimDir, ReadOnlySpan<Entity> found, float reach)
     {
         // The swing is seen whether it meets anything or not; a shot is seen by its cast.
-        _acts.Tell(state, PlayerAct.Swing, state.PendingAttackAim, (ushort)held.ItemId);
+        _use.Show(state, PlayerAct.Swing, in held);
 
         if (found.IsEmpty)
         {

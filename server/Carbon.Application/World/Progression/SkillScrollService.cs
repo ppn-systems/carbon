@@ -6,6 +6,7 @@ using Carbon.Application.World.Actions;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -24,7 +25,8 @@ internal sealed class SkillScrollService(
     IWornGear gear,
     HeldItemUse held,
     CombatService combat,
-    WorldSimulation simulation)
+    WorldSimulation simulation,
+    BagReplicator replicator)
 {
     private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
     private readonly CharacterProgressionService _progression = progression ?? throw new ArgumentNullException(nameof(progression));
@@ -32,6 +34,7 @@ internal sealed class SkillScrollService(
     private readonly HeldItemUse _held = held ?? throw new ArgumentNullException(nameof(held));
     private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
     private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
+    private readonly BagReplicator _replicator = replicator ?? throw new ArgumentNullException(nameof(replicator));
 
     /// <summary>Returns whether the rank was learned.</summary>
     public bool TryLearn(PlayerState state, ItemArchetype scroll)
@@ -120,7 +123,7 @@ internal sealed class SkillScrollService(
         int left = slot.Quantity - take;
         ItemSlot updated = left > 0 ? slot with { Quantity = left } : ItemSlot.Empty;
         state.Inventory.SetSlot(slotIndex, in updated);
-        _held.StageSlot(state, slotIndex);
+        _replicator.StageSlot(state, slotIndex);
         return take;
     }
 }

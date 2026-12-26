@@ -21,7 +21,7 @@ internal sealed class ActionParts
         Combat.SkillStatusService skillStatuses = new(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
         HeldItemUse held = new(built.Hand.Acts, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Codex, built.Character.Changes);
         Progression.SkillScrollService scrolls = new(
-            built.Ground.Tables, built.Character.ProgressionService, built.Hand.Gear, held, built.Character.Combat, built.Ground.Simulation);
+            built.Ground.Tables, built.Character.ProgressionService, built.Hand.Gear, held, built.Character.Combat, built.Ground.Simulation, built.Ground.BagReplicator);
         ConsumableUseService consumables = new(
             built.Environment.Survival,
             new FireworkLaunch(built.Ground.Cooldowns, built.Ground.Simulation, built.Character.Combat, built.Ground.Tables, held, built.Dependencies.TickRate),
@@ -31,7 +31,7 @@ internal sealed class ActionParts
                 built.Character.ProgressionService, built.Character.Updates, built.Character.Combat, built.Ground.Simulation, built.Defence.WarHorn, built.Field.FastTravel,
                 built.Hand.Consumables),
             held,
-            built.Ground.Tables);
+            built.Treasure.MapUse);
         Combat.CriticalRolls criticals = new(built.Ground.Clock, built.Ground.Entropy, built.Character.ProgressionService);
         Combat.StrikeTargets targets = new(built.Ground.Simulation, built.Character.Combat, built.Ground.Tables);
         Combat.DuelBlows duelBlows = new(targets, built.Conflict.Bouts);
@@ -43,7 +43,7 @@ internal sealed class ActionParts
             built.Ground.Tables,
             built.Hand.Cadence,
             new Combat.WeaponShot(built.Character.Combat, built.Hand.Projectiles, criticals, built.Hand.Wear, built.Ground.Tables, built.Dependencies.TickRate),
-            new Combat.MeleeSwing(built.Character.Combat, built.Building.PropSwing, built.Hand.Acts, criticals, duelBlows, built.Hand.Wear, built.Ground.Tables));
+            new Combat.MeleeSwing(built.Character.Combat, built.Building.PropSwing, held, criticals, duelBlows, built.Hand.Wear, built.Ground.Tables));
         Combat.SkillEffects skillEffects = new(
             new Combat.SelfCast(built.Ground.Simulation, built.Character.Combat, skillStatuses),
             new Combat.SkillVolley(built.Hand.Projectiles, criticals, built.Dependencies.TickRate),

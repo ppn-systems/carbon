@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Treasure;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 
@@ -20,7 +20,7 @@ internal sealed class ConsumableUseService(
     ScrollMapAndBaitUse ownRules,
     ConsumablePurpose purpose,
     HeldItemUse held,
-    WorldTables tables)
+    MapUse maps)
 {
     private readonly SurvivalService _survival = survival ?? throw new ArgumentNullException(nameof(survival));
     private readonly FireworkLaunch _fireworks = fireworks ?? throw new ArgumentNullException(nameof(fireworks));
@@ -28,7 +28,7 @@ internal sealed class ConsumableUseService(
     private readonly ScrollMapAndBaitUse _ownRules = ownRules ?? throw new ArgumentNullException(nameof(ownRules));
     private readonly ConsumablePurpose _purpose = purpose ?? throw new ArgumentNullException(nameof(purpose));
     private readonly HeldItemUse _held = held ?? throw new ArgumentNullException(nameof(held));
-    private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
+    private readonly MapUse _maps = maps ?? throw new ArgumentNullException(nameof(maps));
 
     /// <summary>Returns whether the press went to the item in <paramref name="activeSlot"/>, used or refused.</summary>
     public bool TryUse(PlayerState state, in ItemSlot activeSlot)
@@ -44,9 +44,7 @@ internal sealed class ConsumableUseService(
             return true;
         }
 
-        if (activeSlot.IsEmpty || activeSlot.Quantity <= 0 ||
-            !_tables.ItemRules.Items.TryGet(activeSlot.ItemId, out ItemArchetype? item) ||
-            item.Category != ItemCategory.Consumable)
+        if (!_held.TryGetConsumable(in activeSlot, out ItemArchetype? item))
         {
             return false;
         }
@@ -58,7 +56,7 @@ internal sealed class ConsumableUseService(
         }
 
         // A map out of place does nothing and starts no wait; the client says why before it sends.
-        if (!_wait.IsOver(state.Entity) || _ownRules.IsOutOfPlace(item.Id))
+        if (!_wait.IsOver(state.Entity) || _maps.IsOutOfPlace(item.Id))
         {
             return true;
         }
