@@ -1,0 +1,23 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Application.World.Commands;
+
+namespace Carbon.Application.World.Hosting.Composition;
+
+/// <summary>Makes what runs the queued requests of the players of one world.</summary>
+internal sealed class RequestParts
+{
+    public RequestParts(WorldBlueprint built)
+    {
+        this.FishingRequests = new(built.Environment.Cast, built.Environment.Reel, built.Ground.Commands);
+        this.CommandExecutor = new(
+            new PlayerCommandGates(built.Conflict.Death, built.Character.BagLocks, built.Ground.Players),
+            built.Hand.Acts,
+            new TargetWorldCommands(built.Target),
+            this.FishingRequests);
+    }
+
+    internal WorldCommandExecutor CommandExecutor { get; }
+
+    internal Fishing.FishingRequests FishingRequests { get; }
+}

@@ -8,7 +8,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
+using Carbon.Testing;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.C2S;
@@ -35,7 +35,6 @@ using Nalix.Network.Connections;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -72,7 +71,7 @@ public sealed class EntityDeltaDatagramTests
 
             SessionTransportRegistry registry = new();
             ListenerSettings listeners = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };
-            NetworkApplication app = Startup.Build(listeners, auth, Substitute.For<IAuthoritativeWorld>(), registry, NullLogger.Instance);
+            NetworkApplication app = Startup.Build(listeners, auth, TestWorld.CreateDirectory(new NullOutboundSink(), static dependencies => dependencies), registry, NullLogger.Instance);
             await using (app.ConfigureAwait(true))
             {
                 await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);

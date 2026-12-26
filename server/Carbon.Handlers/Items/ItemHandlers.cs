@@ -129,24 +129,6 @@ public sealed partial class ItemHandlers
         PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SeasonExchange, (connId, req) =>
             _world.SubmitSeasonExchangeAsync(connId, req.KeeperNetworkId, req.ItemId, req.Quantity));
 
-    /// <summary>Opcode <c>0x40F8</c>. Casts the held rod at a water tile (ADR-083).</summary>
-    [PacketOpcode(ItemOpCode.FishingCast)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    [PacketTimeout(5_000)]
-    public ValueTask HandleFishingCastAsync(IPacketContext<FishingCast> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.FishingCast, (connId, req) =>
-            _world.SubmitFishingCastAsync(connId, req.TileX, req.TileY));
-
-    /// <summary>Opcode <c>0x40F9</c>. Reels in the running cast (ADR-083).</summary>
-    [PacketOpcode(ItemOpCode.FishingReel)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5)]
-    [PacketTimeout(5_000)]
-    public ValueTask HandleFishingReelAsync(IPacketContext<FishingReel> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.FishingReel, (connId, _) =>
-            _world.SubmitFishingReelAsync(connId));
-
     /// <summary>Opcode <c>0x4003</c>. Validates and executes a crafting recipe request.</summary>
     [PacketOpcode(ItemOpCode.CraftItem)]
     [PacketPermission(PermissionLevel.USER)]

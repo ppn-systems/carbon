@@ -2,14 +2,14 @@
 
 using System;
 using System.Threading;
-using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World;
+using Carbon.Application.World;
+using Carbon.Handlers.Fishing;
 using Carbon.Handlers.Commands;
 using Carbon.Handlers.Configuration;
 using Carbon.Handlers.Entities;
@@ -41,7 +41,8 @@ internal static class HostStartupBindings
         INetworkApplicationBuilder builder,
         bool loopbackOnly,
         IAuthService authService,
-        IAuthoritativeWorld world,
+        WorldDirectory world,
+        WorldPorts ports,
         SessionTransportRegistry transportRegistry,
         GameConfigStore configStore,
         ILogger logger,
@@ -64,6 +65,7 @@ internal static class HostStartupBindings
             .MapHandlers(() => new MapHandlers(world, transportRegistry, world, visibility: world))
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))
             .MapHandlers(() => new ItemHandlers(world, transportRegistry))
+            .MapHandlers(() => new FishingHandlers(ports.Fishing, transportRegistry))
             .ConfigureDispatchOptions(o =>
             {
                 _ = o.WithMiddleware(new PermissionMiddleware())
@@ -84,11 +86,8 @@ internal static class HostStartupBindings
 
         if (social is not null)
         {
-            builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry, world as IWorldGuildWarService));
-            if (world is IAchievementService achievements)
-            {
-                builder = builder.MapHandlers(() => new AchievementHandlers(achievements, transportRegistry));
-            }
+            builder = builder.MapHandlers(() => new SocialHandlers(social, transportRegistry, world));
+            builder = builder.MapHandlers(() => new AchievementHandlers(world, transportRegistry));
         }
 
         if (mail is not null)

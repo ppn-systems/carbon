@@ -334,6 +334,9 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
     /// <summary>Gets where the build and door rights are kept, where they are kept at all.</summary>
     internal IBuildPermissionStore? BuildPermissionStore => _parts.BuildPermissionStore;
 
+    /// <summary>Gets the finished parts, for the ports of this world.</summary>
+    internal Hosting.WorldFeatures Features => _parts;
+
     /// <summary>Hydrates persisted chunk deltas and trader state from storage into the world before accepting players.</summary>
     public async Task InitializeFromStoreAsync(CancellationToken ct = default) =>
         await this.InitializeFromStoreAsync(await _parts.ChunkDeltaStore.LoadAllAsync(ct).ConfigureAwait(false), ct).ConfigureAwait(false);

@@ -604,14 +604,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         this.ResolveForConnection(connectionId).TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, packet);
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitFishingCastAsync(ulong connectionId, int tileX, int tileY) =>
-        this.ResolveForConnection(connectionId).SubmitFishingCastAsync(connectionId, tileX, tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId) =>
-        this.ResolveForConnection(connectionId).SubmitFishingReelAsync(connectionId);
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitQuestAcceptAsync(ulong connectionId) =>
         this.ResolveForConnection(connectionId).SubmitQuestAcceptAsync(connectionId);
 
@@ -824,6 +816,9 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) =>
         // The periodic flush, the save command and the last flush of a shutdown never run side by side.
         _flushes.RunAsync(this.FlushObservedAsync, ct);
+
+    /// <summary>Gets who plays in which world, for the ports of the worlds.</summary>
+    internal WorldSessions Sessions => _sessions;
 
     /// <summary>Gets the doors a stopping server closes.</summary>
     internal ShutdownDoors Doors => _shutdownDoors;

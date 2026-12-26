@@ -26,11 +26,13 @@ public sealed class WorldCommandExecutorTests
     private static PlayerActs NobodyActs() =>
         new(new PlayerRegistry(), new WorldSimulation(), new OutboundTickBuffer(), TestClock.At(1UL), 32f, 30, static (_, _) => { });
 
+    private static WorldCommandExecutor Executor(RecordingHandlers handlers) => new(handlers, NobodyActs(), new TargetWorldCommands(handlers));
+
     [Fact]
     public async Task Drain_TileAndSlotCommands_DecodeIntoTheirHandlerCallsAndCompleteWithTheOutcome()
     {
         RecordingHandlers handlers = new();
-        WorldCommandExecutor executor = new(handlers, NobodyActs());
+        WorldCommandExecutor executor = Executor(handlers);
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> place = queue.SubmitAsync(WorldCommandKind.PlaceStructure, Connection, 3, -4, StructureKind.WoodWall, StructureRotation.East).AsTask();
@@ -65,7 +67,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_BountyCommands_DecodeTheSlotTileAndDay_AndAFrozenBagRefusesOnlyTheClaim()
     {
         RecordingHandlers handlers = new() { Frozen = true };
-        WorldCommandExecutor executor = new(handlers, NobodyActs());
+        WorldCommandExecutor executor = Executor(handlers);
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> accept = queue.SubmitTileSlotAsync(WorldCommandKind.BountyAccept, Connection, 3, -4, 5, 9).AsTask();
@@ -83,7 +85,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_UpgradeCommand_PassesTheProtectionScrollAndReturnsThePackedReceipt()
     {
         RecordingHandlers handlers = new();
-        WorldCommandExecutor executor = new(handlers, NobodyActs());
+        WorldCommandExecutor executor = Executor(handlers);
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> upgrade = queue.SubmitAsync(WorldCommandKind.UpgradeInventoryItem, Connection, (ushort)4, (ushort)206).AsTask();
@@ -97,7 +99,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_RepairCommand_DecodesSlotItemStepsAndVenueAndReturnsThePackedReceipt()
     {
         RecordingHandlers handlers = new();
-        WorldCommandExecutor executor = new(handlers, NobodyActs());
+        WorldCommandExecutor executor = Executor(handlers);
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> repair = queue.SubmitAsync(WorldCommandKind.RepairItem, Connection, 37, 3, 4, (ushort)RepairVenue.Blacksmith).AsTask();
@@ -111,7 +113,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_EnchantCommand_DecodesSlotItemActionScrollAndLine()
     {
         RecordingHandlers handlers = new();
-        WorldCommandExecutor executor = new(handlers, NobodyActs());
+        WorldCommandExecutor executor = Executor(handlers);
         WorldCommandQueue queue = new();
 
         // ADR-052: Arg2 packs the action (low byte) and the line (high byte); Arg3 is the scroll.
@@ -125,7 +127,7 @@ public sealed class WorldCommandExecutorTests
     [Fact]
     public void Drain_EveryTickWithNothingQueued_AllocatesNothing()
     {
-        WorldCommandExecutor executor = new(new RecordingHandlers(), NobodyActs());
+        WorldCommandExecutor executor = Executor(new RecordingHandlers());
         WorldCommandQueue queue = new();
         AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 1_000, tick => executor.Drain(queue));
 
@@ -136,7 +138,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_DeadPlayer_RefusesEveryCommandButRespawn()
     {
         RecordingHandlers handlers = new() { Dead = true };
-        WorldCommandExecutor executor = new(handlers, NobodyActs());
+        WorldCommandExecutor executor = Executor(handlers);
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> sort = queue.SubmitAsync(WorldCommandKind.SortInventory, Connection, 0).AsTask();
@@ -156,7 +158,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_BagFrozenByATrade_RefusesBagCommandsOnly()
     {
         RecordingHandlers handlers = new() { Frozen = true };
-        WorldCommandExecutor executor = new(handlers, NobodyActs());
+        WorldCommandExecutor executor = Executor(handlers);
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> move = queue.SubmitAsync(WorldCommandKind.MoveInventorySlot, Connection, 1, 2, 0, 17).AsTask();
@@ -178,7 +180,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_BagLockedByADuelOrVaultCommit_RefusesSocketing()
     {
         RecordingHandlers handlers = new() { Locked = true };
-        WorldCommandExecutor executor = new(handlers, NobodyActs());
+        WorldCommandExecutor executor = Executor(handlers);
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> socket = queue.SubmitAsync(WorldCommandKind.SocketItem, Connection, (ushort)1, (ushort)2, 0).AsTask();
@@ -192,7 +194,7 @@ public sealed class WorldCommandExecutorTests
     public async Task Drain_SocketCommand_DecodesSlotGemActionAndSocket()
     {
         RecordingHandlers handlers = new();
-        WorldCommandExecutor executor = new(handlers, NobodyActs());
+        WorldCommandExecutor executor = Executor(handlers);
         WorldCommandQueue queue = new();
 
         Task<WorldMutationOutcome> socket = queue.SubmitAsync(WorldCommandKind.SocketItem, Connection, 4, 9, (byte)SocketAction.Remove | (1 << 8)).AsTask();
@@ -206,18 +208,16 @@ public sealed class WorldCommandExecutorTests
     public void Execute_UnknownKind_IsInvalidAndCallsNothing()
     {
         RecordingHandlers handlers = new();
-        WorldCommandExecutor executor = new(handlers, NobodyActs());
+        WorldCommandExecutor executor = Executor(handlers);
         WorldCommand unknown = new((WorldCommandKind)250, Connection, 0, 0, StructureKind.None, StructureRotation.North, 0, 0, 0, 0, null!);
 
         executor.Execute(unknown).Should().Be(new WorldMutationOutcome(OpStatus.Invalid, 0U));
         handlers.Calls.Should().BeEmpty();
     }
 
-    private sealed class RecordingHandlers : IWorldCommandTarget
+    private sealed class RecordingHandlers : IWorldCommandTarget, ICommandGates
     {
         public List<string> Calls { get; } = [];
-
-        public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => this.Tile($"HarvestProp {connectionId} {tileX} {tileY}");
 
         public WorldMutationOutcome TryPlaceStructure(ulong connectionId, int tileX, int tileY, StructureKind structureType, StructureRotation rotation, bool requireBuildTool = false) =>
             this.Tile($"PlaceStructure {connectionId} {tileX} {tileY} {structureType} {rotation}");
@@ -236,8 +236,6 @@ public sealed class WorldCommandExecutorTests
         public WorldMutationOutcome TryToggleNoRoof(ulong connectionId, int tileX, int tileY, bool noRoof) => this.Tile($"ToggleNoRoof {connectionId} {tileX} {tileY} {noRoof}");
 
         public OpStatus TryUpdateBuildPermission(ulong connectionId, string targetCharacterName, bool allow) => this.Slot($"UpdateBuildPermission {connectionId} {targetCharacterName} {allow}");
-
-        public OpStatus TryPray(ulong connectionId, int tileX, int tileY) => this.Slot($"Pray {connectionId} {tileX} {tileY}");
 
         public OpStatus TryRenameWaystone(ulong connectionId, int tileX, int tileY, string name) =>
             this.Slot($"RenameWaystone {connectionId} {tileX} {tileY} {name}");
@@ -308,12 +306,12 @@ public sealed class WorldCommandExecutorTests
         public OpStatus TryCharacterRespec(ulong connectionId) =>
             this.Slot($"CharacterRespec {connectionId}");
 
-        public OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY) => this.Slot($"Farm {connectionId} {action} {tileX} {tileY}");
-
-        public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => this.Slot($"FishingCast {connectionId} {tileX} {tileY}");
-
         public OpStatus TryBountyAction(ulong connectionId, BountyActionKind action, byte slotIndex, int tileX, int tileY, int dayNumber) =>
             this.Slot($"Bounty {connectionId} {action} {slotIndex} {tileX} {tileY} {dayNumber}");
+
+        public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY) => this.Tile($"HarvestProp {connectionId} {tileX} {tileY}");
+
+        public OpStatus TryFarmAction(ulong connectionId, Carbon.Contracts.Maps.FarmActionKind action, int tileX, int tileY) => this.Slot($"Farm {connectionId} {action} {tileX} {tileY}");
 
         public OpStatus TryAcceptQuest(ulong connectionId) => this.Slot($"AcceptQuest {connectionId}");
 
@@ -322,7 +320,6 @@ public sealed class WorldCommandExecutorTests
         public OpStatus TryTrackQuest(ulong connectionId, bool tracked) => this.Slot($"TrackQuest {connectionId} {tracked}");
         public OpStatus TrySkipQuest(ulong connectionId) => this.Slot($"SkipQuest {connectionId}");
 
-        public OpStatus TryFishingReel(ulong connectionId) => this.Slot($"FishingReel {connectionId}");
 
         public OpStatus TrySeasonExchange(ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>
             this.Slot($"SeasonExchange {connectionId} {keeperNetworkId} {itemId} {quantity}");
@@ -330,6 +327,8 @@ public sealed class WorldCommandExecutorTests
         public OpStatus TrySeasonSwitch(ushort season) => this.Slot($"SeasonSwitch {season}");
 
         public OpStatus TryTreasureAction(ulong connectionId, Carbon.Contracts.Items.TreasureAction action) => this.Slot($"TreasureAction {connectionId} {action}");
+
+        public OpStatus TryPray(ulong connectionId, int tileX, int tileY) => this.Slot($"Pray {connectionId} {tileX} {tileY}");
 
         public OpStatus TryPetCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot) =>
             this.Slot($"PetCommand {connectionId} {action} {slot} {bagSlot}");

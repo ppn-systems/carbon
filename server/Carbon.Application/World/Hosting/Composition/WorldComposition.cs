@@ -37,6 +37,7 @@ internal static class WorldComposition
         built.Lifecycle = new LifecycleParts(built);
         built.Entry = new EntryParts(built);
         built.Tick = new TickParts(built);
+        built.Request = new RequestParts(built);
         return WorldFeaturesAssembly.From(built);
     }
 }

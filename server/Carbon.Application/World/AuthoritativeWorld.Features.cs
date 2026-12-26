@@ -22,7 +22,6 @@ using Carbon.Application.World.Defence;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.FastTravel;
-using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Needs;
@@ -187,22 +186,6 @@ public sealed partial class AuthoritativeWorld :
 
     /// <summary>The crypt chest seeder, so a test can fill a chest without building a cavern.</summary>
     internal Caverns.CavernCryptCoordinator Crypts => _parts.Crypts;
-
-    // Fishing.
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitFishingCastAsync(ulong connectionId, int tileX, int tileY) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.FishingCast, connectionId, tileX: tileX, tileY: tileY);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitFishingReelAsync(ulong connectionId) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.FishingReel, connectionId, tileX: 0, tileY: 0);
-
-    /// <inheritdoc cref="FishingCast.TryFishingCast"/>
-    public OpStatus TryFishingCast(ulong connectionId, int tileX, int tileY) => _parts.Cast.TryFishingCast(connectionId, tileX, tileY);
-
-    /// <inheritdoc cref="FishingReel.TryFishingReel"/>
-    public OpStatus TryFishingReel(ulong connectionId) => _parts.Reel.TryFishingReel(connectionId);
 
     // Weather.
 
