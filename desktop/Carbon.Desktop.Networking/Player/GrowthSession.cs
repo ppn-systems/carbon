@@ -88,7 +88,7 @@ internal sealed class GrowthSession
                 return false;
             }
 
-            refundedPotential = _progression.Current?.ComputeTotalSpentPotential(_local.Progression) ?? 0UL;
+            refundedPotential = _progression.Current?.AttributeSteps.ComputeTotalSpentPotential(_local.Progression.AttributePoints) ?? 0UL;
             _feedback.Notices.Add(HudNotice.Info(GameText.Format(
                 "character.respec_sent",
                 new TextArg("tn", refundedPotential))));

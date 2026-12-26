@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Contracts.Entities;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -38,9 +39,69 @@ public static class CharacterStatCalculator
         CharacterProgressionState? progression,
         StatBlock? raceModifiers = null)
     {
-        ArgumentNullException.ThrowIfNull(config);
         GearStatBonus gear = SumGear(rules, inventory, selectedHotbarSlot);
-        return config.ComputeStats(progression, in gear, raceModifiers);
+        return ComputeFromGear(config, progression, in gear, raceModifiers);
+    }
+
+    /// <summary>
+    /// Computes derived stats from base stats, race modifiers, attribute allocations, and summed gear bonuses, then applies the caps.
+    /// </summary>
+    /// <param name="config">Progression tuning.</param>
+    /// <param name="progression">Allocations (<see langword="null"/> = none).</param>
+    /// <param name="gear">Summed equipment bonuses.</param>
+    /// <param name="raceModifiers">The character's race stat changes from <c>races.json</c> (ADR-042), or <see langword="null"/>.</param>
+    /// <returns>The derived stats.</returns>
+    public static DerivedCharacterStats ComputeFromGear(
+        ProgressionConfig config, CharacterProgressionState? progression, in GearStatBonus gear, StatBlock? raceModifiers = null)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+        StatAccumulator acc = default;
+        acc.Add(config.BaseStats, 1f);
+        if (raceModifiers is not null)
+        {
+            acc.Add(raceModifiers, 1f);
+        }
+
+        if (progression is not null)
+        {
+            for (int i = 0; i < CharacterProgressionState.MaxAttributeSlots; i++)
+            {
+                PrimaryAttributeId id = (PrimaryAttributeId)i;
+                uint points = progression.GetAttribute(id);
+                StatBlock? block = points == 0U ? null : config.Attributes.Get(id);
+                if (block is not null)
+                {
+                    acc.Add(block, points);
+                }
+            }
+        }
+
+        acc.MaxHealth += gear.MaxHealth;
+        acc.MaxMana += gear.MaxMana;
+        acc.Defense += gear.Defense;
+        acc.MagicResist += gear.Defense * config.ArmorMagicResistFraction;
+        acc.CritChance += gear.CritChance;
+        acc.AttackSpeed += gear.AttackSpeed;
+        acc.MoveSpeed += gear.MoveSpeed;
+        acc.MaxHealth *= 1f + gear.MaxHealthBonus;
+        acc.MaxMana *= 1f + gear.MaxManaBonus;
+
+        return new DerivedCharacterStats(
+            acc.MaxHealth,
+            acc.MaxMana,
+            acc.MaxStamina,
+            acc.Defense,
+            acc.Attack,
+            MathF.Min(config.Caps.MoveSpeed, acc.MoveSpeed),
+            acc.SpellPower,
+            acc.MagicResist,
+            MathF.Min(config.Caps.CritChance, acc.CritChance),
+            MathF.Min(config.Caps.CritDamage, acc.CritDamage),
+            MathF.Min(config.Caps.AttackSpeed, acc.AttackSpeed),
+            acc.Evasion,
+            acc.HealthRegen + (acc.MaxHealth * config.HealthRegenMaxHealthFraction),
+            acc.ManaRegen + (acc.MaxMana * config.ManaRegenMaxManaFraction),
+            gear.DamageBonus);
     }
 
     /// <summary>
@@ -129,5 +190,41 @@ public static class CharacterStatCalculator
         crit += enchants.SumEffect(in slot, EnchantEffect.CritChancePercent) * 0.01f;
         attackSpeed += enchants.SumEffect(in slot, EnchantEffect.AttackSpeedPercent) * 0.01f;
         moveSpeed += enchants.SumEffect(in slot, EnchantEffect.MoveSpeedPercent) * 0.01f;
+    }
+
+    private struct StatAccumulator
+    {
+        public float MaxHealth;
+        public float MaxMana;
+        public float MaxStamina;
+        public float Defense;
+        public float MagicResist;
+        public float Attack;
+        public float SpellPower;
+        public float CritChance;
+        public float CritDamage;
+        public float AttackSpeed;
+        public float MoveSpeed;
+        public float Evasion;
+        public float HealthRegen;
+        public float ManaRegen;
+
+        public void Add(StatBlock block, float scale)
+        {
+            this.MaxHealth += block.MaxHealth * scale;
+            this.MaxMana += block.MaxMana * scale;
+            this.MaxStamina += block.MaxStamina * scale;
+            this.Defense += block.Defense * scale;
+            this.MagicResist += block.MagicResist * scale;
+            this.Attack += block.Attack * scale;
+            this.SpellPower += block.SpellPower * scale;
+            this.CritChance += block.CritChance * scale;
+            this.CritDamage += block.CritDamage * scale;
+            this.AttackSpeed += block.AttackSpeed * scale;
+            this.MoveSpeed += block.MoveSpeed * scale;
+            this.Evasion += block.Evasion * scale;
+            this.HealthRegen += block.HealthRegen * scale;
+            this.ManaRegen += block.ManaRegen * scale;
+        }
     }
 }

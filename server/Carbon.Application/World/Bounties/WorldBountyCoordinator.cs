@@ -823,5 +823,5 @@ internal sealed class WorldBountyCoordinator : IWorldBountyService
 
     // A bounty pays no more gold than the stage of the claimant allows.
     private long GoldCapOf(ulong power) =>
-        _tables.Economy?.Config.Bounty.GetGoldCap(_progression.Config.GetEquivalentStage(power)) ?? long.MaxValue;
+        _tables.Economy?.Config.Bounty.GetGoldCap(_progression.Config.StagePower.GetEquivalentStage(power)) ?? long.MaxValue;
 }

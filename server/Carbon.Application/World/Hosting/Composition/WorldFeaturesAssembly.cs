@@ -50,6 +50,7 @@ internal static class WorldFeaturesAssembly
         MapStudy = built.Treasure.MapStudy,
         Hunts = built.Treasure.HuntStep,
         Prizes = built.Treasure.PrizeDrop,
+        Prize = built.Treasure.Prize,
         BaseDefence = built.Defence.RaidRound,
         WorldBoss = built.Environment.WorldBoss,
         Projectiles = built.Hand.Projectiles,

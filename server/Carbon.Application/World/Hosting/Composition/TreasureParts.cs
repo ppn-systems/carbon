@@ -26,10 +26,10 @@ internal sealed class TreasureParts
             new Treasure.GuardRaising(built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, treasureRolls, this.TreasureGuards, huntingGround),
             treasureStatuses, huntingGround, built.Dependencies.TickRate);
         this.TreasureRequests = new Treasure.TreasureRequests(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.Tables, this.Hunts, dig, built.Ground.Commands);
-        Treasure.TreasurePrize prize = new(built.Station.TreasureLedger, built.Character.BagLocks, built.Character.PlayerDeeds, this.HuntFlush);
+        this.Prize = new Treasure.TreasurePrize(built.Station.TreasureLedger, built.Character.BagLocks, built.Character.PlayerDeeds, this.HuntFlush);
         this.HuntStep = new Treasure.HuntStep(
             built.Ground.Players, built.Ground.Simulation, built.Ground.Tables, this.Hunts, dig,
-            new Treasure.GuardWatch(built.Ground.Simulation, this.TreasureGuards, prize, treasureStatuses, huntingGround, built.Ground.Clock, built.Dependencies.TickRate));
+            new Treasure.GuardWatch(built.Ground.Simulation, this.TreasureGuards, this.Prize, treasureStatuses, huntingGround, built.Ground.Clock, built.Dependencies.TickRate));
         Treasure.TreasureLoot treasureLoot = new(built.Creature.GroundLoot, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate);
         this.PrizeDrop = new Treasure.PrizeDrop(built.Station.TreasureLedger, built.Ground.Tables, treasureRolls, built.Ground.Players, treasureLoot, huntingGround, treasureStatuses);
         this.MapSources = new Treasure.MapSources(built.Ground.Tables, treasureRolls, built.Character.Commerce, built.Ground.PartyShare, built.Creature.Creatures, treasureLoot, huntingGround);
@@ -64,6 +64,8 @@ internal sealed class TreasureParts
     internal MapStudy MapStudy { get; }
 
     internal MapUse MapUse { get; }
+
+    internal TreasurePrize Prize { get; }
 
     internal PrizeDrop PrizeDrop { get; }
 

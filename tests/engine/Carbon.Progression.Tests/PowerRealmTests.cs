@@ -47,20 +47,20 @@ public sealed class PowerRealmTests
     [Fact]
     public void RealmAttributeCaps_GateCoreAndSpecialAttributesUntilBreakthrough()
     {
-        s_config.GetEffectiveMaxSteps(Carbon.Contracts.Entities.PrimaryAttributeId.MaxHealth, 100UL).Should().Be(25U);
-        s_config.GetEffectiveMaxSteps(Carbon.Contracts.Entities.PrimaryAttributeId.MaxStamina, 100UL).Should().Be(2U);
-        s_config.GetRemainingSteps(Carbon.Contracts.Entities.PrimaryAttributeId.MaxHealth, 25U, 100UL).Should().Be(0U);
+        s_config.AttributeSteps.GetEffectiveMaxSteps(Carbon.Contracts.Entities.PrimaryAttributeId.MaxHealth, 100UL).Should().Be(25U);
+        s_config.AttributeSteps.GetEffectiveMaxSteps(Carbon.Contracts.Entities.PrimaryAttributeId.MaxStamina, 100UL).Should().Be(2U);
+        s_config.AttributeSteps.GetRemainingSteps(Carbon.Contracts.Entities.PrimaryAttributeId.MaxHealth, 25U, 100UL).Should().Be(0U);
 
-        PowerRealmTierConfig? nextForHp = s_config.ResolveRequiredRealmForMoreSteps(
+        PowerRealmTierConfig? nextForHp = s_config.AttributeSteps.ResolveRequiredRealmForMoreSteps(
             Carbon.Contracts.Entities.PrimaryAttributeId.MaxHealth, 25U, 100UL);
         nextForHp.Should().NotBeNull();
         nextForHp!.Tier.Should().Be(2);
         nextForHp.Code.Should().Be("ash_initiate");
 
         // Tier 12 (200B SM) unlocks unlimited core stats while keeping special stats at their 20-step hard cap.
-        s_config.GetEffectiveMaxSteps(Carbon.Contracts.Entities.PrimaryAttributeId.MaxHealth, 200_000_000_000UL).Should().Be(0U);
-        s_config.GetEffectiveMaxSteps(Carbon.Contracts.Entities.PrimaryAttributeId.MaxStamina, 200_000_000_000UL).Should().Be(20U);
-        s_config.ResolveRequiredRealmForMoreSteps(
+        s_config.AttributeSteps.GetEffectiveMaxSteps(Carbon.Contracts.Entities.PrimaryAttributeId.MaxHealth, 200_000_000_000UL).Should().Be(0U);
+        s_config.AttributeSteps.GetEffectiveMaxSteps(Carbon.Contracts.Entities.PrimaryAttributeId.MaxStamina, 200_000_000_000UL).Should().Be(20U);
+        s_config.AttributeSteps.ResolveRequiredRealmForMoreSteps(
             Carbon.Contracts.Entities.PrimaryAttributeId.MaxStamina, 20U, 200_000_000_000UL).Should().BeNull();
     }
 }

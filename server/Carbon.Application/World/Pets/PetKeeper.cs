@@ -10,8 +10,9 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.Application.World.Pets;
 
 /// <summary>
-/// Keeps a pet where its owner's state puts it (ADR-104 D5, D6): back from being knocked out, put away while the owner
-/// rides, swims, duels or is dead, and out in the world otherwise. Call under the world lock.
+/// Keeps the pets where their owner's state puts them (ADR-104 D5, D6): every one of the stable back from being knocked
+/// out when its wait is over, and the chosen one put away while the owner rides, swims, duels or is dead, and out in the
+/// world otherwise. Call under the world lock.
 /// </summary>
 internal sealed class PetKeeper
 {
@@ -36,14 +37,14 @@ internal sealed class PetKeeper
     {
         PetCompanion companion = owner.Companion;
         PetPresence presence = PetPresence.None;
+        if (owner.Pets.TryRecoverDue(_time.GetUtcNow().ToUnixTimeMilliseconds()))
+        {
+            companion.News.Tell(PetResult.Recovered);
+            _changes.MarkDirty(owner, inventoryChanged: false);
+        }
+
         if (pet is not null)
         {
-            if (pet.IsKnockedOut && pet.TryRecover(_time.GetUtcNow().ToUnixTimeMilliseconds()))
-            {
-                companion.News.Tell(PetResult.Recovered);
-                _changes.MarkDirty(owner, inventoryChanged: false);
-            }
-
             presence = pet.PresenceWith(this.Owner(owner));
         }
 

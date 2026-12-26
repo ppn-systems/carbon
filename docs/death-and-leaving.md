@@ -13,7 +13,7 @@ What happens to a character right after they stand up, and when their connection
 
 A player who dealt or took damage in the last 6 seconds and then quits, or loses the connection, stays in the world for 10 seconds. The character cannot act but can be hit.
 
-- A death in that time is a normal death: the gold drops and the character is saved dead.
+- A death in that time is a normal death: the gold drops and the character is saved dead. Dropped gold lies where the fallen could have stepped: a pile thrown into rock, behind a wall or below a cliff lies at the body instead.
 - Signing the same character in again takes over the same body, with its health and bag as they are by then. Another character of the account has to wait until the 10 seconds are over.
 - An open trade is cancelled at once, and the player cannot be asked to trade, duel or join a war.
 - The character leaves at once, as before, in a duel, a guild war, the challenge tower or a rift, in creative or god mode, on a kick or a ban, on a move to another world and when the server stops.

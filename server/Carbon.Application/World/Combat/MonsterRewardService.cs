@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Progression.Rewards;
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
@@ -155,7 +156,7 @@ internal sealed class MonsterRewardService
             }
         }
 
-        ExperiencePoolState updated = meta.ExperiencePool.GrantHit(
+        KillRewardPool updated = meta.ExperiencePool.GrantHit(
             _progression.Config,
             meta.MaxHealth,
             meta.Level,
@@ -178,7 +179,7 @@ internal sealed class MonsterRewardService
         PartyShare share = _parties.CollectPartyShareLocked(attacker, position);
 
         string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
-        int attackerStage = _progression.Config.GetEquivalentStage(attacker.Power);
+        int attackerStage = _progression.Config.StagePower.GetEquivalentStage(attacker.Power);
         if (_commerce.TryRollLoot(attacker, resolvedTable, meta.Level, monsterNetworkId, position, attackerStage, share))
         {
             // ADR-048 / ADR-068: Elite, Champion, Mythic, and Blood Moon monsters grant bonus loot table rolls.
@@ -246,7 +247,7 @@ internal sealed class MonsterRewardService
                 IsBloodMoon: isBloodMoon,
                 PlayerConnectionId: attacker.Session.ConnectionId,
                 PlayerName: attacker.SourceCharacter.Name,
-                PlayerLevel: (ushort)_progression.Config.GetEquivalentStage(attacker.Power),
+                PlayerLevel: (ushort)_progression.Config.StagePower.GetEquivalentStage(attacker.Power),
                 MonsterId: monsterId));
         }
 
