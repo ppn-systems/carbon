@@ -304,7 +304,7 @@ internal sealed class SeasonService
             _clock.CurrentTick,
             _tickRate);
         ItemSlot token = new(festival.TokenItemId, 1);
-        _groundLoot.SpawnClaimed(position + new Vector2(10f, 8f), in token, in claim);
+        _groundLoot.SpawnThrown(position, new Vector2(10f, 8f), in token, in claim);
     }
 
     // ADR-109 D5: a town refuses every blow, but a firework is only for the eyes and the festival is held in one.

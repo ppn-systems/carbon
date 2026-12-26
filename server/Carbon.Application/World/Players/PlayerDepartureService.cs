@@ -31,7 +31,7 @@ internal sealed class PlayerDepartureService(
 
         record.SnapshotLocked(state);
         cleanup.RunLocked(state);
-        release.ReleaseLocked(connectionId);
+        release.ReleaseLocked(state, connectionId);
         simulation.DespawnEntity(state.Entity);
         return true;
     }

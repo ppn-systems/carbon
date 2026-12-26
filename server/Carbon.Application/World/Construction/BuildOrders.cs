@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
+using Carbon.Application.World.Players;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
@@ -8,9 +10,10 @@ namespace Carbon.Application.World.Construction;
 
 /// <summary>
 /// The order of a builder's work: a new order goes to the front and the frame it replaces goes to the head of the queue,
-/// and whenever the work at hand ends the next frame is taken up. Called only under the world lock.
+/// whenever the work at hand ends the next frame is taken up, and a builder who goes leaves none behind. Called only
+/// under the world lock.
 /// </summary>
-internal sealed class BuildOrders(ConstructionEngine building, ConstructionFeed feed)
+internal sealed class BuildOrders(ConstructionEngine building, ConstructionFeed feed, PlayerRegistry players)
 {
     /// <summary>
     /// Gets whether an order for the work on <paramref name="anchorX"/>, <paramref name="anchorY"/> fits: it does unless
@@ -79,16 +82,42 @@ internal sealed class BuildOrders(ConstructionEngine building, ConstructionFeed 
         job.Kind = BuildJobKind.None;
     }
 
+    /// <summary>Ends all work of a builder who goes: one who died, lost the link or left the world.</summary>
+    public void End(BuildJob job)
+    {
+        if (job.Kind == BuildJobKind.Deconstruct)
+        {
+            this.EndBar(job);
+        }
+
+        job.Clear();
+    }
+
     private bool HasFrameAtWork(BuildJob job) =>
         job.Kind == BuildJobKind.Construct && building.Ledger.TryGetSiteAt(job.TileX, job.TileY, out _, out _, out _);
 
-    // A deconstruction that is abandoned clears its progress bar on clients.
+    // A piece left half taken down loses its progress bar on clients, unless another builder is at it.
+    private void EndBar(BuildJob job)
+    {
+        foreach (KeyValuePair<ulong, PlayerState> pair in players)
+        {
+            BuildJob other = pair.Value.Build;
+            if (other != job && !pair.Value.IsDead && other.Kind == BuildJobKind.Deconstruct &&
+                other.TileX == job.TileX && other.TileY == job.TileY)
+            {
+                return;
+            }
+        }
+
+        feed.Change(job.TileX, job.TileY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, 1, 1, 0f, isDeconstruction: true);
+    }
+
     private void Start(BuildJob job, BuildJobKind kind, int anchorX, int anchorY)
     {
         if (job.Kind == BuildJobKind.Deconstruct &&
             (kind != BuildJobKind.Deconstruct || job.TileX != anchorX || job.TileY != anchorY))
         {
-            feed.Change(job.TileX, job.TileY, StructureKind.None, StructureRotation.North, ConstructionStage.Removed, 1, 1, 0f, isDeconstruction: true);
+            this.EndBar(job);
         }
 
         job.Kind = kind;

@@ -34,7 +34,6 @@ public readonly record struct AttackPhaseView(
     float PhaseSeconds = 0f,
     float? StrikeSeconds = null)
 {
-    // The half-angle of a full turn as it comes over the wire, a little short of pi.
     /// <summary>Gets a value indicating whether an attack is in progress.</summary>
     public bool IsActive => this.Phase != AttackPhase.None;
 

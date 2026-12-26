@@ -21,6 +21,7 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
+using Carbon.Simulation.ECS;
 using FluentAssertions;
 using Xunit;
 
@@ -200,6 +201,40 @@ public sealed class SeasonWorldTests
             {
                 f.Hub.Seasons.TryDropTokenLocked(state, stage, in monster, firstId + (ulong)i, new Vector2(i * 4f, 0f));
             }
+        }
+    }
+
+    [Fact]
+    public void No_token_lies_where_one_could_not_step()
+    {
+        Fixture f = new("2026-12-23T12:00:00");
+        PlayerState state = f.Enter(Conn);
+        const int tile = 100;
+        for (int y = tile - 1; y <= tile + 1; y++)
+        {
+            for (int x = tile - 1; x <= tile + 1; x++)
+            {
+                if (x != tile || y != tile)
+                {
+                    f.Hub.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.StoneWall);
+                }
+            }
+        }
+
+        // Beside the east wall: the token is thrown ten units east of the body.
+        Vector2 body = new((tile * 32f) + 28f, (tile * 32f) + 16f);
+        NpcActorProfile monster = new(EntityKind.Monster, 101, "m", 20, Vector2.Zero, 10f, 10f, 7f, 1f, 1UL);
+        for (ulong id = 1UL; id <= 200UL; id++)
+        {
+            f.Hub.Seasons.TryDropTokenLocked(state, 20, in monster, id, body);
+        }
+
+        Span<Entity> found = stackalloc Entity[64];
+        f.Hub.Simulation.Overlaps.Circle(body, 64f, found, out int count, WorldLayers.Loot, includeTriggers: true);
+        count.Should().BePositive();
+        for (int i = 0; i < count; i++)
+        {
+            f.Hub.Simulation.Entities.GetTransform(found[i]).Position.Should().Be(body);
         }
     }
 
