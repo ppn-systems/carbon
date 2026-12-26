@@ -42,7 +42,7 @@ internal abstract class MenuScene : GameScene
         _transition = new MenuTransition(flow.Options.MenuMotion);
         this.Typing = new MenuTypedInput(this.OnCharacter, this.OnEditingKey, this.OnBackspace);
         this.Screen = new MenuScreenScale(flow.Ui);
-        _scenery = new MenuScenery(flow);
+        _scenery = new MenuScenery(flow.Backdrop, flow.RefreshBackdrop, flow.PlayMenuMusic);
     }
 
     protected MenuFlow Flow { get; }
