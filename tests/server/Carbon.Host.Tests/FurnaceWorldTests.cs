@@ -23,6 +23,9 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
 using FluentAssertions;
 using Xunit;
 
@@ -256,6 +259,106 @@ public sealed class FurnaceWorldTests
         f.Furnace().IsEmpty.Should().BeTrue();
         f.Sink.Spawns.Should().Contain(
             s => s.Snapshot.Kind == EntityKind.LootDrop && s.Snapshot.ArchetypeId == (ushort)f.CopperOre, "the ore was spilled");
+    }
+
+    [Fact]
+    public async Task Furnace_Move_MarksTheBagAfterTheStoreTheFlameAndTheSlots_AndBeforeTheViewerAndTheStatus()
+    {
+        using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
+        await f.EnterAsync(ore: 0, coal: 0).ConfigureAwait(true);
+        AuthoritativeWorld world = f.World;
+        FurnaceState midSmelt = new()
+        {
+            InputItemId = (ushort)f.CopperOre,
+            InputCount = 1,
+            OutputItemId = (ushort)f.CopperIngot,
+            OutputCount = 2,
+            FuelCharge = 8,
+            FuelChargeMax = 8,
+            IsSmelting = true,
+            ProgressTicks = 10,
+        };
+        world.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(f.FurnaceX), Chunk2D.ToChunkCoord(f.FurnaceY), out ChunkDelta? delta).Should().BeTrue();
+        delta!.Contents.SetFurnace(Chunk2D.ToLocalCoord(f.FurnaceX), Chunk2D.ToLocalCoord(f.FurnaceY), in midSmelt);
+
+        OutboundTickBuffer outbound = world.Features.Outbound;
+        FurnaceMoveProbe probe = FurnaceMoveProbe.Over(world, outbound, f.FurnaceX, f.FurnaceY);
+        lock (world.Gate)
+        {
+            OutboundBatch staged = outbound.Pending;
+            int slots = staged.SlotChanges.Count;
+            int lights = staged.StructureChanges.Count;
+            int statuses = staged.FurnaceStatuses.Count;
+
+            OpStatus status = probe.Hand.TransferLocked(
+                Conn, f.FurnaceX, f.FurnaceY, FurnaceSlot.Output, take: true, 0, 0, (ushort)f.CopperIngot);
+
+            status.Should().Be(OpStatus.Ok);
+            probe.Marks.Should().Be(1);
+            probe.StoredOutput.Should().Be(0, "the store comes first");
+            probe.Burned.Should().BeTrue("then the burning flag");
+            probe.Door.Should().Be(DoorState.Open, "then the light");
+            probe.SlotsStaged.Should().BeGreaterThan(slots, "then the bag slots");
+            probe.StatusesAtMark.Should().Be(statuses, "the viewer and the status come after the save mark");
+            staged.StructureChanges.Count.Should().BeGreaterThan(lights);
+            staged.FurnaceStatuses.Count.Should().Be(statuses + 1, "the viewer is set before the status is made");
+        }
+    }
+
+    /// <summary>A second hand over the parts of the world, whose save mark writes down what stands at that moment.</summary>
+    private sealed class FurnaceMoveProbe
+    {
+        private FurnaceMoveProbe()
+        {
+        }
+
+        public FurnaceHand Hand { get; private set; } = null!;
+
+        public int Marks { get; private set; }
+
+        public ushort StoredOutput { get; private set; }
+
+        public bool Burned { get; private set; }
+
+        public DoorState Door { get; private set; }
+
+        public int SlotsStaged { get; private set; }
+
+        public int StatusesAtMark { get; private set; }
+
+        public static FurnaceMoveProbe Over(AuthoritativeWorld world, OutboundTickBuffer outbound, int tileX, int tileY)
+        {
+            WorldFeatures parts = world.Features;
+            FurnaceTiles tiles = new(world.Chunks);
+            float tileSize = 32f;
+            FurnaceReach reach = new(new LivingPlayers(world.Players, world.Simulation), world.Chunks, new BuildPermissionTable(), tiles, tileSize);
+            BurningFurnaces burning = new(world.Chunks, new AreaOfInterest(world.Players, world.Simulation, outbound, 1000f, tileSize), outbound, parts.Flusher);
+            WorldTables tables = TestTables.Of(world.ItemRules, world.Economy);
+            FurnaceWatchers watchers = new(reach, tiles, world.Players, burning, tables, outbound, 30);
+            FurnaceSpill spill = new(tiles, world.Chunks, parts.GroundLoot, tileSize, parts.Flusher);
+            FurnaceMoveProbe probe = new();
+            probe.Hand = new FurnaceHand(
+                reach, spill, burning, new FurnaceChanges(watchers, parts.Flusher), tables, new BagReplicator(outbound),
+                _ => probe.Mark(world, burning, watchers, outbound, tileX, tileY));
+            return probe;
+        }
+
+        private void Mark(
+            AuthoritativeWorld world, BurningFurnaces burning, FurnaceWatchers watchers, OutboundTickBuffer outbound, int tileX, int tileY)
+        {
+            this.Marks++;
+            world.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta).Should().BeTrue();
+            _ = delta!.Contents.TryGetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out FurnaceState stored);
+            this.StoredOutput = stored.OutputCount;
+            this.Burned = burning.Burns(TileKey.Pack(tileX, tileY));
+            _ = world.Chunks.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile);
+            this.Door = tile.DoorState;
+            this.SlotsStaged = outbound.Pending.SlotChanges.Count;
+
+            // A viewer already set would be told here.
+            watchers.Tell(tileX, tileY, in stored);
+            this.StatusesAtMark = outbound.Pending.FurnaceStatuses.Count;
+        }
     }
 
     private sealed class Fixture : IDisposable
