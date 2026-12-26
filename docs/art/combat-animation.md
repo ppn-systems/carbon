@@ -44,8 +44,8 @@ Skills, monster attacks, releases and projectiles are rectangles of whole art pi
 - Effects longer than their action play faster and end with it.
 - The lightning bolt ends where the cast lands, which is also where its sheet impact stands (`SkillVfx.ImpactDistance`).
 - The aegis is six small outlined shields on a flattened ring round the waist; the far half is painted before the figure.
-- A released bow leaves a short straight streak and three specks of string dust.
-- Arrows are six cells with a dark outline; bolts are a 5x5 orb whose white core pulses every 80 ms; both trail fading blocks.
+- A released bow leaves a short straight streak and three specks of string dust. The volley shows this release only: the arrows that fly are the ones the server sent.
+- Fire, frost, storm, venom, dark, arcane, earth, water, life and plain each have one rim, middle and core (`ElementInks`). A danger zone, a strike's burst and casting hands take the element of the attack's sheet (`SheetElements`); with no sheet, or a plain impact, a zone keeps the colour of its way of striking.
 
 A monster's strike bursts where it falls for 240 ms (`StrikeBursts` picks, `StrikeBurstRenderer` draws): a ring of broken ground as wide as a slam, round the feet and under the bodies; a spell at the caster's hands; the bow's release for a rig with `attack_bow`. A swing and a leap are seen in the pose and the sheet. The warning sheets of elite and stronger monsters show for a spell, a leap and a slam that has a strike sheet ([ADR-158](../adr/ADR-158-a-blow-is-told-before-it-lands.md)).
 
@@ -55,7 +55,7 @@ Each way of striking has its own pose: a spell gathers inward and holds still, a
 
 With pixel art on, `VfxPixelSnap` fits the sheets to the same grid: a sheet pixel covers a whole number of art pixels, the sheet stands on a whole pixel and turns in quarter turns, and sheets with frames of 96 px or more are halved once when they load (the most frequent colour of each 2x2 block). Without pixel art they are drawn as they are.
 
-The shield, sword and clock sheets are badges (`VfxBadges`): drawn small, 56 units above the figure, one after another 150 ms apart and side by side, held 450 ms and faded over 200 ms, alpha-blended so that bright ground does not wash them out. `Reduce Hit Flashes` draws additive sheets at 45% alpha.
+`Reduce Hit Flashes` draws additive sheets at 45% alpha.
 
 ### 3.9 Combat numbers and plates
 
@@ -121,6 +121,37 @@ A monster born in sight (ADR-134) is played in over the time the server holds it
 A boss is told first (0.6 s of a shadow growing on the ground, its rim dithered, and jumping pebbles), straightens at 1.4 s with a thump, and roars at 1.5 s, when its health bar comes in; the view leans up to 72 units towards it. Under 70 % and 45 % of its health it rears once, and a ring in its rage colour runs out. The world boss is told from ten minutes ahead by a cracked ring that widens, motes and jumping pebbles, and at the end light from the cracks. All arrivals and phases share 120 squares a frame.
 
 **Reduce Motion:** no hop, lean or trembling; the figure fades in over the same time inside a ring. **Reduce Hit Flashes:** flames and light do not flicker. **Low:** the figure's motion and a ring on the ground, no flying squares.
+
+### 3.12 Shots
+
+A shot is told by its form, its element and its side (`World/Shots`, [ADR-164](../adr/ADR-164-shots-and-spells-one-can-tell-apart.md)). A hero's has a dark outline and a whole tail; a monster's a red leading edge and a broken tail. Numbers below 10 are heroes'.
+
+| Number | Thrown by | Form | Element | Size |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | Hunting bows | Arrow | Plain | Normal |
+| 2 | Arcane and crystal staves | Orb | Arcane | Normal |
+| 3 | Crystal and stormcaller bows | Arrow | Storm | Normal |
+| 4 | Venom volley | Arrow | Venom | Normal |
+| 6 | Shaman staves | Orb | Dark | Normal |
+| 10 | Skeleton archer | Bone arrow | Plain | Normal |
+| 11 | Gnoll trapper | Bolt | Plain | Normal |
+| 12 | Dune scorpion, crypt spider | Venom drop | Venom | Normal |
+| 13 | Crypt spider | Thread | Plain | Normal |
+| 14 | Orc shaman, abyss gazer | Orb | Dark | Normal |
+| 15 | Ash wraith | Flames | Fire | Normal |
+| 16 | Bloom moth | Pollen | Venom | Small |
+| 17 | Storm harpy | Feather | Storm | Normal |
+| 18 | Dust djinn | Curling wave | Earth | Normal |
+| 19 | Reef siren | Crest | Water | Normal |
+| 20 | Crimson overlord | Fireball | Fire | Heavy |
+| 21 | Glacial titan | Splinter | Frost | Heavy |
+| 22 | Elder rootwarden | Thorn | Earth | Heavy |
+| 23 | Tempest roc | Great feather | Storm | Heavy |
+| 24 | Sun scarab pharaoh | Great drop | Venom | Heavy |
+
+A number without a row flies as number 1 or 11. Where a shot is gone, it bursts in its element for about 0.2 s. A shot is at most 40 rectangles (a heavy one 60) and a burst 40. With Reduce Flashes a shot has no pulse, white peak or light; with Reduce Motion it holds one picture and its burst is one fading picture; Low has no lights and half the tail and parts.
+
+A status on a body grows in over 0.1 s and leaves over 0.2 s. A blow throws chips on whole art pixels that fade in steps; a hit on the hero throws a burst half the size of the hero's own hit, and a pulse of damage throws none. A potion's heal lets four leaves rise for 0.4 s.
 
 ## 4. Tooling
 
