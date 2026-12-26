@@ -39,6 +39,19 @@ A roof carries snow only when the ground in the middle of the house is frozen tu
 
 A house keeps its roof on (`RoofOpacity`): whole from the street, 35 % over a hero who stands behind it, gone for the building he stands in, in 180 ms (at once with reduced motion). The roof and front are sorted with whoever stands there by their foot lines, so a figure before a house is drawn over it. Light of a room and its stove reaches the night only as far as the roof is open; light from a door or window stays. A figure, a construction marker or an act's chips on the floor of a house whose roof shows lie under it (`RoofCover`). From inside, the yard is dimmed with `#0F172A` to alpha 150 from the walls on (one tone on Low), never black; only the half tile next to the walls is a touch lighter (142), so no bright frame stands round the house. Pairs, before left and after right: [from the street](../screenshots/278-a-house-keeps-its-roof-on/village_roof_near.jpg), [behind a house](../screenshots/278-a-house-keeps-its-roof-on/roof_behind.jpg), [inside](../screenshots/278-a-house-keeps-its-roof-on/village_roof_in.jpg), [a smithy](../screenshots/278-a-house-keeps-its-roof-on/village_forge_in.jpg), [a stall at night](../screenshots/278-a-house-keeps-its-roof-on/stall_night.jpg), [the hub's paving](../screenshots/278-a-house-keeps-its-roof-on/hub_people.jpg).
 
+A sloped roof under snow carries it over three quarters of both slopes, lit `#E8EEF8` on the slope to the light and `#C4CEE4` on the other, `#9AA6C8` in its hollows, with a crest along the ridge. The cover ends in broken steps of 2 to 5 art pixels, a tongue here and there hangs over the eave with its shade under it, and the roof material shows at eaves and gables; never a straight lower edge. A flat roof keeps a drift along its rim, thicker in the upper left corner.
+
+A clay roof is flat: a parapet 4 art pixels wide with its lit crest, 3 art pixels of shade inside it on the top and left, a deck one value darker, beam ends every 8 art pixels under the south edge, and one cluster of roof things (awning, drying mat, jars or stair hatch) chosen by where the house stands.
+
+## Cliffs, facings and mounts
+
+- **A ledge** reads as a step: the higher ground ends in a lit lip, its face is two courses of broad broken stones with slanted stepped edges, its foot throws a shade that follows each stone, and fallen stones lie below. A side and a corner are built of the same stones.
+- **Ground marks** grow in patches of 3 to 7 of one kind, with bare ground between, each mark at a place of its own within its tile.
+- **A piece with a front** (the market stall) has a drawing for each of the four facings; it is never drawn by turning another, and the placement ghost and the building site draw the same picture once.
+- **A mount seen from the front or behind** never hides its rider: head, shoulders and at least 4 art pixels of chest stand clear above the animal's head, ears and antlers may frame them, and the legs hang along the flanks. At the gallop the lowest hoof leaves the ground line by at most 3 art pixels, and the shadow shrinks by up to 15 % while all four are up. Seen from the side the gallop keeps its reach.
+
+Before above and after below, or after alone for a new sheet: [prompt 285](../screenshots/285-props-and-roofs/).
+
 ## Lamps, floors and shade
 
 - **A lantern** lights its own place: `#FFB766`, radius 112, strength 0.55, at its glass, at most 24 in a view, nearest first. Every pillar of the hub and of a village carries one, the back pillars of a stall too, so a square's lamps all burn at night. Past dusk (gloom above 0.35) glass and core are drawn again over the light map, so they shine. On Low the two front lanterns of a stall share one light and no glass shines; with reduced flashes the light holds still.
