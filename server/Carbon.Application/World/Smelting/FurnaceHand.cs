@@ -19,7 +19,7 @@ namespace Carbon.Application.World.Smelting;
 
 /// <summary>
 /// The hand that moves a stack between a player's bag and a furnace slot (ADR-053). What fits where is
-/// <see cref="FurnaceSlots"/>'s rule; a refused transfer changes nothing. Call under the world lock.
+/// <see cref="FurnaceSlotRules"/>'s rule; a refused transfer changes nothing. Call under the world lock.
 /// </summary>
 internal sealed class FurnaceHand(
     FurnaceReach reach,
@@ -75,7 +75,7 @@ internal sealed class FurnaceHand(
         }
 
         delta!.Contents.SetFurnace(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in furnace);
-        long key = FurnaceTiles.Key(tileX, tileY);
+        long key = TileKey.Pack(tileX, tileY);
         if (furnace.IsEmpty)
         {
             _spill.Empty(key);
@@ -102,7 +102,7 @@ internal sealed class FurnaceHand(
         return OpStatus.Ok;
     }
 
-    private static OpStatus PutFrom(
+    internal static OpStatus PutFrom(
         InventoryContainer bag,
         ref FurnaceState furnace,
         FurnaceSlot slot,
@@ -125,8 +125,8 @@ internal sealed class FurnaceHand(
 
         ushort itemId = (ushort)source.ItemId;
         int offered = Math.Min(quantity == 0 ? source.Quantity : quantity, source.Quantity);
-        int moved = FurnaceSlots.Put(ref furnace, slot, itemId, offered, rules.GetMaxStackSize(itemId), table);
-        if (moved <= 0)
+        FurnaceSlotCheck check = FurnaceSlotRules.Put(ref furnace, slot, itemId, offered, rules.GetMaxStackSize(itemId), table, out int moved);
+        if (check != FurnaceSlotCheck.Ok || moved <= 0)
         {
             return OpStatus.Conflict;
         }
@@ -136,24 +136,16 @@ internal sealed class FurnaceHand(
         return OpStatus.Ok;
     }
 
-    private static OpStatus TakeInto(InventoryContainer bag, ref FurnaceState furnace, FurnaceSlot slot, ushort quantity, ushort expectedItemId, ItemRules rules)
+    internal static OpStatus TakeInto(InventoryContainer bag, ref FurnaceState furnace, FurnaceSlot slot, ushort quantity, ushort expectedItemId, ItemRules rules)
     {
-        (ushort itemId, ushort count) = FurnaceSlots.Held(in furnace, slot);
+        (ushort itemId, ushort count) = FurnaceSlotRules.Held(in furnace, slot);
         if (count == 0 || (expectedItemId != 0 && itemId != expectedItemId))
         {
             return OpStatus.Conflict;
         }
 
-        int wanted = quantity == 0 ? count : Math.Min(quantity, count);
-        ItemSlot incoming = new(itemId, wanted);
-        int remainder = PlayerInventoryLayout.TryAddBagItem(bag, in incoming, rules.GetMaxStackSize(itemId));
-        int moved = wanted - remainder;
-        if (moved <= 0)
-        {
-            return OpStatus.Conflict;
-        }
-
-        FurnaceSlots.Take(ref furnace, slot, moved);
-        return OpStatus.Ok;
+        return FurnaceSlotRules.TakeIntoBag(ref furnace, slot, bag, quantity, rules.GetMaxStackSize(itemId)) == FurnaceSlotCheck.Ok
+            ? OpStatus.Ok
+            : OpStatus.Conflict;
     }
 }
