@@ -8,7 +8,6 @@ using Carbon.Desktop.Audio;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Networking.World;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Nalix.SDK.Options;
@@ -50,7 +49,7 @@ public sealed class ReconnectPurseLiveTests
             // What a reconnect does once it has signed in again, over the link the hero is on.
             TcpSession tcp = client.Connection.Tcp!;
             RequestOptions asking = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
-            Task<bool> rejoin = client.Feature<WorldEntrySession>().RejoinAsync(tcp, asking, CancellationToken.None);
+            Task<bool> rejoin = client.Entry.RejoinAsync(tcp, asking, CancellationToken.None);
             int after = 0;
             await live.UntilAsync(
                 () =>

@@ -49,6 +49,13 @@ internal sealed class DebrisParticleEmitter : IImpactParticleSink
         }
     }
 
+    /// <summary>Drops every particle.</summary>
+    public void Forget()
+    {
+        Array.Clear(_particles);
+        _nextParticleCursor = 0;
+    }
+
     /// <summary>Gets how many live particles have this colour (tests).</summary>
     internal int CountLive(ColorRgba color)
     {

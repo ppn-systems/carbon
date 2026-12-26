@@ -204,10 +204,4 @@ internal sealed class TraderSession(PacketOutbox outbox, Action<string> notify) 
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<TraderStock>(this.OnStock));
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
 }

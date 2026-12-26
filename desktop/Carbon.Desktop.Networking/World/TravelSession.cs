@@ -193,10 +193,4 @@ internal sealed class TravelSession(Func<TcpSession?> tcp, Func<string> worldId,
         subscriptions.Add(tcp.On<WaystoneList>(this.OnWaystoneList));
         subscriptions.Add(tcp.On<ShrineStatus>(this.OnShrineStatus));
     }
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
 }

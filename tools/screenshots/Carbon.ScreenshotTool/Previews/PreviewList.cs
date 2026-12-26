@@ -54,6 +54,8 @@ internal static class PreviewList
         new("social", static seed => new SocialPreview(seed)),
         new("social-answer", static seed => new SocialAnswerPreview(seed)),
         new("social-guild", static seed => new SocialPreview(seed)),
+        new("social-guild-alone", static seed => new SocialPreview(seed)),
+        new("social-guild-member", static seed => new SocialPreview(seed)),
         new("social-none", static seed => new SocialPreview(seed)),
         new("status-details:", static seed => new StatusDetailsPreview(seed)),
         new("status-hover:", static seed => new StatusPreview(seed)),
