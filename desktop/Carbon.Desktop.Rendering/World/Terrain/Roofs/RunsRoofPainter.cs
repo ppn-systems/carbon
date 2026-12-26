@@ -28,10 +28,15 @@ internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout
         bool ridgeX = roof.RidgeX;
         float mid = roof.Mid;
 
-        budget -= runs.Length * (snowed ? 8 : 4); // two halves and two ridge quads at most, and the snow over them
-        float snowLine = snowed
-            ? area.RectOf(in runs[0]).Y + this.SnowDepth(style, roof.BottomRow - runs[0].Row, ridgeX)
-            : float.MinValue;
+        budget -= runs.Length * 4; // two halves and two ridge quads at most
+        if (snowed && style != RoofStyle.FlatClay)
+        {
+            foreach (ref readonly RoofRun run in runs)
+            {
+                budget -= ((run.X1 - run.X0) * 10) + 8; // the snow over them
+            }
+        }
+
         ShingleSize size = ShingleSize.Fit(roof.Area, roof.Height, budget, joints, p.LinesPerRow);
         int left = budget - spent;
         for (int i = 0; i < runs.Length; i++)
@@ -56,8 +61,13 @@ internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout
             }
 
             ShinglePainter.Draw(batch, rect, size, joints, style == RoofStyle.Thatch, in p, ref left);
-            RoofSnowPainter.Run(batch, x, y, width, tall, snowLine, alpha);
-            if (ridgeX ? mid >= y && mid < y + tall : mid > x && mid < x + width)
+            if (snowed)
+            {
+                this.Snow(batch, runs, in run, style, new SnowSlopes(ridgeX, mid), alpha);
+            }
+
+            // Snow has its own crest along the ridge; a clay roof takes none there.
+            if ((!snowed || style == RoofStyle.FlatClay) && (ridgeX ? mid >= y && mid < y + tall : mid > x && mid < x + width))
             {
                 batch.Fill(ridgeX ? x : mid - 2f, ridgeX ? mid - 2f : y, ridgeX ? width : 2f, ridgeX ? 2f : tall, p.Ridge);
                 batch.Fill(ridgeX ? x : mid, ridgeX ? mid : y, ridgeX ? width : 2f, ridgeX ? 2f : tall, p.Fascia);
@@ -67,7 +77,44 @@ internal sealed class RunsRoofPainter(float tileSize, IrregularRoofLayout layout
         spent = budget - left;
     }
 
-    // The snow from the top of the first row: a rim on a clay roof, a cap on any other.
-    private float SnowDepth(RoofStyle style, int rows, bool ridgeX) =>
-        style == RoofStyle.FlatClay ? RoofSnowPainter.RimDepth : MathF.Floor(rows * tileSize * RoofSnowPainter.DepthShare(ridgeX));
+    // Snow on one run, tile column by tile column: the roof shows only where the column has no roof beyond it.
+    private void Snow(GeometryBatch batch, ReadOnlySpan<RoofRun> runs, in RoofRun run, RoofStyle style, in SnowSlopes slopes, float alpha)
+    {
+        (float x, float y, float width, float tall) = area.RectOf(in run);
+        if (style == RoofStyle.FlatClay)
+        {
+            if (!Roofed(runs, run.X0, run.Row - 1))
+            {
+                batch.Fill(x, y, width, RoofSnowPainter.RimDepth, RoofSnowPainter.Snow.WithAlphaFactor(alpha));
+            }
+
+            return;
+        }
+
+        for (int column = run.X0; column < run.X1; column++)
+        {
+            SnowEdge open = SnowEdge.None;
+            open |= Roofed(runs, column, run.Row - 1) ? SnowEdge.None : SnowEdge.Top;
+            open |= Roofed(runs, column, run.Row + run.Rows) ? SnowEdge.None : SnowEdge.Bottom;
+            open |= column == run.X0 && !Roofed(runs, column - 1, run.Row) ? SnowEdge.Left : SnowEdge.None;
+            open |= column == run.X1 - 1 && !Roofed(runs, column + 1, run.Row) ? SnowEdge.Right : SnowEdge.None;
+
+            float from = x + ((column - run.X0) * tileSize);
+            float to = column == run.X1 - 1 ? x + width : from + tileSize;
+            _ = RoofSnowPainter.Cover(batch, new RectangleF(from, y, to - from, tall), in slopes, open, alpha);
+        }
+    }
+
+    private static bool Roofed(ReadOnlySpan<RoofRun> runs, int column, int row)
+    {
+        foreach (ref readonly RoofRun run in runs)
+        {
+            if (column >= run.X0 && column < run.X1 && row >= run.Row && row < run.Row + run.Rows)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

@@ -25,6 +25,7 @@ public sealed class RoofSnowTests
 
     private static readonly StructureCatalog s_structures = StructureCatalog.LoadEmbedded();
     private static readonly uint s_snow = new ColorRgba(232, 238, 248).PackedValue;
+    private static readonly uint s_shade = new ColorRgba(196, 206, 228).PackedValue;
 
     public static TheoryData<StructureKind, BiomeKind, bool> Houses() => new()
     {
@@ -59,6 +60,36 @@ public sealed class RoofSnowTests
         IReadOnlyList<VertexColor> vertices = capture.Draw(batch => Draw(batch, StructureKind.WoodWall, new Ground(ground), lShaped: true));
 
         vertices.Any(v => v.Color == s_snow).Should().Be(snowed);
+    }
+
+    [Theory]
+    [InlineData(StructureKind.WoodWall, false)]
+    [InlineData(StructureKind.StoneWall, true)]
+    public void Snow_has_no_straight_lower_edge_over_the_whole_roof(StructureKind wall, bool lShaped)
+    {
+        using GeometryCapture capture = new();
+        IReadOnlyList<VertexColor> vertices = capture.Draw(batch => Draw(batch, wall, new Ground(BiomeKind.FrozenTundra), lShaped));
+
+        // The lowest snow over every third world unit across the roof.
+        Dictionary<int, float> lowest = [];
+        for (int i = 0; i + 3 < vertices.Count; i += 4)
+        {
+            VertexColor[] quad = [vertices[i], vertices[i + 1], vertices[i + 2], vertices[i + 3]];
+            if (quad[0].Color != s_snow && quad[0].Color != s_shade)
+            {
+                continue;
+            }
+
+            float bottom = quad.Max(v => v.Position.Y);
+            for (int x = (int)quad.Min(v => v.Position.X) / 3; x * 3 < quad.Max(v => v.Position.X); x++)
+            {
+                lowest[x] = System.MathF.Max(bottom, lowest.GetValueOrDefault(x, float.MinValue));
+            }
+        }
+
+        lowest.Should().NotBeEmpty();
+        int level = lowest.Values.GroupBy(y => y).Max(g => g.Count());
+        level.Should().BeLessThan(lowest.Count / 2, "the snow ends in broken steps");
     }
 
     [Fact]
