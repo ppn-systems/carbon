@@ -129,6 +129,8 @@ internal class TestSinks :
 
     public virtual void SendFishingStatus(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) => this.OnSend();
 
+    public virtual void SendAnglerSeen(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId) => this.OnSend();
+
     public virtual void SendRiftStatus(ulong connectionId, in RiftStatusSnapshot status) => this.OnSend();
 
     public virtual void SendTowerStatus(ulong connectionId, in TowerStatusSnapshot status) => this.OnSend();

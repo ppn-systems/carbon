@@ -17,30 +17,28 @@ namespace Carbon.Application.World.Tower;
 internal sealed class TowerEntryService
 {
     private readonly IWorldJourneys _journeys;
-    private readonly IReadOnlyDictionary<string, TowerService> _worlds;
-    private readonly TowerService _tower;
+    private readonly IReadOnlyDictionary<string, TowerKeeperService> _keepers;
     private readonly string _towerWorldId;
-    private readonly TowerBests _bests;
+    private readonly TowerAdmission _tower;
     private readonly ShutdownDoors _doors;
 
     /// <summary>Initializes the way into one tower.</summary>
     /// <param name="journeys">Takes a climber into the tower.</param>
-    /// <param name="worlds">What the Keeper of each world does, by world id.</param>
+    /// <param name="keepers">The Keeper of each world, by world id.</param>
     /// <param name="towerWorldId">The tower world.</param>
-    /// <param name="bests">The best floors of the tower world's climbers.</param>
+    /// <param name="tower">The way into its runs.</param>
     /// <param name="doors">A stopping server starts no new run.</param>
     public TowerEntryService(
         IWorldJourneys journeys,
-        IReadOnlyDictionary<string, TowerService> worlds,
+        IReadOnlyDictionary<string, TowerKeeperService> keepers,
         string towerWorldId,
-        TowerBests bests,
+        TowerAdmission tower,
         ShutdownDoors doors)
     {
         _journeys = journeys;
-        _worlds = worlds;
-        _tower = worlds[towerWorldId];
+        _keepers = keepers;
         _towerWorldId = towerWorldId;
-        _bests = bests;
+        _tower = tower;
         _doors = doors;
     }
 
@@ -48,7 +46,7 @@ internal sealed class TowerEntryService
     public async ValueTask<TowerStatusSnapshot> SubmitAsync(ulong connectionId, TowerAction action, ulong npcNetworkId, byte floor)
     {
         string sourceId = _journeys.WorldIdOf(connectionId);
-        TowerService source = _worlds[sourceId];
+        TowerKeeperService keeper = _keepers[sourceId];
         bool inTower = string.Equals(sourceId, _towerWorldId, StringComparison.OrdinalIgnoreCase);
         if (action == TowerAction.Leave)
         {
@@ -62,31 +60,29 @@ internal sealed class TowerEntryService
             return TowerStatusSnapshot.Refused(OpStatus.Invalid, TowerError.InvalidRequest);
         }
 
-        TowerError error = source.ValidateTowerKeeper(connectionId, npcNetworkId, out Guid characterId);
+        TowerError error = keeper.ValidateTowerKeeper(connectionId, npcNetworkId, out Guid characterId);
         if (error != TowerError.None)
         {
             return TowerStatusSnapshot.Refused(error == TowerError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Invalid, error);
         }
 
-        int unsavedBest = _bests.Unsaved(characterId);
         if (action == TowerAction.Claim)
         {
-            return await source.ClaimTowerRewardAsync(connectionId, npcNetworkId, floor, unsavedBest).ConfigureAwait(false);
+            return await keeper.ClaimTowerRewardAsync(connectionId, npcNetworkId, floor).ConfigureAwait(false);
         }
 
         return action == TowerAction.Enter
-            ? await this.EnterTowerAsync(source, connectionId, characterId, floor, unsavedBest).ConfigureAwait(false)
-            : await source.QueryTowerAsync(characterId, unsavedBest).ConfigureAwait(false);
+            ? await this.EnterTowerAsync(keeper, connectionId, characterId, floor).ConfigureAwait(false)
+            : await keeper.QueryTowerAsync(characterId).ConfigureAwait(false);
     }
 
     private async ValueTask<TowerStatusSnapshot> EnterTowerAsync(
-        TowerService source,
+        TowerKeeperService keeper,
         ulong connectionId,
         Guid characterId,
-        byte floor,
-        int unsavedBest)
+        byte floor)
     {
-        TowerStatusSnapshot progress = await source.QueryTowerAsync(characterId, unsavedBest).ConfigureAwait(false);
+        TowerStatusSnapshot progress = await keeper.QueryTowerAsync(characterId).ConfigureAwait(false);
         if (progress.Status != OpStatus.Ok)
         {
             return progress;
@@ -103,7 +99,7 @@ internal sealed class TowerEntryService
         }
 
         // ADR-085 D5: a climber whose saves a commit holds, or whose bag a trade or duel locks, stays where they are.
-        if (source.IsTowerEntryLocked(connectionId))
+        if (keeper.IsTowerEntryLocked(connectionId))
         {
             return TowerStatusSnapshot.Refused(OpStatus.Forbidden, TowerError.BagFrozen);
         }
