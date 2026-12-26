@@ -85,13 +85,12 @@ internal static class TestWorld
             Logger = NullLogger.Instance,
             NameMask = null,
             BuildPermissions = null,
-            Shared = new SharedWorldState(),
+            Shared = new SharedWorldState(new InMemoryTowerStore()),
             CodexStore = null,
             TreasureStore = null,
             Farming = null,
             FarmingOdds = null,
             FarmPlots = null,
-            TowerStore = null,
             RiftStore = new InMemoryRiftStore(),
             Weather = null,
             ClosedArrivalGround = false,
@@ -117,7 +116,7 @@ internal static class TestWorld
         ItemRules rules = dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
         return dependencies with
         {
-            Shared = new SharedWorldState(new SharedBounties(store, dependencies.Entropy, dependencies.Creatures, rules.ItemCatalog)),
+            Shared = new SharedWorldState(new InMemoryTowerStore(), new SharedBounties(store, dependencies.Entropy, dependencies.Creatures, rules.ItemCatalog)),
         };
     }
 

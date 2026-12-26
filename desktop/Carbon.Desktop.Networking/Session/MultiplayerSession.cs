@@ -324,7 +324,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             () => _connection.IsConnected);
         _pictures = new FramePictures(_world, _clock, _avatar);
         RemoteEntitySession remotes = new(_world, _avatar, _local, _clock, _correction, _pictures, new SpawnedFigures(_gameData.EntityNames, _gameData.Npcs));
-        _remoteFrames = new RemoteFrameSession(_world, _avatar, _action, _pictures);
+        _remoteFrames = new RemoteFrameSession(_world, _avatar, _action);
         OtherActsSession otherActs = new(
             _world, _avatar, _gameData.Items, _gameData.Skills, _clock, _feedback,
             (position, firework) => _season.AddFirework(position, firework));
