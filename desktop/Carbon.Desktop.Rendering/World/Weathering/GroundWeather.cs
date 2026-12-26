@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Maps.Generators;
 
 namespace Carbon.Desktop.Rendering.World.Weathering;
 
@@ -35,6 +34,10 @@ internal readonly record struct GroundWeather(
     private const float SunFrom = 7f;
     private const float SunUntil = 17f;
 
+    // The hours the sky is dark, when the ground gives its water up half as fast.
+    private const float NightFrom = 19f;
+    private const float NightUntil = 5f;
+
     /// <summary>Gets the land of a dry week.</summary>
     public static GroundWeather Dry => new(0f, 0f, 0f, 0f, float.PositiveInfinity, 0f);
 
@@ -58,7 +61,7 @@ internal readonly record struct GroundWeather(
                 0f);
         }
 
-        float dried = seconds * (WorldProgression.IsNightHour(hour) ? NightPace : 1f);
+        float dried = seconds * (hour is >= NightFrom or < NightUntil ? NightPace : 1f);
         // Only while the ground is still wet does the sun lift anything off it.
         float wetFor = MathF.Min(seconds, this.Wet * WetDrySeconds * (seconds / dried));
         return new GroundWeather(
