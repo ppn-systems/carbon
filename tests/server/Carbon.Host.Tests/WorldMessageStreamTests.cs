@@ -699,7 +699,7 @@ public sealed partial class WorldMessageStreamTests
             ];
             foreach ((RiftModifier first, RiftModifier second) in rules)
             {
-                rift.RiftLedger!.Hold([.. records.Select(r => r.Id)], first, second, _clock.Now, TimeSpan.FromMinutes(10));
+                rift.RiftLedger.Hold([.. records.Select(r => r.Id)], first, second, _clock.Now, TimeSpan.FromMinutes(10));
                 await StartAsync(3).ConfigureAwait(true);
                 Step(2 * TickRate);
                 Entity[] standing = [.. Monsters(rift)];

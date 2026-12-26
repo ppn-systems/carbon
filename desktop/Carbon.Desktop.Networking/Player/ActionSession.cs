@@ -13,9 +13,9 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Networking.World;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Progression.Characters;
@@ -198,7 +198,7 @@ internal sealed class ActionSession : SessionFeature
         {
             Vector2 playerPos = _avatar.Position;
             bool inReach = archetype.Category == ItemCategory.Placeable
-                ? BuildingSession.IsPlacementInReach(playerPos, aimWorldPosition, _avatar.TileSize, _buildReachTiles())
+                ? IsPlacementInReach(playerPos, aimWorldPosition, _avatar.TileSize, _buildReachTiles())
                 : IsToolStrikeInReach(playerPos, aimWorldPosition, _avatar.TileSize);
             if (inReach)
             {
@@ -211,6 +211,17 @@ internal sealed class ActionSession : SessionFeature
 
         return false;
     }
+
+    /// <summary>
+    /// Gets whether a placement aimed at <paramref name="aimWorldPosition"/> is within build reach, measured as the server
+    /// measures it: from the player to the aimed tile's centre.
+    /// </summary>
+    internal static bool IsPlacementInReach(Vector2 playerPos, Vector2 aimWorldPosition, float tileSize, float reachTiles) =>
+        new ThingReach(reachTiles, ReachMeasure.ToTileCentre).Covers(
+            playerPos,
+            tileSize,
+            (int)MathF.Floor(aimWorldPosition.X / tileSize),
+            (int)MathF.Floor(aimWorldPosition.Y / tileSize));
 
     /// <summary>
     /// Returns whether a tool swing aimed at <paramref name="aimWorldPosition"/> reaches the aimed tile, measured as the

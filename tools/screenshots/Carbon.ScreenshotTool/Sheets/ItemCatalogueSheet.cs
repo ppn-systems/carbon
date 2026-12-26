@@ -69,7 +69,7 @@ internal sealed class ItemCatalogueSheet : IShowcaseSheet
 
     private static void DrawName(SheetSurface surface, string name, Vector2 at)
     {
-        if (surface.Font.MeasureString(name, scale: LabelScale).Width <= LabelWidth)
+        if (surface.Fonts.Ui.MeasureString(name, scale: LabelScale).Width <= LabelWidth)
         {
             surface.CentredLabel(name, at.X, at.Y, SheetColours.White, LabelScale);
             return;
@@ -86,7 +86,7 @@ internal sealed class ItemCatalogueSheet : IShowcaseSheet
 
         if (split < 0)
         {
-            float narrower = LabelScale * LabelWidth / surface.Font.MeasureString(name, scale: LabelScale).Width;
+            float narrower = LabelScale * LabelWidth / surface.Fonts.Ui.MeasureString(name, scale: LabelScale).Width;
             surface.CentredLabel(name, at.X, at.Y, SheetColours.White, narrower);
             return;
         }

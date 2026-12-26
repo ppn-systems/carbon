@@ -38,10 +38,11 @@ Icon được vẽ trong hộp thiết kế `[-10..10]` (20 đơn vị, `VectorR
 2. **Ánh sáng từ trên-trái:** mỗi phần chính = 1 polygon nền + 1 khối **highlight** (nền sáng thêm 25 điểm lightness HSL, đặt phía trên-trái, thụt vào ~0.75 để viền vẫn lộ) + 1 khối **shadow** (nền tối đi 25 điểm, đặt phía dưới-phải; với nền rất tối thì giảm bớt để shadow không lẫn vào màu viền). Phần nằm ngang lấy sáng từ trên, phần đứng lấy sáng từ trái.
 3. **Kim loại:** lưỡi kim loại có một `line` trắng `#FFFFFF` dày `0.7` dọc theo cạnh sắc.
 4. **Đá quý/tinh thể:** thêm một chấm specular trắng nhỏ (`ellipse` bán kính ~0.4–0.6, không viền) ở góc trên-trái.
-5. **Kích thước:** cạnh dài của bounding box (phần fill, không tính viền) chiếm ≥ 87% hộp thiết kế 20 đơn vị, và icon không cầm tay đặt tâm ở `(0, 0)`. Widget vẽ icon đủ lớn để phần hiển thị chiếm ≥ 65% cạnh ô (hotbar 42/54 px, túi đồ 44/56 px, trang bị 33/42 px; `HotbarWidget.IconSize`, `InventoryModalLayout.BaseBagIconSize`/`BaseEquipIconSize`). Vũ khí/công cụ/giáp ≥ 6 shape, vật liệu/thức ăn ≥ 4 shape.
+5. **Kích thước:** cạnh dài của bounding box (phần fill, không tính viền) chiếm ≥ 87% hộp thiết kế 20 đơn vị, và icon không cầm tay đặt tâm ở `(0, 0)`. Widget vẽ icon đủ lớn để phần hiển thị chiếm ≥ 65% cạnh ô (hotbar 42/54 px, túi đồ 44/56 px, trang bị 33/42 px; `HotbarWidget.IconSize`, `InventoryModalLayout.BaseBagIconSize`/`BaseEquipIconSize`). Toàn bộ fill nằm trong `[-10..10]`; `ItemArtShapeTests` đo và liệt kê những file cũ còn lệch (`s_offTheBox`, chỉ được ngắn đi). Vũ khí/công cụ/giáp ≥ 6 shape, vật liệu/thức ăn ≥ 4 shape.
 6. **Không đổi khi vẽ lại:** `itemId`, `id`, `gripX/gripY`, `restAngleDeg`, `worldScale`, `heldVisible` (vũ khí cầm tay: tay nắm tại điểm grip).
-7. **Mỗi thứ một dáng:** thỏi, quặng, hạt giống và cuộn kỹ năng phân biệt được khi tô đen (đồng là thanh tròn, sắt là hình thang, vàng là ba thỏi xếp chồng, thép là thanh dài vát cạnh; hạt giống mang cây trồng của nó; cuộn mang dấu kỹ năng lồi ra ngoài). Hình dáng phải tự nói ra món đồ: `ItemArtShapeTests` tô đen mọi icon đúng như game vẽ và từ chối hai món trùng nhau từ 95% trở lên; `s_stillAlike` liệt kê những nhóm chưa vẽ lại, danh sách này chỉ được ngắn đi.
+7. **Mỗi thứ một dáng:** thỏi, quặng, hạt giống và cuộn kỹ năng phân biệt được khi tô đen (đồng là thỏi đúc mặt trên phẳng và thu hẹp xuống đáy, sắt là hình thang, vàng là ba thỏi xếp chồng, thép là thanh dài vát cạnh; hạt giống mang cây trồng của nó; cuộn mang dấu kỹ năng lồi ra ngoài). Hai file không dùng chung hình học. Hình dáng phải tự nói ra món đồ: `ItemArtShapeTests` tô đen mọi icon đúng như game vẽ và từ chối hai món trùng nhau từ 95% trở lên. Đá quý đếm được bậc khi tô đen: một, hai, ba viên.
 8. **Gọn và đọc được:** nhiều nhất 24 shape một file, 12 góc một polygon (`s_overTheLimit` là những file cũ còn vượt, chỉ được ngắn đi). Vòng và dây (`ring`) có một vòng tối `#0F172A` rộng hơn nằm dưới, vì `ring` không có viền.
+9. **Đồ rèn:** không vẽ màu cấp rèn vào file. `ForgeSheen` chỉ đổi phần kim loại (saturation < 0.35) theo luminance gốc, nên giữ ba mức rõ ràng: shade < 0.6, nền 0.6–0.87, highlight ≥ 0.87 (`docs/enhancement.md` §4).
 
 | Vật liệu | Nền | Highlight | Shadow |
 | :--- | :--- | :--- | :--- |
@@ -53,9 +54,6 @@ Icon được vẽ trong hộp thiết kế `[-10..10]` (20 đơn vị, `VectorR
 | bone | `#E6DCC2` | `#FFFFFF` | `#C1A868` |
 | leather | `#8B5A34` | `#CB9A74` | `#4C321D` |
 | cloth | `#D9CBB0` | `#FFFFFF` | `#B0925A` |
-
-7. **Một hình, một món:** hai file không dùng chung hình học, trừ các họ chỉ khác màu (bậc bản đồ, da, hạt giống, thỏi, cuộn kỹ năng...) được liệt kê trong `ItemArtShapeTests`; danh sách đó chỉ được ngắn đi. Silhouette phải phân biệt được khi tô đen.
-8. **Đồ rèn:** không vẽ màu cấp rèn vào file. `ForgeSheen` chỉ đổi phần kim loại (saturation < 0.35) theo luminance gốc, nên giữ ba mức rõ ràng: shade < 0.6, nền 0.6–0.87, highlight ≥ 0.87 (`docs/enhancement.md` §4).
 
 Icon kỹ năng không nằm ở đây: mỗi loại hoạt ảnh kỹ năng có một bảng 16×16 ô trong `desktop/Carbon.Desktop.Hud/Character/SkillIconPixels.cs` (viền `#0F172A`, ba mức sáng theo hue của kỹ năng, tối đa 60 run).
 

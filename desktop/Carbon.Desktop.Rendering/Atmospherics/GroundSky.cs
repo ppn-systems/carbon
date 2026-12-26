@@ -8,6 +8,7 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Hydrology;
@@ -37,7 +38,7 @@ internal sealed class GroundSky(Wilds wilds)
     /// </summary>
     public void Draw(
         GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunkWorld, List<PointLight> lights, in SkyFrame sky, in ViewBounds view,
-        RoofOpacity? roofs = null)
+        RoofOpacity? roofs = null, PuddleLayer? puddles = null)
     {
         float tileSize = chunkWorld.TileSize;
         RectangleF seen = view.Rect;
@@ -63,7 +64,7 @@ internal sealed class GroundSky(Wilds wilds)
             batch, chunkWorld, tileSize, lights, in frame, MoonPools.Intensity(moon, sky.Rain), sky.ReduceFlashes, sky.ReduceMotion);
         if (sky.Rich)
         {
-            _splashes.Draw(batch, chunkWorld, in seen, sky.Rain * (1f - sky.SnowShare), sky.Time);
+            _splashes.Draw(batch, chunkWorld, in seen, sky.Rain * (1f - sky.SnowShare), sky.Time, puddles);
         }
 
         _fires.Draw(batch, chunkWorld, lights, in seen, in scene, roofs);

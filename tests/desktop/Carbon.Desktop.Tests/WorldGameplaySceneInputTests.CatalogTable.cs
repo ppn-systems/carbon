@@ -99,6 +99,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Frame();
         _session.ClearReceivedCalls();
         _session.Bag.ClearReceivedCalls();
+        _session.Building.ClearReceivedCalls();
         _fake.Inner.ClearReceivedCalls();
         bool[] keys = new bool[512];
         keys[(int)Key.ShiftLeft] = press == 1;
@@ -109,7 +110,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Frame();
 
         List<string> effects = [];
-        foreach (NSubstitute.Core.ICall call in _session.ReceivedCalls().Concat(_session.Bag.ReceivedCalls()))
+        foreach (NSubstitute.Core.ICall call in _session.ReceivedCalls().Concat(_session.Building.ReceivedCalls()).Concat(_session.Bag.ReceivedCalls()))
         {
             string name = call.GetMethodInfo().Name;
             if (name.StartsWith("Try", StringComparison.Ordinal) && !name.StartsWith("TryTake", StringComparison.Ordinal))

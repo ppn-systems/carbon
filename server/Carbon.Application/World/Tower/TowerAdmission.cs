@@ -18,7 +18,7 @@ internal sealed class TowerAdmission(
     PlayerRegistry players,
     ArenaGrounds grounds,
     WorldTables tables,
-    TowerTicks ticks)
+    ArenaTicks ticks)
 {
     /// <summary>Gets whether the character has a run here, connected or not.</summary>
     public bool HasTowerRun(Guid characterId)

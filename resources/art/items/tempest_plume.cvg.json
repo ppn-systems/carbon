@@ -50,7 +50,7 @@
       "bone": "root",
       "facing": "any",
       "color": "#33417A",
-      "outlineColor": "#120A05",
+      "outlineColor": "#0F172A",
       "outlineThickness": 1.1
     },
     {
@@ -80,7 +80,7 @@
       "bone": "root",
       "facing": "any",
       "color": "#222B52",
-      "outlineColor": "#120A05",
+      "outlineColor": "#0F172A",
       "outlineThickness": 1.1
     },
     {
@@ -204,7 +204,7 @@
       "bone": "root",
       "facing": "any",
       "color": "#FACC15",
-      "outlineColor": "#120A05",
+      "outlineColor": "#0F172A",
       "outlineThickness": 0.6
     },
     {
@@ -237,7 +237,7 @@
       "bone": "root",
       "facing": "any",
       "color": "#B7791F",
-      "outlineColor": "#120A05",
+      "outlineColor": "#0F172A",
       "outlineThickness": 0.5
     },
     {

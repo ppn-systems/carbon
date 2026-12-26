@@ -65,9 +65,9 @@ internal static class WorldSeams
 
         internal TowerAdmission Towers => world.Features.TowerAdmission!;
 
-        internal RiftService Rifts => world.Features.Rift;
+        internal RiftAdmission Rifts => world.Features.RiftAdmission!;
 
-        internal RiftLedger? RiftLedger => world.Features.Rift.RiftLedger;
+        internal RiftLedger RiftLedger => world.Features.RiftLedger;
 
         internal Application.World.Seasons.SeasonService Seasons => world.Features.Seasons;
 
@@ -146,7 +146,7 @@ internal static class WorldSeams
     internal static float DetectionScaleAt(this AuthoritativeWorld world, Vector2 position) => world.Features.Weather.DetectionScaleAt(position);
 
     internal static void BeginRift(this AuthoritativeWorld world, int zone, long partyId, IReadOnlyList<Guid> arrived) =>
-        world.Features.Rift.BeginRift(zone, partyId, arrived);
+        world.Features.RiftAdmission!.BeginRift(zone, partyId, arrived);
 
     internal static bool IsFreeForWar(this AuthoritativeWorld world, ulong connectionId) => world.Features.WarReadiness.IsFreeForWar(connectionId);
 

@@ -91,6 +91,7 @@ they are active.
 | `CARBON_FOCUS_BIOME=<BiomeType>` | Start the camera on the biome's representative tile (pair it with the server spawn override, since the camera follows the player). |
 | `CARBON_FOCUS_TILE=x,y` | Start the camera on a tile. |
 | `CARBON_WEATHER=rain\|clear` | Force the weather. |
+| `CARBON_WEATHER_PAST=<rain s>,<since s>` | Arrive on land that had this much ordinary rain and then this long without it: wet ground, puddles, fresh snow. Read at the first word about the weather (the `wet_*` and `snow_fresh*` scenarios). |
 | `CARBON_MACRO_VIEW=1` | Zoomed-out overview. |
 | `CARBON_AUTO_WALK=x,y[,seconds]` | Walk in a constant direction (actors in motion, wakes); with `seconds`, stand after that long. |
 | `CARBON_AUTO_ATTACK=s` | Hold hotbar slot 1 and swing the primary action due east every `s` seconds without moving (combat frame stats; the `combat_*` scenarios). It sends real swings, so the server stays authoritative. |

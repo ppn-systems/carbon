@@ -26,8 +26,8 @@ internal static class NetworkLimitDefaults
 
     /// <summary>
     /// Attempts one address may make in the rate window (5 s). The package halves this for attempts that follow each
-    /// other quickly and bans the address that passes it. After a restart every client makes two: a resume the new
-    /// server refuses, then a fresh connection. Half of this is therefore 32 players at once.
+    /// other quickly and bans the address that passes it. After a restart every client makes one, so half of this is
+    /// 64 players at once.
     /// </summary>
     public const int ConnectionAttemptsPerAddress = 128;
 

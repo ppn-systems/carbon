@@ -130,7 +130,12 @@ internal sealed class WorldFeatures
     public required TowerKeeperService TowerKeeper { get; init; }
     public required TowerService? Tower { get; init; }
     public required TowerAdmission? TowerAdmission { get; init; }
-    public required RiftService Rift { get; init; }
+    public required RiftKeeperDesk RiftDesk { get; init; }
+    public required RiftService? Rift { get; init; }
+    public required RiftAdmission? RiftAdmission { get; init; }
+    public required RiftDraw? RiftDraw { get; init; }
+    public required RiftLedger RiftLedger { get; init; }
+    public required RiftProgressSaves? RiftSaves { get; init; }
     public required RiftPayoutStep RiftPayouts { get; init; }
     public required PropRegrowthService PropRegrowth { get; init; }
     public required PlayerObservationStep Observation { get; init; }

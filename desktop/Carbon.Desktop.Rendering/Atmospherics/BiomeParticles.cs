@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
@@ -63,7 +64,7 @@ internal static class BiomeParticles
     /// <summary>Gets what a biome sheds; empty for biomes without ambient particles.</summary>
     public static ReadOnlySpan<ParticleShed> ShedBy(BiomeKind biome)
     {
-        if (Precipitation.IsSnowBiome(biome))
+        if (SnowLand.Is(biome))
         {
             return s_snow;
         }

@@ -34,15 +34,18 @@ namespace Carbon.Desktop.Tests.Fakes;
 internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession, global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession
 {
     private const float Tile = 32f;
-    private const int HeroTileX = 12;
-    private const int HeroTileY = 12;
 
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private readonly List<RemoteEntityView> _entities = [];
     private CombatFeedbackEvent? _hit;
 
-    public StillWorld()
+    private readonly int _heroTileX;
+    private readonly int _heroTileY;
+
+    public StillWorld(int heroTileX = 12, int heroTileY = 12)
     {
+        _heroTileX = heroTileX;
+        _heroTileY = heroTileY;
         this.Races = new SyncedRaceCatalog();
         this.Items = new SyncedItemCatalog();
         this.Foods = new SyncedFoodCatalog();
@@ -59,7 +62,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
         Require(this.Races.Apply(config), "races");
 
         this.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL), Tile);
-        this.LocalPlayerInterpolatedPosition = new Vector2(HeroTileX * Tile, HeroTileY * Tile);
+        this.LocalPlayerInterpolatedPosition = new Vector2(_heroTileX * Tile, _heroTileY * Tile);
         this.ChunkWorld.UpdateAroundPosition(this.LocalPlayerInterpolatedPosition, chunkRadius: 3, evictionRadius: 5);
         this.BuildHouse();
         this.Simulation = new WorldSimulation(tickRate: 30, Tile);
@@ -91,10 +94,10 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public ulong WorldSeed => 1337UL;
     public string WorldId { get; set; } = "overworld";
     public WorldKind WorldKind { get; set; } = WorldKind.Overworld;
-    public float? AuthoritativeTimeHour => 22f;
+    public float? AuthoritativeTimeHour { get; set; } = 22f;
     public bool? AuthoritativeIsNight => true;
-    public WeatherKind? AuthoritativeWeather => WeatherKind.Rain;
-    public float? AuthoritativeRainIntensity => 1f;
+    public WeatherKind? AuthoritativeWeather { get; set; } = WeatherKind.Rain;
+    public float? AuthoritativeRainIntensity { get; set; } = 1f;
     public int? AuthoritativeDayNumber => 3;
 
     public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination) => destination.Clear();
@@ -256,12 +259,12 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
             {
                 bool wall = x is 0 or 5 || y is 0 or 4;
                 StructureKind kind = !wall ? StructureKind.WoodFloor : (x == 3 && y == 4 ? StructureKind.WoodDoor : StructureKind.WoodWall);
-                this.ChunkWorld.Buildings.ForcePlaceStructure(HeroTileX - 8 + x, HeroTileY - 3 + y, kind);
+                this.ChunkWorld.Buildings.ForcePlaceStructure(_heroTileX - 8 + x, _heroTileY - 3 + y, kind);
             }
         }
 
-        this.ChunkWorld.Buildings.ForcePlaceStructure(HeroTileX - 1, HeroTileY + 2, StructureKind.Campfire);
-        this.ChunkWorld.Buildings.ForcePlaceStructure(HeroTileX + 1, HeroTileY + 2, StructureKind.StandingTorch);
+        this.ChunkWorld.Buildings.ForcePlaceStructure(_heroTileX - 1, _heroTileY + 2, StructureKind.Campfire);
+        this.ChunkWorld.Buildings.ForcePlaceStructure(_heroTileX + 1, _heroTileY + 2, StructureKind.StandingTorch);
     }
 
     // A bag with a tool, a stack and a perishable, whose tooltip and spoil bar have their own drawing.
