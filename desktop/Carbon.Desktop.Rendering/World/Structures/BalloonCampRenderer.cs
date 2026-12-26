@@ -21,7 +21,7 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 internal sealed class BalloonCampRenderer
 {
     // How far outside the view a camp may still reach in, in world units.
-    private const float Reach = 160f;
+    private const float CullMargin = 160f;
 
     private static readonly ColorRgba s_lantern = new(255, 176, 92, 255);
 
@@ -45,8 +45,8 @@ internal sealed class BalloonCampRenderer
         {
             (int tx, int ty) = balloons[i];
             Vector2 anchor = new((tx + 0.5f) * tile, (ty + 0.5f) * tile);
-            if (anchor.X >= view.MinX - Reach && anchor.X <= view.MaxX + Reach &&
-                anchor.Y >= view.MinY - Reach && anchor.Y <= view.MaxY + Reach && IsWild(wild, tx, ty))
+            if (anchor.X >= view.MinX - CullMargin && anchor.X <= view.MaxX + CullMargin &&
+                anchor.Y >= view.MinY - CullMargin && anchor.Y <= view.MaxY + CullMargin && IsWild(wild, tx, ty))
             {
                 this.DrawCamp(batch, lights, anchor, time, night, still);
             }
