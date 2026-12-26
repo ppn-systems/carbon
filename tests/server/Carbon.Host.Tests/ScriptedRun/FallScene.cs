@@ -312,10 +312,12 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
 
         // Pulses: one that kills after its caster left the world, one on a monster still standing.
         Gather();
-        (Entity burning, _) = Fake(prey, health: 0.02f);
+        (Entity burning, _) = Fake(prey, health: 1.02f);
         Hit(Ben, burning, 1f);
         _ = world.Features.StatusEffects.Catalog.TryGetByKey("bleeding", out Carbon.Combat.Statuses.Config.StatusEffectDefinition bleeding);
         _ = world.Features.StatusEffects.Apply(burning, bleeding, Hero(Dan), StatusSource.Skill, 0);
+        text.Note($"pulse still to come {world.Simulation.Entities.IsAlive(burning)}");
+        marks.Add("pulse still to come True");
         (Entity standing, _) = Fake(prey + new Vector2(16f, 0f), health: 10_000f);
         _ = world.Features.StatusEffects.Apply(standing, bleeding, Hero(Ada), StatusSource.Skill, 0);
         CharacterRecord dan = world.Newest(Make("Dan", stand + new Vector2(0f, 160f)) with { Id = _ids[Dan] });
