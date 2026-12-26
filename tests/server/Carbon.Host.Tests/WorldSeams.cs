@@ -83,7 +83,17 @@ internal static class WorldSeams
             }
         }
 
-        internal Application.World.Commerce.PlayerWalletService Wallets => world.Features.Wallets;
+        /// <summary>Reads the purse of the player on <paramref name="connectionId"/>; false when they are not here.</summary>
+        internal bool TryGetPurse(ulong connectionId, out long gold, out long diamonds)
+        {
+            lock (world.Gate)
+            {
+                bool here = world.Features.Players.TryGetByConnection(connectionId, out PlayerState? state);
+                gold = here ? state!.Wallet.Gold : 0L;
+                diamonds = here ? state!.Wallet.Diamonds : 0L;
+                return here;
+            }
+        }
 
         internal Application.World.Replication.ChunkDeltaServer ChunkDeltas => world.Features.ChunkDeltas;
 

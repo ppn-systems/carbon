@@ -202,7 +202,7 @@ internal sealed class MailFixture : IDisposable
 
     public long Gold(ulong connection)
     {
-        this.World.DefaultWorld.Wallets.TryGetWalletBalances(connection, out long gold, out _).Should().BeTrue();
+        this.World.DefaultWorld.TryGetPurse(connection, out long gold, out _).Should().BeTrue();
         return gold;
     }
 

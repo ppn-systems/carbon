@@ -47,18 +47,26 @@ internal sealed class CommandParts
         this.AdminReads = new Admin.AdminReads(
             built.Gate, built.Dependencies.WorldId, built.Ground.Players, built.Character.ProgressionService, built.Ground.Environment, built.Ground.Clock);
 
-        this.Enchanting = new Enchanting.EnchantingService(
-            built.Gate, built.Ground.LivingPlayers, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes, built.Character.BagLocks);
-        this.Sockets = new Sockets.SocketService(
-            built.Gate, built.Ground.LivingPlayers, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Character.ProgressionService, built.Character.Changes, built.Character.PlayerDeeds, built.Character.Chat);
-        this.Wallets = new Commerce.PlayerWalletService(
-            built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Character.ProgressionService, built.Character.Changes);
-        this.Bag = new Inventory.InventoryCommandService(
-            built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes,
-            built.Ground.ChunkWorld, built.Character.Codex, built.Character.Power, built.Character.PlayerDeeds, built.Environment.FishingLines, built.Dependencies.TileSize, built.Ground.Traits.IsArena, built.Station.NearbyGoods);
-        this.Enhancement = new Inventory.ForgeEnhancementService(
-            built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Character.Inventory, built.Character.Updates, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes,
-            built.Character.Power, built.Character.PlayerDeeds);
+        Inventory.BagAftermath bagAftermath = new(
+            built.Character.ProgressionService, built.Character.Changes, built.Ground.BagReplicator, built.Character.Updates);
+        Inventory.BagWorkRunner works = new(built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Ground.Simulation, bagAftermath);
+        this.Mending = new Enchanting.SelfMendingGear(built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Character.BagLocks);
+        this.HotbarSelection = new Inventory.HotbarSelection(
+            built.Gate, built.Ground.Players, built.Character.ProgressionService, built.Character.Changes, built.Character.Updates, built.Ground.Simulation,
+            built.Environment.FishingLines);
+        this.SlotArrangement = new Inventory.SlotArrangement(works, built.Ground.Tables);
+        this.ItemDrop = new Inventory.ItemDrop(
+            works, built.Ground.Tables, built.Ground.Clock, built.Creature.GroundLoot, built.Dependencies.TickRate, built.Ground.Traits.IsArena);
+        this.CraftWork = new Inventory.CraftWork(
+            works, built.Ground.Tables, new Inventory.BagCraft(built.Character.Venues, built.Ground.Tables, built.Ground.Clock, built.Station.NearbyGoods),
+            built.Character.Power, built.Character.Codex, built.Character.PlayerDeeds, built.Character.Venues);
+        this.EnhanceWork = new Inventory.EnhanceWork(
+            works, built.Character.Venues, built.Ground.Tables, built.Ground.Clock, built.Ground.Entropy,
+            new Inventory.EnhancementNews(built.Character.PlayerDeeds, built.Character.Power, built.Ground.Tables, built.Ground.Players, built.Ground.Outbound));
+        this.RepairWork = new Inventory.RepairWork(works, built.Character.Venues, built.Ground.Tables, built.Ground.Clock);
+        this.EnchantWork = new Enchanting.EnchantWork(works, built.Character.Venues, built.Ground.Tables, built.Ground.Clock, built.Ground.Entropy);
+        this.SocketWork = new Sockets.SocketWork(
+            works, built.Character.Venues, built.Ground.Tables, built.Ground.Clock, built.Ground.Entropy, built.Character.PlayerDeeds, built.Character.Chat);
         this.Shrines = new Shrines.ShrineService(
             built.Ground.Players, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Field.Stillness, built.Dependencies.TickRate);
         this.Harvest = new Props.PropHarvestCommandService(
@@ -73,8 +81,6 @@ internal sealed class CommandParts
 
     internal AdminReads AdminReads { get; }
 
-    internal Inventory.InventoryCommandService Bag { get; }
-
     internal Replication.ChunkDeltaServer ChunkDeltas { get; }
 
     internal CreativeFlight CreativeFlight { get; }
@@ -83,15 +89,25 @@ internal sealed class CommandParts
 
     internal CreativeModes CreativeModes { get; }
 
-    internal Enchanting.EnchantingService Enchanting { get; }
+    internal Enchanting.SelfMendingGear Mending { get; }
 
-    internal Inventory.ForgeEnhancementService Enhancement { get; }
+    internal Inventory.HotbarSelection HotbarSelection { get; }
+
+    internal Inventory.SlotArrangement SlotArrangement { get; }
+
+    internal Inventory.ItemDrop ItemDrop { get; }
+
+    internal Inventory.CraftWork CraftWork { get; }
+
+    internal Inventory.EnhanceWork EnhanceWork { get; }
+
+    internal Inventory.RepairWork RepairWork { get; }
+
+    internal Enchanting.EnchantWork EnchantWork { get; }
+
+    internal Sockets.SocketWork SocketWork { get; }
 
     internal Props.PropHarvestCommandService Harvest { get; }
 
     internal Shrines.ShrineService Shrines { get; }
-
-    internal Sockets.SocketService Sockets { get; }
-
-    internal Commerce.PlayerWalletService Wallets { get; }
 }

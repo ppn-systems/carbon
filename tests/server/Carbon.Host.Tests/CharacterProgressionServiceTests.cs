@@ -16,6 +16,7 @@ using Carbon.Creatures;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
@@ -233,6 +234,29 @@ public sealed class CharacterProgressionServiceTests
         VitalPools.AddGrowth(f.Simulation, f.Player, previous);
 
         f.Simulation.Entities.GetHealth(f.Player.Entity).Current.Should().Be(0f, "only a respawn request brings a dead player back");
+    }
+
+    [Fact]
+    public void RecomputeDerivedStats_ToolAndEmptyHotbarSlots_FindsTheHarvestTierOfTheHeldOne()
+    {
+        Fixture f = new();
+        ItemArchetype? bestTool = null;
+        foreach (ItemArchetype item in s_rules.Items.All)
+        {
+            if (item.Category == ItemCategory.Tool && (bestTool is null || item.HarvestTier > bestTool.HarvestTier))
+            {
+                bestTool = item;
+            }
+        }
+
+        f.Player.Inventory.SetSlot(1, new ItemSlot(bestTool!.Id, 1));
+
+        f.Service.RecomputeDerivedStats(f.Player, 1);
+        f.Player.Session.SelectedHarvestTier.Should().Be(bestTool.HarvestTier);
+        f.Player.Session.SelectedHotbarSlot.Should().Be(1);
+
+        f.Service.RecomputeDerivedStats(f.Player, 0);
+        f.Player.Session.SelectedHarvestTier.Should().Be(0);
     }
 
     private static ushort Archetype(string id) =>
