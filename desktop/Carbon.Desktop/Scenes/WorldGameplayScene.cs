@@ -4,13 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
@@ -49,7 +46,6 @@ using Carbon.Graphics.Windowing.Input;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Scenes;
 
