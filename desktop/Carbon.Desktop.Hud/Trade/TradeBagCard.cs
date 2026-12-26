@@ -26,7 +26,7 @@ internal sealed class TradeBagCard
         {
             ItemSlot slot = slots[i];
             _bag[i] = slot;
-            int reserved = basket.ReservedAt(i);
+            int reserved = basket.Sale.ReservedAt(i);
             bool active = TradeWindowRules.IsBagSlotActive(trader, basket, in slot, i);
             ItemCellState state = ItemCellState.Of(rules, in slot);
             _cells[i] = slot.IsEmpty

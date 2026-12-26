@@ -10,7 +10,7 @@ internal sealed class DefenceParts
 {
     public DefenceParts(WorldBlueprint built)
     {
-        Duels.DuelTable duels = this.DuelTable = new Duels.DuelTable(built.Dependencies.TickRate);
+        Duels.DuelTable duels = built.Character.DuelTable;
         Duels.DuelPairCheck duelPair = new(built.Character.Proximity, !built.Ground.Traits.IsTown && !built.Ground.Traits.IsArena,
             connectionId => built.Character.TradeTable.TryGet(connectionId, out _) || built.Field.GuildVault.IsBusy(connectionId), built.Character.Blocks);
         Duels.DuelRing ring = new(built.Ground.Simulation, built.Character.Proximity, built.Dependencies.TileSize);
@@ -51,8 +51,6 @@ internal sealed class DefenceParts
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Character.ProgressionService, built.Ground.Entropy,
             built.Ground.Outbound, built.Ground.Area, built.Ground.Tables, built.Ground.Ids, built.Ground.Clock, built.Environment.WorldBoss, spawnedRules, built.Ground.Traits.IsArena, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player);
     }
-
-    internal Duels.DuelTable DuelTable { get; }
 
     internal Duels.DuelService Duels { get; }
 

@@ -3,7 +3,7 @@
 - **Date**: 2026-12-01
 - **Status**: Accepted
 - **Amends**: [ADR-023](ADR-023-client-localization-and-vietnamese-font.md) D4 (three S2C string fields that are player text, not server prose), [ADR-017](ADR-017-tick-queued-world-commands.md) (a Nearby lookup queue drained on the world tick)
-- **Scope**: `contracts/Carbon.Contracts.Social/`, `server/Carbon.Abstractions/Chat/`, `server/Carbon.Application/Chat/`, `server/Carbon.Application/World/WorldChat/WorldChatService.cs`, `server/Carbon.Handlers/Social/`, `server/Carbon.Host/Networking/WorldOutboundSink.Chat.cs`, `server/Carbon.Infrastructure/Persistence/` (`chat_moderation`), `desktop/` (chat panel, input, session), `resources/config/chat.json`, `resources/localization/`
+- **Scope**: `contracts/Carbon.Contracts.Social/`, `server/Carbon.Abstractions/Chat/`, `server/Carbon.Application/Chat/`, `server/Carbon.Application/World/WorldChat/WorldChatService.cs`, `server/Carbon.Handlers/Social/`, `server/Carbon.Host/Networking/Sinks/ChatOutboundSink.cs`, `server/Carbon.Infrastructure/Persistence/` (`chat_moderation`), `desktop/` (chat panel, input, session), `resources/config/chat.json`, `resources/localization/`
 
 ## Context
 

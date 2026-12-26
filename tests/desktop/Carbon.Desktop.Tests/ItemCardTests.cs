@@ -279,7 +279,7 @@ public sealed class ItemCardTests
 
                 // The partner's offer sits in their slot 0: it says nothing about mine, where the held weapon is.
                 PlayerTradeView offer = new(
-                    1U, PlayerTradePhase.Open, 2UL, "Ann", 1U, default, false, false, false, false, 0L, 0L, [], [new PlayerTradeLineView(0, hovered)]);
+                    1U, PlayerTradePhase.Open, 2UL, "Ann", 1U, default, false, false, false, false, 0L, 0L, [], [new PlayerTradeLine(0, hovered)]);
                 Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
                 world.CopyInventorySlots(bag);
                 found = PlayerTradeModalWidget.TryGetHovered(

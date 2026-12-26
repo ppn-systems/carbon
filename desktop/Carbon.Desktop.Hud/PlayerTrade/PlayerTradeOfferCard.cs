@@ -13,6 +13,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.PlayerTrade;
 
@@ -29,7 +30,7 @@ internal sealed class PlayerTradeOfferCard(bool mine)
 
     public void Read(ItemRules rules, PlayerTradeView trade, in PlayerTradeLayout layout, Vector2? mouse)
     {
-        IReadOnlyList<PlayerTradeLineView> lines = mine ? trade.MyLines : trade.TheirLines;
+        IReadOnlyList<PlayerTradeLine> lines = mine ? trade.MyLines : trade.TheirLines;
         bool locked = mine ? trade.MyLocked : trade.TheirLocked;
         CellGrid grid = layout.Offer(mine);
         for (int i = 0; i < _cells.Length; i++)

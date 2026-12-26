@@ -198,7 +198,7 @@ internal sealed class CommerceOutboundSink : ICommerceOutboundSink
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            StreamSender.Release(targets);
         }
     }
 }

@@ -41,21 +41,21 @@ public sealed class TradeLiveTests
                 () => alice.Client.PlayerTrade.Active is { IsWindowOpen: true } && bob.Client.PlayerTrade.Active is { IsWindowOpen: true },
                 "both windows open").ConfigureAwait(true);
 
-            alice.Client.PlayerTrade.TrySetOffer(200, [(0, (ushort)log, 6)]).Should().BeTrue();
-            bob.Client.PlayerTrade.TrySetOffer(0, [(0, (ushort)coal, 4)]).Should().BeTrue();
+            alice.Client.PlayerTrade.TrySetOffer(alice.Client.PlayerTrade.Active!, 200, [new PlayerTradeLine(0, new ItemSlot(log, 6))]).Should().BeTrue();
+            bob.Client.PlayerTrade.TrySetOffer(bob.Client.PlayerTrade.Active!, 0, [new PlayerTradeLine(0, new ItemSlot(coal, 4))]).Should().BeTrue();
             await live.UntilAsync(
                 () => bob.Client.PlayerTrade.Active is { TheirGold: 200, TheirLines.Count: 1, MyLines.Count: 1 } &&
                     alice.Client.PlayerTrade.Active is { MyGold: 200, TheirLines.Count: 1, MyLines.Count: 1 },
                 "each sees both offers").ConfigureAwait(true);
             bob.Client.PlayerTrade.Active!.TheirLines[0].Item.Quantity.Should().Be(6);
 
-            alice.Client.PlayerTrade.TrySend(PlayerTradeAction.Lock).Should().BeTrue();
-            bob.Client.PlayerTrade.TrySend(PlayerTradeAction.Lock).Should().BeTrue();
+            alice.Client.PlayerTrade.TrySend(alice.Client.PlayerTrade.Active!, PlayerTradeAction.Lock).Should().BeTrue();
+            bob.Client.PlayerTrade.TrySend(bob.Client.PlayerTrade.Active!, PlayerTradeAction.Lock).Should().BeTrue();
             await live.UntilAsync(
                 () => alice.Client.PlayerTrade.Active?.CanConfirm(DateTimeOffset.UtcNow) == true && bob.Client.PlayerTrade.Active?.CanConfirm(DateTimeOffset.UtcNow) == true,
                 "both may confirm").ConfigureAwait(true);
-            alice.Client.PlayerTrade.TrySend(PlayerTradeAction.Confirm).Should().BeTrue();
-            bob.Client.PlayerTrade.TrySend(PlayerTradeAction.Confirm).Should().BeTrue();
+            alice.Client.PlayerTrade.TrySend(alice.Client.PlayerTrade.Active!, PlayerTradeAction.Confirm).Should().BeTrue();
+            bob.Client.PlayerTrade.TrySend(bob.Client.PlayerTrade.Active!, PlayerTradeAction.Confirm).Should().BeTrue();
 
             await live.UntilAsync(
                 () => alice.Count(coal) == 4 && alice.Count(log) == 4 && bob.Count(log) == 6 && bob.Count(coal) == 0 &&
@@ -68,7 +68,7 @@ public sealed class TradeLiveTests
             await live.UntilAsync(() => bob.Client.PlayerTrade.Invites.Count == 1, "bob is asked again").ConfigureAwait(true);
             bob.Client.PlayerTrade.TryRespond(aliceId, accept: false).Should().BeTrue();
             await live.UntilAsync(() => alice.Client.PlayerTrade.LastEnd.Result == PlayerTradeResult.Declined, "alice hears the answer").ConfigureAwait(true);
-            GameText.Get(PlayerTradeInteraction.ResultKey(alice.Client.PlayerTrade.LastEnd.Result))
+            GameText.Get(TradeRequests.ResultKey(alice.Client.PlayerTrade.LastEnd.Result))
                 .Should().Be(GameText.Get("player_trade.result.declined"));
 
             live.ShouldHaveSent(typeof(PlayerTradeRequest), typeof(PlayerTradeRespond), typeof(PlayerTradeOffer), typeof(PlayerTradeCommand));

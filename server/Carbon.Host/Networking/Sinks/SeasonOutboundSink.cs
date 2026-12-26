@@ -1,0 +1,45 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.S2C;
+using Nalix.Abstractions.Networking;
+using Nalix.Codec.Pooling;
+
+namespace Carbon.Host.Networking.Sinks;
+
+/// <summary>The seasonal event that runs (ADR-109).</summary>
+internal sealed class SeasonOutboundSink : ISeasonOutboundSink
+{
+    private readonly StreamSender _sender;
+
+    public SeasonOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
+    /// <inheritdoc/>
+    public void SendSeasonStatus(ulong connectionId, SeasonKind season, long endsAtUnixSeconds)
+    {
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchSeasonStatusAsync(conn, season, endsAtUnixSeconds, _sender);
+        }
+    }
+
+    private static async Task DispatchSeasonStatusAsync(IConnection connection, SeasonKind season, long endsAtUnixSeconds, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<SeasonStatus> lease = PacketFactory<SeasonStatus>.Acquire();
+            SeasonStatus pkt = lease.Value;
+            pkt.Season = season;
+            pkt.EndsAtUnixSeconds = endsAtUnixSeconds;
+
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(SeasonStatus), ex);
+        }
+    }
+}

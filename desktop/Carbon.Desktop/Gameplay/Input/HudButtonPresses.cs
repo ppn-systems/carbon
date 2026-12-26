@@ -5,6 +5,7 @@ using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Gameplay.PlayerTrade;
+using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Input;
@@ -20,7 +21,8 @@ internal sealed class HudButtonPresses(
     PartyInteraction party,
     GuildWarInteraction guildWars,
     DuelInteraction duels,
-    PlayerTradeInteraction playerTrade)
+    PlayerTradeInteraction playerTrade,
+    PlayerTargetFrame targetFrame)
 {
     public bool Handle(in DesktopInputFrame input, int width, int height) =>
         hud.State.IsVisible &&
@@ -30,7 +32,8 @@ internal sealed class HudButtonPresses(
             (party.HandleHudClick(in input, width, height) ||
             guildWars.HandleHudClick(in input, width, height) ||
             duels.HandleHudClick(in input, width, height) ||
-            playerTrade.HandleHudClick(in input, width, height))) ||
+            playerTrade.Requests.HandleCard(in input, width, height) ||
+            targetFrame.HandleClick(in input, width, height))) ||
         this.HandleTreasureClick(in input, width, height));
 
     // The server's countdown: the ring draws itself over it.

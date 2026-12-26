@@ -8,7 +8,6 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
-using Nalix.Framework.Memory.Pools;
 
 namespace Carbon.Host.Networking.Sinks;
 
@@ -118,7 +117,7 @@ internal sealed class ChatOutboundSink : IChatOutboundSink
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            StreamSender.Release(targets);
         }
     }
 
@@ -146,7 +145,7 @@ internal sealed class ChatOutboundSink : IChatOutboundSink
         }
         finally
         {
-            ListPool<IConnection>.Instance.Return(targets);
+            StreamSender.Release(targets);
         }
     }
 }
