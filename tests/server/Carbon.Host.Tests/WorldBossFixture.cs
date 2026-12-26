@@ -46,7 +46,7 @@ internal sealed class WorldBossFixture
         string directory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         this.Economy = LoadEconomy(tune);
 
-        this.World = TestWorld.Create(this.Sink, d => d with
+        this.World = TestWorld.Create(this.Sink, d => (d with
         {
             WorldSeed = seed,
             TickRate = TickRate,
@@ -54,7 +54,7 @@ internal sealed class WorldBossFixture
             Economy = this.Economy,
             Entropy = TestGameplayEntropy.Create(secret),
             Time = this.Clock,
-        });
+        }).WithBounties(new InMemoryBountyStore()));
         this.World.Shared.Notices.Set(this.Notices);
 
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);

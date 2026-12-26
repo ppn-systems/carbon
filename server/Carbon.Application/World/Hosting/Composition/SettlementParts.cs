@@ -29,35 +29,24 @@ internal sealed class SettlementParts
         VillagePopulation villagePopulation = new(built.Ground.ChunkWorld, this.VillageSites, villagerPlacer, this.VillagerSpawner, built.Dependencies.TileSize);
         SkyhavenPopulation skyhaven = new(villagerStaffing);
         this.Wanderer = new WanderingTraderService(built.Ground.Entropy.WanderingTraderKey, built.Ground.Players, built.Ground.Simulation, this.VillageSites, villagerStaffing, built.Dependencies.WorldKind == WorldKind.Overworld ? built.Ground.Generator.Landmarks : null, built.Ground.Tables, built.Ground.Outbound, built.Ground.Time, built.Dependencies.TileSize);
-        this.Seasons = new Seasons.SeasonService(built.Ground.Players, built.Ground.Simulation, villagerStaffing, built.Ground.Traits.IsTown && !built.Ground.Traits.IsWar, built.Ground.Tables, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Time, built.Ground.Shared.SeasonSwitch,
+        this.Seasons = new Seasons.SeasonService(built.Ground.Players, built.Ground.NpcReach, villagerStaffing, built.Ground.Traits.IsTown && !built.Ground.Traits.IsWar, built.Ground.Tables, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Time, built.Ground.Shared.SeasonSwitch,
             built.Gate, built.Ground.Entropy, built.Creature.GroundLoot, built.Character.Codex, built.Dependencies.TickRate, built.Ground.Clock, built.Character.Changes);
         this.CavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(built.Ground.ChunkWorld, built.Treasure.Crypts.SeedCavernChestLocked);
         this.Population = new WorldPopulation(villagePopulation, this.CavePortals, built.Ground.Flusher, built.Dependencies.TileSize);
-        this.WorldBounties = new WorldBountyCoordinator(
-            built.Gate,
-            built.Ground.Players,
-            built.Ground.Simulation,
-            built.Ground.ChunkWorld,
-            built.Ground.Clock,
-            built.Dependencies.TickRate,
-            built.Dependencies.TileSize,
-            built.Ground.Tables,
-            built.Character.BagLocks.IsBagLocked,
-            built.Character.ProgressionService,
-            built.Ground.Outbound,
-            built.Ground.BagReplicator,
-            built.Ground.RewardDelivery,
-            built.Character.Changes.MarkDirty,
-            built.Character.Power.Grant,
-            (pos, drop, owner) => built.Creature.GroundLoot.SpawnReward(pos, in drop, owner.SourceCharacter.Id, owner.Session.PlayerNetworkId),
-            built.Ground.Logger,
-            built.Ground.Commands,
-            built.Character.Chat,
-            built.Ground.Shared.Bounties?.Service,
-            built.Ground.Shared.Bounties?.Progress)
-        {
-            Claimed = state => built.Character.AchievementRecorder.OnAchievementDeedLocked(state, AchievementDeed.BountyClaimed),
-        };
+        BountyProgressBook? bountyBook = built.Ground.Shared.Bounties?.Progress;
+        BountyToday bountyToday = new(built.Ground.Clock, built.Dependencies.TickRate);
+        BountyGoldCap bountyGoldCap = new(built.Ground.Tables, built.Character.ProgressionService);
+        BountyPayment bountyPayment = new(
+            built.Ground.RewardDelivery, built.Ground.Tables, bountyGoldCap, built.Character.Chat, built.Character.BagLocks,
+            new BountyRewardDrop(built.Ground.Simulation, built.Creature.GroundLoot),
+            new BountyClaimAftermath(built.Character.Chat, built.Character.AchievementRecorder, built.Character.Changes));
+        this.WorldBounties = new BountyBoardService(
+            built.Gate, built.Ground.Players, bountyBook, bountyToday, bountyGoldCap, built.Ground.Commands, built.Ground.Logger);
+        this.BountyCommands = new BountyCommands(
+            built.Gate, built.Ground.Players, bountyBook,
+            new BountyBoardReach(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize), bountyPayment, built.Character.Chat);
+        this.BountyKills = new BountyKillCounter(bountyBook, built.Character.Chat);
+        this.BountyArrivals = new BountyArrivals(bountyBook, built.Ground.Players, bountyToday, built.Ground.Logger);
         if (built.Ground.Traits.IsTown && !built.Ground.Traits.IsWar)
         {
             skyhaven.Populate();
@@ -67,6 +56,12 @@ internal sealed class SettlementParts
         built.Creature.LateReplication.Set(this.Replication);
         built.Creature.Creatures.Spawner.ViewHalfExtent = this.Replication.ViewRadius + SpatialAoiTracker.DefaultExitMargin;
     }
+
+    internal BountyArrivals BountyArrivals { get; }
+
+    internal BountyCommands BountyCommands { get; }
+
+    internal BountyKillCounter BountyKills { get; }
 
     internal Carbon.Maps.Caverns.CavePortalStreamer CavePortals { get; }
 
@@ -88,5 +83,5 @@ internal sealed class SettlementParts
 
     internal WanderingTraderService Wanderer { get; }
 
-    internal WorldBountyCoordinator WorldBounties { get; }
+    internal BountyBoardService WorldBounties { get; }
 }

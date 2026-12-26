@@ -7,7 +7,6 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Codex;
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
@@ -23,7 +22,6 @@ using Carbon.Items.Definitions;
 using Carbon.Maps.Settlements;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.World;
 using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World.Seasons;
@@ -40,7 +38,7 @@ internal sealed class SeasonService
         [["none"], ["tet"], ["hung_kings"], ["mid_autumn"], ["halloween"], ["christmas"]];
 
     private readonly PlayerRegistry _players;
-    private readonly WorldSimulation _simulation;
+    private readonly NpcReach _people;
     private readonly VillagerStaffing _staffing;
     private readonly bool _hub;
     private readonly WorldTables _tables;
@@ -65,7 +63,7 @@ internal sealed class SeasonService
 
     public SeasonService(
         PlayerRegistry players,
-        WorldSimulation simulation,
+        NpcReach people,
         VillagerStaffing staffing,
         bool hub,
         WorldTables tables,
@@ -90,7 +88,7 @@ internal sealed class SeasonService
         _clock = clock;
         _characters = characters;
         _players = players;
-        _simulation = simulation;
+        _people = people;
         _staffing = staffing;
         _hub = hub;
         _outbound = outbound;
@@ -248,11 +246,7 @@ internal sealed class SeasonService
             }
 
             if (keeperNetworkId != _keeper || keeperNetworkId == 0UL ||
-                !_simulation.TryGetEntityByNetworkId(keeperNetworkId, out Entity keeper) ||
-                !_simulation.Entities.HasTransform(keeper) || !_simulation.Entities.HasTransform(state.Entity) ||
-                Vector2.DistanceSquared(
-                    _simulation.Entities.GetTransform(state.Entity).Position,
-                    _simulation.Entities.GetTransform(keeper).Position) > EconomyService.VendorRangeSq)
+                !_people.TryGetBody(keeperNetworkId, out Entity keeper) || !_people.IsBeside(state.Entity, keeper))
             {
                 return OpStatus.OutOfRange;
             }

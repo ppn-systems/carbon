@@ -29,4 +29,7 @@ internal enum UiPixelGlyph : byte
 
     /// <summary>Head and shoulders: a person.</summary>
     Person = 15,
+
+    /// <summary>A flame: the Potential a hero has to spend.</summary>
+    Potential = 16,
 }

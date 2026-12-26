@@ -12,7 +12,7 @@ internal sealed class RiftParts
     {
         this.Payouts = built.Ground.Shared.RiftPayouts;
         this.Desk = new RiftKeeperDesk(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Npcs, built.Character.BagLocks);
+            built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Ground.NpcReach, built.Character.BagLocks);
         if (!built.Ground.Traits.IsRift)
         {
             return;

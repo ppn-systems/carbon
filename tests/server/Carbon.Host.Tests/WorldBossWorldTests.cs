@@ -616,11 +616,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         WorldBossFixture f = new(players: 2);
         f.Raise();
         ushort kind = f.World.WorldBoss.WorldBossArchetype;
-        f.World.BountyCoordinator.SetBountyService(new BountyService(
-            TestGameplayEntropy.Create(1UL),
-            TestGameplayEntropy.Key(1UL),
-            new InMemoryBountyStore(),
-            new BountyBoardPolicy([kind], [kind], [1], [kind], [362], 362)));
+        f.World.Shared.Bounties!.Service.UpdatePolicy(new BountyBoardPolicy([kind], [kind], [kind]));
         f.World.LeaveWorld(1UL);
         f.Enter(1UL);
         f.Protect();

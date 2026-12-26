@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.Numerics;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
@@ -10,34 +8,30 @@ using Carbon.Contracts.Common;
 using Carbon.Economy;
 using Carbon.Economy.Trading;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Commerce;
 
 /// <summary>
-/// Who may deal with which trader (ADR-025): a living player within <see cref="EconomyService.VendorRangeSq"/> of a
+/// Who may deal with which trader (ADR-025): a living player who stands beside a
 /// trader NPC that has not departed. Call under the world lock.
 /// </summary>
 internal sealed class TraderReach
 {
-    private readonly PlayerRegistry _players;
-    private readonly WorldSimulation _simulation;
-    private readonly Dictionary<ulong, NpcActorProfile> _actors;
+    private readonly LivingPlayers _living;
+    private readonly NpcReach _people;
     private readonly WorldTables _tables;
     private readonly TimeProvider _time;
     private readonly Func<ulong, int> _stageOf;
 
     public TraderReach(
-        PlayerRegistry players,
-        WorldSimulation simulation,
-        Dictionary<ulong, NpcActorProfile> actors,
+        LivingPlayers living,
+        NpcReach people,
         WorldTables tables,
         TimeProvider time,
         Func<ulong, int> stageOf)
     {
-        _players = players ?? throw new ArgumentNullException(nameof(players));
-        _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-        _actors = actors ?? throw new ArgumentNullException(nameof(actors));
+        _living = living ?? throw new ArgumentNullException(nameof(living));
+        _people = people ?? throw new ArgumentNullException(nameof(people));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _stageOf = stageOf ?? throw new ArgumentNullException(nameof(stageOf));
@@ -47,7 +41,7 @@ internal sealed class TraderReach
     {
         counter = default;
         GameEconomy? economy = _tables.Economy;
-        if (!_players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead || !_simulation.Entities.HasTransform(state.Entity))
+        if (!_living.TryGet(connectionId, out PlayerState? state, out _))
         {
             return OpStatus.Forbidden;
         }
@@ -57,8 +51,8 @@ internal sealed class TraderReach
             return OpStatus.Forbidden;
         }
 
-        if (!_actors.TryGetValue(traderNetworkId, out NpcActorProfile meta) || meta.TraderProfileId is null ||
-            !_simulation.TryGetEntityByNetworkId(traderNetworkId, out Entity npc) || !_simulation.Entities.HasTransform(npc))
+        if (!_people.TryGetPerson(traderNetworkId, out NpcActorProfile meta) || meta.TraderProfileId is null ||
+            !_people.TryGetBody(traderNetworkId, out Entity npc))
         {
             return OpStatus.NotFound;
         }
@@ -69,9 +63,7 @@ internal sealed class TraderReach
             return OpStatus.NotFound;
         }
 
-        Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
-        Vector2 npcPos = _simulation.Entities.GetTransform(npc).Position;
-        if (Vector2.DistanceSquared(playerPos, npcPos) > EconomyService.VendorRangeSq)
+        if (!_people.IsBeside(state.Entity, npc))
         {
             return OpStatus.OutOfRange;
         }
