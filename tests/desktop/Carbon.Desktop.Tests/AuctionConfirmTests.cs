@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Input;
@@ -31,7 +30,6 @@ public sealed class AuctionConfirmTests : IDisposable
 
     private readonly SubstituteWorldSession _session = new();
     private readonly HudUiState _state = new();
-    private readonly AuctionInteraction _interaction;
     private readonly ManualClock _clock = new();
     private readonly HudOverlayRenderer _hud;
 
@@ -40,8 +38,7 @@ public sealed class AuctionConfirmTests : IDisposable
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100L);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state);
-        _interaction = new AuctionInteraction(_session, _hud, _clock);
+            Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
     }
 
     public void Dispose()
@@ -137,7 +134,9 @@ public sealed class AuctionConfirmTests : IDisposable
     private static AuctionContents Contents(AuctionEntry[]? found = null, AuctionEntry[]? mine = null) =>
         new(default, 0, found?.Length ?? 0, found ?? [], mine ?? [], []);
 
-    private void Click(RectangleF rect) => _interaction.HandleWindowInput(
+    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(_session, StationFrames.Of(in input, width, height));
+
+    private void Click(RectangleF rect) => this.Deliver(
         default(DesktopInputFrame) with
         {
             MouseScreenPosition = new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f)),

@@ -5,9 +5,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.VectorArt;
 using System.Numerics;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
@@ -16,7 +14,6 @@ using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 using FluentAssertions;
@@ -89,21 +86,19 @@ public sealed class MakingWindowScrollTests : IDisposable
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), new HudUiState());
         hud.RepairWindow.Open(RepairVenue.Station);
-        using UiScaleState scale = new(static () => null);
-        RepairInteraction interaction = new(_world, hud.State.Windows, hud.RepairWindow, new DesktopOptions(), scale);
         (float ox, float oy) = RepairLayout.Origin(Width, Height);
         Vector2 row = Center(RepairLayout.ItemRowRect(ox, oy, 0));
-        interaction.HandleWindowInput(Pointer(row, pressed: true), Width, Height);
+        hud.Input.DeliverInput(_world, StationFrames.Of(Pointer(row, pressed: true), Width, Height));
         RectangleF track = RepairLayout.ScrollTrack(ox, oy);
         Vector2 grab = new(Center(track).X, track.Y + 2f);
 
-        interaction.HandleWindowInput(Pointer(grab, pressed: true), Width, Height);
-        interaction.HandleWindowInput(Pointer(grab + new Vector2(0f, track.Height), pressed: false), Width, Height);
+        hud.Input.DeliverInput(_world, StationFrames.Of(Pointer(grab, pressed: true), Width, Height));
+        hud.Input.DeliverInput(_world, StationFrames.Of(Pointer(grab + new Vector2(0f, track.Height), pressed: false), Width, Height));
 
         hud.RepairWindow.State.Range.First.Should().Be(hud.RepairWindow.State.Range.Max).And.BePositive();
-        interaction.HandleWindowInput(Pointer(row, pressed: true), Width, Height);
+        hud.Input.DeliverInput(_world, StationFrames.Of(Pointer(row, pressed: true), Width, Height));
         hud.RepairWindow.State.Scroll(-100);
-        interaction.HandleWindowInput(Pointer(row, pressed: false), Width, Height);
+        hud.Input.DeliverInput(_world, StationFrames.Of(Pointer(row, pressed: false), Width, Height));
         hud.RepairWindow.State.Range.First.Should().Be(0);
     }
 

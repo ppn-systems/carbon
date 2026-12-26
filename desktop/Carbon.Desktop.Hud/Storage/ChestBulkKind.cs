@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Gameplay.Storage;
+namespace Carbon.Desktop.Hud.Storage;
 
 /// <summary>Which bulk move a storage chest is running.</summary>
 internal enum ChestBulkKind : byte

@@ -14,7 +14,7 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Actors;
-using Carbon.Desktop.Gameplay.Storage;
+using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Graphics.Batching.Common;
 

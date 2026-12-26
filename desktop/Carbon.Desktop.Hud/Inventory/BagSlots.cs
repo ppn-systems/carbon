@@ -5,7 +5,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
-namespace Carbon.Desktop.Gameplay.Interaction;
+namespace Carbon.Desktop.Hud.Inventory;
 
 /// <summary>The stacks a window may take from: the bag, never a worn slot.</summary>
 internal static class BagSlots
