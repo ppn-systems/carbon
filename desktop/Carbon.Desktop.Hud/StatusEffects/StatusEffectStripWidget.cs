@@ -230,7 +230,7 @@ internal sealed class StatusEffectStripWidget
 
         if (!this.IsPanelOpen && _tooltipText is not null)
         {
-            spriteBatch.DrawOutlinedString(numericFont, _tooltipText, new Vector2(_tooltipBox.X + TooltipTextInset, _tooltipBox.Y + 5f), UiPalette.TextPrimary, outline, 1, 1f);
+            spriteBatch.DrawOutlinedString(numericFont, _tooltipText, new Vector2(_tooltipBox.X + TooltipTextInset, _tooltipBox.Y + 5f), UiPalette.TextPrimary, outline, 1f);
         }
 
         if (this.IsPanelOpen && catalog.TryGet(this.SelectedEffectId, out StatusEffectDefinition def))

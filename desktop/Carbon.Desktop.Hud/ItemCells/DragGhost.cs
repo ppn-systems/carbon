@@ -37,6 +37,6 @@ internal static class DragGhost
 
         Span<char> text = stackalloc char[NumberText.MaxLength];
         int length = GameText.Numbers.Quantity(amount, text);
-        spriteBatch.DrawOutlinedString(font, text[..length], pointer + new Vector2(8f, 5f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, text[..length], pointer + new Vector2(8f, 5f), UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
     }
 }

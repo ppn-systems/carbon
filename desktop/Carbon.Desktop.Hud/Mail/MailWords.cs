@@ -18,7 +18,7 @@ internal static class MailWords
         if (text.Length > 0)
         {
             f.SpriteBatch.DrawOutlinedString(
-                f.Font, text, new Vector2(MathF.Floor(x), MathF.Floor(y)), color, UiPalette.TextOutline, 1, scale);
+                f.Font, text, new Vector2(MathF.Floor(x), MathF.Floor(y)), color, UiPalette.TextOutline, scale);
         }
     }
 

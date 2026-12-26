@@ -41,7 +41,7 @@ internal static class MaterialRow
         ArgumentNullException.ThrowIfNull(note);
         float countLeft = MathF.Floor(row.Right - UiMetrics.Space1 - font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.BodyScale).Width);
         float textY = MathF.Floor(row.Y + ((row.Height - (font.LineHeight * UiMetrics.BodyScale)) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, count, new Vector2(countLeft, textY), enough ? UiPalette.SuccessText : Missing, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
+        spriteBatch.DrawOutlinedString(font, count, new Vector2(countLeft, textY), enough ? UiPalette.SuccessText : Missing, UiPalette.TextOutline, UiMetrics.BodyScale);
         float nameRight = countLeft - UiMetrics.Space2;
         if (!enough)
         {

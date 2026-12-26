@@ -122,10 +122,10 @@ internal static class MountsFilmstrip
             sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
             ColorRgba ink = new(0, 0, 0, 255);
             ColorRgba white = new(241, 245, 249, 255);
-            sprites.DrawOutlinedString(font, $"{mount.Title.ToUpperInvariant()}: SIDE, FRONT, BACK; BLACK, GRAZING, REDUCE MOTION, THROWN", new Vector2(12f, 8f), white, ink, 1, 0.9f);
+            sprites.DrawOutlinedString(font, $"{mount.Title.ToUpperInvariant()}: SIDE, FRONT, BACK; BLACK, GRAZING, REDUCE MOTION, THROWN", new Vector2(12f, 8f), white, ink, 0.9f);
             for (int col = 0; col < s_columns.Length; col++)
             {
-                sprites.DrawOutlinedString(font, s_columns[col].Label, new Vector2(FirstX + (col * Column) - 26f, 30f), white, ink, 1, 0.65f);
+                sprites.DrawOutlinedString(font, s_columns[col].Label, new Vector2(FirstX + (col * Column) - 26f, 30f), white, ink, 0.65f);
             }
 
             sprites.End();

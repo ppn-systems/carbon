@@ -98,10 +98,10 @@ internal sealed class CatchPlateRenderer
         }
 
         float x = _plate.X + HudPlate.EdgeWidth + PadX;
-        ColorRgba outline = NameplateStyle.Outline(_alpha);
-        spriteBatch.DrawOutlinedString(font, _name, new Vector2(x, _plate.Y + PadY), NameplateStyle.Fade(UiPalette.TextPrimary, _alpha), outline, 1, NameScale);
+        ColorRgba outline = NameplateStyle.Fade(UiPalette.TextOutline, _alpha);
+        spriteBatch.DrawOutlinedString(font, _name, new Vector2(x, _plate.Y + PadY), NameplateStyle.Fade(UiPalette.TextPrimary, _alpha), outline, NameScale);
         spriteBatch.DrawOutlinedString(
-            font, _rarity, new Vector2(x, MathF.Floor(_plate.Y + PadY + _nameHeight)), NameplateStyle.Fade(_bar, _alpha), outline, 1, RarityScale);
+            font, _rarity, new Vector2(x, MathF.Floor(_plate.Y + PadY + _nameHeight)), NameplateStyle.Fade(_bar, _alpha), outline, RarityScale);
     }
 
     // The smallest box over both; an empty badge asks for nothing.

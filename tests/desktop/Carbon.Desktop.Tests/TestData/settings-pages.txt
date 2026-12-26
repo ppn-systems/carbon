@@ -2,8 +2,90 @@
 stops [228,178,236,22] [228,202,236,22] [228,226,236,22] [228,250,236,22] [228,274,236,22] [228,298,236,22] [228,322,236,22] [228,346,236,22] [228,370,236,22] [228,394,236,22] [228,418,236,22] [228,442,236,22] [228,466,236,22] [228,490,236,22] [228,514,236,22] [472,178,236,22] [472,202,236,22] [472,226,236,22] [472,250,236,22] [472,274,236,22] [472,298,236,22] [472,322,236,22] [472,346,236,22] [472,370,236,22] [472,394,236,22] [472,418,236,22] [472,442,236,22] [472,466,236,22] [472,490,236,22] [472,514,236,22] [716,178,164,22] [716,202,164,22] [716,226,164,22] [716,250,164,22] [716,274,164,22] [716,298,164,22] [716,322,164,22] [716,346,164,22] [716,370,164,22] [888,178,164,22] [888,202,164,22] [888,226,164,22] [888,250,164,22] [888,274,164,22] [888,298,164,22] [888,322,164,22] [888,346,164,22] [888,370,164,22] [216,578,250,40] [510,578,260,40]
 skin 104 44B34AEC1D1E9211
 shapes 0 E3B0C44298FC1C14
-text 1358 0AA067D44FEBDEB2
-  952,208 Skill 2
+text 1212 93DD31EDE3D98F44
+  229,152 Moving and acting
+  472,152 Windows and building
+  717,152 Hotbar
+  888,152 Skills
+  258,184 W
+  305,184 Move up
+  260,208 S
+  305,208 Move down
+  259,232 A
+  305,232 Move left
+  260,256 D
+  305,256 Move right
+  250,280 Shift
+  304,280 Sprint
+  246,304 Space Jump
+  252,328 LMB
+  304,328 Attack/ Harvest
+  253,352 Tab
+  305,352 LockTarget
+  261,376 F
+  305,376 Interact/ Pickup
+  259,400 G
+  305,400 Harvest
+  259,424 V
+  304,424 Open / Close Door
+  259,448 X
+  305,448 Drop Item
+  260,472 T
+  305,472 Rest/ Sleep
+  261,495 /
+  304,496 Chat
+  256,520 Alt
+  305,520 Party Ping (+ Click)
+  505,184 E
+  549,184 Inventory
+  503,208 C
+  548,208 Crafting
+  504,232 U
+  549,232 Forge
+  504,256 N
+  549,256 Repair
+  505,280 B
+  549,280 Build Mode
+  505,304 R
+  549,304 Rotate Blueprint
+  504,328 Z
+  549,328 Demolish
+  503,352 O
+  549,352 Friends &Guild
+  503,376 M
+  548,376 World Map
+  504,400 J
+  548,400 Codex
+  505,424 L
+  548,424 Quest book
+  504,448 K
+  549,448 Pets
+  503,472 F1
+  549,472 Hide HUD
+  499,496 F12
+  548,496 Screenshot
+  500,520 F11
+  549,520 Fullscreen
+  743,184 1
+  781,184 Hotbar 1
+  743,208 2
+  781,208 Hotbar 2
+  742,232 3
+  781,232 Hotbar 3
+  742,256 4
+  781,256 Hotbar 4
+  742,280 5
+  781,280 Hotbar 5
+  742,304 6
+  781,304 Hotbar 6
+  742,328 7
+  781,328 Hotbar 7
+  742,352 8
+  781,352 Hotbar 8
+  742,376 9
+  781,376 Hotbar 9
+  901,184 Ctrl+1 Skill 1
+  900,208 Ctrl+2 Skill 2
   900,232 Ctrl+3 Skill 3
   899,256 Ctrl+4 Skill 4
   900,280 Ctrl+5 Skill 5
@@ -87,7 +169,7 @@ click [310,384,660,44] page=Hub scenes=1 saved: window: tiles:Zoom: Close|Graphi
 stops 
 skin 28 DC94E2D89400A84B
 shapes 79 93B37A584EE12224
-text 1206 FD3A396195D9718F
+text 268 948AFB69383C92A0
   217,120 Mods & Resource Packs
   384,166 Available (0)
   813,166 Selected (1)
@@ -100,7 +182,7 @@ text 1206 FD3A396195D9718F
 stops [326,191,310,36] [644,191,310,36] [326,231,310,36] [644,231,310,36] [326,271,310,36] [644,271,310,36] [326,311,310,36] [644,311,310,36] [326,351,310,36] [644,351,310,36] [326,391,310,36] [644,391,310,36] [326,431,310,36] [644,431,310,36] [326,471,310,36] [510,519,260,40]
 skin 106 CEB4CA58FF044171
 shapes 0 E3B0C44298FC1C14
-text 1620 D10B1B8839CD6834
+text 360 F304756F0D98A3D2
   339,204 Minimap
   656,204 Combat Numbers
   338,244 Screen Shake
@@ -144,7 +226,7 @@ click [510,519,260,40] page=Hub scenes=0 saved: window:
 stops [326,171,310,36] [644,171,310,36] [326,211,310,36] [644,211,310,36] [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [326,451,310,36] [326,491,310,36] [644,491,310,36] [510,539,260,40] [932,131,30,30]
 skin 133 A520B2BE86CA3EA7
 shapes 8 D0C0371805099EA3
-text 1926 B390E516ABF1A058
+text 428 7F1DE0636E3D48A8
   326,140 Options
   339,184 Minimap
   656,184 Combat Numbers
@@ -190,7 +272,7 @@ click [326,451,310,36] SettingChanged page=Options  now: saved: window:FrameCap=
 click [326,491,310,36] SettingChanged page=Options cheats now: saved: window:
 skin 133 A520B2BE86CA3EA7
 shapes 8 D0C0371805099EA3
-text 3295 EFFC5083C918FCEC
+text 740 A1E93AA294AFD22A
   326,140 Options
   339,184 Minimap
   656,184 Combat Numbers
@@ -218,59 +300,17 @@ text 3295 EFFC5083C918FCEC
   889,504 Survival
   656,504 Game Mode
   621,553 Done
-  455,300 Activate Cheats?
-  456,300 Activate Cheats?
-  457,300 Activate Cheats?
-  455,302 Activate Cheats?
-  457,302 Activate Cheats?
-  455,302 Activate Cheats?
+  454,300 ???????????????
   456,302 Activate Cheats?
-  457,302 Activate Cheats?
-  456,302 Activate Cheats?
-  456,336 Enabling cheats unlocks commands such as /tp, /give,
-  455,352 /time, /weather, and /god. Once activated, this world
-  455,373 will be marked as having used cheats.
-  457,336 Enabling cheats unlocks commands such as /tp, /give,
-  456,352 /time, /weather, and /god. Once activated, this world
-  456,373 will be marked as having used cheats.
-  458,336 Enabling cheats unlocks commands such as /tp, /give,
-  457,352 /time, /weather, and /god. Once activated, this world
-  457,373 will be marked as having used cheats.
-  456,336 Enabling cheats unlocks commands such as /tp, /give,
-  455,353 /time, /weather, and /god. Once activated, this world
-  455,374 will be marked as having used cheats.
-  458,336 Enabling cheats unlocks commands such as /tp, /give,
-  457,353 /time, /weather, and /god. Once activated, this world
-  457,374 will be marked as having used cheats.
-  456,338 Enabling cheats unlocks commands such as /tp, /give,
-  455,354 /time, /weather, and /god. Once activated, this world
-  455,375 will be marked as having used cheats.
-  457,338 Enabling cheats unlocks commands such as /tp, /give,
-  456,354 /time, /weather, and /god. Once activated, this world
-  456,375 will be marked as having used cheats.
-  458,338 Enabling cheats unlocks commands such as /tp, /give,
-  457,354 /time, /weather, and /god. Once activated, this world
-  457,375 will be marked as having used cheats.
+  455,334 ?????????????????????????????????????????????
+  454,351 ??????????????????????????????????????????????
+  454,372 ???????????????????????????????
   457,336 Enabling cheats unlocks commands such as /tp, /give,
   456,353 /time, /weather, and /god. Once activated, this world
   456,374 will be marked as having used cheats.
-  515,414 Continue
-  516,414 Continue
-  517,414 Continue
-  515,416 Continue
-  517,416 Continue
-  515,416 Continue
+  514,414 ????????
   516,416 Continue
-  517,416 Continue
-  516,416 Continue
-  710,414 Cancel
-  711,414 Cancel
-  712,414 Cancel
-  710,416 Cancel
-  712,416 Cancel
-  710,416 Cancel
-  711,416 Cancel
-  712,416 Cancel
+  709,414 ??????
   711,416 Cancel
 click [644,491,310,36] LockedGameModeAttempt page=Options  now: saved: window:
 click [510,539,260,40] SettingChanged page=Menu  now: saved: window:
@@ -279,7 +319,7 @@ click [932,131,30,30] SettingChanged page=Menu  now: saved: window:
 stops [420,227,440,42] [420,281,214,40] [646,281,214,40] [420,333,214,40] [646,333,214,40] [420,385,440,40] [420,439,440,42] [420,491,214,42] [646,491,214,42] [832,177,30,30]
 skin 47 1FBA867020F75421
 shapes 8 447D083C2555C6A8
-text 1098 68C17A7EC66EB299
+text 244 851C46D7820817D5
   426,186 Game Menu
   588,242 Back to Game
   490,295 Options...
@@ -304,7 +344,7 @@ click [832,177,30,30] Resume page=Menu  now: saved: window:
 stops 
 skin 28 DC94E2D89400A84B
 shapes 79 93B37A584EE12224
-text 1206 FD3A396195D9718F
+text 268 948AFB69383C92A0
   217,120 Mods & Resource Packs
   384,166 Available (0)
   813,166 Selected (1)
@@ -317,7 +357,7 @@ text 1206 FD3A396195D9718F
 stops [326,191,310,36] [644,191,310,36] [326,231,310,36] [644,231,310,36] [326,271,310,36] [644,271,310,36] [326,311,310,36] [644,311,310,36] [326,351,310,36] [644,351,310,36] [326,391,310,36] [644,391,310,36] [326,431,310,36] [644,431,310,36] [326,471,310,36] [510,519,260,40] [932,151,30,30]
 skin 126 119E66EFB7E8F4DA
 shapes 8 280891B4DD24E7ED
-text 1683 8CC334EDC25312AE
+text 374 F1E51A87CE91A06E
   326,160 Options
   339,204 Minimap
   656,204 Combat Numbers
@@ -363,7 +403,90 @@ click [932,151,30,30] SettingChanged page=Menu  now: saved: window:
 stops [228,178,236,22] [228,202,236,22] [228,226,236,22] [228,250,236,22] [228,274,236,22] [228,298,236,22] [228,322,236,22] [228,346,236,22] [228,370,236,22] [228,394,236,22] [228,418,236,22] [228,442,236,22] [228,466,236,22] [228,490,236,22] [228,514,236,22] [472,178,236,22] [472,202,236,22] [472,226,236,22] [472,250,236,22] [472,274,236,22] [472,298,236,22] [472,322,236,22] [472,346,236,22] [472,370,236,22] [472,394,236,22] [472,418,236,22] [472,442,236,22] [472,466,236,22] [472,490,236,22] [472,514,236,22] [716,178,164,22] [716,202,164,22] [716,226,164,22] [716,250,164,22] [716,274,164,22] [716,298,164,22] [716,322,164,22] [716,346,164,22] [716,370,164,22] [888,178,164,22] [888,202,164,22] [888,226,164,22] [888,250,164,22] [888,274,164,22] [888,298,164,22] [888,322,164,22] [888,346,164,22] [888,370,164,22] [216,578,250,40] [510,578,260,40] [1042,92,30,30]
 skin 124 FE28192C7B4EC4CE
 shapes 8 471A05B8CF51D587
-text 1430 BE56A32792AF631B
+text 1228 F58B217B2BA27407
+  216,100 Controls
+  229,152 Moving and acting
+  472,152 Windows and building
+  717,152 Hotbar
+  888,152 Skills
+  258,184 W
+  305,184 Move up
+  260,208 S
+  305,208 Move down
+  259,232 A
+  305,232 Move left
+  260,256 D
+  305,256 Move right
+  250,280 Shift
+  304,280 Sprint
+  246,304 Space Jump
+  252,328 LMB
+  304,328 Attack/ Harvest
+  253,352 Tab
+  305,352 LockTarget
+  261,376 F
+  305,376 Interact/ Pickup
+  259,400 G
+  305,400 Harvest
+  259,424 V
+  304,424 Open / Close Door
+  259,448 X
+  305,448 Drop Item
+  260,472 T
+  305,472 Rest/ Sleep
+  261,495 /
+  304,496 Chat
+  256,520 Alt
+  305,520 Party Ping (+ Click)
+  505,184 E
+  549,184 Inventory
+  503,208 C
+  548,208 Crafting
+  504,232 U
+  549,232 Forge
+  504,256 N
+  549,256 Repair
+  505,280 B
+  549,280 Build Mode
+  505,304 R
+  549,304 Rotate Blueprint
+  504,328 Z
+  549,328 Demolish
+  503,352 O
+  549,352 Friends &Guild
+  503,376 M
+  548,376 World Map
+  504,400 J
+  548,400 Codex
+  505,424 L
+  548,424 Quest book
+  504,448 K
+  549,448 Pets
+  503,472 F1
+  549,472 Hide HUD
+  499,496 F12
+  548,496 Screenshot
+  500,520 F11
+  549,520 Fullscreen
+  743,184 1
+  781,184 Hotbar 1
+  743,208 2
+  781,208 Hotbar 2
+  742,232 3
+  781,232 Hotbar 3
+  742,256 4
+  781,256 Hotbar 4
+  742,280 5
+  781,280 Hotbar 5
+  742,304 6
+  781,304 Hotbar 6
+  742,328 7
+  781,328 Hotbar 7
+  742,352 8
+  781,352 Hotbar 8
+  742,376 9
+  781,376 Hotbar 9
+  901,184 Ctrl+1 Skill 1
   900,208 Ctrl+2 Skill 2
   900,232 Ctrl+3 Skill 3
   899,256 Ctrl+4 Skill 4
@@ -430,7 +553,7 @@ click [1042,92,30,30] SettingChanged page=Menu  now: saved: window:
 stops [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [510,459,260,40]
 skin 67 559708640FA491C4
 shapes 0 E3B0C44298FC1C14
-text 954 806A68EA3B34481D
+text 212 1B51D45375B606B6
   600,260 100
   339,260 Master
   925,260 70
@@ -468,7 +591,7 @@ left on stop 4 saved:ui_volume=65
 stops [420,253,440,42] [420,307,214,40] [646,307,214,40] [420,359,214,40] [646,359,214,40] [420,411,440,40] [420,465,440,42] [832,203,30,30]
 skin 41 7DEFD1C2A3775C0F
 shapes 8 81FCBECCFC8911D9
-text 981 BFDCE777B108D0BA
+text 218 52F257C17F12162B
   426,212 Game Menu
   588,268 Back to Game
   490,321 Options...
@@ -489,7 +612,7 @@ click [832,203,30,30] Resume page=Menu  now: saved: window:
 stops [420,227,440,42] [420,281,214,40] [646,281,214,40] [420,333,214,40] [646,333,214,40] [420,385,214,40] [646,385,214,40] [420,439,440,42] [420,491,214,42] [646,491,214,42] [832,177,30,30]
 skin 50 DEAC267988CF18CA
 shapes 8 447D083C2555C6A8
-text 1170 2F9B7FEF52DCD080
+text 260 D2C155949263DAF7
   426,186 Game Menu
   588,242 Back to Game
   490,295 Options...
@@ -516,7 +639,7 @@ click [832,177,30,30] Resume page=Menu  now: saved: window:
 stops [420,253,440,42] [420,307,214,40] [646,307,214,40] [420,359,214,40] [646,359,214,40] [420,411,214,40] [646,411,214,40] [420,465,440,42] [832,203,30,30]
 skin 44 446AB7DA03B60E68
 shapes 8 81FCBECCFC8911D9
-text 1053 D05AF423BA6F7B8B
+text 234 8DC1DB62C3AA1BA6
   426,212 Game Menu
   588,268 Back to Game
   490,321 Options...
@@ -539,7 +662,7 @@ click [832,203,30,30] Resume page=Menu  now: saved: window:
 stops [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [510,459,260,40] [932,211,30,30]
 skin 87 DFD62C37F44716AB
 shapes 8 9F4523829F4F4D96
-text 999 5AD7D4E0A9DF129C
+text 222 85F60F4D51BE500A
   326,220 Audio
   600,260 100
   339,260 Master
@@ -574,7 +697,90 @@ click [932,211,30,30] SettingChanged page=Menu  now: saved: window:
 stops [228,178,236,22] [228,202,236,22] [228,226,236,22] [228,250,236,22] [228,274,236,22] [228,298,236,22] [228,322,236,22] [228,346,236,22] [228,370,236,22] [228,394,236,22] [228,418,236,22] [228,442,236,22] [228,466,236,22] [228,490,236,22] [228,514,236,22] [472,178,236,22] [472,202,236,22] [472,226,236,22] [472,250,236,22] [472,274,236,22] [472,298,236,22] [472,322,236,22] [472,346,236,22] [472,370,236,22] [472,394,236,22] [472,418,236,22] [472,442,236,22] [472,466,236,22] [472,490,236,22] [472,514,236,22] [716,178,164,22] [716,202,164,22] [716,226,164,22] [716,250,164,22] [716,274,164,22] [716,298,164,22] [716,322,164,22] [716,346,164,22] [716,370,164,22] [888,178,164,22] [888,202,164,22] [888,226,164,22] [888,250,164,22] [888,274,164,22] [888,298,164,22] [888,322,164,22] [888,346,164,22] [888,370,164,22] [216,578,250,40] [510,578,260,40] [1042,92,30,30]
 skin 124 FE28192C7B4EC4CE
 shapes 8 471A05B8CF51D587
-text 1430 BE56A32792AF631B
+text 1228 F58B217B2BA27407
+  216,100 Controls
+  229,152 Moving and acting
+  472,152 Windows and building
+  717,152 Hotbar
+  888,152 Skills
+  258,184 W
+  305,184 Move up
+  260,208 S
+  305,208 Move down
+  259,232 A
+  305,232 Move left
+  260,256 D
+  305,256 Move right
+  250,280 Shift
+  304,280 Sprint
+  246,304 Space Jump
+  252,328 LMB
+  304,328 Attack/ Harvest
+  253,352 Tab
+  305,352 LockTarget
+  261,376 F
+  305,376 Interact/ Pickup
+  259,400 G
+  305,400 Harvest
+  259,424 V
+  304,424 Open / Close Door
+  259,448 X
+  305,448 Drop Item
+  260,472 T
+  305,472 Rest/ Sleep
+  261,495 /
+  304,496 Chat
+  256,520 Alt
+  305,520 Party Ping (+ Click)
+  505,184 E
+  549,184 Inventory
+  503,208 C
+  548,208 Crafting
+  504,232 U
+  549,232 Forge
+  504,256 N
+  549,256 Repair
+  505,280 B
+  549,280 Build Mode
+  505,304 R
+  549,304 Rotate Blueprint
+  504,328 Z
+  549,328 Demolish
+  503,352 O
+  549,352 Friends &Guild
+  503,376 M
+  548,376 World Map
+  504,400 J
+  548,400 Codex
+  505,424 L
+  548,424 Quest book
+  504,448 K
+  549,448 Pets
+  503,472 F1
+  549,472 Hide HUD
+  499,496 F12
+  548,496 Screenshot
+  500,520 F11
+  549,520 Fullscreen
+  743,184 1
+  781,184 Hotbar 1
+  743,208 2
+  781,208 Hotbar 2
+  742,232 3
+  781,232 Hotbar 3
+  742,256 4
+  781,256 Hotbar 4
+  742,280 5
+  781,280 Hotbar 5
+  742,304 6
+  781,304 Hotbar 6
+  742,328 7
+  781,328 Hotbar 7
+  742,352 8
+  781,352 Hotbar 8
+  742,376 9
+  781,376 Hotbar 9
+  901,184 Ctrl+1 Skill 1
   900,208 Ctrl+2 Skill 2
   900,232 Ctrl+3 Skill 3
   899,256 Ctrl+4 Skill 4
@@ -641,7 +847,7 @@ click [1042,92,30,30] SettingChanged page=Menu  now: saved: window:
 stops [326,251,310,36] [644,251,310,36] [326,291,310,36] [644,291,310,36] [326,331,310,36] [644,331,310,36] [326,371,310,36] [644,371,310,36] [326,411,310,36] [644,411,310,36] [510,459,260,40] [932,211,30,30]
 skin 87 DFD62C37F44716AB
 shapes 8 9F4523829F4F4D96
-text 999 5AD7D4E0A9DF129C
+text 222 85F60F4D51BE500A
   326,220 Audio
   600,260 100
   339,260 Master
@@ -676,7 +882,7 @@ click [932,211,30,30] SettingChanged page=Menu  now: saved: window:
 stops [440,195,400,40] [440,271,400,40] [440,347,400,40] [440,405,400,40] [440,453,400,40] [510,541,260,40] [932,129,30,30]
 skin 32 A5AE1B0E3E9CD58F
 shapes 125 8ACEBC3CF94E2807
-text 1233 7F013872E62923FB
+text 274 7CEAFF227D94C1D4
   326,138 Account
   440,176 Current password
   441,252 New password

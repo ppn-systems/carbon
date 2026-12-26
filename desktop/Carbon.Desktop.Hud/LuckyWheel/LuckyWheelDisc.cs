@@ -80,7 +80,7 @@ internal static class LuckyWheelDisc
             ReadOnlySpan<char> amount = text[..Compact(table.Wedges[i], text)];
             float width = f.Font.MeasureString(amount, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
             f.SpriteBatch.DrawOutlinedString(
-                f.Font, amount, new Vector2(at.X - (width * 0.5f), at.Y - 7f), UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+                f.Font, amount, new Vector2(at.X - (width * 0.5f), at.Y - 7f), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }
 

@@ -169,7 +169,7 @@ internal sealed class PartyFrameWidget
         ArgumentNullException.ThrowIfNull(party);
         this.Refresh(party, progression);
         ColorRgba outline = UiPalette.TextOutline;
-        spriteBatch.DrawOutlinedString(font, GameText.Get("party.title"), new Vector2(X + Pad, at.Top + 4f), UiPalette.TextWarm, outline, 1, UiMetrics.BodyScale);
+        spriteBatch.DrawOutlinedString(font, GameText.Get("party.title"), new Vector2(X + Pad, at.Top + 4f), UiPalette.TextWarm, outline, UiMetrics.BodyScale);
         RectangleF leave = LeaveRect(in at);
         UiButton.DrawLabel(spriteBatch, font, GameText.Get("party.leave"), in leave, UiButtonState.Normal, UiMetrics.CaptionScale);
         for (int i = 0; i < party.Members.Count; i++)

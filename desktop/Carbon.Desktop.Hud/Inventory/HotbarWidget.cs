@@ -253,7 +253,7 @@ internal sealed class HotbarWidget
                 RectangleF slot = SlotRect(i, inventory.SelectedHotbarSlot, viewportWidth, viewportHeight);
                 float width = numericFont.MeasureString(label, TextLayoutOptions.Default, 1f).Width;
                 Vector2 at = new(MathF.Floor(slot.X + ((slot.Width - width) * 0.5f)), MathF.Round(slot.Y - 4f - rise));
-                spriteBatch.DrawOutlinedString(numericFont, label, at, s_gainText with { A = (byte)(255f * alpha) }, black with { A = (byte)(black.A * alpha) }, 1, 1f);
+                spriteBatch.DrawOutlinedString(numericFont, label, at, s_gainText with { A = (byte)(255f * alpha) }, black with { A = (byte)(black.A * alpha) }, 1f);
             }
         }
     }
