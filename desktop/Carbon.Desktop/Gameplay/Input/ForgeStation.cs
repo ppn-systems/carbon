@@ -4,8 +4,6 @@ using System;
 using System.Globalization;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Windows;
 
@@ -14,7 +12,6 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// <summary>Opens and closes the forge window, which needs a forge station in reach (ADR-024).</summary>
 internal sealed class ForgeStation(
     IWorldSession session,
-    Action<string, NoticeTone> notify,
     HudWindowRegistry windows,
     ForgeWindow window,
     InventoryInputController inventoryInput,
@@ -23,23 +20,20 @@ internal sealed class ForgeStation(
     private bool _previewStarted;
 
     /// <summary>
-    /// Opens the forge enhancement window (ADR-024). This is the one entry point for every forge context: the
-    /// <c>U</c> key, interacting at a placed Forge Anvil, and clicking any NPC whose spec has
-    /// <c>NpcCapabilities.ForgeArtisan</c> (the sanctuary or a village blacksmith). The server accepts the enhance
-    /// command near the same stations (<c>InventoryService.IsNearForgeStation</c>).
+    /// Opens the forge enhancement window (ADR-024) from the world: the <c>U</c> key, interacting at a placed Forge
+    /// Anvil, and clicking any NPC whose spec has <c>NpcCapabilities.ForgeArtisan</c> (the sanctuary or a village
+    /// blacksmith). Whether a station is in reach is <see cref="ForgeWindow.TryOpen"/>'s to say, which the trader window
+    /// asks too.
     /// </summary>
     /// <returns><see langword="true"/> when the window is open; <see langword="false"/> when no forge station is in reach.</returns>
     public bool Open()
     {
-        if (!session.IsNearForgeStation())
+        if (!window.TryOpen(session))
         {
-            notify(GameText.Get("forge.need_station"), NoticeTone.Warning);
             return false;
         }
 
-        windows.CloseAll();
         inventoryInput.ResetDragState();
-        windows.Open(window);
         return true;
     }
 

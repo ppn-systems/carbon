@@ -36,7 +36,10 @@ public abstract class HudWindow
     /// <summary>Gets whether a stack of this window hangs on the pointer.</summary>
     internal virtual bool IsCarryingStack => false;
 
-    /// <summary>Gets whether the window's whole input is <see cref="HandlePointer"/>; the others are driven by the scene.</summary>
+    /// <summary>
+    /// Gets whether the window's whole input is its left clicks, given to <see cref="HandlePointer"/>; the others hear the
+    /// held pointer, the right button, Enter and Tab too.
+    /// </summary>
     internal virtual bool TakesPointerOnly => false;
 
     internal void Join(HudWindowRegistry registry, int ordinal)
@@ -83,9 +86,46 @@ public abstract class HudWindow
     /// <summary>Gets whether the window's station is still within reach; a window opened at none always is.</summary>
     internal virtual bool StaysOpen(IWorldSession session) => true;
 
-    /// <summary>Takes a frame's pointer while the window is on top; the point and the size are in canvas units.</summary>
+    /// <summary>
+    /// Takes a frame's input while the window is on top; the point and the size are in canvas units. A window that does not
+    /// override it hears of its clicks, the held pointer, Enter and Tab one by one.
+    /// </summary>
     internal virtual void HandleInput(IWorldSession session, in HudWindowInput input)
     {
+        if (this.TakesPointerOnly)
+        {
+            if (input.LeftPressed)
+            {
+                _ = this.HandlePointer(session, in input);
+            }
+
+            return;
+        }
+
+        if (input.Tab && this.TextField is { IsFocused: true })
+        {
+            this.CycleTextFields();
+        }
+
+        if (input.Confirm)
+        {
+            this.HandleConfirm(session, in input);
+        }
+
+        if (input.LeftPressed)
+        {
+            _ = this.HandlePointer(session, in input);
+        }
+        else if (input.LeftHeld)
+        {
+            this.HandleDrag(session, in input);
+        }
+
+        if (input.RightPressed)
+        {
+            HudWindowInput right = input with { Button = HudMouseButton.Right };
+            _ = this.HandlePointer(session, in right);
+        }
     }
 
     internal virtual bool HitCloseButton(Vector2 mouse, int width, int height) => false;
@@ -104,21 +144,21 @@ public abstract class HudWindow
     }
 
     /// <summary>Handles a left click on the open window; the point and the size are in canvas units.</summary>
-    internal virtual bool HandlePointer(in HudPointer pointer) => false;
+    internal virtual bool HandlePointer(IWorldSession session, in HudWindowInput pointer) => false;
 
     /// <summary>Gets the field of the window that typed letters go to while it has the focus, or <see langword="null"/>.</summary>
     internal virtual TextFieldBuffer? TextField => null;
 
     /// <summary>Takes a wheel turn over the open window; returns whether it used it.</summary>
-    internal virtual bool HandleWheel(in HudPointer pointer, int notches) => false;
+    internal virtual bool HandleWheel(IWorldSession session, in HudWindowInput pointer, int notches) => false;
 
     /// <summary>Follows the pointer while the left button is held, for a scrollbar or a slider.</summary>
-    internal virtual void HandleDrag(in HudPointer pointer)
+    internal virtual void HandleDrag(IWorldSession session, in HudWindowInput pointer)
     {
     }
 
     /// <summary>Takes Enter.</summary>
-    internal virtual void HandleConfirm(in HudPointer pointer)
+    internal virtual void HandleConfirm(IWorldSession session, in HudWindowInput pointer)
     {
     }
 

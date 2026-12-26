@@ -55,8 +55,7 @@ public abstract class CraftingRecordTestBase : IDisposable
         }
     }
 
-    private protected HudPointer Pointer(Vector2 point, int width, int height) =>
-        new(this.Stage.World, this.Stage.World, null!, null!, point, width, height);
+    private protected static HudWindowInput Pointer(Vector2 point, int width, int height) => new(point, width, height);
 
     private protected static Vector2 RowPoint(in PlayerModalLayout layout, int row)
     {
@@ -67,7 +66,7 @@ public abstract class CraftingRecordTestBase : IDisposable
     private protected void Press(RectangleF rect, int width, int height)
     {
         Vector2 point = WindowRecordStage.Middle(in rect);
-        _ = this.Tab.HandlePointer(this.Pointer(point, width, height));
+        _ = this.Tab.HandlePointer(this.Stage.World, Pointer(point, width, height));
     }
 
     // Chooses the recipe by clicking its row, found by its name in the search box.

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Gameplay.Input;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -14,7 +15,6 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Fonts;
@@ -201,10 +201,10 @@ public sealed class HudUiScaleTests : IDisposable
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
         (float ox, float oy) = RepairLayout.Origin(1280, 720);
 
-        _hud.Input.DeliverInput(session, StationFrames.Of(Click(new Vector2(ox + RepairLayout.PanelW - 6f, oy + RepairLayout.PanelH - 6f) * 1.5f), 1920, 1080));
+        _hud.Input.DeliverInput(session, WindowFrames.Of(Click(new Vector2(ox + RepairLayout.PanelW - 6f, oy + RepairLayout.PanelH - 6f) * 1.5f), 1920, 1080));
         _hud.RepairWindow.IsOpen.Should().BeTrue("the click lands inside the window's bottom-right corner as drawn at 1.5x");
 
-        _hud.Input.DeliverInput(session, StationFrames.Of(Click(new Vector2(6f, 6f)), 1920, 1080));
+        _hud.Input.DeliverInput(session, WindowFrames.Of(Click(new Vector2(6f, 6f)), 1920, 1080));
         _hud.RepairWindow.IsOpen.Should().BeFalse("a click outside closes it");
     }
 
@@ -226,12 +226,10 @@ public sealed class HudUiScaleTests : IDisposable
         }
 
         repairButton.Should().NotBeNull("a blacksmith's window has a Repair button");
-        bool opened = false;
-        TradeInteraction trade = new(session, _hud, new DesktopOptions(), static (in _) => false, static () => false, () => opened = true);
 
-        trade.HandleWindowInput(Click(repairButton!.Value * 1.5f), 1920, 1080);
+        _hud.Input.DeliverInput(session, WindowFrames.Of(Click(repairButton!.Value * 1.5f), 1920, 1080));
 
-        opened.Should().BeTrue("the click lands on Repair as drawn at 1.5x");
+        _hud.RepairWindow.IsOpen.Should().BeTrue("the click lands on Repair as drawn at 1.5x");
     }
 
     [Fact]

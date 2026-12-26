@@ -29,6 +29,16 @@ internal sealed class GeometryCapture : IDisposable
         return result;
     }
 
+    /// <summary>Like <see cref="Draw"/>, with the triangles the pass would send to the GPU.</summary>
+    public (IReadOnlyList<VertexColor> Vertices, IReadOnlyList<ushort> Indices) Triangles(Action<GeometryBatch> draw)
+    {
+        this.Batch.Begin();
+        draw(this.Batch);
+        (VertexColor[], ushort[]) result = ([.. BatchContents.Vertices(this.Batch)], [.. BatchContents.Indices(this.Batch)]);
+        this.Batch.End();
+        return result;
+    }
+
     /// <summary>The packed value <see cref="VertexColor.Color"/> holds for <paramref name="color"/>.</summary>
     public static uint Packed(ColorRgba color) => color.PackedValue;
 

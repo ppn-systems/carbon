@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Gameplay.Input;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Auction;
@@ -134,7 +135,7 @@ public sealed class AuctionConfirmTests : IDisposable
     private static AuctionContents Contents(AuctionEntry[]? found = null, AuctionEntry[]? mine = null) =>
         new(default, 0, found?.Length ?? 0, found ?? [], mine ?? [], []);
 
-    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(_session, StationFrames.Of(in input, width, height));
+    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(_session, WindowFrames.Of(in input, width, height));
 
     private void Click(RectangleF rect) => this.Deliver(
         default(DesktopInputFrame) with

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Mail;
@@ -156,7 +155,7 @@ internal sealed class MailClicks(MailWindow window, TimeProvider time)
             return;
         }
 
-        this.Post();
+        _ = this.Session.Mail.TrySend(LetterDraft.Of(this.View, this.Session));
     }
 
     private (string To, string Text, long Gold, int Attachments) Asked()
@@ -168,31 +167,7 @@ internal sealed class MailClicks(MailWindow window, TimeProvider time)
             attachments.Add((slot, item.ItemId, item.Quantity));
         }
 
-        return (this.View.Recipient.Text.Trim(), this.View.Message.Text, this.TypedGold(), attachments.ToHashCode());
-    }
-
-    private long TypedGold() => long.TryParse(this.View.Gold.Text, NumberStyles.None, CultureInfo.InvariantCulture, out long typed) ? typed : 0L;
-
-    /// <summary>Sends the letter as written; the server checks everything.</summary>
-    public void Post()
-    {
-        Span<ushort> slots = stackalloc ushort[MailLimits.MaxItems];
-        Span<ushort> ids = stackalloc ushort[MailLimits.MaxItems];
-        Span<int> quantities = stackalloc int[MailLimits.MaxItems];
-        int count = 0;
-        for (int i = 0; i < this.View.Attached.Length; i++)
-        {
-            int slot = this.View.Attached[i];
-            ItemSlot item = slot < 0 ? ItemSlot.Empty : BagSlots.Read(this.Session, slot);
-            if (!item.IsEmpty)
-            {
-                (slots[count], ids[count], quantities[count]) = ((ushort)slot, (ushort)item.ItemId, item.Quantity);
-                count++;
-            }
-        }
-
-        _ = this.Session.Mail.TrySend(new MailDraft(
-            this.View.Recipient.Text.Trim(), this.View.Message.Text, this.TypedGold(), slots[..count].ToArray(), ids[..count].ToArray(), quantities[..count].ToArray()));
+        return (this.View.Recipient.Text.Trim(), this.View.Message.Text, LetterDraft.Gold(this.View), attachments.ToHashCode());
     }
 
     private void Edited()

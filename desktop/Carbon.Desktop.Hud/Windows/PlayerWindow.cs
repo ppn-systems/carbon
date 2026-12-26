@@ -118,13 +118,13 @@ public sealed class PlayerWindow : HudWindow
 
     internal override TextFieldBuffer? TextField => this.Active.TextField;
 
-    internal override bool HandlePointer(in HudPointer p) => this.Active.HandlePointer(in p);
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p) => this.Active.HandlePointer(session, in p);
 
-    internal override bool HandleWheel(in HudPointer p, int notches) => this.Active.HandleWheel(in p, notches);
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches) => this.Active.HandleWheel(session, in p, notches);
 
-    internal override void HandleDrag(in HudPointer p) => this.Active.HandleDrag(in p);
+    internal override void HandleDrag(IWorldSession session, in HudWindowInput p) => this.Active.HandleDrag(session, in p);
 
-    internal override void HandleConfirm(in HudPointer p) => this.Active.HandleConfirm(in p);
+    internal override void HandleConfirm(IWorldSession session, in HudWindowInput p) => this.Active.HandleConfirm(session, in p);
 
     internal override void CycleTextFields() => this.Active.CycleTextFields();
 

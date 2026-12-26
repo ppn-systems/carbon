@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Gameplay.Input;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Mail;
@@ -70,7 +71,7 @@ public sealed class MailReplyTests : IDisposable
         _hud.MailWindow.View.Message.Text.Should().Be("kept");
     }
 
-    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(_session, StationFrames.Of(in input, width, height));
+    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(_session, WindowFrames.Of(in input, width, height));
 
     private void ClickReply()
     {

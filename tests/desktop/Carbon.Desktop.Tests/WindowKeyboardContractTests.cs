@@ -17,7 +17,6 @@ using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Economy.Seasons;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
@@ -27,7 +26,6 @@ using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Character;
@@ -299,16 +297,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         for (int frame = 0; frame < 3; frame++)
         {
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0, ShiftHeld = shift });
-            _ = _hud.Input.RouteWindowClick(
-                _fake,
-                _fake,
-                Substitute.For<Carbon.Desktop.Abstractions.World.Trading.ITraderSession>(),
-                Substitute.For<Carbon.Desktop.Abstractions.Social.ISocialSession>(),
-                input.MouseScreenPosition,
-                input.LeftClickPressed,
-                Width,
-                Height,
-                input.ShiftHeld);
+            this.RouteWindowClick(in input);
         }
 
         _fake.SeasonExchanges.Should().Equal((7UL, item, (ushort)quantity));
@@ -355,7 +344,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     {
         OfferRecorder trade = new();
         _fake.Inner.PlayerTrade.Returns(trade);
-        PlayerTradeInteraction interaction = new(_fake, _hud, new DesktopOptions());
+        PlayerTradeDriver interaction = new(_fake, _hud, _clock);
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         _hud.PlayerTradeWindow.Show(new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []));
 
@@ -371,11 +360,14 @@ public sealed class WindowKeyboardContractTests : IDisposable
     }
 
     // What the scene does with a frame while a window the server holds is open.
-    private void Deliver(IWorldSession session, DesktopInputFrame input) => _hud.Input.DeliverInput(session, StationFrames.Of(in input, Width, Height));
+    private void Deliver(IWorldSession session, DesktopInputFrame input) => _hud.Input.DeliverInput(session, WindowFrames.Of(in input, Width, Height));
 
     // What the scene does with a click while a pointer-only window is open.
-    private bool RouteWindowClick(in DesktopInputFrame input) =>
-        _hud.Input.RouteWindowClick(_fake, _fake, Substitute.For<Carbon.Desktop.Abstractions.World.Trading.ITraderSession>(), Substitute.For<Carbon.Desktop.Abstractions.Social.ISocialSession>(), input.MouseScreenPosition, input.LeftClickPressed, Width, Height);
+    private void RouteWindowClick(in DesktopInputFrame input)
+    {
+        HudWindowInput frame = WindowFrames.Of(in input, Width, Height);
+        _hud.Input.DeliverInput(_fake, in frame);
+    }
 
     [Fact]
     public void Enter_InTheTower_StartsTheFocusedFloorOnce()
@@ -391,7 +383,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
             if (input.LeftClickPressed)
             {
-                _ = this.RouteWindowClick(in input);
+                this.RouteWindowClick(in input);
             }
         }
 
@@ -411,7 +403,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
             if (input.LeftClickPressed)
             {
-                _ = this.RouteWindowClick(in input);
+                this.RouteWindowClick(in input);
             }
         }
 
@@ -469,9 +461,8 @@ public sealed class WindowKeyboardContractTests : IDisposable
         this.Open(nameof(SocialWindow));
         _hud.SocialWindow.State.OpenConfirm(kind, "Friend");
 
-        HudPointer pointer = new(
-            _fake, _fake, Substitute.For<Carbon.Desktop.Abstractions.World.Trading.ITraderSession>(), _fake.Inner.Social, default, Width, Height);
-        _hud.Input.DeliverConfirm(in pointer);
+        HudWindowInput enter = new(default, Width, Height, Confirm: true);
+        _hud.Input.DeliverInput(_fake, in enter);
 
         _hud.SocialWindow.State.HasConfirmDialog.Should().Be(!confirms);
     }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Gameplay.Input;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
@@ -52,7 +53,7 @@ public sealed class ConfirmationTests : IDisposable
             Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
     }
 
-    private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(_session, StationFrames.Of(in input, Width, Height));
+    private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(_session, WindowFrames.Of(in input, Width, Height));
 
     public void Dispose()
     {
