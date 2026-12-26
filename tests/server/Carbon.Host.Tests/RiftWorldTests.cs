@@ -200,7 +200,7 @@ public sealed class RiftWorldTests
         }
 
         f.Time.Now += TimeSpan.FromMinutes(3);
-        f.Rift.RiftLedger!.TryGetHeld(party[0].Record.Id, [party[0].Record.Id], f.Time.Now, out _, out _, out _).Should().BeFalse("ten minutes have passed");
+        f.Rift.RiftLedger.TryGetHeld(party[0].Record.Id, [party[0].Record.Id], f.Time.Now, out _, out _, out _).Should().BeFalse("ten minutes have passed");
     }
 
     [Fact]
@@ -364,7 +364,7 @@ public sealed class RiftWorldTests
     public void HeldPair_TheLeadersWins_OrElseTheMostRecentlyDrawn(bool leaderHolds)
     {
         using RiftWorldFixture f = new();
-        RiftLedger ledger = f.Rift.RiftLedger!;
+        RiftLedger ledger = f.Rift.RiftLedger;
         DateTimeOffset now = f.Time.GetUtcNow();
         Guid leader = Guid.NewGuid();
         Guid older = Guid.NewGuid();

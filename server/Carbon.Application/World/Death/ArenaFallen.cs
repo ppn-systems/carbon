@@ -7,7 +7,7 @@ using Carbon.Application.World.Tower;
 namespace Carbon.Application.World.Death;
 
 /// <summary>A fall in the tower or a rift is the arena's to settle, not a death (ADR-031). Call under the world lock.</summary>
-internal sealed class ArenaFallen(TowerFates? tower, RiftService rift, bool isRiftWorld)
+internal sealed class ArenaFallen(TowerFates? tower, RiftFates? rift)
 {
     /// <summary>Takes the fallen player when this world is an arena.</summary>
     public bool TryTake(PlayerState victim)
@@ -16,11 +16,11 @@ internal sealed class ArenaFallen(TowerFates? tower, RiftService rift, bool isRi
         {
             tower.DieInTowerLocked(victim);
         }
-        else if (isRiftWorld)
+        else
         {
-            rift.DieInRiftLocked(victim);
+            rift?.DieInRiftLocked(victim);
         }
 
-        return tower is not null || isRiftWorld;
+        return tower is not null || rift is not null;
     }
 }
