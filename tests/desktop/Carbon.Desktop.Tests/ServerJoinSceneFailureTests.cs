@@ -35,7 +35,7 @@ public sealed partial class ServerJoinSceneTests
         scene.Update(_context, 0.016);
 
         scene.Mode.Should().Be(ServerJoinMode.Error);
-        scene.CurrentStatusMessage.Should().Be(GameText.Get("auth.server_closing"));
+        scene.Status.Message.Should().Be(GameText.Get("auth.server_closing"));
         _accounts.LoadForServer("127.0.0.1", 57207).Should().NotBeNull("the server did not refuse the token");
     }
 

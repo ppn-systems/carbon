@@ -676,30 +676,30 @@ focus 8: draws=27 vertices=13049 0675A718626C41B0
 search: draws=27 vertices=11913 F298BF06CDABD2B2
 question: draws=27 vertices=13041 1336F519619A58BF
 question delete focused: draws=27 vertices=15941 5A7A4229B95AB6EA
-create 0: draws=27 vertices=14960 2C32B68523ED3783
-create 1: draws=27 vertices=14992 058A5FFD91ED525C
-create 2: draws=27 vertices=14988 ABF3181826280B85
-create 3: draws=27 vertices=14988 63C27B17A7DFCF5A
-create 4: draws=27 vertices=14988 C13DF38B2512BCF2
-create 5: draws=27 vertices=14988 8199F89FF98378E1
-recreate 0: draws=27 vertices=14608 AB3159724EC730AC
-recreate 1: draws=27 vertices=14640 31DA461095291323
-recreate 2: draws=27 vertices=14636 09FDBF1D558D7FCC
-recreate 3: draws=27 vertices=14636 1BE607693BED1AF6
-recreate 4: draws=27 vertices=14636 3B8DF5F94C2E24E2
-recreate 5: draws=27 vertices=14636 4ACFEAD90309EFAC
-edit 0: draws=27 vertices=13088 AFE26691AC8CF104
-edit 1: draws=27 vertices=13100 955C42F0B22C863B
-edit 2: draws=27 vertices=13100 21074310D9B05325
-edit 3: draws=27 vertices=13100 CD927EC06301340A
-edit 4: draws=27 vertices=13104 89523A7409678101
-edit 5: draws=27 vertices=13100 104E9E191BF2E5CD
-edit cheats 0: draws=27 vertices=13096 F0EFF1372798A067
-edit cheats 1: draws=27 vertices=13124 AE692ECCADF25EA2
-edit cheats 2: draws=27 vertices=13124 6407B74BE618C972
-edit cheats 3: draws=27 vertices=13124 9E8EBB4C117A11DD
-edit cheats 4: draws=27 vertices=13124 D223C326F500F019
-edit cheats 5: draws=27 vertices=13128 1D3B5C0277A25542
+create 0: draws=27 vertices=14780 16C1B7996A4C9FE4
+create 1: draws=27 vertices=14812 1E11C6DA1F088815
+create 2: draws=27 vertices=14808 A351837E75E0D43E
+create 3: draws=27 vertices=14808 68754640EFE35285
+create 4: draws=27 vertices=14808 E0A8531717F87879
+create 5: draws=27 vertices=14808 19D696C11F5AE13C
+recreate 0: draws=27 vertices=14428 B39900EFDD3D7D65
+recreate 1: draws=27 vertices=14460 DF3423D712C23339
+recreate 2: draws=27 vertices=14456 86BF9082084B7059
+recreate 3: draws=27 vertices=14456 E4DC0120C2C07FBD
+recreate 4: draws=27 vertices=14456 FD342B90B14C93D6
+recreate 5: draws=27 vertices=14456 92DFDFC6ED1E984C
+edit 0: draws=27 vertices=12908 CA4B124207DC9329
+edit 1: draws=27 vertices=12920 0E586E920453D3B6
+edit 2: draws=27 vertices=12920 D33EFDD763ABB336
+edit 3: draws=27 vertices=12920 07AD0A67620CD9A6
+edit 4: draws=27 vertices=12924 012AF0B84AEC7C23
+edit 5: draws=27 vertices=12920 79A265F9A5ED2E47
+edit cheats 0: draws=27 vertices=12916 B4C0BB9C8CD9D4A5
+edit cheats 1: draws=27 vertices=12944 092E279296780625
+edit cheats 2: draws=27 vertices=12944 F4FED8756BDF1E36
+edit cheats 3: draws=27 vertices=12944 D8B36D03B66305F3
+edit cheats 4: draws=27 vertices=12944 970CDA95C740891D
+edit cheats 5: draws=27 vertices=12948 1AC4935440CD1E01
 == pictures worlds vi 1280
 empty: draws=27 vertices=13111 14759F0EB4E577BA
 short: draws=27 vertices=12845 DA72176E2BDADB0F
@@ -717,30 +717,30 @@ focus 8: draws=27 vertices=12845 D8F50DF0890F0D55
 search: draws=27 vertices=11749 EE3D56FD8D4D8F03
 question: draws=27 vertices=12837 035360BD621675B8
 question delete focused: draws=27 vertices=15053 01A93C4E7504EBD1
-create 0: draws=27 vertices=14996 3E1933043FA23211
-create 1: draws=27 vertices=15028 C4AD05E48BF0428F
-create 2: draws=27 vertices=15024 891C941773631CA3
-create 3: draws=27 vertices=15024 734882222497EEB0
-create 4: draws=27 vertices=15024 F510E7B5C9F6B6F3
-create 5: draws=27 vertices=15024 E2102EA2F2636830
-recreate 0: draws=27 vertices=14500 1786B78490D994F4
-recreate 1: draws=27 vertices=14532 1A76E60921C550A2
-recreate 2: draws=27 vertices=14528 71A820EBF79D4ACF
-recreate 3: draws=27 vertices=14528 6B0579DD33A303E1
-recreate 4: draws=27 vertices=14528 EFAB56521629BA49
-recreate 5: draws=27 vertices=14528 DB0C18BEBB14B63F
-edit 0: draws=27 vertices=13124 9803C0BD6DCEB7B1
-edit 1: draws=27 vertices=13136 322FE30C01983CE2
-edit 2: draws=27 vertices=13136 14645D37FD9CE31B
-edit 3: draws=27 vertices=13136 EAD0F25361CF3360
-edit 4: draws=27 vertices=13140 1ADD98E63996596C
-edit 5: draws=27 vertices=13136 12DE0786F7126696
-edit cheats 0: draws=27 vertices=13132 BBAC8FEF678029DC
-edit cheats 1: draws=27 vertices=13160 431CE028C8EBAB84
-edit cheats 2: draws=27 vertices=13160 3E35534687BF08DB
-edit cheats 3: draws=27 vertices=13160 24C43F4515862FF7
-edit cheats 4: draws=27 vertices=13160 A931F22DA3793E8A
-edit cheats 5: draws=27 vertices=13164 73B112F7BF64F896
+create 0: draws=27 vertices=14708 30291C7E3DF22504
+create 1: draws=27 vertices=14740 B11904B79E643E13
+create 2: draws=27 vertices=14736 ED9B6D209FCB60B5
+create 3: draws=27 vertices=14736 077EA9953F94CDFB
+create 4: draws=27 vertices=14736 4C3F0561F6554C5E
+create 5: draws=27 vertices=14736 22A8EE170D6A4464
+recreate 0: draws=27 vertices=14212 B72E5911EBFAC2D5
+recreate 1: draws=27 vertices=14244 AE5FAE286593FAB9
+recreate 2: draws=27 vertices=14240 CA8874B9D3DD9527
+recreate 3: draws=27 vertices=14240 A985E930401B6F51
+recreate 4: draws=27 vertices=14240 1C9579E6FD8B0CC8
+recreate 5: draws=27 vertices=14240 908F9BDF9D2455D6
+edit 0: draws=27 vertices=12836 D587473D992E032F
+edit 1: draws=27 vertices=12848 F6C0FA34F4FA263F
+edit 2: draws=27 vertices=12848 54A87CA4FC9C4A7A
+edit 3: draws=27 vertices=12848 FC03BAB88B786A60
+edit 4: draws=27 vertices=12852 D8FE6CFBA6C3EFEB
+edit 5: draws=27 vertices=12848 CB2168C8A42A860E
+edit cheats 0: draws=27 vertices=12844 4147B36FBE3B145F
+edit cheats 1: draws=27 vertices=12872 6E0AB123DB04F42A
+edit cheats 2: draws=27 vertices=12872 BFC0C4A6AEA0DF9B
+edit cheats 3: draws=27 vertices=12872 3DF668705D9E68B9
+edit cheats 4: draws=27 vertices=12872 9A745C429923DD92
+edit cheats 5: draws=27 vertices=12876 A25F2B7344F8C8A6
 == pictures worlds vi 1920
 empty: draws=27 vertices=13167 5EC8E2CEF2FC8B8F
 short: draws=27 vertices=12901 BC8065122446A5F0
@@ -758,30 +758,30 @@ focus 8: draws=27 vertices=12901 0F1956F153F7FB41
 search: draws=27 vertices=11805 DC86EC9346DC236E
 question: draws=27 vertices=12893 01475D9CEE6FCF53
 question delete focused: draws=27 vertices=15109 D7121DA80646DB84
-create 0: draws=27 vertices=15052 5AD10E87C6D96E52
-create 1: draws=27 vertices=15084 8BC0CD61339E246D
-create 2: draws=27 vertices=15080 DAD095124E5DBD69
-create 3: draws=27 vertices=15080 108D675BF4182250
-create 4: draws=27 vertices=15080 E44E3ABDA9817480
-create 5: draws=27 vertices=15080 C70708F0B009D67B
-recreate 0: draws=27 vertices=14556 36B6D7A6D2B45E69
-recreate 1: draws=27 vertices=14588 F0F4D7B7F217F7FF
-recreate 2: draws=27 vertices=14584 9BFBD18AFED6869E
-recreate 3: draws=27 vertices=14584 E9D89E28776900DA
-recreate 4: draws=27 vertices=14584 E1782E54B8D04228
-recreate 5: draws=27 vertices=14584 242DC0F9447D77E9
-edit 0: draws=27 vertices=13180 8B87075F53C42384
-edit 1: draws=27 vertices=13192 36228DC5B4EF508B
-edit 2: draws=27 vertices=13192 6755DB9C129AB065
-edit 3: draws=27 vertices=13192 A595DD8913A68F15
-edit 4: draws=27 vertices=13196 F7C41D259F494454
-edit 5: draws=27 vertices=13192 E9BA85E2D5303A43
-edit cheats 0: draws=27 vertices=13188 40E0584F5474DB6A
-edit cheats 1: draws=27 vertices=13216 A93CBC14C0D0E1B8
-edit cheats 2: draws=27 vertices=13216 5288560EA8D73054
-edit cheats 3: draws=27 vertices=13216 14C1349E9CBFB98B
-edit cheats 4: draws=27 vertices=13216 07E84E98A15C0CEA
-edit cheats 5: draws=27 vertices=13220 3FECD1347E217ED3
+create 0: draws=27 vertices=14764 D6A073902C62F07C
+create 1: draws=27 vertices=14796 9D95494FA140276A
+create 2: draws=27 vertices=14792 EF0CBF127F8DE5FA
+create 3: draws=27 vertices=14792 2EF0C7432F3F7AC5
+create 4: draws=27 vertices=14792 D40004A2D65189DC
+create 5: draws=27 vertices=14792 074266EF2646D978
+recreate 0: draws=27 vertices=14268 65BD9268536B8CCC
+recreate 1: draws=27 vertices=14300 1CAB02F3005AB233
+recreate 2: draws=27 vertices=14296 E08745E2C53282CD
+recreate 3: draws=27 vertices=14296 A6698E917BE12650
+recreate 4: draws=27 vertices=14296 E82B0A6D769C9706
+recreate 5: draws=27 vertices=14296 05DDE5C5EBBD5CEF
+edit 0: draws=27 vertices=12892 6F6DD55BBE3BF05D
+edit 1: draws=27 vertices=12904 9D1F1EDC78BD61E5
+edit 2: draws=27 vertices=12904 68B919F27D4B0728
+edit 3: draws=27 vertices=12904 AEA0C6627346D29F
+edit 4: draws=27 vertices=12908 35787E96B7B974B4
+edit 5: draws=27 vertices=12904 9D5F2401AB2E3E82
+edit cheats 0: draws=27 vertices=12900 B309ABAC03C47825
+edit cheats 1: draws=27 vertices=12928 D4F8A47BE98DE91D
+edit cheats 2: draws=27 vertices=12928 B3B076447BD8B39A
+edit cheats 3: draws=27 vertices=12928 FE18E084AC183BCB
+edit cheats 4: draws=27 vertices=12928 4754BF654150519E
+edit cheats 5: draws=27 vertices=12932 A725088B5CE4657C
 == pictures worlds en 1920
 empty: draws=27 vertices=13131 9CE238AFA2CCB982
 short: draws=27 vertices=13105 30D187A57BDC3C4B
@@ -799,30 +799,30 @@ focus 8: draws=27 vertices=13105 1CA9ECDD4DA29EAE
 search: draws=27 vertices=11969 064BCE76856C66E2
 question: draws=27 vertices=13097 3116FB847CEC4F54
 question delete focused: draws=27 vertices=15997 88F4CD10ECC0A370
-create 0: draws=27 vertices=15016 55FEAB014BE4FE8A
-create 1: draws=27 vertices=15048 F14A1DC5FDC8A2E9
-create 2: draws=27 vertices=15044 3E8159EDF191E210
-create 3: draws=27 vertices=15044 382B5A2F8E056822
-create 4: draws=27 vertices=15044 DB4F00E90DE3F375
-create 5: draws=27 vertices=15044 411F437766BF79DF
-recreate 0: draws=27 vertices=14664 BD1571F24A93D0A4
-recreate 1: draws=27 vertices=14696 199E96EE283DED53
-recreate 2: draws=27 vertices=14692 A4AB18A7D2EA3ECB
-recreate 3: draws=27 vertices=14692 63C8793D6E9601F5
-recreate 4: draws=27 vertices=14692 7BF12B51913594E3
-recreate 5: draws=27 vertices=14692 6FB4D16C8EFE7CC8
-edit 0: draws=27 vertices=13144 4A58290798D7FCE6
-edit 1: draws=27 vertices=13156 D3B3FDEE27404AD8
-edit 2: draws=27 vertices=13156 8CBD6D90EBDC2237
-edit 3: draws=27 vertices=13156 CD4B1402C2D18FB7
-edit 4: draws=27 vertices=13160 1A89EE0229C1A3FD
-edit 5: draws=27 vertices=13156 78E9D2A1B1F4170D
-edit cheats 0: draws=27 vertices=13152 E6CD9D768152A455
-edit cheats 1: draws=27 vertices=13180 F6E0CD221AD0101A
-edit cheats 2: draws=27 vertices=13180 F119496249F4E65F
-edit cheats 3: draws=27 vertices=13180 7C7D0972C294A556
-edit cheats 4: draws=27 vertices=13180 38D4D41BD45DF14A
-edit cheats 5: draws=27 vertices=13184 60BC13D70B3DCAFB
+create 0: draws=27 vertices=14836 E1ED7F47493E9949
+create 1: draws=27 vertices=14868 11C39D9408EE7E99
+create 2: draws=27 vertices=14864 F199F914863B894B
+create 3: draws=27 vertices=14864 9DA2600434D6BAC7
+create 4: draws=27 vertices=14864 7044C353FCCC7D8D
+create 5: draws=27 vertices=14864 3151E8502065B899
+recreate 0: draws=27 vertices=14484 BE2663E642785777
+recreate 1: draws=27 vertices=14516 D0ADD16D747CF145
+recreate 2: draws=27 vertices=14512 4EF689668F8557F3
+recreate 3: draws=27 vertices=14512 C8B129FAE2E5F97A
+recreate 4: draws=27 vertices=14512 859918919DA0EB52
+recreate 5: draws=27 vertices=14512 32D74EEBC8163E8D
+edit 0: draws=27 vertices=12964 5CC9E2E5DA6898FD
+edit 1: draws=27 vertices=12976 656B4D0EB1959D27
+edit 2: draws=27 vertices=12976 056AF173C0CF825E
+edit 3: draws=27 vertices=12976 F8AFE3726DB2164B
+edit 4: draws=27 vertices=12980 C9A4CA318B6372E9
+edit 5: draws=27 vertices=12976 D2C623E69C102681
+edit cheats 0: draws=27 vertices=12972 8952C13EB129615A
+edit cheats 1: draws=27 vertices=13000 80874D98D9B43B4E
+edit cheats 2: draws=27 vertices=13000 0B05B68A0F8E0887
+edit cheats 3: draws=27 vertices=13000 F0E4C44BEE582A5E
+edit cheats 4: draws=27 vertices=13000 BA2DE4790CBE7A06
+edit cheats 5: draws=27 vertices=13004 5EB355297D0F152D
 == start last played not written
 failed=False error='' local=True notice='The world could not be saved. Check the worlds folder.' scene=- calls=host start[world_0];touch[world_0];login[127.0.0.1:59001,local,SECRET];characters;enter
 later scene=WorldGameplay

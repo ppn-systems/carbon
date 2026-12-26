@@ -8,7 +8,7 @@ using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Scenes.Browsing;
 
-/// <summary>One page of a list screen, the list or a form: its title, its band, its layout, its input and its drawing.</summary>
+/// <summary>One page of a menu screen: its title, its band, its layout, its input and its drawing.</summary>
 internal interface IMenuPage
 {
     /// <summary>Gets the title over the page.</summary>
@@ -16,6 +16,9 @@ internal interface IMenuPage
 
     /// <summary>Gets the top of the page's middle band.</summary>
     float BandTop { get; }
+
+    /// <summary>Gets how far above the bottom of the canvas the page's middle band ends.</summary>
+    float BandInset { get; }
 
     /// <summary>Places the controls between the band's edges and returns the rectangle they take.</summary>
     RectangleF Layout(int width, float bandTop, float bandBottom);
