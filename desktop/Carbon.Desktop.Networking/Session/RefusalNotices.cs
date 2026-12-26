@@ -176,6 +176,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         ItemOpCode.ChestTransfer => "chest_transfer",
         ItemOpCode.QuickStack => "quick_stack",
         ItemOpCode.TraderOpen => "trader",
+        ItemOpCode.PlayerTradeRequest or ItemOpCode.PlayerTradeRespond or ItemOpCode.PlayerTradeOffer or ItemOpCode.PlayerTradeCommand => "player_trade",
         ItemOpCode.FurnaceOpen or ItemOpCode.FurnaceTransfer => "furnace",
         MapOpCode.StructurePlace or MapOpCode.StructurePlaceBatch => "place",
         MapOpCode.RoofToggle => "roof",
