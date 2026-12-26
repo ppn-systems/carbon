@@ -244,6 +244,43 @@ public sealed class BountyAndWaystoneTests
         board.Hero.Inventory.Slots[PlayerInventoryLayout.BagLimit..].ToArray().Should().OnlyContain(s => s.IsEmpty);
     }
 
+    [Theory]
+    [InlineData("free", "Ok slots[0:369x1] gold 0 diamonds 0 wallet 0 bag marked ground 0")]
+    [InlineData("one", "Ok slots[35:369x1] gold 0 diamonds 0 wallet 0 bag marked ground 0")]
+    [InlineData("full", "Ok slots[] gold 0 diamonds 0 wallet 0 bag marked ground 1")]
+    [InlineData("cap", "Ok slots[0:369x1] gold 0 diamonds 0 wallet 0 bag marked ground 0")]
+    [InlineData("locked", "Conflict slots[] gold 0 diamonds 0 wallet 0 bag unmarked ground 0")]
+    public async Task Claim_Table(string bag, string expected)
+    {
+        BountyBoardFixture board = new();
+        BountyContractEntry accepted = (await board.ActAsync(BountyActionKind.Accept, 0)).Entries[0];
+        for (int i = 0; i < accepted.RequiredCount; i++)
+        {
+            board.Kill(accepted.TargetId);
+        }
+
+        await board.ActAsync(BountyActionKind.Query);
+        if (bag == "locked")
+        {
+            PaymentPicture.Lock(board.World, board.Hero);
+        }
+        else if (bag == "cap")
+        {
+            PaymentPicture.FillPurse(board.Hero);
+        }
+        else if (bag != "free")
+        {
+            PaymentPicture.LeaveFree(board.Hero, bag == "one" ? 1 : 0);
+        }
+
+        PaymentPicture picture = PaymentPicture.Take(board.Hero, board.Sink);
+
+        OpStatus status = (await board.ActAsync(BountyActionKind.Claim, 0)).Status;
+        board.Step();
+
+        $"{status} {picture.Read()} ground {board.Loot.Count}".Should().Be(expected);
+    }
+
     [Fact]
     public void StatusDurationWard_DungeonWardHalvesDebuffs()
     {

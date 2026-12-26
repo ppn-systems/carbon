@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Flight;
@@ -230,7 +231,7 @@ public sealed class FlightLookTests
         (int, int)[] balloons = [(4, 4)];
         for (float time = 0f; time < 6f; time += 0.1f)
         {
-            capture.Draw(batch => renderer.Draw(batch, balloons, lights, 32f, -1000f, 1000f, -1000f, 1000f, time, 1f, 0f, still: false, steady: false, new HeroSight()));
+            capture.Draw(batch => renderer.Draw(batch, balloons, lights, 32f, new ViewBounds(-1000f, -1000f, 1000f, 1000f), time, 1f, 0f, still: false, steady: false, new HeroSight()));
         }
 
         lights.Should().OnlyContain(light => light.Radius <= 125f && light.Intensity <= 0.6f);

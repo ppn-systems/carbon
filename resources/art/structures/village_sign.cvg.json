@@ -1,0 +1,397 @@
+{
+  "schemaVersion": 2,
+  "structureType": 61,
+  "id": "village_sign",
+  "displayName": "Village Sign",
+  "size": [
+    1,
+    1
+  ],
+  "palette": {
+    "outline": "#141824",
+    "wood": "#9C6B38",
+    "woodLight": "#C9995A",
+    "woodDark": "#66402A",
+    "ink": "#2A1C18",
+    "shadow": "#12162866",
+    "shadowSoft": "#12162838"
+  },
+  "shapes": [
+    {
+      "kind": "rect",
+      "x": 10,
+      "y": 0,
+      "w": 12,
+      "h": 2,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 6,
+      "y": 2,
+      "w": 4,
+      "h": 2,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 10,
+      "y": 2,
+      "w": 6,
+      "h": 2,
+      "color": "$wood"
+    },
+    {
+      "kind": "rect",
+      "x": 16,
+      "y": 2,
+      "w": 6,
+      "h": 2,
+      "color": "$woodDark"
+    },
+    {
+      "kind": "rect",
+      "x": 22,
+      "y": 2,
+      "w": 4,
+      "h": 2,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 4,
+      "w": 4,
+      "h": 2,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 6,
+      "y": 4,
+      "w": 10,
+      "h": 2,
+      "color": "$wood"
+    },
+    {
+      "kind": "rect",
+      "x": 16,
+      "y": 4,
+      "w": 10,
+      "h": 2,
+      "color": "$woodDark"
+    },
+    {
+      "kind": "rect",
+      "x": 26,
+      "y": 4,
+      "w": 4,
+      "h": 2,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 6,
+      "w": 2,
+      "h": 2,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 6,
+      "w": 4,
+      "h": 2,
+      "color": "$wood"
+    },
+    {
+      "kind": "rect",
+      "x": 6,
+      "y": 6,
+      "w": 2,
+      "h": 2,
+      "color": "$woodDark"
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 6,
+      "w": 4,
+      "h": 2,
+      "color": "$wood"
+    },
+    {
+      "kind": "rect",
+      "x": 12,
+      "y": 6,
+      "w": 2,
+      "h": 2,
+      "color": "$woodDark"
+    },
+    {
+      "kind": "rect",
+      "x": 14,
+      "y": 6,
+      "w": 4,
+      "h": 2,
+      "color": "$wood"
+    },
+    {
+      "kind": "rect",
+      "x": 18,
+      "y": 6,
+      "w": 12,
+      "h": 2,
+      "color": "$woodDark"
+    },
+    {
+      "kind": "rect",
+      "x": 30,
+      "y": 6,
+      "w": 2,
+      "h": 2,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 8,
+      "w": 32,
+      "h": 2,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 10,
+      "w": 2,
+      "h": 12,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 10,
+      "w": 24,
+      "h": 2,
+      "color": "$woodDark"
+    },
+    {
+      "kind": "rect",
+      "x": 28,
+      "y": 10,
+      "w": 2,
+      "h": 12,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 12,
+      "w": 22,
+      "h": 2,
+      "color": "$woodLight"
+    },
+    {
+      "kind": "rect",
+      "x": 26,
+      "y": 12,
+      "w": 2,
+      "h": 8,
+      "color": "$wood"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 14,
+      "w": 2,
+      "h": 2,
+      "color": "$woodLight"
+    },
+    {
+      "kind": "rect",
+      "x": 6,
+      "y": 14,
+      "w": 4,
+      "h": 2,
+      "color": "$ink"
+    },
+    {
+      "kind": "rect",
+      "x": 10,
+      "y": 14,
+      "w": 2,
+      "h": 2,
+      "color": "$woodLight"
+    },
+    {
+      "kind": "rect",
+      "x": 12,
+      "y": 14,
+      "w": 8,
+      "h": 2,
+      "color": "$ink"
+    },
+    {
+      "kind": "rect",
+      "x": 20,
+      "y": 14,
+      "w": 2,
+      "h": 2,
+      "color": "$woodLight"
+    },
+    {
+      "kind": "rect",
+      "x": 22,
+      "y": 14,
+      "w": 2,
+      "h": 2,
+      "color": "$ink"
+    },
+    {
+      "kind": "rect",
+      "x": 24,
+      "y": 14,
+      "w": 2,
+      "h": 2,
+      "color": "$woodLight"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 16,
+      "w": 22,
+      "h": 2,
+      "color": "$woodLight"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 18,
+      "w": 2,
+      "h": 2,
+      "color": "$woodLight"
+    },
+    {
+      "kind": "rect",
+      "x": 6,
+      "y": 18,
+      "w": 2,
+      "h": 2,
+      "color": "$ink"
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 18,
+      "w": 2,
+      "h": 2,
+      "color": "$woodLight"
+    },
+    {
+      "kind": "rect",
+      "x": 10,
+      "y": 18,
+      "w": 6,
+      "h": 2,
+      "color": "$ink"
+    },
+    {
+      "kind": "rect",
+      "x": 16,
+      "y": 18,
+      "w": 2,
+      "h": 2,
+      "color": "$woodLight"
+    },
+    {
+      "kind": "rect",
+      "x": 18,
+      "y": 18,
+      "w": 6,
+      "h": 2,
+      "color": "$ink"
+    },
+    {
+      "kind": "rect",
+      "x": 24,
+      "y": 18,
+      "w": 2,
+      "h": 2,
+      "color": "$woodLight"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 20,
+      "w": 24,
+      "h": 2,
+      "color": "$wood"
+    },
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 22,
+      "w": 28,
+      "h": 2,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 12,
+      "y": 24,
+      "w": 2,
+      "h": 6,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 14,
+      "y": 24,
+      "w": 2,
+      "h": 6,
+      "color": "$woodLight"
+    },
+    {
+      "kind": "rect",
+      "x": 16,
+      "y": 24,
+      "w": 2,
+      "h": 6,
+      "color": "$woodDark"
+    },
+    {
+      "kind": "rect",
+      "x": 18,
+      "y": 24,
+      "w": 2,
+      "h": 6,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 6,
+      "y": 28,
+      "w": 6,
+      "h": 2,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 20,
+      "y": 28,
+      "w": 6,
+      "h": 2,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 30,
+      "w": 16,
+      "h": 2,
+      "color": "$shadowSoft"
+    }
+  ]
+}

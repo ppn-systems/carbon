@@ -201,7 +201,7 @@ public sealed class CoveredScreenTests : IDisposable
         this.Press(Key.Escape);
         this.Renderer.State.Windows.HasOpen.Should().BeFalse("Escape opens no menu");
 
-        _session.DidNotReceiveWithAnyArgs().SelectHotbarSlot(default);
+        _session.Bag.DidNotReceiveWithAnyArgs().SelectHotbarSlot(default);
         _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
         _session.GuildWars.DidNotReceiveWithAnyArgs().TrySend(default, default!);
         _session.Received(6).Update(Arg.Any<double>(), Vector2.Zero, false, false);

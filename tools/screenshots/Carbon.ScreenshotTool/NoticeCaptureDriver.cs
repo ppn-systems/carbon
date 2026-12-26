@@ -78,11 +78,11 @@ internal sealed class NoticeCaptureDriver(IWorldSession session)
     {
         if (_step++ == 0)
         {
-            _ = session.TryDropInventoryItem(0, 1);
+            _ = session.Bag.TryDropInventoryItem(0, 1);
             return false;
         }
 
-        _ = session.TryMoveInventorySlot(PlayerInventoryLayout.HeadSlot, 0);
+        _ = session.Bag.TryMoveInventorySlot(PlayerInventoryLayout.HeadSlot, 0);
         return true;
     }
 
@@ -90,7 +90,7 @@ internal sealed class NoticeCaptureDriver(IWorldSession session)
     {
         if (_steps.StartsWith("craft:", StringComparison.Ordinal) && ushort.TryParse(_steps.AsSpan(6), out ushort recipe))
         {
-            _ = session.TryCraftRecipe(recipe);
+            _ = session.Bag.TryCraftRecipe(recipe);
         }
 
         return true;

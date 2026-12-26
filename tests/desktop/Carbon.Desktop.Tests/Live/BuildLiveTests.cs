@@ -61,7 +61,7 @@ public sealed class BuildLiveTests
             SeesWall(alice, wallX, wallY).Should().BeTrue();
 
             // ADR-136 D2: three blows at the wall are refused, and the message of it shows once.
-            bob.Client.SelectHotbarSlot(1);
+            bob.Client.Bag.SelectHotbarSlot(1);
             HudNotice notYourBuilding = HudNotice.Warning(GameText.Get("build.result.permission_denied"));
             for (int blow = 0; blow < 3; blow++)
             {

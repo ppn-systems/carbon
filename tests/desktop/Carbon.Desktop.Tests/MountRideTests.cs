@@ -85,7 +85,7 @@ public sealed class MountRideTests
         ((StatusEffectState)Field("_statusEffects").GetValue(client)!).Definitions = StatusEffectLoader.ShippedDefaults();
         client.Inventory.SetSlot(0, bag.GetSlot(0));
         client.Inventory.SetSlot(1, bag.GetSlot(1));
-        client.SelectHotbarSlot(0);
+        client.Bag.SelectHotbarSlot(0);
 
         double dt = sim.Clock.DeltaTime;
         uint tick = 0U;
@@ -121,7 +121,7 @@ public sealed class MountRideTests
 
         void Select(byte slot)
         {
-            client.SelectHotbarSlot(slot);
+            client.Bag.SelectHotbarSlot(slot);
             server.TrySelectHotbarSlot(Conn, slot);
         }
 
@@ -217,7 +217,7 @@ public sealed class MountRideTests
         world.GeneratorKind = "procedural";
         ((LocalAvatar)Field("_avatar").GetValue(client)!).Entity = player;
         client.Inventory.SetSlot(0, bag.GetSlot(0));
-        client.SelectHotbarSlot(slot);
+        client.Bag.SelectHotbarSlot(slot);
         LocalPlayerState local = (LocalPlayerState)Field("_local").GetValue(client)!;
         Set(local, nameof(LocalPlayerState.HungerState), (byte)needs.Hunger);
         Set(local, nameof(LocalPlayerState.RestState), (byte)needs.Fatigue);

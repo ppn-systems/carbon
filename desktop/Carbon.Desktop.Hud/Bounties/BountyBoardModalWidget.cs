@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Villages;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -45,7 +46,8 @@ internal sealed class BountyBoardModalWidget
         int viewportWidth,
         int viewportHeight,
         Vector2? mouse,
-        bool pointerDown = false)
+        bool pointerDown = false,
+        (int TileX, int TileY)? boardTile = null)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
@@ -85,6 +87,7 @@ internal sealed class BountyBoardModalWidget
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
         this.DrawHeader(spriteBatch, font, world, board, ox, oy);
+        DrawVillage(spriteBatch, font, world, boardTile, ox, oy);
         string? tip = null;
         RectangleF anchor = default;
         for (int i = 0; i < count; i++)
@@ -148,6 +151,17 @@ internal sealed class BountyBoardModalWidget
             RectangleF footer = BountyBoardLayout.FooterRect(ox, oy);
             ColorRgba footerColor = board.Refusal != BountyRefusal.None ? UiPalette.TextWarm : UiPalette.TextMuted;
             UiText.DrawCenteredText(spriteBatch, font, footerText, in footer, footerColor, outline, UiMetrics.CaptionScale);
+        }
+    }
+
+    // At the left of the rule line, the village the board stands in.
+    private static void DrawVillage(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, (int TileX, int TileY)? boardTile, float ox, float oy)
+    {
+        if (boardTile is { } tile && VillageLookup.NameAt(world, tile.TileX, tile.TileY) is { } name)
+        {
+            RectangleF rule = BountyBoardLayout.BannerRect(ox, oy);
+            spriteBatch.DrawOutlinedString(
+                font, name, new Vector2(rule.X, rule.Y + UiMetrics.Space1), UiPalette.TextWarm, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }
 

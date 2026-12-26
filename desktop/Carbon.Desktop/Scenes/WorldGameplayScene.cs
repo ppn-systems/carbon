@@ -1,42 +1,44 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Gameplay;
-using Carbon.Desktop.Abstractions.Hud;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
-#if DEBUG
-using Silk.NET.OpenGL;
-#endif
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Audio;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
-using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Gameplay;
 using Carbon.Desktop.Gameplay.Audio;
-using Carbon.Desktop.Gameplay.Rifts;
+using Carbon.Desktop.Gameplay.Automation;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.GuildWars;
+using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Gameplay.Targeting;
-using Carbon.Desktop.Gameplay.Treasure;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.Rendering.Overlays;
-using Carbon.Desktop.Gameplay.Automation;
+using Carbon.Desktop.Gameplay.Rifts;
 using Carbon.Desktop.Gameplay.Storage;
+using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Gameplay.Trade;
+using Carbon.Desktop.Gameplay.Treasure;
+using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Audio;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Passes;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -47,7 +49,7 @@ using Carbon.Graphics.Windowing.Input;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using Carbon.Desktop.Hud.Settings;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Scenes;
 
@@ -610,17 +612,13 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _worldRenderer.Render(
             _session,
             _cameraRig,
-            context.WindowWidth,
-            context.WindowHeight,
-            frameDt,
-            _options.TimeScale,
+            new FrameStep(context.WindowWidth, context.WindowHeight, frameDt, _options.TimeScale),
             spriteBatch,
-            _hudRenderer.Font,
-            _mouseWorldPosition,
-            _hudRenderer.Settings.Display.ShowCombatNumbers,
-            _hudState.BuildPalette,
-            _hudRenderer.WorldFontSet,
-            _hudRenderer.Settings.Display.ShowRealmTitles);
+            new AimInput(_mouseWorldPosition, _hudState.BuildPalette),
+            new OverlayText(
+                _hudRenderer.WorldFontSet,
+                _hudRenderer.Settings.Display.ShowCombatNumbers,
+                _hudRenderer.Settings.Display.ShowRealmTitles));
         _hudRenderer.QualityInUse = _worldRenderer.Quality;
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).

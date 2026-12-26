@@ -16,7 +16,7 @@ internal sealed class QuickMovePress(IWorldSession session, HudOverlayRenderer h
             return false;
         }
 
-        _ = session.TryQuickMoveInventorySlot(slot);
+        _ = session.Bag.TryQuickMoveInventorySlot(slot);
         return true;
     }
 }

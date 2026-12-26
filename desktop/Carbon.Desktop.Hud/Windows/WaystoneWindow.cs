@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Travel;
+using Carbon.Desktop.Hud.Villages;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
 
@@ -20,10 +21,14 @@ namespace Carbon.Desktop.Hud.Windows;
 public sealed class WaystoneWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly WaystoneModalWidget _widget = new();
+    private readonly WaystoneModalWidget _widget;
     private string _worldId = string.Empty;
 
-    internal WaystoneWindow(HudSurface surface) => _surface = surface;
+    internal WaystoneWindow(HudSurface surface, KnownVillages? villages = null)
+    {
+        _surface = surface;
+        _widget = new WaystoneModalWidget(villages);
+    }
 
     internal override bool TakesPointerOnly => true;
 

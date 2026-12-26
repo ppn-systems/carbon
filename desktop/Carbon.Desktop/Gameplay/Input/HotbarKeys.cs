@@ -21,7 +21,7 @@ internal sealed class HotbarKeys(IWorldSession session, InventoryTab inventoryTa
                 !inventoryTab.Creative.IsSurvivalTab &&
                 inventoryTab.TryHitTestCreativeCatalogItem(session, input.MouseScreenPosition, windowWidth, windowHeight, out ushort catItemId, out int maxStack))
             {
-                _ = session.TryCreativeSpawnItem(
+                _ = session.Bag.TryCreativeSpawnItem(
                     catItemId,
                     (ushort)Math.Clamp(input.ShiftHeld ? maxStack : 1, 1, ushort.MaxValue),
                     slotIdx,
@@ -34,7 +34,7 @@ internal sealed class HotbarKeys(IWorldSession session, InventoryTab inventoryTa
                     hudState.BuildPalette.Close();
                 }
 
-                session.SelectHotbarSlot(slotIdx);
+                session.Bag.SelectHotbarSlot(slotIdx);
                 hudState.PressHotbarSlot(slotIdx);
             }
         }

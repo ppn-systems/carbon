@@ -2,26 +2,32 @@
 
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Villages;
 using Carbon.Maps.Landmarks;
 
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 
-/// <summary>The locale keys of the places a map names.</summary>
+/// <summary>The words for the places a map names.</summary>
 internal static class WorldMapLandmarkNames
 {
-    /// <summary>Gets the name the map writes for <paramref name="place"/>; the one spot a place's name comes from.</summary>
-    public static string Name(in MapLandmark place) => GameText.Get(Key(place.Type));
+    /// <summary>
+    /// Gets the name the map writes for <paramref name="place"/>: a village's own name (ADR-152), else what the place is. The
+    /// one spot a place's name comes from.
+    /// </summary>
+    public static string Name(in MapLandmark place, ulong worldSeed) =>
+        place.Type.IsVillage() ? KnownVillages.NameOf(in place, worldSeed) : GameText.Get(Key(place.Type));
 
+    /// <summary>Gets the key of what a place of a kind is; for a village, its land ("River village").</summary>
     public static string Key(PointOfInterestKind type) => Key(MapLandmarkMapper.FromPointOfInterest(type));
 
     public static string Key(MapLandmarkKind type) => type switch
     {
-        MapLandmarkKind.DesertVillage => "world_map.landmark_desert_village",
-        MapLandmarkKind.SnowVillage => "world_map.landmark_snow_village",
-        MapLandmarkKind.SwampVillage => "world_map.landmark_swamp_village",
+        MapLandmarkKind.DesertVillage => "village_land.desert",
+        MapLandmarkKind.SnowVillage => "village_land.snow",
+        MapLandmarkKind.SwampVillage => "village_land.swamp",
         MapLandmarkKind.MountainShrine => "world_map.landmark_shrine",
         MapLandmarkKind.CaveEntrance => "world_map.landmark_cave_entrance",
         MapLandmarkKind.CaveExit => "world_map.landmark_cave_exit",
-        MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => "world_map.landmark_river_village",
+        MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => "village_land.river",
     };
 }

@@ -8,8 +8,10 @@ using Carbon.Contracts.Entities.C2S;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Progression.Characters;
 using Nalix.Codec.Pooling;
 
@@ -21,41 +23,39 @@ internal sealed class GrowthSession
     private static readonly Func<MutationResult, bool> s_trainingReply = static r => r.RequestOpCode == EntityOpCode.SkillTrainingRequest;
 
     private readonly ReplicatedWorld _world;
-    private readonly LocalAvatar _avatar;
     private readonly LocalPlayerState _local;
     private readonly SyncedProgressionConfig _progression;
-    private readonly InventorySession _inventory;
-    private readonly ServerConnection _connection;
+    private readonly InventoryBag _bag;
+    private readonly SyncedItemCatalog _items;
+    private readonly PacketOutbox _outbox;
     private readonly GameplayCommandSender _commands;
     private readonly SessionFeedback _feedback;
 
     /// <summary>Initializes the session.</summary>
     public GrowthSession(
         ReplicatedWorld world,
-        LocalAvatar avatar,
         LocalPlayerState local,
         SyncedProgressionConfig progression,
-        InventorySession inventory,
-        ServerConnection connection,
+        InventoryBag bag,
+        SyncedItemCatalog items,
+        PacketOutbox outbox,
         GameplayCommandSender commands,
         SessionFeedback feedback)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
-        _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _progression = progression ?? throw new ArgumentNullException(nameof(progression));
-        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
-        _connection = connection ?? throw new ArgumentNullException(nameof(connection));
+        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
+        _items = items ?? throw new ArgumentNullException(nameof(items));
+        _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
     }
 
-    private bool CanSend => _avatar.IsReady && _connection.Tcp is { IsConnected: true };
-
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1)
     {
-        if (!this.CanSend || amount == 0)
+        if (!_outbox.CanSend || amount == 0)
         {
             return false;
         }
@@ -67,7 +67,7 @@ internal sealed class GrowthSession
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryRespecAttributes()
     {
-        if (!this.CanSend)
+        if (!_outbox.CanSend)
         {
             return false;
         }
@@ -82,7 +82,7 @@ internal sealed class GrowthSession
             }
 
             bool isCreative = (_local.Traits & CharacterTraits.CreativeMode) != 0;
-            if (!isCreative && !_inventory.HasRespecElixirLocked())
+            if (!isCreative && !this.HasElixirLocked())
             {
                 _feedback.Notices.Add(HudNotice.Warning(GameText.Get("character.respec_need_elixir")));
                 return false;
@@ -98,10 +98,24 @@ internal sealed class GrowthSession
         return true;
     }
 
+    // An elixir that resets attributes, anywhere in the bag or hotbar (ADR-081).
+    private bool HasElixirLocked()
+    {
+        foreach (ItemSlot slot in _bag.Container.Slots[..Math.Min(PlayerInventoryLayout.BagLimit, _bag.Container.Capacity)])
+        {
+            if (!slot.IsEmpty && _items.Rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) && def.ResetsAttributes)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, SkillTrainingOp operation)
     {
-        if (!this.CanSend)
+        if (!_outbox.CanSend)
         {
             return false;
         }
@@ -117,7 +131,7 @@ internal sealed class GrowthSession
         lease.Value.NpcNetworkId = npcNetworkId;
         lease.Value.SkillId = skillId;
         lease.Value.Operation = operation;
-        OpStatus status = await MutationRequests.SendAsync(_connection.Tcp, lease.Value, s_trainingReply).ConfigureAwait(false);
+        OpStatus status = await MutationRequests.SendAsync(_outbox.Current, lease.Value, s_trainingReply).ConfigureAwait(false);
         if (status != OpStatus.Ok)
         {
             _feedback.Notify(HudNotice.Warning(GameText.Get(RefusalKey(operation, status))));
@@ -140,7 +154,7 @@ internal sealed class GrowthSession
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryEquipSkillSlot(byte slotIndex, ushort skillId)
     {
-        if (!this.CanSend ||
+        if (!_outbox.CanSend ||
             slotIndex >= CharacterProgressionState.MaxEquippedSkillSlots)
         {
             return false;
@@ -163,7 +177,7 @@ internal sealed class GrowthSession
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public bool TryToggleRest()
     {
-        if (!this.CanSend)
+        if (!_outbox.CanSend)
         {
             return false;
         }

@@ -13,16 +13,25 @@ internal sealed class QuestMarkText
     private static readonly string[] s_biomeKeys = BuildBiomeKeys();
 
     private readonly CachedText _area = new();
+    private readonly CachedText _near = new();
 
     /// <summary>Names what <paramref name="marker"/> stands for.</summary>
-    public string Describe(in QuestMarker marker) => marker.Kind switch
+    /// <param name="marker">The mark.</param>
+    /// <param name="village">The known village it lies near; only an area or a cave says so.</param>
+    public string Describe(in QuestMarker marker, string? village = null)
     {
-        QuestMarkerKind.Area => _area.Format("world_map.quest_area", new TextArg("biome", GameText.Get(s_biomeKeys[(int)marker.Biome]))),
-        QuestMarkerKind.Cave => GameText.Get("world_map.quest_cave"),
-        QuestMarkerKind.Portal => GameText.Get("world_map.quest_portal"),
-        QuestMarkerKind.Npc => GameText.Get("world_map.quest_npc"),
-        _ => string.Empty,
-    };
+        string what = marker.Kind switch
+        {
+            QuestMarkerKind.Area => _area.Format("world_map.quest_area", new TextArg("biome", GameText.Get(s_biomeKeys[(int)marker.Biome]))),
+            QuestMarkerKind.Cave => GameText.Get("world_map.quest_cave"),
+            QuestMarkerKind.Portal => GameText.Get("world_map.quest_portal"),
+            QuestMarkerKind.Npc => GameText.Get("world_map.quest_npc"),
+            _ => string.Empty,
+        };
+        return village is not null && marker.Kind is QuestMarkerKind.Area or QuestMarkerKind.Cave
+            ? _near.Format("village_place.beside", new TextArg("place", what), new TextArg("village", village))
+            : what;
+    }
 
     private static string[] BuildBiomeKeys()
     {

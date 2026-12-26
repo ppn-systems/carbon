@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -24,16 +22,13 @@ internal readonly record struct ItemSlotColumns(
     /// <param name="quantity">How many the row holds.</param>
     /// <returns>The item, or <see cref="ItemSlot.Empty"/> when the row has no item or no quantity.</returns>
     public ItemSlot Read(int row, uint itemId, int quantity) =>
-        itemId == 0U || quantity <= 0
-            ? ItemSlot.Empty
-            : new ItemSlot(
-                itemId,
-                quantity,
-                Durability: At(this.Durabilities, row),
-                UpgradeLevel: At(this.UpgradeLevels, row),
-                FreshnessSeconds: At(this.FreshnessSeconds, row),
-                Enchantments: new ItemEnchantments(At(this.EnchantLines, row), At(this.EnchantCounts, row)),
-                Sockets: new ItemSockets(At(this.Sockets, row)));
+        new WireItem(
+            At(this.Durabilities, row),
+            At(this.UpgradeLevels, row),
+            At(this.EnchantLines, row),
+            At(this.EnchantCounts, row),
+            At(this.Sockets, row),
+            At(this.FreshnessSeconds, row)).Read(itemId, quantity);
 
     private static T At<T>(T[]? column, int row)
         where T : struct => column is not null && row < column.Length ? column[row] : default;

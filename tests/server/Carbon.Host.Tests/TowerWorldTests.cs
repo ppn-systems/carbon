@@ -18,6 +18,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Application.World.Players;
 using Carbon.Economy.Tower;
 using Carbon.Items.Tower;
 using Carbon.Maps.Tower;
@@ -351,6 +352,47 @@ public sealed class TowerWorldTests
 
         claimed.Error.Should().Be(fullBag ? TowerError.InventoryFull : TowerError.None);
         f.State(hero).IsInventoryDirty.Should().Be(!fullBag);
+    }
+
+    [Theory]
+    [InlineData("free", "None slots[5:260x1 8:104x3] gold 1600 diamonds 0 wallet 1 bag marked")]
+    [InlineData("one", "InventoryFull slots[] gold 0 diamonds 0 wallet 0 bag unmarked")]
+    [InlineData("full", "InventoryFull slots[] gold 0 diamonds 0 wallet 0 bag unmarked")]
+    [InlineData("cap", "WalletCapReached slots[] gold 0 diamonds 0 wallet 0 bag unmarked")]
+    [InlineData("locked", "BagFrozen slots[] gold 0 diamonds 0 wallet 0 bag unmarked")]
+    public async Task Claim_Table(string bag, string expected)
+    {
+        using TowerWorldFixture f = new();
+        TowerWorldFixture.Climber hero = f.Join();
+        await f.Store.SaveHighestFloorAsync(hero.Record.Id, 5);
+        PlayerState state = f.State(hero);
+        if (bag == "locked")
+        {
+            PaymentPicture.Lock(f.WorldOf(hero), state);
+        }
+        else
+        {
+            Arrange(state, bag);
+        }
+
+        PaymentPicture picture = PaymentPicture.Take(state, f.Sink);
+
+        TowerStatusSnapshot claimed = await f.ClaimAsync(hero, 5);
+        f.Step(1);
+
+        $"{claimed.Error} {picture.Read()}".Should().Be(expected);
+    }
+
+    private static void Arrange(PlayerState state, string bag)
+    {
+        if (bag == "cap")
+        {
+            PaymentPicture.FillPurse(state);
+        }
+        else if (bag != "free")
+        {
+            PaymentPicture.LeaveFree(state, bag == "one" ? 1 : 0);
+        }
     }
 
     [Fact]

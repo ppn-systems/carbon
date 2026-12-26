@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
@@ -28,14 +29,11 @@ internal sealed class HouseLights(float tileSize, HousesInView houses, HouseFron
 
     /// <summary>Adds the lights of the rooms in view.</summary>
     /// <param name="lights">Light list the frame collects into.</param>
-    /// <param name="minX">View left edge.</param>
-    /// <param name="minY">View top edge.</param>
-    /// <param name="maxX">View right edge.</param>
-    /// <param name="maxY">View bottom edge.</param>
+    /// <param name="view">The part of the world in view.</param>
     /// <param name="time">Animation time in seconds (fire flicker).</param>
     /// <param name="night">Night strength, 0..1.</param>
     /// <param name="steady">No flicker (<c>reduce_flashes</c>).</param>
-    public void Collect(List<PointLight> lights, float minX, float minY, float maxX, float maxY, float time, float night, bool steady)
+    public void Collect(List<PointLight> lights, in ViewBounds view, float time, float night, bool steady)
     {
         ArgumentNullException.ThrowIfNull(lights);
         _used.Clear();
@@ -51,7 +49,7 @@ internal sealed class HouseLights(float tileSize, HousesInView houses, HouseFron
             float ry0 = room.MinY * tileSize;
             float rx1 = (room.MaxX + 1) * tileSize;
             float ry1 = (room.MaxY + 1) * tileSize;
-            if (rx1 + CullMargin < minX || rx0 - CullMargin > maxX || ry1 + CullMargin < minY || ry0 - CullMargin > maxY)
+            if (rx1 + CullMargin < view.MinX || rx0 - CullMargin > view.MaxX || ry1 + CullMargin < view.MinY || ry0 - CullMargin > view.MaxY)
             {
                 continue;
             }
