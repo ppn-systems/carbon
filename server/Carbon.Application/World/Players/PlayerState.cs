@@ -57,6 +57,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the prayer in progress, or <see langword="null"/>.</summary>
     public Shrines.ShrinePrayer? Prayer { get; set; }
 
+    /// <summary>Gets or sets the journey being prepared (ADR-187), or <see langword="null"/>.</summary>
+    public FastTravel.PreparingJourney? Journey { get; set; }
+
     public InventoryContainer Inventory { get; }
 
     /// <summary>Forgets what the owner was last sent, so that all of it goes out again.</summary>

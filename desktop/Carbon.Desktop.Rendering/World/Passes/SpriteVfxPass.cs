@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Abstractions;
 
@@ -24,9 +23,6 @@ internal sealed class SpriteVfxPass(IGraphicsDevice device) : IDisposable
     {
         set => _layer.SoundSink = value;
     }
-
-    /// <summary>Gets the box of the hero's status badge as the last frame drew it.</summary>
-    public RectangleF HeroBadgeBox => _layer.HeroBadgeBox;
 
     /// <summary>Takes the sheets of the mods; loads them again if they were loaded.</summary>
     public void UseDirectories(string[] directories)

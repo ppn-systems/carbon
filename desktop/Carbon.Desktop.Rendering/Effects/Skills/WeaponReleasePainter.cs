@@ -9,6 +9,9 @@ namespace Carbon.Desktop.Rendering.Effects.Skills;
 /// <summary>What leaves a weapon: a bow's streak, a staff's burst and an untraced swing's crescent.</summary>
 internal static class WeaponReleasePainter
 {
+    /// <summary>The colour of the motes that gather before a volley.</summary>
+    public static readonly ColorRgba VolleyMote = new(253, 224, 71);
+
     /// <summary>Paints the straight streak a released bowstring leaves, and the dust it shakes off the string.</summary>
     public static void Bow(ref PixelSurface surface, in CastFrame frame)
     {

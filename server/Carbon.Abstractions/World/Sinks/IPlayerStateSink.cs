@@ -3,6 +3,7 @@
 using System;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
 
 namespace Carbon.Abstractions.World.Sinks;
 
@@ -45,4 +46,7 @@ public interface IPlayerStateSink
     /// Sends the owner's swim state and oxygen (ADR-032 D12), only when they change.
     /// </summary>
     void SendPlayerOxygen(ulong connectionId, in PlayerOxygenSnapshot oxygen);
+
+    /// <summary>Tells a traveller that their journey is being prepared, was broken or was refused (ADR-187 D6).</summary>
+    void SendJourneyStatus(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds);
 }

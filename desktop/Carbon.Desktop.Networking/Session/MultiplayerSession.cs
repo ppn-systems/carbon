@@ -21,6 +21,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Auction;
@@ -84,7 +85,7 @@ namespace Carbon.Desktop.Networking.Session;
 /// low-latency movement/combat state over Authenticated UDP (<see cref="DatagramSession"/>),
 /// with automatic TCP fallback, background UDP auto-reconnect, prediction reconciliation, and snapshot interpolation.
 /// </summary>
-public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
+public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink, IFigureForgetting
 {
     private readonly ServerOptions _server;
     private readonly GameConfigSession _gameData;
@@ -347,7 +348,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 _ = _bounties.TryQuery();
             }
         });
-        CombatHitSession blows = new(_world, _avatar, _clock, _pictures, _statusEffects, _feedback, ownBlows);
+        CombatHitSession blows = new(_world, _avatar, _clock, _pictures, _feedback, ownBlows);
         _construction = new ConstructionSession(_world, _avatar, _gameData.Structures, () => _pictures.Views);
         _zone = new ZoneWorldSession(
             _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _bag, _locomotion, _construction, _connection, _feedback,
@@ -477,6 +478,14 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Locked("correction", Partings.SignOut | Partings.Arrival | Partings.Entry | Partings.Return, _correction.Discard)
             .Locked("harvest", Partings.SignOut | Partings.Journey, _avatar.ForgetHarvest)
             .Locked("facing", Partings.Entry, () => _action.Facing = new Vector2(0f, 1f))
+            .Locked("townFacing", Partings.Arrival, (in to) =>
+            {
+                // ADR-187 D8: whoever comes up to the town looks at it, north of the dock.
+                if (string.Equals(to.WorldId, WorldPortalTargets.Skyhaven, StringComparison.OrdinalIgnoreCase))
+                {
+                    _action.Facing = new Vector2(0f, -1f);
+                }
+            })
             .Locked("waits", Partings.Entry | Partings.Return, _local.Waits.Forget)
             .Locked("stamina", Partings.SignOut, () => _locomotion.Stamina.Reset(100f))
             .Locked("hero", Partings.SignOut, _local.Reset)
@@ -517,6 +526,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
 
     /// <inheritdoc/>
     public IReadOnlyList<RemoteEntityView> RemoteEntities => _pictures.Views;
+
+    /// <inheritdoc/>
+    int IFigureForgetting.TimesForgotten => _world.Entities.TimesForgotten;
 
     /// <inheritdoc/>
     public int CopyDyingMonstersTo(Span<DyingMonsterView> destination) => _pictures.CopyDyingMonstersTo(destination);

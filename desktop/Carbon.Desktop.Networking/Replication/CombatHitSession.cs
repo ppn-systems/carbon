@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.Events;
@@ -23,7 +22,6 @@ internal sealed class CombatHitSession : SessionFeature
     private readonly LocalAvatar _avatar;
     private readonly ServerClock _clock;
     private readonly FramePictures _pictures;
-    private readonly StatusEffectState _statusEffects;
     private readonly SessionFeedback _feedback;
     private readonly OwnBlows _own;
 
@@ -32,7 +30,6 @@ internal sealed class CombatHitSession : SessionFeature
     /// <param name="avatar">The local avatar.</param>
     /// <param name="clock">The server clock, which dates a death.</param>
     /// <param name="pictures">The pictures, for the one a killed monster dies with.</param>
-    /// <param name="statusEffects">The status definitions, which say what stuns.</param>
     /// <param name="feedback">Where numbers, effects and impacts go.</param>
     /// <param name="own">The own hero's part.</param>
     public CombatHitSession(
@@ -40,7 +37,6 @@ internal sealed class CombatHitSession : SessionFeature
         LocalAvatar avatar,
         ServerClock clock,
         FramePictures pictures,
-        StatusEffectState statusEffects,
         SessionFeedback feedback,
         OwnBlows own)
     {
@@ -48,7 +44,6 @@ internal sealed class CombatHitSession : SessionFeature
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _pictures = pictures ?? throw new ArgumentNullException(nameof(pictures));
-        _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
         _own = own ?? throw new ArgumentNullException(nameof(own));
     }
@@ -114,20 +109,7 @@ internal sealed class CombatHitSession : SessionFeature
 
             if (CombatPacketViews.ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _avatar.NetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
             {
-                _feedback.StrikeImpacts.Add(strike);
-            }
-
-            if (pkt.StatusEffectId > 0 &&
-                !pkt.IsKilled &&
-                _statusEffects.Definitions.TryGet(pkt.StatusEffectId, out StatusEffectDefinition stunDef) &&
-                stunDef.Stun)
-            {
-                _feedback.Vfx.Add(new WorldVfxEvent(
-                    VfxClipId.StunnedStars,
-                    worldPos + new Vector2(0f, -22f),
-                    0f,
-                    0.95f,
-                    DurationOverrideSeconds: MathF.Max(0.45f, stunDef.DurationSeconds)));
+                _feedback.StrikeImpacts.Add(strike with { IsPulse = pkt.StatusEffectId != 0 });
             }
 
             bool isHeal = pkt.Damage < 0f;

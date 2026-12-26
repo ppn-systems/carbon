@@ -326,7 +326,7 @@ public sealed class MonsterRankAndBossTests
         catalog.GetDefinition(leviathanIdx).Attacks[0].VisualVfxId.Should().Be((byte)VfxClipId.SkyLightningBolt);
 
         catalog.TryGetIndex("glacial_titan", out ushort titanIdx).Should().BeTrue();
-        catalog.GetDefinition(titanIdx).Attacks[0].VisualVfxId.Should().Be((byte)VfxClipId.TwoColorStorm);
+        catalog.GetDefinition(titanIdx).Attacks[0].VisualVfxId.Should().Be((byte)VfxClipId.IceSphereBurst);
 
         catalog.TryGetIndex("slime_king", out ushort slimeKingIdx).Should().BeTrue();
         catalog.GetDefinition(slimeKingIdx).Attacks[1].VisualVfxId.Should().Be((byte)VfxClipId.AcidPool);

@@ -128,9 +128,13 @@ internal sealed class EntityRoster
     /// <summary>Copies the monsters that are playing their death.</summary>
     public int CopyDyingTo(Span<DyingMonsterView> destination) => _dying.CopyTo(destination);
 
+    /// <summary>Gets how often every figure was forgotten.</summary>
+    public int TimesForgotten { get; private set; }
+
     /// <summary>Forgets every figure, death and departure, and the target (a lost connection, another world).</summary>
     public void ForgetEverybody()
     {
+        this.TimesForgotten++;
         _figures.Clear();
         this.ForgetAllButTheFigures(ownNetworkId: 0UL);
     }

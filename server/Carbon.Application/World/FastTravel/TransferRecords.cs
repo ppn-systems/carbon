@@ -1,0 +1,103 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Hosting;
+using Carbon.Contracts.Common;
+using Carbon.Maps.Caverns;
+using Carbon.Maps.Travel;
+
+namespace Carbon.Application.World.FastTravel;
+
+/// <summary>The record a traveller enters the next world with: where they stand and which place they come back to.</summary>
+internal static class TransferRecords
+{
+    /// <summary>Builds the record for a journey from <paramref name="source"/> to <paramref name="target"/>.</summary>
+    /// <param name="source">The world left.</param>
+    /// <param name="target">The world entered.</param>
+    /// <param name="snapshot">The traveller's record as they left.</param>
+    /// <param name="left">Where they stood.</param>
+    /// <param name="journey">The journey.</param>
+    /// <param name="cave">The cave mouth used, when the journey goes through one.</param>
+    public static CharacterRecord Next(
+        AuthoritativeWorld source,
+        AuthoritativeWorld target,
+        CharacterRecord snapshot,
+        Vector2 left,
+        in WorldJourney journey,
+        in CaveEntranceSite cave)
+    {
+        CharacterRecord next = journey.Destination is { } explicitPosition
+            ? At(snapshot, target, explicitPosition)
+            : cave.Exists
+                ? ThroughCave(source, target, snapshot, in cave)
+                : ByDefault(source, target, snapshot, left, journey.Purpose);
+
+        // ADR-187 D7: asked of every journey into the town, whatever its purpose.
+        Vector2? remembered = ReturnPlaceRule.Remember(
+            source.WorldKind,
+            source.IsWarWorld || source.IsTowerWorld || source.IsRiftWorld,
+            target.WorldKind,
+            left,
+            journey.Landmark ?? journey.PortalTile,
+            source.TileSize);
+        return remembered is not { } place
+            ? next
+            : next with { ReturnWorldId = source.WorldId, ReturnPositionX = place.X, ReturnPositionY = place.Y, HasReturnPosition = true };
+    }
+
+    private static CharacterRecord At(CharacterRecord snapshot, AuthoritativeWorld target, Vector2 position) =>
+        snapshot with { WorldId = target.WorldId, PositionX = position.X, PositionY = position.Y };
+
+    private static CharacterRecord ThroughCave(
+        AuthoritativeWorld source, AuthoritativeWorld target, CharacterRecord snapshot, in CaveEntranceSite site)
+    {
+        if (target.WorldKind == WorldKind.Dungeon)
+        {
+            (float surfaceX, float surfaceY) = site.GetSurfaceReturnPosition(source.TileSize);
+            (float cavernX, float cavernY) = site.GetUndergroundLandingPosition(target.TileSize);
+            return At(snapshot, target, new Vector2(cavernX, cavernY)) with
+            {
+                ReturnWorldId = source.WorldId,
+                ReturnPositionX = surfaceX,
+                ReturnPositionY = surfaceY,
+                HasReturnPosition = true,
+            };
+        }
+
+        (float exitX, float exitY) = site.GetSurfaceReturnPosition(target.TileSize);
+        return At(snapshot, target, new Vector2(exitX, exitY));
+    }
+
+    private static CharacterRecord ByDefault(
+        AuthoritativeWorld source, AuthoritativeWorld target, CharacterRecord snapshot, Vector2 left, WorldTransferPurpose purpose)
+    {
+        if (target.WorldKind == WorldKind.Dungeon)
+        {
+            int fromX = (int)MathF.Floor(left.X / MathF.Max(1f, source.TileSize));
+            int fromY = (int)MathF.Floor(left.Y / MathF.Max(1f, source.TileSize));
+            if (target.TryFindNearestCaveSite(fromX, fromY, out CaveEntranceSite nearest))
+            {
+                return ThroughCave(source, target, snapshot, in nearest);
+            }
+        }
+
+        BalloonArrivals arrivals = target.Features.BalloonArrivals;
+        if (purpose == WorldTransferPurpose.Balloon && target.WorldKind == WorldKind.TownHub)
+        {
+            return At(snapshot, target, arrivals.AtDock());
+        }
+
+        bool down = source.WorldKind == WorldKind.TownHub && target.WorldKind == WorldKind.Overworld;
+        if (target.WorldKind != WorldKind.TownHub &&
+            snapshot.HasReturnPosition &&
+            string.Equals(snapshot.ReturnWorldId, target.WorldId, StringComparison.OrdinalIgnoreCase) &&
+            arrivals.TryFindNearest(new Vector2(snapshot.ReturnPositionX, snapshot.ReturnPositionY), out Vector2 position))
+        {
+            return At(snapshot, target, position);
+        }
+
+        return At(snapshot, target, down ? arrivals.AtSpawnBalloon() : target.DefaultSpawnWorldPosition);
+    }
+}

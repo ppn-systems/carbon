@@ -83,6 +83,8 @@ internal sealed class WorldTickOrder
             new("spawned-monsters", world.MonsterBirths.BindSpawned),
             new("monster-attack-phases", world.AttackAnnouncements.QueueAttackPhases),
             new("projectiles", () => world.Projectiles.Step(world.ProjectileImpacts)),
+            // Before the attacks are taken: an attack breaks a journey being prepared (ADR-187 D2).
+            new("journey-acts", world.JourneyWatch.NoticeActsLocked),
             new("player-attacks", world.PlayerAttacks.StepLocked),
             new("pets", () => world.Pets.StepLocked(dt)),
             new("building-jobs", () => world.BuildJobs.Step(dt)),
@@ -100,13 +102,14 @@ internal sealed class WorldTickOrder
             new("player-observation", world.Observation.StepLocked),
             // After the observation, which regenerates health.
             new("shrines", world.Shrines.StepLocked),
+            new("journeys", world.JourneyWatch.StepLocked),
             new("linger", world.Linger.StepLocked),
             new("clear-dirty", world.TickChanges.ClearDirtyFlags),
             new("swap-outbound", () =>
             {
                 world.Outbound.Swap();
                 world.Power.SwapLocked();
-                world.HomeRecalls.SwapLocked();
+                world.JourneyDepartures.SwapLocked();
                 world.LifecycleEvents.SwapBuffers();
                 world.Arenas.SwapLocked();
             }),
@@ -119,7 +122,7 @@ internal sealed class WorldTickOrder
             new("guild-war", world.Warfield.DispatchGuildWar),
             new("world-boss", world.WorldBossAnnouncements.Dispatch),
             new("level-changes", () => world.Power.DispatchLevelChanges(world.Presence())),
-            new("fast-travel", world.HomeRecalls.Dispatch),
+            new("fast-travel", world.JourneyDepartures.Dispatch),
             new("arenas", world.ArenaDispatch.Dispatch),
             new("lifecycle-events", () => world.LifecycleEvents.DrainAndDispatch(world.LifecycleObserver())),
         ];

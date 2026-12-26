@@ -52,7 +52,8 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         ImpactFeelOptions feel,
         bool previewDowned,
         bool plain,
-        float animTime)
+        float animTime,
+        BodySigns signs)
     {
         if (!ActorFooting.TryLocal(world, entity, art, previewDowned, animTime, out ActorFooting footing))
         {
@@ -80,7 +81,8 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
         Vector2 facing = action.IsActive
             ? action.AimDirection
             : (world.LocalFacingDirection.LengthSquared() > 1e-4f ? world.LocalFacingDirection : world.LastAttackDirection);
-        Direction8 dir8 = DirectionExtensions.FromVector(facing, Direction8.South);
+        // ADR-187 D5: a traveller preparing a journey turns to the viewer.
+        Direction8 dir8 = world.Travel.Journey.Preparing ? Direction8.South : DirectionExtensions.FromVector(facing, Direction8.South);
         bool downed = previewDowned || fallen;
         bool moving = ActorGait.IsDrawnWalking(velocity);
         bool carried = riding || footing.Aboard || wade.State != SwimState.Walking;
@@ -223,6 +225,13 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             }
         }
 
+        // ADR-187 D5: a traveller stands still with their arms raised while the journey is prepared.
+        if (world.Travel.Journey.Preparing && !isNorm && !riding && !footing.Aboard && JourneyPose.Fits(rig))
+        {
+            (clip, eval, runLean) = (JourneyPose.Clip, JourneyPose.At(animTime, feel.ReduceMotion), 0f);
+            isNorm = true;
+        }
+
         RigPoseLayers secondary = hasRig && rig is not null
             ? animStates.StepSecondary(LocalActorTrackKey, rig, ActorMotion.ForwardSpeed(velocity, facing), animTime)
             : default;
@@ -266,9 +275,10 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
 
             ActorMotion.DrawBehindFigure(batch, entityPos, world.CurrentAction);
             float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
+            SignLevels levels = signs.Of(LocalActorTrackKey, localVfx);
             if (!downed)
             {
-                ActorStatusPainter.DrawBehind(batch, stand + jumpOffset, col.Radius, rig.WorldHeight, localVfx, glyphTime, 1UL);
+                ActorStatusPainter.DrawBehind(batch, stand + jumpOffset, col.Radius, rig.WorldHeight, in levels, glyphTime, 1UL);
             }
 
             bool tinted = wade.IsWading && !suppressWade && !boat.ShowsHull;
@@ -317,7 +327,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
             rodTip = _rodTip.Position ?? rodTip;
             if (!downed)
             {
-                ActorStatusPainter.Draw(batch, stand + jumpOffset, col.Radius, rig.WorldHeight, localVfx, glyphTime, 1UL);
+                ActorStatusPainter.Draw(batch, stand + jumpOffset, col.Radius, rig.WorldHeight, in levels, glyphTime, 1UL);
             }
 
             if (!downed && restClip is null && !body.Posed)

@@ -49,4 +49,7 @@ public enum ActorVisualEffectMask : ushort
 
     /// <summary>Born in sight and not yet acting (ADR-134): clients draw its arrival.</summary>
     Arriving = 1 << 11,
+
+    /// <summary>Preparing a journey by waystone, recall scroll or balloon (ADR-187 D5): clients draw the runes.</summary>
+    Preparing = 1 << 14,
 }

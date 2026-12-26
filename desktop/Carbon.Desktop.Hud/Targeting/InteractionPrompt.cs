@@ -18,6 +18,9 @@ public readonly record struct InteractionPrompt(InteractionKind Kind, RectangleF
     /// <summary>The box of the hero's own name plate on screen; empty when there is none.</summary>
     public RectangleF HeroPlate { get; init; }
 
+    /// <summary>Whether the balloon offered flies back down to where the player came up (ADR-187 D8).</summary>
+    public bool FliesBack { get; init; }
+
     /// <summary>The box of the plate or loot name of the thing, which may stand below it; empty without one.</summary>
     public RectangleF ThingText { get; init; }
 

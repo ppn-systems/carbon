@@ -35,6 +35,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     private readonly JumpDustVfx _jumpDust = new();
     private readonly ActContactEffects _acts = new(art);
     private readonly ActorAnimationTracker _animStates = new();
+    private readonly BodySigns _signs = new();
     private readonly JumpMotionTracker _jumpMotion = new();
     private DyingMonsterPresenter? _dyingMonsters;
     private LocalActorPresenter? _local;
@@ -60,6 +61,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
         _local?.ForgetCatch();
         _jumpDust.Update(dt);
         _acts.Update(dt);
+        _signs.Advance(dt);
         _animStates.Prune(animTime);
     }
 
@@ -97,7 +99,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
         bool previewDowned,
         bool plain,
         float animTime) =>
-        this.Local.Draw(batch, world, entity, impact, feel, previewDowned, plain, animTime);
+        this.Local.Draw(batch, world, entity, impact, feel, previewDowned, plain, animTime, _signs);
 
     /// <summary>Whether the own character lies down: on the death screen, or fallen in a rift, which shows none (ADR-106).</summary>
     internal static bool IsLocalFallen(IWorldReadModel world) => world.Death.View is not null || world.Rift.View.IsSelfDown;
@@ -112,7 +114,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
         float animTime,
         bool plain,
         bool isNight) =>
-        this.Remote.Draw(batch, world, in remote, impact, feel, lights, animTime, plain, isNight);
+        this.Remote.Draw(batch, world, in remote, impact, feel, lights, animTime, plain, isNight, _signs);
 
     public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos, bool reduceMotion, bool reduceFlashes = false)
     {

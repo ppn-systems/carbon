@@ -11,6 +11,7 @@ using Carbon.Desktop.Rendering.Effects.Moments;
 using Carbon.Desktop.Rendering.Effects.Skills;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Geometry;
@@ -24,7 +25,7 @@ namespace Carbon.Desktop.Rendering.World;
 /// Draws the moments at a player's feet, and what hangs over the figures and canopies: the cave portals and balloons, the sky foreground of a
 /// town, the particles of the biome, debris, swing ribbons and the fishing line (SRP).
 /// </summary>
-internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky townSky, HeroSight sight)
+internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky townSky, HeroSight sight, LoadedArt art)
 {
     private readonly VisibleStructureEffectIndex _structureEffects = new(
         StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.AirshipBalloon);
@@ -32,12 +33,14 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
     private readonly AirshipBalloonRenderer _balloons = new();
 
     private readonly MomentEffects _moments = new();
+    private readonly ShotStage _shots = new();
 
     /// <summary>Forgets the biome and the moments of the world left behind.</summary>
     public void Reset()
     {
         _biomeParticles.Fade.Forget();
         _moments.Breakthroughs.Reset();
+        _shots.Forget();
     }
 
     /// <summary>Draws what a moment paints on the ground, before the figures, and adds its light.</summary>
@@ -69,12 +72,19 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         this.DrawBiomeParticles(in frame, batch, lights, houses);
 
         _moments.DrawAir(batch);
+        _shots.Advance(world, frame.View, frame.Dt);
+        _shots.Draw(batch, lights, new ShotSettings(frame.Plain, frame.Feel.ReduceFlashes, frame.Feel.ReduceMotion));
         feedback.DrawDebrisParticles(batch);
+        feedback.DrawLeaves(batch, world);
         WorldActorRenderer.DrawActionTrails(batch, world, world, frame.Hero, frame.Feel.ReduceMotion, frame.Feel.ReduceFlashes);
         CavePortalLights.Collect(lights, _structureEffects.GetSpan(StructureKind.CaveEntrance), _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, frame.View, collectLights);
         BalloonSky air = new(
             frame.Time, frame.Sky.Night, frame.Sky.Rain, frame.Feel.ReduceMotion || frame.Plain, frame.Feel.ReduceFlashes);
-        _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, frame.View, in air, sight);
+        _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, frame.View, in air, sight, art.Journeys.Flaring);
+        foreach (PointLight glow in art.Journeys.Glows)
+        {
+            lights.Add(glow);
+        }
     }
 
     // Cast effects hold their shape and only fade with Reduce Motion.
