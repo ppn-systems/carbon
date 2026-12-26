@@ -96,7 +96,6 @@ internal static class WorldFeaturesAssembly
         Doorways = built.Building.Doorways,
         DoorRound = built.Building.DoorRound,
         Siege = built.Action.Siege,
-        Blows = built.Action.Blows,
         Despawns = built.Tick.Despawns,
         Fishing = built.Environment.FishingLines,
         TowerKeeper = built.Arena.Tower.Keeper,

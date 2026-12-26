@@ -158,7 +158,6 @@ internal sealed class WorldFeatures
     public required DoorRound DoorRound { get; init; }
     public required Doorways Doorways { get; init; }
     public required MonsterSiege Siege { get; init; }
-    public required MonsterBlowReactions Blows { get; init; }
     public required DespawnStep Despawns { get; init; }
     public required FishingLines Fishing { get; init; }
     public required TowerKeeperService TowerKeeper { get; init; }

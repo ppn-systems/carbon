@@ -2,8 +2,8 @@
 
 using System.Numerics;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.WorldBoss;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Maps.Streaming;
 using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -20,7 +20,7 @@ internal sealed class LightningStrike(
     Rain rain,
     WorldSimulation simulation,
     PlayerRegistry players,
-    WorldBossFight boss,
+    ChunkWorld2D ground,
     LightningPlayerBlow playerBlow,
     LightningMonsterBlow monsterBlow)
 {
@@ -35,12 +35,12 @@ internal sealed class LightningStrike(
             return;
         }
 
-        float radius = LightningWarning.RadiusTiles * rain.TileSize;
+        float radius = LightningWarning.RadiusTiles * ground.TileSize;
         simulation.Overlaps.Circle(position, radius, _targets, out int count, WorldLayers.Player | WorldLayers.Monster);
         for (int i = 0; i < count; i++)
         {
             Entity target = _targets[i];
-            if (boss.IsEventBoss(target) || !simulation.Entities.IsAlive(target) || !simulation.Entities.HasTransform(target) ||
+            if (!simulation.Entities.IsAlive(target) || !simulation.Entities.HasTransform(target) ||
                 !simulation.Entities.HasHealth(target))
             {
                 continue;

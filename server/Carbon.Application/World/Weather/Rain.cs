@@ -17,9 +17,6 @@ internal sealed class Rain(WeatherRules? rules, WorldEnvironmentState environmen
 {
     public bool IsRaining => rules is not null && isOverworld && environment.Weather != WeatherKind.Clear;
 
-    /// <summary>Gets the tile size of the ground it rains on.</summary>
-    public float TileSize => ground.TileSize;
-
     public bool IsStorm => this.IsRaining && environment.Weather == WeatherKind.Thunder;
 
     public bool IsUnderOpenSky(Vector2 position) => !ground.Buildings.Roofs.IsRoofedAt(

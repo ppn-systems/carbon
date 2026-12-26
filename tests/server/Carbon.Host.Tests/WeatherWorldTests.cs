@@ -359,6 +359,22 @@ public sealed class WeatherWorldTests
     }
 
     [Fact]
+    public void Strike_PassesOverTheEventBoss()
+    {
+        Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);
+        (float x, float y, ulong _) = f.StepToWarning();
+        Entity monster = f.SummonMonsterAt(new Vector2(x, y));
+        WorldProbe.BossFight(f.World).Raise(monster, 20, 100f, 100f, 60);
+        f.World.Simulation.Entities.SetHealth(monster, new HealthComponent(1f, 100f));
+        f.MoveHero(new Vector2(x + (10f * 32f), y));
+
+        f.Step(45);
+
+        f.World.Simulation.Entities.IsAlive(monster).Should().BeTrue();
+        f.World.Simulation.Entities.GetHealth(monster).Current.Should().Be(1f);
+    }
+
+    [Fact]
     public void Storm_NeverStrikesSomeoneUnderARoof()
     {
         Fixture f = new(start: WeatherKind.Thunder, meanStrikeSeconds: 1);

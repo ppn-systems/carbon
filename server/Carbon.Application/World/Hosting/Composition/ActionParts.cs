@@ -11,19 +11,19 @@ internal sealed class ActionParts
     {
 
         Combat.MonsterBlowReader blows = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Creature.Creatures, built.Creature.CreatureCatalog);
-        this.Blows = new Combat.MonsterBlowReactions(built.Arena.Tower.Fates, built.Hand.Boats, built.Hand.Mounts, built.Environment.Interruption, built.Arena.Rift.Effects, built.Ground.ChunkWorld);
+        Combat.MonsterBlowReactions reactions = new(built.Arena.Tower.Fates, built.Hand.Boats, built.Hand.Mounts, built.Environment.Interruption, built.Arena.Rift.Effects, built.Ground.ChunkWorld);
         this.Damage = new Combat.PlayerDamageService(
             built.Ground.Players, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Combat, built.Defence.Duels, built.Hand.Wear, built.Character.MonsterHits, built.Creature.Creatures,
-            built.Creature.CreatureCatalog, blows, built.Hand.Projectiles, built.Ground.Clock, built.Conflict.Death, this.Blows, built.Pet.PetAttention);
+            built.Creature.CreatureCatalog, blows, built.Hand.Projectiles, built.Ground.Clock, built.Conflict.Death, reactions, built.Pet.PetAttention);
         built.Creature.LateDamage.Set(this.Damage);
         this.Lightning = new(
             built.Environment.Storm,
             new Weather.LightningStrike(
-                built.Dependencies.Weather, built.Ground.Rain, built.Ground.Simulation, built.Ground.Players, built.Environment.BossFight,
-                new Weather.LightningPlayerBlow(built.Ground.Simulation, built.Ground.Clock, this.Blows, built.Character.Combat),
-                new Weather.LightningMonsterBlow(built.Ground.Simulation, built.Character.Combat, built.Treasure.TreasureGuards, built.Ground.ActorsByNetworkId)));
+                built.Dependencies.Weather, built.Ground.Rain, built.Ground.Simulation, built.Ground.Players, built.Ground.ChunkWorld,
+                new Weather.LightningPlayerBlow(built.Ground.Simulation, built.Ground.Clock, reactions, built.Character.Combat),
+                new Weather.LightningMonsterBlow(built.Ground.Simulation, built.Character.Combat, built.Treasure.TreasureGuards, built.Ground.ActorsByNetworkId, built.Environment.BossFight)));
         this.ProjectileImpacts = new Combat.ProjectileImpactService(
-            built.Ground.Players, built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Ground.Entropy, this.Damage, built.Ground.Clock, built.Conflict.Bouts, this.Blows, AuthoritativeWorld.DefaultEntityRadius);
+            built.Ground.Players, built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Ground.Entropy, this.Damage, built.Ground.Clock, built.Conflict.Bouts, reactions, AuthoritativeWorld.DefaultEntityRadius);
         Combat.SkillStatusService skillStatuses = new(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
         HeldItemUse held = new(built.Hand.Acts, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Codex, built.Character.Changes);
         Progression.SkillScrollService scrolls = new(
@@ -91,8 +91,6 @@ internal sealed class ActionParts
     }
 
     internal PrimaryAction Actions { get; }
-
-    internal Combat.MonsterBlowReactions Blows { get; }
 
     internal Combat.PlayerDamageService Damage { get; }
 

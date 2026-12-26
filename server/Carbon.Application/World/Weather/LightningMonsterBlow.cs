@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Treasure;
+using Carbon.Application.World.WorldBoss;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
@@ -14,17 +15,19 @@ namespace Carbon.Application.World.Weather;
 
 /// <summary>
 /// What a strike does to a monster (ADR-091 D4). A treasure guard is left with 1 HP at least, since its hunt would take
-/// its death for a fight that was left; another monster that dies pays nothing. Call under the world lock.
+/// its death for a fight that was left; another monster that dies pays nothing. The event boss is
+/// passed over. Call under the world lock.
 /// </summary>
 internal sealed class LightningMonsterBlow(
     WorldSimulation simulation,
     CombatService combat,
     TreasureGuards treasureGuards,
-    Dictionary<ulong, NpcActorProfile> actorsByNetworkId)
+    Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
+    WorldBossFight boss)
 {
     public void StrikeLocked(Entity target, Vector2 at, HealthComponent hp, float damage)
     {
-        if (hp.Current <= 0f || !simulation.TryGetNetworkIdentity(target, out NetworkIdentity monster))
+        if (boss.IsEventBoss(target) || hp.Current <= 0f || !simulation.TryGetNetworkIdentity(target, out NetworkIdentity monster))
         {
             return;
         }
