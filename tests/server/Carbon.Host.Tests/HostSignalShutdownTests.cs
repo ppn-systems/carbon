@@ -234,7 +234,7 @@ public sealed class HostSignalShutdownTests
         start.Environment["CARBON_WS_PORT"] = "0";
     }
 
-    /// <summary>Connects, retrying while the listener starts: the host logs that it is ready just before it listens.</summary>
+    /// <summary>Connects, retrying while the listener starts: the process takes a while to get there.</summary>
     private static async Task<TcpSession> ConnectAsync(ushort port)
     {
         using CancellationTokenSource deadline = new(s_timeout);

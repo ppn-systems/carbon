@@ -1162,6 +1162,189 @@
         }
       ]
     },
+    "attack_spell": {
+      "duration": 0.75,
+      "loop": false,
+      "phaseMarks": {
+        "windupEnd": 0.6,
+        "travelEnd": 0.7,
+        "activeEnd": 0.84
+      },
+      "tracks": [
+        {
+          "t": 0.0,
+          "bones": {}
+        },
+        {
+          "t": 0.2,
+          "bones": {
+            "cape": {
+              "scaleX": 0.8
+            },
+            "legLeft": {
+              "rotDeg": 6
+            },
+            "legRight": {
+              "rotDeg": -6
+            },
+            "body": {
+              "dy": 2.5,
+              "scaleX": 0.9,
+              "scaleY": 0.93
+            },
+            "head": {
+              "dy": 5,
+              "rotDeg": 16
+            },
+            "headgear": {
+              "dy": 5,
+              "rotDeg": 16
+            },
+            "armBack": {
+              "dx": 5,
+              "dy": -1,
+              "rotDeg": -74
+            },
+            "armFront": {
+              "dx": -1,
+              "dy": 0.5,
+              "rotDeg": -84
+            },
+            "aura": {
+              "scaleX": 0.5,
+              "scaleY": 0.5
+            }
+          }
+        },
+        {
+          "t": 0.6,
+          "bones": {
+            "cape": {
+              "scaleX": 0.8
+            },
+            "legLeft": {
+              "rotDeg": 6
+            },
+            "legRight": {
+              "rotDeg": -6
+            },
+            "body": {
+              "dy": 2.5,
+              "scaleX": 0.9,
+              "scaleY": 0.93
+            },
+            "head": {
+              "dy": 5,
+              "rotDeg": 16
+            },
+            "headgear": {
+              "dy": 5,
+              "rotDeg": 16
+            },
+            "armBack": {
+              "dx": 5,
+              "dy": -1,
+              "rotDeg": -74
+            },
+            "armFront": {
+              "dx": -1,
+              "dy": 0.5,
+              "rotDeg": -84
+            },
+            "aura": {
+              "scaleX": 0.5,
+              "scaleY": 0.5
+            }
+          }
+        },
+        {
+          "t": 0.7,
+          "bones": {
+            "cape": {
+              "rotDeg": -12,
+              "scaleX": 1.2
+            },
+            "legLeft": {
+              "rotDeg": -14
+            },
+            "legRight": {
+              "rotDeg": 14
+            },
+            "body": {
+              "dy": -2.5,
+              "rotDeg": -7
+            },
+            "head": {
+              "dy": -3,
+              "rotDeg": -14
+            },
+            "headgear": {
+              "dy": -3,
+              "rotDeg": -14
+            },
+            "armBack": {
+              "dx": -3,
+              "dy": -3,
+              "rotDeg": 112
+            },
+            "armFront": {
+              "dx": 3,
+              "dy": -3,
+              "rotDeg": -118
+            },
+            "aura": {
+              "scaleX": 2.3,
+              "scaleY": 2.3
+            }
+          }
+        },
+        {
+          "t": 0.84,
+          "bones": {
+            "cape": {
+              "rotDeg": -12,
+              "scaleX": 1.2
+            },
+            "legLeft": {
+              "rotDeg": -14
+            },
+            "legRight": {
+              "rotDeg": 14
+            },
+            "body": {
+              "dy": -2.5,
+              "rotDeg": -7
+            },
+            "head": {
+              "dy": -3,
+              "rotDeg": -8
+            },
+            "headgear": {
+              "dy": -3,
+              "rotDeg": -14
+            },
+            "armBack": {
+              "dx": -3,
+              "dy": -3,
+              "rotDeg": 112
+            },
+            "armFront": {
+              "dx": 3,
+              "dy": -3,
+              "rotDeg": -118
+            },
+            "aura": {
+              "scaleX": 1.5,
+              "scaleY": 1.5
+            }
+          }
+        },
+        {
+          "t": 1.0,
+          "bones": {}
+        }
+      ]
+    },
     "attack_slam": {
       "duration": 0.56,
       "loop": false,

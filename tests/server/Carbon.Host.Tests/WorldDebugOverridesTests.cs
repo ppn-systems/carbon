@@ -14,10 +14,11 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 #if DEBUG
 using Carbon.Economy;
-using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Infrastructure.Config;
 #endif
+using Carbon.Host.Composition;
+using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
@@ -161,7 +162,7 @@ public sealed class WorldDebugOverridesTests
     public void ReadDebugOverrides_EveryScenarioOfTheScreenshotTool_IsUnderstood(string file)
     {
         ServerGameConfig content = ServerGameConfig.Load(
-            GameConfigStore.Load(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, Program.ServerOnlyDocuments).Catalog);
+            GameConfigStore.Load(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, ContentStep.ServerOnlyDocuments).Catalog);
         foreach (string line in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "screenshots", file)))
         {
             string[] columns = line.Split('|');
@@ -287,6 +288,19 @@ public sealed class WorldDebugOverridesTests
         Action act = () => directory.ApplyDebugOverrides(new WorldDebugOverrides { SpawnWorld = "moon" });
 
         act.Should().Throw<ArgumentException>();
+    }
+
+    [Theory]
+    [InlineData("moon", null, "moon")]
+    [InlineData(null, "cheese", "cheese")]
+    public void Start_WithOverridesNamingNothing_IsRefusedInOneSentence(string? world, string? biome, string named)
+    {
+        WorldDirectory directory = CreateDirectory();
+        WorldDebugOverrides overrides = new() { SpawnWorld = world ?? "overworld", SpawnBiome = biome };
+
+        Action act = () => WorldBootStep.ApplyDebugOverrides(directory, overrides);
+
+        act.Should().Throw<RefusedStartException>().Which.Message.Should().Contain(named).And.NotContain("(Parameter");
     }
 
     private static CharacterRecord CreateHero() =>

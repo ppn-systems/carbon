@@ -16,7 +16,7 @@ public static class WorldTemplateCatalogLoader
     {
         ArgumentNullException.ThrowIfNull(catalog);
         return catalog.TryGet(DocumentName, out ConfigCatalogEntry? entry)
-            ? WorldTemplateCatalog.LoadFromJson(entry.Utf8.Span)
+            ? ConfigDocuments.Read(DocumentName + ".json", () => WorldTemplateCatalog.LoadFromJson(entry.Utf8.Span))
             : WorldTemplateCatalog.LoadEmbedded();
     }
 }

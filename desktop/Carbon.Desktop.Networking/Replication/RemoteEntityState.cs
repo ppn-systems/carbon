@@ -124,17 +124,17 @@ internal sealed class RemoteEntityState
         }
     }
 
-    /// <summary>Takes an announced attack phase and faces where it is aimed.</summary>
+    /// <summary>Takes an announced attack phase and faces where it is aimed; <see langword="false"/> when it only says the aim again.</summary>
     /// <param name="pkt">The attack phase for this figure.</param>
     /// <param name="tickRate">Server ticks per second.</param>
-    public void ApplyAttackPhase(EntityAttackPhase pkt, ushort tickRate)
+    public bool ApplyAttackPhase(EntityAttackPhase pkt, ushort tickRate)
     {
         if (pkt.Phase != AttackPhase.None && AnnouncedAttack.DirectionOf(pkt) is Vector2 direction)
         {
             this.FacingDir = direction;
         }
 
-        this.Attack.Announce(pkt, tickRate, this.Position, this.FacingDir);
+        return this.Attack.Announce(pkt, tickRate, this.Position, this.FacingDir);
     }
 
     /// <summary>

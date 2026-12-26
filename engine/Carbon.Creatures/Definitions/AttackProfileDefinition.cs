@@ -57,9 +57,6 @@ public sealed class AttackProfileDefinition
     /// <summary>Gets the projectile collision radius.</summary>
     public float ProjectileRadius { get; set; }
 
-    /// <summary>Gets the visual projectile arc height.</summary>
-    public float ArcHeight { get; set; }
-
     /// <summary>Gets the client projectile visual id.</summary>
     public byte ProjectileVisual { get; set; }
 
@@ -122,7 +119,6 @@ public sealed class AttackProfileDefinition
             LungeDistance = this.LungeDistance,
             ProjectileSpeed = this.ProjectileSpeed,
             ProjectileRadius = this.ProjectileRadius,
-            ArcHeight = this.ArcHeight,
             ProjectileVisual = this.ProjectileVisual,
             RequiredRank = this.RequiredRank,
             MinHpFraction = this.MinHpFraction,

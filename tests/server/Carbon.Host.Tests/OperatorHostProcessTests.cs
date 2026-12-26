@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -9,7 +8,6 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Carbon.Testing;
 using Carbon.Host.Lifecycle;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -19,8 +17,6 @@ namespace Carbon.Host.Tests;
 /// <summary>The real host as an operator runs it: console commands, log lines, the stop notice and a restored backup.</summary>
 public sealed partial class OperatorHostProcessTests
 {
-    private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(90);
-
     [LinuxAndMacFact]
     public async Task ConsoleStatusAndBackup_AnswerOnARunningServer_AndTheRestoredCopyBoots()
     {
@@ -146,72 +142,4 @@ public sealed partial class OperatorHostProcessTests
 
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z ")]
     private static partial Regex UtcStamp();
-
-    private sealed class HostProcess : IDisposable
-    {
-        private readonly Process _process = new();
-        private readonly ConcurrentQueue<string> _lines = new();
-
-        public HostProcess(string directory, string database, IReadOnlyDictionary<string, string> environment, params string[] args)
-        {
-            HostSignalShutdownTests.Configure(_process.StartInfo, directory, database, HostSignalShutdownTests.FreeTcpPort());
-            foreach ((string name, string value) in environment)
-            {
-                _process.StartInfo.Environment[name] = value;
-            }
-
-            foreach (string arg in args)
-            {
-                _process.StartInfo.ArgumentList.Add(arg);
-            }
-
-            _process.OutputDataReceived += (_, e) => this.Record(e.Data);
-            _process.ErrorDataReceived += (_, e) => this.Record(e.Data);
-            _ = _process.Start();
-            _process.BeginOutputReadLine();
-            _process.BeginErrorReadLine();
-        }
-
-        public int Id => _process.Id;
-
-        public int ExitCode => _process.ExitCode;
-
-        public IReadOnlyList<string> Lines => [.. _lines];
-
-        public string Log => string.Join('\n', _lines);
-
-        public async Task WaitForAsync(string text)
-        {
-            bool Logged() => _lines.Any(line => line.Contains(text, StringComparison.Ordinal));
-            _ = await Eventually.HoldsAsync(() => Logged() || _process.HasExited, pauseMilliseconds: 50, limit: s_timeout).ConfigureAwait(true);
-            Logged().Should().BeTrue("the host must write '{0}'; its log:\n{1}", text, this.Log);
-        }
-
-        public async Task TypeAsync(string command)
-        {
-            await _process.StandardInput.WriteLineAsync(command).ConfigureAwait(false);
-            await _process.StandardInput.FlushAsync().ConfigureAwait(false);
-        }
-
-        public Task WaitForExitAsync() => _process.WaitForExitAsync().WaitAsync(s_timeout);
-
-        public void Dispose()
-        {
-            if (!_process.HasExited)
-            {
-                _process.Kill(entireProcessTree: true);
-                _process.WaitForExit();
-            }
-
-            _process.Dispose();
-        }
-
-        private void Record(string? line)
-        {
-            if (line is not null)
-            {
-                _lines.Enqueue(line);
-            }
-        }
-    }
 }

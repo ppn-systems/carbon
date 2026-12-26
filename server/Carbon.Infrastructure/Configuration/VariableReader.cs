@@ -58,10 +58,10 @@ public sealed class VariableReader(Func<string, string?> readEnv)
 
         string[] offered = [.. words.ToArray().Select(static w => $"'{w.Word}'")];
         string list = offered.Length == 1 ? offered[0] : $"{string.Join(", ", offered[..^1])} or {offered[^1]}";
-        throw quote ? Refusal(name, list, raw) : new InvalidOperationException($"{name} must be {list}.");
+        throw quote ? Refusal(name, list, raw) : new RefusedSettingException($"{name} must be {list}.");
     }
 
     /// <summary>The sentence that stops the start: the variable, what it may be and what stood there.</summary>
-    public static InvalidOperationException Refusal(string name, string expected, string stood) =>
+    public static RefusedSettingException Refusal(string name, string expected, string stood) =>
         new($"{name} must be {expected}, not '{stood}'.");
 }

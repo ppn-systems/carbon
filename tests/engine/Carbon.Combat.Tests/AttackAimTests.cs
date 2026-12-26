@@ -57,9 +57,9 @@ public sealed class AttackAimTests
     }
 
     [Theory]
-    [InlineData(AttackKind.Projectile, AttackAreaShape.Circle, 10U)] // to the end
+    [InlineData(AttackKind.Projectile, AttackAreaShape.Circle, 8U)] // eight tenths
     [InlineData(AttackKind.Melee, AttackAreaShape.Circle, 6U)] // six tenths
-    [InlineData(AttackKind.Spell, AttackAreaShape.Cone, 6U)]
+    [InlineData(AttackKind.Spell, AttackAreaShape.Cone, 0U)] // marked at the start
     [InlineData(AttackKind.Spell, AttackAreaShape.Circle, 0U)] // marked at the start
     [InlineData(AttackKind.Leap, AttackAreaShape.Circle, 0U)]
     public void Windup_OfEachKind_FollowsTheTargetForItsShareOfTheWindup(AttackKind kind, AttackAreaShape shape, uint followedTicks)
@@ -147,6 +147,8 @@ public sealed class AttackAimTests
 
         public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage) => true;
 
-        public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request) => Entity.Null;
+        public void LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
+        {
+        }
     }
 }

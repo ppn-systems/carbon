@@ -17,20 +17,22 @@ namespace Carbon.Creatures.Tests;
 /// </summary>
 internal sealed class TestCreatureAttackEffects : IAttackEffects
 {
+    /// <summary>Gets how many shots it was asked to launch.</summary>
+    public int Launches { get; private set; }
+
     public bool ApplyHit(WorldSimulation world, Entity attacker, Entity victim, Vector2 origin, float damage) =>
         CombatDamage.Apply(world, attacker, victim, damage);
 
-    public Entity LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
+    public void LaunchProjectile(WorldSimulation world, in ProjectileLaunchRequest request)
     {
         ArgumentNullException.ThrowIfNull(world);
+        this.Launches++;
 
         float range = request.Velocity.Length() * request.LifetimeTicks * (1f / 30f);
         if (range > 0.0001f && TryFindVictim(world, in request, range, out Entity victim))
         {
             _ = CombatDamage.Apply(world, request.Owner, victim, request.Damage);
         }
-
-        return Entity.Null;
     }
 
     // The nearest circle the shot crosses before it meets a wall.

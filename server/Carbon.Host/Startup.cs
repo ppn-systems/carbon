@@ -3,23 +3,15 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading;
-using Carbon.Abstractions.Commands;
-using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Social;
 using Carbon.Application.World;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
-using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Maps.Networking;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions;
-using Nalix.Abstractions.Middleware;
 using Nalix.Abstractions.Networking;
-using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.Options;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.Options;
@@ -41,46 +33,31 @@ internal static class Startup
 {
     /// <summary>Builds the configured <see cref="NetworkApplication"/> without starting listeners.</summary>
     /// <remarks>
-    /// <paramref name="config"/> is the server-authoritative gameplay config (ADR-014); without one the host serves an
-    /// empty manifest. Every reload that changes it pushes the new manifest to all signed-in clients. Without
-    /// <paramref name="chat"/> the chat handlers are not mapped (ADR-058), and without
-    /// <paramref name="social"/> the friend and guild handlers are not mapped (ADR-060). <paramref name="probe"/> is for
-    /// tests: it sees every packet a handler is about to receive. <paramref name="loopbackOnly"/> is a singleplayer world:
-    /// only the local machine signs in.
+    /// <paramref name="config"/> is the server-authoritative gameplay config (ADR-014). Every reload that changes it pushes
+    /// the new manifest to all signed-in clients.
     /// </remarks>
     internal static NetworkApplication Build(
-        ListenerSettings listeners,
-        AccountServices accounts,
+        NetworkEndpoint endpoint,
+        SignInParts signIn,
         WorldDirectory world,
-        SessionTransportRegistry transportRegistry,
-        ILogger logger,
-        GameConfigStore? config = null,
-        CancellationToken shutdownToken = default,
-        ChatRequestPorts? chat = null,
-        ISocialService? social = null,
-        IConnectionRoleTracker? roleTracker = null,
-        ICommandDispatcher? commandDispatcher = null,
-        IOnlinePlayerRoster? commandRoster = null,
-        Carbon.Abstractions.Auction.IAuctionService? auction = null,
-        IPartyService? party = null,
-        Carbon.Abstractions.Mail.IMailService? mail = null,
-        IPasswordChangeService? passwords = null,
-        IPacketMiddleware<IPacket>? probe = null,
-        ICommandAnswerPort? commandAnswers = null,
-        bool loopbackOnly = false)
+        CommunityParts community,
+        CommandPorts commands,
+        GameConfigStore config,
+        ILogger logger)
     {
-        ArgumentNullException.ThrowIfNull(listeners);
-        ArgumentNullException.ThrowIfNull(accounts);
+        ArgumentNullException.ThrowIfNull(endpoint);
+        ArgumentNullException.ThrowIfNull(signIn);
         ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(transportRegistry);
+        ArgumentNullException.ThrowIfNull(community);
+        ArgumentNullException.ThrowIfNull(commands);
+        ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(logger);
 
         ConfigureObjectPools();
 
-        GameConfigStore configStore = config ?? GameConfigStore.CreateEmpty();
-        ConfigManifestBroadcaster broadcaster = new(configStore, transportRegistry, logger, shutdownToken: shutdownToken);
-        configStore.ManifestChanged += broadcaster.OnManifestChanged;
-        configStore.AssetManifestChanged += broadcaster.OnAssetManifestChanged;
+        ConfigManifestBroadcaster broadcaster = new(config, signIn.Transports, logger, shutdownToken: endpoint.Stop);
+        config.ManifestChanged += broadcaster.OnManifestChanged;
+        config.AssetManifestChanged += broadcaster.OnAssetManifestChanged;
 
         // No UseSessions, so no transport is ever resumed: a resumed session of the package cannot be signed in to (its
         // frame counts start over and pass for replays), and nothing a closed connection held outlives it.
@@ -91,29 +68,14 @@ internal static class Startup
             .UseSystemControl()
             .UseSecureConnections();
 
-        builder = HostStartupBindings.RegisterHandlers(
-            builder,
-            loopbackOnly,
-            accounts,
-            world,
-            new WorldPorts(world),
-            transportRegistry,
-            configStore,
-            logger,
-            chat,
-            social,
-            roleTracker,
-            commandDispatcher,
-            commandRoster,
-            auction,
-            party,
-            mail,
-            passwords,
-            probe,
-            commandAnswers,
-            shutdownToken);
+        WorldPorts ports = new(world);
+        builder = AccountHandlerBindings.Map(builder, signIn, world, commands, endpoint.LoopbackOnly, config, logger);
+        builder = WorldHandlerBindings.Map(builder, ports, world, signIn.Transports);
+        builder = CommunityHandlerBindings.Map(builder, community, ports, world, signIn.Transports);
+        builder = CommandHandlerBindings.Map(builder, commands, signIn, world, endpoint.Stop, logger);
+        builder = DispatchBindings.Configure(builder, endpoint.Probes, logger);
         // NALIX044 looks for MapTcp only in the method that calls Build.
-        builder = HostStartupBindings.BindTransports(builder.MapTcp<DefaultProtocol>(), listeners);
+        builder = DispatchBindings.BindTransports(builder.MapTcp<DefaultProtocol>(), endpoint.Listeners);
 
         // Pass on the instances Carbon already resolves: registering another one disposes the previous one, which would
         // drop its connections and split buffers across two pools.
@@ -123,10 +85,10 @@ internal static class Startup
             .UseBufferPoolManager(InstanceManager.Instance.GetExistingInstance<IBufferPoolManager>() ?? new BufferPoolManager());
 #pragma warning restore CA2000
 
-        transportRegistry.ConfigureStreamClosedCallback(streamConnectionId =>
+        signIn.Transports.ConfigureStreamClosedCallback(streamConnectionId =>
         {
-            roleTracker?.ClearSession(streamConnectionId);
-            commandDispatcher?.ClearConnection(streamConnectionId);
+            signIn.Roles.ClearSession(streamConnectionId);
+            commands.Dispatcher.ClearConnection(streamConnectionId);
             _ = world.LeaveWorld(streamConnectionId);
         });
 

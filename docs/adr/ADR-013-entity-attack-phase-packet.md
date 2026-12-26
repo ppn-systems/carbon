@@ -2,7 +2,7 @@
 
 - **Date**: 2026-11-26
 - **Status**: Accepted
-- **Amended by**: [ADR-038](ADR-038-retire-dead-wire-opcodes-and-fields.md) D7 (`ServerTick` and `Interrupted` removed; client resyncs from `Progress`)
+- **Amended by**: [ADR-038](ADR-038-retire-dead-wire-opcodes-and-fields.md) D7 (`ServerTick` and `Interrupted` removed; client resyncs from `Progress`); [ADR-158](ADR-158-a-blow-is-told-before-it-lands.md) D2 (the aim is told again when it locks) and D9 (the monster cast codes are gone)
 - **Scope**: `contracts/`, `engine/`, `server/`, `desktop/`, `tests/`
 
 ## Context

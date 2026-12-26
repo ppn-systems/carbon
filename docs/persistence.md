@@ -26,8 +26,8 @@ At shutdown the server tries to save up to four times within 15 seconds. A perio
 | Code | Meaning |
 | :--- | :--- |
 | 0 | Orderly stop, the world saved. A friend, guild, codex, achievement, tower or rift row that could not be written is only logged |
-| 1 | A world tick failed |
-| 2 | Singleplayer mode without a secret |
+| 1 | A world tick failed, or anything else went wrong at the start or while listening |
+| 2 | A setting, an argument or a config file the server does not accept; the message names it |
 | 3 | The local world is open in another game |
 | 4 | The database has another schema version |
 | 5 | The database holds a world with another seed, frequency or tile size |

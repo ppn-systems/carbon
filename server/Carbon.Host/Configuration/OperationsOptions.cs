@@ -32,7 +32,7 @@ internal sealed record OperationsOptions
     public int BackupKeep { get; init; } = DefaultBackupKeep;
 
     /// <summary>Reads the options; a malformed value fails the start instead of being ignored.</summary>
-    /// <exception cref="InvalidOperationException">A variable is set and is not a value it may have.</exception>
+    /// <exception cref="RefusedSettingException">A variable is set and is not a value it may have.</exception>
     public static OperationsOptions FromEnvironment(Func<string, string?> readEnv)
     {
         VariableReader variables = new(readEnv);
