@@ -14,7 +14,7 @@ using Carbon.Items.Repair;
 namespace Carbon.BalanceSim;
 
 /// <summary>Weapon wear and repairs: at the blacksmith for gold, else at a station for materials (ADR-081).</summary>
-internal sealed class RepairBench(BalanceProfile profile, GameEconomy economy, CharacterState state, Workshop workshop)
+internal sealed class RepairBench(GameEconomy economy, CharacterState state, Workshop workshop)
 {
     /// <summary>Wears the weapon by a fight's strikes, repairing it on the way.</summary>
     /// <param name="fightSeconds">Length of the fight.</param>
@@ -28,7 +28,7 @@ internal sealed class RepairBench(BalanceProfile profile, GameEconomy economy, C
         }
 
         // ADR-081 (#281): real combat strike count from fight duration and attack speed, paired with tier-scaled per-strike wear in repair.json.
-        int strikes = Math.Max(1, (int)Math.Ceiling(fightSeconds / (profile.BaseSwingSeconds / Math.Max(1d, state.Stats.AttackSpeedMultiplier))));
+        int strikes = Math.Max(1, (int)Math.Ceiling(fightSeconds / CombatModel.SwingSeconds(state.Stats)));
         float remainingLoss = ToolUsagePolicy.EvaluateCombatStrike(economy.ItemRules, in weapon).DurabilityLoss * strikes;
         ItemArchetype arch = economy.ItemRules.Items.TryGet(weapon.ItemId, out ItemArchetype? foundArch) ? foundArch : throw new InvalidOperationException();
         float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(economy.ItemRules, arch, ItemEnhancementPolicy.GetUpgradeLevel(in weapon));

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Data;
 using System;
 using System.Collections.Concurrent;
 using System.Threading;
@@ -16,12 +17,12 @@ internal sealed class SiteCache<TValue>(int capacity)
     private readonly ConcurrentDictionary<long, Lazy<TValue>> _cells = new();
     private readonly ConcurrentQueue<long> _order = new();
 
-    public bool Contains(int x, int y) => _cells.ContainsKey(Key(x, y));
+    public bool Contains(int x, int y) => _cells.ContainsKey(TileKey.Pack(x, y));
 
     /// <summary>Gets a cached or in-flight cell without starting one.</summary>
     public bool TryGet(int x, int y, out TValue value)
     {
-        if (_cells.TryGetValue(Key(x, y), out Lazy<TValue>? cell))
+        if (_cells.TryGetValue(TileKey.Pack(x, y), out Lazy<TValue>? cell))
         {
             value = cell.Value;
             return true;
@@ -34,7 +35,7 @@ internal sealed class SiteCache<TValue>(int capacity)
     /// <summary>Adds the cell computed by <paramref name="compute"/>, or joins the one already there.</summary>
     public TValue GetOrCompute(int x, int y, Func<TValue> compute)
     {
-        long key = Key(x, y);
+        long key = TileKey.Pack(x, y);
         this.Trim();
         Lazy<TValue> created = new(compute, LazyThreadSafetyMode.ExecutionAndPublication);
         Lazy<TValue> active = _cells.GetOrAdd(key, created);
@@ -70,6 +71,4 @@ internal sealed class SiteCache<TValue>(int capacity)
             _ = _cells.TryRemove(oldest, out _);
         }
     }
-
-    private static long Key(int x, int y) => ((long)x << 32) | (uint)y;
 }

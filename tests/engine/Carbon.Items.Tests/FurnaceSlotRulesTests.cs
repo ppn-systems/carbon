@@ -11,7 +11,7 @@ using Xunit;
 namespace Carbon.Items.Tests;
 
 /// <summary>What may go into which furnace slot, and how stacks go in and come out (ADR-053).</summary>
-public sealed class FurnaceSlotsTests
+public sealed class FurnaceSlotRulesTests
 {
     private const int MaxStack = 20;
 
@@ -59,7 +59,7 @@ public sealed class FurnaceSlotsTests
         FurnaceState furnace = Holding(slot, itemId, before);
         FurnaceState untouched = furnace;
 
-        int took = FurnaceSlots.Put(ref furnace, slot, itemId, 5, MaxStack, s_table);
+        _ = FurnaceSlotRules.Put(ref furnace, slot, itemId, 5, MaxStack, s_table, out int took);
 
         took.Should().Be(moved);
         if (moved == 0)
@@ -68,20 +68,21 @@ public sealed class FurnaceSlotsTests
         }
         else
         {
-            FurnaceSlots.Held(in furnace, slot).Should().Be((itemId, (ushort)(FurnaceSlots.Held(in untouched, slot).Count + moved)));
+            FurnaceSlotRules.Held(in furnace, slot).Should().Be((itemId, (ushort)(FurnaceSlotRules.Held(in untouched, slot).Count + moved)));
         }
     }
 
     [Theory]
-    [InlineData(FurnaceSlot.Input, "coal")]
-    [InlineData(FurnaceSlot.Input, "copper_ingot")]
-    [InlineData(FurnaceSlot.Fuel, "copper_ore")]
-    [InlineData(FurnaceSlot.Output, "coal")]
-    public void Put_AnItemTheSlotDoesNotUse_IsRefused(FurnaceSlot slot, string item)
+    [InlineData(FurnaceSlot.Input, "coal", FurnaceSlotCheck.NotSmeltable)]
+    [InlineData(FurnaceSlot.Input, "copper_ingot", FurnaceSlotCheck.NotSmeltable)]
+    [InlineData(FurnaceSlot.Fuel, "copper_ore", FurnaceSlotCheck.NotFuel)]
+    [InlineData(FurnaceSlot.Output, "coal", FurnaceSlotCheck.OutputOnly)]
+    public void Put_AnItemTheSlotDoesNotUse_IsRefused(FurnaceSlot slot, string item, FurnaceSlotCheck expected)
     {
         FurnaceState furnace = default;
 
-        FurnaceSlots.Put(ref furnace, slot, Id(item), 1, MaxStack, s_table).Should().Be(0);
+        FurnaceSlotRules.Put(ref furnace, slot, Id(item), 1, MaxStack, s_table, out int moved).Should().Be(expected);
+        moved.Should().Be(0);
         furnace.Should().Be(default(FurnaceState));
     }
 
@@ -90,7 +91,8 @@ public sealed class FurnaceSlotsTests
     {
         FurnaceState furnace = new() { FuelCharge = 1, FuelChargeMax = 1, IsSmelting = true, ProgressTicks = 80 };
 
-        FurnaceSlots.Put(ref furnace, FurnaceSlot.Input, Id("starfall_ore"), 1, MaxStack, s_table).Should().Be(1);
+        FurnaceSlotRules.Put(ref furnace, FurnaceSlot.Input, Id("starfall_ore"), 1, MaxStack, s_table, out int moved);
+        moved.Should().Be(1);
 
         furnace.IsSmelting.Should().BeFalse();
         furnace.ProgressTicks.Should().Be(0);
@@ -102,7 +104,8 @@ public sealed class FurnaceSlotsTests
     {
         FurnaceState furnace = new() { InputItemId = Id("copper_ore"), InputCount = MaxStack - 2 };
 
-        FurnaceSlots.Put(ref furnace, FurnaceSlot.Input, Id("copper_ore"), 9, MaxStack, s_table).Should().Be(2);
+        FurnaceSlotRules.Put(ref furnace, FurnaceSlot.Input, Id("copper_ore"), 9, MaxStack, s_table, out int moved);
+        moved.Should().Be(2);
         furnace.InputCount.Should().Be(MaxStack);
     }
 
@@ -114,11 +117,11 @@ public sealed class FurnaceSlotsTests
     {
         FurnaceState furnace = new() { InputItemId = 7, InputCount = 4, FuelItemId = 7, FuelCount = 4, OutputItemId = 7, OutputCount = 4 };
 
-        FurnaceSlots.Take(ref furnace, slot, 3);
-        FurnaceSlots.Held(in furnace, slot).Should().Be((7, 1));
+        FurnaceSlotRules.Take(ref furnace, slot, 3);
+        FurnaceSlotRules.Held(in furnace, slot).Should().Be((7, 1));
 
-        FurnaceSlots.Take(ref furnace, slot, 1);
-        FurnaceSlots.Held(in furnace, slot).Should().Be((0, 0));
+        FurnaceSlotRules.Take(ref furnace, slot, 1);
+        FurnaceSlotRules.Held(in furnace, slot).Should().Be((0, 0));
     }
 
     [Fact]
@@ -136,7 +139,7 @@ public sealed class FurnaceSlotsTests
             ProgressTicks = 9,
         };
 
-        FurnaceContents contents = FurnaceSlots.EmptyOut(ref furnace);
+        FurnaceContents contents = FurnaceSlotRules.EmptyOut(ref furnace);
 
         contents.Should().Be(new FurnaceContents(new ItemSlot(1, 2), ItemSlot.Empty, new ItemSlot(3, 4)));
         furnace.Should().Be(default(FurnaceState));
@@ -148,7 +151,7 @@ public sealed class FurnaceSlotsTests
     [InlineData("wood_log", FurnaceSlot.Input)]
     [InlineData("copper_ingot", null)]
     public void SlotFor_AnItem_IsTheSlotItBelongsIn(string item, FurnaceSlot? slot) =>
-        FurnaceSlots.SlotFor(Id(item), s_table).Should().Be(slot);
+        FurnaceSlotRules.SlotFor(Id(item), s_table).Should().Be(slot);
 
     private static ushort Id(string code) => (ushort)s_rules.ItemCatalog.ResolveId(code);
 

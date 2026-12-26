@@ -95,7 +95,7 @@ internal sealed class ExploredMapData
 
     public void AddPoi(int tileX, int tileY, MapLandmarkKind kind)
     {
-        if (_poiKeys.Add(Chunk2D.PackKey(tileX, tileY)))
+        if (_poiKeys.Add(TileKey.Pack(tileX, tileY)))
         {
             _pois.Add(new MapLandmark(tileX, tileY, kind));
         }

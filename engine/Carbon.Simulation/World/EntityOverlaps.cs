@@ -106,9 +106,7 @@ public sealed class EntityOverlaps
             }
 
             Vector2 pos = _entities.GetTransform(candidate).Position;
-            bool overlaps = col.Kind == ColliderKind.Circle
-                ? CollisionDetector.TestCircleCircle(in queryCircle, new Circle2D(pos, col.Radius), out CollisionContact c) && c.HasCollision
-                : CollisionDetector.TestCircleAabb(in queryCircle, col.Box.Offset(pos), out c) && c.HasCollision;
+            bool overlaps = CollisionDetector.TestCircleCircle(in queryCircle, new Circle2D(pos, col.Radius), out CollisionContact c) && c.HasCollision;
 
             if (!overlaps)
             {

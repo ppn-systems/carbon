@@ -43,5 +43,6 @@
 
     <ItemGroup>
         <Compile Include="..\..\shared\TestStructures.cs" Link="shared\TestStructures.cs" />
+        <Compile Include="..\..\shared\PickRecord.cs" Link="shared\PickRecord.cs" />
     </ItemGroup>
 </Project>

@@ -113,11 +113,10 @@ public sealed class TreasureTable
         int count = 0;
         for (int r = 0; r < map.MaterialRolls; r++)
         {
-            int pick = random.NextInt(0, total);
+            WeightedPick pick = WeightedPick.Draw(total, ref random);
             foreach (TreasureMaterial material in map.Materials)
             {
-                pick -= material.Weight;
-                if (pick < 0)
+                if (pick.Takes(material.Weight))
                 {
                     drops[count++] = new TreasureDrop(material.ItemId, random.NextInt(material.Min, material.Max + 1));
                     break;

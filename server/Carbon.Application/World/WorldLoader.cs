@@ -16,11 +16,20 @@ internal sealed class WorldLoader(IReadOnlyList<AuthoritativeWorld> worlds, Shar
     /// <summary>Loads what every world starts with (boot, before players connect).</summary>
     public async Task LoadAsync(CancellationToken ct)
     {
-        // The day counter starts again with each run (ADR-077), so the rows of an earlier run would come back when its day
-        // numbers come round: none is kept but the boards that hold a contract, which waits for its hunter.
         if (bounties is not null)
         {
-            await bounties.Service.Store.DeleteBeforeDayAsync(int.MaxValue, ct).ConfigureAwait(false);
+            await bounties.ForgetEarlierRunsAsync(ct).ConfigureAwait(false);
+        }
+
+        // The rights are one table for every world, so one world hands them over.
+        IBuildPermissionStore? rights = null;
+        for (int i = 0; i < worlds.Count; i++)
+        {
+            if (worlds[i].BuildPermissionStore is { } held && !ReferenceEquals(rights, held))
+            {
+                rights = held;
+                worlds[i].LoadBuildPermissions(await rights.LoadAllAsync(ct).ConfigureAwait(false));
+            }
         }
 
         // The table holds the rows of every world: it is read once and each world takes its own.

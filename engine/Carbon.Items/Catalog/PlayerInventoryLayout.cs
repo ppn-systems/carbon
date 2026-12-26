@@ -161,46 +161,7 @@ public static class PlayerInventoryLayout
             return 0;
         }
 
-        int bagCap = Math.Min(BagLimit, inventory.Capacity);
-        int remaining = incoming.Quantity;
-
-        if (maxStackSize > 1 && incoming.IsStackable)
-        {
-            for (int i = 0; i < bagCap && remaining > 0; i++)
-            {
-                ItemSlot s = inventory.GetSlot(i);
-                if (s.ItemId == incoming.ItemId && s.IsStackable && s.Quantity < maxStackSize)
-                {
-                    int add = Math.Min(remaining, maxStackSize - s.Quantity);
-                    inventory.SetSlot(i, s.MergeWith(in incoming, add));
-                    remaining -= add;
-                }
-            }
-
-            for (int i = 0; i < bagCap && remaining > 0; i++)
-            {
-                if (inventory.GetSlot(i).IsEmpty)
-                {
-                    int add = Math.Min(remaining, maxStackSize);
-                    inventory.SetSlot(i, incoming with { Quantity = add });
-                    remaining -= add;
-                }
-            }
-
-            return remaining;
-        }
-
-        // Items that cannot stack take one slot per unit (as InventoryDraft.Add does).
-        for (int i = 0; i < bagCap && remaining > 0; i++)
-        {
-            if (inventory.GetSlot(i).IsEmpty)
-            {
-                inventory.SetSlot(i, incoming with { Quantity = 1 });
-                remaining--;
-            }
-        }
-
-        return remaining;
+        return inventory.Spread(in incoming, maxStackSize, Math.Min(BagLimit, inventory.Capacity));
     }
 
     /// <summary>
@@ -227,24 +188,14 @@ public static class PlayerInventoryLayout
         }
 
         ItemSlot target = inventory.GetSlot(toSlot);
-        ItemSlot merged;
-        if (target.IsEmpty)
-        {
-            merged = source with { Quantity = quantity };
-        }
-        else if (target.ItemId == source.ItemId &&
-                 target.IsStackable &&
-                 target.Quantity + quantity <= rules.GetMaxStackSize(source.ItemId))
-        {
-            merged = target.MergeWith(in source, quantity);
-        }
-        else
+        // All of the units or none: a slot without room for every one of them is in the way.
+        if (!target.IsEmpty && StackTransfer.Room(in target, in source, rules.GetMaxStackSize(source.ItemId)) < quantity)
         {
             return false;
         }
 
         inventory.SetSlot(fromSlot, source with { Quantity = source.Quantity - quantity });
-        inventory.SetSlot(toSlot, in merged);
+        inventory.SetSlot(toSlot, target.IsEmpty ? source with { Quantity = quantity } : target.MergeWith(in source, quantity));
         return true;
     }
 

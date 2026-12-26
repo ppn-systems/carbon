@@ -172,7 +172,7 @@ internal sealed class GroundLootService
         ulong netId = _ids.Next();
         ulong now = _clock.CurrentTick;
         Entity lootEntity = _simulation.SpawnNetworkEntity(netId, worldPos, GroundLootBook.ColliderRadius);
-        _simulation.Entities.SetCollider(lootEntity, new Collider2D(ColliderKind.Circle, GroundLootBook.ColliderRadius, default, IsTrigger: true, WorldLayers.Loot, 0U));
+        _simulation.Entities.SetCollider(lootEntity, new Collider2D(ColliderKind.Circle, GroundLootBook.ColliderRadius, IsTrigger: true, WorldLayers.Loot, 0U));
         _simulation.Entities.SetComponent(lootEntity, new LootDropComponent(now + claim.LifetimeTicks));
         _book.Set(netId, new GroundDrop(item, now, claim.OwnerCharacterId, claim.OwnerNetworkId, claim.ProtectedUntilTick, claim.LifetimeTicks, currency, amount, creditReason) { IsKillLoot = claim.IsKillLoot });
         return netId;
