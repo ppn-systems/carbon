@@ -19,7 +19,7 @@ internal sealed class CaveEffects
 {
     private const float Cell = 1.5f;
     private const float FallSeconds = 0.55f;
-    private const float GleamReach = 170f;
+    private const float GleamSpan = 170f;
 
     private static readonly ColorRgba s_water = new(0x22, 0x38, 0x52, 0xC8);
     private static readonly ColorRgba s_edge = new(0x5A, 0x7E, 0xA4, 0xA0);
@@ -144,7 +144,7 @@ internal sealed class CaveEffects
     private void Gleam(GeometryBatch batch, in PuddleSpot spot, List<PointLight> lights)
     {
         Vector2 middle = spot.Middle;
-        float nearest = GleamReach * GleamReach;
+        float nearest = GleamSpan * GleamSpan;
         ColorRgba color = s_edge;
         float lean = 0f;
         for (int i = 0; i < lights.Count; i++)
@@ -154,7 +154,7 @@ internal sealed class CaveEffects
             {
                 nearest = distance;
                 color = lights[i].Color;
-                lean = Math.Clamp((lights[i].Position.X - middle.X) / GleamReach, -1f, 1f);
+                lean = Math.Clamp((lights[i].Position.X - middle.X) / GleamSpan, -1f, 1f);
             }
         }
 

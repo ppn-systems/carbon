@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Rendering.World.Underground;
 internal static class CaveExitDaylight
 {
     /// <summary>How far its light reaches, in world units.</summary>
-    public const float Reach = 240f;
+    public const float LightSpan = 240f;
 
     private const int Motes = 12;
     private const float Cell = 1.5f;
@@ -32,7 +32,7 @@ internal static class CaveExitDaylight
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(lights);
-        ViewBounds near = view.Grown(Reach);
+        ViewBounds near = view.Grown(LightSpan);
         ColorRgba color = OutsideDaylight.ColorAt(hour);
         for (int i = 0; i < exits.Length; i++)
         {
@@ -48,7 +48,7 @@ internal static class CaveExitDaylight
             Dust(batch, foot, color, reduceMotion ? 0f : time, i);
             if (collectLights)
             {
-                lights.Add(new PointLight(foot - new Vector2(0f, 14f), Reach, color, OutsideDaylight.StrengthAt(hour)));
+                lights.Add(new PointLight(foot - new Vector2(0f, 14f), LightSpan, color, OutsideDaylight.StrengthAt(hour)));
             }
         }
     }

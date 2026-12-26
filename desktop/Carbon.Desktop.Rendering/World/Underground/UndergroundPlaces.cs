@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Rendering.World.Underground;
 internal static class UndergroundPlaces
 {
     /// <summary>How far from the warden's tile or the chest's the crypt reaches, in tiles.</summary>
-    public const int CryptReach = 9;
+    public const int CryptSpan = 9;
 
     /// <summary>Gets whether a world of this generator lies under the ground.</summary>
     public static bool IsUnderground(IWorldGenerator generator) => generator is ICavernPocketSites or TowerGenerator;
@@ -58,6 +58,6 @@ internal static class UndergroundPlaces
     {
         long dx = tileX - of.TileX;
         long dy = tileY - of.TileY;
-        return (dx * dx) + (dy * dy) <= CryptReach * CryptReach;
+        return (dx * dx) + (dy * dy) <= CryptSpan * CryptSpan;
     }
 }

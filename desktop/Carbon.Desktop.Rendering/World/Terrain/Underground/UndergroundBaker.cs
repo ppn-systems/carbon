@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Underground;
 /// </summary>
 internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
 {
-    private const int WardenReach = 4;
+    private const int WardenSpan = 4;
     private const int WardenDepth = 16;
 
     // The landmarks of the squares the chunk being baked reaches into: at most three each way.
@@ -121,7 +121,7 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
         }
 
         int aside = Math.Abs(tileX - chest.TileX);
-        if (aside > WardenReach || (aside & 1) != 0 || tileY >= chest.TileY || chest.TileY - tileY > WardenDepth)
+        if (aside > WardenSpan || (aside & 1) != 0 || tileY >= chest.TileY || chest.TileY - tileY > WardenDepth)
         {
             return false;
         }
