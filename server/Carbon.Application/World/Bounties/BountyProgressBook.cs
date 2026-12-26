@@ -211,7 +211,7 @@ internal sealed class BountyProgressBook
     {
         lock (_gate)
         {
-            if (!this.TryOpenLocked(characterId, world, today, out Entry? entry) || entry.Day.StateOf(slot) != BountySlotState.Completed)
+            if (!this.TryOpenLocked(characterId, world, today, out Entry? entry) || !entry.Day.CanClaim(slot))
             {
                 return OpStatus.Conflict;
             }

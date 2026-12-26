@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Networking.Connection;
 /// </summary>
 internal static class HandshakeRefusal
 {
-    /// <summary>Connects with resume, or throws <see cref="ServerBusyException"/> as soon as the server says it will not.</summary>
+    /// <summary>Connects and handshakes, or throws <see cref="ServerBusyException"/> as soon as the server says it will not.</summary>
     public static async Task ConnectAsync(TcpSession tcp, string host, ushort port, CancellationToken ct)
     {
         using CancellationTokenSource refused = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -34,7 +34,8 @@ internal static class HandshakeRefusal
 
         try
         {
-            _ = await tcp.ConnectWithResumeAsync(host, port, refused.Token).ConfigureAwait(false);
+            await tcp.ConnectAsync(host, port, refused.Token).ConfigureAwait(false);
+            await tcp.HandshakeAsync(refused.Token).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException && retryAfter is not null && !ct.IsCancellationRequested)
         {

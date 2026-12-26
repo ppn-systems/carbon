@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Passes;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -12,7 +13,8 @@ using Carbon.Maps.Props;
 namespace Carbon.Desktop.Rendering.World.Props;
 
 /// <summary>Draws the standing and falling props that were collected, each when its depth comes.</summary>
-internal sealed class PropsPainter(LoadedArt art, PropsInView props, PropImpactPresenter impacts, GrassBend grass, HeroSight sight)
+internal sealed class PropsPainter(
+    LoadedArt art, PropsInView props, PropImpactPresenter impacts, GrassBend grass, HeroSight sight, WeatherMarks marks)
 {
     private static readonly ColorRgba s_spentShrineShade = new(12, 16, 28, 140);
 
@@ -24,6 +26,7 @@ internal sealed class PropsPainter(LoadedArt art, PropsInView props, PropImpactP
         VectorPropRenderer.DrawGround(
             batch, in standing.Prop, art.Library, standing.ShakeOffset, standing.HitFlash, sway,
             standing.ScaleY, standing.Shine, this.TrunkAlpha(in standing.Prop));
+        marks.Caps.OnBody(batch, frame.Chunks, in standing.Prop, art.Library, standing.ShakeOffset);
         DimSpentShrine(in frame, batch, in standing.Prop);
     }
 

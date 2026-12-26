@@ -12,7 +12,7 @@ internal sealed class ConflictParts
     public ConflictParts(WorldBlueprint built)
     {
 
-        Death.ArenaFallen arenaFallen = new(built.Arena.Tower.Fates, built.Arena.Rift, built.Ground.Traits.IsRift);
+        Death.ArenaFallen arenaFallen = new(built.Arena.Tower.Fates, built.Arena.Rift.Fates);
         this.Death = new Death.PlayerDeathService(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.ActorsByNetworkId, built.Character.StatusEffects, built.Character.Persistence,
             built.Character.Commerce, built.Character.ProgressionService, built.Defence.Duels, built.Ground.Traits.IsRift, built.Ground.Clock, built.Character.Changes, built.Environment.Survival, built.Creature.Aggro, built.Environment.Revival, built.Arena.Warfield, arenaFallen, built.Hand.Protection);
@@ -29,7 +29,7 @@ internal sealed class ConflictParts
             claims, built.Arena.PartyRewards, spoils, built.Pet.PetAttention, built.Pet.TameClaims, built.Pet.PetGrowth, built.Dependencies.WorldId, built.Ground.Traits.IsArena);
         this.Deaths = new Combat.MonsterDeathService(
             built.Ground.Simulation, built.Ground.Players, built.Ground.ActorsByNetworkId, built.Treasure.TreasureGuards.TryTakeKilledLocked, built.Environment.WorldBoss.TryTakeKilledLocked,
-            this.Rewards, built.Ground.Traits.IsArena, built.Arena.Rift.OnRiftMonsterKilledLocked, built.Treasure.Crypts.OnMonsterDiedLocked);
+            this.Rewards, built.Ground.Traits.IsArena, position => built.Arena.Rift.Effects?.MonsterKilled(position), built.Treasure.Crypts.OnMonsterDiedLocked);
         built.Character.LateDeaths.Set(this.Deaths);
         StatusEffects.MonsterPulses pulses = new(built.Environment.WorldBoss, this.Rewards, this.Deaths);
         this.StatusPulses = new StatusEffects.StatusPulseService(

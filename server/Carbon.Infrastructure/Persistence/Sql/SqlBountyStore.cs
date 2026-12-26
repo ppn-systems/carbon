@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
+using Carbon.Economy.Bounties;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 

@@ -86,11 +86,10 @@ internal sealed class LinkReconnect(
     private async Task<TcpSession?> AttemptAsync(HeroRejoin hero)
     {
         bool rejoined = false;
-        bool refused = false;
         try
         {
             using CancellationTokenSource deadline = new(s_deadline, time);
-            TcpSession tcp = await _links.OpenAsync(_signIn.Host, _signIn.Port, allowResume: true, deadline.Token).ConfigureAwait(false);
+            TcpSession tcp = await _links.OpenAsync(_signIn.Host, _signIn.Port, deadline.Token).ConfigureAwait(false);
             _ = _state.Linked();
             RequestOptions reqOpts = RequestOptions.Default.WithTimeout(5000).WithEncrypt(tcp.State.EncryptionEnabled);
 
@@ -104,20 +103,23 @@ internal sealed class LinkReconnect(
 
             if (answer.Status != AuthStatus.Ok)
             {
-                // The server answered and said not now. A transport resumed after that gets no reply to the next
-                // sign-in, so the next try starts with a handshake.
-                refused = true;
-                return null;
+                return null; // not now: the next try asks again
             }
 
             rejoined = await hero.RejoinAsync(tcp, reqOpts, deadline.Token).ConfigureAwait(false) && _state.Rejoined();
-            return rejoined ? tcp : null;
+            if (!rejoined)
+            {
+                return null;
+            }
+
+            _links.Tcp.HeroInWorld(true);
+            return tcp;
         }
         finally
         {
             if (!rejoined)
             {
-                await _links.CloseAsync(keepResume: !refused).ConfigureAwait(false);
+                await _links.CloseAsync().ConfigureAwait(false);
             }
         }
     }

@@ -35,18 +35,17 @@ internal sealed class SettlementParts
         this.Population = new WorldPopulation(villagePopulation, this.CavePortals, built.Ground.Flusher, built.Dependencies.TileSize);
         BountyProgressBook? bountyBook = built.Ground.Shared.Bounties?.Progress;
         BountyToday bountyToday = new(built.Ground.Clock, built.Dependencies.TickRate);
-        BountyNotices bountyNotices = new(built.Ground.Outbound, built.Ground.Clock);
         BountyGoldCap bountyGoldCap = new(built.Ground.Tables, built.Character.ProgressionService);
         BountyPayment bountyPayment = new(
             built.Ground.RewardDelivery, built.Ground.Tables, bountyGoldCap, built.Character.Chat, built.Character.BagLocks,
             new BountyRewardDrop(built.Ground.Simulation, built.Creature.GroundLoot),
-            new BountyClaimAftermath(bountyNotices, built.Character.AchievementRecorder, built.Character.Changes));
+            new BountyClaimAftermath(built.Character.Chat, built.Character.AchievementRecorder, built.Character.Changes));
         this.WorldBounties = new BountyBoardService(
             built.Gate, built.Ground.Players, bountyBook, bountyToday, bountyGoldCap, built.Ground.Commands, built.Ground.Logger);
         this.BountyCommands = new BountyCommands(
             built.Gate, built.Ground.Players, bountyBook,
-            new BountyBoardReach(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize), bountyPayment, bountyNotices);
-        this.BountyKills = new BountyKillCounter(bountyBook, bountyNotices);
+            new BountyBoardReach(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize), bountyPayment, built.Character.Chat);
+        this.BountyKills = new BountyKillCounter(bountyBook, built.Character.Chat);
         this.BountyArrivals = new BountyArrivals(bountyBook, built.Ground.Players, bountyToday, built.Ground.Logger);
         if (built.Ground.Traits.IsTown && !built.Ground.Traits.IsWar)
         {

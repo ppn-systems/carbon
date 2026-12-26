@@ -13,7 +13,7 @@ public interface IBountySession
     /// <summary>Accepts the contract in <paramref name="slotIndex"/>.</summary>
     bool TryAccept(byte slotIndex, int tileX = 0, int tileY = 0);
 
-    /// <summary>Claims rewards (or delivers items) for the contract in <paramref name="slotIndex"/>.</summary>
+    /// <summary>Claims the rewards of the contract in <paramref name="slotIndex"/>.</summary>
     bool TryClaim(byte slotIndex, int tileX = 0, int tileY = 0);
 
     /// <summary>Abandons the active contract in <paramref name="slotIndex"/>.</summary>

@@ -12,6 +12,7 @@ internal static class TerrainMeshPass
     {
         terrain.DrawsSeamDetail = !frame.Plain;
         terrain.SetWind(frame.Time, frame.Plain ? 0f : frame.Wind, frame.ArtPixel);
+        terrain.SetWeather(frame.Sky.Ground);
         terrain.Prepare(frame.Chunks, frame.View.Rect);
         System.Numerics.Matrix4x4 viewProj = frame.ViewProj;
         terrain.Begin(in viewProj);

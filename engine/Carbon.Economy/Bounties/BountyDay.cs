@@ -195,10 +195,13 @@ public sealed class BountyDay
         return true;
     }
 
+    /// <summary>Whether the contract of the slot is completed and waits to be paid.</summary>
+    public bool CanClaim(int slot) => _slots[slot].State == BountySlotState.Completed;
+
     /// <summary>Opens the slot of a completed contract, once it is paid.</summary>
     public bool Claim(int slot)
     {
-        if (_slots[slot].State != BountySlotState.Completed)
+        if (!this.CanClaim(slot))
         {
             return false;
         }

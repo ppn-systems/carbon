@@ -11,7 +11,7 @@ internal sealed class LifecycleParts
     {
 
         this.Saves = new Persistence.WorldSaveService(
-            built.Gate, built.Ground.Players, built.Station.TraderSales, built.Station.TreasureLedger, built.Character.Persistence, built.Ground.Flusher, built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver, built.Ground.Shared.TowerLedger, built.Arena.Rift, built.Character.Owed, built.Ground.Clock, built.Ground.Time,
+            built.Gate, built.Ground.Players, built.Station.TraderSales, built.Station.TreasureLedger, built.Character.Persistence, built.Ground.Flusher, built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver, built.Ground.Shared.TowerLedger, built.Arena.Rift.Saves, built.Character.Owed, built.Ground.Clock, built.Ground.Time,
             built.Arena.Warfield,
             built.Ground.Logger);
         built.Character.LateSaves.Set(this.Saves);
@@ -32,7 +32,7 @@ internal sealed class LifecycleParts
             built.Ground.Players, new LingerDetach(built.Character.PlayerTrade, built.Defence.Duels, built.Environment.Survival, built.Ground.Simulation, release, built.Ground.ChunkWorld), this.Departure,
             !built.Ground.Traits.IsArena && !built.Ground.Traits.IsWar, built.Dependencies.TickRate, built.Ground.Clock);
         this.TransferExit = new PlayerTransferExit(
-            built.Ground.Players, built.Field.Travel, built.Defence.Duels, built.Ground.Simulation, this.Departure, this.Record, new ArenaAbandon(built.Ground.Traits, built.Arena.Arenas, built.Arena.Tower.Fates, built.Arena.Rift));
+            built.Ground.Players, built.Field.Travel, built.Defence.Duels, built.Ground.Simulation, this.Departure, this.Record, new ArenaAbandon(built.Arena.Arenas, built.Arena.Tower.Fates, built.Arena.Rift.Exits));
     }
 
     internal PlayerDepartureService Departure { get; }

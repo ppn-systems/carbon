@@ -176,7 +176,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
             else if (world.IsRiftWorld)
             {
                 _riftWorld = world;
-                this.AttachWayBack(world, WorldTransferPurpose.Rift, world.Features.Rift.HasRiftMember, ways);
+                this.AttachWayBack(world, WorldTransferPurpose.Rift, world.Features.RiftAdmission!.HasRiftMember, ways);
             }
         }
     }
@@ -186,7 +186,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
         if (_riftWorld is { } rift)
         {
             _riftOffers = new RiftOfferService(
-                _transfers, rift.Features.Rift, this.DefaultWorld.Features.Rift, rift.Features.Sinks.Rifts, () => this.Shared.Notices.OrNull,
+                _transfers, rift.Features.RiftAdmission!, this.DefaultWorld.Features.RiftDesk, rift.Features.RiftLedger, rift.Features.RiftDraw!, rift.Features.Sinks.Rifts, () => this.Shared.Notices.OrNull,
                 rift.WorldId, _defaultWorldId, rift.TileSize, this.TickRate, _shutdownDoors, this.Shared.PartyRoster, _logger);
         }
     }
@@ -270,7 +270,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
 
         _sessions.DebugEntryWorldId = target.WorldId;
         // Rift rooms are not where players enter, so this override goes to the rift world whatever the target is.
-        _riftWorld?.Features.Rift.DebugRiftClearRooms = overrides.RiftClearRooms;
+        _riftWorld?.Features.RiftAdmission!.DebugRiftClearRooms = overrides.RiftClearRooms;
 
         return $"world={target.WorldId}, {target.ApplyDebugOverrides(overrides)}";
     }
