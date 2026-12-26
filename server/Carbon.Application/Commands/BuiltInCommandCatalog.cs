@@ -30,12 +30,12 @@ public static class BuiltInCommandCatalog
 
         CommandBinder binder = new(deps.Roster);
         CommandAuditLogger auditLogger = new(deps.Logger);
-        commands.AddRange(new GeneralCommands(() => registry?.Ordered ?? commands, deps.Authorization, deps.Roster, deps.ChatModeration, deps.World, deps.World.TickRate).CreateCommands(binder));
+        commands.AddRange(new GeneralCommands(() => registry?.Ordered ?? commands, deps.Authorization, deps.Roster, deps.ChatModeration, deps.World, deps.Loop.TickRate).CreateCommands(binder));
         commands.AddRange(new ModerationCommands(deps.Roster, deps.ChatModeration, deps.World, deps.RoleTracker, deps.Accounts, new AccountBan(deps.Accounts, deps.RememberTokens, deps.World, deps.DisconnectPort), deps.DisconnectPort, auditLogger, deps.Kicked).CreateCommands(binder));
         commands.AddRange(new RoleCommands(deps.Authorization, deps.RoleTracker, deps.Roster, deps.World, deps.Accounts, sync).CreateCommands(binder));
-        commands.AddRange(new LifecycleCommands(deps.World, deps.ServerLifecycle, sync, deps.StopCountdown).CreateCommands(binder));
+        commands.AddRange(new LifecycleCommands(deps.Loop, deps.ServerLifecycle, sync, deps.StopCountdown).CreateCommands(binder));
         commands.AddRange(new OperatorCommands(deps.ServerStatus, deps.ServerBackup).CreateCommands(binder));
-        commands.AddRange(new NavigationCommands(deps.Roster, deps.World, deps.ZoneTransfer ?? deps.World as Carbon.Abstractions.World.IWorldZoneTransferService, deps.World.TileSize).CreateCommands(binder));
+        commands.AddRange(new NavigationCommands(deps.Roster, deps.World, deps.ZoneTransfer, deps.Sessions.TileSize).CreateCommands(binder));
         commands.AddRange(new InventoryCommands(deps.Roster, deps.World).CreateCommands(binder));
         commands.AddRange(new CombatCommands(deps.Roster, deps.World).CreateCommands(binder));
         commands.AddRange(new EnvironmentCommands(deps.Authorization, deps.World).CreateCommands(binder));
@@ -51,11 +51,11 @@ public static class BuiltInCommandCatalog
         {
             if (commands[i].Descriptor.Name is "save" or "backup")
             {
-                commands[i] = new AnnouncedCommand(commands[i], deps.OutboundSink, deps.Time, () => deps.World.CurrentTick);
+                commands[i] = new AnnouncedCommand(commands[i], deps.OutboundSink, deps.Time, () => deps.Loop.CurrentTick);
             }
         }
 
-        List<ISlashCommand> extensionCommands = new ModScriptCommands(deps.ModScripts, deps.ModScriptContext, deps.ModScriptRolls, deps.World, deps.Roster, deps.World.TickRate).CreateCommands();
+        List<ISlashCommand> extensionCommands = new ModScriptCommands(deps.ModScripts, deps.ModScriptContext, deps.ModScriptRolls, deps.World, deps.Roster, deps.Loop.TickRate).CreateCommands();
         registry = new CommandRegistry(commands, extensionCommands);
         CommandRateLimiter rateLimiter = new(deps.Time);
         return new CommandDispatcher(registry, rateLimiter, auditLogger, sync, deps.Authorization);

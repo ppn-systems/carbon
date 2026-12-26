@@ -267,6 +267,19 @@ public sealed class HudInput
     /// <summary>Moves to the next field of the window on top, while one is typed in.</summary>
     public void CycleTextFields() => this.Top?.CycleTextFields();
 
+    /// <summary>Gives a frame's pointer, in window pixels, to the window on top.</summary>
+    internal void DeliverInput(IWorldSession session, in HudWindowInput input)
+    {
+        if (this.Top is not { } window || input.ViewportWidth <= 0 || input.ViewportHeight <= 0)
+        {
+            return;
+        }
+
+        (Vector2 mouse, int width, int height) = _surface.ToCanvas(input.Mouse, input.ViewportWidth, input.ViewportHeight);
+        HudWindowInput canvas = input with { Mouse = mouse, ViewportWidth = width, ViewportHeight = height };
+        window.HandleInput(session, in canvas);
+    }
+
     /// <summary>Gives a click to the window on top, whichever button it is.</summary>
     internal bool DeliverClick(in HudPointer pointer) =>
         this.Top is { } window && this.TryToCanvas(in pointer, out HudPointer canvas) && window.HandlePointer(in canvas);

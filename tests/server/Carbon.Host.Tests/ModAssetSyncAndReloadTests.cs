@@ -80,6 +80,8 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
+            Loop = world,
+            Sessions = world,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,

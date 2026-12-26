@@ -39,6 +39,19 @@ A roof carries snow only when the ground in the middle of the house is frozen tu
 
 A house keeps its roof on (`RoofOpacity`): whole from the street, 35 % over a hero who stands behind it, gone for the building he stands in, in 180 ms (at once with reduced motion). The roof and front are sorted with whoever stands there by their foot lines, so a figure before a house is drawn over it. Light of a room and its stove reaches the night only as far as the roof is open; light from a door or window stays. A figure, a construction marker or an act's chips on the floor of a house whose roof shows lie under it (`RoofCover`). From inside, the yard is dimmed with `#0F172A` to alpha 150 from the walls on (one tone on Low), never black; only the half tile next to the walls is a touch lighter (142), so no bright frame stands round the house. Pairs, before left and after right: [from the street](../screenshots/278-a-house-keeps-its-roof-on/village_roof_near.jpg), [behind a house](../screenshots/278-a-house-keeps-its-roof-on/roof_behind.jpg), [inside](../screenshots/278-a-house-keeps-its-roof-on/village_roof_in.jpg), [a smithy](../screenshots/278-a-house-keeps-its-roof-on/village_forge_in.jpg), [a stall at night](../screenshots/278-a-house-keeps-its-roof-on/stall_night.jpg), [the hub's paving](../screenshots/278-a-house-keeps-its-roof-on/hub_people.jpg).
 
+A sloped roof under snow carries it over three quarters of both slopes, lit `#E8EEF8` on the slope to the light and `#C4CEE4` on the other, `#9AA6C8` in its hollows, with a crest along the ridge. The cover ends in broken steps of 2 to 5 art pixels, a tongue here and there hangs over the eave with its shade under it, and the roof material shows at eaves and gables; never a straight lower edge. A flat roof keeps a drift along its rim, thicker in the upper left corner.
+
+A clay roof is flat: on a rectangular house a parapet 4 art pixels wide with its lit crest, 3 art pixels of shade inside it on the top and left, a deck one value darker, beam ends every 8 art pixels under the south edge, and one cluster of roof things (awning, drying mat, jars or stair hatch) chosen by where the house stands. A room of another shape is still two flat halves with a line between them.
+
+## Cliffs, facings and mounts
+
+- **A ledge** reads as a step: the higher ground ends in a lit lip, its face is two courses of broad broken stones with slanted stepped edges, its foot throws a shade that follows each stone, and fallen stones lie below. A side and a corner are built of the same stones.
+- **Ground marks** grow in patches of 3 to 7 of one kind, with bare ground between, each mark at a place of its own within its tile.
+- **A piece with a front** (the market stall) has a drawing for each of the four facings; it is never drawn by turning another, and the placement ghost and the building site draw the same picture once.
+- **A mount seen from the front or behind** never hides its rider: head, shoulders and at least 4 art pixels of chest stand clear above the animal's head, ears and antlers may frame them, and the legs hang along the flanks. At the gallop the lowest hoof leaves the ground line by at most 3 art pixels, and the shadow shrinks by up to 15 % while all four are up. Seen from the side the gallop keeps its reach.
+
+Before above and after below, or after alone for a new sheet: [prompt 285](../screenshots/285-props-and-roofs/).
+
 ## Lamps, floors and shade
 
 - **A lantern** lights its own place: `#FFB766`, radius 112, strength 0.55, at its glass, at most 24 in a view, nearest first. Every pillar of the hub and of a village carries one, the back pillars of a stall too, so a square's lamps all burn at night. Past dusk (gloom above 0.35) glass and core are drawn again over the light map, so they shine. On Low the two front lanterns of a stall share one light and no glass shines; with reduced flashes the light holds still.
@@ -112,6 +125,19 @@ A prop may have more than one body: `groundVariants` beside `groundShapes`, pick
 ## The sky under a town
 
 `desktop/Carbon.Desktop.Rendering/World/Sky/` paints what surrounds Skyhaven in cells: an air colour by hour and weather, the land far below in muted tones, stars with a pin of light, three layers of cloud banks, birds, the rock hanging under every edge and the falls; petals, motes and fireflies go over the figures. It shows only where the tile is open sky with no floor on it. The island is shaped on the art pixel of the resting zoom. `TownSky` sets the order, one class draws each thing, and what hangs from the island is found once a chunk (`SkyAtlas`), never from the view. Low draws one layer of clouds and no birds, petals or bow. Before above and after below: [edge by day](../screenshots/a-sky-worth-looking-down-into/sky_edge_day.jpg), [dusk](../screenshots/a-sky-worth-looking-down-into/sky_edge_dusk.jpg), [night](../screenshots/a-sky-worth-looking-down-into/sky_edge_night.jpg), [falls](../screenshots/a-sky-worth-looking-down-into/sky_falls_day.jpg), [snow](../screenshots/a-sky-worth-looking-down-into/sky_snow_edge.jpg), [a bridge](../screenshots/a-sky-worth-looking-down-into/sky_bridge.jpg); [twelve pictures over six seconds](../screenshots/a-sky-worth-looking-down-into/film.jpg).
+
+## A cast
+
+A line in the water is read from across the screen, moment by moment ([fishing](../fishing.md#what-one-sees)). The code is in `desktop/Carbon.Desktop.Rendering/World/Fishing`.
+
+- **One story, many painters.** `CastStory` turns the server's phase and its age into a moment; the pose, float, line, water, shadow and catch read that moment and keep no clock of their own. Sounds follow the server's phase and take their delays from `CastStory`.
+- **A picture of the client's own is never a sign.** A nibble has no sound and no mark, and is smaller than a bite in every way.
+- **Loud only once.** The bite is the one moment with a mark over it; every other one stays on the water.
+- **The rod keeps clear.** It crosses the face in no direction, resting or cast, and its line starts at its drawn end, bent or straight.
+- **The catch is the fish's picture**, held above the head large enough to tell the species, with its name; rarity is said by the word and a 3 px bar, never by colour alone.
+- A cast is at most 700 vertices besides the figure, the rod and the plate, adds no draw call and allocates nothing in a frame; its line is one quad for each straight run of cells.
+
+Captures, before on the left and after on the right: [waiting](../screenshots/294-a-line-in-the-water/wait.jpg), [a bite](../screenshots/294-a-line-in-the-water/bite.jpg), [a catch](../screenshots/294-a-line-in-the-water/catch.jpg), [a rod at rest](../screenshots/294-a-line-in-the-water/rest.jpg). The new moments: [a nibble, a lift, a bare hook and a snapped line](../screenshots/294-a-line-in-the-water/new.jpg). Film pages, every moment in four directions: [before](../screenshots/294-a-line-in-the-water/film_before.jpg), [after](../screenshots/294-a-line-in-the-water/film.jpg), [ends, rarities and Low](../screenshots/294-a-line-in-the-water/film_ends.jpg).
 
 ## Nothing on the hero
 

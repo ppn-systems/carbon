@@ -99,7 +99,7 @@ they are active.
 | `CARBON_CAPTURE_MODAL=chest\|auction\|sale_warning` | Place or open the storage chest, the auction house or a staged sale with ordinary requests before the capture. |
 | `CARBON_CAPTURE_MOUSE=x,y` | Pin the cursor at window pixel `x,y` so hover states (e.g. the stat preview) render. |
 | `CARBON_CAPTURE_VOYAGE=<plan>` | The boats: `rest:x,y` sails that way and lies still, `turn` sails east and captures the turn north, `board` walks from the land into the water. The capture waits for the moment (the `boat_*` and `rod_rest_*` scenarios). |
-| `CARBON_CAPTURE_FISHING=<moment>,<place>` | `cast`, `wait`, `bite` or `catch`, from the `shore` or `shallow` water: the client walks there, casts with the first hotbar item and holds the capture until the moment (the `fish_*` scenarios). |
+| `CARBON_CAPTURE_FISHING=<moment>,<place>` | `cast`, `wait`, `nibble`, `bite`, `lift`, `catch`, `empty` or `gotaway`, from the `shore` or `shallow` water: the client walks to a stand clear of monsters, casts with the first hotbar item and holds the capture until that moment of the cast's story (the `fish_*` scenarios). |
 | `CARBON_CAPTURE_SUBJECT=monster\|boss\|petfight\|swim\|dive\|fallen\|companion\|arrival\|arrival_boss` | Hold the capture (up to 900 frames, 6000 for `fallen`) until a monster (`boss`: a boss) is in the middle of the screen, a pet fights one, the player swims or dives, or has lain fallen in a rift for two seconds (`rift_fallen`), or another player is on screen (`companion`, with `CARBON_COMPANION=1`). `monster` and `petfight` also walk the player toward the nearest monster, since monsters spawn at least 12 tiles away. `arrival` waits for a monster that is arriving, `arrival_boss` (up to 6000 frames) for a boss; each frame of the series moves its arrival by 1/15 s. A subject that never comes fails the scenario. |
 | `CARBON_CAPTURE_MODAL=settings\|controls\|inventory\|character\|skills\|crafting\|map\|build\|quests\|elder\|map_legend` | Open the Settings window (Display or Controls tab), a player-window tab, the World Map (`map`, or `map_legend` with its legend open) or the build palette (`build`) before the capture, to review localized UI. |
 | `CARBON_CRAFTING_SEARCH=<text>` | With `CARBON_CAPTURE_MODAL=crafting`: fill the recipe search, so the first match is selected. |
@@ -167,6 +167,9 @@ xvfb. It writes its pages as PNG, including `hero_attacks.png`: one row per hero
 world scale x2, with the same clip mapping, rig renderer and swing VFX as the world. `hero_impact.png` runs the real impact presenter for a
 whiff and a hit at a slime: the slime flashes only when the blade arrives, and the hit-stop frames are outlined in red. Run it on two commits to compare
 attack animation before and after (`docs/art/combat-animation.md`). `duel_ring_film.png` steps the duel's ring from the countdown to its end and a war flag through a change of hands. `SKIP_BUILD=1` reuses the last Release build.
+
+`stall_facings.png` shows the market stall in its four facings, placed above and as a placement ghost below, which a scripted
+session cannot hold turned.
 
 The airship's pages: `balloon.png` shows the balloon moored and flying, with and without the burner and in solid black;
 `flight_bank_*.png` the closing clouds at 0, 60, 120 and 250 ms; `flight_<night_up|night_down|dusk_down|rain_up>_NN.png`

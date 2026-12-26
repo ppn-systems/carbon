@@ -1,0 +1,154 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Carbon.Abstractions.World;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities;
+using Carbon.Contracts.Entities.C2S;
+using Carbon.Contracts.Items;
+using Carbon.Contracts.Items.C2S;
+using Carbon.Contracts.Items.S2C;
+using Carbon.Handlers.Internal;
+using Carbon.Items.Containers;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Security;
+using Nalix.Codec.Pooling;
+using Nalix.Framework.Memory.Pools;
+using Carbon.Abstractions.Session;
+
+namespace Carbon.Handlers.Items;
+
+/// <summary>The bag: reading it, moving what is in it, crafting and picking loot up.</summary>
+[PacketHandler("Carbon.Inventory")]
+public sealed class InventoryHandlers
+{
+    private readonly IConnectionPort<IWorldInventoryService> _inventory;
+    private readonly ISessionTransportRegistry _transports;
+
+    /// <summary>Initializes a new instance of the <see cref="InventoryHandlers"/> class.</summary>
+    public InventoryHandlers(IConnectionPort<IWorldInventoryService> inventory, ISessionTransportRegistry transports)
+    {
+        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+    }
+
+    /// <summary>Opcode <c>0x4001</c>. Streams active inventory slots ending in a terminator.</summary>
+    [PacketOpcode(ItemOpCode.InventoryRequest)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(5, 5)]
+    [PacketTimeout(5_000)]
+    public async ValueTask HandleInventoryRequestAsync(IPacketContext<InventoryRequest> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        // Captured before the first await: the pooled context may be recycled while it is suspended (audit TS-4).
+        IPacketSender sender = context.Sender;
+        CancellationToken ct = context.CancellationToken;
+        List<(ushort SlotIndex, ItemSlot Slot)> snapshot = ListPool<(ushort SlotIndex, ItemSlot Slot)>.Instance.Rent(32);
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        try
+        {
+            if (_inventory.Resolve(connectionId).TryGetInventorySnapshot(connectionId, snapshot))
+            {
+                for (int i = 0; i < snapshot.Count; i++)
+                {
+                    (ushort slotIndex, ItemSlot slot) = snapshot[i];
+                    using PacketScope<InventorySlotItem> lease = PacketFactory<InventorySlotItem>.Acquire();
+                    InventorySlotItem pkt = lease.Value;
+                    pkt.IsEndOfStream = false;
+                    pkt.IsTerminator = false;
+                    pkt.SlotIndex = slotIndex;
+                    pkt.ItemId = (ushort)slot.ItemId;
+                    pkt.Count = slot.Quantity;
+                    pkt.Durability = slot.Durability;
+                    pkt.UpgradeLevel = slot.UpgradeLevel;
+                    pkt.FreshnessSeconds = slot.FreshnessSeconds;
+                    pkt.EnchantLines = slot.Enchantments.PackedLines;
+                    pkt.EnchantCount = slot.Enchantments.AppliedCount;
+                    pkt.Sockets = slot.Sockets.Packed;
+                    await sender.ReplyAsync(pkt, ct).ConfigureAwait(false);
+                }
+            }
+        }
+        finally
+        {
+            ListPool<(ushort SlotIndex, ItemSlot Slot)>.Instance.Return(snapshot, true);
+        }
+
+        using PacketScope<InventorySlotItem> termLease = PacketFactory<InventorySlotItem>.Acquire();
+        InventorySlotItem terminator = termLease.Value;
+        terminator.IsEndOfStream = true;
+        terminator.IsTerminator = true;
+        await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Opcode <c>0x4002</c>. Updates the active hotbar tool slot (adjusting tool harvest tier).</summary>
+    [PacketOpcode(ItemOpCode.SelectHotbarSlot)]
+    [PacketPermission(PermissionLevel.USER)]
+    public ValueTask HandleSelectHotbarSlotAsync(IPacketContext<SelectHotbarSlot> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SelectHotbarSlot, (connId, req) =>
+            _inventory.Resolve(connId).SubmitSelectHotbarSlotAsync(connId, req.SlotIndex));
+
+    /// <summary>Opcode <c>0x4003</c>. Validates and executes a crafting recipe request.</summary>
+    [PacketOpcode(ItemOpCode.CraftItem)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
+    [PacketTimeout(5_000)]
+    public ValueTask HandleCraftItemAsync(IPacketContext<CraftItem> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CraftItem, (connId, req) =>
+            _inventory.Resolve(connId).SubmitCraftRecipeAsync(connId, req.RecipeId, req.Quantity));
+
+    /// <summary>Opcode <c>0x4004</c>. Moves, swaps, merges, or equips items between slots (<c>0..39</c>).</summary>
+    [PacketOpcode(ItemOpCode.MoveInventorySlot)]
+    [PacketPermission(PermissionLevel.USER)]
+    public ValueTask HandleMoveInventorySlotAsync(IPacketContext<MoveInventorySlot> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.MoveInventorySlot, (connId, req) =>
+            _inventory.Resolve(connId).SubmitMoveInventorySlotAsync(connId, req.FromSlot, req.ToSlot, req.ExpectedItemId));
+
+    /// <summary>Opcode <c>0x4006</c>. Drops an inventory stack onto the ground as pickupable loot.</summary>
+    [PacketOpcode(ItemOpCode.DropInventoryItem)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
+    public ValueTask HandleDropInventoryItemAsync(IPacketContext<DropInventoryItem> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.DropInventoryItem, (connId, req) =>
+            _inventory.Resolve(connId).SubmitDropInventoryItemAsync(connId, req.SlotIndex, req.Quantity, req.ExpectedItemId));
+
+    /// <summary>Opcode <c>0x400A</c>. Moves part of a bag stack into another bag slot (ADR-020).</summary>
+    [PacketOpcode(ItemOpCode.SplitInventorySlot)]
+    [PacketPermission(PermissionLevel.USER)]
+    public ValueTask HandleSplitInventorySlotAsync(IPacketContext<SplitInventorySlot> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SplitInventorySlot, (connId, req) =>
+            _inventory.Resolve(connId).SubmitSplitInventorySlotAsync(connId, req.FromSlot, req.ToSlot, req.Quantity, req.ExpectedItemId));
+
+    /// <summary>Opcode <c>0x400B</c>. Merges and sorts the backpack on the server (ADR-020).</summary>
+    [PacketOpcode(ItemOpCode.SortInventory)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
+    public ValueTask HandleSortInventoryAsync(IPacketContext<SortInventory> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SortInventory, (connId, _) =>
+            _inventory.Resolve(connId).SubmitSortInventoryAsync(connId));
+
+    /// <summary>Opcode <c>0x400C</c>. Destroys items in a slot permanently (ADR-020).</summary>
+    [PacketOpcode(ItemOpCode.DestroyInventoryItem)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
+    public ValueTask HandleDestroyInventoryItemAsync(IPacketContext<DestroyInventoryItem> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.DestroyInventoryItem, (connId, req) =>
+            _inventory.Resolve(connId).SubmitDestroyInventoryItemAsync(connId, req.SlotIndex, req.Quantity, req.ExpectedItemId));
+
+    /// <summary>Opcode <c>0x1203</c>. Queues a ground loot pickup attempt.</summary>
+    [PacketOpcode(EntityOpCode.PickupLoot)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
+    public ValueTask HandlePickupLootAsync(IPacketContext<EntityPickupLoot> context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
+        OpStatus status = _inventory.Resolve(connectionId).EnqueuePickupLoot(connectionId, context.Packet.LootNetworkId);
+        return PacketReplies.SendMutationAsync(context, status, EntityOpCode.PickupLoot);
+    }
+}

@@ -1,7 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Numerics;
+using Carbon.Contracts.Items;
+using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Maps.Building;
+using Carbon.Maps.Building.Structures;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Elements;
 
@@ -13,6 +19,9 @@ public sealed class BountyBoardWindow : HudWindow
     private readonly HudSurface _surface;
     private readonly BountyBoardModalWidget _widget = new();
 
+    private readonly AbandonConfirm _abandon = new();
+    private BountyDayWatch? _dayWatch;
+
     internal BountyBoardWindow(HudSurface surface) => _surface = surface;
 
     /// <summary>Gets the tile of the bounty board the window was opened at.</summary>
@@ -23,6 +32,81 @@ public sealed class BountyBoardWindow : HudWindow
     {
         this.BoardTile = (tileX, tileY);
         this.Registry.Open(this);
+    }
+
+    internal override bool StaysOpen(IWorldSession session) =>
+        StationWindowReach.CanStillReach(session, this.BoardTile.TileX, this.BoardTile.TileY, InteractionReach.Of(StructureKind.BountyBoard));
+
+    // Follows the game day, puts the board away under the settings or out of reach, and takes back a question it dropped.
+    internal override void Sync(IWorldSession session, float dt)
+    {
+        _dayWatch ??= new BountyDayWatch(session);
+        _dayWatch.Update(this.IsOpen, this.BoardTile, Stopwatch.GetElapsedTime(0).TotalSeconds);
+        if (!this.IsOpen)
+        {
+            if (session.Bounties.Board.PendingAbandonSlot is not null)
+            {
+                session.Bounties.AskAbandon(null);
+            }
+
+            return;
+        }
+
+        if (this.Registry.IsCovered(this) || !this.StaysOpen(session))
+        {
+            this.Registry.Close(this);
+        }
+    }
+
+    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    {
+        if (!input.LeftPressed)
+        {
+            return;
+        }
+
+        IReadOnlyList<BountyContractView> contracts = session.Bounties.Board.Contracts;
+        BountyBoardTarget target = BountyBoardLayout.HitTest(input.Mouse, input.ViewportWidth, input.ViewportHeight, contracts.Count, out byte slotIndex);
+        if (target == BountyBoardTarget.Close || !BountyBoardLayout.Contains(input.Mouse, input.ViewportWidth, input.ViewportHeight))
+        {
+            this.Registry.Close(this);
+        }
+        else if (target == BountyBoardTarget.Action && slotIndex < contracts.Count)
+        {
+            this.Act(session.Bounties, contracts[slotIndex], slotIndex);
+        }
+    }
+
+    private void Act(IBountySession bounties, BountyContractView contract, byte slotIndex)
+    {
+        (int tx, int ty) = this.BoardTile;
+        switch (contract.State)
+        {
+            case BountySlotState.Available:
+                if (!bounties.Board.HasActiveContract && bounties.Board.RemainingDailyTurns > 0)
+                {
+                    _ = bounties.TryAccept(slotIndex, tx, ty);
+                }
+
+                break;
+            case BountySlotState.Completed:
+                _ = bounties.TryClaim(slotIndex, tx, ty);
+                break;
+            case BountySlotState.Accepted:
+                if (contract.ObjectiveKind == BountyObjectiveKind.DeliverMaterial)
+                {
+                    _ = bounties.TryClaim(slotIndex, tx, ty);
+                }
+                else
+                {
+                    _ = _abandon.Press(bounties, bounties.Board.PendingAbandonSlot, slotIndex, (tx, ty), Stopwatch.GetElapsedTime(0).TotalSeconds);
+                }
+
+                break;
+            case BountySlotState.Claimed:
+            default:
+                break;
+        }
     }
 
     internal override void Render(in HudWindowFrame f)

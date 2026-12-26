@@ -13,6 +13,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
 using Carbon.Progression.Skills;
 using Carbon.Survival.Food;
+using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Hud.ItemCells;
 
@@ -117,7 +118,7 @@ internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true, 
         string worn = slot >= PlayerInventoryLayout.BagLimit ? ", " + GameText.Get("tooltip.equipped") : string.Empty;
         return GameText.Format(
             "tooltip.kind",
-            new TextArg("rarity", ItemRarityColors.GetName(rarity)),
+            new TextArg("rarity", ItemRarities.NameOf(rarity)),
             new TextArg("category", category),
             new TextArg("tier", tier),
             new TextArg("equipped", worn));

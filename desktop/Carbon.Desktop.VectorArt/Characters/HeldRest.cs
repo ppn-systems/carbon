@@ -33,9 +33,13 @@ internal static class HeldRest
         ? 1f - Math.Clamp((action.DurationSeconds - action.RemainingSeconds) / BlendSeconds, 0f, 1f)
         : 1f;
 
-    /// <summary>Gets whether the item is drawn under the head: on the shoulder, or a sword on the back.</summary>
-    internal static bool GoesBehindHead(HeldRestStyle style, RigView view) =>
-        style is HeldRestStyle.Shoulder or HeldRestStyle.Rod || (style == HeldRestStyle.Sword && view == RigView.Back);
+    /// <summary>
+    /// Gets whether the item is drawn under the head: at rest (more than half of the pose left) on the shoulder or a sword
+    /// on the back, and a rod seen from the front or the side always, so that no part of it crosses a face.
+    /// </summary>
+    internal static bool LiesUnderHead(HeldRestStyle style, RigView view, float restWeight) =>
+        (style == HeldRestStyle.Rod && view != RigView.Back)
+        || (restWeight > 0.5f && (style is HeldRestStyle.Shoulder or HeldRestStyle.Rod || (style == HeldRestStyle.Sword && view == RigView.Back)));
 
     /// <summary>Gets the item's rotation at rest, in radians, for a rig facing east (or <paramref name="mirrored"/>).</summary>
     internal static float Rotation(HeldRestStyle style, RigView view, bool mirrored)

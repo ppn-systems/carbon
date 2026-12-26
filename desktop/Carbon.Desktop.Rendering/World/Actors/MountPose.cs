@@ -16,6 +16,9 @@ internal static class MountPose
     /// <summary>World units a start presses the body down: two cells.</summary>
     internal const float SinkDepth = 3f;
 
+    /// <summary>World units, three art pixels, the lowest hoof may leave the ground seen from the front or from behind.</summary>
+    internal const float FrontHoofRoom = 4.5f;
+
     private const float BraceRadians = 0.3f;
     private const float EarRadians = 0.35f;
     private const float BlinkScale = 0.15f;
@@ -58,6 +61,11 @@ internal static class MountPose
         }
 
         Plant(bones, rig, input.Sink * SinkDepth);
+        if (view != RigView.Side)
+        {
+            Gather(bones, rig);
+        }
+
         Hang(bones, rig, VectorBoneId.Head, VectorBoneId.Body);
         Hang(bones, rig, VectorBoneId.Tail, VectorBoneId.Body);
         Hang(bones, rig, VectorBoneId.Headgear, VectorBoneId.Head);
@@ -100,6 +108,39 @@ internal static class MountPose
             float reach = -rig.GetBonePivot(s_legs[i]).Y;
             leg.ScaleY *= (reach - sink) / reach / MathF.Cos(leg.RotRad);
             leg.Dy += sink;
+        }
+    }
+
+    /// <summary>Gets how high, in rig units, the lowest of the four hooves of a written pose stands above the ground.</summary>
+    public static float HoofRise(ReadOnlySpan<BonePose> bones, CompiledVectorRig rig)
+    {
+        ArgumentNullException.ThrowIfNull(rig);
+        float lowest = float.MaxValue;
+        for (int i = 0; i < s_legs.Length; i++)
+        {
+            lowest = MathF.Min(lowest, RiseOf(in bones[(int)s_legs[i]], rig.GetBonePivot(s_legs[i])));
+        }
+
+        return lowest;
+    }
+
+    // A hoof hangs under its pivot at the length the leg is stretched to, along the way the leg points.
+    private static float RiseOf(in BonePose leg, Vector2 pivot) => (-pivot.Y * (1f - (leg.ScaleY * MathF.Cos(leg.RotRad)))) - leg.Dy;
+
+    // Seen end on, a gallop reads as the animal leaving its shadow, so each hoof tucks no higher than the room it has.
+    private static void Gather(Span<BonePose> bones, CompiledVectorRig rig)
+    {
+        float room = FrontHoofRoom * rig.DesignHeight / rig.WorldHeight;
+        for (int i = 0; i < s_legs.Length; i++)
+        {
+            ref BonePose leg = ref bones[(int)s_legs[i]];
+            float rise = RiseOf(in leg, rig.GetBonePivot(s_legs[i]));
+            if (rise > room)
+            {
+                float share = room / rise;
+                leg.Dy *= share;
+                leg.ScaleY = 1f - ((1f - leg.ScaleY) * share);
+            }
         }
     }
 

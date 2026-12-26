@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Desktop.VectorArt.Dtos;
@@ -24,8 +25,22 @@ internal static class StructureArtCompiler
             ? CvgGeometryParser.CompileShapes(dto.OpenShapes, dto.Palette, filePath)
             : [];
         (int width, int height) = Footprint(dto, filePath);
-        return new CompiledStructureArt(dto.StructureType, dto.Id, dto.DisplayName, shapes, openShapes, width, height);
+        int facings = Math.Sign(dto.NorthShapes.Count) + Math.Sign(dto.EastShapes.Count) + Math.Sign(dto.WestShapes.Count);
+        if (facings is not (0 or 3))
+        {
+            throw new InvalidDataException($"Structure '{dto.Id}' must draw north, east and west, or none of them, in {filePath}");
+        }
+
+        return new CompiledStructureArt(dto.StructureType, dto.Id, dto.DisplayName, shapes, openShapes, width, height)
+        {
+            NorthShapes = Facing(dto.NorthShapes, dto, filePath),
+            EastShapes = Facing(dto.EastShapes, dto, filePath),
+            WestShapes = Facing(dto.WestShapes, dto, filePath),
+        };
     }
+
+    private static CompiledVectorShape[] Facing(List<CvgShapeDto> shapes, CvgStructureBlueprintDto dto, string filePath) =>
+        shapes.Count > 0 ? CvgGeometryParser.CompileShapes(shapes, dto.Palette, filePath) : [];
 
     // A file that states no size of two sides stands on one tile.
     private static (int Width, int Height) Footprint(CvgStructureBlueprintDto dto, string filePath)

@@ -17,6 +17,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.LuckyWheel;
+using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Hud.LuckyWheel;
 
@@ -316,7 +317,7 @@ internal sealed class LuckyWheelModalWidget
             string title = string.Concat(
                 LuckyWheelPrize.Name(f.World, wedge), " x", GameText.Numbers.Quantity(wedge.Amount));
             _currencyTooltipLines.Add(new UiTextLine(title, ItemRarityColors.GetTitle(wedge.Rarity)));
-            _currencyTooltipLines.Add(new UiTextLine(ItemRarityColors.GetName(wedge.Rarity), UiPalette.TextMuted));
+            _currencyTooltipLines.Add(new UiTextLine(ItemRarities.NameOf(wedge.Rarity), UiPalette.TextMuted));
         }
 
         RectangleF box = UiLineCard.Place(_currencyTooltipLines, f.Fonts, in anchor, f.ViewportWidth, f.ViewportHeight);

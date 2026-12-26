@@ -12,6 +12,7 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Hud.Inventory;
 
@@ -160,7 +161,7 @@ internal sealed class InventoryQuestion
                 GameText.Plural(favorite ? "inventory.drop.favorite_body" : "inventory.drop.body", qty, new TextArg("count", qty)),
                 GameText.Get("inventory.drop.confirm")),
         };
-        ItemRarity rarity = ItemRarityColors.GetRarity(world.Items.Rules, item.ItemId);
+        ItemRarity rarity = ItemRarities.Of(world.Items.Rules, item.ItemId);
         _content = new UiDialogContent(
             title, name, ItemRarityColors.GetTitle(rarity), text, confirm, GameText.Get("inventory.cancel"), ConfirmKind(d.Kind),
             HasCell: true, HasStepper: d.Kind == InventoryDialogKind.Split);

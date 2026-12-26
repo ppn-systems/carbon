@@ -12,6 +12,7 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Boats;
+using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -44,7 +45,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     private MonsterSpectacle? _spectacle;
     private RemoteActorPresenter? _remote;
 
-    private MountChoreography Mounts => _mounts ??= new MountChoreography(art, _animStates);
+    /// <summary>How the animals under riders stand.</summary>
+    public MountChoreography Mounts => _mounts ??= new MountChoreography(art, _animStates);
 
     private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust, this.Mounts, _boats, _acts);
 
@@ -57,6 +59,7 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     /// <summary>Advances transient ground jump particles and drops animation state of actors that left view, once per render frame.</summary>
     public void BeginFrame(float dt, float animTime)
     {
+        _local?.ForgetCatch();
         _jumpDust.Update(dt);
         _acts.Update(dt);
         _animStates.Prune(animTime);
@@ -83,6 +86,9 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
 
     /// <summary>The monsters that are dying.</summary>
     public DyingMonsterPresenter Dying => _dyingMonsters ??= new DyingMonsterPresenter(art, _animStates, _jumpDust);
+
+    /// <summary>Gets the plate of the catch the hero holds up in this frame, or <see langword="null"/>.</summary>
+    public CatchCard? LocalCatch => _local?.Catch;
 
     public void DrawLocalEntity(
         GeometryBatch batch,

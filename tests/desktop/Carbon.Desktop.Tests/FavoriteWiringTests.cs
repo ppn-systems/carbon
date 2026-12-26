@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Input;
@@ -87,12 +86,11 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         _world.Chests = storage;
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state);
-        ChestInteraction chest = new(_world, hud);
-        chest.Sync();
+        hud.ChestWindow.Sync(_world, 0.1f);
         RectangleF button = ChestLayout.For(1280, 720).StoreMatching;
 
-        chest.HandleWindowInput(Click(new Vector2(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f))), 1280, 720);
-        chest.Sync();
+        hud.Input.DeliverInput(_world, StationFrames.Of(Click(new Vector2(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f))), 1280, 720));
+        hud.ChestWindow.Sync(_world, 0.1f);
 
         _ = storage.Received(1).TryPut(Arg.Any<byte>(), Arg.Any<ushort>(), Arg.Any<ushort>(), Arg.Any<ushort>());
         _ = storage.Received().TryPut(Arg.Any<byte>(), PlayerInventoryLayout.HotbarCount + 1, Arg.Any<ushort>(), Stone);

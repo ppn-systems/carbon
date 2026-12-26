@@ -18,7 +18,22 @@
     "bread": "#D97706",
     "crate": "#92400E",
     "shadow": "#00000040",
-    "coin": "#FBBF24"
+    "coin": "#FBBF24",
+    "postLight": "#8A5A30",
+    "postDark": "#3B2418",
+    "counterLight": "#C8871A",
+    "stripeALight": "#F25C46",
+    "stripeADark": "#9F1D3C",
+    "stripeBLight": "#FFFDF2",
+    "stripeBDark": "#D9BFA8",
+    "appleLight": "#FCA085",
+    "appleDark": "#A61E45",
+    "cabbageLight": "#A3D42E",
+    "cabbageDark": "#3F6B2A",
+    "breadLight": "#F2A93B",
+    "breadDark": "#9A4A14",
+    "sack": "#B08968",
+    "sackLight": "#D9B894"
   },
   "shapes": [
     {
@@ -31,19 +46,55 @@
     },
     {
       "kind": "rect",
-      "x": 4,
-      "y": 4,
-      "w": 3,
-      "h": 26,
-      "color": "$post"
+      "x": 3.4,
+      "y": 0,
+      "w": 3.6,
+      "h": 30,
+      "color": "$post",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 3.4,
+      "y": 0,
+      "w": 1.4,
+      "h": 30,
+      "color": "$postLight"
+    },
+    {
+      "kind": "rect",
+      "x": 5.8,
+      "y": 0,
+      "w": 1.2,
+      "h": 30,
+      "color": "$postDark"
     },
     {
       "kind": "rect",
       "x": 57,
-      "y": 4,
-      "w": 3,
-      "h": 26,
-      "color": "$post"
+      "y": 0,
+      "w": 3.6,
+      "h": 30,
+      "color": "$post",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 57,
+      "y": 0,
+      "w": 1.4,
+      "h": 30,
+      "color": "$postLight"
+    },
+    {
+      "kind": "rect",
+      "x": 59.4,
+      "y": 0,
+      "w": 1.2,
+      "h": 30,
+      "color": "$postDark"
     },
     {
       "kind": "rect",
@@ -52,8 +103,16 @@
       "w": 58,
       "h": 12,
       "color": "$counter",
-      "outlineColor": "$counterDark",
+      "outlineColor": "#0F172A",
       "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 17,
+      "w": 58,
+      "h": 2,
+      "color": "$counterLight"
     },
     {
       "kind": "rect",
@@ -65,67 +124,227 @@
     },
     {
       "kind": "rect",
-      "x": 7,
-      "y": 13,
-      "w": 14,
-      "h": 6,
-      "color": "$crate"
-    },
-    {
-      "kind": "ellipse",
-      "x": 10,
-      "y": 14,
-      "rx": 2.2,
-      "ry": 2,
-      "color": "$apple"
-    },
-    {
-      "kind": "ellipse",
-      "x": 14,
-      "y": 13.5,
-      "rx": 2.2,
-      "ry": 2,
-      "color": "$apple"
-    },
-    {
-      "kind": "ellipse",
-      "x": 18,
-      "y": 14,
-      "rx": 2.2,
-      "ry": 2,
-      "color": "$apple"
-    },
-    {
-      "kind": "ellipse",
-      "x": 12,
-      "y": 12,
-      "rx": 2,
-      "ry": 1.8,
-      "color": "$apple"
+      "x": 17,
+      "y": 19,
+      "w": 1.2,
+      "h": 7,
+      "color": "$counterDark"
     },
     {
       "kind": "rect",
-      "x": 24,
+      "x": 32,
+      "y": 19,
+      "w": 1.2,
+      "h": 7,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "rect",
+      "x": 47,
+      "y": 19,
+      "w": 1.2,
+      "h": 7,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 50,
+      "y": 22.5,
+      "rx": 1.7,
+      "ry": 1.4,
+      "color": "$coin",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "x": 53.6,
+      "y": 23.2,
+      "rx": 1.7,
+      "ry": 1.4,
+      "color": "$coin",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "x": 49.6,
+      "y": 22.1,
+      "rx": 0.7,
+      "ry": 0.5,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 13,
+      "w": 15,
+      "h": 6,
+      "color": "$crate",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 13,
+      "w": 15,
+      "h": 1.4,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 17.4,
+      "w": 15,
+      "h": 1.6,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 11.4,
+      "y": 12.4,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$apple"
+    },
+    {
+      "kind": "ellipse",
+      "x": 10.6,
+      "y": 11.6,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 12.4,
+      "y": 13.4,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 19.4,
+      "y": 12.4,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$apple"
+    },
+    {
+      "kind": "ellipse",
+      "x": 18.599999999999998,
+      "y": 11.6,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 20.4,
+      "y": 13.4,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 15.4,
+      "y": 11,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$apple"
+    },
+    {
+      "kind": "ellipse",
+      "x": 14.6,
+      "y": 10.2,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 16.4,
+      "y": 12.0,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleDark"
+    },
+    {
+      "kind": "rect",
+      "x": 25,
       "y": 13,
       "w": 14,
       "h": 6,
-      "color": "$crate"
+      "color": "$crate",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 25,
+      "y": 13,
+      "w": 14,
+      "h": 1.4,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 25,
+      "y": 17.4,
+      "w": 14,
+      "h": 1.6,
+      "color": "$counterDark"
     },
     {
       "kind": "ellipse",
-      "x": 28,
-      "y": 13.5,
-      "rx": 3,
-      "ry": 2.4,
+      "x": 28.8,
+      "y": 12,
+      "rx": 2.7,
+      "ry": 2.5,
       "color": "$cabbage"
     },
     {
       "kind": "ellipse",
-      "x": 34,
-      "y": 13.5,
-      "rx": 3,
-      "ry": 2.4,
+      "x": 28.0,
+      "y": 11.2,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 29.8,
+      "y": 13.0,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 35.2,
+      "y": 12,
+      "rx": 2.7,
+      "ry": 2.5,
       "color": "$cabbage"
+    },
+    {
+      "kind": "ellipse",
+      "x": 34.400000000000006,
+      "y": 11.2,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 36.2,
+      "y": 13.0,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageDark"
     },
     {
       "kind": "rect",
@@ -133,176 +352,3575 @@
       "y": 13,
       "w": 16,
       "h": 6,
-      "color": "$crate"
+      "color": "$crate",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
     },
     {
-      "kind": "ellipse",
-      "x": 45,
+      "kind": "rect",
+      "x": 41,
       "y": 13,
-      "rx": 3.5,
-      "ry": 2,
-      "color": "$bread"
+      "w": 16,
+      "h": 1.4,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 41,
+      "y": 17.4,
+      "w": 16,
+      "h": 1.6,
+      "color": "$counterDark"
     },
     {
       "kind": "ellipse",
-      "x": 52,
-      "y": 13,
-      "rx": 3.5,
-      "ry": 2,
-      "color": "$bread"
+      "x": 45.2,
+      "y": 12.4,
+      "rx": 3.6,
+      "ry": 2.3,
+      "color": "$bread",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
     },
     {
       "kind": "ellipse",
-      "x": 48,
-      "y": 22,
+      "x": 44.2,
+      "y": 11.6,
+      "rx": 1.8,
+      "ry": 0.9,
+      "color": "$breadLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 46.400000000000006,
+      "y": 13.4,
       "rx": 1.6,
-      "ry": 1.2,
-      "color": "$coin"
+      "ry": 0.7,
+      "color": "$breadDark"
     },
     {
       "kind": "ellipse",
-      "x": 51,
-      "y": 22.5,
+      "x": 52.8,
+      "y": 12.4,
+      "rx": 3.6,
+      "ry": 2.3,
+      "color": "$bread",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "x": 51.8,
+      "y": 11.6,
+      "rx": 1.8,
+      "ry": 0.9,
+      "color": "$breadLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 54.0,
+      "y": 13.4,
       "rx": 1.6,
-      "ry": 1.2,
-      "color": "$coin"
+      "ry": 0.7,
+      "color": "$breadDark"
     },
     {
       "kind": "rect",
       "x": 1.0,
-      "y": 0,
+      "y": -7,
       "w": 7.75,
-      "h": 8,
+      "h": 12,
       "color": "$stripeA"
+    },
+    {
+      "kind": "rect",
+      "x": 1.0,
+      "y": -7,
+      "w": 1.6,
+      "h": 12,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 7.35,
+      "y": -7,
+      "w": 1.4,
+      "h": 12,
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "rect",
+      "x": 1.0,
+      "y": -7,
+      "w": 7.75,
+      "h": 2.2,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 1.0,
+      "y": 3,
+      "w": 7.75,
+      "h": 2,
+      "color": "$stripeADark"
     },
     {
       "kind": "rect",
       "x": 8.75,
-      "y": 0,
+      "y": -7,
       "w": 7.75,
-      "h": 8,
+      "h": 12,
       "color": "$stripeB"
+    },
+    {
+      "kind": "rect",
+      "x": 8.75,
+      "y": -7,
+      "w": 1.6,
+      "h": 12,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 15.1,
+      "y": -7,
+      "w": 1.4,
+      "h": 12,
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "rect",
+      "x": 8.75,
+      "y": -7,
+      "w": 7.75,
+      "h": 2.2,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 8.75,
+      "y": 3,
+      "w": 7.75,
+      "h": 2,
+      "color": "$stripeBDark"
     },
     {
       "kind": "rect",
       "x": 16.5,
-      "y": 0,
+      "y": -7,
       "w": 7.75,
-      "h": 8,
+      "h": 12,
       "color": "$stripeA"
+    },
+    {
+      "kind": "rect",
+      "x": 16.5,
+      "y": -7,
+      "w": 1.6,
+      "h": 12,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 22.85,
+      "y": -7,
+      "w": 1.4,
+      "h": 12,
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "rect",
+      "x": 16.5,
+      "y": -7,
+      "w": 7.75,
+      "h": 2.2,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 16.5,
+      "y": 3,
+      "w": 7.75,
+      "h": 2,
+      "color": "$stripeADark"
     },
     {
       "kind": "rect",
       "x": 24.25,
-      "y": 0,
+      "y": -7,
       "w": 7.75,
-      "h": 8,
+      "h": 12,
       "color": "$stripeB"
+    },
+    {
+      "kind": "rect",
+      "x": 24.25,
+      "y": -7,
+      "w": 1.6,
+      "h": 12,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 30.6,
+      "y": -7,
+      "w": 1.4,
+      "h": 12,
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "rect",
+      "x": 24.25,
+      "y": -7,
+      "w": 7.75,
+      "h": 2.2,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 24.25,
+      "y": 3,
+      "w": 7.75,
+      "h": 2,
+      "color": "$stripeBDark"
     },
     {
       "kind": "rect",
       "x": 32.0,
-      "y": 0,
+      "y": -7,
       "w": 7.75,
-      "h": 8,
+      "h": 12,
       "color": "$stripeA"
+    },
+    {
+      "kind": "rect",
+      "x": 32.0,
+      "y": -7,
+      "w": 1.6,
+      "h": 12,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 38.35,
+      "y": -7,
+      "w": 1.4,
+      "h": 12,
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "rect",
+      "x": 32.0,
+      "y": -7,
+      "w": 7.75,
+      "h": 2.2,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 32.0,
+      "y": 3,
+      "w": 7.75,
+      "h": 2,
+      "color": "$stripeADark"
     },
     {
       "kind": "rect",
       "x": 39.75,
-      "y": 0,
+      "y": -7,
       "w": 7.75,
-      "h": 8,
+      "h": 12,
       "color": "$stripeB"
+    },
+    {
+      "kind": "rect",
+      "x": 39.75,
+      "y": -7,
+      "w": 1.6,
+      "h": 12,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 46.1,
+      "y": -7,
+      "w": 1.4,
+      "h": 12,
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "rect",
+      "x": 39.75,
+      "y": -7,
+      "w": 7.75,
+      "h": 2.2,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 39.75,
+      "y": 3,
+      "w": 7.75,
+      "h": 2,
+      "color": "$stripeBDark"
     },
     {
       "kind": "rect",
       "x": 47.5,
-      "y": 0,
+      "y": -7,
       "w": 7.75,
-      "h": 8,
+      "h": 12,
       "color": "$stripeA"
     },
     {
       "kind": "rect",
-      "x": 55.25,
-      "y": 0,
+      "x": 47.5,
+      "y": -7,
+      "w": 1.6,
+      "h": 12,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 53.85,
+      "y": -7,
+      "w": 1.4,
+      "h": 12,
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "rect",
+      "x": 47.5,
+      "y": -7,
       "w": 7.75,
-      "h": 8,
+      "h": 2.2,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 47.5,
+      "y": 3,
+      "w": 7.75,
+      "h": 2,
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "rect",
+      "x": 55.25,
+      "y": -7,
+      "w": 7.75,
+      "h": 12,
       "color": "$stripeB"
     },
     {
-      "kind": "ellipse",
-      "x": 4.9,
-      "y": 8,
-      "rx": 3.9,
-      "ry": 2.4,
-      "color": "$stripeA"
+      "kind": "rect",
+      "x": 55.25,
+      "y": -7,
+      "w": 1.6,
+      "h": 12,
+      "color": "$stripeBLight"
     },
     {
-      "kind": "ellipse",
-      "x": 12.65,
-      "y": 8,
-      "rx": 3.9,
-      "ry": 2.4,
-      "color": "$stripeB"
+      "kind": "rect",
+      "x": 61.6,
+      "y": -7,
+      "w": 1.4,
+      "h": 12,
+      "color": "$stripeBDark"
     },
     {
-      "kind": "ellipse",
-      "x": 20.4,
-      "y": 8,
-      "rx": 3.9,
-      "ry": 2.4,
-      "color": "$stripeA"
+      "kind": "rect",
+      "x": 55.25,
+      "y": -7,
+      "w": 7.75,
+      "h": 2.2,
+      "color": "$stripeBLight"
     },
     {
-      "kind": "ellipse",
-      "x": 28.15,
-      "y": 8,
-      "rx": 3.9,
-      "ry": 2.4,
-      "color": "$stripeB"
-    },
-    {
-      "kind": "ellipse",
-      "x": 35.9,
-      "y": 8,
-      "rx": 3.9,
-      "ry": 2.4,
-      "color": "$stripeA"
-    },
-    {
-      "kind": "ellipse",
-      "x": 43.65,
-      "y": 8,
-      "rx": 3.9,
-      "ry": 2.4,
-      "color": "$stripeB"
-    },
-    {
-      "kind": "ellipse",
-      "x": 51.4,
-      "y": 8,
-      "rx": 3.9,
-      "ry": 2.4,
-      "color": "$stripeA"
-    },
-    {
-      "kind": "ellipse",
-      "x": 59.15,
-      "y": 8,
-      "rx": 3.9,
-      "ry": 2.4,
-      "color": "$stripeB"
+      "kind": "rect",
+      "x": 55.25,
+      "y": 3,
+      "w": 7.75,
+      "h": 2,
+      "color": "$stripeBDark"
     },
     {
       "kind": "line",
       "x": 1,
-      "y": 0,
+      "y": -7,
       "x2": 63,
-      "y2": 0,
-      "thickness": 1.2,
+      "y2": -7,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "x": 1,
+      "y": -7,
+      "x2": 1,
+      "y2": 5,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "x": 63,
+      "y": -7,
+      "x2": 63,
+      "y2": 5,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          1.0,
+          5
+        ],
+        [
+          8.75,
+          5
+        ],
+        [
+          8.75,
+          7
+        ],
+        [
+          6.58,
+          9.4
+        ],
+        [
+          3.1700000000000004,
+          9.4
+        ],
+        [
+          1.0,
+          7
+        ]
+      ],
+      "color": "$stripeA",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          8.75,
+          5
+        ],
+        [
+          16.5,
+          5
+        ],
+        [
+          16.5,
+          7
+        ],
+        [
+          14.33,
+          9.4
+        ],
+        [
+          10.92,
+          9.4
+        ],
+        [
+          8.75,
+          7
+        ]
+      ],
+      "color": "$stripeB",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.5,
+          5
+        ],
+        [
+          24.25,
+          5
+        ],
+        [
+          24.25,
+          7
+        ],
+        [
+          22.08,
+          9.4
+        ],
+        [
+          18.67,
+          9.4
+        ],
+        [
+          16.5,
+          7
+        ]
+      ],
+      "color": "$stripeA",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          24.25,
+          5
+        ],
+        [
+          32.0,
+          5
+        ],
+        [
+          32.0,
+          7
+        ],
+        [
+          29.83,
+          9.4
+        ],
+        [
+          26.42,
+          9.4
+        ],
+        [
+          24.25,
+          7
+        ]
+      ],
+      "color": "$stripeB",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          32.0,
+          5
+        ],
+        [
+          39.75,
+          5
+        ],
+        [
+          39.75,
+          7
+        ],
+        [
+          37.58,
+          9.4
+        ],
+        [
+          34.17,
+          9.4
+        ],
+        [
+          32.0,
+          7
+        ]
+      ],
+      "color": "$stripeA",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          39.75,
+          5
+        ],
+        [
+          47.5,
+          5
+        ],
+        [
+          47.5,
+          7
+        ],
+        [
+          45.33,
+          9.4
+        ],
+        [
+          41.92,
+          9.4
+        ],
+        [
+          39.75,
+          7
+        ]
+      ],
+      "color": "$stripeB",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          47.5,
+          5
+        ],
+        [
+          55.25,
+          5
+        ],
+        [
+          55.25,
+          7
+        ],
+        [
+          53.08,
+          9.4
+        ],
+        [
+          49.67,
+          9.4
+        ],
+        [
+          47.5,
+          7
+        ]
+      ],
+      "color": "$stripeA",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          55.25,
+          5
+        ],
+        [
+          63.0,
+          5
+        ],
+        [
+          63.0,
+          7
+        ],
+        [
+          60.83,
+          9.4
+        ],
+        [
+          57.42,
+          9.4
+        ],
+        [
+          55.25,
+          7
+        ]
+      ],
+      "color": "$stripeB",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    }
+  ],
+  "northShapes": [
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 29,
+      "w": 60,
+      "h": 3,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 4.2,
+      "y": 2,
+      "w": 3.6,
+      "h": 28,
+      "color": "$post",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 4.2,
+      "y": 2,
+      "w": 1.4,
+      "h": 28,
+      "color": "$postLight"
+    },
+    {
+      "kind": "rect",
+      "x": 6.6,
+      "y": 2,
+      "w": 1.2,
+      "h": 28,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 56.2,
+      "y": 2,
+      "w": 3.6,
+      "h": 28,
+      "color": "$post",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 56.2,
+      "y": 2,
+      "w": 1.4,
+      "h": 28,
+      "color": "$postLight"
+    },
+    {
+      "kind": "rect",
+      "x": 58.6,
+      "y": 2,
+      "w": 1.2,
+      "h": 28,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 5,
+      "y": 15,
+      "w": 54,
+      "h": 15,
+      "color": "$counter",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 5,
+      "y": 15,
+      "w": 54,
+      "h": 2,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 5,
+      "y": 27,
+      "w": 54,
+      "h": 3,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "rect",
+      "x": 14,
+      "y": 17,
+      "w": 1.2,
+      "h": 10,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "rect",
+      "x": 23,
+      "y": 17,
+      "w": 1.2,
+      "h": 10,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "rect",
+      "x": 41,
+      "y": 17,
+      "w": 1.2,
+      "h": 10,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "rect",
+      "x": 50,
+      "y": 17,
+      "w": 1.2,
+      "h": 10,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "rect",
+      "x": 27,
+      "y": 19,
+      "w": 11,
+      "h": 10,
+      "color": "$crate",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 27,
+      "y": 19,
+      "w": 11,
+      "h": 1.6,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 29,
+      "y": 21,
+      "w": 1.2,
+      "h": 7,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "rect",
+      "x": 35,
+      "y": 21,
+      "w": 1.2,
+      "h": 7,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          6.5,
+          29
+        ],
+        [
+          7.5,
+          21
+        ],
+        [
+          9.5,
+          19.5
+        ],
+        [
+          11.5,
+          19.5
+        ],
+        [
+          13.5,
+          21
+        ],
+        [
+          14.5,
+          29
+        ]
+      ],
+      "color": "$sack",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 7.9,
+      "y": 22,
+      "w": 1.6,
+      "h": 6,
+      "color": "$sackLight"
+    },
+    {
+      "kind": "rect",
+      "x": 9.1,
+      "y": 19,
+      "w": 2.8,
+      "h": 1.6,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          46.5,
+          29
+        ],
+        [
+          47.5,
+          21
+        ],
+        [
+          49.5,
+          19.5
+        ],
+        [
+          51.5,
+          19.5
+        ],
+        [
+          53.5,
+          21
+        ],
+        [
+          54.5,
+          29
+        ]
+      ],
+      "color": "$sack",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 47.9,
+      "y": 22,
+      "w": 1.6,
+      "h": 6,
+      "color": "$sackLight"
+    },
+    {
+      "kind": "rect",
+      "x": 49.1,
+      "y": 19,
+      "w": 2.8,
+      "h": 1.6,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 12,
+      "y": -4.2,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$apple"
+    },
+    {
+      "kind": "ellipse",
+      "x": 11.2,
+      "y": -5.0,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 13.0,
+      "y": -3.2,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 18,
+      "y": -4.2,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$apple"
+    },
+    {
+      "kind": "ellipse",
+      "x": 17.2,
+      "y": -5.0,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 19.0,
+      "y": -3.2,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 30,
+      "y": -4.2,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$cabbage"
+    },
+    {
+      "kind": "ellipse",
+      "x": 29.2,
+      "y": -5.0,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 31.0,
+      "y": -3.2,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 37,
+      "y": -4.2,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$cabbage"
+    },
+    {
+      "kind": "ellipse",
+      "x": 36.2,
+      "y": -5.0,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 38.0,
+      "y": -3.2,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 48,
+      "y": -3.8,
+      "rx": 3.6,
+      "ry": 2.2,
+      "color": "$bread",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "x": 47,
+      "y": -4.4,
+      "rx": 1.8,
+      "ry": 0.9,
+      "color": "$breadLight"
+    },
+    {
+      "kind": "rect",
+      "x": 1.0,
+      "y": -2,
+      "w": 7.75,
+      "h": 13,
+      "color": "$stripeA"
+    },
+    {
+      "kind": "rect",
+      "x": 1.0,
+      "y": -2,
+      "w": 1.6,
+      "h": 13,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 7.35,
+      "y": -2,
+      "w": 1.4,
+      "h": 13,
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "rect",
+      "x": 1.0,
+      "y": -2,
+      "w": 7.75,
+      "h": 2.4,
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "rect",
+      "x": 1.0,
+      "y": 6,
+      "w": 7.75,
+      "h": 1.6,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 8.75,
+      "y": -2,
+      "w": 7.75,
+      "h": 13,
+      "color": "$stripeB"
+    },
+    {
+      "kind": "rect",
+      "x": 8.75,
+      "y": -2,
+      "w": 1.6,
+      "h": 13,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 15.1,
+      "y": -2,
+      "w": 1.4,
+      "h": 13,
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "rect",
+      "x": 8.75,
+      "y": -2,
+      "w": 7.75,
+      "h": 2.4,
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "rect",
+      "x": 8.75,
+      "y": 6,
+      "w": 7.75,
+      "h": 1.6,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 16.5,
+      "y": -2,
+      "w": 7.75,
+      "h": 13,
+      "color": "$stripeA"
+    },
+    {
+      "kind": "rect",
+      "x": 16.5,
+      "y": -2,
+      "w": 1.6,
+      "h": 13,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 22.85,
+      "y": -2,
+      "w": 1.4,
+      "h": 13,
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "rect",
+      "x": 16.5,
+      "y": -2,
+      "w": 7.75,
+      "h": 2.4,
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "rect",
+      "x": 16.5,
+      "y": 6,
+      "w": 7.75,
+      "h": 1.6,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 24.25,
+      "y": -2,
+      "w": 7.75,
+      "h": 13,
+      "color": "$stripeB"
+    },
+    {
+      "kind": "rect",
+      "x": 24.25,
+      "y": -2,
+      "w": 1.6,
+      "h": 13,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 30.6,
+      "y": -2,
+      "w": 1.4,
+      "h": 13,
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "rect",
+      "x": 24.25,
+      "y": -2,
+      "w": 7.75,
+      "h": 2.4,
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "rect",
+      "x": 24.25,
+      "y": 6,
+      "w": 7.75,
+      "h": 1.6,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 32.0,
+      "y": -2,
+      "w": 7.75,
+      "h": 13,
+      "color": "$stripeA"
+    },
+    {
+      "kind": "rect",
+      "x": 32.0,
+      "y": -2,
+      "w": 1.6,
+      "h": 13,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 38.35,
+      "y": -2,
+      "w": 1.4,
+      "h": 13,
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "rect",
+      "x": 32.0,
+      "y": -2,
+      "w": 7.75,
+      "h": 2.4,
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "rect",
+      "x": 32.0,
+      "y": 6,
+      "w": 7.75,
+      "h": 1.6,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 39.75,
+      "y": -2,
+      "w": 7.75,
+      "h": 13,
+      "color": "$stripeB"
+    },
+    {
+      "kind": "rect",
+      "x": 39.75,
+      "y": -2,
+      "w": 1.6,
+      "h": 13,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 46.1,
+      "y": -2,
+      "w": 1.4,
+      "h": 13,
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "rect",
+      "x": 39.75,
+      "y": -2,
+      "w": 7.75,
+      "h": 2.4,
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "rect",
+      "x": 39.75,
+      "y": 6,
+      "w": 7.75,
+      "h": 1.6,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 47.5,
+      "y": -2,
+      "w": 7.75,
+      "h": 13,
+      "color": "$stripeA"
+    },
+    {
+      "kind": "rect",
+      "x": 47.5,
+      "y": -2,
+      "w": 1.6,
+      "h": 13,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 53.85,
+      "y": -2,
+      "w": 1.4,
+      "h": 13,
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "rect",
+      "x": 47.5,
+      "y": -2,
+      "w": 7.75,
+      "h": 2.4,
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "rect",
+      "x": 47.5,
+      "y": 6,
+      "w": 7.75,
+      "h": 1.6,
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "rect",
+      "x": 55.25,
+      "y": -2,
+      "w": 7.75,
+      "h": 13,
+      "color": "$stripeB"
+    },
+    {
+      "kind": "rect",
+      "x": 55.25,
+      "y": -2,
+      "w": 1.6,
+      "h": 13,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "rect",
+      "x": 61.6,
+      "y": -2,
+      "w": 1.4,
+      "h": 13,
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "rect",
+      "x": 55.25,
+      "y": -2,
+      "w": 7.75,
+      "h": 2.4,
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "rect",
+      "x": 55.25,
+      "y": 6,
+      "w": 7.75,
+      "h": 1.6,
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "line",
+      "x": 1,
+      "y": -2,
+      "x2": 63,
+      "y2": -2,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "x": 1,
+      "y": -2,
+      "x2": 1,
+      "y2": 11,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "x": 63,
+      "y": -2,
+      "x2": 63,
+      "y2": 11,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "rect",
+      "x": 1,
+      "y": 11,
+      "w": 62,
+      "h": 3,
+      "color": "$post",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 1,
+      "y": 11,
+      "w": 62,
+      "h": 1.2,
+      "color": "$postLight"
+    }
+  ],
+  "eastShapes": [
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 60,
+      "w": 29,
+      "h": 3,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 1.7999999999999985,
+      "y": 1,
+      "w": 3.6,
+      "h": 56,
+      "color": "$post",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 1.7999999999999985,
+      "y": 1,
+      "w": 1.4,
+      "h": 56,
+      "color": "$postLight"
+    },
+    {
+      "kind": "rect",
+      "x": 4.199999999999998,
+      "y": 1,
+      "w": 1.2,
+      "h": 56,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 17,
+      "w": 20,
+      "h": 35,
+      "color": "$counter",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 17,
+      "w": 2,
+      "h": 35,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 17,
+      "w": 20,
+      "h": 1.6,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 52,
+      "w": 20,
+      "h": 9,
+      "color": "$counterDark",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 52,
+      "w": 20,
+      "h": 1.6,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 15,
+      "y": 54,
+      "w": 1.2,
+      "h": 7,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 22,
+      "y": 54,
+      "w": 1.2,
+      "h": 7,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 16.8,
+      "y": 19,
+      "w": 11,
+      "h": 9.5,
+      "color": "$crate",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 16.8,
+      "y": 19,
+      "w": 11,
+      "h": 1.5,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 16.8,
+      "y": 26.7,
+      "w": 11,
+      "h": 1.8,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 19.6,
+      "y": 21.4,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$apple"
+    },
+    {
+      "kind": "ellipse",
+      "x": 18.8,
+      "y": 20.599999999999998,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 20.6,
+      "y": 22.4,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 25.0,
+      "y": 21.4,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$apple"
+    },
+    {
+      "kind": "ellipse",
+      "x": 24.2,
+      "y": 20.599999999999998,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 26.0,
+      "y": 22.4,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 19.6,
+      "y": 25.7,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$apple"
+    },
+    {
+      "kind": "ellipse",
+      "x": 18.8,
+      "y": 24.9,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 20.6,
+      "y": 26.7,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 25.0,
+      "y": 25.7,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$apple"
+    },
+    {
+      "kind": "ellipse",
+      "x": 24.2,
+      "y": 24.9,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 26.0,
+      "y": 26.7,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleDark"
+    },
+    {
+      "kind": "rect",
+      "x": 16.8,
+      "y": 30.5,
+      "w": 11,
+      "h": 9.5,
+      "color": "$crate",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 16.8,
+      "y": 30.5,
+      "w": 11,
+      "h": 1.5,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 16.8,
+      "y": 38.2,
+      "w": 11,
+      "h": 1.8,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 19.6,
+      "y": 32.9,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$cabbage"
+    },
+    {
+      "kind": "ellipse",
+      "x": 18.8,
+      "y": 32.1,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 20.6,
+      "y": 33.9,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 25.0,
+      "y": 32.9,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$cabbage"
+    },
+    {
+      "kind": "ellipse",
+      "x": 24.2,
+      "y": 32.1,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 26.0,
+      "y": 33.9,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 19.6,
+      "y": 37.199999999999996,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$cabbage"
+    },
+    {
+      "kind": "ellipse",
+      "x": 18.8,
+      "y": 36.4,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 20.6,
+      "y": 38.199999999999996,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 25.0,
+      "y": 37.199999999999996,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$cabbage"
+    },
+    {
+      "kind": "ellipse",
+      "x": 24.2,
+      "y": 36.4,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 26.0,
+      "y": 38.199999999999996,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageDark"
+    },
+    {
+      "kind": "rect",
+      "x": 16.8,
+      "y": 42,
+      "w": 11,
+      "h": 8.5,
+      "color": "$crate",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 16.8,
+      "y": 42,
+      "w": 11,
+      "h": 1.5,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 16.8,
+      "y": 48.7,
+      "w": 11,
+      "h": 1.8,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 22.3,
+      "y": 45.4,
+      "rx": 4.3,
+      "ry": 2.0,
+      "color": "$bread"
+    },
+    {
+      "kind": "ellipse",
+      "x": 21.3,
+      "y": 44.8,
+      "rx": 2.5,
+      "ry": 0.8,
+      "color": "$breadLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 22.3,
+      "y": 48.15,
+      "rx": 4.3,
+      "ry": 2.0,
+      "color": "$bread"
+    },
+    {
+      "kind": "ellipse",
+      "x": 21.3,
+      "y": 47.55,
+      "rx": 2.5,
+      "ry": 0.8,
+      "color": "$breadLight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          -1.0
+        ],
+        [
+          1.0,
+          -7.0
+        ],
+        [
+          1.0,
+          -0.5
+        ],
+        [
+          16.0,
+          5.5
+        ]
+      ],
+      "color": "$stripeA"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          3.3
+        ],
+        [
+          8.5,
+          0.2999999999999998
+        ],
+        [
+          8.5,
+          2.5
+        ],
+        [
+          16.0,
+          5.5
+        ]
+      ],
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          8.5,
+          -4.0
+        ],
+        [
+          1.0,
+          -7.0
+        ],
+        [
+          1.0,
+          -5.4
+        ],
+        [
+          8.5,
+          -2.4
+        ]
+      ],
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          5.5
+        ],
+        [
+          1.0,
+          -0.5
+        ],
+        [
+          1.0,
+          6.0
+        ],
+        [
+          16.0,
+          12.0
+        ]
+      ],
+      "color": "$stripeB"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          9.8
+        ],
+        [
+          8.5,
+          6.8
+        ],
+        [
+          8.5,
+          9.0
+        ],
+        [
+          16.0,
+          12.0
+        ]
+      ],
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          8.5,
+          2.5
+        ],
+        [
+          1.0,
+          -0.5
+        ],
+        [
+          1.0,
+          1.1
+        ],
+        [
+          8.5,
+          4.1
+        ]
+      ],
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          12.0
+        ],
+        [
+          1.0,
+          6.0
+        ],
+        [
+          1.0,
+          12.5
+        ],
+        [
+          16.0,
+          18.5
+        ]
+      ],
+      "color": "$stripeA"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          16.3
+        ],
+        [
+          8.5,
+          13.3
+        ],
+        [
+          8.5,
+          15.5
+        ],
+        [
+          16.0,
+          18.5
+        ]
+      ],
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          8.5,
+          9.0
+        ],
+        [
+          1.0,
+          6.0
+        ],
+        [
+          1.0,
+          7.6
+        ],
+        [
+          8.5,
+          10.6
+        ]
+      ],
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          18.5
+        ],
+        [
+          1.0,
+          12.5
+        ],
+        [
+          1.0,
+          19.0
+        ],
+        [
+          16.0,
+          25.0
+        ]
+      ],
+      "color": "$stripeB"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          22.8
+        ],
+        [
+          8.5,
+          19.8
+        ],
+        [
+          8.5,
+          22.0
+        ],
+        [
+          16.0,
+          25.0
+        ]
+      ],
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          8.5,
+          15.5
+        ],
+        [
+          1.0,
+          12.5
+        ],
+        [
+          1.0,
+          14.1
+        ],
+        [
+          8.5,
+          17.1
+        ]
+      ],
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          25.0
+        ],
+        [
+          1.0,
+          19.0
+        ],
+        [
+          1.0,
+          25.5
+        ],
+        [
+          16.0,
+          31.5
+        ]
+      ],
+      "color": "$stripeA"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          29.3
+        ],
+        [
+          8.5,
+          26.3
+        ],
+        [
+          8.5,
+          28.5
+        ],
+        [
+          16.0,
+          31.5
+        ]
+      ],
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          8.5,
+          22.0
+        ],
+        [
+          1.0,
+          19.0
+        ],
+        [
+          1.0,
+          20.6
+        ],
+        [
+          8.5,
+          23.6
+        ]
+      ],
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          31.5
+        ],
+        [
+          1.0,
+          25.5
+        ],
+        [
+          1.0,
+          32.0
+        ],
+        [
+          16.0,
+          38.0
+        ]
+      ],
+      "color": "$stripeB"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          35.8
+        ],
+        [
+          8.5,
+          32.8
+        ],
+        [
+          8.5,
+          35.0
+        ],
+        [
+          16.0,
+          38.0
+        ]
+      ],
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          8.5,
+          28.5
+        ],
+        [
+          1.0,
+          25.5
+        ],
+        [
+          1.0,
+          27.1
+        ],
+        [
+          8.5,
+          30.1
+        ]
+      ],
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "line",
+      "x": 16.0,
+      "y": -1.0,
+      "x2": 1.0,
+      "y2": -7.0,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "x": 1.0,
+      "y": -7.0,
+      "x2": 1.0,
+      "y2": 32.0,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "x": 1.0,
+      "y": 32.0,
+      "x2": 16.0,
+      "y2": 38.0,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "x": 16.0,
+      "y": 38.0,
+      "x2": 16.0,
+      "y2": -1.0,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "x": 1.0,
+      "y": -7.0,
+      "x2": 1.0,
+      "y2": 32.0,
+      "thickness": 2.4,
       "color": "$post"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          5.5
+        ],
+        [
+          18.4,
+          4.3
+        ],
+        [
+          19.0,
+          2.25
+        ],
+        [
+          18.4,
+          0.19999999999999996
+        ],
+        [
+          16.0,
+          -1.0
+        ]
+      ],
+      "color": "$stripeADark",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          12.0
+        ],
+        [
+          18.4,
+          10.8
+        ],
+        [
+          19.0,
+          8.75
+        ],
+        [
+          18.4,
+          6.7
+        ],
+        [
+          16.0,
+          5.5
+        ]
+      ],
+      "color": "$stripeBDark",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          18.5
+        ],
+        [
+          18.4,
+          17.3
+        ],
+        [
+          19.0,
+          15.25
+        ],
+        [
+          18.4,
+          13.2
+        ],
+        [
+          16.0,
+          12.0
+        ]
+      ],
+      "color": "$stripeADark",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          25.0
+        ],
+        [
+          18.4,
+          23.8
+        ],
+        [
+          19.0,
+          21.75
+        ],
+        [
+          18.4,
+          19.7
+        ],
+        [
+          16.0,
+          18.5
+        ]
+      ],
+      "color": "$stripeBDark",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          31.5
+        ],
+        [
+          18.4,
+          30.3
+        ],
+        [
+          19.0,
+          28.25
+        ],
+        [
+          18.4,
+          26.2
+        ],
+        [
+          16.0,
+          25.0
+        ]
+      ],
+      "color": "$stripeADark",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          38.0
+        ],
+        [
+          18.4,
+          36.8
+        ],
+        [
+          19.0,
+          34.75
+        ],
+        [
+          18.4,
+          32.7
+        ],
+        [
+          16.0,
+          31.5
+        ]
+      ],
+      "color": "$stripeBDark",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          38.0
+        ],
+        [
+          1.0,
+          32.0
+        ],
+        [
+          1.0,
+          34.6
+        ],
+        [
+          16.0,
+          40.6
+        ]
+      ],
+      "color": "$stripeADark",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 12.4,
+      "y": 41,
+      "w": 3.6,
+      "h": 20,
+      "color": "$post",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 12.4,
+      "y": 41,
+      "w": 1.4,
+      "h": 20,
+      "color": "$postLight"
+    },
+    {
+      "kind": "rect",
+      "x": 14.8,
+      "y": 41,
+      "w": 1.2,
+      "h": 20,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 1.7999999999999985,
+      "y": 36,
+      "w": 3.6,
+      "h": 25,
+      "color": "$post",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 1.7999999999999985,
+      "y": 36,
+      "w": 1.4,
+      "h": 25,
+      "color": "$postLight"
+    },
+    {
+      "kind": "rect",
+      "x": 4.199999999999998,
+      "y": 36,
+      "w": 1.2,
+      "h": 25,
+      "color": "$postDark"
+    }
+  ],
+  "westShapes": [
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 60,
+      "w": 29,
+      "h": 3,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 26.6,
+      "y": 1,
+      "w": 3.6,
+      "h": 56,
+      "color": "$post",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 26.6,
+      "y": 1,
+      "w": 1.4,
+      "h": 56,
+      "color": "$postLight"
+    },
+    {
+      "kind": "rect",
+      "x": 29.0,
+      "y": 1,
+      "w": 1.2,
+      "h": 56,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 17,
+      "w": 20,
+      "h": 35,
+      "color": "$counter",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 17,
+      "w": 2,
+      "h": 35,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 17,
+      "w": 20,
+      "h": 1.6,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 52,
+      "w": 20,
+      "h": 9,
+      "color": "$counterDark",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 3,
+      "y": 52,
+      "w": 20,
+      "h": 1.6,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 54,
+      "w": 1.2,
+      "h": 7,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 16,
+      "y": 54,
+      "w": 1.2,
+      "h": 7,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 4.2,
+      "y": 19,
+      "w": 11,
+      "h": 9.5,
+      "color": "$crate",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 4.2,
+      "y": 19,
+      "w": 11,
+      "h": 1.5,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 4.2,
+      "y": 26.7,
+      "w": 11,
+      "h": 1.8,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 7.0,
+      "y": 21.4,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$apple"
+    },
+    {
+      "kind": "ellipse",
+      "x": 6.2,
+      "y": 20.599999999999998,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 8.0,
+      "y": 22.4,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 12.4,
+      "y": 21.4,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$apple"
+    },
+    {
+      "kind": "ellipse",
+      "x": 11.6,
+      "y": 20.599999999999998,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 13.4,
+      "y": 22.4,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 7.0,
+      "y": 25.7,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$apple"
+    },
+    {
+      "kind": "ellipse",
+      "x": 6.2,
+      "y": 24.9,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 8.0,
+      "y": 26.7,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 12.4,
+      "y": 25.7,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$apple"
+    },
+    {
+      "kind": "ellipse",
+      "x": 11.6,
+      "y": 24.9,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 13.4,
+      "y": 26.7,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$appleDark"
+    },
+    {
+      "kind": "rect",
+      "x": 4.2,
+      "y": 30.5,
+      "w": 11,
+      "h": 9.5,
+      "color": "$crate",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 4.2,
+      "y": 30.5,
+      "w": 11,
+      "h": 1.5,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 4.2,
+      "y": 38.2,
+      "w": 11,
+      "h": 1.8,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 7.0,
+      "y": 32.9,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$cabbage"
+    },
+    {
+      "kind": "ellipse",
+      "x": 6.2,
+      "y": 32.1,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 8.0,
+      "y": 33.9,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 12.4,
+      "y": 32.9,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$cabbage"
+    },
+    {
+      "kind": "ellipse",
+      "x": 11.6,
+      "y": 32.1,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 13.4,
+      "y": 33.9,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 7.0,
+      "y": 37.199999999999996,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$cabbage"
+    },
+    {
+      "kind": "ellipse",
+      "x": 6.2,
+      "y": 36.4,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 8.0,
+      "y": 38.199999999999996,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 12.4,
+      "y": 37.199999999999996,
+      "rx": 2.7,
+      "ry": 2.5,
+      "color": "$cabbage"
+    },
+    {
+      "kind": "ellipse",
+      "x": 11.6,
+      "y": 36.4,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 13.4,
+      "y": 38.199999999999996,
+      "rx": 1.2,
+      "ry": 1.0,
+      "color": "$cabbageDark"
+    },
+    {
+      "kind": "rect",
+      "x": 4.2,
+      "y": 42,
+      "w": 11,
+      "h": 8.5,
+      "color": "$crate",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 4.2,
+      "y": 42,
+      "w": 11,
+      "h": 1.5,
+      "color": "$counterLight"
+    },
+    {
+      "kind": "rect",
+      "x": 4.2,
+      "y": 48.7,
+      "w": 11,
+      "h": 1.8,
+      "color": "$counterDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 9.7,
+      "y": 45.4,
+      "rx": 4.3,
+      "ry": 2.0,
+      "color": "$bread"
+    },
+    {
+      "kind": "ellipse",
+      "x": 8.7,
+      "y": 44.8,
+      "rx": 2.5,
+      "ry": 0.8,
+      "color": "$breadLight"
+    },
+    {
+      "kind": "ellipse",
+      "x": 9.7,
+      "y": 48.15,
+      "rx": 4.3,
+      "ry": 2.0,
+      "color": "$bread"
+    },
+    {
+      "kind": "ellipse",
+      "x": 8.7,
+      "y": 47.55,
+      "rx": 2.5,
+      "ry": 0.8,
+      "color": "$breadLight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          -1.0
+        ],
+        [
+          31.0,
+          -7.0
+        ],
+        [
+          31.0,
+          -0.5
+        ],
+        [
+          16.0,
+          5.5
+        ]
+      ],
+      "color": "$stripeA"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          -1.0
+        ],
+        [
+          23.5,
+          -4.0
+        ],
+        [
+          23.5,
+          -2.2
+        ],
+        [
+          16.0,
+          0.8
+        ]
+      ],
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          23.5,
+          0.7
+        ],
+        [
+          31.0,
+          -2.3
+        ],
+        [
+          31.0,
+          -0.5
+        ],
+        [
+          23.5,
+          2.5
+        ]
+      ],
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          5.5
+        ],
+        [
+          31.0,
+          -0.5
+        ],
+        [
+          31.0,
+          6.0
+        ],
+        [
+          16.0,
+          12.0
+        ]
+      ],
+      "color": "$stripeB"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          5.5
+        ],
+        [
+          23.5,
+          2.5
+        ],
+        [
+          23.5,
+          4.3
+        ],
+        [
+          16.0,
+          7.3
+        ]
+      ],
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          23.5,
+          7.2
+        ],
+        [
+          31.0,
+          4.2
+        ],
+        [
+          31.0,
+          6.0
+        ],
+        [
+          23.5,
+          9.0
+        ]
+      ],
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          12.0
+        ],
+        [
+          31.0,
+          6.0
+        ],
+        [
+          31.0,
+          12.5
+        ],
+        [
+          16.0,
+          18.5
+        ]
+      ],
+      "color": "$stripeA"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          12.0
+        ],
+        [
+          23.5,
+          9.0
+        ],
+        [
+          23.5,
+          10.8
+        ],
+        [
+          16.0,
+          13.8
+        ]
+      ],
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          23.5,
+          13.7
+        ],
+        [
+          31.0,
+          10.7
+        ],
+        [
+          31.0,
+          12.5
+        ],
+        [
+          23.5,
+          15.5
+        ]
+      ],
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          18.5
+        ],
+        [
+          31.0,
+          12.5
+        ],
+        [
+          31.0,
+          19.0
+        ],
+        [
+          16.0,
+          25.0
+        ]
+      ],
+      "color": "$stripeB"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          18.5
+        ],
+        [
+          23.5,
+          15.5
+        ],
+        [
+          23.5,
+          17.3
+        ],
+        [
+          16.0,
+          20.3
+        ]
+      ],
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          23.5,
+          20.2
+        ],
+        [
+          31.0,
+          17.2
+        ],
+        [
+          31.0,
+          19.0
+        ],
+        [
+          23.5,
+          22.0
+        ]
+      ],
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          25.0
+        ],
+        [
+          31.0,
+          19.0
+        ],
+        [
+          31.0,
+          25.5
+        ],
+        [
+          16.0,
+          31.5
+        ]
+      ],
+      "color": "$stripeA"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          25.0
+        ],
+        [
+          23.5,
+          22.0
+        ],
+        [
+          23.5,
+          23.8
+        ],
+        [
+          16.0,
+          26.8
+        ]
+      ],
+      "color": "$stripeALight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          23.5,
+          26.7
+        ],
+        [
+          31.0,
+          23.7
+        ],
+        [
+          31.0,
+          25.5
+        ],
+        [
+          23.5,
+          28.5
+        ]
+      ],
+      "color": "$stripeADark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          31.5
+        ],
+        [
+          31.0,
+          25.5
+        ],
+        [
+          31.0,
+          32.0
+        ],
+        [
+          16.0,
+          38.0
+        ]
+      ],
+      "color": "$stripeB"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          31.5
+        ],
+        [
+          23.5,
+          28.5
+        ],
+        [
+          23.5,
+          30.3
+        ],
+        [
+          16.0,
+          33.3
+        ]
+      ],
+      "color": "$stripeBLight"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          23.5,
+          33.2
+        ],
+        [
+          31.0,
+          30.2
+        ],
+        [
+          31.0,
+          32.0
+        ],
+        [
+          23.5,
+          35.0
+        ]
+      ],
+      "color": "$stripeBDark"
+    },
+    {
+      "kind": "line",
+      "x": 16.0,
+      "y": -1.0,
+      "x2": 31.0,
+      "y2": -7.0,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "x": 31.0,
+      "y": -7.0,
+      "x2": 31.0,
+      "y2": 32.0,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "x": 31.0,
+      "y": 32.0,
+      "x2": 16.0,
+      "y2": 38.0,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "x": 16.0,
+      "y": 38.0,
+      "x2": 16.0,
+      "y2": -1.0,
+      "thickness": 1.4,
+      "color": "#0F172A"
+    },
+    {
+      "kind": "line",
+      "x": 31.0,
+      "y": -7.0,
+      "x2": 31.0,
+      "y2": 32.0,
+      "thickness": 2.4,
+      "color": "$post"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          -1.0
+        ],
+        [
+          13.6,
+          0.19999999999999996
+        ],
+        [
+          13.0,
+          2.25
+        ],
+        [
+          13.6,
+          4.3
+        ],
+        [
+          16.0,
+          5.5
+        ]
+      ],
+      "color": "$stripeA",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          5.5
+        ],
+        [
+          13.6,
+          6.7
+        ],
+        [
+          13.0,
+          8.75
+        ],
+        [
+          13.6,
+          10.8
+        ],
+        [
+          16.0,
+          12.0
+        ]
+      ],
+      "color": "$stripeB",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          12.0
+        ],
+        [
+          13.6,
+          13.2
+        ],
+        [
+          13.0,
+          15.25
+        ],
+        [
+          13.6,
+          17.3
+        ],
+        [
+          16.0,
+          18.5
+        ]
+      ],
+      "color": "$stripeA",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          18.5
+        ],
+        [
+          13.6,
+          19.7
+        ],
+        [
+          13.0,
+          21.75
+        ],
+        [
+          13.6,
+          23.8
+        ],
+        [
+          16.0,
+          25.0
+        ]
+      ],
+      "color": "$stripeB",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          25.0
+        ],
+        [
+          13.6,
+          26.2
+        ],
+        [
+          13.0,
+          28.25
+        ],
+        [
+          13.6,
+          30.3
+        ],
+        [
+          16.0,
+          31.5
+        ]
+      ],
+      "color": "$stripeA",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          31.5
+        ],
+        [
+          13.6,
+          32.7
+        ],
+        [
+          13.0,
+          34.75
+        ],
+        [
+          13.6,
+          36.8
+        ],
+        [
+          16.0,
+          38.0
+        ]
+      ],
+      "color": "$stripeB",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16.0,
+          38.0
+        ],
+        [
+          31.0,
+          32.0
+        ],
+        [
+          31.0,
+          34.6
+        ],
+        [
+          16.0,
+          40.6
+        ]
+      ],
+      "color": "$stripeADark",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 16.2,
+      "y": 41,
+      "w": 3.6,
+      "h": 20,
+      "color": "$post",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 16.2,
+      "y": 41,
+      "w": 1.4,
+      "h": 20,
+      "color": "$postLight"
+    },
+    {
+      "kind": "rect",
+      "x": 18.599999999999998,
+      "y": 41,
+      "w": 1.2,
+      "h": 20,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 26.6,
+      "y": 36,
+      "w": 3.6,
+      "h": 25,
+      "color": "$post",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 26.6,
+      "y": 36,
+      "w": 1.4,
+      "h": 25,
+      "color": "$postLight"
+    },
+    {
+      "kind": "rect",
+      "x": 29.0,
+      "y": 36,
+      "w": 1.2,
+      "h": 25,
+      "color": "$postDark"
     }
   ],
   "openShapes": []
