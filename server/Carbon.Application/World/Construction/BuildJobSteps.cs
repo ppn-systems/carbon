@@ -15,6 +15,7 @@ internal sealed class BuildJobSteps(
     StaminaService stamina,
     PlayerMaterialSource materials,
     JobWork jobs,
+    BuildOrders orders,
     StructureCatalog catalog)
 {
     public void Step(float dt)
@@ -23,7 +24,13 @@ internal sealed class BuildJobSteps(
         foreach (KeyValuePair<ulong, PlayerState> kvp in players)
         {
             PlayerState state = kvp.Value;
-            if (state.IsDead || state.Build.Kind == BuildJobKind.None || !actors.TryCreateForOrder(state, out BuildActor actor))
+            if (state.IsDead)
+            {
+                orders.End(state.Build);
+                continue;
+            }
+
+            if (state.Build.Kind == BuildJobKind.None || !actors.TryCreateForOrder(state, out BuildActor actor))
             {
                 continue;
             }

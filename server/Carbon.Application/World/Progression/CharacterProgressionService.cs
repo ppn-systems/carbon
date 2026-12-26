@@ -294,14 +294,12 @@ internal sealed class CharacterProgressionService
         return avoided ? 0f : dealt;
     }
 
-    /// <summary>A caster's spells and bolts are magical; everything else a monster does is physical (ADR-021 D4).</summary>
+    /// <summary>The damage kind of a monster's blow (<see cref="MonsterDamageKind"/>).</summary>
     /// <param name="attackerArchetypeId">Attacking monster archetype.</param>
     /// <param name="kind">Attack kind.</param>
     /// <returns>The damage kind.</returns>
     public DamageKind ResolveMonsterDamageKind(ushort attackerArchetypeId, AttackKind kind) =>
-        kind is AttackKind.Spell or AttackKind.Projectile && _casterArchetypes.Contains(attackerArchetypeId)
-            ? DamageKind.Magical
-            : DamageKind.Physical;
+        MonsterDamageKind.Of(_casterArchetypes.Contains(attackerArchetypeId), kind);
 
     /// <summary>Sets every attribute allocation to 0.</summary>
     /// <param name="progression">Allocations.</param>
@@ -332,13 +330,9 @@ internal sealed class CharacterProgressionService
         HashSet<ushort> casters = [];
         foreach (MonsterDefinition def in catalog.Definitions)
         {
-            foreach (AttackProfileDefinition attack in def.Attacks)
+            if (def.Casts)
             {
-                if (attack.Kind == AttackKind.Spell)
-                {
-                    _ = casters.Add(def.ArchetypeId);
-                    break;
-                }
+                _ = casters.Add(def.ArchetypeId);
             }
         }
 

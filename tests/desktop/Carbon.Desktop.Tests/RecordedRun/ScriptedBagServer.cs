@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Testing;
 using Carbon.Contracts.Items.C2S;
 using Carbon.Contracts.Items.S2C;
 using Nalix.Codec.Pooling;
@@ -20,7 +21,6 @@ namespace Carbon.Desktop.Tests.RecordedRun;
 /// </summary>
 internal sealed class ScriptedBagServer : IAsyncDisposable
 {
-    private static readonly TimeSpan s_limit = TimeSpan.FromSeconds(10);
 
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private TcpSession _tcp = null!;
@@ -44,7 +44,7 @@ internal sealed class ScriptedBagServer : IAsyncDisposable
     /// <summary>Waits for the client to ask for its bag.</summary>
     public async Task ReadRequestAsync()
     {
-        using CancellationTokenSource limit = new(s_limit);
+        using CancellationTokenSource limit = new(Eventually.Limit);
         byte[] length = await this.ReadAsync(sizeof(ushort), limit.Token).ConfigureAwait(false);
         byte[] payload = await this.ReadAsync(BinaryPrimitives.ReadUInt16LittleEndian(length) - sizeof(ushort), limit.Token)
             .ConfigureAwait(false);

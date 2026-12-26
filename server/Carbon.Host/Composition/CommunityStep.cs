@@ -79,13 +79,13 @@ internal static class CommunityStep
         MailService mail = new(
             stores.Stores.Mail,
             world.MailSteps,
-            new MailOutboundSink(worlds.Wire.Sender),
-            chat.Moderation,
-            content.ChatRules.MaskedWords,
+            new MailPost(
+                new MailOutboundSink(worlds.Wire.Sender),
+                name => chat.Roster.TryFindOnlinePlayer(name, out OnlinePlayerEntry found) ? found.ConnectionId : 0UL),
+            new MailChatRules(chat.Moderation, content.ChatRules.MaskedWords),
             () => world.DefaultWorld.Features.Tables.MailTerms,
-            name => chat.Roster.TryFindOnlinePlayer(name, out OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
             logger);
-        worlds.Shared.SystemMail.Set(mail);
+        worlds.Shared.SystemMail.Set(mail.Letters);
         return mail;
     }
 }

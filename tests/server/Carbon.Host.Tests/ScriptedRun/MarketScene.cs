@@ -232,9 +232,9 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         await this.JoinAsync(directory, stores, stage, Reader, "Reader", "skyhaven", box + new Vector2(32f, 0f), 100L).ConfigureAwait(false);
         Dictionary<string, ulong> online = new(StringComparer.OrdinalIgnoreCase) { ["Sender"] = Sender, ["Reader"] = Reader };
         MailService mail = new(
-            stores.Mail, directory.MailSteps, _services,
-            new ChatParts(new ChatRules(), new SocialDesk.Recorder(), stores.ChatModeration, () => 0UL, clock).Moderation, ["darn"], () => economy.Config.Mail,
-            name => online.GetValueOrDefault(name), NullLogger.Instance, clock);
+            stores.Mail, directory.MailSteps, new MailPost(_services, name => online.GetValueOrDefault(name)),
+            new MailChatRules(new ChatParts(new ChatRules(), new SocialDesk.Recorder(), stores.ChatModeration, () => 0UL, clock).Moderation, ["darn"]),
+            () => economy.Config.Mail, NullLogger.Instance, clock);
 
         await stage.ServeAsync(mail.SendAsync(
             Sender, "Reader", "Keep these, darn it", 200L, [new MailLine(1, (ushort)_cast.Id("wood_log"), 30)]).AsTask()).ConfigureAwait(false);

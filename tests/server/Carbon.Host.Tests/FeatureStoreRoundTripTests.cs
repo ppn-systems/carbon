@@ -283,7 +283,7 @@ public sealed class FeatureStoreRoundTripTests
         {
             case "mail":
                 MailRecord mail = new(1L, character.Id, "Ann", Guid.NewGuid(), "Bob", "", 1L, [], Now + 10L);
-                (await stores.Mail.CommitAsync(new MailCommit(Guid.NewGuid(), MailRequestKind.Send, character, mail, character.Id, 5, 5, Now))
+                (await stores.Mail.SendAsync(new MailSendCommit(Guid.NewGuid(), character, mail, 5, 5, Now))
                     .ConfigureAwait(true)).Should().Be(MailResultCode.Ok);
                 break;
 

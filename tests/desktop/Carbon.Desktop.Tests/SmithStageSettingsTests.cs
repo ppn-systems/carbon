@@ -63,7 +63,7 @@ public sealed class SmithStageSettingsTests
         SmithStageShots.Forge(geometry, sword, EnhancementOutcome.Success, 1f, s_still);
         float still = Box(geometry, colours).Y;
 
-        (still - raised).Should().Be(SuccessPainter.Rise * StageCanvas.Cell);
+        (still - raised).Should().Be(SuccessPainter.Rise * StageCanvas.CellOf(SmithStageShots.Stage));
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class SmithStageSettingsTests
         HashSet<uint> colours = ItemColours(sword, SmithStageShots.Level);
         ItemCells cells = new();
         ItemRasterizer.Rasterize(cells, sword, SmithStageShots.Level);
-        float whole = (cells.Bottom - cells.Top) * StageCanvas.Cell;
+        float whole = (cells.Bottom - cells.Top) * StageCanvas.CellOf(SmithStageShots.Stage);
         using HeadlessGeometry geometry = new();
 
         SmithStageShots.Forge(geometry, sword, EnhancementOutcome.Destroyed, 1.2f, SmithStageShots.Full);
@@ -83,7 +83,7 @@ public sealed class SmithStageSettingsTests
         RectangleF stayed = Box(geometry, colours);
 
         flown.Height.Should().BeGreaterThan(whole * 1.5f, "the pieces fall to the anvil and the floor");
-        stayed.Height.Should().BeLessThanOrEqualTo(whole + StageCanvas.Cell, "the pieces only step apart");
+        stayed.Height.Should().BeLessThanOrEqualTo(whole + StageCanvas.CellOf(SmithStageShots.Stage), "the pieces only step apart");
     }
 
     [Fact]

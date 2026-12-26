@@ -966,7 +966,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             world.LeaveWorld(801UL).Should().BeTrue();
 
             Task flush = world.FlushDirtyPersistenceAsync();
-            await characters.SaveStarted.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
+            await Eventually.CompletesAsync(characters.SaveStarted, "the save starts").ConfigureAwait(true);
 
             // The player logged out and the flush took the record out of the dirty set, but the save has not
             // committed. A re-select now must see the unsaved record, not the stale database row.
@@ -975,7 +975,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             (await characters.Inner.FindByIdAsync(hero.Id).ConfigureAwait(true))!.SelectedHotbarSlot.Should().Be(0);
 
             characters.ReleaseSave();
-            await flush.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
+            await Eventually.CompletesAsync(flush, "the flush ends").ConfigureAwait(true);
 
             world.TryGetPendingCharacterSnapshot(hero.Id, out _).Should().BeFalse("the committed row is now authoritative");
             (await characters.Inner.FindByIdAsync(hero.Id).ConfigureAwait(true))!.SelectedHotbarSlot.Should().Be(3);

@@ -234,7 +234,7 @@ public sealed class MailTests
         long now = f.Time.Now.ToUnixTimeMilliseconds();
 
         MailResultCode[] results = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Task.Run(() =>
-            f.Stores.Mail.CommitAsync(new MailCommit(Guid.NewGuid(), MailRequestKind.Claim, bob, letter, bob.Id, 20, 50, now))))).ConfigureAwait(true);
+            f.Stores.Mail.ClaimAsync(new MailClaimCommit(Guid.NewGuid(), bob, letter.MailId, now))))).ConfigureAwait(true);
 
         letter.MailId.Should().Be(id);
         results.Count(r => r == Ok).Should().Be(1);
@@ -332,12 +332,10 @@ public sealed class MailTests
         int inbox = f.Economy.Config.Mail.InboxSize;
         for (int i = 0; i < inbox; i++)
         {
-            (await f.Stores.Mail.CommitAsync(new MailCommit(
+            (await f.Stores.Mail.SendAsync(new MailSendCommit(
                 Guid.NewGuid(),
-                MailRequestKind.Send,
                 filler,
                 new MailRecord(1L + i, filler.Id, filler.Name, full.Id, full.Name, string.Empty, 1L, [], now + (30 * Day)),
-                filler.Id,
                 1_000,
                 inbox,
                 now)).ConfigureAwait(true)).Should().Be(Ok);
@@ -539,12 +537,10 @@ public sealed class MailTests
 
     private static Task<MailResultCode[]> CommitAtOnceAsync(
         MailFixture f, CharacterRecord from, CharacterRecord to, int count, int sendsPerDay, int inbox, long now) =>
-        Task.WhenAll(Enumerable.Range(0, count).Select(i => Task.Run(() => f.Stores.Mail.CommitAsync(new MailCommit(
+        Task.WhenAll(Enumerable.Range(0, count).Select(i => Task.Run(() => f.Stores.Mail.SendAsync(new MailSendCommit(
             Guid.NewGuid(),
-            MailRequestKind.Send,
             from,
             new MailRecord((now / 1000) + i, from.Id, from.Name, to.Id, to.Name, string.Empty, 1L, [], now + (30 * Day)),
-            from.Id,
             sendsPerDay,
             inbox,
             now)))));

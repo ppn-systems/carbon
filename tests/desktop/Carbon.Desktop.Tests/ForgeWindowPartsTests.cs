@@ -20,12 +20,12 @@ public sealed class ForgeWindowPartsTests
     public void PartRect_OfEveryOutcome_FillsTheBarWithoutGapOrOverhang(int success, int noChange, int downgrade, int destroy)
     {
         RectangleF bar = new(10f, 20f, 356f, 8f);
-        (int, int, int, int) odds = (success, noChange, downgrade, destroy);
+        ForgeOdds odds = new(success, noChange, downgrade, destroy);
         float right = bar.X;
 
         for (int i = 0; i < 4; i++)
         {
-            RectangleF part = ForgeOddsBar.PartRect(in bar, in odds, i);
+            RectangleF part = ForgeOddsBar.PartRect(in bar, odds, i);
             if (part.Width > 0f)
             {
                 part.X.Should().Be(right);

@@ -170,7 +170,7 @@ public sealed class DeathGoldDropTests
 
             GameEconomy economy = KillLootPickupTests.AlwaysGoldEconomy;
             WorldTables tables = TestTables.Of(economy.ItemRules, economy);
-            GroundLootRig loot = new(this.Simulation, tables, _ids, this.Clock);
+            GroundLootRig loot = new(this.Simulation, tables, _ids, this.Clock, this.World);
             this.GroundLoot = loot.Drops;
             this.Book = loot.Book;
             this.Inventory = new InventoryService(
@@ -191,7 +191,7 @@ public sealed class DeathGoldDropTests
                 static (_, _) => true,
                 new BagPickup(tables, loot.Book, new BagReplicator(this.Outbound), new RecordingCharacterChanges(), static _ => false, static (_, _) => { }),
                 new WalletPickup(loot.Book, new BagReplicator(this.Outbound), this.Clock, new RecordingCharacterChanges(), static (_, _, amount) => amount));
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, new BagReplicator(this.Outbound), this.World.NavGrid);
+            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), TickRate, tables, this.Clock, this.GroundLoot, new BagReplicator(this.Outbound));
             this.Victim = this.CreatePlayer(1UL, 900UL, "Victim");
             this.Bystander = this.CreatePlayer(2UL, 901UL, "Bystander");
         }

@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching;
 
@@ -89,7 +88,7 @@ public sealed class ForgeWindow : HudWindow
     }
 
     /// <summary>Starts the Enchant tab's weaving effect after a request was sent.</summary>
-    public void BeginEnchantPending() => _widget.Enchanting.BeginPending();
+    public void BeginEnchantPending() => _widget.Enchanting.Sent();
 
     /// <summary>Picks a scroll choice on the Enchant tab (screenshot previews).</summary>
     public void PickEnchantScroll(int choice) => _widget.Enchanting.Pick(choice);
@@ -111,7 +110,7 @@ public sealed class ForgeWindow : HudWindow
             _widget.Forget();
         }
 
-        _widget.Update(frameDt, world, open);
+        _widget.Update(frameDt, world, open, _surface.Settings.Display.ReduceMotion);
     }
 
     internal override void Render(in HudWindowFrame f)
@@ -119,21 +118,21 @@ public sealed class ForgeWindow : HudWindow
         f.DrawScrim(138);
 
         UiSettings settings = _surface.Settings;
+        ForgeFrame forge = _widget.Frame(
+            in f, _surface.State.PointerDown, settings.Display.ReduceFlashes, ForgeSheen.QualityFor(settings.Display, _surface.QualityInUse));
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawSkin(f.SpriteBatch, f.Skin, f.World, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, _surface.State.PointerDown, f.AnimTime, f.ReduceMotion, settings.Display.ReduceFlashes);
+        _widget.DrawSkin(in forge);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawGeometry(
-            f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight,
-            new StageStyle(f.Quality, f.ReduceMotion, settings.Display.ReduceFlashes), f.AnimTime, ForgeSheen.QualityFor(settings.Display, _surface.QualityInUse));
+        _widget.DrawGeometry(in forge);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawText(f.SpriteBatch, f.Skin, f.Fonts, f.World, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, _surface.State.PointerDown, f.ReduceMotion);
+        _widget.DrawText(in forge);
         f.SpriteBatch.End();
 
-        _widget.DrawCard(in f);
+        _widget.DrawCard(in forge);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => _widget.TryHitTestCloseButton(mouse, width, height);
@@ -161,34 +160,9 @@ public sealed class ForgeWindow : HudWindow
         {
             this.Registry.Close(this);
         }
-        else if (_widget.TryHandleEnchantClick(mouse, session, width, height, out EnchantRequest enchant))
+        else if (_widget.Click(mouse, session, width, height) is { } request && request.TrySend(session.Forge))
         {
-            // The rune circle spins while the server rolls the line (ADR-052); the result effect plays when it arrives.
-            if (enchant.IsValid && session.Forge.TryEnchant(enchant.SlotIndex, enchant.Action, enchant.ScrollItemId, enchant.LineIndex))
-            {
-                _widget.Enchanting.BeginPending();
-            }
-        }
-        else if (_widget.TryHandleSocketClick(mouse, session, width, height, out SocketRequest socket))
-        {
-            if (socket.IsValid)
-            {
-                _ = session.Forge.TrySocket(socket.Action, socket.SlotIndex, socket.SocketIndex, socket.GemSlotIndex);
-            }
-        }
-        else if (_widget.TryHitTestForgeButton(mouse, width, height))
-        {
-            int target = _widget.ResolveTargetSlot(session);
-            if (target >= 0 && !_widget.Vfx.IsActive && _widget.TryResolveProtection(session, out ushort scroll) &&
-                session.Forge.TryUpgrade((ushort)target, scroll))
-            {
-                // The hammer charges while the server rolls; the outcome effect plays when its result arrives.
-                _widget.Vfx.BeginCharge();
-            }
-        }
-        else
-        {
-            _ = _widget.TrySelectGearAt(mouse, session, width, height);
+            _widget.Sent();
         }
 
         return true;

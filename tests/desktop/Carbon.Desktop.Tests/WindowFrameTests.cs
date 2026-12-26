@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.Effects.Forge;
 using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -164,7 +163,10 @@ public sealed class WindowFrameTests : IAsyncDisposable
                 PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
                 return UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout));
             case "forge":
-                new ForgeAnvilModalWidget().DrawGeometry(batch, world, null, Width, Height, new StageStyle(GraphicsQuality.Medium, false, false));
+                ForgeAnvilModalWidget forge = new();
+                HudWindowFrame window0 = new(world, null, null!, batch, null!, null!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
+                ForgeFrame drawn = forge.Frame(in window0, pointerDown: false, reduceFlashes: false, GraphicsQuality.Medium);
+                forge.DrawGeometry(in drawn);
                 (float fx, float fy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
                 return ForgeAnvilLayout.GetCloseButtonRect(fx, fy);
             default:

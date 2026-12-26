@@ -168,7 +168,7 @@ public sealed class WorldEntryScenesTests : IDisposable
         using WorldLoadingScene loading = new(_flow, world);
 
         loading.Enter(_context);
-        await loading.LaunchTask.WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(loading.LaunchTask, "the loading screen ends its work").ConfigureAwait(true);
         loading.Update(_context, 0.016);
 
         loading.HasFailed.Should().Be(!Succeeds(entry));

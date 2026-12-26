@@ -6,7 +6,7 @@ stage,monster,biomes,ttk_s,ttd_s,ttk_over_median
 4,tide_reaver,BeachSand,3.11,13,1.221
 4,wild_slime,BeachSand LushPlains AncientForest BlossomWoods Savanna MistySwamp TropicalJungle DuneDesert RedMesa FrozenTundra AlpinePeaks VolcanicAshland Cavern,2.05,15,0.804
 13,blood_bat,Cavern,2.92,16,0.617
-13,bloom_moth,BlossomWoods TropicalJungle,3.66,21,0.771
+13,bloom_moth,BlossomWoods TropicalJungle,3.66,20,0.771
 13,crypt_spider,Cavern,5.15,18,1.086
 13,death_knight,AncientForest Savanna MistySwamp TropicalJungle DuneDesert RedMesa FrozenTundra AlpinePeaks VolcanicAshland,8.49,15,1.791
 13,dune_scorpion,BeachSand DuneDesert RedMesa Cavern,6.84,12,1.444
@@ -20,9 +20,9 @@ stage,monster,biomes,ttk_s,ttd_s,ttk_over_median
 13,thornback_boar,BeachSand LushPlains AncientForest Savanna,5.02,17,1.059
 13,tide_reaver,BeachSand,4.74,18,1
 13,wild_slime,BeachSand LushPlains AncientForest BlossomWoods Savanna MistySwamp TropicalJungle DuneDesert RedMesa FrozenTundra AlpinePeaks VolcanicAshland Cavern,2.99,21,0.631
-27,abyss_gazer,Cavern,13.17,18,1.46
-27,ash_wraith,VolcanicAshland Cavern,5.45,23,0.604
-27,bloom_moth,BlossomWoods TropicalJungle,4.11,31,0.456
+27,abyss_gazer,Cavern,13.17,17,1.46
+27,ash_wraith,VolcanicAshland Cavern,5.45,22,0.604
+27,bloom_moth,BlossomWoods TropicalJungle,4.11,29,0.456
 27,bog_lurker,MistySwamp,9.34,16,1.036
 27,bone_stalker,Cavern,10.59,17,1.174
 27,crypt_spider,Cavern,6,28,0.665
@@ -32,26 +32,26 @@ stage,monster,biomes,ttk_s,ttd_s,ttk_over_median
 27,gnoll_raider,LushPlains Savanna,8.2,20,0.909
 27,gnoll_trapper,LushPlains Savanna,5.84,32,0.648
 27,moss_warden,AncientForest BlossomWoods,18.93,21,2.099
-27,orc_shaman,Savanna MistySwamp TropicalJungle,9.02,16,1
+27,orc_shaman,Savanna MistySwamp TropicalJungle,9.02,15,1
 27,rock_golem,DuneDesert RedMesa VolcanicAshland Cavern,10.13,18,1.123
 27,shade_panther,BlossomWoods TropicalJungle,9.9,13,1.097
 27,skeleton_archer,BeachSand LushPlains AncientForest DuneDesert RedMesa Cavern,3.99,25,0.442
 27,tide_reaver,BeachSand,5.61,27,0.621
 27,tundra_yeti,FrozenTundra AlpinePeaks,13.73,13,1.522
-44,abyss_gazer,Cavern,14.61,23,1.378
-44,ash_wraith,VolcanicAshland Cavern,5.74,29,0.541
-44,bloom_moth,BlossomWoods TropicalJungle,4.2,39,0.396
+44,abyss_gazer,Cavern,14.61,21,1.378
+44,ash_wraith,VolcanicAshland Cavern,5.74,28,0.541
+44,bloom_moth,BlossomWoods TropicalJungle,4.2,36,0.396
 44,bog_lurker,MistySwamp,10.09,20,0.951
 44,bone_stalker,Cavern,11.68,21,1.101
 44,cinder_salamander,RedMesa VolcanicAshland Cavern,21.13,15,1.993
 44,crypt_spider,Cavern,6.37,35,0.601
 44,death_knight,AncientForest Savanna MistySwamp TropicalJungle DuneDesert RedMesa FrozenTundra AlpinePeaks VolcanicAshland,11,29,1.037
 44,dune_scorpion,BeachSand DuneDesert RedMesa Cavern,9.35,23,0.882
-44,dust_djinn,DuneDesert,13.26,23,1.25
+44,dust_djinn,DuneDesert,13.26,21,1.25
 44,gnoll_raider,LushPlains Savanna,8.92,25,0.841
 44,gnoll_trapper,LushPlains Savanna,6.21,40,0.585
 44,moss_warden,AncientForest BlossomWoods,21.98,27,2.073
-44,orc_shaman,Savanna MistySwamp TropicalJungle,9.81,20,0.925
+44,orc_shaman,Savanna MistySwamp TropicalJungle,9.81,19,0.925
 44,rock_golem,DuneDesert RedMesa VolcanicAshland Cavern,11.66,23,1.1
 44,sand_wyrm,DuneDesert RedMesa,17.78,14,1.677
 44,shade_panther,BlossomWoods TropicalJungle,10.6,16,1
@@ -59,9 +59,9 @@ stage,monster,biomes,ttk_s,ttd_s,ttk_over_median
 44,storm_harpy,FrozenTundra AlpinePeaks,12.49,18,1.178
 44,tide_reaver,BeachSand,6.05,34,0.571
 44,tundra_yeti,FrozenTundra AlpinePeaks,15.5,16,1.461
-64,abyss_gazer,Cavern,9.66,24,1.354
-64,ash_wraith,VolcanicAshland Cavern,3.61,31,0.505
-64,bloom_moth,BlossomWoods TropicalJungle,2.56,41,0.358
+64,abyss_gazer,Cavern,9.66,23,1.354
+64,ash_wraith,VolcanicAshland Cavern,3.61,30,0.505
+64,bloom_moth,BlossomWoods TropicalJungle,2.56,39,0.358
 64,bog_lurker,MistySwamp,6.5,21,0.91
 64,bone_stalker,Cavern,7.68,22,1.075
 64,cinder_salamander,RedMesa VolcanicAshland Cavern,14.19,15,1.988
@@ -69,11 +69,11 @@ stage,monster,biomes,ttk_s,ttd_s,ttk_over_median
 64,crypt_spider,Cavern,4.04,37,0.566
 64,death_knight,AncientForest Savanna MistySwamp TropicalJungle DuneDesert RedMesa FrozenTundra AlpinePeaks VolcanicAshland,7.14,31,1
 64,dune_scorpion,BeachSand DuneDesert RedMesa Cavern,6.22,24,0.871
-64,dust_djinn,DuneDesert,8.71,24,1.221
+64,dust_djinn,DuneDesert,8.71,23,1.221
 64,gnoll_raider,LushPlains Savanna,5.79,26,0.811
-64,gnoll_trapper,LushPlains Savanna,3.94,42,0.551
+64,gnoll_trapper,LushPlains Savanna,3.94,43,0.551
 64,moss_warden,AncientForest BlossomWoods,15.13,28,2.119
-64,orc_shaman,Savanna MistySwamp TropicalJungle,6.37,21,0.892
+64,orc_shaman,Savanna MistySwamp TropicalJungle,6.37,20,0.892
 64,rock_golem,DuneDesert RedMesa VolcanicAshland Cavern,7.97,24,1.116
 64,sand_wyrm,DuneDesert RedMesa,12.05,14,1.688
 64,shade_panther,BlossomWoods TropicalJungle,6.78,17,0.95
@@ -81,19 +81,19 @@ stage,monster,biomes,ttk_s,ttd_s,ttk_over_median
 64,storm_harpy,FrozenTundra AlpinePeaks,8.1,19,1.135
 64,tide_reaver,BeachSand,3.9,36,0.546
 64,tundra_yeti,FrozenTundra AlpinePeaks,10.41,17,1.458
-87,abyss_gazer,Cavern,9.25,29,1.377
-87,ash_wraith,VolcanicAshland Cavern,3.29,38,0.49
-87,bloom_moth,BlossomWoods TropicalJungle,2.26,50,0.336
+87,abyss_gazer,Cavern,9.25,28,1.377
+87,ash_wraith,VolcanicAshland Cavern,3.29,36,0.49
+87,bloom_moth,BlossomWoods TropicalJungle,2.26,48,0.336
 87,bog_lurker,MistySwamp,6.08,25,0.904
 87,bone_stalker,Cavern,7.31,27,1.088
 87,cinder_salamander,RedMesa VolcanicAshland Cavern,13.78,19,2.05
 87,crimson_demon,DuneDesert RedMesa VolcanicAshland Cavern,13.24,18,1.971
 87,crypt_spider,Cavern,3.72,45,0.554
-87,death_knight,AncientForest Savanna MistySwamp TropicalJungle DuneDesert RedMesa FrozenTundra AlpinePeaks VolcanicAshland,6.72,37,1
+87,death_knight,AncientForest Savanna MistySwamp TropicalJungle DuneDesert RedMesa FrozenTundra AlpinePeaks VolcanicAshland,6.72,38,1
 87,dune_scorpion,BeachSand DuneDesert RedMesa Cavern,5.98,29,0.89
-87,dust_djinn,DuneDesert,8.3,29,1.235
+87,dust_djinn,DuneDesert,8.3,28,1.235
 87,gnoll_raider,LushPlains Savanna,5.45,31,0.811
-87,gnoll_trapper,LushPlains Savanna,3.62,51,0.539
+87,gnoll_trapper,LushPlains Savanna,3.62,52,0.539
 87,moss_warden,AncientForest BlossomWoods,14.99,34,2.231
 87,orc_shaman,Savanna MistySwamp TropicalJungle,5.99,25,0.892
 87,rock_golem,DuneDesert RedMesa VolcanicAshland Cavern,7.85,29,1.168
@@ -101,5 +101,5 @@ stage,monster,biomes,ttk_s,ttd_s,ttk_over_median
 87,shade_panther,BlossomWoods TropicalJungle,6.29,21,0.937
 87,skeleton_archer,BeachSand LushPlains AncientForest DuneDesert RedMesa Cavern,2.27,39,0.338
 87,storm_harpy,FrozenTundra AlpinePeaks,7.63,23,1.135
-87,tide_reaver,BeachSand,3.65,43,0.543
-87,tundra_yeti,FrozenTundra AlpinePeaks,10.1,20,1.504
+87,tide_reaver,BeachSand,3.65,44,0.543
+87,tundra_yeti,FrozenTundra AlpinePeaks,10.1,21,1.504

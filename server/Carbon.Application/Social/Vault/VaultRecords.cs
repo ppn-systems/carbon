@@ -50,18 +50,16 @@ internal sealed partial class VaultRecords(IGuildVaultStore store, ILogger logge
     /// <summary>Commits, and finds out what happened when the answer is lost: the reply waits until it is known.</summary>
     public async Task<bool> CommitAsync(GuildVaultCommit commit)
     {
-        try
-        {
-            await store.CommitAsync(commit).ConfigureAwait(false);
-            return true;
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            this.Failed(commit.GuildId, ex);
-        }
-
-        return await LostAnswerCommit.ResolveAsync(
-            () => store.IsCommittedAsync(commit.OperationId), ex => this.Failed(commit.GuildId, ex), time).ConfigureAwait(false);
+        return await LostAnswerCommit.CommitAsync(
+            async () =>
+            {
+                await store.CommitAsync(commit).ConfigureAwait(false);
+                return true;
+            },
+            () => store.IsCommittedAsync(commit.OperationId),
+            static found => found,
+            ex => this.Failed(commit.GuildId, ex),
+            time).ConfigureAwait(false);
     }
 
     public void Failed(Guid guildId, Exception exception) => LogFailure(logger, guildId, exception);
