@@ -122,6 +122,22 @@ Under a crown lie three steps of shade in `#121628` with an uneven edge and thre
 
 A prop may have more than one body: `groundVariants` beside `groundShapes`, picked by the hash of the prop (the boulder is flat, tall or split).
 
+## What the weather leaves
+
+The land remembers rain and snow and gives them back slowly. All of it is cosmetic, lives on the client and follows one memory per world (`desktop/Carbon.Desktop.Rendering/World/Weathering`). It keeps to the [rules](#rules): square art pixels on the world's one grid, no smooth circle or thin line on the ground, light from the upper left, shade by hue in at most three values, clusters with calm ground between them, and every mark under shades, markers, danger zones and figures.
+
+- **The clock.** Ordinary rain wets the ground in 40 s, stands puddles after 30 s and fills them in 150 s, and covers a snow land in 240 s; a storm is faster in proportion. A dry day takes the wet in 120 s, the puddles in 240 s and settles the snow in 300 s; night is half as fast. A player who joins in rain finds the land of 90 s of it.
+- **Wet ground** is the ground multiplied toward `#BCC6DB` before its brightness steps, so it stays three values. Sand darkens as much and dries in half the time. Floors under a roof and open water stay as they are. Roofs take the same tone.
+- **Puddles** lie only on open level land, one at most in each 4 × 4 tiles, about half of them, more in the swamp, none in snow, desert, beach or ashland. Each is flat (0.42 of its width) with an uneven edge, one dark row under its upper bank, a lit lip below and one or two runs of lighter cells that drift. It fills from its deepest cell and dries back the same way. A drop in it makes a ring no wider than five cells, cut at the edge.
+- **Drips** leave a front eave every 1.5 tiles and each crown, 0.9 to 1.6 s apart in rain, then ever more seldom: crowns stop after 45 s, eaves after 90 s. At most 24.
+- **Fresh snow** is `#EEF4FC` in clumps of a world-fixed noise, up to 85 % of the ground, with a shade row under each clump. Rocks, stumps, bushes and crowns get one or two rows along their upper edge, deeper on the left. A snow pine wears its own.
+- **Prints** are two cells with a lit lower edge every 14 units, left and right in turn, filled in 25 s (8 s while it snows). They are a darker blue than the snow they lie in, so that they read as dents.
+- **Breath and steam** are a few faint cells: a puff at each mouth in the cold every 2.6 to 3.8 s, and broken rows rising from puddles while the sun is new on wet ground.
+
+`Low` keeps the wet tone, still puddles and fresh snow. `ReduceMotion` holds the water still, drops the drips and lets breath and steam fade where they are.
+
+Captures, before on the left and after on the right: [a village after rain](../screenshots/304-rain-leaves-its-mark/wet_village.jpg), [at night](../screenshots/304-rain-leaves-its-mark/wet_village_night.jpg), [plains in rain](../screenshots/304-rain-leaves-its-mark/wet_plains.jpg), [fresh snow](../screenshots/304-rain-leaves-its-mark/snow_fresh.jpg), [prints](../screenshots/304-rain-leaves-its-mark/snow_prints.jpg).
+
 ## The sky under a town
 
 `desktop/Carbon.Desktop.Rendering/World/Sky/` paints what surrounds Skyhaven in cells: an air colour by hour and weather, the land far below in muted tones, stars with a pin of light, three layers of cloud banks, birds, the rock hanging under every edge and the falls; petals, motes and fireflies go over the figures. It shows only where the tile is open sky with no floor on it. The island is shaped on the art pixel of the resting zoom. `TownSky` sets the order, one class draws each thing, and what hangs from the island is found once a chunk (`SkyAtlas`), never from the view. Low draws one layer of clouds and no birds, petals or bow. Before above and after below: [edge by day](../screenshots/a-sky-worth-looking-down-into/sky_edge_day.jpg), [dusk](../screenshots/a-sky-worth-looking-down-into/sky_edge_dusk.jpg), [night](../screenshots/a-sky-worth-looking-down-into/sky_edge_night.jpg), [falls](../screenshots/a-sky-worth-looking-down-into/sky_falls_day.jpg), [snow](../screenshots/a-sky-worth-looking-down-into/sky_snow_edge.jpg), [a bridge](../screenshots/a-sky-worth-looking-down-into/sky_bridge.jpg); [twelve pictures over six seconds](../screenshots/a-sky-worth-looking-down-into/film.jpg).

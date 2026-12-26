@@ -46,6 +46,27 @@ public sealed class SkyMarkTests
         baked.ToArray().Should().Contain(v => v.Band == (int)SkyReach.Wets, "the ground around the house gets wet");
     }
 
+    // The chunk is asked a patch at a time: it must say of every tile what the roofs themselves say.
+    [Fact]
+    public void A_chunk_asked_in_patches_agrees_with_every_tile_asked_alone()
+    {
+        (ChunkWorld2D world, int x, int y) = House();
+        world.Buildings.ForcePlaceStructure(x + 8, y + 2, StructureKind.WoodWall);
+        Chunk2D chunk = world.GetOrCreateChunk(x / Chunk2D.Size, y / Chunk2D.Size);
+        ChunkSky sky = new();
+
+        sky.Ask(chunk, world);
+
+        for (int ly = 0; ly < Chunk2D.Size; ly++)
+        {
+            for (int lx = 0; lx < Chunk2D.Size; lx++)
+            {
+                bool roofed = world.Buildings.Roofs.IsRoofedAt((chunk.ChunkX * Chunk2D.Size) + lx, (chunk.ChunkY * Chunk2D.Size) + ly);
+                sky[lx, ly].Should().Be(SkyReachRule.Of(in chunk.GetTile(lx, ly), roofed), $"tile {lx},{ly}");
+            }
+        }
+    }
+
     [Theory]
     [InlineData(BiomeKind.FrozenTundra, (int)SkyReach.Snows)]
     [InlineData(BiomeKind.LushPlains, (int)SkyReach.Wets)]
@@ -55,9 +76,8 @@ public sealed class SkyMarkTests
     public void The_sky_does_to_a_land_what_its_kind_says(BiomeKind biome, int expected)
     {
         SkyReach reach = (SkyReach)expected;
-        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), Tile);
-
-        SkyReachRule.Of(world, 0, 0, new MapTile(biome, 0f, 0f, 0f, false, 0)).Should().Be(reach);
+        SkyReachRule.Of(new MapTile(biome, 0f, 0f, 0f, false, 0), roofed: false).Should().Be(reach);
+        SkyReachRule.Of(new MapTile(biome, 0f, 0f, 0f, false, 0), roofed: true).Should().Be(SkyReach.Sheltered);
         SkyReachRule.Upright(reach).Should().Be(reach == SkyReach.Snows ? SkyReach.Sheltered : reach);
     }
 

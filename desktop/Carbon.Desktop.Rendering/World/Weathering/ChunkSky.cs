@@ -1,0 +1,157 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Runtime.CompilerServices;
+using Carbon.Maps.Building;
+using Carbon.Maps.Building.Rooms;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+using Carbon.Maps.Streaming;
+
+namespace Carbon.Desktop.Rendering.World.Weathering;
+
+/// <summary>
+/// What the sky does to every tile of one chunk, asked when it is baked. Whether a tile is under a roof costs a search of
+/// the ground around it, and the whole of open country answers no: so the tiles are taken a patch at a time, the tiles
+/// that no wall or door parts, and an open patch is asked once. Only a patch that is enclosed is asked tile by tile.
+/// </summary>
+internal sealed class ChunkSky
+{
+    private const int Size = Chunk2D.Size;
+    private const int Reach = RoomDetector.DefaultMaxRoofSpan;
+    private const int Around = Size + (2 * Reach);
+
+    private readonly SkyReach[] _reach = new SkyReach[Size * Size];
+    private readonly bool[] _seen = new bool[Size * Size];
+    private readonly bool[] _supports = new bool[Around * Around];
+    private readonly int[] _patch = new int[Size * Size];
+
+    /// <summary>Gets what the sky does to the tile at (<paramref name="lx"/>, <paramref name="ly"/>) of the chunk asked last.</summary>
+    public SkyReach this[int lx, int ly] => _reach[(ly * Size) + lx];
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    public void Ask(Chunk2D chunk, ChunkWorld2D world)
+    {
+        ArgumentNullException.ThrowIfNull(chunk);
+        ArgumentNullException.ThrowIfNull(world);
+        Array.Clear(_seen);
+        int baseX = chunk.ChunkX * Size;
+        int baseY = chunk.ChunkY * Size;
+        BuildingGrid buildings = world.Buildings;
+        bool built = buildings.StructureCount > 0 && this.FindSupports(buildings, baseX, baseY);
+        for (int i = 0; i < _reach.Length; i++)
+        {
+            if (_seen[i])
+            {
+                continue;
+            }
+
+            if (!built || buildings.IsRoomBoundaryAt(baseX + (i % Size), baseY + (i / Size)))
+            {
+                _seen[i] = true;
+                this.Set(chunk, i, built && buildings.Roofs.IsRoofedAt(baseX + (i % Size), baseY + (i / Size)));
+                continue;
+            }
+
+            int count = this.Gather(buildings, baseX, baseY, i);
+            bool enclosed = this.IsEnclosed(buildings, baseX, baseY, count);
+            for (int k = 0; k < count; k++)
+            {
+                int tile = _patch[k];
+                int wtx = baseX + (tile % Size);
+                int wty = baseY + (tile / Size);
+                bool asked = enclosed || (buildings.TryGetStructure(wtx, wty, out StructureTile stands) && stands.HasRoof);
+                this.Set(chunk, tile, asked && buildings.Roofs.IsRoofedAt(wtx, wty));
+            }
+        }
+    }
+
+    private void Set(Chunk2D chunk, int i, bool roofed) =>
+        _reach[i] = SkyReachRule.Of(in chunk.GetTile(i % Size, i / Size), roofed);
+
+    // Marks what a roof can rest on within reach of the chunk.
+    private bool FindSupports(BuildingGrid buildings, int baseX, int baseY)
+    {
+        bool any = false;
+        for (int y = 0; y < Around; y++)
+        {
+            for (int x = 0; x < Around; x++)
+            {
+                bool support = buildings.Roofs.SupportsRoofAt(baseX + x - Reach, baseY + y - Reach);
+                _supports[(y * Around) + x] = support;
+                any |= support;
+            }
+        }
+
+        return any;
+    }
+
+    // The tiles of the chunk joined to one tile without crossing a wall or a door.
+    private int Gather(BuildingGrid buildings, int baseX, int baseY, int from)
+    {
+        _seen[from] = true;
+        _patch[0] = from;
+        int count = 1;
+        for (int head = 0; head < count; head++)
+        {
+            int lx = _patch[head] % Size;
+            int ly = _patch[head] / Size;
+            count = this.Take(buildings, baseX, baseY, lx - 1, ly, count);
+            count = this.Take(buildings, baseX, baseY, lx + 1, ly, count);
+            count = this.Take(buildings, baseX, baseY, lx, ly - 1, count);
+            count = this.Take(buildings, baseX, baseY, lx, ly + 1, count);
+        }
+
+        return count;
+    }
+
+    private int Take(BuildingGrid buildings, int baseX, int baseY, int lx, int ly, int count)
+    {
+        if ((uint)lx >= Size || (uint)ly >= Size)
+        {
+            return count;
+        }
+
+        int i = (ly * Size) + lx;
+        if (_seen[i] || buildings.IsRoomBoundaryAt(baseX + lx, baseY + ly))
+        {
+            return count;
+        }
+
+        _seen[i] = true;
+        _patch[count] = i;
+        return count + 1;
+    }
+
+    // One tile that a roof could cover answers for the whole patch: enclosed or not is the same for all of it.
+    private bool IsEnclosed(BuildingGrid buildings, int baseX, int baseY, int count)
+    {
+        for (int k = 0; k < count; k++)
+        {
+            int lx = _patch[k] % Size;
+            int ly = _patch[k] / Size;
+            if (this.HasSupport(lx, ly) && !buildings.Roofs.IsNoRoofAt(baseX + lx, baseY + ly))
+            {
+                return buildings.Roofs.IsRoofedAt(baseX + lx, baseY + ly);
+            }
+        }
+
+        return false;
+    }
+
+    private bool HasSupport(int lx, int ly)
+    {
+        for (int y = ly; y <= ly + (2 * Reach); y++)
+        {
+            for (int x = lx; x <= lx + (2 * Reach); x++)
+            {
+                if (_supports[(y * Around) + x])
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+}

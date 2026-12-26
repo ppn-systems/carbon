@@ -37,7 +37,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
     private readonly ChunkGroundSampler _ground = new();
 
     // What the sky does to each tile of the chunk being baked.
-    private readonly SkyReach[] _reach = new SkyReach[Chunk2D.Size * Chunk2D.Size];
+    private readonly ChunkSky _sky = new();
     private readonly ShoreEdgeFinder _finder;
     private readonly ShoreBaker _shore;
     private readonly SeamBaker _seams;
@@ -103,7 +103,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 
         int baseX = chunk.ChunkX * Chunk2D.Size;
         int baseY = chunk.ChunkY * Chunk2D.Size;
-        this.AskTheSky(chunk, world);
+        _sky.Ask(chunk, world);
         _shore.Find(baseX, baseY, tileSize, art);
         _seams.Find(baseX, baseY, tileSize, art);
         this.BakeGround(builder, chunk, world, art, cMinX, cMinY, tileSize);
@@ -122,7 +122,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
                 int first = builder.VertexCount;
                 StructureTileBaker.BakeFloors(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize);
-                builder.LiftToBand(first, (int)_reach[(ly * Chunk2D.Size) + lx]);
+                builder.LiftToBand(first, (int)_sky[lx, ly]);
             }
         }
 
@@ -136,7 +136,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
                 int first = builder.VertexCount;
                 StructureTileBaker.BakeStructures(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
-                this.MarkStanding(builder, first, world, wtx, wty, _reach[(ly * Chunk2D.Size) + lx]);
+                this.MarkStanding(builder, first, world, wtx, wty, _sky[lx, ly]);
             }
         }
     }
@@ -176,18 +176,6 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
         }
     }
 
-    private void AskTheSky(Chunk2D chunk, ChunkWorld2D world)
-    {
-        for (int ly = 0; ly < Chunk2D.Size; ly++)
-        {
-            for (int lx = 0; lx < Chunk2D.Size; lx++)
-            {
-                _reach[(ly * Chunk2D.Size) + lx] = SkyReachRule.Of(
-                    world, (chunk.ChunkX * Chunk2D.Size) + lx, (chunk.ChunkY * Chunk2D.Size) + ly, in chunk.GetTile(lx, ly));
-            }
-        }
-    }
-
     // Ground: a colour per corner, blended within a biome. The centre is the corners' average, the bilinear value
     // there, so no tile shows a diamond; per-tile variety comes from the decals.
     // The bake loops are compiled fully on first call: a screen of chunks is baked before tiered JIT would redo them.
@@ -216,7 +204,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                     TerrainSurface.ToColor(sw),
                     TerrainSurface.ToColor((nw + ne + se + sw) * 0.25f),
                     WaterWading.IsWater(tile.Biome) ? TerrainShader.WaterGround : TerrainShader.Ground);
-                builder.LiftToBand(first, (int)_reach[(ly * Chunk2D.Size) + lx]);
+                builder.LiftToBand(first, (int)_sky[lx, ly]);
 
                 this.CollectShoreSpots(chunk, world, lx, ly, tileWorldX, tileWorldY, tileSize);
             }
@@ -251,7 +239,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 int first = builder.VertexCount;
                 _seams.Bake(builder, lx, ly, x, y, tileSize, art, this.DrawsSeamDetail, _shore.IsCut(lx, ly));
                 _shore.Bake(builder, lx, ly, x, y, tileSize, art);
-                builder.LiftToBand(first, (int)_reach[(ly * Chunk2D.Size) + lx]);
+                builder.LiftToBand(first, (int)_sky[lx, ly]);
             }
         }
     }
@@ -269,7 +257,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 ref readonly MapTile tile = ref chunk.GetTile(lx, ly);
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
-                SkyReach reach = _reach[(ly * Chunk2D.Size) + lx];
+                SkyReach reach = _sky[lx, ly];
                 int first = builder.VertexCount;
 
                 if (!tile.IsSolid && art is not null && art.TryGetBiome((byte)tile.Biome, out CompiledBiomeArt? biomeArt))

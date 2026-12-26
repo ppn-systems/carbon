@@ -7,6 +7,7 @@ using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Weathering;
@@ -71,12 +72,16 @@ internal sealed class Drips
         }
     }
 
-    /// <summary>Adds the one place of a crown in view.</summary>
-    /// <param name="crown">The box the crown is drawn in.</param>
-    /// <param name="ground">The line of the ground under the tree.</param>
-    /// <param name="snowed">Whether the tree stands in a snow land.</param>
-    public void AddCrown(in RectangleF crown, float ground, bool snowed)
+    /// <summary>Adds the one place of a crown in view; none in a snow land, where a crown holds snow.</summary>
+    /// <param name="world">The land the tree stands on.</param>
+    /// <param name="tree">The tree.</param>
+    /// <param name="crown">The box its crown is drawn in.</param>
+    public void AddCrown(ChunkWorld2D world, in MapProp tree, in RectangleF crown)
     {
+        ArgumentNullException.ThrowIfNull(world);
+        float ground = tree.WorldPositionY + (12f * tree.Scale);
+        bool snowed = SnowLand.Is(world.PeekTileAtWorld(
+            (int)MathF.Floor(tree.WorldPositionX / world.TileSize), (int)MathF.Floor(tree.WorldPositionY / world.TileSize)).Biome);
         uint seed = WeatherHash.Of((int)crown.X, (int)ground, 31u);
         float x = crown.X + (crown.Width * (0.2f + (0.6f * (((seed >> 8) & 0xFF) / 255f))));
         float from = crown.Y + (crown.Height * 0.85f);

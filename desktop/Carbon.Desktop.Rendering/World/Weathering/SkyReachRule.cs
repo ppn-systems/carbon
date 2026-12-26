@@ -3,17 +3,16 @@
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Weathering;
 
-/// <summary>What the sky does to one tile, asked once when its chunk is baked.</summary>
+/// <summary>What the sky does to one tile, asked when a chunk is baked.</summary>
 internal static class SkyReachRule
 {
-    /// <summary>Gets what the sky does to the ground of the tile at (<paramref name="wtx"/>, <paramref name="wty"/>).</summary>
-    public static SkyReach Of(ChunkWorld2D world, int wtx, int wty, in MapTile tile)
+    /// <summary>Gets what the sky does to the ground of a tile, under a roof or not.</summary>
+    public static SkyReach Of(in MapTile tile, bool roofed)
     {
-        if (world.Buildings.Roofs.IsRoofedAt(wtx, wty) || WaterWading.IsWater(tile.Biome) || tile.Biome == BiomeKind.Cavern)
+        if (roofed || WaterWading.IsWater(tile.Biome) || tile.Biome == BiomeKind.Cavern)
         {
             return SkyReach.Sheltered;
         }

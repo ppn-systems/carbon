@@ -871,7 +871,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             byte alpha = _sight.Over(SightKey(in tree, trunk: false), VectorPropRenderer.CrownBox(in tree, _art), HeroSight.CrownFaded);
             VectorPropRenderer.DrawCanopy(_geometryBatch, in tree, _art, alpha, sway + canopyItem.ShakeX);
             _weatherMarks.Caps.OnCrown(_geometryBatch, _boundChunkWorld!, in tree, _art, sway + canopyItem.ShakeX, alpha);
-            this.HangADrip(in tree);
+            _weatherMarks.Drips.AddCrown(_boundChunkWorld!, in tree, VectorPropRenderer.CrownBox(in tree, _art));
             if (alpha == 255)
             {
                 // Leaves leave the canopy centre and land on the ground about 12 units below the prop origin.
@@ -881,14 +881,6 @@ public sealed partial class WorldSceneRenderer : IDisposable
             }
         }
     }
-
-    // A crown in view holds water after the rain.
-    private void HangADrip(in MapProp tree) => _weatherMarks.Drips.AddCrown(
-        VectorPropRenderer.CrownBox(in tree, _art),
-        tree.WorldPositionY + (12f * tree.Scale),
-        SnowLand.Is(_boundChunkWorld!.PeekTileAtWorld(
-            (int)MathF.Floor(tree.WorldPositionX / _boundChunkWorld.TileSize),
-            (int)MathF.Floor(tree.WorldPositionY / _boundChunkWorld.TileSize)).Biome));
 
     private void DrawScreenOverlays(
         IWorldReadModel world,
