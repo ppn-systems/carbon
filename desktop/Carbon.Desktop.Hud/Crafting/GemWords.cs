@@ -1,0 +1,91 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Inventory;
+using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
+using Carbon.Items.Sockets;
+
+namespace Carbon.Desktop.Hud.Crafting;
+
+/// <summary>The words of the gem tab, built again only when what they say changes.</summary>
+internal sealed class GemWords
+{
+    private (GemPlan Plan, Gem Gem, int Language, ItemRules? Rules) _key;
+
+    public string Name { get; private set; } = string.Empty;
+
+    /// <summary>Gets what each socket holds.</summary>
+    public string[] Sockets { get; } = [string.Empty, string.Empty];
+
+    /// <summary>Gets how many of a loose gem are carried.</summary>
+    public string Held { get; private set; } = string.Empty;
+
+    /// <summary>Gets what the action will do.</summary>
+    public string Effect { get; private set; } = string.Empty;
+
+    public string Button { get; private set; } = string.Empty;
+
+    public void Read(ItemRules rules, IWorldInventoryView inventory, in GemPlan plan, Gem gem)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(inventory);
+        (GemPlan, Gem, int, ItemRules?) key = (plan, gem, GameText.Current.Version, rules);
+        if (_key == key)
+        {
+            return;
+        }
+
+        _key = key;
+        this.Name = plan.Target.IsEmpty ? string.Empty : inventory.Items.GetDisplayName(plan.Target.ItemId);
+        this.Held = string.Empty;
+        this.Effect = string.Empty;
+        this.Button = plan.Target.IsEmpty ? string.Empty : GameText.Get(plan.Action switch
+        {
+            SocketAction.Remove => "forge.socket.remove",
+            SocketAction.Combine => "forge.socket.combine",
+            SocketAction.Cut => "forge.socket.cut",
+            SocketAction.Insert or _ => "forge.socket.insert",
+        });
+        if (plan.Target.IsEmpty)
+        {
+            return;
+        }
+
+        if (plan.Sockets > 0)
+        {
+            this.ReadSockets(rules, in plan, gem);
+        }
+        else if (plan.Action == SocketAction.Combine && plan.Need > 0)
+        {
+            this.Held = GameText.Format("forge.socket.have", new TextArg("have", plan.Held), new TextArg("need", plan.Need));
+            this.Effect = GameText.Format("forge.socket.combine_into", new TextArg("gem", GemText.Name(plan.Result)));
+        }
+        else if (plan.Action == SocketAction.Cut)
+        {
+            this.Held = GameText.Format("forge.socket.rough", new TextArg("count", plan.Held));
+            this.Effect = GameText.Get("forge.socket.cut_hint");
+        }
+    }
+
+    // What the chosen gem will do in this very piece stands in full before anything is paid.
+    private void ReadSockets(ItemRules rules, in GemPlan plan, Gem gem)
+    {
+        bool inWeapon = rules.Items.TryGet(plan.Target.ItemId, out ItemArchetype? def) && def.Category == ItemCategory.Weapon;
+        for (int i = 0; i < plan.Sockets && i < this.Sockets.Length; i++)
+        {
+            Gem set = plan.Target.Sockets[i];
+            this.Sockets[i] = set.IsValid ? Describe(rules, set, inWeapon) : GameText.Get("tooltip.socket_empty");
+        }
+
+        this.Effect = plan.Action == SocketAction.Remove ? GameText.Get("forge.socket.remove_hint")
+            : plan.GemSlot < 0 ? string.Empty
+            : Describe(rules, gem, inWeapon);
+    }
+
+    private static string Describe(ItemRules rules, Gem gem, bool inWeapon) =>
+        GameText.Format("tooltip.socket", new TextArg("gem", GemText.Name(gem)), new TextArg("effect", GemText.Effect(rules, gem, inWeapon)));
+}

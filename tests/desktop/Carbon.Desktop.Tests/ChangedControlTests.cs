@@ -61,19 +61,19 @@ public sealed class ChangedControlTests : IDisposable
         _world.Inventory[1] = new ItemSlot(gem.ItemId, 1);
         _forge.SocketMode = true;
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        _ = _forge.TrySelectGearAt(Centre(ListRows.Of(ForgeAnvilLayout.GetListBounds(ox, oy), 0)), _world, Width, Height);
+        _ = _forge.Click(Centre(ForgeAnvilLayout.GetGearCellRect(ox, oy, 0)), _world, Width, Height);
         _ = this.ClickForge(SocketLayout.GemRect(ox, oy, gem));
         _forge.Update(LaterSeconds, _world);
-        this.ClickForge(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)).Action.Should().Be(SocketAction.Insert);
+        this.ClickForge(ForgeAnvilLayout.GetForgeButtonRect(ox, oy))!.Action.Should().Be(SocketAction.Insert);
 
         _world.Inventory[0] = new ItemSlot(piece, 1, Sockets: default(ItemSockets).With(0, gem));
         _world.Inventory[1] = ItemSlot.Empty;
         _forge.Update(SoonSeconds, _world);
 
-        this.ClickForge(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)).IsValid.Should().BeFalse("the button says remove only since a moment");
+        this.ClickForge(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)).Should().BeNull("the button says remove only since a moment");
 
         _forge.Update(LaterSeconds, _world);
-        this.ClickForge(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)).Action.Should().Be(SocketAction.Remove);
+        this.ClickForge(ForgeAnvilLayout.GetForgeButtonRect(ox, oy))!.Action.Should().Be(SocketAction.Remove);
     }
 
     [Fact]
@@ -173,11 +173,7 @@ public sealed class ChangedControlTests : IDisposable
 
     private static Vector2 Centre(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 
-    private SocketRequest ClickForge(RectangleF rect)
-    {
-        _ = _forge.TryHandleSocketClick(Centre(rect), _world, Width, Height, out SocketRequest request);
-        return request;
-    }
+    private SocketRequest? ClickForge(RectangleF rect) => _forge.Click(Centre(rect), _world, Width, Height) as SocketRequest;
 
     private void Open(SocialTab tab, SocialSnapshot snapshot)
     {

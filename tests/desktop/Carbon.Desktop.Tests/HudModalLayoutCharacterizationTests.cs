@@ -81,8 +81,8 @@ public sealed class HudModalLayoutCharacterizationTests
     [Fact]
     public void EnchantingLayout_StacksLinesAndScrollsInTheWorkCard()
     {
-        Expect(EnchantingLayout.LineRect(10f, 20f, 3), 346f, 376f, 356f, 36f);
-        Expect(EnchantingLayout.ChoiceRect(10f, 20f, 4), 554f, 422f, 44f, 44f);
+        Expect(EnchantingLayout.LineRect(10f, 20f, 3), 254f, 444f, 448f, 34f);
+        Expect(EnchantingLayout.ChoiceRect(10f, 20f, 4), 666f, 284f, 36f, 36f);
     }
 
     [Fact]
@@ -114,12 +114,12 @@ public sealed class HudModalLayoutCharacterizationTests
     [Fact]
     public void ForgeAnvilLayout_At720By520_IsPinned()
     {
-        Expect(ForgeAnvilLayout.GetListCardRect(10f, 20f), 26f, 102f, 300f, 422f);
-        Expect(ForgeAnvilLayout.GetDetailCardRect(10f, 20f), 334f, 102f, 380f, 422f);
-        Expect(ForgeAnvilLayout.GetStageRect(10f, 20f), 346f, 110f, 160f, 140f);
-        Expect(ListRows.Of(ForgeAnvilLayout.GetListBounds(10f, 20f), 0), 30f, 110f, 282f, 44f);
+        Expect(ForgeAnvilLayout.GetListCardRect(10f, 20f), 26f, 102f, 208f, 422f);
+        Expect(ForgeAnvilLayout.GetDetailCardRect(10f, 20f), 242f, 102f, 472f, 422f);
+        Expect(ForgeAnvilLayout.GetStageRect(10f, 20f), 254f, 110f, 240f, 210f);
+        Expect(ForgeAnvilLayout.GetGearCellRect(10f, 20f, 0), 32f, 110f, 44f, 44f);
         Expect(ForgeAnvilLayout.GetForgeButtonRect(10f, 20f), 502f, 484f, 200f, 32f);
-        Expect(EnhanceLayout.GetOddsBarRect(10f, 20f), 346f, 262f, 356f, 8f);
+        Expect(EnhanceLayout.GetOddsBarRect(10f, 20f), 254f, 328f, 448f, 8f);
     }
 
     [Fact]
