@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading;
+using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
@@ -74,7 +75,8 @@ internal sealed record TestHostNetwork(
             this.Social ?? Substitute.For<ISocialService>(),
             this.Party ?? Substitute.For<IPartyService>(),
             this.Auction ?? Substitute.For<IAuctionService>(),
-            this.Mail ?? Substitute.For<IMailService>()),
+            this.Mail ?? Substitute.For<IMailService>(),
+            Substitute.For<IAchievementService>()),
         new CommandPorts(
             this.Commands ?? Substitute.For<ICommandDispatcher>(),
             this.Roster ?? Substitute.For<IOnlinePlayerRoster>(),

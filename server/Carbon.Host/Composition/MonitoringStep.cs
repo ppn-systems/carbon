@@ -25,7 +25,7 @@ internal static class MonitoringStep
         ServerTexts texts = ServerTexts.Load();
         StopCountdown countdown = Countdown(worlds, community.Chat, texts, stop);
         TickStatistics statistics = new(FixedTickClock.WorldTickRate, TimeProvider.System);
-        worlds.Directory.FlushObserver = statistics;
+        worlds.Directory.Saves.Observer = statistics;
         HeartbeatFile? heartbeat = settings.Launch.Singleplayer is not null
             ? null
             : new HeartbeatFile(statistics, HeartbeatFile.DefaultPath, logger, TimeProvider.System);
@@ -62,7 +62,7 @@ internal static class MonitoringStep
                 return players.Count;
             },
             () => worlds.Wire.Transports.ResolveHub()?.Count ?? 0,
-            () => worlds.Directory.PendingSaveCount + community.Social.Flushing.QueuedSaveCount,
+            () => worlds.Directory.Saves.PendingCount + community.Social.Flushing.QueuedSaveCount,
             logger,
             TimeProvider.System);
 

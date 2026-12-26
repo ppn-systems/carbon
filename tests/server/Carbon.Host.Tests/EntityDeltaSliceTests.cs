@@ -42,7 +42,7 @@ public sealed class EntityDeltaSliceTests(ITestOutputHelper output) : IDisposabl
     {
         DeltaColumns columns = Columns(rows);
         using EntityDeltaBatch whole = new();
-        EntityReplicationSink.PopulateEntityDeltaBatch(whole, 9UL, 4U, 1f, 2f, columns);
+        EntityDeltaPacket.Populate(whole, new DeltaHead(9UL, 4U, 1f, 2f), columns);
         byte[] expected = new byte[whole.Length];
         _ = whole.Serialize(expected);
         CapturingTransport transport = new();
@@ -86,7 +86,7 @@ public sealed class EntityDeltaSliceTests(ITestOutputHelper output) : IDisposabl
 
         AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 1_000, _ =>
         {
-            ValueTask send = EntityReplicationSink.SendEntityDeltaSlicesAsync(sender, transport, 1UL, 1U, 0f, 0f, columns, null);
+            ValueTask send = EntityDeltaDatagrams.SendAsync(sender, transport, new DeltaHead(1UL, 1U, 0f, 0f), columns, null);
             if (!send.IsCompletedSuccessfully)
             {
                 throw new InvalidOperationException("The capturing transport completes every send at once.");
@@ -166,8 +166,8 @@ public sealed class EntityDeltaSliceTests(ITestOutputHelper output) : IDisposabl
     }
 
     private static void Send(CapturingTransport transport, DeltaColumns columns) =>
-        Completed(EntityReplicationSink.SendEntityDeltaSlicesAsync(
-            new DatagramSender(NullLogger.Instance, new ManualClock()), transport, 9UL, 4U, 1f, 2f, columns, null));
+        Completed(EntityDeltaDatagrams.SendAsync(
+            new DatagramSender(NullLogger.Instance, new ManualClock()), transport, new DeltaHead(9UL, 4U, 1f, 2f), columns, null));
 
     // The capturing transport completes every send at once, so there is never anything to wait for.
     private static void Completed(ValueTask send) => send.IsCompletedSuccessfully.Should().BeTrue();

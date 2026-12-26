@@ -30,9 +30,8 @@ public sealed class RespawnAllocationTests(ITestOutputHelper output)
     {
         // The pace of the shipped refill is pinned by the spawner tests; here the area refills at once after each wipe, so a
         // cycle measures the respawns themselves.
-        CreatureContent creatures = CreatureContent.LoadDefault();
-        creatures.Spawning.RefillBurst = 100_000;
-        creatures.Spawning.RefillPerMinute = 100_000;
+        CreatureContent loaded = CreatureContent.LoadDefault();
+        CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { RefillBurst = 100_000, RefillPerMinute = 100_000 } };
 
         // Start at night (19:00) so the two warm-up cycles saturate the peak night budget and night JIT before measuring (ADR-068).
         using TickAllocationHarness harness = TickAllocationHarness.Create(

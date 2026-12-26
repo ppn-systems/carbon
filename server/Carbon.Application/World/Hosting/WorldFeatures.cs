@@ -113,7 +113,11 @@ internal sealed class WorldFeatures
     public required PlayerDeathService Death { get; init; }
     public required BoutService Bouts { get; init; }
     public required OxygenService Oxygen { get; init; }
-    public required MonsterSpawnService MonsterSpawns { get; init; }
+    public required MonsterBirths MonsterBirths { get; init; }
+
+    public required MonsterCries MonsterCries { get; init; }
+
+    public required AttackAnnouncements AttackAnnouncements { get; init; }
     public required MapStudy MapStudy { get; init; }
     public required HuntStep Hunts { get; init; }
     public required PrizeDrop Prizes { get; init; }
@@ -151,6 +155,8 @@ internal sealed class WorldFeatures
     public required ShrineService Shrines { get; init; }
     public required LingerService Linger { get; init; }
     public required AoiReplicator Replication { get; init; }
+
+    public required TickChanges TickChanges { get; init; }
     public required PowerAwardService Power { get; init; }
     public required HomeRecalls HomeRecalls { get; init; }
     public required TravelPlaces TravelPlaces { get; init; }

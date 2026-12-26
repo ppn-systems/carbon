@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
 using Carbon.Items.Containers;
+using Carbon.Abstractions.World;
 
 namespace Carbon.Abstractions.Mail;
 
@@ -13,7 +14,7 @@ namespace Carbon.Abstractions.Mail;
 /// One mail step between the mail side and the world (ADR-110 D6): the request, filled in by the world tick with who asks,
 /// what moves and the character record to save with it.
 /// </summary>
-public sealed class MailTicket
+public sealed class MailTicket : IPreparedTicket<MailTicket>
 {
     /// <summary>Gets the sender's connection.</summary>
     public required ulong ConnectionId { get; init; }
@@ -64,5 +65,5 @@ public sealed class MailTicket
     public bool Held { get; set; }
 
     /// <summary>Gets or sets the world that prepared the step.</summary>
-    public object? Origin { get; set; }
+    public IPreparedStepWorld<MailTicket>? Origin { get; set; }
 }

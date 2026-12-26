@@ -18,7 +18,7 @@ namespace Carbon.Application.Social.Vault;
 /// ever held here and no social gate is held across an await.
 /// </summary>
 internal sealed class VaultOperation(
-    IGuildVaultWorld world,
+    IPreparedStepWorld<GuildVaultTicket> world,
     Func<GuildConfig> config,
     TimeProvider time,
     VaultRecords records,
@@ -55,7 +55,7 @@ internal sealed class VaultOperation(
         }
 
         GuildVaultTicket ticket = TicketFor(member, request, vault, progress);
-        await world.PrepareVaultAsync(ticket).ConfigureAwait(false);
+        await world.PrepareAsync(ticket).ConfigureAwait(false);
         if (ticket.Result != GuildVaultResult.Ok)
         {
             bool atChest = ticket.Result is not (GuildVaultResult.OutOfReach or GuildVaultResult.Unavailable);
@@ -83,7 +83,7 @@ internal sealed class VaultOperation(
         }
         finally
         {
-            await world.CompleteVaultAsync(ticket, committed).ConfigureAwait(false);
+            await world.CompleteAsync(ticket, committed).ConfigureAwait(false);
         }
 
         if (!committed)

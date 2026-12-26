@@ -37,7 +37,7 @@ internal sealed class EnhancePanel
 
     /// <summary>Returns the odds the server rolls for <paramref name="step"/>: with the picked scroll, when it applies and is carried.</summary>
     internal (int Success, int NoChange, int Downgrade, int Destroy) Odds(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots) =>
-        EnhancementTable.GetOdds(step, this.PickedScroll(table, step) is { } scroll && InventoryContainer.CountItem(slots, scroll.ItemId) > 0 ? scroll : null);
+        step.GetOdds(this.PickedScroll(table, step) is { } scroll && InventoryContainer.CountItem(slots, scroll.ItemId) > 0 ? scroll : null);
 
     /// <summary>Gets whether the picked scroll applies to <paramref name="step"/> and none is carried.</summary>
     internal bool IsScrollMissing(EnhancementTable table, EnhancementStep step, ReadOnlySpan<ItemSlot> slots) =>

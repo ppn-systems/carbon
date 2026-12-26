@@ -32,7 +32,7 @@ internal sealed class ArenaGrounds
     private readonly float _tileSize;
     private readonly uint _monsterLayer;
     private readonly uint _playerLayer;
-    private readonly MonsterSpawnService _monsters;
+    private readonly MonsterBirths _births;
     private readonly Entity[] _hitScratch = new Entity[32];
     private readonly List<ulong> _sweepScratch = new(16);
     private readonly HashSet<ulong> _sentOut = new();
@@ -50,7 +50,7 @@ internal sealed class ArenaGrounds
         float tileSize,
         uint monsterLayer,
         uint playerLayer,
-        MonsterSpawnService monsters)
+        MonsterBirths births)
     {
         _actorsByNetworkId = actorsByNetworkId;
         _simulation = simulation;
@@ -59,12 +59,12 @@ internal sealed class ArenaGrounds
         _tileSize = tileSize;
         _monsterLayer = monsterLayer;
         _playerLayer = playerLayer;
-        _monsters = monsters;
+        _births = births;
     }
 
     public void SetReturnCallback(Func<ulong, Task> callback) => _returnCallback = callback;
 
-    public void BindSpawned() => _monsters.BindSpawned();
+    public void BindSpawned() => _births.BindSpawned();
 
     /// <summary>Queues the move home of a player who is done here, once.</summary>
     /// <returns>Whether this call queued it.</returns>

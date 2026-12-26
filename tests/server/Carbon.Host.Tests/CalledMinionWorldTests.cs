@@ -46,7 +46,7 @@ public sealed class CalledMinionWorldTests
         world.Players.TryGetByConnection(Conn, out PlayerState? hero).Should().BeTrue();
         hero!.IsGodMode = true;
 
-        _ = world.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.SummonCreature, Conn, StringArg0: "wild_slime")).AsTask();
+        _ = world.Features.Admin.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.SummonCreature, Conn, StringArg0: "wild_slime")).AsTask();
         world.StepFixedTick();
         Entity summoner = Monsters(world)[0];
 

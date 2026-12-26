@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Runtime.InteropServices;
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
@@ -280,11 +281,10 @@ internal sealed class CombatService
         }
 
         OutboundBatch pending = _outbound.Pending;
-        int offset = pending.Recipients.Count;
-        pending.Recipients.AddRange(_recipients);
+        (int offset, int count) = pending.AddRecipients(CollectionsMarshal.AsSpan(_recipients));
         pending.CombatHits.Add(new OutboundCombatHit(
             offset,
-            _recipients.Count,
+            count,
             attackerNetId,
             defenderNetId,
             damage,
@@ -305,11 +305,10 @@ internal sealed class CombatService
         }
 
         OutboundBatch pending = _outbound.Pending;
-        int offset = pending.Recipients.Count;
-        pending.Recipients.AddRange(_recipients);
+        (int offset, int count) = pending.AddRecipients(CollectionsMarshal.AsSpan(_recipients));
         pending.SkillCasts.Add(new OutboundSkillCast(
             offset,
-            _recipients.Count,
+            count,
             casterNetId,
             abilitySlot,
             origin.X + (aimDir.X * 64f),

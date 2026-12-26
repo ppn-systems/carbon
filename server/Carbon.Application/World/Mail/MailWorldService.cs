@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
@@ -27,7 +28,7 @@ namespace Carbon.Application.World.Mail;
 /// leaves them (attached stacks, gold and postage), holds their saves and builds the record the mail transaction writes;
 /// what they receive is in that record only. Complete (tick) gives it, or returns what did not move.
 /// </summary>
-internal sealed class MailWorldService
+internal sealed class MailWorldService : IPreparedStepWorld<MailTicket>
 {
     private readonly HeldCommitQueue<MailTicket> _queue;
     private readonly HeldCharacterSettlement _settlement;
@@ -72,9 +73,13 @@ internal sealed class MailWorldService
     /// <summary>Gets the tick queue; the world completes, drains and closes it.</summary>
     public HeldCommitQueue<MailTicket> Commits => _queue;
 
+    /// <inheritdoc/>
+    public ValueTask CompleteAsync(MailTicket ticket, bool committed) => _queue.CompleteAsync(ticket, committed);
+
     public async ValueTask PrepareAsync(MailTicket ticket)
     {
-        ArgumentNullException.ThrowIfNull(ticket);
+        System.ArgumentNullException.ThrowIfNull(ticket);
+        ticket.Origin = this;
         WorldCommandKind kind = ticket.Kind switch
         {
             MailRequestKind.Send => WorldCommandKind.MailSend,
