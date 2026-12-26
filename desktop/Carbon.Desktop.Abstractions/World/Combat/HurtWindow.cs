@@ -2,8 +2,8 @@
 
 namespace Carbon.Desktop.Abstractions.World.Combat;
 
-/// <summary>The flash of a body that was hit, the player's own and every other.</summary>
-public static class HitFlash
+/// <summary>How long a body shows that it was hit, the player's own and every other: its flash and its recoil.</summary>
+public static class HurtWindow
 {
     /// <summary>Seconds it lasts.</summary>
     public const float Seconds = 0.16f;

@@ -32,7 +32,7 @@ public sealed class CodexTransferWorldTests
         using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         GatedCodexStore codex = new();
-        SharedWorldState shared = new();
+        SharedWorldState shared = new(new InMemoryTowerStore());
         AuthoritativeWorld left = await WorldAsync("overworld", database, stores, codex, shared).ConfigureAwait(true);
         AuthoritativeWorld entered = await WorldAsync("cavern", database, stores, codex, shared).ConfigureAwait(true);
         CharacterRecord hero = await CharacterAsync(database).ConfigureAwait(true);
@@ -65,7 +65,7 @@ public sealed class CodexTransferWorldTests
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         GatedCodexStore codex = new();
         codex.Release();
-        SharedWorldState shared = new();
+        SharedWorldState shared = new(new InMemoryTowerStore());
         AuthoritativeWorld world = await WorldAsync("overworld", database, stores, codex, shared).ConfigureAwait(true);
         CharacterRecord hero = await CharacterAsync(database).ConfigureAwait(true);
         world.TryEnterWorld(Hero, hero).Status.Should().Be(OpStatus.Ok);

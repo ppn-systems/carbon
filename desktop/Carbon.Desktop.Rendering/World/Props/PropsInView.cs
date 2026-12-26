@@ -37,11 +37,6 @@ internal sealed class PropsInView(LoadedArt art, PropImpactPresenter impacts)
 
     public ReadOnlySpan<DamagedPropOverlayMarker> Damaged => CollectionsMarshal.AsSpan(_damaged);
 
-    public FallingProps Falls => impacts.Falls;
-
-    /// <summary>Gets the blow a prop still shows.</summary>
-    public bool TryGetHit(int tileX, int tileY, out PropHitState hit) => impacts.TryGetHit(tileX, tileY, out hit);
-
     /// <summary>Gets the crowns, north to south.</summary>
     public ReadOnlySpan<CanopyKey> CrownOrder()
     {
