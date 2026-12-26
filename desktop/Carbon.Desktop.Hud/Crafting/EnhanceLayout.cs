@@ -3,39 +3,32 @@
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
-/// <summary>The rectangles of the enhance tab under its stage: the odds, the materials, the protection scrolls and the fee.</summary>
+/// <summary>The rectangles of the enhance tab: the notes beside the stage and, under it, the odds, materials and scrolls.</summary>
 internal static class EnhanceLayout
 {
-    private const float OddsY = 242f;
-    private const float MaterialY = 290f;
-    private const float ProtectionY = 380f;
+    /// <summary>Height of one line of the outcomes that are not the success.</summary>
+    internal const float OutcomePitch = 18f;
 
-    internal static RectangleF GetOddsBarRect(float ox, float oy) =>
-        new(ox + ForgeAnvilLayout.ColumnX, oy + OddsY, ForgeAnvilLayout.ColumnW, UiGauge.Thick);
+    /// <summary>Where the notes' first outcome line starts, from the stage's top.</summary>
+    internal const float OutcomesTop = 144f;
 
-    /// <summary>The words under the odds bar of outcome <paramref name="index"/> of four.</summary>
-    internal static RectangleF GetOddsLabelRect(float ox, float oy, int index)
-    {
-        float width = ForgeAnvilLayout.ColumnW / 4f;
-        return new RectangleF(ox + ForgeAnvilLayout.ColumnX + (index * width), oy + OddsY + UiGauge.Thick + UiMetrics.Space1, width, 30f);
-    }
+    private const float MaterialTop = UiGauge.Thick + UiMetrics.Space2;
+    private const float ProtectionTop = MaterialTop + (MaxMaterialRows * ItemCells.ItemRow.CompactPitch) + UiMetrics.Space2;
+
+    /// <summary>The one bar of the odds over the whole width of the work card.</summary>
+    internal static RectangleF GetOddsBarRect(float ox, float oy) => new(ox + ColumnX, oy + UnderStageY, ColumnW, UiGauge.Thick);
 
     internal static RectangleF GetMaterialRect(float ox, float oy, int index) =>
-        new(ox + ForgeAnvilLayout.ColumnX, oy + MaterialY + (index * ItemCells.ItemRow.CompactPitch), ForgeAnvilLayout.ColumnW, ItemCells.ItemRow.CompactHeight);
+        new(ox + ColumnX, oy + UnderStageY + MaterialTop + (index * ItemCells.ItemRow.CompactPitch), ColumnW, ItemCells.ItemRow.CompactHeight);
 
     /// <summary>Protection chip <paramref name="index"/> (<c>-1</c> = no scroll) of <paramref name="count"/> scrolls.</summary>
     internal static RectangleF GetProtectionRect(float ox, float oy, int index, int count)
     {
-        float width = (ForgeAnvilLayout.ColumnW - (count * UiMetrics.Space2)) / (count + 1);
-        return new RectangleF(ox + ForgeAnvilLayout.ColumnX + ((index + 1) * (width + UiMetrics.Space2)), oy + ProtectionY, width, UiChip.Height);
-    }
-
-    internal static RectangleF GetFeeRect(float ox, float oy)
-    {
-        RectangleF button = ForgeAnvilLayout.GetForgeButtonRect(ox, oy);
-        return new RectangleF(button.X, button.Y - 24f, button.Width, 20f);
+        float width = (ColumnW - (count * UiMetrics.Space2)) / (count + 1);
+        return new RectangleF(ox + ColumnX + ((index + 1) * (width + UiMetrics.Space2)), oy + UnderStageY + ProtectionTop, width, UiChip.Height);
     }
 }

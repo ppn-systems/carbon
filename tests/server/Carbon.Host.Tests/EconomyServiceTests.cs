@@ -17,8 +17,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
 using FluentAssertions;
-using Carbon.Maps.Generators;
-using Carbon.Maps.Streaming;
 using Xunit;
 using Carbon.Progression.Actors;
 
@@ -118,7 +116,7 @@ public sealed class EconomyServiceTests
             GroundLootRig loot = new(simulation, tables, _ids, TestClock.At(50UL));
             this.GroundLoot = loot.Drops;
             this.Book = loot.Book;
-            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), 30, tables, TestClock.At(50UL), this.GroundLoot, new BagReplicator(this.Outbound), new ChunkWorld2D(new ProceduralWorldGenerator(42UL), tileSize: 32f).NavGrid);
+            this.Commerce = new EconomyService(TestGameplayEntropy.Create(42UL), 30, tables, TestClock.At(50UL), this.GroundLoot, new BagReplicator(this.Outbound));
 
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Tester", 900UL, 0, 0);
             CharacterRecord character = new(

@@ -101,7 +101,6 @@ public sealed class WorldCompositionTests
     private static readonly SortedDictionary<string, int> s_splitTypes = new(StringComparer.Ordinal)
     {
         ["HeldCharacterSettlement"] = 2,
-        ["MailService"] = 2,
     };
 
     [Fact]

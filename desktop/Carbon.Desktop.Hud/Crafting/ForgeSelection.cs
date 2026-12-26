@@ -13,6 +13,7 @@ namespace Carbon.Desktop.Hud.Crafting;
 internal sealed class ForgeSelection
 {
     private readonly Action<int> _shown;
+    private readonly ForgeWork _work;
     private int _slot = -1;
     private ItemIdentity _item;
     private int _twins;
@@ -22,7 +23,12 @@ internal sealed class ForgeSelection
     private bool _maySuggest = true;
 
     /// <param name="shown">Told the slot whenever another piece, or none (<c>-1</c>), comes to be shown.</param>
-    public ForgeSelection(Action<int> shown) => _shown = shown;
+    /// <param name="work">The piece in work, which stays chosen: the next press must not spend on one nobody chose.</param>
+    public ForgeSelection(Action<int> shown, ForgeWork work)
+    {
+        _shown = shown;
+        _work = work;
+    }
 
     public void Pick(int slot, ReadOnlySpan<ItemSlot> slots)
     {
@@ -33,6 +39,11 @@ internal sealed class ForgeSelection
     /// <summary>Forgets the chosen item: the window is closed, and its next opening may suggest one again.</summary>
     public void Forget()
     {
+        if (_work.IsHeld)
+        {
+            return;
+        }
+
         _slot = -1;
         _picked = false;
         _maySuggest = true;
