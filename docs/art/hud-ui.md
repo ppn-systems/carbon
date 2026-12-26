@@ -118,9 +118,14 @@ The two things another player can put on the screen, on `HudPlate`:
 
 Crafting, the forge with its enchant and gem tabs, repair, the character sheet, the two skill windows and the build palette are put together from the shared parts. What they add to the rules above:
 
-1. **One thing once**: a price, a requirement or a value is written in one place. A skill's requirement stands at the right of its name (skills) or on the card's last row (Skill Master).
+1. **One thing once**: a price, a requirement or a value is written in one place. A skill's facts and requirement stand on its page alone.
 2. **Why not**: a disabled action says why next to it, and that is the one place in red. A shortfall on the forge, crafting or the character sheet (a material, a price the Potential cannot pay) is a muted number beside what the player has, with the cross of rule 11; repair still writes it in the danger colour.
-3. **Cards of a skill** keep the summary to two lines; hovering shows all of it.
+3. **Skills** (both windows) are a wall and a page. The wall holds every skill as an icon over its rank pips, active above
+   passive; an unlearned one is dim under a lock and can still be chosen, and hovering shows the name alone. The page
+   holds the chosen one: its facts with what the next rank changes in green, its summary, and what that rank asks for,
+   what one has before what it takes. The Skill Master's page ends in the button with the reason it is off, or in the
+   training's gauge; the character's window has the nine slots of the bar under both, under the bar's key names. A rank
+   gained swells its pip and rings the icon.
 4. **Spending** asks with `UiConfirmDialog`: Tab reaches Cancel first, and Enter spends only while the action button has the focus.
 5. **Build palette**: cards are 96 units high and nothing is written over the picture. The corner number is the hammer tier still needed, a gold dot means materials are short. Categories with more than eight pieces have a pager, and the wheel turns the same pages.
 
@@ -175,5 +180,8 @@ the cluster, `SlotReactions` every timer of a slot, `CooldownSweep` the veil of 
    ready again pops. Reduce Motion keeps a still ring; Low draws no ring and no `+N`.
 6. **Cooldowns** are a clockwise veil of at most nine triangles with a quiet hand at its edge. A waiting skill slot shows
    its dimmed icon and one number, whole seconds and under one second a decimal, with no key, cost or rank; ready, it
-   shows the key and the mana cost, and its ranks are in the tooltip (`SkillSlotFace`).
+   shows the key and the mana cost, and its ranks are in the tooltip (`SkillSlotFace`). A slot says one thing, a wait
+   before a lock before a lack: short of mana or stamina, the icon is dim and a bar at its foot, in that pool's colour,
+   fills towards the cost (`SkillSlotReading`). A skill ready again is white for 90 ms before it pops; Reduce Flashes
+   takes the white and the ring to 35 %. The tooltip says the same facts as the page (`SkillFacts`).
 7. **Chat** has no box until it is hovered or typed in ([chat.md](../social/chat.md)).

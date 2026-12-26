@@ -4,7 +4,6 @@ using Carbon.Desktop.Tests.Fakes;
 using System.IO;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
@@ -15,19 +14,6 @@ namespace Carbon.Desktop.Tests;
 
 public sealed class PowerRealmHudTests
 {
-    [Fact]
-    public void ClassSkillsModalWidget_TrySwitchTab_TogglesPassiveAndActiveTabs()
-    {
-        ClassSkillsModalWidget widget = new();
-        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(1280, 720);
-        RectangleF passiveTab = ClassSkillsLayout.GetTabRect(in layout, 1);
-        RectangleF activeTab = ClassSkillsLayout.GetTabRect(in layout, 0);
-
-        widget.TrySwitchTab(CenterOf(passiveTab), 1280, 720).Should().BeTrue();
-        widget.TrySwitchTab(CenterOf(activeTab), 1280, 720).Should().BeTrue();
-        widget.TrySwitchTab(Vector2.Zero, 1280, 720).Should().BeFalse();
-    }
-
     [Fact]
     public void UiSettings_ShowRealmTitles_RoundTripsThroughStore()
     {
@@ -86,6 +72,4 @@ public sealed class PowerRealmHudTests
         camera.Zoom.Should().BeApproximately(2.40f, 0.001f);
         camera.Position.Should().Be(playerPos);
     }
-
-    private static Vector2 CenterOf(in RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 }
