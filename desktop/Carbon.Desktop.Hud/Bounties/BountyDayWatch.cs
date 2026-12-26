@@ -3,7 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Session;
 
-namespace Carbon.Desktop.Gameplay.Bounties;
+namespace Carbon.Desktop.Hud.Bounties;
 
 /// <summary>
 /// Asks for the fresh board once when the boards' day changes (ADR-077 D4), and only when yesterday's offers would still

@@ -37,6 +37,9 @@ public sealed class HudWindowRegistry
     /// <summary>Gets whether the open window <see cref="HudWindow.HoldsItsPlace"/>.</summary>
     internal bool IsPlaceHeld => _window?.HoldsItsPlace == true;
 
+    /// <summary>Gets whether a window stands over <paramref name="window"/>.</summary>
+    internal bool IsCovered(HudWindow window) => _above is not null && !ReferenceEquals(_above, window);
+
     /// <summary>Gets whether a window other than <paramref name="window"/> stands where it would open.</summary>
     internal bool IsAnotherOpen(HudWindow window) => _window is not null && !ReferenceEquals(_window, window);
 

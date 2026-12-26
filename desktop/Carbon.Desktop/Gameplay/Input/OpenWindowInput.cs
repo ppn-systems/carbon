@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Trade;
@@ -23,7 +22,6 @@ internal sealed class OpenWindowInput(
     WorldModalInputRouter modalRouter,
     TradeInteraction trade,
     RepairInteraction repair,
-    BountyBoardInteraction bountyBoard,
     PlayerTradeInteraction playerTrade)
 {
     /// <summary>Returns <see langword="false"/> when no window is open, so the input is the world's.</summary>
@@ -49,11 +47,8 @@ internal sealed class OpenWindowInput(
             case RepairWindow:
                 repair.HandleWindowInput(input, windowWidth, windowHeight);
                 break;
-            case FurnaceWindow or ChestWindow or GuildVaultWindow or AuctionWindow or MailWindow:
+            case FurnaceWindow or ChestWindow or GuildVaultWindow or AuctionWindow or MailWindow or BountyBoardWindow:
                 hudInput.DeliverInput(session, Frame(in input, windowWidth, windowHeight));
-                break;
-            case BountyBoardWindow:
-                bountyBoard.HandleWindowInput(in input, windowWidth, windowHeight);
                 break;
             case PlayerTradeWindow when !hudState.IsSingleplayer:
                 playerTrade.HandleWindowInput(in input, windowWidth, windowHeight);

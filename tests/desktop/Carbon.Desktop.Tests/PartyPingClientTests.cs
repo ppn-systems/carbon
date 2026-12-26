@@ -59,7 +59,7 @@ public sealed class PartyPingClientTests : IDisposable
             new InventoryInputController(_session),
             new InteractionController(_session),
             new TradeInteraction(_session, _hud, new DesktopOptions(), static (in _) => false, static () => false, static () => { }, _clock),
-            new InteractionWindows(_session, _hud, static () => false, openBountyBoard: null));
+            new InteractionWindows(_session, _hud, static () => false));
     }
 
     public void Dispose()

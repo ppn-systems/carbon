@@ -10,7 +10,6 @@ using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
-using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Bounties;
@@ -137,12 +136,11 @@ public sealed class StationWindowTests : IDisposable
     {
         BountyContractView offer = new(0, BountyObjectiveKind.DeliverMaterial, BountySlotState.Available, Wood, 1, 0, 1, 0UL, 0, 0);
         _session.Inner.Bounties.Board.Returns(new BountyBoardView(1, [offer]));
-        BountyBoardInteraction bounty = new(_session, _hud);
-        _ = bounty.Open(_tileX, _tileY);
+        _hud.BountyBoardWindow.Open(_tileX, _tileY);
         (float ox, float oy) = BountyBoardLayout.Origin(this.CanvasWidth, this.CanvasHeight);
 
-        bounty.HandleWindowInput(this.Press(BountyBoardLayout.ActionRect(BountyBoardLayout.CardRect(ox, oy, 0))), Width, Height);
-        bounty.HandleWindowInput(this.Press(BountyBoardLayout.CloseRect(ox, oy)), Width, Height);
+        this.Deliver(this.Press(BountyBoardLayout.ActionRect(BountyBoardLayout.CardRect(ox, oy, 0))), Width, Height);
+        this.Deliver(this.Press(BountyBoardLayout.CloseRect(ox, oy)), Width, Height);
 
         _ = _session.Inner.Bounties.Received(1).TryAccept(0, _tileX, _tileY);
         _hud.BountyBoardWindow.IsOpen.Should().BeFalse();
@@ -215,11 +213,10 @@ public sealed class StationWindowTests : IDisposable
     public void Bounty_WalkingAway_ClosesTheBoard()
     {
         _session.Inner.Bounties.Board.Returns(BountyBoardView.Empty);
-        BountyBoardInteraction bounty = new(_session, _hud);
-        _ = bounty.Open(_tileX, _tileY);
+        _hud.BountyBoardWindow.Open(_tileX, _tileY);
         this.StandAt(s_far);
 
-        bounty.Sync();
+        this.Sync(_hud.BountyBoardWindow);
 
         _hud.BountyBoardWindow.IsOpen.Should().BeFalse();
     }
