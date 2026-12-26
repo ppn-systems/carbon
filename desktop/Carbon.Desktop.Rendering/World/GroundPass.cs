@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Rendering.World;
 /// Draws what lies on the ground under everything that stands (SRP): shadows of trees, props and actors, the markers
 /// under actors, the marks of drops and the danger zones of attacks. Nothing here can cover a body.
 /// </summary>
-internal sealed class GroundPass(LootDropTracker loot, LoadedArt art, ImpactPresenter impact)
+internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
 {
     /// <summary>Peak alpha of the sun shadow of a prop that is not a tree.</summary>
     private const float PropShadowDarkness = 55f;
@@ -70,7 +70,6 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art, ImpactPres
         MountChoreography mounts = art.Actors.Mounts;
         List<Entity> entities = figures.Entities;
         List<RemoteEntityView> remotes = figures.Remotes;
-        spectacle.Collect(world, remotes, impact, feel, plain, frame.Dt);
         for (int i = 0; i < entities.Count; i++)
         {
             if (ActorFooting.TryLocal(world, entities[i], art.Library, frame.Downed, animTime, out ActorFooting footing))
