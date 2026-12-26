@@ -16,6 +16,12 @@ internal sealed class ActionParts
             built.Ground.Players, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Combat, built.Defence.Duels, built.Hand.Wear, built.Character.MonsterHits, built.Creature.Creatures,
             built.Creature.CreatureCatalog, blows, built.Hand.Projectiles, built.Ground.Clock, built.Conflict.Death, this.Blows, built.Pet.PetAttention);
         built.Creature.LateDamage.Set(this.Damage);
+        this.Lightning = new(
+            built.Environment.Storm,
+            new Weather.LightningStrike(
+                built.Dependencies.Weather, built.Ground.Rain, built.Ground.Simulation, built.Ground.Players, built.Environment.BossFight,
+                new Weather.LightningPlayerBlow(built.Ground.Simulation, built.Ground.Clock, this.Blows, built.Character.Combat),
+                new Weather.LightningMonsterBlow(built.Ground.Simulation, built.Character.Combat, built.Treasure.TreasureGuards, built.Ground.ActorsByNetworkId)));
         this.ProjectileImpacts = new Combat.ProjectileImpactService(
             built.Ground.Players, built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Ground.Entropy, this.Damage, built.Ground.Clock, built.Conflict.Bouts, this.Blows, AuthoritativeWorld.DefaultEntityRadius);
         Combat.SkillStatusService skillStatuses = new(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
@@ -88,6 +94,8 @@ internal sealed class ActionParts
     internal Combat.MonsterBlowReactions Blows { get; }
 
     internal Combat.PlayerDamageService Damage { get; }
+
+    internal Weather.LightningStep Lightning { get; }
 
     internal Combat.ProjectileImpactService ProjectileImpacts { get; }
 

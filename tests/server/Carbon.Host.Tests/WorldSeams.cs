@@ -186,7 +186,7 @@ internal static class WorldSeams
     internal static bool IsDueling(this AuthoritativeWorld world, ulong connectionId) =>
         world.Features.Players.TryGetByConnection(connectionId, out PlayerState? state) && state.Bout is not null;
 
-    internal static float DetectionScaleAt(this AuthoritativeWorld world, Vector2 position) => world.Features.Weather.DetectionScaleAt(position);
+    internal static float DetectionScaleAt(this AuthoritativeWorld world, Vector2 position) => world.Features.Rain.DetectionScaleAt(position);
 
     internal static void BeginRift(this AuthoritativeWorld world, int zone, long partyId, IReadOnlyList<Guid> arrived) =>
         world.Features.RiftAdmission!.BeginRift(zone, partyId, arrived);

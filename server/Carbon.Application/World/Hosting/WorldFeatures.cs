@@ -106,7 +106,15 @@ internal sealed class WorldFeatures
     public required AdminReads AdminReads { get; init; }
     public required PlayerPreparationStep Preparation { get; init; }
     public required LunarEventStep LunarEvents { get; init; }
-    public required WeatherService Weather { get; init; }
+    public required WeatherSchedule WeatherSchedule { get; init; }
+
+    public required RainOnFire RainOnFire { get; init; }
+
+    public required LightningStep Lightning { get; init; }
+
+    public required Rain Rain { get; init; }
+
+    public required Treasure.TreasureGuards TreasureGuards { get; init; }
     public required NightState Night { get; init; }
     public required MonsterWatch MonsterWatch { get; init; }
     public required VillagerRest VillagerRest { get; init; }
