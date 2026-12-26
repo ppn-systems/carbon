@@ -30,7 +30,7 @@ public sealed class StructureBlowWorldTests
     public void Swing_AtAStoneWall_MarksItOnlyWithAToolHardEnough(string tool, bool marks)
     {
         GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
-        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
         {
             TileSize = TileSize,
             Economy = economy,

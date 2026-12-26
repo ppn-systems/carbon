@@ -72,7 +72,7 @@ internal sealed class BuilderCrowd
         StructureCatalog catalog = StructureCatalog.Parse(File.ReadAllText(Path.Combine(config, "structures.json"))
             .Replace("\"work\": 120,", "\"work\": 500000,", StringComparison.Ordinal)
             .Replace("\"hitPoints\": 150,", "\"hitPoints\": 100000,", StringComparison.Ordinal));
-        AuthoritativeWorld world = TestWorld.Create(new NullOutboundSink(), d => d with
+        AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
         {
             TileSize = TileSize,
             StructureCatalog = catalog,
