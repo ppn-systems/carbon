@@ -245,7 +245,7 @@ public sealed class BountyContractWaitsTests
         {
             if (Interlocked.Exchange(ref _next, null) is { } held)
             {
-                await held.Task.WaitAsync(TimeSpan.FromSeconds(10), ct).ConfigureAwait(true);
+                await Eventually.CompletesAsync(held.Task, "the test releases the held store", ct).ConfigureAwait(true);
             }
 
             await _inner.SaveBoardsAsync(boards, ct).ConfigureAwait(true);

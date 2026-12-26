@@ -43,7 +43,7 @@ internal sealed class CreatureParts
         void StackChanged(ulong lootNetId) => this.LateReplication.Value.QueueSpawnRefresh(lootNetId);
         this.LyingLoot = new GroundLootBook(built.Ground.Simulation, built.Ground.Clock, StackChanged);
         this.Walkover = new(this.LyingLoot, built.Ground.Clock);
-        this.GroundLoot = new GroundLootService(built.Ground.Simulation, built.Ground.Tables, built.Ground.Ids, built.Ground.Clock, this.LyingLoot, this.Walkover);
+        this.GroundLoot = new GroundLootService(built.Ground.Simulation, built.Ground.Tables, built.Ground.Ids, built.Ground.Clock, this.LyingLoot, this.Walkover, built.Ground.ChunkWorld);
         this.Permissions = new BuildPermissionBook(built.Ground.BuildRights);
     }
 

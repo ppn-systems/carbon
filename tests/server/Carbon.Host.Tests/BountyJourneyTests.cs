@@ -145,7 +145,7 @@ public sealed class BountyJourneyTests
         _ = j.Leave(j.Home);
         j.Store.ReleaseLoads();
 
-        WorldBountyOutcome answer = await request.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
+        WorldBountyOutcome answer = await Eventually.CompletesAsync(request, "the bounty request is answered").ConfigureAwait(true);
         answer.Status.Should().Be(OpStatus.NotFound);
     }
 
@@ -311,7 +311,7 @@ public sealed class BountyJourneyTests
         {
             if (_heldLoads is { } held)
             {
-                await held.Task.WaitAsync(TimeSpan.FromSeconds(10), ct).ConfigureAwait(true);
+                await Eventually.CompletesAsync(held.Task, "the test releases the held store", ct).ConfigureAwait(true);
             }
 
             return this.LoadFailing
@@ -323,7 +323,7 @@ public sealed class BountyJourneyTests
         {
             if (_held is { } held)
             {
-                await held.Task.WaitAsync(TimeSpan.FromSeconds(10), ct).ConfigureAwait(true);
+                await Eventually.CompletesAsync(held.Task, "the test releases the held store", ct).ConfigureAwait(true);
             }
 
             if (this.Failing)

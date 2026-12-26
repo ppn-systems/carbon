@@ -349,7 +349,7 @@ public sealed partial class MenuScreensRecordTests : IDisposable
             scene.Leave(stage.Context);
         }
 
-        await MenuRecordStage.Ended(scene).WaitAsync(TimeSpan.FromSeconds(30)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(MenuRecordStage.Ended(scene), "the loading screen ends its work").ConfigureAwait(true);
         stage.Frame(scene);
         _ = report.AppendLine(stage.LoadingState(scene));
         for (int i = 0; i < 120; i++)

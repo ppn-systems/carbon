@@ -22,10 +22,10 @@ internal sealed class TreasureLoot(GroundLootService groundLoot, WorldTables tab
         {
             float angle = i * MathF.Tau / drops.Length;
             ItemSlot item = new(drops[i].ItemId, (ushort)drops[i].Quantity);
-            groundLoot.SpawnClaimed(centre + (new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 18f), in item, in claim);
+            groundLoot.SpawnThrown(centre, new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 18f, in item, in claim);
         }
 
-        groundLoot.SpawnCurrency(centre, CurrencyKind.Gold, gold, in claim, CurrencyReason.Treasure);
+        groundLoot.SpawnCurrency(centre, default, CurrencyKind.Gold, gold, in claim, CurrencyReason.Treasure);
     }
 
     /// <summary>A map that a kill left: reserved as kill loot.</summary>
@@ -49,6 +49,6 @@ internal sealed class TreasureLoot(GroundLootService groundLoot, WorldTables tab
     private void DropMap(uint itemId, Vector2 position, in LootClaim claim)
     {
         ItemSlot map = new(itemId, 1);
-        groundLoot.SpawnClaimed(position + new Vector2(-10f, 8f), in map, in claim);
+        groundLoot.SpawnThrown(position, new Vector2(-10f, 8f), in map, in claim);
     }
 }

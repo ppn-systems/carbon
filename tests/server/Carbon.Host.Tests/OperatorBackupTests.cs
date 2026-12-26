@@ -81,7 +81,7 @@ public sealed class OperatorBackupTests
         Task<(bool Ok, string Message)> first = service.BackupAsync();
         (bool ok, string busy) = await service.BackupAsync();
         release.SetResult();
-        (bool doneOk, string doneMessage) = await first.WaitAsync(TimeSpan.FromSeconds(20));
+        (bool doneOk, string doneMessage) = await Eventually.CompletesAsync(first, "the first backup ends");
 
         ok.Should().BeFalse();
         busy.Should().Contain("already being written").And.Contain("đang được ghi");
@@ -136,7 +136,7 @@ public sealed class OperatorBackupTests
             clock.Advance(TimeSpan.FromMinutes(minutes));
             off.Step();
             hourly.Step();
-            await hourly.Scheduled.WaitAsync(TimeSpan.FromSeconds(20));
+            await Eventually.CompletesAsync(hourly.Scheduled, "the scheduled backup ends");
         }
 
         written.Should().Be(2);

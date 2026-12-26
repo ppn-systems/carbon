@@ -23,7 +23,6 @@ public sealed class ChatModerationLoadTests
     private const ulong Bob = 2UL;
     private const ulong Cid = 3UL;
 
-    private static readonly TimeSpan s_limit = TimeSpan.FromSeconds(10);
     private static readonly Guid s_annId = Guid.NewGuid();
 
     [Fact]
@@ -179,9 +178,9 @@ public sealed class ChatModerationLoadTests
             return Task.CompletedTask;
         }
 
-        public Task<PendingLoad> NextLoadAsync() => _loads.Reader.ReadAsync().AsTask().WaitAsync(s_limit);
+        public Task<PendingLoad> NextLoadAsync() => Eventually.CompletesAsync(_loads.Reader.ReadAsync().AsTask(), "a moderation load is asked for");
 
-        public Task<ChatModerationRecord> NextSaveAsync() => _saves.Reader.ReadAsync().AsTask().WaitAsync(s_limit);
+        public Task<ChatModerationRecord> NextSaveAsync() => Eventually.CompletesAsync(_saves.Reader.ReadAsync().AsTask(), "a moderation record is saved");
     }
 
     private sealed class CountingSink : IChatOutboundSink
