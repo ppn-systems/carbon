@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
@@ -14,24 +13,26 @@ namespace Carbon.Maps.Building;
 internal sealed class StructureMaintenance
 {
     private readonly BuildingGrid _grid;
-    private readonly ConstructionLedger _ledger;
     private readonly StructureCatalog _catalog;
     private readonly BuildAuthority _authority;
     private readonly StructureRights _rights;
-    private readonly Dictionary<(int X, int Y), float> _deconstructProgress = new();
+    private readonly PlacedPieces _pieces;
+    private readonly TakeDownWork _takeDown;
 
     public StructureMaintenance(
         BuildingGrid grid,
-        ConstructionLedger ledger,
         StructureCatalog catalog,
         BuildAuthority authority,
-        StructureRights rights)
+        StructureRights rights,
+        PlacedPieces pieces,
+        TakeDownWork takeDown)
     {
         _grid = grid;
-        _ledger = ledger;
         _catalog = catalog;
         _authority = authority;
         _rights = rights;
+        _pieces = pieces;
+        _takeDown = takeDown;
     }
 
     public BuildMutationOutcome ApplyDeconstructionWork(
@@ -55,11 +56,9 @@ internal sealed class StructureMaintenance
         float required = resolved.Definition is null
             ? 0f
             : resolved.Definition.WorkAmount * _catalog.Rules.DeconstructWorkFraction;
-        (int X, int Y) key = (resolved.Footprint.AnchorX, resolved.Footprint.AnchorY);
-        float done = (_deconstructProgress.TryGetValue(key, out float previous) ? previous : 0f) + workPoints;
+        float done = _takeDown.Add(resolved.Footprint.AnchorX, resolved.Footprint.AnchorY, workPoints);
         if (done < required)
         {
-            _deconstructProgress[key] = done;
             return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, done / required);
         }
 
@@ -193,33 +192,10 @@ internal sealed class StructureMaintenance
 
     private void RemoveStructure(in ResolvedStructure resolved, IMaterialSink? sink, float refundFraction)
     {
-        _ = _deconstructProgress.Remove((resolved.Footprint.AnchorX, resolved.Footprint.AnchorY));
-        foreach ((int tx, int ty) in resolved.Footprint)
+        _pieces.Remove(in resolved);
+        if (sink is not null && resolved.Definition is not null)
         {
-            StructureKind floorBeneath = _ledger.TryGetRecord(tx, ty, out StructureRecord record) ? record.FloorBeneath : StructureKind.None;
-            ulong floorOwner = record.FloorOwnerId;
-            _ = _grid.TryDemolishStructure(tx, ty);
-            _ledger.RemoveRecord(tx, ty);
-            if (floorBeneath != StructureKind.None && _catalog.TryGet(floorBeneath, out StructureDefinition floor))
-            {
-                StructureTile floorTile = floor.CreateTile();
-                _grid.PlaceStructure(tx, ty, in floorTile);
-                _ledger.SetRecord(tx, ty, new StructureRecord(floorOwner, 0, 0, StructureRotation.North, StructureKind.None));
-            }
-        }
-
-        if (sink is null || resolved.Definition is null)
-        {
-            return;
-        }
-
-        foreach (MaterialCost cost in resolved.Definition.Cost)
-        {
-            int quantity = cost.Refund(refundFraction);
-            if (quantity > 0)
-            {
-                sink.Add(cost.ItemId, quantity);
-            }
+            PlacedPieces.Refund(resolved.Definition, sink, refundFraction);
         }
     }
 }

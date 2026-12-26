@@ -24,6 +24,7 @@ public sealed class ConstructionEngine
     private readonly StructureCatalog _catalog;
     private readonly BuildAuthority _authority;
     private readonly StructureMaintenance _maintenance;
+    private readonly PlacedPieces _pieces;
 
     /// <summary>Initializes a new instance of the <see cref="ConstructionEngine"/> class.</summary>
     /// <param name="grid">Grid of completed structures.</param>
@@ -46,7 +47,9 @@ public sealed class ConstructionEngine
         _authority = new BuildAuthority(_grid, _ledger, permissions);
         this.Rights = new StructureRights(_grid, _ledger, _catalog, environment, _authority);
         this.Placement = new PlacementRule(_grid, _ledger, _catalog, environment, _authority);
-        _maintenance = new StructureMaintenance(_grid, _ledger, _catalog, _authority, this.Rights);
+        TakeDownWork takeDown = new();
+        _pieces = new PlacedPieces(_grid, _ledger, _catalog, takeDown);
+        _maintenance = new StructureMaintenance(_grid, _catalog, _authority, this.Rights, _pieces, takeDown);
     }
 
     /// <summary>Gets the structure catalog.</summary>
@@ -450,8 +453,7 @@ public sealed class ConstructionEngine
         foreach ((int x, int y) in ruin.Footprint)
         {
             CoveredFloor floor = ruin.Floors[at++];
-            _grid.PlaceStructure(x, y, in tile);
-            _ledger.SetRecord(x, y, new StructureRecord(ruin.OwnerId, (byte)(x - ruin.Footprint.AnchorX), (byte)(y - ruin.Footprint.AnchorY), ruin.Rotation, floor.Type, floor.OwnerId));
+            _pieces.Put(x, y, in tile, new StructureRecord(ruin.OwnerId, (byte)(x - ruin.Footprint.AnchorX), (byte)(y - ruin.Footprint.AnchorY), ruin.Rotation, floor.Type, floor.OwnerId));
         }
 
         return true;
@@ -475,14 +477,7 @@ public sealed class ConstructionEngine
 
                 if (replaceRefundSink is not null && _catalog.TryGet(replacedTile.Type, out StructureDefinition oldDefinition))
                 {
-                    foreach (MaterialCost cost in oldDefinition.Cost)
-                    {
-                        int quantity = cost.Refund(_catalog.Rules.DeconstructRefundFraction);
-                        if (quantity > 0)
-                        {
-                            replaceRefundSink.Add(cost.ItemId, quantity);
-                        }
-                    }
+                    PlacedPieces.Refund(oldDefinition, replaceRefundSink, _catalog.Rules.DeconstructRefundFraction);
                 }
             }
             else if (_grid.TryGetStructure(tx, ty, out StructureTile existing) && existing.Category == StructureCategory.Floor)
@@ -491,8 +486,7 @@ public sealed class ConstructionEngine
                 floorOwner = _ledger.TryGetRecord(tx, ty, out StructureRecord floorRecord) ? floorRecord.OwnerId : 0UL;
             }
 
-            _grid.PlaceStructure(tx, ty, in tile);
-            _ledger.SetRecord(tx, ty, new StructureRecord(site.OwnerId, (byte)(tx - site.Footprint.AnchorX), (byte)(ty - site.Footprint.AnchorY), site.Rotation, floorBeneath, floorOwner));
+            _pieces.Put(tx, ty, in tile, new StructureRecord(site.OwnerId, (byte)(tx - site.Footprint.AnchorX), (byte)(ty - site.Footprint.AnchorY), site.Rotation, floorBeneath, floorOwner));
         }
     }
 
