@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities;
 using Carbon.Maps.Building.Rooms;
@@ -21,20 +20,20 @@ internal sealed class RoomComfort
     private RoomCosinessIndex? _cosiness;
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly ConstructionService _construction;
+    private readonly StructureCatalog _catalog;
     private readonly NeedsService _needs;
     private readonly float _tileSize;
 
     public RoomComfort(
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
-        ConstructionService construction,
+        StructureCatalog catalog,
         NeedsService needs,
         float tileSize)
     {
         _simulation = simulation;
         _chunkWorld = chunkWorld;
-        _construction = construction;
+        _catalog = catalog;
         _needs = needs;
         _tileSize = tileSize;
     }
@@ -48,7 +47,7 @@ internal sealed class RoomComfort
 
         _cosiness ??= new RoomCosinessIndex(_chunkWorld.Buildings, _chunkWorld.Construction);
         Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
-        StructureCatalog catalog = _construction.Catalog;
+        StructureCatalog catalog = _catalog;
         byte level = _cosiness.Get((int)MathF.Floor(pos.X / _tileSize), (int)MathF.Floor(pos.Y / _tileSize), catalog).Level;
         float restBonus = catalog.Rules.Cosiness.RestBonusOf(level);
         if (state.RestMode == RestMode.SleepingComfortable && this.IsBedroomLocked(state))

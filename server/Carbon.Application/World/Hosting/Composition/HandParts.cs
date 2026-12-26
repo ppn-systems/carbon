@@ -3,7 +3,6 @@
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Acts;
 using Carbon.Application.World.Boats;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
@@ -21,7 +20,7 @@ internal sealed class HandParts
 {
     public HandParts(WorldBlueprint built)
     {
-        this.Reach = new Construction.TileReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.Construction, built.Character.Combat, built.Dependencies.TileSize);
+        this.Reach = new Construction.TileReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Character.Combat, built.Dependencies.TileSize);
         this.PropNotice = new(built.Ground.Outbound, built.Ground.Area.AppendTileRecipients);
         this.PropRegrowth = new PropRegrowthService(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.PropRegrowth, built.Dependencies.TileSize, built.Dependencies.TickRate,
@@ -50,8 +49,6 @@ internal sealed class HandParts
                 state => built.Character.StatusEffects.TryGetBuffer(state.Entity, out StatusEffectBuffer held)
                     ? held.HarvestYieldMultiplier(built.Character.StatusEffects.Catalog)
                     : 1f));
-        this.PropSwing = new PropSwing(
-            built.Ground.Simulation, this.SwingTarget, this.PropStrikes, this.PropNotice, built.Ground.BagReplicator, new StructureBlowService(built.Creature.Construction, built.Ground.Tables, built.Ground.Outbound));
         this.Projectiles = new ProjectileService(built.Ground.Simulation, built.Ground.ChunkWorld, WorldLayers.Monster, built.Ground.Ids);
 
         this.Stamina = new StaminaService(built.Ground.Simulation, built.Dependencies.Stamina, built.Ground.Outbound);
@@ -92,8 +89,6 @@ internal sealed class HandParts
     internal PropChangeNotice PropNotice { get; }
 
     internal PropStrikeService PropStrikes { get; }
-
-    internal PropSwing PropSwing { get; }
 
     internal PropSwingTarget SwingTarget { get; }
 
