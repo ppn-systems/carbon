@@ -25,7 +25,7 @@ internal static class LootDropRenderer
     private const float ItemSize = 24f; // 16 art pixels: a sword and an axe are told apart on the grass
     private const float CurrencySize = 18f;
     private const float RestLift = 4f;
-    private const float GroundDrop = 4f; // the marks on the ground lie this far under the drop's position
+    private const float MarksBelow = 4f; // the marks on the ground lie this far under the drop's position
     private const float ShadowRadius = 10f;
     private const float BeamRise = 12f; // the beam leaves from the upper half of the item, so the item never covers it
     private const float RingRadius = 14f;
@@ -64,7 +64,7 @@ internal static class LootDropRenderer
     /// <summary>The marks on the ground under a drop: its shadow, the ring of its rarity and the legendary star.</summary>
     public static void DrawGround(GeometryBatch batch, in RemoteEntityView remote, in LootLook look)
     {
-        Vector2 ground = remote.Position + new Vector2(look.Pose.Offset.X, GroundDrop);
+        Vector2 ground = remote.Position + new Vector2(look.Pose.Offset.X, MarksBelow);
         float lift = Math.Clamp(-look.Pose.Offset.Y / LootMotion.ArcHeight, 0f, 1f);
         float shrink = 1f - (0.45f * lift);
         byte alpha = (byte)((remote.IsLootLocked ? 55f : 110f) * shrink);
@@ -103,7 +103,7 @@ internal static class LootDropRenderer
 
         (float width, float height) = BeamOf(look.Rarity);
         bool beam = height > 0f && !remote.IsLootLocked && look.Pose.Beam > 0f;
-        Vector2 foot = remote.Position + new Vector2(0f, GroundDrop);
+        Vector2 foot = remote.Position + new Vector2(0f, MarksBelow);
         if (beam)
         {
             DrawBeam(batch, px, foot - new Vector2(0f, BeamRise), width, height * look.Pose.Beam, look);
