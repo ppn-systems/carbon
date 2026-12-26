@@ -85,7 +85,17 @@ internal sealed class WorldFeatures
     public required WorldCommandExecutor CommandExecutor { get; init; }
     public required TradeService Trade { get; init; }
     public required WanderingTraderService Wanderer { get; init; }
-    public required SeasonService Seasons { get; init; }
+    public required SeasonStep SeasonStep { get; init; }
+
+    public required SeasonNews SeasonNews { get; init; }
+
+    public required SeasonNow SeasonNow { get; init; }
+
+    public required FestivalKeeper? FestivalKeeper { get; init; }
+
+    public required FestivalExchange FestivalExchange { get; init; }
+
+    public required TokenDrop TokenDrop { get; init; }
     public required LuckyWheelQueue LuckyWheel { get; init; }
     public required FurnaceService Furnaces { get; init; }
     public required FurnaceRound FurnaceRound { get; init; }

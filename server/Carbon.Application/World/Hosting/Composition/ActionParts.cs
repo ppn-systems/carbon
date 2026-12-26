@@ -65,10 +65,11 @@ internal sealed class ActionParts
             new Combat.SkillAim(built.Ground.Simulation, built.Character.Combat),
             skillEffects,
             built.Ground.Simulation);
+        this.HeldItemKinds = new(built.Character.Needs, built.Ground.Tables);
         this.Actions = new PrimaryAction(
             new BodyState(built.Ground.Simulation, built.Hand.Vehicles),
             new HandSlot(built.Character.Inventory, built.Hand.Gear, built.Character.Changes),
-            new HeldItemKinds(built.Character.Needs, built.Ground.Tables),
+            this.HeldItemKinds,
             consumables,
             built.Hand.Cadence,
             new SwingButton(
@@ -94,6 +95,8 @@ internal sealed class ActionParts
     internal Combat.MonsterBlowReactions Blows { get; }
 
     internal Combat.PlayerDamageService Damage { get; }
+
+    internal HeldItemKinds HeldItemKinds { get; }
 
     internal Weather.LightningStep Lightning { get; }
 

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
@@ -9,7 +10,7 @@ using Carbon.Contracts.Common;
 namespace Carbon.Application.World.Seasons;
 
 /// <summary>What is asked of the season of one world: a player's trade and the administrator's switch.</summary>
-internal sealed class SeasonRequests(SeasonService seasons, WorldCommandQueue commands) : IWorldSeasonService, IWorldCommandHandler
+internal sealed class SeasonRequests(FestivalExchange exchange, SeasonNow now, Lock gate, WorldCommandQueue commands) : IWorldSeasonService, IWorldCommandHandler
 {
     /// <inheritdoc/>
     public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.SeasonExchange, WorldCommandKind.SeasonSwitch];
@@ -20,12 +21,19 @@ internal sealed class SeasonRequests(SeasonService seasons, WorldCommandQueue co
 
     /// <summary>Queues forcing a season for the next tick, or <see langword="null"/> to follow the calendar again.</summary>
     public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, SeasonKind? season) =>
-        commands.SubmitAsync(WorldCommandKind.SeasonSwitch, connectionId, arg0: season is { } forced ? (ushort)forced : SeasonService.FollowsCalendar);
+        commands.SubmitAsync(WorldCommandKind.SeasonSwitch, connectionId, arg0: season is { } forced ? (ushort)forced : SeasonNow.FollowsCalendar);
 
     /// <inheritdoc/>
     public WorldMutationOutcome Run(in WorldCommand command) => new(
-        command.Kind == WorldCommandKind.SeasonExchange
-            ? seasons.TryExchange(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX, command.Arg0, command.Arg1)
-            : seasons.TrySwitch(command.Arg0),
+        command.Kind == WorldCommandKind.SeasonExchange ? this.Exchange(in command) : now.TrySwitch(command.Arg0),
         0);
+
+    private OpStatus Exchange(in WorldCommand command)
+    {
+        lock (gate)
+        {
+            return exchange.TryExchangeLocked(
+                command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX, command.Arg0, command.Arg1);
+        }
+    }
 }
