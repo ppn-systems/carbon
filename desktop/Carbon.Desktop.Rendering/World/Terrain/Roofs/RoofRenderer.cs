@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;
 
@@ -38,6 +39,9 @@ internal sealed class RoofRenderer(
 
     /// <summary>Gets or sets whether motion is reduced: chimney smoke stands still.</summary>
     public bool ReduceMotion { get; set; }
+
+    /// <summary>Gets or sets what the weather has left on the roofs of the frame.</summary>
+    public GroundWeather Weather { get; set; }
 
     /// <summary>
     /// Draws the ground shadows of the visible houses, before anything that stands on the ground is drawn. A default
@@ -120,17 +124,18 @@ internal sealed class RoofRenderer(
 
         bool moving = sun.Length > 0f; // no sun state is the Low preset: no smoke motion, no shingle joints
         bool snowed = houses.IsSnowed(building);
+        RoofSky sky = new(snowed, snowed ? 0f : this.Weather.Wet, snowed ? this.Weather.Snow : 0f);
         int share = QuadBudget.Share(houses.RoomsIn(building), room.TileCount, houses.FloorTilesIn(building));
         int budget = share - _frontQuads[layer.Room] - 2;
         float alpha = opacity.Of(building);
         if (room.IsRectangular)
         {
-            rectRoofs.Draw(batch, in room, this.ReduceMotion || !moving ? 0f : time, alpha, budget, joints: moving, snowed);
+            rectRoofs.Draw(batch, in room, this.ReduceMotion || !moving ? 0f : time, alpha, budget, joints: moving, in sky);
         }
         else
         {
             int spent = _shingles[layer.Room];
-            runRoofs.Draw(batch, layer.Room, layer.Row, room.Style, alpha, budget, ref spent, joints: moving, snowed);
+            runRoofs.Draw(batch, layer.Room, layer.Row, room.Style, alpha, budget, ref spent, joints: moving, in sky);
             _shingles[layer.Room] = spent;
         }
     }

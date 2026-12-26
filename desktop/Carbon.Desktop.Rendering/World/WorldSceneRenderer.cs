@@ -42,6 +42,7 @@ using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.Rendering.World.Weathering;
 
 namespace Carbon.Desktop.Rendering.World;
 
@@ -69,6 +70,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
     private GraphicsQuality? _qualityChoice;
     private PostPassPlan _plan = PostPassPlan.For(GraphicsQuality.Low);
     private readonly WorldSky _sky;
+    private readonly WeatherMarks _weatherMarks = new();
     private IVectorArtLibrary? _art;
     private WorldActorRenderer _actors;
     private readonly CombatFeedbackTracker _feedback = new();
@@ -526,6 +528,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
 
         if (!isDungeon)
         {
+            _weatherMarks.DrawGround(_geometryBatch, chunkWorld, in seen, in skyFrame, sky);
             SkyShadows.Draw(_geometryBatch, this.FlockPainter(world.WorldKind, water), in skyFrame, tileSize, minX, minY, maxX, maxY);
         }
 
@@ -536,7 +539,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
             BiomeHaze.Draw(_geometryBatch, _animTime, new Vector2(minX, minY), new Vector2(maxX, maxY), _mood.HazeColor, _mood.HazeDensity);
         }
 
-        _sky.Ground.Draw(_geometryBatch, world, chunkWorld, tileSize, _lights, in skyFrame, minX, minY, maxX, maxY, _houses?.Opacity);
+        _sky.Ground.Draw(_geometryBatch, world, chunkWorld, tileSize, _lights, in skyFrame, minX, minY, maxX, maxY, _houses?.Opacity, _weatherMarks.Puddles);
 
         _impact.Stains.Draw(_geometryBatch);
 
@@ -824,6 +827,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         float maxX = view.X + view.Width;
         float maxY = view.Y + view.Height;
         _houses.Survey.Refresh(chunkWorld.Buildings, view.X, view.Y, maxX, maxY);
+        _houses.Renderer.Weather = _sky.Memory.Now;
         _houses.Place.Follow(chunkWorld.Buildings, playerPos, interiorBlend);
         _houses.Opacity.Follow(HeroOutline.LocalBox(world, _art), frameDt, this.Feel.ReduceMotion);
         _houses.Renderer.DrawShadows(_geometryBatch, view.X, view.Y, maxX, maxY, this.Quality == GraphicsQuality.Low ? default : _sun);
