@@ -123,7 +123,7 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
 
             renderer.Render(
                 world, camera, new FrameStep(width, height, Step, 1f), sprites,
-                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.WorldFontSet));
+                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.Fonts, hud.NumberFonts));
         }
 
         if (arenas)
@@ -134,7 +134,7 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
             renderer.WarFlags.Show(0, GuildWarFlagOwner.Own, GuildWarFlagOwner.Enemy, GuildWarFlagOwner.Neutral);
             renderer.Render(
                 world, camera, new FrameStep(width, height, Step, 1f), sprites,
-                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.WorldFontSet));
+                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.Fonts, hud.NumberFonts));
             _ = renderer.DuelRing.IsShown.Should().BeTrue();
         }
 
@@ -145,7 +145,7 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
         {
             renderer.Render(
                 world, camera, new FrameStep(width, height, Step, 1f), sprites,
-                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.WorldFontSet));
+                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.Fonts, hud.NumberFonts));
         }
 
         AllocationResult result = window.Stop(Frames);

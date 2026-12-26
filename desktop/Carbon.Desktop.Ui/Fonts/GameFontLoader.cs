@@ -19,6 +19,8 @@ public static class GameFontLoader
 {
     private const float FallbackPixelSize = 16f;
     private const float WordmarkScale = 3f;
+    private const float MediumNumberSize = 24f;
+    private const float LargeNumberSize = 40f;
 
     /// <summary>
     /// Loads all 4 curated semantic font roles (<see cref="GameFontSet"/>) baked for <paramref name="uiScale"/>,
@@ -60,41 +62,47 @@ public static class GameFontLoader
     }
 
     /// <summary>
+    /// Loads the faces of the numbers over the world, baked for <paramref name="uiScale"/> at 24 and 40 units.
+    /// </summary>
+    public static NumberFontSet LoadNumberFonts(IGraphicsDevice device, LocaleInfo? locale, float uiScale)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+
+        LocaleInfo active = locale ?? GameText.Current.Locale;
+        string? directory = GameFontFiles.TryFindDirectory();
+        GameFontFiles? files = directory is null ? null : new GameFontFiles(directory);
+        BitmapFont medium = BakeNumber(device, files, active, MediumNumberSize, UnicodeGlyphRanges.LatinFull, uiScale);
+        BitmapFont large = BakeNumber(device, files, active, LargeNumberSize, UnicodeGlyphRanges.Ascii, uiScale);
+        return new NumberFontSet(medium, large);
+    }
+
+    /// <summary>
     /// Loads the full <see cref="GameFontSet"/> baked at <paramref name="uiScale"/> and shared 1x1 white pixel texture.
     /// </summary>
     public static (GameFontSet FontSet, Texture2D WhitePixel) LoadSet(IGraphicsDevice device, float uiScale = 1f)
     {
         ArgumentNullException.ThrowIfNull(device);
 
-        Texture2D? whitePixel = null;
-        GameFontSet? fontSet = null;
-
+        Texture2D whitePixel = LoadWhitePixel(device);
         try
         {
-            whitePixel = new Texture2D(
-                device.Gl,
-                device.StateCache,
-                1,
-                1,
-                TextureFormat.Rgba8,
-                TextureFilter.Nearest,
-                TextureWrap.ClampToEdge);
-            ReadOnlySpan<byte> white = [255, 255, 255, 255];
-            whitePixel.SetData(white);
-
-            fontSet = LoadFontSet(device, locale: null, uiScale);
-
-            GameFontSet resultSet = fontSet;
-            Texture2D resultWhite = whitePixel;
-            fontSet = null;
-            whitePixel = null;
-            return (resultSet, resultWhite);
+            return (LoadFontSet(device, locale: null, uiScale), whitePixel);
         }
-        finally
+        catch
         {
-            fontSet?.Dispose();
-            whitePixel?.Dispose();
+            whitePixel.Dispose();
+            throw;
         }
+    }
+
+    /// <summary>Loads the 1x1 white texture.</summary>
+    public static Texture2D LoadWhitePixel(IGraphicsDevice device)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        Texture2D whitePixel = new(device.Gl, device.StateCache, 1, 1, TextureFormat.Rgba8, TextureFilter.Nearest, TextureWrap.ClampToEdge);
+        ReadOnlySpan<byte> white = [255, 255, 255, 255];
+        whitePixel.SetData(white);
+        return whitePixel;
     }
 
     // A role whose files are missing takes the UI's faces, then any face, then the font in the program.
@@ -124,6 +132,24 @@ public static class GameFontLoader
         }
 
         return EmbeddedPixelFont.Create(device);
+    }
+
+    // The numeric stack at a size of its own, so that a number is drawn as it was baked.
+    private static BitmapFont BakeNumber(
+        IGraphicsDevice device, GameFontFiles? files, LocaleInfo active, float size, IReadOnlyList<CodePointRange> ranges, float uiScale)
+    {
+        List<FontFaceSource>? faces = files?.Faces(active, GameFontRole.Numeric);
+        if (faces is null || faces.Count == 0)
+        {
+            return EmbeddedPixelFont.Create(device);
+        }
+
+        for (int i = 0; i < faces.Count; i++)
+        {
+            faces[i] = new FontFaceSource(faces[i].Name, faces[i].Data, size);
+        }
+
+        return TrueTypeFontLoader.CreateFromTrueType($"{active.Code}:numbers:{size}", device, faces, ranges, uiScale);
     }
 
     // The role's stack at the caption pixel size (UiMetrics.CaptionScale of its configured size), so captions drawn at

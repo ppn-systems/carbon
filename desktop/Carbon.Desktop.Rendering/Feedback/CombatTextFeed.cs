@@ -32,9 +32,6 @@ internal sealed class CombatTextFeed
     private const float ChestHeight = 20f;
     // Numbers of one target that start within this stand in one column, each a line over the last.
     private const float SlotSeconds = 0.25f;
-    // Screen pixels one line of combat text takes at the size of a plain hit.
-    private const float LineHeight = 32f;
-
     // World units within which two numbers without a known target are over the same one.
     private const float SameTargetSpan = 24f;
 
@@ -121,7 +118,7 @@ internal sealed class CombatTextFeed
         // A number alone takes its side in turn; one that joins a column starts where it did and drifts as it does.
         _left = !_left;
         float side = _left ? -1f : 1f;
-        float lift = this.Stack(ev.TargetNetworkId, kind, ref position, ref side);
+        float lift = this.Stack(ev.TargetNetworkId, CombatTextMotion.SizeOf(kind, ev.StatusEffectId), ref position, ref side);
         _ring[_next] = new FloatingCombatText(
             position,
             ComposeText(in ev, _levels),
@@ -132,8 +129,16 @@ internal sealed class CombatTextFeed
             ev.TargetNetworkId,
             ev.StatusEffectId,
             Lift: lift,
-            Summed: ev.Label is null);
+            Summed: ev.Label is null,
+            OnHero: ev.IsLocalVictim);
         _next = (_next + 1) % Capacity;
+    }
+
+    /// <summary>Gives the text <paramref name="index"/> places after the oldest its place by its figure.</summary>
+    public void Place(int index, Vector2 position, NumberStand stand)
+    {
+        ref FloatingCombatText text = ref _ring[(_next + index) % Capacity];
+        text = text with { Position = position, Stand = stand };
     }
 
     /// <summary>Ages every text by <paramref name="dt"/> seconds.</summary>
@@ -166,9 +171,9 @@ internal sealed class CombatTextFeed
         return false;
     }
 
-    // How far in screen pixels a new number starts above its place: a line over whatever just started on the same
+    // How far in layout units a new number starts above its place: a line over whatever just started on the same
     // target. Those it joins fall behind it or keep their distance, so the column never closes up.
-    private float Stack(ulong target, CombatTextKind kind, ref Vector2 position, ref float side)
+    private float Stack(ulong target, CombatNumberSize size, ref Vector2 position, ref float side)
     {
         float lift = 0f;
         Vector2 start = position;
@@ -185,7 +190,7 @@ internal sealed class CombatTextFeed
                 : Vector2.DistanceSquared(text.Position, start) <= SameTargetSpan * SameTargetSpan;
             if (same)
             {
-                float line = LineHeight * 0.5f * (CombatTextMotion.KindScale(kind) + CombatTextMotion.KindScale(text.Kind));
+                float line = 0.5f * (CombatTextMotion.LineOf(size) + CombatTextMotion.LineOf(CombatTextMotion.SizeOf(in text)));
                 lift = MathF.Min(lift, text.Lift + CombatTextMotion.Offset(text.Kind, text.Age, text.Side, reduceMotion: false).Y - line);
                 position = text.Position;
                 side = text.Side;

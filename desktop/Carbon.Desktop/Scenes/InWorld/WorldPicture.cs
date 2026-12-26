@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Duels;
@@ -28,7 +29,7 @@ internal sealed class WorldPicture
     private readonly InteractionController _interaction;
     private readonly ArenaGroundFeed _arenaGround;
     private readonly Func<Vector2, Vector2> _worldToScreen;
-    private Func<ulong, float>? _textTopOf;
+    private Func<ulong, RectangleF>? _textBoxOf;
     private readonly LostSessionMenu _lostSession;
 
     public WorldPicture(
@@ -70,7 +71,7 @@ internal sealed class WorldPicture
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
         state.InteractPrompt = _session.Death.View is null
-            ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(_session, _world.VectorArt), _textTopOf ??= _world.TextTopOf, _world.HeroPlateBox)
+            ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(_session, _world.VectorArt), _textBoxOf ??= _world.TextBoxOf, _world.HeroPlateBox)
             : null;
         Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
         _hud.Stepper.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, mouseScreen, _world.FeedbackTracker, mouseWorld);
@@ -85,6 +86,13 @@ internal sealed class WorldPicture
             _world.NightDepth,
             _rig.Camera.Zoom);
         _hud.Painter.Render(_session, spriteBatch, context.WindowWidth, context.WindowHeight, frameDt, mouseScreen, backdrop);
+    }
+
+    // The world writes with the HUD's fonts, at the HUD's scale.
+    private OverlayText WorldText(SceneContext context, DisplaySettings display)
+    {
+        _hud.UiScale.Resize(context.WindowWidth, context.WindowHeight);
+        return new OverlayText(_hud.Fonts, _hud.NumberFonts, _hud.UiScale.Scale, display.ShowCombatNumbers, display.ShowRealmTitles);
     }
 
     private void DrawWorld(SceneContext context, SpriteBatch spriteBatch, float frameDt, Vector2 mouseWorld)
@@ -102,6 +110,6 @@ internal sealed class WorldPicture
             new FrameStep(context.WindowWidth, context.WindowHeight, frameDt, _options.TimeScale),
             spriteBatch,
             new AimInput(mouseWorld, _hud.State.BuildPalette),
-            new OverlayText(_hud.WorldFontSet, display.ShowCombatNumbers, display.ShowRealmTitles));
+            this.WorldText(context, display));
     }
 }

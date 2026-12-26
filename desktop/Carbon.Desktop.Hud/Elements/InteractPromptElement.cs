@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
 using Carbon.Desktop.Hud.Targeting;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements;
@@ -32,18 +30,11 @@ internal sealed class InteractPromptElement(HudSurface surface) : HudElementView
     {
         if (!surface.State.Windows.HasOpen && surface.State.InteractPrompt is InteractionPrompt prompt)
         {
-            onCanvas = prompt with { Thing = this.ToCanvas(prompt.Thing), Hero = this.ToCanvas(prompt.Hero) };
+            onCanvas = prompt.OnCanvas(surface.Resources.UiScale);
             return true;
         }
 
         onCanvas = default;
         return false;
-    }
-
-    private RectangleF ToCanvas(RectangleF window)
-    {
-        Vector2 min = surface.Resources.UiScale.ToCanvas(new Vector2(window.X, window.Y));
-        Vector2 max = surface.Resources.UiScale.ToCanvas(new Vector2(window.X + window.Width, window.Y + window.Height));
-        return new RectangleF(min.X, min.Y, max.X - min.X, max.Y - min.Y);
     }
 }

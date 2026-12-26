@@ -542,6 +542,14 @@ house_front_night  | CARBON_DEBUG_SPAWN_WORLD=overworld CARBON_DEBUG_SPAWN_TILE=
 # --- plates and numbers in a fight (prompt 148): walk to the nearest monster and keep swinging a sword at it ---
 plates_fight       | CARBON_DEBUG_SPAWN_OFFSET=-20,30 CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_STARTER_ITEMS=3 | CARBON_WEATHER=clear CARBON_CAPTURE_SUBJECT=monster CARBON_AUTO_ATTACK=0.55
 
+# --- names over the heads (prompt 317): a staged crowd, the same walking (with and without Reduce Motion), a heap at the
+#     hero's feet beside a villager, and the prompt by a trader ---
+name_crowd         | CARBON_DEBUG_SPAWN_OFFSET=13,23 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=name-crowd
+name_crowd_walk    | CARBON_DEBUG_SPAWN_OFFSET=13,23 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=name-crowd-walk CARBON_CAPTURE_FRAMES=24
+name_crowd_still   | CARBON_DEBUG_SPAWN_OFFSET=13,23 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=name-crowd-walk CARBON_CAPTURE_FRAMES=24 CARBON_CAPTURE_REDUCE_MOTION=1
+heap_at_feet       | CARBON_DEBUG_SPAWN_OFFSET=13,23 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear CARBON_UI_PREVIEW=heap-at-feet
+interact_trade     | CARBON_DEBUG_SPAWN_POI=SnowVillage CARBON_DEBUG_START_HOUR=10 | CARBON_WEATHER=clear
+
 # --- skill effects in pixels (prompt 147): learn a skill from a scroll and cast it on open ground (a town refuses both) ---
 cast_day           | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11 CARBON_DEBUG_START_LEVEL=30 CARBON_DEBUG_STARTER_ITEMS=222 | CARBON_WEATHER=clear CARBON_CAPTURE_CAST=1 CARBON_CAPTURE_FRAMES=12
 cast_night         | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=23 CARBON_DEBUG_START_LEVEL=30 CARBON_DEBUG_STARTER_ITEMS=222 | CARBON_WEATHER=clear CARBON_CAPTURE_CAST=1 CARBON_CAPTURE_FRAMES=12

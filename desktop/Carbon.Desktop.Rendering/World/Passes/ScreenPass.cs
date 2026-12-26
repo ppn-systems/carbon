@@ -19,7 +19,13 @@ namespace Carbon.Desktop.Rendering.World.Passes;
 
 /// <summary>What is drawn on the screen over the world: lit glass, plates, bars, numbers, the catch, ghost and sites.</summary>
 internal sealed class ScreenPass(
-    LoadedArt art, WorldSky sky, WorldEntityOverlayRenderer overlays, BoundWorld bound, PropsInView props, FiguresInView figures, AimPass aim)
+    LoadedArt art,
+    WorldSky sky,
+    WorldEntityOverlayRenderer overlays,
+    BoundWorld bound,
+    PropsInView props,
+    FiguresInView figures,
+    AimPass aim)
 {
     private readonly CatchPlateRenderer _catch = new();
 
@@ -35,6 +41,9 @@ internal sealed class ScreenPass(
         HousesInView? maskHouses = frame.Camera.InteriorBlend > 0.5f ? bound.Houses?.InView : null;
         int activeBuilding = maskHouses is not null ? bound.Houses!.Place.ActiveOrFading : -1;
         Matrix4x4 screen = ScreenProjection.TopLeft(frame.Width, frame.Height);
+        // Text is written in layout units, so that a font baked at the UI scale lands texel on pixel.
+        OverlayScale scale = new(text.UiScale);
+        Matrix4x4 units = ScreenProjection.TopLeft(frame.Width / scale.Pixels, frame.Height / scale.Pixels);
         // Screen-space overlays are not world geometry: the pixel-art stroke minimum (world units) does not apply.
         batch.MinLineThickness = 0f;
         batch.Begin(screen);
@@ -46,15 +55,17 @@ internal sealed class ScreenPass(
                 batch, in viewProj, frame.Width, frame.Height, HeroOutline.LocalBox(frame.World, art.Library), CollectionsMarshal.AsSpan(figures.Remotes));
         }
 
-        RectangleF kept = _catch.Layout(art.Actors.LocalCatch, frame.World, frame.Camera, font, frame.Feel.ReduceMotion, heroBadge);
-        overlays.DrawGeometry(batch, in frame, in text, props.Damaged, CollectionsMarshal.AsSpan(lights), (maskHouses, activeBuilding), kept);
+        RectangleF kept = _catch.Layout(art.Actors.LocalCatch, frame.World, frame.Camera, font, scale, frame.Feel.ReduceMotion, heroBadge);
+        OverlayFrame over = overlays.FrameOf(in frame, in text, lights, (maskHouses, activeBuilding), kept);
+        overlays.DrawGeometry(batch, in over, props.Damaged);
         _catch.DrawGeometry(batch);
+        aim.DrawBars(in frame, batch, scale);
         batch.End();
 
-        sprites.Begin(DepthSortMode.Immediate, transformMatrix: screen);
-        overlays.DrawText(sprites, in frame, in text);
+        sprites.Begin(DepthSortMode.Immediate, transformMatrix: units);
+        overlays.DrawText(sprites, in over);
         _catch.DrawText(sprites, font);
-        aim.DrawText(in frame, sprites, font);
+        aim.DrawText(in frame, sprites, font, scale);
         sprites.End();
     }
 }

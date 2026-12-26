@@ -202,6 +202,9 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public void Strike() => _hit = new CombatFeedbackEvent(
         this.LocalPlayerInterpolatedPosition + new Vector2(2 * Tile, 0f), Amount: 25f, IsCritical: true, IsHeal: false);
 
+    /// <summary>Tells of one blow at the next drain.</summary>
+    public void Combat(CombatFeedbackEvent blow) => _hit = blow;
+
     public void DrainCombatEvents(List<CombatFeedbackEvent> destination)
     {
         destination.Clear();

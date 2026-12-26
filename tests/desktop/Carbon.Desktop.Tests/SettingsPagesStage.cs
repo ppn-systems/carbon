@@ -190,12 +190,14 @@ internal sealed class SettingsPagesStage : IDisposable
     // The glyphs in the order drawn, without the outline copies: a jump starts a new text.
     private void AppendWords(StringBuilder all, List<(RectangleF Bounds, uint Color, Vector2 Uv, Graphics.OpenGL.Abstractions.ITexture Texture)> sprites)
     {
-        uint outline = UiPalette.TextOutline.PackedValue;
+        const uint rgb = 0x00FFFFFF; // Packed as 0xAABBGGRR.
+        uint outline = UiPalette.TextOutline.PackedValue & rgb;
         StringBuilder word = new();
         RectangleF last = default;
         foreach ((RectangleF bounds, uint color, Vector2 uv, Graphics.OpenGL.Abstractions.ITexture texture) in sprites)
         {
-            if (color == outline || !ReferenceEquals(texture, _font.Texture))
+            // The edge of a letter, whatever it has faded to.
+            if ((color & rgb) == outline || !ReferenceEquals(texture, _font.Texture))
             {
                 continue;
             }

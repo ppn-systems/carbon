@@ -423,7 +423,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         {
             if (_exit.IsShowingSavingNotice && _hudRenderer is not null)
             {
-                _exit.Draw(context, spriteBatch, _hudRenderer.WorldFontSet.Ui);
+                _exit.Draw(context, spriteBatch, _hudRenderer);
             }
 
             return;

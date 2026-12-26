@@ -15,4 +15,7 @@ internal struct NameplateMemory
 
     /// <summary>The glide to the place held.</summary>
     public PlateMove Move;
+
+    /// <summary>What it showed when it was last wanted.</summary>
+    public PlateContent Said;
 }

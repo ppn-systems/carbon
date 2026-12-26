@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Entities;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -42,38 +41,37 @@ internal static class NameplateStyle
         _ => s_farStronger,
     };
 
-    /// <summary>Gets how many diamonds mark a rank on a named plate.</summary>
-    public static int Diamonds(MonsterRank rank) => rank switch
-    {
-        MonsterRank.Veteran => 1,
-        MonsterRank.Elite or MonsterRank.Champion => 2,
-        MonsterRank.Mythic or MonsterRank.Boss => 3,
-        MonsterRank.Normal or _ => 0,
-    };
-
     /// <summary>
     /// Fills the dim quad that keeps outlined text readable over any ground: cut corners, and a faint rim around a
-    /// stronger middle so it has no hard edge.
+    /// stronger middle so it has no hard edge. A side shared with the quad of another row has no rim, which would darken
+    /// the seam twice.
     /// </summary>
-    public static void DrawSoftQuad(GeometryBatch batch, in RectangleF rect, float alpha)
+    public static void DrawSoftQuad(
+        GeometryBatch batch, in RectangleF rect, float alpha, OverlayScale scale, bool rimAbove = true, bool rimBelow = true)
     {
-        CutRectangle(batch, new RectangleF(rect.X - 2f, rect.Y - 1f, rect.Width + 4f, rect.Height + 2f), QuadAlpha * 0.35f * alpha);
-        CutRectangle(batch, in rect, QuadAlpha * 0.7f * alpha);
+        float side = scale.Line(2f);
+        float edge = scale.Line(1f);
+        float corner = scale.Round(QuadCorner);
+        float above = rimAbove ? edge : 0f;
+        float below = rimBelow ? edge : 0f;
+        RectangleF rim = new(rect.X - side, rect.Y - above, rect.Width + (side * 2f), rect.Height + above + below);
+        CutRectangle(batch, in rim, corner, QuadAlpha * 0.35f * alpha);
+        CutRectangle(batch, in rect, corner, QuadAlpha * 0.7f * alpha);
     }
 
     /// <summary>Draws a rank diamond with a dark rim; <paramref name="size"/> is the width of the colour.</summary>
-    public static void DrawDiamond(GeometryBatch batch, Vector2 centre, float size, ColorRgba fill, float alpha)
+    public static void DrawDiamond(GeometryBatch batch, Vector2 centre, float size, ColorRgba fill, float alpha, OverlayScale scale)
     {
-        Diamond(batch, centre, (size * 0.5f) + 1.5f, Fade(new ColorRgba(10, 14, 24, 245), alpha));
+        Diamond(batch, centre, (size * 0.5f) + (1.5f * scale.Pixels), Fade(new ColorRgba(10, 14, 24, 245), alpha));
         Diamond(batch, centre, size * 0.5f, Fade(fill, alpha));
     }
 
     /// <summary>Scales a colour's opacity.</summary>
     public static ColorRgba Fade(ColorRgba color, float alpha) => new(color.R, color.G, color.B, (byte)(color.A * alpha));
 
-    private static void CutRectangle(GeometryBatch batch, in RectangleF rect, float alpha)
+    private static void CutRectangle(GeometryBatch batch, in RectangleF rect, float corner, float alpha)
     {
-        float c = MathF.Min(QuadCorner, rect.Height * 0.5f);
+        float c = MathF.Min(corner, rect.Height * 0.5f);
         float right = rect.X + rect.Width;
         float bottom = rect.Y + rect.Height;
         Span<Vector2> points =

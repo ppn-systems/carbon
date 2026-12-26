@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Overlays;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -154,7 +155,7 @@ internal sealed class PlacementGhostRenderer
     }
 
     /// <summary>Draws why the ghost is refused, or what it places, above it (screen space).</summary>
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, CameraRig2D cameraRig, float tileSize)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, OverlayScale scale, CameraRig2D cameraRig, float tileSize)
     {
         if (_hasGhost)
         {
@@ -170,7 +171,7 @@ internal sealed class PlacementGhostRenderer
                     : BuildOutcomeText.Describe(_ghostCode));
             ColorRgba color = _ghostCode == BuildOutcomeCode.Ok ? new ColorRgba(134, 239, 172, 255) : new ColorRgba(252, 165, 165, 255);
             Vector2 top = new((_ghostX + (_ghostWidth * 0.5f)) * tileSize, _ghostY * tileSize);
-            FootprintArt.DrawCenteredLabel(spriteBatch, font, cameraRig, top, label, color, offsetY: 16f);
+            FootprintArt.DrawCenteredLabel(spriteBatch, font, scale, cameraRig.Camera.WorldToScreen(in top), label, color, offsetY: 16f);
         }
     }
 }

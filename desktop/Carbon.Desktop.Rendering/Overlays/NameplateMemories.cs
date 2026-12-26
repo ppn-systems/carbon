@@ -46,6 +46,21 @@ internal sealed class NameplateMemories
     public float AlphaOf(ulong id) =>
         _plates.TryGetValue(id, out NameplateMemory memory) && _frame - memory.Frame <= 1U ? memory.Alpha : 0f;
 
+    /// <summary>
+    /// Gets what the plate of <paramref name="id"/> says: <paramref name="now"/>, kept, while it is wanted, else what it
+    /// said last, so that it fades with its words.
+    /// </summary>
+    public PlateContent Said(ulong id, in PlateContent now, bool wanted)
+    {
+        ref NameplateMemory memory = ref CollectionsMarshal.GetValueRefOrAddDefault(_plates, id, out _);
+        if (wanted)
+        {
+            memory.Said = now;
+        }
+
+        return memory.Said;
+    }
+
     /// <summary>Gets the place the plate of <paramref name="id"/> held last frame.</summary>
     public PlateSeat SeatOf(ulong id) =>
         _plates.TryGetValue(id, out NameplateMemory memory) && _frame - memory.Frame <= 1U && memory.Alpha > 0f

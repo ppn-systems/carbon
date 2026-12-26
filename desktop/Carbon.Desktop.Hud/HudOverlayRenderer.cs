@@ -102,10 +102,12 @@ public sealed class HudOverlayRenderer : IDisposable
     public HudUiState State { get; }
 
     /// <summary>
-    /// Gets the 1x fonts for world-space overlays (nameplates, relic loot, damage numbers): they follow the camera zoom, not
-    /// the UI scale the HUD's own panels draw at (<see cref="UiScale"/>).
+    /// Gets the fonts of the world's plates, names and numbers: the HUD's own, at the UI scale (<see cref="UiScale"/>).
     /// </summary>
-    public GameFontSet WorldFontSet => _resources.WorldFontSet;
+    public GameFontSet Fonts => _resources.ActiveHudFontSet;
+
+    /// <summary>Gets the faces of the numbers over the world, baked at the UI scale.</summary>
+    public NumberFontSet NumberFonts => _resources.NumberFonts;
 
     /// <summary>
     /// Gets the UI scale the HUD shares with the menus (docs/art/menu-ui.md rule 21). Every method here takes the mouse and

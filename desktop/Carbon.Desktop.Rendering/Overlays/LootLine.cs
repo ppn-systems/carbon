@@ -7,4 +7,5 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// <param name="More">How many drops have no name of their own, for the count.</param>
 /// <param name="CentreX">Screen x the line is centred on.</param>
 /// <param name="Bottom">Screen y the line ends at.</param>
-internal readonly record struct LootLine(int Source, int More, float CentreX, float Bottom);
+/// <param name="Shown">Whether its heap has a place.</param>
+internal readonly record struct LootLine(int Source, int More, float CentreX, float Bottom, bool Shown = false);
