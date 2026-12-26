@@ -658,6 +658,7 @@ public sealed class WindowAllocationTests : IDisposable
     [Theory]
     [InlineData(SocialTab.Friends, false, SocialGuildBrowserMode.Directory, 350f, 278f)]
     [InlineData(SocialTab.Guild, true, SocialGuildBrowserMode.Directory, 350f, 338f)]
+    [InlineData(SocialTab.Guild, true, SocialGuildBrowserMode.Directory, 500f, 200f)] // the banner, its tip open
     [InlineData(SocialTab.Guild, false, SocialGuildBrowserMode.Directory, 350f, 322f)]
     [InlineData(SocialTab.Guild, false, SocialGuildBrowserMode.Create, 350f, 250f)]
     [InlineData(SocialTab.Invites, true, SocialGuildBrowserMode.Directory, 350f, 246f)]
