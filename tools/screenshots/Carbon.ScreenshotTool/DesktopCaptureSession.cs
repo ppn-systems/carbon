@@ -184,7 +184,7 @@ internal sealed class DesktopCaptureSession(DesktopOptions options) : ICaptureSe
         }
 
         private string? Missing() =>
-            SceneCheck.Missing(options, hud.State, session, hud.HasOpenChatOffer) ??
+            SceneCheck.Missing(options, hud.State, session, hud.Elements.Chat.HasOpenOffer) ??
             _subject.Failure ?? _commerce.Failure ?? _enchant.Failure ?? _equip.Failure ?? _notices.Failure ?? _travel.Failure ?? _sample.Failure ?? _cast.Failure ?? _moment.Failure ?? _act.Failure ?? _voyage.Failure ?? _fishing.Failure;
     }
 }

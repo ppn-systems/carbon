@@ -113,7 +113,7 @@ internal sealed class EnchantCaptureDriver(IWorldSession session, HudOverlayRend
             hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
         }
 
-        return hud.GetInventorySlotCenter(_slot, width, height);
+        return hud.InventoryTab.SlotCenter(_slot, width, height);
     }
 
     private static int ParseCount(string? spec)

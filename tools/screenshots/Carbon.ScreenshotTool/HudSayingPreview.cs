@@ -64,11 +64,11 @@ internal sealed class HudSayingPreview
         }
 
         _nextMs = nowMs + 4000L;
-        hud.PushNotification(GameText.Format("net.server_busy_wait", new TextArg("seconds", 120)), NoticeTone.Warning);
-        hud.PushNotification(GameText.Get("forge.need_station"), NoticeTone.Info);
-        hud.PushNotification(GameText.Get("pets.result.not_yours"), NoticeTone.Error);
-        hud.PushNotification(GameText.Get("defence.notice.bag_locked"), NoticeTone.Warning);
-        hud.PushNotification(GameText.Get("duel.invite_sent"), NoticeTone.Success);
+        hud.Toasts.Push(GameText.Format("net.server_busy_wait", new TextArg("seconds", 120)), NoticeTone.Warning);
+        hud.Toasts.Push(GameText.Get("forge.need_station"), NoticeTone.Info);
+        hud.Toasts.Push(GameText.Get("pets.result.not_yours"), NoticeTone.Error);
+        hud.Toasts.Push(GameText.Get("defence.notice.bag_locked"), NoticeTone.Warning);
+        hud.Toasts.Push(GameText.Get("duel.invite_sent"), NoticeTone.Success);
     }
 
     // The board is pushed again each frame: a board of the server's own would otherwise take its place.

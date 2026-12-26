@@ -51,7 +51,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         // party-confirm: one real click on the first member's Kick button, shortly before the capture, so it shows the question.
         if (options.UiPreview == "party-confirm" && ++_inputFrames == 17)
         {
-            RectangleF kick = PartyFrameWidget.KickRect(1, hud.LeftColumn.Party);
+            RectangleF kick = PartyFrameWidget.KickRect(1, hud.Surface.LeftColumn.Party);
             return input with { MouseScreenPosition = new Vector2(kick.X + (kick.Width / 2f), kick.Y + (kick.Height / 2f)), LeftClickPressed = true };
         }
 
@@ -108,7 +108,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         {
             // Repeated every 2 s so a capture frame always holds the toast (it collapses into one with a count).
             _nextBreakToastMs = nowMs + 2000L;
-            hud.PushNotification(GameText.Format("durability.broke", new TextArg("item", session.Items.GetDisplayName(item.ItemId))), NoticeTone.Error);
+            hud.Toasts.Push(GameText.Format("durability.broke", new TextArg("item", session.Items.GetDisplayName(item.ItemId))), NoticeTone.Error);
         }
 
         long now = Environment.TickCount64;
@@ -130,11 +130,11 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         }
 
         _nextToastsMs = nowMs + 4000L;
-        hud.PushNotification(GameText.Get("refusal.bag_full"), NoticeTone.Warning);
-        hud.PushNotification(GameText.Get("player_trade.request_sent"));
-        hud.PushNotification(GameText.Get("duel.invite_sent"), NoticeTone.Success);
-        hud.PushNotification(GameText.Get("build.trust.failed"), NoticeTone.Error);
-        hud.PushNotification(GameText.Get("fishing.bag_full"), NoticeTone.Warning);
+        hud.Toasts.Push(GameText.Get("refusal.bag_full"), NoticeTone.Warning);
+        hud.Toasts.Push(GameText.Get("player_trade.request_sent"));
+        hud.Toasts.Push(GameText.Get("duel.invite_sent"), NoticeTone.Success);
+        hud.Toasts.Push(GameText.Get("build.trust.failed"), NoticeTone.Error);
+        hud.Toasts.Push(GameText.Get("fishing.bag_full"), NoticeTone.Warning);
     }
 
     // CARBON_UI_PREVIEW=chat | chat-idle | chat-quiet (ADR-058): sample lines on every channel (a long line, Vietnamese, a whisper, system
@@ -398,7 +398,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
     {
         if (preview == "achievement-banner")
         {
-            hud.PreviewAchievement("kill_100");
+            hud.Elements.Achievement.Show("kill_100", hold: true);
         }
         else if (preview == "achievements")
         {
@@ -472,7 +472,7 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         if (hud is not null && string.Equals(options.UiPreview, "level-up", StringComparison.Ordinal))
         {
             // Level-up banner review: held on screen for the character's current level (visual only).
-            hud.PreviewLevelUp(session);
+            hud.Elements.LevelUp.Preview(session);
             return null;
         }
 
@@ -520,16 +520,16 @@ internal sealed class ScreenshotAids(DesktopOptions options)
         string mode = preview[..colon];
         if (mode == "inventory-tooltip")
         {
-            return hud.GetInventorySlotCenter(slot, viewportWidth, viewportHeight);
+            return hud.InventoryTab.SlotCenter(slot, viewportWidth, viewportHeight);
         }
 
-        if (!hud.InventoryDialog.IsOpen && !slots[slot].IsEmpty && mode == "inventory-split")
+        if (!hud.InventoryTab.Dialog.IsOpen && !slots[slot].IsEmpty && mode == "inventory-split")
         {
-            _ = hud.InventoryDialog.OpenSplit(slot, in slots[slot]);
+            _ = hud.InventoryTab.Dialog.OpenSplit(slot, in slots[slot]);
         }
-        else if (!hud.InventoryDialog.IsOpen && !slots[slot].IsEmpty && mode == "inventory-destroy")
+        else if (!hud.InventoryTab.Dialog.IsOpen && !slots[slot].IsEmpty && mode == "inventory-destroy")
         {
-            hud.InventoryDialog.OpenConfirmDestroy(slot, in slots[slot]);
+            hud.InventoryTab.Dialog.OpenConfirmDestroy(slot, in slots[slot]);
         }
 
         return null;
@@ -548,12 +548,12 @@ internal sealed class ScreenshotAids(DesktopOptions options)
             return null;
         }
 
-        Vector2 centre = hud.GetStatusIconCenter(index, viewportWidth);
+        Vector2 centre = hud.Elements.StatusStrip.IconCenter(index, viewportWidth);
         if (preview.StartsWith("status-details", StringComparison.Ordinal))
         {
             if (!hud.Input.IsStatusEffectDetailsOpen)
             {
-                hud.OpenStatusEffectDetails(session.LocalStatusEffects[index].EffectId);
+                hud.Elements.StatusStrip.OpenDetails(session.LocalStatusEffects[index].EffectId);
             }
 
             return null;

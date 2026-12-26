@@ -59,7 +59,7 @@ internal static class CaptureCompletenessSamples
                 OpenScrollShop(world);
                 return true;
             case "sealed_chest":
-                hud.PushNotification(GameText.Get("chest.locked_by_boss"));
+                hud.Toasts.Push(GameText.Get("chest.locked_by_boss"));
                 return true;
             default:
                 return false;
