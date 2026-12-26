@@ -91,7 +91,7 @@ The frames that stand over the world follow [look.md](look.md) rule 9 (`HudPlate
 
 1. **Right column**: 232 px, right edge at viewport width minus 16, 6 px between cards: round minimap with a bezel, one-line clock, status strip, quest, bounty, treasure, pinned recipe, world boss. A card's meaning is its 3 px left bar, the war card's in the colour of the side that leads. A card is only as tall as what it says, and what is under it moves up. The column ends 6 px above the hotbar (`HudColumnFit`): a pinned recipe that does not fit shrinks to its title line, and when that does not fit either the last card that shows says "+N more". A pinned recipe is one row of at most six cells, each an ingredient's icon over what the player has and needs of it, green once met; the name shows on hover. Past six ingredients the last cell is "+N" and its tip lists the rest, and a count longer than five characters is stacked, what the player has over "/need". A quest or bounty title takes two lines before it is cut, and the word for handing in stands on the goal line. The status plate is as wide as its icons, right aligned, and its tip opens left of it.
 2. **Left column** (`HudLeftColumn`): the player frame, the targeted player, the party and the pet, 6 px apart. Party rows stand 6 px apart, the realm line 3 px under the mana bar. A member who is down or offline says so on their own name line and their bars are faint. Within 8 px of the chat box the party rows shrink from 43 to 24 px (name and health).
-3. **Player frame**: a bust of the hero's own look in a frame of the realm's colour, name, realm, and a notched gauge of the way to the next realm's power. A hit washes the portrait red for 180 ms.
+3. **Player frame**: a bust of the hero's own look in a frame of the realm's colour, name, realm, power as `SM 12.345.678` (whole while the name keeps its first eight letters, else `SM 12,3M`) and a notched gauge of the way to the next realm's power, whose tip says how much is missing. A hit washes the portrait red for 180 ms.
 4. **Boss bar and target card**: the boss bar drops in while its health fills, and flashes then eases to the new colour on a phase change. The target card fades over 150 ms, and its health bar ends 4 px above its buttons.
 5. **Toasts**: one width for the stack, a tone bar and glyph. New ones slide in, a repeat pulses once, the others close a gap. A toast is read whole: a long one takes a second line, broken at a space with no word left alone, and `NoticeLengthTests` measures every notice in both languages with its longest arguments against those two lines. A text that does not fit is shortened. A notice grows old with the HUD hidden too, so one that ran out meanwhile never shows.
 6. **Moments** ([look.md](look.md#moments)): the realm breakthrough banner starts half a second after the moment at the hero's feet. The achievement banner is a plate with its medal and a brass bar; it enters in 180 ms and leaves in 130 ms.
@@ -118,9 +118,14 @@ The two things another player can put on the screen, on `HudPlate`:
 
 Crafting, the forge with its enchant and gem tabs, repair, the character sheet, the two skill windows and the build palette are put together from the shared parts. What they add to the rules above:
 
-1. **One thing once**: a price, a requirement or a value is written in one place. A skill's requirement stands at the right of its name (skills) or on the card's last row (Skill Master).
+1. **One thing once**: a price, a requirement or a value is written in one place. A skill's facts and requirement stand on its page alone.
 2. **Why not**: a disabled action says why next to it, and that is the one place in red. A shortfall on the forge, crafting or the character sheet (a material, a price the Potential cannot pay) is a muted number beside what the player has, with the cross of rule 11; repair still writes it in the danger colour.
-3. **Cards of a skill** keep the summary to two lines; hovering shows all of it.
+3. **Skills** (both windows) are a wall and a page. The wall holds every skill as an icon over its rank pips, active above
+   passive; an unlearned one is dim under a lock and can still be chosen, and hovering shows the name alone. The page
+   holds the chosen one: its facts with what the next rank changes in green, its summary, and what that rank asks for,
+   what one has before what it takes. The Skill Master's page ends in the button with the reason it is off, or in the
+   training's gauge; the character's window has the nine slots of the bar under both, under the bar's key names. A rank
+   gained swells its pip and rings the icon.
 4. **Spending** asks with `UiConfirmDialog`: Tab reaches Cancel first, and Enter spends only while the action button has the focus.
 5. **Build palette**: cards are 96 units high and nothing is written over the picture. The corner number is the hammer tier still needed, a gold dot means materials are short. Categories with more than eight pieces have a pager, and the wheel turns the same pages.
 
@@ -134,9 +139,15 @@ Crafting, the forge with its enchant and gem tabs, repair, the character sheet, 
 
 **Crafting** has the same stage at the head of the recipe, 96 units high, with the result on it at 80. A thing that fills its stage has a stronger light, and the foot of the stage takes the colour of its rarity. Beside it stand the name (written smaller rather than cut), what the thing is good for, and one line with the station and how many are owned; the station is green in reach, and red only as the reason beside the button. When the number owned of the shown result rises, the thing swells and the rise stands over it for half a second. The pin is at the foot, beside the quantity. Tab passes no button that cannot be pressed; every ingredient row is a stop, for its card. A line of the pinned tracker that became ready is lit once, for 300 ms, with its notice.
 
+## The bag
+
+The title row holds four square signs of pixel glyphs beside the cross, in this order: Potential (flame), skills (open book), a gap, quick stack (arrow into a chest), sort (falling bars). No words: a pointer or the keyboard's focus opens a tip with the name, one line of what it does and, where there is one, what waits or why it cannot be used. Something to spend or a skill in training lights a small dot on its sign and adds a line to its tip, so colour is never the only mark.
+
+The hero's card, top to bottom: name; `SM` power and `TN` Potential by the rule of the player frame (`FittedAmount`), `TN` green when it pays for a price; gold and diamonds; six rows (health, attack, armour, magic resistance, critical, dodge) with the words, writers and tips of `SheetValues`. The figure takes the larger share of its card; with a long thing in hand or a tall hat it stands smaller, so that all of it stays inside the well.
+
 ## The character sheet
 
-The window about the hero shows the hero. Left card: the name across it, the bust of one's own look in a well framed in the realm's colour, and beside it title or realm, level, Power and a gauge of the way to the next realm. Under them every one of the 14 values in its group (`SheetValues`, one list for words, writer and tip). Right card: the Potential as one number beside its flame sign, then one row per attribute with its points of the cap, what a point gives, a thin gauge of the cap at its foot and the price as sign and number. A price that can be paid is light and its plus ember; one that cannot is muted with a cross. When the Potential pays for no open price one line under the header says where it comes from. A value a point would change is green with a small arrow before the new number. Resting on a value or a row, or on a plus by keyboard, opens a tip with the numbers of the synced rules.
+The window about the hero shows the hero. Left card: the name across it, the bust of one's own look in a well framed in the realm's colour, and beside it title or realm, level, Power and a gauge of the way to the next realm, and under the well how much is missing to it. Under them every one of the 14 values in its group (`SheetValues`, one list for words, writer and tip). Right card: the Potential as one number beside its flame sign, then one row per attribute with its points of the cap, what a point gives, a thin gauge of the cap at its foot and the price as sign and number. A price that can be paid is light and its plus ember; one that cannot is muted with a cross. When the Potential pays for no open price one line under the header says where it comes from. A value a point would change is green with a small arrow before the new number. Resting on a value or a row, or on a plus by keyboard, opens a tip with the numbers of the synced rules.
 
 ## The codex
 
@@ -169,5 +180,8 @@ the cluster, `SlotReactions` every timer of a slot, `CooldownSweep` the veil of 
    ready again pops. Reduce Motion keeps a still ring; Low draws no ring and no `+N`.
 6. **Cooldowns** are a clockwise veil of at most nine triangles with a quiet hand at its edge. A waiting skill slot shows
    its dimmed icon and one number, whole seconds and under one second a decimal, with no key, cost or rank; ready, it
-   shows the key and the mana cost, and its ranks are in the tooltip (`SkillSlotFace`).
+   shows the key and the mana cost, and its ranks are in the tooltip (`SkillSlotFace`). A slot says one thing, a wait
+   before a lock before a lack: short of mana or stamina, the icon is dim and a bar at its foot, in that pool's colour,
+   fills towards the cost (`SkillSlotReading`). A skill ready again is white for 90 ms before it pops; Reduce Flashes
+   takes the white and the ring to 35 %. The tooltip says the same facts as the page (`SkillFacts`).
 7. **Chat** has no box until it is hovered or typed in ([chat.md](../social/chat.md)).

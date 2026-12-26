@@ -34,6 +34,9 @@ internal sealed class SlotReactions
 
     internal const float GainLabelSeconds = 0.5f;
 
+    /// <summary>Seconds the icon of a skill that is ready again is white, before its pop.</summary>
+    internal const float ReadyWhiteSeconds = 0.09f;
+
     /// <summary>Seconds of the pop of a skill that is ready again.</summary>
     internal const float ReadySeconds = 0.18f;
 
@@ -43,6 +46,7 @@ internal sealed class SlotReactions
     private const float PressRingGrow = 6f;
     private const float StaticRingGrow = 3f;
     private const float LabelRise = 14f;
+    private const float FlashShare = 0.35f;
     private const float Old = 1000f;
 
     private readonly float[] _press = new float[SlotCount];
@@ -224,14 +228,21 @@ internal sealed class SlotReactions
     }
 
     /// <summary>Gets the scale of a skill slot that just became ready; <paramref name="slot"/> counts within the skill bar.</summary>
-    internal float ReadyPop(int slot, bool reduceMotion) => reduceMotion || _ready[Skill(slot)] >= ReadySeconds
-        ? 1f
-        : float.Lerp(ReadyScale, 1f, UiMotion.EaseOutCubic(_ready[Skill(slot)] / ReadySeconds));
+    internal float ReadyPop(int slot, bool reduceMotion)
+    {
+        float since = _ready[Skill(slot)] - ReadyWhiteSeconds;
+        return reduceMotion || since < 0f || since >= ReadySeconds ? 1f : float.Lerp(ReadyScale, 1f, UiMotion.EaseOutCubic(since / ReadySeconds));
+    }
+
+    /// <summary>Gets how white the icon of a skill that just became ready is; the slot counts within the skill bar.</summary>
+    internal float ReadyWhite(int slot, bool reduceFlashes) =>
+        _ready[Skill(slot)] >= ReadyWhiteSeconds ? 0f : reduceFlashes ? FlashShare : 1f;
 
     /// <summary>Gets how strong the ring of a skill that is ready again still is; the slot counts within the skill bar.</summary>
-    internal bool TryReadyRing(int slot, out float alpha)
+    internal bool TryReadyRing(int slot, bool reduceFlashes, out float alpha)
     {
-        alpha = Math.Clamp(1f - (_ready[Skill(slot)] / ReadySeconds), 0f, 1f);
+        float since = _ready[Skill(slot)] - ReadyWhiteSeconds;
+        alpha = since < 0f ? 0f : Math.Clamp(1f - (since / ReadySeconds), 0f, 1f) * (reduceFlashes ? FlashShare : 1f);
         return alpha > 0f;
     }
 

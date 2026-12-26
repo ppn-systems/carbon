@@ -48,7 +48,7 @@ public sealed class DesktopArchitectureTests
             .Where(static file =>
             {
                 string text = File.ReadAllText(file.Path);
-                return text.Contains("DrawItemIcon(", StringComparison.Ordinal) || text.Contains("DurabilityBarStyle.GetFill(", StringComparison.Ordinal);
+                return text.Contains("DrawItemIcon(", StringComparison.Ordinal) || text.Contains("InterfaceArt.Icon(", StringComparison.Ordinal) || text.Contains("DurabilityBarStyle.GetFill(", StringComparison.Ordinal);
             })
             .Select(static file => file.Name)
             .Order(StringComparer.Ordinal)];

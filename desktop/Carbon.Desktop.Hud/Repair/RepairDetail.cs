@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Rendering.Effects.Forge;
@@ -19,6 +18,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Repair;
 using Carbon.Maps.Building.Structures;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Repair;
 
@@ -240,6 +240,6 @@ internal sealed class RepairDetail
             return;
         }
 
-        StructureIcon.Draw(batch, anvil.Shapes, center, sizePx);
+        InterfaceArt.Structure(batch, anvil.Shapes, center, sizePx);
     }
 }

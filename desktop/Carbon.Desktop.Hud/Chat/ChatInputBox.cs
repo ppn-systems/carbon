@@ -6,12 +6,12 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Chat;
 
@@ -64,7 +64,7 @@ internal sealed class ChatInputBox
         }
 
         RectangleF badge = GetFeeBadgeRect(in panel);
-        VectorRigRenderer.DrawItemIcon(batch, diamond, new Vector2(badge.X + (FeeIconSize * 0.5f), badge.Y + (badge.Height * 0.5f)), FeeIconSize);
+        InterfaceArt.Icon(batch, diamond, new Vector2(badge.X + (FeeIconSize * 0.5f), badge.Y + (badge.Height * 0.5f)), FeeIconSize);
     }
 
     /// <summary>Draws the input line while typing and the fee number.</summary>

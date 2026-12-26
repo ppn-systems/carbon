@@ -110,6 +110,24 @@ public sealed class InventoryCardFocusTests : IDisposable
         _hud.Input.WindowPointer(moved).Should().Be(moved);
     }
 
+    [Theory]
+    [InlineData((byte)InventoryButton.Potentials)]
+    [InlineData((byte)InventoryButton.Skills)]
+    [InlineData((byte)InventoryButton.QuickStack)]
+    [InlineData((byte)InventoryButton.Sort)]
+    public void ASignTheKeyboardIsOn_GetsItsTipWithoutAMouse(byte button)
+    {
+        InventoryPage page = _hud.InventoryTab.Widget.PageAt(Width, Height);
+        RectangleF sign = InventoryButtons.Rect(in page, (InventoryButton)button);
+        for (int i = 0; i < 80 && _hud.Input.FocusedRect != sign; i++)
+        {
+            _hud.Input.MoveFocus(_world, backwards: false, Width, Height);
+        }
+
+        BagSignTips.At(in page, _hud.Input.WindowPointer(mouse: null)).Should().Be((InventoryButton)button);
+        BagSignTips.At(in page, _hud.Input.WindowPointer(new Vector2(5f, 5f))).Should().Be((InventoryButton)button, "a resting mouse does not take it away");
+    }
+
     [Fact]
     public void ACarriedStack_StaysUnderThePointer_WhileTheKeyboardIsOnAControl()
     {

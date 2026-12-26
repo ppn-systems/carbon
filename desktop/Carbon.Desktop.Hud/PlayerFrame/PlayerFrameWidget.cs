@@ -4,18 +4,20 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Rendering;
-using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Config;
+using Carbon.Graphics.Batching.ArtPixels;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.PlayerFrame;
 
@@ -34,8 +36,11 @@ internal sealed class PlayerFrameWidget
     /// <summary>How long a hit washes the portrait.</summary>
     public const float HurtSeconds = 0.18f;
 
-    private const float WellSize = 40f;
-    private const float WellInset = 6f;
+    private const float WellSize = 44f;
+    private const float WellInset = 4f;
+    private const float PortraitSide = 50f;
+    private const float NameGap = 6f;
+    private const int NameLetters = 8;
     private const float TextX = WellInset + WellSize + 8f;
     private const float RightPadding = 8f;
     private const float GaugeHeight = 6f;
@@ -48,9 +53,11 @@ internal sealed class PlayerFrameWidget
     private static readonly ColorRgba s_hurt = new(200, 24, 24, HurtAlpha);
 
     private readonly PortraitBust _bust = new();
+    private readonly FittedAmount _power = new("hud.power_short", "power");
+    private readonly PowerWayTip _tip = new();
     private (ulong Power, int Version, ProgressionConfig? Progression) _textKey;
-    private string _powerText = string.Empty;
     private string _realmText = string.Empty;
+    private ulong _amount;
     private float _lastHealth = float.MaxValue;
     private float _hurtLeft;
 
@@ -62,9 +69,6 @@ internal sealed class PlayerFrameWidget
 
     /// <summary>Gets the realm's tier, which picks the frame's colour.</summary>
     internal byte Tier { get; private set; } = 1;
-
-    /// <summary>Gets the power line, "SM 1.2K / 5K"; only the first number in the last realm.</summary>
-    internal string PowerText => _powerText;
 
     /// <summary>Gets how red the portrait is washed now; 0 when the player was not just hit.</summary>
     internal byte WashAlpha(bool reduceFlashes) => _hurtLeft > 0f ? (reduceFlashes ? HurtAlphaReduced : HurtAlpha) : (byte)0;
@@ -83,7 +87,7 @@ internal sealed class PlayerFrameWidget
         _lastHealth = health;
         ProgressionConfig? progression = world.Progression?.Current;
         (ulong, int, ProgressionConfig?) key = (world.LocalPlayerPower, GameText.Current.Version, progression);
-        if (key != _textKey || _powerText.Length == 0)
+        if (key != _textKey || _realmText.Length == 0)
         {
             _textKey = key;
             this.Refresh(world.LocalPlayerPower, progression);
@@ -112,19 +116,31 @@ internal sealed class PlayerFrameWidget
         RectangleF well = Well();
         if (art is not null && CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out CompiledVectorRig? rig, out CharacterPalette palette) && rig is not null)
         {
-            VectorRigRenderer.DrawPortraitRig(batch, _bust.Of(rig), well.Center + new Vector2(0f, 2f), 46f, Direction8.South, "idle", animTime, palette: palette, art: art);
+            InterfaceArt.Portrait(batch, _bust.Of(rig), well.Center + new Vector2(0f, 2f), PortraitSide, art, animTime, palette: palette);
         }
 
         byte wash = this.WashAlpha(reduceFlashes);
         if (wash > 0)
         {
+            // The wash is part of the figure's layer, so it lies over the face and not under it.
+            using ArtPixelScope scope = InterfaceArt.Scope(batch);
             batch.FillRectangle(in well, s_hurt with { A = wash });
         }
 
         batch.DrawRectangle(new RectangleF(well.X - 1f, well.Y - 1f, well.Width + 2f, well.Height + 2f), PowerRealmPalette.Accent(this.Tier), 2f);
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, string name)
+    /// <summary>Gets the Power line beside <paramref name="name"/>: exact while the name keeps its first letters.</summary>
+    internal string PowerLine(BitmapFont font, string name)
+    {
+        ArgumentNullException.ThrowIfNull(font);
+        ArgumentNullException.ThrowIfNull(name);
+        float line = Width - TextX - RightPadding;
+        float room = line - NameGap - LeastNameWidth(font, name);
+        return _power.Get(_amount, room, font, UiMetrics.CaptionScale);
+    }
+
+    public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, string name, Vector2? mouse, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
@@ -132,10 +148,24 @@ internal sealed class PlayerFrameWidget
         float x = frame.X + TextX;
         float right = frame.Right - RightPadding;
         ColorRgba outline = UiPalette.TextOutline;
-        float powerWidth = font.MeasureString(_powerText, scale: UiMetrics.CaptionScale).Width;
-        spriteBatch.DrawOutlinedString(font, _powerText, new Vector2(MathF.Floor(right - powerWidth), frame.Y + 7f), UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
-        UiText.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(x, frame.Y + 5f), right - powerWidth - x - 6f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+        string power = this.PowerLine(font, name);
+        float powerWidth = font.MeasureString(power, scale: UiMetrics.CaptionScale).Width;
+        spriteBatch.DrawOutlinedString(font, power, new Vector2(MathF.Floor(right - powerWidth), frame.Y + 7f), UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, name, new Vector2(x, frame.Y + 5f), right - powerWidth - x - NameGap, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         UiText.DrawTruncatedOutlinedString(spriteBatch, font, _realmText, new Vector2(x, frame.Y + 24f), right - x, PowerRealmPalette.Accent(this.Tier), outline, UiMetrics.CaptionScale);
+        RectangleF gauge = Gauge();
+        RectangleF reach = new(gauge.X, gauge.Y - 4f, gauge.Width, gauge.Height + 8f);
+        if (mouse is { } at && reach.Contains(at) && _tip.Text(_amount, _textKey.Progression) is { Length: > 0 } tip)
+        {
+            TextTip.Draw(spriteBatch, skin, font, tip, in reach, viewportWidth, viewportHeight);
+        }
+    }
+
+    // The width the first letters of the name take, with the dots of a cut name.
+    private static float LeastNameWidth(BitmapFont font, string name)
+    {
+        float width = font.MeasureString(name.AsSpan(0, Math.Min(NameLetters, name.Length)), scale: UiMetrics.BodyScale).Width;
+        return name.Length > NameLetters ? width + font.MeasureString("..", scale: UiMetrics.BodyScale).Width : width;
     }
 
     private static RectangleF Well() => new(HudLeftColumn.X + WellInset, Top + WellInset, WellSize, WellSize);
@@ -151,12 +181,9 @@ internal sealed class PlayerFrameWidget
         // Empty until the realms are synced.
         PowerRealmProgress? way = progression?.PowerRealms.ProgressOf(power);
         PowerRealmTierConfig? realm = way?.Current;
-        PowerRealmTierConfig? next = way?.Next;
         this.Tier = realm?.Tier ?? 1;
         this.Progress = way?.Share ?? 0f;
         _realmText = GameText.PowerRealmName(realm?.Code ?? "forsaken_stray");
-        _powerText = next is null
-            ? GameText.Format("hud.player_power_last", TextArg.Compact("power", power))
-            : GameText.Format("hud.player_power", TextArg.Compact("power", power), TextArg.Compact("next", next.MinPower));
+        _amount = power;
     }
 }
