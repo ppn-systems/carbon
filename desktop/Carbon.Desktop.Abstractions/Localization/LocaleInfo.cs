@@ -16,6 +16,9 @@ public sealed class LocaleInfo
     /// <summary>Gets or sets how this language writes numbers (the <c>group</c> and <c>decimal</c> marks, ADR-141).</summary>
     public NumberText Numbers { get; set; } = NumberText.English;
 
+    /// <summary>Gets or sets how this language writes a day (the <c>date</c> format, ADR-141).</summary>
+    public string DateFormat { get; set; } = "yyyy-MM-dd";
+
     /// <summary>Gets or sets the ordered UI font stack (primary first) under <c>resources/fonts</c>.</summary>
     public List<LocaleFontFace> Fonts { get; set; } = [];
 

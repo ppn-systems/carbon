@@ -17,7 +17,7 @@ public sealed class ClientIniFileTests
     [Fact]
     public void LocaleManifest_FromIni_ReadsLocalesAndFontStacks()
     {
-        IniDocument doc = IniDocument.Parse("[general]\ndefault = en\nwordmark = w.ttf@16\n[locale.en]\nname = English\nfonts = a.ttf@16, b.ttf@12.5\ngroup = ,\ndecimal = .\n[locale.vi]\nname = Tiếng Việt\nfonts = b.ttf@20\ngroup = .\ndecimal = ,\n");
+        IniDocument doc = IniDocument.Parse("[general]\ndefault = en\nwordmark = w.ttf@16\n[locale.en]\nname = English\nfonts = a.ttf@16, b.ttf@12.5\ngroup = ,\ndecimal = .\ndate = yyyy-MM-dd\n[locale.vi]\nname = Tiếng Việt\nfonts = b.ttf@20\ngroup = .\ndecimal = ,\ndate = dd/MM/yyyy\n");
 
         LocaleManifest manifest = LocaleManifest.FromIni(doc);
 
@@ -50,6 +50,16 @@ public sealed class ClientIniFileTests
         Action read = () => LocaleManifest.FromIni(doc);
 
         read.Should().Throw<IniFormatException>();
+    }
+
+    [Fact]
+    public void A_language_without_date_is_refused_by_name()
+    {
+        IniDocument doc = IniDocument.Parse("[general]\nwordmark = w.ttf@16\n[locale.en]\nname = English\nfonts = a.ttf@16\ngroup = ,\ndecimal = .\n");
+
+        Action read = () => LocaleManifest.FromIni(doc);
+
+        read.Should().Throw<IniFormatException>().WithMessage("*[locale.en]*'date'*");
     }
 
     [Fact]
