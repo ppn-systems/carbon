@@ -19,7 +19,7 @@ public sealed class HearthVoiceTests
     {
         HearthVoice voice = new(_stage.Audio);
 
-        voice.Update(new Surroundings { WorldKind = kind, Rain = 0.8f }, Vector2.Zero);
+        voice.Update(new Surroundings { WorldKind = kind, Rain = new Rainfall(0.8f, RainPlace.OpenSky) }, Vector2.Zero);
 
         _stage.Heard().Should().HaveCount(loops);
     }

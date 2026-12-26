@@ -6,8 +6,8 @@ using System.Globalization;
 namespace Carbon.Desktop.Abstractions.Localization;
 
 /// <summary>
-/// The one owner of written time (ADR-141 D5): words for a length of time, a clock for a running countdown, and the short
-/// labels under icons.
+/// The one owner of written time (ADR-141 D5): words for a length of time, a clock for a running countdown, the short
+/// labels under icons, and a day as the language writes it.
 /// </summary>
 public static class DurationTextFormatter
 {
@@ -85,6 +85,12 @@ public static class DurationTextFormatter
         Span<char> buffer = stackalloc char[ClockLength];
         return new string(buffer[..FormatClock(seconds, buffer)]);
     }
+
+    /// <summary>Writes the day of <paramref name="moment"/>, in its own offset, as the language writes a day.</summary>
+    public static string Day(DateTimeOffset moment) => moment.ToString(GameText.Current.Locale.DateFormat, CultureInfo.InvariantCulture);
+
+    /// <summary>Writes <see cref="Day"/> followed by the hour and minute.</summary>
+    public static string DayAndTime(DateTimeOffset moment) => string.Create(CultureInfo.InvariantCulture, $"{Day(moment)} {moment:HH:mm}");
 
     /// <summary>The seconds of a clock a template places itself (<c>2:05</c>): two digits.</summary>
     public static string ClockPart(int seconds) => seconds.ToString("00", CultureInfo.InvariantCulture);

@@ -44,7 +44,7 @@ public sealed class UiSettingsStore
     public void Tell(IPlayerFileGroup group) => this.Changed?.Invoke(group);
 
     /// <summary>Writes a group, leaving the other lines of the file as they stand.</summary>
-    public void Save(IPlayerFileGroup group) => _file.Save(group);
+    public void Save(IPlayerFileGroup group) => _ = _file.Save(group);
 
     internal static PlayerGroupFile Open(string? path, TextWriter? diagnostics) => new(
         path,

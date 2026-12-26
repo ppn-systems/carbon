@@ -133,7 +133,7 @@ internal static class MenuCaptureScenes
         if (string.Equals(heroes.Profile.Name, HeroProfile.DefaultName, StringComparison.OrdinalIgnoreCase))
         {
             heroes.Profile.Name = flow.Options.CharacterName;
-            heroes.Save(heroes.Profile);
+            _ = heroes.Save(heroes.Profile);
         }
     }
 
