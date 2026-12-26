@@ -176,8 +176,8 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
             expectedItemId = (ushort)target.ItemId;
             int tier = rules.GetItemTier(target.ItemId);
             long gold = action == EnchantAction.Enchant
-                ? rules.Enchantments.GetEnchantGold(tier, target.Enchantments.AppliedCount)
-                : rules.Enchantments.GetServiceGold(tier, target.Enchantments.AppliedCount);
+                ? rules.Enchantments.Cost.GetEnchantGold(tier, target.Enchantments.AppliedCount)
+                : rules.Enchantments.Cost.GetServiceGold(tier, target.Enchantments.AppliedCount);
             if (_inventory.Container.CountItem(scrollItemId) < 1 || _local.Gold < gold)
             {
                 return false;

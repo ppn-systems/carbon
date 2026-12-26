@@ -102,7 +102,7 @@ internal sealed class LuckyWheelModalWidget
             return ActionKind.DismissShowcase;
         }
 
-        if (!table.IsConfigured || world.LuckyWheel.IsPending)
+        if (world.LuckyWheel.IsPending)
         {
             return ActionKind.None;
         }
@@ -151,7 +151,7 @@ internal sealed class LuckyWheelModalWidget
         _lacksMulti = CheckSpin(f.World, table, table.MultiSpinCost, table.MultiSpinCount) == LuckyWheelSpinCheck.MissingTickets;
 
         int hovered = _prizes.Read(in f, in layout, table, out RectangleF anchor);
-        bool showcase = _spin.IsShowcaseOpen && _spin.Wedges.Length > 0 && table.IsConfigured;
+        bool showcase = _spin.IsShowcaseOpen && _spin.Wedges.Length > 0;
         int onWheel = !showcase && f.Mouse is { } at ? LuckyWheelDisc.WedgeAt(in layout, at, table.Wedges.Length, _spin.WheelAngle) : -1;
         if (onWheel >= 0)
         {
@@ -170,7 +170,7 @@ internal sealed class LuckyWheelModalWidget
         }
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        this.DrawSkin(in f, in layout, table, hovered, pending, pointerDown);
+        this.DrawSkin(in f, in layout, hovered, pending, pointerDown);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
@@ -198,7 +198,7 @@ internal sealed class LuckyWheelModalWidget
     }
 
     private void DrawSkin(
-        in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, int hovered, bool pending, bool pointerDown)
+        in HudWindowFrame f, in LuckyWheelLayout layout, int hovered, bool pending, bool pointerDown)
     {
         RectangleF panel = layout.Window;
         RectangleF close = layout.Close;
@@ -212,7 +212,7 @@ internal sealed class LuckyWheelModalWidget
             return;
         }
 
-        bool ready = table.IsConfigured && !pending;
+        bool ready = !pending;
         Button(in f, layout.SpinOne, UiButtonKind.Primary, pointerDown, ready && !_lacksSingle);
         Button(in f, layout.SpinMany, UiButtonKind.Primary, pointerDown, ready && !_lacksMulti);
     }
@@ -224,7 +224,7 @@ internal sealed class LuckyWheelModalWidget
         _header.DrawIcons(in f, in layout, table);
         LuckyWheelDisc.DrawGeometry(in f, in layout, table, _spin, onWheel);
         _prizes.DrawIcons(in f, in layout, table);
-        if (_spin.IsSpinning || !table.IsConfigured)
+        if (_spin.IsSpinning)
         {
             return;
         }
@@ -271,7 +271,7 @@ internal sealed class LuckyWheelModalWidget
             return cut;
         }
 
-        bool ready = table.IsConfigured && !pending;
+        bool ready = !pending;
         int version = GameText.Current.Version;
         string one = _spinOneLabel.Get(
             (table.SingleSpinCost, version), static k => GameText.Format("lucky_wheel.spin_one", new TextArg("cost", k.Cost)));

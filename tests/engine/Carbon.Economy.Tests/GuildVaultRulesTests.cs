@@ -70,7 +70,7 @@ public sealed class GuildVaultRulesTests
         ItemSlot[] vault = new ItemSlot[54];
         Array.Fill(vault, new ItemSlot(8, 1), 0, 18);
 
-        ItemSlot moved = GuildVaultRules.Deposit(bag, vault, capacity: 18, bagSlot: 0, vaultSlot: GuildVaultRules.AnySlot, quantity: 0, maxStack: 1);
+        ItemSlot moved = GuildVaultRules.Deposit(bag, vault, capacity: 18, bagSlot: 0, vaultSlot: StackTransfer.AnySlot, quantity: 0, maxStack: 1);
         ItemSlot locked = GuildVaultRules.Deposit(bag, vault, capacity: 18, bagSlot: 0, vaultSlot: 18, quantity: 0, maxStack: 1);
 
         Assert.Equal((true, true, 1), (moved.IsEmpty, locked.IsEmpty, bag.GetSlot(0).Quantity));

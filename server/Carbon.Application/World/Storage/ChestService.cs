@@ -18,8 +18,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
+using Carbon.Items.Storage;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Storage;
@@ -194,7 +193,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         }
 
         delta.Contents.SetChest(localX, localY, rolled);
-        _ = _stocked.Add(Pack(tileX, tileY));
+        _ = _stocked.Add(TileKey.Pack(tileX, tileY));
         _markChunkDirty(tileX, tileY);
         return true;
     }
@@ -235,7 +234,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         }
 
         delta.Contents.SetChest(localX, localY, chest);
-        _ = _stocked.Add(Pack(tileX, tileY));
+        _ = _stocked.Add(TileKey.Pack(tileX, tileY));
         _markChunkDirty(tileX, tileY);
         this.RefreshTileViewersLocked(tileX, tileY);
     }
@@ -269,7 +268,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
                 {
                     int tileX = (delta.ChunkX * Chunk2D.Size) + (kvp.Key % Chunk2D.Size);
                     int tileY = (delta.ChunkY * Chunk2D.Size) + (kvp.Key / Chunk2D.Size);
-                    _ = _stocked.Add(Pack(tileX, tileY));
+                    _ = _stocked.Add(TileKey.Pack(tileX, tileY));
                 }
             }
         }
@@ -333,7 +332,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
             return status;
         }
 
-        _viewers[connectionId] = Pack(tileX, tileY);
+        _viewers[connectionId] = TileKey.Pack(tileX, tileY);
         this.Queue(connectionId, OpStatus.Ok, tileX, tileY, (byte)pair.Capacity, primaryChest, secondaryChest);
         return OpStatus.Ok;
     }
@@ -380,8 +379,8 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         live.CopyTo(before);
 
         status = take
-            ? TakeInto(bag, workingPrimary, workingSecondary, capacity, chestSlot, bagSlot, quantity, expectedItemId, rules)
-            : PutFrom(bag, workingPrimary, workingSecondary, capacity, chestSlot, bagSlot, quantity, expectedItemId, rules);
+            ? ChestSlotRules.TakeInto(bag, workingPrimary, workingSecondary, capacity, chestSlot, bagSlot, quantity, expectedItemId, rules)
+            : ChestSlotRules.PutFrom(bag, workingPrimary, workingSecondary, capacity, chestSlot, bagSlot, quantity, expectedItemId, rules);
         if (status != OpStatus.Ok)
         {
             return status;
@@ -395,227 +394,10 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         }
 
         _markInventoryDirty(state);
-        _viewers[connectionId] = Pack(tileX, tileY);
+        _viewers[connectionId] = TileKey.Pack(tileX, tileY);
         ChestHalves halves = new(pair, primaryDelta!, existingPrimary, secondaryDelta, existingSecondary);
         this.Store(in halves, workingPrimary, workingSecondary);
         return OpStatus.Ok;
-    }
-
-    internal static OpStatus PutFrom(
-        InventoryContainer bag,
-        ChestState primary,
-        ChestState? secondary,
-        int capacity,
-        byte chestSlot,
-        ushort bagSlot,
-        ushort quantity,
-        ushort expectedItemId,
-        ItemRules rules)
-    {
-        if (bagSlot >= Math.Min(PlayerInventoryLayout.BagLimit, bag.Capacity))
-        {
-            return OpStatus.Invalid;
-        }
-
-        ItemSlot source = bag.GetSlot(bagSlot);
-        if (source.IsEmpty || source.ItemId > ushort.MaxValue || (expectedItemId != 0 && source.ItemId != expectedItemId))
-        {
-            return OpStatus.Conflict;
-        }
-
-        ushort itemId = (ushort)source.ItemId;
-        int maxStack = Math.Max(1, rules.GetMaxStackSize(itemId));
-        int wanted = quantity == 0 ? source.Quantity : Math.Min(quantity, source.Quantity);
-        if (!source.IsStackable)
-        {
-            wanted = 1;
-        }
-
-        int moved;
-        if (chestSlot == byte.MaxValue)
-        {
-            moved = PutAuto(primary, secondary, capacity, in source, itemId, wanted, maxStack);
-        }
-        else if (chestSlot < capacity)
-        {
-            moved = PutIntoSlot(primary, secondary, chestSlot, in source, itemId, wanted, maxStack);
-        }
-        else
-        {
-            return OpStatus.Invalid;
-        }
-
-        if (moved <= 0)
-        {
-            return OpStatus.Conflict;
-        }
-
-        int left = source.Quantity - moved;
-        bag.SetSlot(bagSlot, left > 0 ? source with { Quantity = left } : ItemSlot.Empty);
-        return OpStatus.Ok;
-    }
-
-    private static int PutIntoSlot(
-        ChestState primary,
-        ChestState? secondary,
-        int slotIndex,
-        in ItemSlot source,
-        ushort itemId,
-        int wanted,
-        int maxStack)
-    {
-        StoredItemSlot target = GetSlot(primary, secondary, slotIndex);
-        if (target.IsEmpty)
-        {
-            int placed = Math.Min(wanted, maxStack);
-            SetSlot(primary, secondary, slotIndex, ToStored(in source) with { Quantity = placed });
-            return placed;
-        }
-
-        if (target.ItemId == itemId && source.IsStackable && target.IsStackable)
-        {
-            int room = Math.Max(0, maxStack - target.Quantity);
-            int added = Math.Min(wanted, room);
-            if (added <= 0)
-            {
-                return 0;
-            }
-
-            float freshness = ItemSlot.MergeFreshness(target.FreshnessSeconds, source.FreshnessSeconds);
-            SetSlot(primary, secondary, slotIndex, target with { Quantity = target.Quantity + added, FreshnessSeconds = freshness });
-            return added;
-        }
-
-        return 0;
-    }
-
-    private static int PutAuto(
-        ChestState primary,
-        ChestState? secondary,
-        int capacity,
-        in ItemSlot source,
-        ushort itemId,
-        int wanted,
-        int maxStack)
-    {
-        int remaining = wanted;
-        if (source.IsStackable)
-        {
-            for (int i = 0; i < capacity && remaining > 0; i++)
-            {
-                StoredItemSlot target = GetSlot(primary, secondary, i);
-                if (!target.IsEmpty && target.ItemId == itemId && target.IsStackable && target.Quantity < maxStack)
-                {
-                    int room = maxStack - target.Quantity;
-                    int added = Math.Min(remaining, room);
-                    float freshness = ItemSlot.MergeFreshness(target.FreshnessSeconds, source.FreshnessSeconds);
-                    SetSlot(primary, secondary, i, target with { Quantity = target.Quantity + added, FreshnessSeconds = freshness });
-                    remaining -= added;
-                }
-            }
-        }
-
-        for (int i = 0; i < capacity && remaining > 0; i++)
-        {
-            if (GetSlot(primary, secondary, i).IsEmpty)
-            {
-                int placed = Math.Min(remaining, maxStack);
-                SetSlot(primary, secondary, i, ToStored(in source) with { Quantity = placed });
-                remaining -= placed;
-            }
-        }
-
-        return wanted - remaining;
-    }
-
-    private static OpStatus TakeInto(
-        InventoryContainer bag,
-        ChestState primary,
-        ChestState? secondary,
-        int capacity,
-        byte chestSlot,
-        ushort bagSlot,
-        ushort quantity,
-        ushort expectedItemId,
-        ItemRules rules)
-    {
-        if (chestSlot >= capacity)
-        {
-            return OpStatus.Invalid;
-        }
-
-        StoredItemSlot source = GetSlot(primary, secondary, chestSlot);
-        if (source.IsEmpty || (expectedItemId != 0 && source.ItemId != expectedItemId))
-        {
-            return OpStatus.Conflict;
-        }
-
-        int wanted = quantity == 0 ? source.Quantity : Math.Min(quantity, source.Quantity);
-        int maxStack = Math.Max(1, rules.GetMaxStackSize(source.ItemId));
-        ItemSlot incoming = ToItemSlot(in source) with { Quantity = wanted };
-
-        int moved;
-        int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, bag.Capacity);
-        if (bagSlot == ushort.MaxValue)
-        {
-            int remainder = PlayerInventoryLayout.TryAddBagItem(bag, in incoming, maxStack);
-            moved = wanted - remainder;
-        }
-        else if (bagSlot < bagLimit)
-        {
-            ItemSlot existing = bag.GetSlot(bagSlot);
-            if (existing.IsEmpty)
-            {
-                moved = Math.Min(wanted, maxStack);
-                bag.SetSlot(bagSlot, incoming with { Quantity = moved });
-            }
-            else if (existing.ItemId == source.ItemId && existing.IsStackable && incoming.IsStackable)
-            {
-                int room = Math.Max(0, maxStack - existing.Quantity);
-                moved = Math.Min(wanted, room);
-                if (moved <= 0)
-                {
-                    return OpStatus.Conflict;
-                }
-
-                bag.SetSlot(bagSlot, existing.MergeWith(in incoming, moved));
-            }
-            else
-            {
-                return OpStatus.Conflict;
-            }
-        }
-        else
-        {
-            return OpStatus.Invalid;
-        }
-
-        if (moved <= 0)
-        {
-            // Only "wherever it fits" can find no room at all; a chosen slot that takes none is in the way.
-            return bagSlot == ushort.MaxValue ? OpStatus.InventoryFull : OpStatus.Conflict;
-        }
-
-        int left = source.Quantity - moved;
-        SetSlot(primary, secondary, chestSlot, left > 0 ? source with { Quantity = left } : StoredItemSlot.Empty);
-        return OpStatus.Ok;
-    }
-
-    private static StoredItemSlot GetSlot(ChestState primary, ChestState? secondary, int slotIndex) =>
-        slotIndex < ChestState.SlotCount
-            ? primary.GetSlot(slotIndex)
-            : secondary!.GetSlot(slotIndex - ChestState.SlotCount);
-
-    private static void SetSlot(ChestState primary, ChestState? secondary, int slotIndex, in StoredItemSlot slot)
-    {
-        if (slotIndex < ChestState.SlotCount)
-        {
-            primary.SetSlot(slotIndex, in slot);
-        }
-        else
-        {
-            secondary!.SetSlot(slotIndex - ChestState.SlotCount, in slot);
-        }
     }
 
     private WorldMutationOutcome Execute(WorldCommand command)
@@ -814,14 +596,14 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         }
 
         ChestPair pair = ChestPairing.Resolve(_chunkWorld.Buildings, tileX, tileY, _ownerOf);
-        long self = Pack(tileX, tileY);
-        long first = pair.IsDouble ? Pack(pair.PrimaryX, pair.PrimaryY) : self;
-        long second = pair.IsDouble ? Pack(pair.SecondaryX, pair.SecondaryY) : self;
+        long self = TileKey.Pack(tileX, tileY);
+        long first = pair.IsDouble ? TileKey.Pack(pair.PrimaryX, pair.PrimaryY) : self;
+        long second = pair.IsDouble ? TileKey.Pack(pair.SecondaryX, pair.SecondaryY) : self;
         foreach (KeyValuePair<ulong, long> viewer in _viewers)
         {
             if (viewer.Key != connectionId && (viewer.Value == self || viewer.Value == first || viewer.Value == second))
             {
-                Unpack(viewer.Value, out int openX, out int openY);
+                (int openX, int openY) = TileKey.Unpack(viewer.Value);
                 if (this.HoldsRightLocked(viewer.Key, openX, openY))
                 {
                     return true;
@@ -834,7 +616,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
 
     private void UpdateStockedFlag(int tileX, int tileY, bool isEmpty)
     {
-        long key = Pack(tileX, tileY);
+        long key = TileKey.Pack(tileX, tileY);
         if (isEmpty)
         {
             _ = _stocked.Remove(key);
@@ -850,7 +632,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         _sweepScratch.Clear();
         foreach (long key in _stocked)
         {
-            Unpack(key, out int tileX, out int tileY);
+            (int tileX, int tileY) = TileKey.Unpack(key);
             if (!_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) || !IsChestTile(structure.Type))
             {
                 _sweepScratch.Add(key);
@@ -859,14 +641,14 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
 
         for (int i = 0; i < _sweepScratch.Count; i++)
         {
-            Unpack(_sweepScratch[i], out int tileX, out int tileY);
+            (int tileX, int tileY) = TileKey.Unpack(_sweepScratch[i]);
             this.SpillTileLocked(tileX, tileY);
         }
     }
 
     private void SpillTileLocked(int tileX, int tileY)
     {
-        long key = Pack(tileX, tileY);
+        long key = TileKey.Pack(tileX, tileY);
         _ = _stocked.Remove(key);
         if (_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) &&
             delta is not null)
@@ -884,7 +666,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
                         continue;
                     }
 
-                    ItemSlot drop = ToItemSlot(in slots[s]);
+                    ItemSlot drop = ChestSlotRules.ToItemSlot(in slots[s]);
                     float angle = s / (float)slots.Length * MathF.Tau;
                     Vector2 offset = new(MathF.Cos(angle) * 6f, MathF.Sin(angle) * 6f);
                     _groundLoot.Spawn(center + offset, in drop);
@@ -913,7 +695,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
 
     private void RefreshTileViewersLocked(int tileX, int tileY)
     {
-        long key = Pack(tileX, tileY);
+        long key = TileKey.Pack(tileX, tileY);
         if (!this.HasViewersForKey(key))
         {
             return;
@@ -981,8 +763,8 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
 
     private void BroadcastStatus(in ChestPair pair, ChestState? primary, ChestState? secondary)
     {
-        long primaryKey = Pack(pair.PrimaryX, pair.PrimaryY);
-        long secondaryKey = Pack(pair.SecondaryX, pair.SecondaryY);
+        long primaryKey = TileKey.Pack(pair.PrimaryX, pair.PrimaryY);
+        long secondaryKey = TileKey.Pack(pair.SecondaryX, pair.SecondaryY);
         byte capacity = (byte)pair.Capacity;
         foreach (KeyValuePair<ulong, long> viewer in _viewers)
         {
@@ -1037,22 +819,8 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         _outbound.Pending.ChestStatuses.Add(new OutboundChestStatus(connectionId, snapshot));
     }
 
-    private static StoredItemSlot ToStored(in ItemSlot s) =>
-        new((ushort)s.ItemId, s.Quantity, s.InstanceId, s.Durability, s.UpgradeLevel, s.FreshnessSeconds, s.Enchantments.PackedLines, s.Enchantments.AppliedCount, s.Sockets.Packed);
-
-    private static ItemSlot ToItemSlot(in StoredItemSlot s) =>
-        new(s.ItemId, s.Quantity, s.InstanceId, s.Durability, s.UpgradeLevel, s.FreshnessSeconds, new ItemEnchantments(s.EnchantLines, s.EnchantCount), new ItemSockets(s.Sockets));
-
     private static ulong Target(int tileX, int tileY) => (uint)tileX | ((ulong)(uint)tileY << 32);
 
     private static bool IsChestTile(StructureKind kind) =>
         kind is StructureKind.WoodChest or StructureKind.CryptChest;
-
-    private static long Pack(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
-
-    private static void Unpack(long key, out int tileX, out int tileY)
-    {
-        tileX = (int)(key >> 32);
-        tileY = (int)(uint)key;
-    }
 }

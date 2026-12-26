@@ -3,7 +3,6 @@
 using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Economy.Currency;
-using Carbon.Economy.Vault;
 using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Persistence;
@@ -18,7 +17,7 @@ internal sealed partial class HeldCharacterSettlement
         ItemSlot[] before = bag.Slots.ToArray();
         for (int i = 0; i < stacks.Length; i++)
         {
-            _ = GuildVaultRules.PutInBag(bag, in stacks[i], GuildVaultRules.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stacks[i].ItemId));
+            _ = StackTransfer.PutInBag(bag, in stacks[i], StackTransfer.AnySlot, _tables.ItemRules.GetMaxStackSize((ushort)stacks[i].ItemId));
         }
 
         CharacterRecord record = _persistence.BuildRecord(state, serializeInventory: true);
@@ -36,10 +35,10 @@ internal sealed partial class HeldCharacterSettlement
     /// </summary>
     public void Settle(Guid characterId, ReadOnlySpan<ItemSlot> stacks, ReadOnlySpan<int> slots, long gold, CurrencyReason reason, ulong counterparty)
     {
-        this.Settle(characterId, ItemSlot.Empty, GuildVaultRules.AnySlot, gold, reason, counterparty);
+        this.Settle(characterId, ItemSlot.Empty, StackTransfer.AnySlot, gold, reason, counterparty);
         for (int i = 0; i < stacks.Length; i++)
         {
-            this.Settle(characterId, stacks[i], i < slots.Length ? slots[i] : GuildVaultRules.AnySlot, 0L, reason);
+            this.Settle(characterId, stacks[i], i < slots.Length ? slots[i] : StackTransfer.AnySlot, 0L, reason);
         }
     }
 }

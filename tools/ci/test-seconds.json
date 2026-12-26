@@ -522,7 +522,6 @@
  "Carbon.Host.Tests.AuthServiceLoginThrottlingTests": 0.2,
  "Carbon.Host.Tests.AuthServiceParallelAttemptTests": 0.3,
  "Carbon.Host.Tests.AuthoritativeWorldMultiplayerTests": 12.6,
- "Carbon.Host.Tests.BalanceSimMirrorTests": 0.0,
  "Carbon.Host.Tests.BedroomRestTests": 1.9,
  "Carbon.Host.Tests.BoatWorldTests": 9.5,
  "Carbon.Host.Tests.BossSignatureWorldTests": 0.6,

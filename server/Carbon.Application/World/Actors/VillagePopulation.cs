@@ -66,7 +66,7 @@ internal sealed class VillagePopulation
                 for (int i = 0; i < chunk.PointsOfInterest.Count; i++)
                 {
                     PointOfInterest poi = chunk.PointsOfInterest[i];
-                    if (_populatedSites.Add(Chunk2D.PackKey(poi.TileX, poi.TileY)))
+                    if (_populatedSites.Add(TileKey.Pack(poi.TileX, poi.TileY)))
                     {
                         this.Populate(in poi);
                     }

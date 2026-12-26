@@ -24,5 +24,5 @@ internal sealed class TreasureRolls(GameplayEntropy entropy, IWorldClock clock)
 
     /// <summary>The generator of one filling of a chest: the fill time is in the key, so two fills roll apart (ADR-126 D4).</summary>
     public static DeterministicRandom ForChest(GameplayKey key, int tileX, int tileY, long filledAtUnixMs) =>
-        key.CreateRandom(GameplayDomain.Treasure, (ulong)filledAtUnixMs, (ulong)Chunk2D.PackKey(tileX, tileY));
+        key.CreateRandom(GameplayDomain.Treasure, (ulong)filledAtUnixMs, (ulong)TileKey.Pack(tileX, tileY));
 }
