@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Snapshots;
@@ -50,7 +51,7 @@ public sealed class RiftRuleOrderTests
         using RiftWorldFixture f = new();
         Hero[] party = await RunningAsync(f, RiftModifier.Withering, RiftModifier.ToxicFloor);
         Hero hero = party[0];
-        List<float> changes = InPoolForASecond(f, hero, Heal, null);
+        List<float> changes = InPoolForASecond(f, hero, Heal);
 
         float kept = Heal * RiftRules.WitheredHealing;
         changes.Should().ContainSingle(c => Near(c, kept - (Plenty * RiftRules.PoolShare)));
@@ -63,11 +64,28 @@ public sealed class RiftRuleOrderTests
         using RiftWorldFixture f = new();
         Hero[] party = await RunningAsync(f, RiftModifier.Volatile, RiftModifier.ToxicFloor);
         Hero hero = party[0];
-        List<float> changes = InPoolForASecond(f, hero, 0f, pool => f.Rift.Rifts.OnRiftMonsterKilledLocked(pool));
+        foreach ((Entity other, _, _, _) in f.Monsters().Skip(1))
+        {
+            f.SimulationOf(hero).DespawnEntity(other);
+        }
 
-        float blast = Plenty * RiftRules.ExplosionShare;
-        changes.Should().ContainSingle(c => Near(c, -blast - (Plenty * RiftRules.PoolShare)));
-        changes.FindAll(c => Near(c, -blast)).Should().HaveCount(changes.Count - 1);
+        // Up to the tick before a full second, the one in which the pool hurts.
+        while ((WorldProbe.Clock(f.Rift).CurrentTick + 1UL) % RiftWorldFixture.TickRate != 0UL)
+        {
+            f.Step(1);
+        }
+
+        (Entity entity, ulong networkId, _, _) = f.Monsters()[0];
+        Vector2 pool = Pool(f);
+        f.Move(hero, pool);
+        f.SimulationOf(hero).Entities.SetTransform(entity, f.SimulationOf(hero).Entities.GetTransform(entity) with { Position = pool });
+        f.Rift.Rewards.OnDamaged(f.State(hero), networkId, 1000f, true);
+        f.Rift.Deaths.Die(entity);
+        Give(f, hero, Plenty / 2f);
+        f.Step(1);
+
+        float expected = (Plenty / 2f) - (Plenty * RiftRules.ExplosionShare) - (Plenty * RiftRules.PoolShare);
+        f.Health(hero).Current.Should().BeApproximately(expected, 0.01f);
     }
 
     [Fact]
@@ -98,14 +116,19 @@ public sealed class RiftRuleOrderTests
         return party;
     }
 
-    // Holds the hero in a pool of the first, emptied room for the second in which every pool hurts once. Returns what
-    // each tick changed, from the health the tick before left.
-    private static List<float> InPoolForASecond(RiftWorldFixture f, Hero hero, float heal, System.Action<Vector2>? beforeTick)
+    private static Vector2 Pool(RiftWorldFixture f)
     {
-        f.RemoveMonsters();
         (int x, int y) = RiftArenaLayout.GetOrigin(0, 0);
         (float px, float py) = RiftArenaLayout.GetPoolOffset(2);
-        Vector2 pool = new((x + px) * f.Rift.TileSize, (y + py) * f.Rift.TileSize);
+        return new Vector2((x + px) * f.Rift.TileSize, (y + py) * f.Rift.TileSize);
+    }
+
+    // Holds the hero in a pool of the first, emptied room for the second in which every pool hurts once, healed before
+    // each tick. Returns what each tick changed, from the health the tick before left.
+    private static List<float> InPoolForASecond(RiftWorldFixture f, Hero hero, float heal)
+    {
+        f.RemoveMonsters();
+        Vector2 pool = Pool(f);
         Give(f, hero, Plenty / 2f);
         f.Move(hero, pool);
         f.Step(1);
@@ -113,11 +136,9 @@ public sealed class RiftRuleOrderTests
         List<float> changes = [];
         for (int tick = 0; tick < RiftWorldFixture.TickRate; tick++)
         {
-            // Without healing nothing is withered, so each tick may start full again; with it, the tick before counts.
-            float left = heal == 0f ? Plenty / 2f : f.Health(hero).Current;
+            float left = f.Health(hero).Current;
             Give(f, hero, left + heal);
             f.Move(hero, pool);
-            beforeTick?.Invoke(pool);
             f.Step(1);
             changes.Add(f.Health(hero).Current - left);
         }

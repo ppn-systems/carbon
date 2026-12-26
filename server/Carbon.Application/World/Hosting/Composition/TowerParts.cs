@@ -19,7 +19,7 @@ internal sealed class TowerParts
             return;
         }
 
-        TowerTicks ticks = new(built.Ground.Clock, built.Dependencies.TickRate);
+        ArenaTicks ticks = new(built.Ground.Clock, built.Dependencies.TickRate);
         TowerRuns runs = new(built.Dependencies.TileSize);
         TowerWaves waves = new(arenas, built.Ground.Entropy, ticks);
         TowerReports reports = new(built.Ground.Outbound, ticks);

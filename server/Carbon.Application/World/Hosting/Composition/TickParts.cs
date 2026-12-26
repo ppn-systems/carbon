@@ -19,8 +19,8 @@ internal sealed class TickParts
             built.Ground.Environment, built.Ground.Clock, built.Dependencies.TickRate, built.Dependencies.WorldKind == WorldKind.Overworld, built.Creature.Creatures, built.Ground.Entropy,
             new Weather.EnvironmentBroadcast(built.Ground.Players, built.Ground.Outbound));
         this.PlayerAttacks = new(built.Ground.Players, built.Character.StatusEffects, built.Action.Actions);
-        this.RiftPayoutStep = new(built.Ground.Traits, built.Arena.RiftPayouts, built.Ground.Players, built.Character.BagLocks, built.Character.Changes, built.Character.Chat, built.Ground.RewardDelivery);
-        this.ArenaDispatch = new(built.Arena.Arenas, built.Ground.Shared.TowerLedger, built.Arena.Rift, built.Ground.Logger);
+        this.RiftPayoutStep = new(built.Ground.Traits, built.Arena.Rift.Payouts, built.Ground.Players, built.Character.BagLocks, built.Character.Changes, built.Character.Chat, built.Ground.RewardDelivery);
+        this.ArenaDispatch = new(built.Arena.Arenas, built.Ground.Shared.TowerLedger, built.Arena.Rift.Saves, built.Ground.Logger);
         this.Despawns = new(built.Ground.Simulation, built.Creature.LyingLoot, built.Ground.ActorsByNetworkId, built.Hand.Projectiles);
         this.MonsterWatch = new(built.Creature.Creatures, built.Settlement.Replication, built.Dependencies.TileSize, built.Ground.Players, built.Ground.Simulation);
         HealthRegeneration regeneration = new(built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate, built.Character.Needs, built.Character.StatusEffects, built.Character.NeedsStatuses);

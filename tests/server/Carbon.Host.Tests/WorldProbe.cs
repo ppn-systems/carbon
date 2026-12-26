@@ -18,7 +18,6 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Rift;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Pets;
 using Carbon.Contracts.Common;
@@ -60,8 +59,6 @@ internal static class WorldProbe
     public static WorldTickClock Clock(AuthoritativeWorld world) => Parts(world).Clock;
 
     public static WorldEnvironmentState Environment(AuthoritativeWorld world) => Parts(world).Environment;
-
-    public static RiftService Rift(AuthoritativeWorld world) => Parts(world).Rift;
 
     /// <summary>What one blow records for taming, without the blow.</summary>
     public static void NoteTameDamage(AuthoritativeWorld world, PlayerState attacker, ulong monsterNetworkId, float damage)
@@ -124,7 +121,7 @@ internal static class WorldProbe
     }
 
     public static Task SaveRiftProgressAsync(AuthoritativeWorld world) =>
-        Rift(world).SaveRiftProgressAsync(CancellationToken.None);
+        Parts(world).RiftSaves?.SaveAsync(CancellationToken.None) ?? Task.CompletedTask;
 
     /// <summary>Owner and currency of every stack on the ground.</summary>
     public static List<(Guid Owner, CurrencyKind Currency)> GroundStacks(AuthoritativeWorld world)

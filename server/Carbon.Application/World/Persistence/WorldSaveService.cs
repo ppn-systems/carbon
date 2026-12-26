@@ -33,7 +33,7 @@ internal sealed class WorldSaveService
     private readonly WorldBountyCoordinator _worldBounties;
     private readonly CodexSaver _codex;
     private readonly TowerLedger _tower;
-    private readonly RiftService _rift;
+    private readonly RiftProgressSaves? _rift;
     private readonly OwedCharacters _owed;
     private readonly IWorldClock _clock;
     private readonly TimeProvider _time;
@@ -53,7 +53,7 @@ internal sealed class WorldSaveService
         WorldBountyCoordinator worldBounties,
         CodexSaver codex,
         TowerLedger tower,
-        RiftService rift,
+        RiftProgressSaves? rift,
         OwedCharacters owedCharacters,
         IWorldClock clock,
         TimeProvider time,
@@ -149,7 +149,10 @@ internal sealed class WorldSaveService
         }
 
         // After the collect and before the bags: a rift reward in a collected wallet has its day's count stored first.
-        await _rift.SaveRiftProgressAsync(ct).ConfigureAwait(false);
+        if (_rift is not null)
+        {
+            await _rift.SaveAsync(ct).ConfigureAwait(false);
+        }
 
         bool huntsFailed = false;
         try

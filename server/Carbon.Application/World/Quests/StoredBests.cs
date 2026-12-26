@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Application.World.Quests;
 
 /// <summary>The bests of one world on its own: its tower floors and its rift tiers.</summary>
-internal sealed class StoredBests(TowerLedger tower, RiftLedger? rifts, ILogger logger) : IStoredBests
+internal sealed class StoredBests(TowerLedger tower, RiftLedger rifts, ILogger logger) : IStoredBests
 {
     /// <inheritdoc/>
     public async Task<int> ReadBestAsync(QuestGoalKind kind, Guid characterId)
@@ -21,11 +21,6 @@ internal sealed class StoredBests(TowerLedger tower, RiftLedger? rifts, ILogger 
             if (kind == QuestGoalKind.TowerFloor)
             {
                 return (await tower.LoadTowerProgressAsync(characterId).ConfigureAwait(false)).HighestFloor;
-            }
-
-            if (rifts is null)
-            {
-                return 0;
             }
 
             await rifts.LoadAsync(characterId).ConfigureAwait(false);
