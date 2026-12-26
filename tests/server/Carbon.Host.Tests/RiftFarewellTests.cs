@@ -196,7 +196,7 @@ public sealed class RiftFarewellTests
         f.Move(party[1], position);
         f.SetHealth(party[1], f.Health(party[1]).Max);
         PlayerState killer = f.State(party[0]);
-        f.Rift.Rewards.OnDamaged(killer, networkId, 1000f, true);
+        f.Rift.HitPay.Pay(killer, networkId, 1000f, true);
         f.Rift.Deaths.Die(last);
         f.Step(2);
 

@@ -85,7 +85,7 @@ internal sealed class CommandHarness
         IServerStatusPort status = Substitute.For<IServerStatusPort>();
         status.DescribeStatus().Returns(["up=1"]);
         IServerBackupPort backup = Substitute.For<IServerBackupPort>();
-        backup.BackupAsync(default).ReturnsForAnyArgs(Task.FromResult((true, "written")));
+        backup.BackupAsync().Returns(Task.FromResult((true, "written")));
 
         this.Dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {

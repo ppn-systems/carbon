@@ -114,7 +114,7 @@ public sealed class LaunchWordsTests
         {
             "Provider" => launch.Database.Provider,
             "Connection" => launch.Database.ConnectionString,
-            "Seed" => launch.World.Seed,
+            "Seed" => launch.WorldSeed,
             "TcpPort" => launch.Listeners.TcpPort,
             "UdpPort" => launch.Listeners.UdpPort,
             "WebSocketHost" => launch.Listeners.WebSocketHost,
