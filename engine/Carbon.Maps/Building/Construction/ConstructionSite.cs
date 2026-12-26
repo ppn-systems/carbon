@@ -22,20 +22,18 @@ public sealed class ConstructionSite
     /// <param name="type">Structure type being built.</param>
     /// <param name="rotation">Placement rotation.</param>
     /// <param name="ownerId">Player id that placed the blueprint (0 = unowned).</param>
-    /// <param name="width">Rotated footprint width.</param>
-    /// <param name="height">Rotated footprint height.</param>
-    public ConstructionSite(StructureKind type, StructureRotation rotation, ulong ownerId, int width, int height)
+    /// <param name="footprint">The tiles it takes, rotated.</param>
+    public ConstructionSite(StructureKind type, StructureRotation rotation, ulong ownerId, Footprint footprint)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(width, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(height, 1);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(width, MaxFootprintSide);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(height, MaxFootprintSide);
+        ArgumentOutOfRangeException.ThrowIfLessThan(footprint.Width, 1, nameof(footprint));
+        ArgumentOutOfRangeException.ThrowIfLessThan(footprint.Height, 1, nameof(footprint));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(footprint.Width, MaxFootprintSide, nameof(footprint));
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(footprint.Height, MaxFootprintSide, nameof(footprint));
 
         this.Type = type;
         this.Rotation = rotation;
         this.OwnerId = ownerId;
-        this.Width = width;
-        this.Height = height;
+        this.Footprint = footprint;
         this.Stage = ConstructionStage.Blueprint;
     }
 
@@ -48,11 +46,8 @@ public sealed class ConstructionSite
     /// <summary>Gets the owning player id (0 = unowned).</summary>
     public ulong OwnerId { get; }
 
-    /// <summary>Gets the rotated footprint width.</summary>
-    public int Width { get; }
-
-    /// <summary>Gets the rotated footprint height.</summary>
-    public int Height { get; }
+    /// <summary>Gets the tiles the site takes.</summary>
+    public Footprint Footprint { get; }
 
     /// <summary>Gets the current stage (<see cref="ConstructionStage.Blueprint"/> or <see cref="ConstructionStage.Frame"/>).</summary>
     public ConstructionStage Stage { get; internal set; }
@@ -139,7 +134,7 @@ public sealed class ConstructionSite
     internal bool TryCopyFrom(ConstructionSite other)
     {
         if (other.Type != this.Type || other.Rotation != this.Rotation || other.OwnerId != this.OwnerId ||
-            other.Width != this.Width || other.Height != this.Height ||
+            other.Footprint != this.Footprint ||
             other.IsReplacement != this.IsReplacement)
         {
             return false;
@@ -156,7 +151,7 @@ public sealed class ConstructionSite
     /// <returns>The copy.</returns>
     public ConstructionSite Clone()
     {
-        ConstructionSite copy = new(this.Type, this.Rotation, this.OwnerId, this.Width, this.Height)
+        ConstructionSite copy = new(this.Type, this.Rotation, this.OwnerId, this.Footprint)
         {
             Stage = this.Stage,
             WorkDone = this.WorkDone,

@@ -49,7 +49,7 @@ internal sealed class PlotShelter
 
                 foreach (FarmPlot plot in plots)
                 {
-                    if (plot.SetRoofed(_chunkWorld.Buildings.IsRoofedAt(plot.TileX, plot.TileY), _climate.Now()))
+                    if (plot.SetRoofed(_chunkWorld.Buildings.Roofs.IsRoofedAt(plot.TileX, plot.TileY), _climate.Now()))
                     {
                         this.Keep(plot);
                     }

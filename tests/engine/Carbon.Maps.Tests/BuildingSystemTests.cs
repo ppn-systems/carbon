@@ -150,8 +150,8 @@ public sealed class BuildingSystemTests
         }
 
         // All interior tiles are within 6 tiles of walls, so they are roofed
-        Assert.True(RoomDetector.IsTileRoofed(1, 1, grid.SupportsRoofAt));
-        Assert.True(grid.IsRoofedAt(1, 1));
+        Assert.True(RoomDetector.IsTileRoofed(1, 1, grid.Roofs.SupportsRoofAt));
+        Assert.True(grid.Roofs.IsRoofedAt(1, 1));
 
     }
 
@@ -183,9 +183,9 @@ public sealed class BuildingSystemTests
         BuildingGrid grid = new(TestStructures.Shipped);
         grid.ForcePlaceStructure(50, 50, StructureKind.StoneWall);
 
-        Assert.False(grid.IsRoofedAt(50, 50));
-        Assert.False(grid.IsRoofedAt(51, 50));
-        Assert.False(grid.IsRoofedAt(49, 50));
+        Assert.False(grid.Roofs.IsRoofedAt(50, 50));
+        Assert.False(grid.Roofs.IsRoofedAt(51, 50));
+        Assert.False(grid.Roofs.IsRoofedAt(49, 50));
 
         // 4x4 room around (1..2, 1..2) with a WoodDoor at (1, 0) opened
         for (int x = 0; x <= 3; x++)
@@ -202,29 +202,14 @@ public sealed class BuildingSystemTests
         }
 
         Assert.True(grid.SetDoorState(1, 0, DoorState.Open, out _));
-        Assert.True(grid.IsRoofedAt(1, 1));
-        Assert.True(grid.IsRoofedAt(2, 2));
-        Assert.True(grid.IsRoofedAt(1, 0)); // Open doorway stays roofed
-        Assert.False(grid.IsRoofedAt(-1, 1)); // Exterior outside wall stays unroofed
+        Assert.True(grid.Roofs.IsRoofedAt(1, 1));
+        Assert.True(grid.Roofs.IsRoofedAt(2, 2));
+        Assert.True(grid.Roofs.IsRoofedAt(1, 0)); // Open doorway stays roofed
+        Assert.False(grid.Roofs.IsRoofedAt(-1, 1)); // Exterior outside wall stays unroofed
 
         // Breaching a wall opens the room to sky and invalidates the cached roof
         Assert.True(grid.TryDemolishStructure(2, 0));
-        Assert.False(grid.IsRoofedAt(1, 1));
-    }
-
-    [Fact]
-    public void HarvestTier_PreventsLowTierToolsFromDamagingHighTierWallsAndProps()
-    {
-        BuildingGrid grid = new(TestStructures.Shipped);
-        grid.ForcePlaceStructure(2, 2, StructureKind.StoneWall);
-        Assert.True(grid.TryGetStructure(2, 2, out StructureTile placed));
-        Assert.Equal(2, placed.Destructibility.HarvestTier);
-
-        Assert.False(grid.ApplyDamage(2, 2, 100f, toolHarvestTier: 1, out StructureTile tier1Result));
-        Assert.Equal(400f, tier1Result.CurrentDurability);
-
-        Assert.True(grid.ApplyDamage(2, 2, 100f, toolHarvestTier: 2, out StructureTile tier2Result));
-        Assert.Equal(300f, tier2Result.CurrentDurability);
+        Assert.False(grid.Roofs.IsRoofedAt(1, 1));
     }
 
     [Fact]

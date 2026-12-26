@@ -82,9 +82,9 @@ internal sealed class DefenceGrounds(
 
         delta.Battle.SetRuin(localX, localY, ruin);
         battle.Broken.Add((anchorX, anchorY));
-        for (int i = 0; i < ruin.Width * ruin.Height; i++)
+        foreach ((int x, int y) in ruin.Footprint)
         {
-            _ = _locked.Add((anchorX + (i % ruin.Width), anchorY + (i / ruin.Width)));
+            _ = _locked.Add((x, y));
         }
 
         markDirty(anchorX, anchorY);
@@ -101,9 +101,9 @@ internal sealed class DefenceGrounds(
     /// <summary>Unlocks a record's tiles and, once the structure stands again, forgets it.</summary>
     public void Release(int anchorX, int anchorY, DefenceRuin ruin, bool restored)
     {
-        for (int i = 0; i < ruin.Width * ruin.Height; i++)
+        foreach ((int x, int y) in ruin.Footprint)
         {
-            _ = _locked.Remove((anchorX + (i % ruin.Width), anchorY + (i / ruin.Width)));
+            _ = _locked.Remove((x, y));
         }
 
         if (restored && this.TryGetDelta(anchorX, anchorY, out ChunkDelta? delta))

@@ -75,7 +75,7 @@ internal sealed class RainSplashes
             (Vector2 at, float age) = this.PlaceOf(i, time, in view);
             int tx = (int)MathF.Floor(at.X / tileSize);
             int ty = (int)MathF.Floor(at.Y / tileSize);
-            if (chunkWorld.Buildings.IsRoofedAt(tx, ty))
+            if (chunkWorld.Buildings.Roofs.IsRoofedAt(tx, ty))
             {
                 continue;
             }
@@ -114,7 +114,7 @@ internal sealed class RainSplashes
         {
             for (int tx = _asked.Left; tx <= _asked.Right; tx++)
             {
-                _ = chunkWorld.Buildings.IsRoofedAt(tx, ty);
+                _ = chunkWorld.Buildings.Roofs.IsRoofedAt(tx, ty);
             }
         }
     }

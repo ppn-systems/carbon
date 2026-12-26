@@ -123,14 +123,14 @@ public sealed class BuildingGridTests
         private void Observe(int x, int y)
         {
             this.Write(
-                "observe", _grid.StructureCount, _grid.Revision, _grid.HasActiveTraps, _grid.IsRoofedAt(x, y),
-                _grid.IsSolidAt(x, y), _grid.IsInLight(x, y), _grid.IsNearCampfire(x, y, 3), _grid.HasStructuresInCell(x >> 4, y >> 4));
+                "observe", _grid.StructureCount, _grid.Revision, _grid.FiresAndTraps.HasActiveTraps, _grid.Roofs.IsRoofedAt(x, y),
+                _grid.IsSolidAt(x, y), _grid.Lights.IsInLight(x, y), _grid.FiresAndTraps.IsNearCampfire(x, y, 3), _grid.HasStructuresInCell(x >> 4, y >> 4));
         }
 
         private string State(int x, int y) => string.Join(
             ':',
-            _grid.StructureCount, _grid.Revision, _grid.HasActiveTraps, _grid.IsRoofedAt(x, y), _grid.IsInLight(x, y),
-            _grid.IsNearCampfire(x, y, 3), _grid.HasStructuresInCell(x >> 4, y >> 4));
+            _grid.StructureCount, _grid.Revision, _grid.FiresAndTraps.HasActiveTraps, _grid.Roofs.IsRoofedAt(x, y), _grid.Lights.IsInLight(x, y),
+            _grid.FiresAndTraps.IsNearCampfire(x, y, 3), _grid.HasStructuresInCell(x >> 4, y >> 4));
 
         private string Describe(in StructureTile tile) => string.Join(
             ':',

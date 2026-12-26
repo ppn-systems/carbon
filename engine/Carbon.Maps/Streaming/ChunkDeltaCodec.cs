@@ -75,7 +75,7 @@ internal static class ChunkDeltaCodec
 
         PropSection.Read(ref reader, delta.Props, currentTick);
         StructureSection.Read(ref reader, delta.Buildings, structures);
-        SiteSection.Read(ref reader, delta.Buildings);
+        SiteSection.Read(ref reader, delta.Buildings, chunkX, chunkY);
         RecordSection.Read(ref reader, delta.Buildings);
         PlantedSection.Read(ref reader, delta.Props);
         NoRoofSection.Read(ref reader, delta.Buildings);
@@ -84,7 +84,7 @@ internal static class ChunkDeltaCodec
         NameSection.Read(ref reader, delta.Contents);
         if (!reader.IsAtEnd)
         {
-            DefenceSection.Read(ref reader, delta.Battle, currentTick);
+            DefenceSection.Read(ref reader, delta.Battle, chunkX, chunkY, currentTick);
         }
 
         delta.Buildings.DropLeftOutRecords();
