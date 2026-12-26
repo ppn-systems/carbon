@@ -16,6 +16,9 @@ public interface IMailStore
     /// </summary>
     Task ExpireAsync(long nowUnixMs, long keepMs, CancellationToken ct = default);
 
+    /// <summary>Deletes the operations made at or before <paramref name="finishedBeforeUnixMs"/> (ADR-175 D6).</summary>
+    Task SweepAsync(long finishedBeforeUnixMs, CancellationToken ct = default);
+
     /// <summary>Finds a character by name, ignoring case, or <see langword="null"/>.</summary>
     Task<MailRecipient?> FindRecipientAsync(string name, CancellationToken ct = default);
 

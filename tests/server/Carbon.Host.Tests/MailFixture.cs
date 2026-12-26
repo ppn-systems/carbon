@@ -345,6 +345,8 @@ internal sealed class MailFixture : IDisposable
 
         public Task ExpireAsync(long nowUnixMs, long keepMs, CancellationToken ct = default) => this.Seen().ExpireAsync(nowUnixMs, keepMs, ct);
 
+        public Task SweepAsync(long finishedBeforeUnixMs, CancellationToken ct = default) => this.Seen().SweepAsync(finishedBeforeUnixMs, ct);
+
         public Task<MailRecipient?> FindRecipientAsync(string name, CancellationToken ct = default) => this.Seen().FindRecipientAsync(name, ct);
 
         public Task<MailInbox> ListAsync(Guid characterId, int page, int pageSize, long nowUnixMs, CancellationToken ct = default) =>
