@@ -41,7 +41,7 @@ A house keeps its roof on (`RoofOpacity`): whole from the street, 35 % over a he
 
 A sloped roof under snow carries it over three quarters of both slopes, lit `#E8EEF8` on the slope to the light and `#C4CEE4` on the other, `#9AA6C8` in its hollows, with a crest along the ridge. The cover ends in broken steps of 2 to 5 art pixels, a tongue here and there hangs over the eave with its shade under it, and the roof material shows at eaves and gables; never a straight lower edge. A flat roof keeps a drift along its rim, thicker in the upper left corner.
 
-A clay roof is flat: a parapet 4 art pixels wide with its lit crest, 3 art pixels of shade inside it on the top and left, a deck one value darker, beam ends every 8 art pixels under the south edge, and one cluster of roof things (awning, drying mat, jars or stair hatch) chosen by where the house stands.
+A clay roof is flat: on a rectangular house a parapet 4 art pixels wide with its lit crest, 3 art pixels of shade inside it on the top and left, a deck one value darker, beam ends every 8 art pixels under the south edge, and one cluster of roof things (awning, drying mat, jars or stair hatch) chosen by where the house stands. A room of another shape is still two flat halves with a line between them.
 
 ## Cliffs, facings and mounts
 
