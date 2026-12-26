@@ -70,7 +70,7 @@ public sealed class PropDomainTests
 
         // Load chunks around origin
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Data.Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Data.Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
 
         // Place a custom test tree at (200, 200)
         MapProp testTree = MapProp.Create(
@@ -92,13 +92,13 @@ public sealed class PropDomainTests
 
         // 1. Entity walking under canopy at (200, 180) -> 20px from trunk (outside collision radius 8 + 7 = 15)
         Vector2 canopyPos = new(200f, 180f);
-        bool collidedCanopy = world.ResolveCircleCollision(ref canopyPos, radius: 7f, uint.MaxValue, out _);
+        bool collidedCanopy = world.Physics.ResolveCircleCollision(ref canopyPos, radius: 7f, uint.MaxValue, out _);
         Assert.False(collidedCanopy);
         Assert.Equal(new Vector2(200f, 180f), canopyPos); // Position unchanged, player walks freely!
 
         // 2. Entity trying to step directly on the trunk/stump base -> 5px from CollisionCenter (inside 15px radius)
         Vector2 trunkPos = testTree.CollisionCenter + new Vector2(0f, 5f);
-        bool collidedTrunk = world.ResolveCircleCollision(ref trunkPos, radius: 7f, uint.MaxValue, out _);
+        bool collidedTrunk = world.Physics.ResolveCircleCollision(ref trunkPos, radius: 7f, uint.MaxValue, out _);
         Assert.True(collidedTrunk);
         // Entity should be pushed out along Y axis to at least 15px distance from CollisionCenter
         float newDist = Vector2.Distance(trunkPos, testTree.CollisionCenter);

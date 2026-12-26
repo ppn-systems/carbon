@@ -95,7 +95,7 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
 
     private static void DrawFoamAndFalls(in WorldFrame frame, GeometryBatch batch, ChunkMeshStore meshes)
     {
-        foreach (Chunk2D chunk in frame.Chunks.ActiveChunks)
+        foreach (Chunk2D chunk in frame.Chunks.Chunks.Active)
         {
             if (!frame.View.Shows(chunk, frame.TileSize))
             {
@@ -115,7 +115,7 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
     private static void DrawSolids(in WorldFrame frame, GeometryBatch batch)
     {
         float tileSize = frame.TileSize;
-        foreach (Chunk2D chunk in frame.Chunks.ActiveChunks)
+        foreach (Chunk2D chunk in frame.Chunks.Chunks.Active)
         {
             if (!frame.View.Shows(chunk, tileSize))
             {

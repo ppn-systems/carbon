@@ -32,7 +32,7 @@ internal sealed class PlayerExploration(
         this.MarkStreamedLocked(state, position);
         state.LastCodexTileX = tileX;
         state.LastCodexTileY = tileY;
-        return chunkWorld.GetTileAtWorld(tileX, tileY).Biome;
+        return chunkWorld.Chunks.LoadTile(tileX, tileY).Biome;
     }
 
     /// <summary>Takes the chunks around <paramref name="position"/> as streamed. Under the world lock.</summary>
@@ -52,7 +52,7 @@ internal sealed class PlayerExploration(
         {
             observer.LastCodexTileX = tileX;
             observer.LastCodexTileY = tileY;
-            BiomeKind biome = chunkWorld.GetTileAtWorld(tileX, tileY).Biome;
+            BiomeKind biome = chunkWorld.Chunks.LoadTile(tileX, tileY).Biome;
             codex.RecordBiomeLocked(observer, biome);
             quests.OnPlayerDeedLocked(observer, PlayerDeed.Reach, (uint)biome);
         }

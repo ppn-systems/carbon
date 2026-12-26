@@ -13,6 +13,6 @@ internal static class TestGround
     /// leaves it and loads it again needs a generator that lays the tile itself. A client and a server each lay their own.
     /// </summary>
     public static void LayTile(this ChunkWorld2D world, int worldTileX, int worldTileY, in MapTile tile) =>
-        world.GetOrCreateChunk(Chunk2D.ToChunkCoord(worldTileX), Chunk2D.ToChunkCoord(worldTileY))
+        world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(worldTileX), Chunk2D.ToChunkCoord(worldTileY))
             .SetTile(Chunk2D.ToLocalCoord(worldTileX), Chunk2D.ToLocalCoord(worldTileY), in tile);
 }

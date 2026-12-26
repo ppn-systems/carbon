@@ -95,7 +95,7 @@ public sealed class DeckStepTests
         ChunkWorld2D world = DeckGround.Build(bankHeight: 1);
         Ray2D ray = new(DeckGround.Centre(2, DeckGround.Deck), Vector2.UnitX, maxDistance: 10 * 32f);
 
-        Assert.False(world.RaycastWay(in ray, uint.MaxValue, out _));
+        Assert.False(world.Physics.RaycastWay(in ray, uint.MaxValue, out _));
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class DeckStepTests
         Vector2 position = new(7.5f * 32f, (5f * 32f) - 4f);
         Vector2 before = position;
 
-        Assert.False(world.ResolveCircleCollision(ref position, 8f, uint.MaxValue, out _));
+        Assert.False(world.Physics.ResolveCircleCollision(ref position, 8f, uint.MaxValue, out _));
         Assert.Equal(before, position);
     }
 
@@ -125,7 +125,7 @@ public sealed class DeckStepTests
         Vector2 position = new((4f * 32f) + 8f, (DeckGround.Deck * 32f) + 8f);
         Vector2 before = position;
 
-        Assert.False(world.ResolveCircleCollision(ref position, 6f, uint.MaxValue, out _));
+        Assert.False(world.Physics.ResolveCircleCollision(ref position, 6f, uint.MaxValue, out _));
         Assert.Equal(before, position);
     }
 }

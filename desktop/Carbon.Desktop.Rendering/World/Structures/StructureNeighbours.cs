@@ -88,7 +88,7 @@ internal static class StructureNeighbours
             return true;
         }
 
-        MapTile tile = world.PeekTileAtWorld(tx, ty);
+        MapTile tile = world.Ground.PeekTile(tx, ty);
         return !WaterWading.IsWater(tile.Biome) && tile.Biome != BiomeKind.SkyAbyss;
     }
 

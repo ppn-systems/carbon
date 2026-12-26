@@ -52,7 +52,7 @@ public sealed class SkyMarkTests
     {
         (ChunkWorld2D world, int x, int y) = House();
         world.Buildings.ForcePlaceStructure(x + 8, y + 2, StructureKind.WoodWall);
-        Chunk2D chunk = world.GetOrCreateChunk(x / Chunk2D.Size, y / Chunk2D.Size);
+        Chunk2D chunk = world.Chunks.GetOrCreate(x / Chunk2D.Size, y / Chunk2D.Size);
         ChunkSky sky = new();
 
         sky.Ask(chunk, world);
@@ -204,7 +204,7 @@ public sealed class SkyMarkTests
 
     private static GroundVertex[] Bake(ChunkWorld2D world, int tileX, int tileY)
     {
-        world.TryGetChunk(tileX / Chunk2D.Size, tileY / Chunk2D.Size, out Chunk2D? chunk).Should().BeTrue();
+        world.Chunks.TryGet(tileX / Chunk2D.Size, tileY / Chunk2D.Size, out Chunk2D? chunk).Should().BeTrue();
         ChunkMeshBuilder builder = new();
         new ChunkGeometryBaker().Bake(builder, chunk!, world, s_art);
         return builder.Vertices.ToArray();

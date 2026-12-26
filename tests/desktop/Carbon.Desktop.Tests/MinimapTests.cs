@@ -116,7 +116,7 @@ public sealed class MinimapTests
 
         new MinimapTerrainCache().Prepare(world, null, (0, 0, 0, 0), sink, 1).Should().Be(1);
 
-        world.TryGetChunk(0, 0, out Chunk2D? chunk).Should().BeTrue();
+        world.Chunks.TryGet(0, 0, out Chunk2D? chunk).Should().BeTrue();
         byte[] ground = new byte[ChunkPicture.PixelByteCount];
         byte[] biomes = new byte[Chunk2D.Size * Chunk2D.Size];
         ChunkBaker.Bake(chunk!, world, null, ground, biomes);
@@ -206,7 +206,7 @@ public sealed class MinimapTests
     public void Prepare_BakedPixels_InlandTilesUseThePaletteWithLedgesAcrossChunkEdges()
     {
         ChunkWorld2D world = StreamedWorld(out (int X, int Y) centre);
-        world.TryGetChunk(centre.X, centre.Y, out Chunk2D? chunk).Should().BeTrue();
+        world.Chunks.TryGet(centre.X, centre.Y, out Chunk2D? chunk).Should().BeTrue();
         byte[] baked = new byte[Chunk2D.Size * Chunk2D.Size * 4];
         ChunkBaker.Bake(chunk!, world, null, baked);
 
@@ -224,12 +224,12 @@ public sealed class MinimapTests
 
                 MapTile tile = chunk!.GetTile(lx, ly);
                 LedgeHeights heights = new(
-                    world.PeekTileAtWorld(wx, wy - 1).HeightLevel,
-                    world.PeekTileAtWorld(wx, wy - 2).HeightLevel,
-                    world.PeekTileAtWorld(wx - 1, wy).HeightLevel,
-                    world.PeekTileAtWorld(wx - 2, wy).HeightLevel,
-                    world.PeekTileAtWorld(wx, wy + 1).HeightLevel,
-                    world.PeekTileAtWorld(wx + 1, wy).HeightLevel);
+                    world.Ground.PeekTile(wx, wy - 1).HeightLevel,
+                    world.Ground.PeekTile(wx, wy - 2).HeightLevel,
+                    world.Ground.PeekTile(wx - 1, wy).HeightLevel,
+                    world.Ground.PeekTile(wx - 2, wy).HeightLevel,
+                    world.Ground.PeekTile(wx, wy + 1).HeightLevel,
+                    world.Ground.PeekTile(wx + 1, wy).HeightLevel);
                 ColorRgba expected = LedgeShading.Shade(MinimapPalette.GetTileColor(in tile, null), tile.HeightLevel, in heights, IsWater(tile), wx, wy);
                 Pixel(baked, lx, ly).Should().Be(expected, $"tile ({lx},{ly})");
                 checkedTiles++;
@@ -266,7 +266,7 @@ public sealed class MinimapTests
         {
             for (int cx = Chunk2D.ToChunkCoord(village.TileX) - 2; cx <= Chunk2D.ToChunkCoord(village.TileX) + 2; cx++)
             {
-                world.TryGetChunk(cx, cy, out Chunk2D? chunk).Should().BeTrue();
+                world.Chunks.TryGet(cx, cy, out Chunk2D? chunk).Should().BeTrue();
                 ChunkBaker.Bake(chunk!, world, null, pixels);
                 for (int ly = 1; ly < Chunk2D.Size - 1; ly++)
                 {
@@ -289,9 +289,9 @@ public sealed class MinimapTests
                         {
                             LedgeHeights heights = new(
                                 chunk.GetTile(lx, ly - 1).HeightLevel,
-                                world.PeekTileAtWorld(wx, wy - 2).HeightLevel,
+                                world.Ground.PeekTile(wx, wy - 2).HeightLevel,
                                 chunk.GetTile(lx - 1, ly).HeightLevel,
-                                world.PeekTileAtWorld(wx - 2, wy).HeightLevel,
+                                world.Ground.PeekTile(wx - 2, wy).HeightLevel,
                                 chunk.GetTile(lx, ly + 1).HeightLevel,
                                 chunk.GetTile(lx + 1, ly).HeightLevel);
                             ColorRgba plain = LedgeShading.Shade(MinimapPalette.GetTileColor(in tile, null), tile.HeightLevel, in heights, water: false, wx, wy);
@@ -400,9 +400,9 @@ public sealed class MinimapTests
     // Plain: no water edge, no tree canopy and no building on or around the tile.
     private static bool IsPlainTile(ChunkWorld2D world, Chunk2D chunk, int wx, int wy, int lx, int ly)
     {
-        bool water = IsWater(world.PeekTileAtWorld(wx, wy));
-        if (IsWater(world.PeekTileAtWorld(wx + 1, wy)) != water || IsWater(world.PeekTileAtWorld(wx - 1, wy)) != water ||
-            IsWater(world.PeekTileAtWorld(wx, wy + 1)) != water || IsWater(world.PeekTileAtWorld(wx, wy - 1)) != water ||
+        bool water = IsWater(world.Ground.PeekTile(wx, wy));
+        if (IsWater(world.Ground.PeekTile(wx + 1, wy)) != water || IsWater(world.Ground.PeekTile(wx - 1, wy)) != water ||
+            IsWater(world.Ground.PeekTile(wx, wy + 1)) != water || IsWater(world.Ground.PeekTile(wx, wy - 1)) != water ||
             world.Buildings.TryGetStructure(wx, wy, out _))
         {
             return false;

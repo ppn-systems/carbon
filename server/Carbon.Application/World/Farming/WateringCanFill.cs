@@ -31,7 +31,7 @@ internal sealed class WateringCanFill
     public OpStatus Fill(PlayerState state, in HeldTool held, int tileX, int tileY)
     {
         if (!string.Equals(held.Code, _rules.WateringCan, StringComparison.Ordinal) ||
-            _chunkWorld.GetWaterTierAt(tileX, tileY) == WaterDepthTier.Dry ||
+            _chunkWorld.Water.GetWaterTierAt(tileX, tileY) == WaterDepthTier.Dry ||
             !_tables.ItemRules.Items.TryGet(held.Stack.ItemId, out ItemArchetype? can))
         {
             return OpStatus.NotFound;

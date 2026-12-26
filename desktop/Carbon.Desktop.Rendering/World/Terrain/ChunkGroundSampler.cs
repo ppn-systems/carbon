@@ -53,7 +53,7 @@ internal sealed class ChunkGroundSampler
             {
                 _bakeTiles[((ly + BakeBorder) * BakeStride) + lx + BakeBorder] = (uint)lx < Chunk2D.Size && (uint)ly < Chunk2D.Size
                     ? chunk.GetTile(lx, ly)
-                    : world.PeekTileAtWorld(x0 + lx, y0 + ly);
+                    : world.Ground.PeekTile(x0 + lx, y0 + ly);
             }
         }
 

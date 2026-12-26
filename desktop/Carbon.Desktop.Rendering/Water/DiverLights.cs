@@ -74,7 +74,7 @@ internal sealed class DiverLights
             if (other.Kind != EntityKind.Player ||
                 (other.MaxHealth > 0f && other.CurrentHealth <= 0f) ||
                 !Reaches(in view, other.Position, Radius) ||
-                terrain.GetWaterDepthAt(other.Position) < WaterDepth.DeepFrom ||
+                terrain.Water.GetWaterDepthAt(other.Position) < WaterDepth.DeepFrom ||
                 BoatAboard.Is(world, in other))
             {
                 continue;

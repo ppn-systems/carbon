@@ -47,7 +47,7 @@ internal sealed class CreativePickPress(IWorldSession session, HudOverlayRendere
             return;
         }
 
-        if (session.ChunkWorld.TryPeekPropAt(tileX, tileY, out MapProp prop) &&
+        if (session.ChunkWorld.Props.TryPeekPropAt(tileX, tileY, out MapProp prop) &&
             !prop.Destructibility.IsDestroyed &&
             PropYields.All.TryGetValue(prop.Type, out string? code) &&
             session.Items.Rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? yield))

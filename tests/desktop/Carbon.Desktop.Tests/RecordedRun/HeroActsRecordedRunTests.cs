@@ -87,8 +87,8 @@ public sealed class HeroActsRecordedRunTests : IAsyncDisposable
     {
         float size = _run.TileSize;
         Vector2 Centre(int x, int y) => new((x + 0.5f) * size, (y + 0.5f) * size);
-        bool Free(int x, int y) => !_run.Session.ChunkWorld.TryGetPropAt(x, y, out _);
-        bool Afloat(int x, int y) => MovementSystem.IsAfloat(100f, Centre(x, y), _run.Session.ChunkWorld);
+        bool Free(int x, int y) => !_run.Session.ChunkWorld.Props.TryGetPropAt(x, y, out _);
+        bool Afloat(int x, int y) => MovementSystem.IsAfloat(100f, Centre(x, y), _run.Session.ChunkWorld.Physics);
 
         (int X, int Y) First(Func<int, int, bool> wanted)
         {

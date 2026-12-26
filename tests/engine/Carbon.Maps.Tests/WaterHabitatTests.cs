@@ -90,16 +90,16 @@ public sealed class WaterHabitatTests
     {
         ChunkWorld2D world = CreateLake();
 
-        Assert.Equal(1f, world.GetMoveSpeedMultiplier(Centre(11), s_eel));
-        Assert.Equal(1f, world.GetMoveSpeedMultiplier(Centre(7), s_crab));
-        Assert.True(world.GetMoveSpeedMultiplier(Centre(7), uint.MaxValue) < 1f, "water still slows a wading walker");
+        Assert.Equal(1f, world.Physics.GetMoveSpeedMultiplier(Centre(11), s_eel));
+        Assert.Equal(1f, world.Physics.GetMoveSpeedMultiplier(Centre(7), s_crab));
+        Assert.True(world.Physics.GetMoveSpeedMultiplier(Centre(7), uint.MaxValue) < 1f, "water still slows a wading walker");
     }
 
     [Fact]
     public void ForTerrainMask_Pathfinder_RoutesACreatureAroundLandInsideItsWater()
     {
         ChunkWorld2D world = CreateLake();
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
         chunk.SetTile(7, Row, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, IsSolid: false, Variant: 0)); // a sand bar
         ITileWalkabilityGrid crabGrid = world.NavGrid.ForTerrainMask(s_crab);
         GridPathfinder pathfinder = new();
@@ -124,7 +124,7 @@ public sealed class WaterHabitatTests
         for (int i = 0; i < 400; i++)
         {
             position.X += 1.5f * direction;
-            _ = world.ResolveCircleCollision(ref position, Radius, mask, out _);
+            _ = world.Physics.ResolveCircleCollision(ref position, Radius, mask, out _);
         }
 
         return position;
@@ -136,7 +136,7 @@ public sealed class WaterHabitatTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(99UL), tileSize: Tile);
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 3);
-        Chunk2D chunk = world.GetOrCreateChunk(0, 0);
+        Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
         _ = chunk.Props.RemoveAll(static _ => true);
         for (int y = 2; y <= 14; y++)
         {

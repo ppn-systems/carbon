@@ -155,7 +155,7 @@ internal sealed class ShrineService
 
     private OpStatus CheckShrine(PlayerState state, int tileX, int tileY)
     {
-        if (!_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) || prop.Type != MapPropKind.AncientShrine)
+        if (!_chunkWorld.Props.TryGetPropAt(tileX, tileY, out MapProp prop) || prop.Type != MapPropKind.AncientShrine)
         {
             return OpStatus.NotFound;
         }
@@ -184,7 +184,7 @@ internal sealed class ShrineService
             return;
         }
 
-        string key = ShrineBlessings.ForBiome(_chunkWorld.GetTileAtWorld(prayer.TileX, prayer.TileY).Biome);
+        string key = ShrineBlessings.ForBiome(_chunkWorld.Chunks.LoadTile(prayer.TileX, prayer.TileY).Biome);
         if (!_statusEffects.Catalog.TryGetByKey(key, out StatusEffectDefinition blessing))
         {
             this.QueueStatusLocked(state, ShrinePhase.Interrupted, 0);
