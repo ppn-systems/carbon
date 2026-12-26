@@ -49,6 +49,8 @@ internal static class SheetList
         new CropSheet(),
         new HeroStylesSheet(),
         new HeroArmourSheet(),
+        new ItemLookSheet(),
+        new ItemDropSheet(),
         new GearIconSheet(),
         new ItemCellSheet(),
         new HeldGearSheet(),
