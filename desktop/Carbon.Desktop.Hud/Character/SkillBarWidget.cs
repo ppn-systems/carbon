@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Hud.Common;
@@ -11,7 +9,6 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Hud.Character;
@@ -24,9 +21,6 @@ internal sealed class SkillBarWidget
 {
     private const float SlotSize = HudBarLayout.SkillBarSlotSize;
     private const byte TintAlpha = 56;
-
-    /// <summary>Scale of the one number of a waiting slot.</summary>
-    private const float NumberScale = 1.15f;
 
     private static readonly ColorRgba s_slotFill = new(255, 255, 255, 20);
 
@@ -95,7 +89,7 @@ internal sealed class SkillBarWidget
             skin.DrawFill(spriteBatch, in rect, s_slotFill);
             if (SkillBarSlots.Catalog(world).TryGet(_slots.SkillId(i), out SkillDefinition? skill))
             {
-                // A wash of the skill's colour, so the slots are told apart and the veil has something to darken.
+                // The skill's colour, so the slots are told apart and the veil has something to darken.
                 skin.DrawFill(spriteBatch, in rect, SkillGlyphRenderer.ResolveAccentColor(skill) with { A = TintAlpha });
             }
         }
@@ -190,15 +184,16 @@ internal sealed class SkillBarWidget
                 hoveredX = rect.X;
             }
 
-            DrawKeyOrWait(spriteBatch, fonts.Numeric, in rect, world.Waits.Cooldown(skill.Id), _slots.Slot(i));
+            SkillSlotText.DrawKeyOrWait(spriteBatch, fonts.Numeric, in rect, world.Waits.Cooldown(skill.Id), _slots.Slot(i));
         }
 
         for (int i = 0; i < _slots.Count; i++)
         {
             RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
-            if (SkillBarSlots.Catalog(world).TryGet(_slots.SkillId(i), out SkillDefinition? skill))
+            // A waiting slot shows its number alone.
+            if (SkillBarSlots.Catalog(world).TryGet(_slots.SkillId(i), out SkillDefinition? skill) && !SkillSlotFace.IsWaiting(world.Waits.Cooldown(skill.Id)))
             {
-                DrawCost(spriteBatch, fonts.NumericCaption, in rect, world, skill);
+                SkillSlotText.DrawCost(spriteBatch, fonts.NumericCaption, in rect, Cost(world, skill, out bool lacks), lacks);
             }
         }
 
@@ -222,39 +217,11 @@ internal sealed class SkillBarWidget
         world.LocalPlayerStamina,
         world.LocalPlayerMaxStamina);
 
-    private static void DrawKeyOrWait(SpriteBatch spriteBatch, BitmapFont font, in RectangleF rect, float cooldown, int slot)
-    {
-        Span<char> buffer = stackalloc char[16];
-        ReadOnlySpan<char> wait = SkillSlotFace.Number(cooldown, buffer);
-        if (!wait.IsEmpty)
-        {
-            UiText.DrawCenteredText(spriteBatch, font, wait, in rect, UiPalette.TextPrimary, UiPalette.TextOutline, NumberScale);
-            return;
-        }
-
-        string key = GameText.CompactKeyName(GameAction.Skill1 + slot);
-        if (!string.IsNullOrEmpty(key))
-        {
-            spriteBatch.DrawOutlinedString(font, key, new Vector2(rect.X + 3f, rect.Y + 2f), UiPalette.TextWarm, UiPalette.TextOutline, 0.72f);
-        }
-    }
-
-    // The cost of a skill whose pool is short is muted; a waiting slot shows its number alone.
-    private static void DrawCost(SpriteBatch spriteBatch, BitmapFont font, in RectangleF rect, IWorldCombatView world, SkillDefinition skill)
+    private static SkillSpec Cost(IWorldCombatView world, SkillDefinition skill, out bool lacks)
     {
         SkillSpec spec = skill.EvaluateRank(world.GetSkillRank(skill.Id));
-        SkillSlotReading reading = Read(world, skill.Id, in spec);
-        if (reading.State == SkillSlotState.Waiting)
-        {
-            return;
-        }
-
-        Span<char> buffer = stackalloc char[16];
-        ReadOnlySpan<char> cost = SkillSlotPainter.ManaCost(in spec, buffer);
-        float width = font.MeasureString(cost, scale: 1f).Width;
-        spriteBatch.DrawOutlinedString(
-            font, cost, new Vector2(rect.X + SlotSize - width - 2.5f, rect.Y + SlotSize - 15f),
-            reading.Lacks ? UiPalette.TextMuted : UiPalette.ManaText, UiPalette.TextOutline, 1f);
+        lacks = Read(world, skill.Id, in spec).Lacks;
+        return spec;
     }
 
     // A ready skill swells back to size, its slot with it.
