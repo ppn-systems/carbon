@@ -78,8 +78,7 @@ internal sealed class WorldPersistenceFlusher
     public FlushBatch CollectLocked(
         CharacterPersistenceService characters,
         Dictionary<ulong, PlayerState>.ValueCollection players,
-        ulong currentTick,
-        DateTimeOffset now)
+        ulong currentTick)
     {
         ArgumentNullException.ThrowIfNull(characters);
         FlushBatch batch = new();
@@ -103,7 +102,6 @@ internal sealed class WorldPersistenceFlusher
                         delta.Revision,
                         delta.GeneratorVersion,
                         delta.Serialize(currentTick),
-                        now,
                         _worldId));
                 }
             }

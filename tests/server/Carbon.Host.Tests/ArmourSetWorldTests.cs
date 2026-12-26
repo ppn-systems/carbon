@@ -7,6 +7,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
@@ -39,7 +40,7 @@ public sealed class ArmourSetWorldTests
         using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
         try
         {
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(false);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(false);
             SqlAccountStore accounts = new(new SqliteDatabase(factory));
             SqlCharacterStore characters = new(new SqliteDatabase(factory));
             DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);

@@ -56,6 +56,7 @@ public sealed partial class NumberWritingTests
         ["desktop/Carbon.Desktop.Hud/Storage/GuildVaultText.cs"] = "a time of day of a log line",
         ["desktop/Carbon.Desktop.Networking/Singleplayer/LocalHostLaunchOptions.cs"] = "arguments and environment of the server process",
         ["desktop/Carbon.Desktop.Rendering/Capture/PictureFolder.cs"] = "a file name",
+        ["desktop/Carbon.Desktop.Rendering/PostProcessing/CompositeShader.cs"] = "writes a shader constant",
         ["desktop/Carbon.Desktop.Rendering/World/Terrain/ChunkTerrainRenderer.cs"] = "a log line",
         ["desktop/Carbon.Desktop.Rendering/World/Terrain/TerrainShader.cs"] = "reads a shader constant",
         ["desktop/Carbon.Desktop.VectorArt/Compilation/CvgGeometryParser.cs"] = "reads a colour",

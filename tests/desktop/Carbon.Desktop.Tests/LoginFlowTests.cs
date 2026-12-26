@@ -10,6 +10,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Nalix.Codec.Security.Primitives;
 using Nalix.Environment.Random;
@@ -247,7 +248,7 @@ public sealed class LoginFlowTests : IDisposable
         try
         {
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
             SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             using TestAccounts authService = new(
                 new SqlAccountStore(new SqliteDatabase(dbFactory)),

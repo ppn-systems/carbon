@@ -12,7 +12,7 @@ using Carbon.Infrastructure.Persistence.Caching;
 namespace Carbon.Infrastructure.Persistence.Sql;
 
 /// <summary>Farm plots in SQL (ADR-103; table <c>farm_plots</c>).</summary>
-public sealed class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
+public sealed class SqlFarmPlotStore : IFarmPlotStore
 {
     private const string LoadSql = """
         SELECT tile_x, tile_y, owner_id, crop, planted_at, grown_seconds, settled_at, watered_until
@@ -35,64 +35,73 @@ public sealed class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
 
     private const string DeleteSql = "DELETE FROM farm_plots WHERE world_id = @world AND tile_x = @x AND tile_y = @y;";
 
+    private readonly SqlDatabase _database;
     private readonly CachedCharacterStore _characters;
 
     /// <summary>Initializes a new instance of the <see cref="SqlFarmPlotStore"/> class.</summary>
     /// <param name="database">The database the store runs on.</param>
     /// <param name="characters">The character cache a commit keeps right.</param>
     public SqlFarmPlotStore(SqlDatabase database, CachedCharacterStore characters)
-        : base(database) => _characters = characters ?? throw new ArgumentNullException(nameof(characters));
+    {
+        _database = database ?? throw new ArgumentNullException(nameof(database));
+        _characters = characters ?? throw new ArgumentNullException(nameof(characters));
+    }
 
     /// <inheritdoc/>
-    public async Task<IReadOnlyList<FarmPlotRecord>> LoadAsync(string worldId, CancellationToken ct = default)
-    {
-        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-        DbCommand cmd = SqlStatements.Command(conn, null, LoadSql, ("@world", worldId));
-        await using ConfiguredAsyncDisposable cmdScope = cmd.ConfigureAwait(false);
-        DbDataReader reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable readerScope = reader.ConfigureAwait(false);
-
-        List<FarmPlotRecord> plots = [];
-        while (await reader.ReadAsync(ct).ConfigureAwait(false))
-        {
-            plots.Add(new FarmPlotRecord(
+    public async Task<IReadOnlyList<FarmPlotRecord>> LoadAsync(string worldId, CancellationToken ct = default) =>
+        await _database.RowsAsync(
+            LoadSql,
+            reader => new FarmPlotRecord(
                 worldId,
-                (int)Number(reader, 0),
-                (int)Number(reader, 1),
-                unchecked((ulong)Number(reader, 2)),
-                (byte)Number(reader, 3),
-                Number(reader, 4),
-                Number(reader, 5),
-                Number(reader, 6),
-                Number(reader, 7)));
-        }
-
-        return plots;
-    }
+                (int)reader.Number(0),
+                (int)reader.Number(1),
+                unchecked((ulong)reader.Number(2)),
+                (byte)reader.Number(3),
+                reader.Number(4),
+                reader.Number(5),
+                reader.Number(6),
+                reader.Number(7)),
+            ct,
+            ("@world", worldId)).ConfigureAwait(false);
 
     /// <inheritdoc/>
     public async Task CommitAsync(FarmCommit commit, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(commit);
-        using CharacterRowCommit rows = new(this.Database, _characters, commit.Characters);
-        DbConnection conn = await this.Database.OpenAsync(ct).ConfigureAwait(false);
+        using CharacterRowCommit rows = new(_database, _characters, commit.Characters);
+        DbConnection conn = await _database.OpenAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
         DbTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
         await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
+        _ = await _database.ExecuteRowsAsync(conn, tx, DeleteSql, RemovedRows(commit), ct).ConfigureAwait(false);
+        _ = await _database.ExecuteRowsAsync(conn, tx, UpsertSql, PlotRows(commit.Plots), ct).ConfigureAwait(false);
+        _ = await _database.ExecuteRowsAsync(conn, tx, SqlChunkDeltaStore.UpsertSql, SqlChunkDeltaStore.Rows(commit.Chunks), ct).ConfigureAwait(false);
 
-        foreach ((int x, int y) in commit.Removed)
+        // A farm save does not fail for a character that is gone.
+        _ = await rows.WriteExistingAsync(conn, tx, ct).ConfigureAwait(false);
+        await rows.CommitAsync(tx, ct).ConfigureAwait(false);
+    }
+
+    private static (string Name, object Value)[][] RemovedRows(FarmCommit commit)
+    {
+        (string Name, object Value)[][] rows = new (string, object)[commit.Removed.Count][];
+        for (int i = 0; i < rows.Length; i++)
         {
-            _ = await ExecuteAsync(conn, tx, DeleteSql, ct, ("@world", commit.WorldId), ("@x", x), ("@y", y)).ConfigureAwait(false);
+            (int x, int y) = commit.Removed[i];
+            rows[i] = [("@world", commit.WorldId), ("@x", x), ("@y", y)];
         }
 
-        foreach (FarmPlotRecord plot in commit.Plots)
+        return rows;
+    }
+
+    private static (string Name, object Value)[][] PlotRows(IReadOnlyList<FarmPlotRecord> plots)
+    {
+        (string Name, object Value)[][] rows = new (string, object)[plots.Count][];
+        for (int i = 0; i < rows.Length; i++)
         {
-            _ = await ExecuteAsync(
-                conn,
-                tx,
-                UpsertSql,
-                ct,
+            FarmPlotRecord plot = plots[i];
+            rows[i] =
+            [
                 ("@world", plot.WorldId),
                 ("@x", plot.TileX),
                 ("@y", plot.TileY),
@@ -101,28 +110,10 @@ public sealed class SqlFarmPlotStore : SqlCommitStore, IFarmPlotStore
                 ("@planted", plot.PlantedAt),
                 ("@grown", plot.GrownSeconds),
                 ("@settled", plot.SettledAt),
-                ("@watered", plot.WateredUntil)).ConfigureAwait(false);
+                ("@watered", plot.WateredUntil),
+            ];
         }
 
-        foreach (ChunkDeltaRecord chunk in commit.Chunks)
-        {
-            _ = await ExecuteAsync(
-                conn,
-                tx,
-                SqlChunkDeltaStore.UpsertSql,
-                ct,
-                ("@world_id", chunk.WorldId),
-                ("@cx", chunk.ChunkX),
-                ("@cy", chunk.ChunkY),
-                ("@rev", (long)chunk.Revision),
-                ("@ver", (int)chunk.GeneratorVersion),
-                ("@payload", chunk.Payload),
-                ("@updated", this.Database.TimeValue(chunk.UpdatedAtUtc))).ConfigureAwait(false);
-        }
-
-        // A farm save does not fail for a character that is gone.
-        _ = await rows.WriteExistingAsync(conn, tx, ct).ConfigureAwait(false);
-
-        await rows.CommitAsync(tx, ct).ConfigureAwait(false);
+        return rows;
     }
 }

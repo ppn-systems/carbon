@@ -28,6 +28,7 @@ using Carbon.Host.Composition;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -89,7 +90,7 @@ public sealed class KickedReconnectTests
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-kick-{Guid.NewGuid():N}.db");
         using SqliteConnectionFactory database = new($"Data Source={dbPath}");
-        await new SqliteSchema(database).EnsureAsync().ConfigureAwait(true);
+        await new DatabaseSchema(database).EnsureAsync().ConfigureAwait(true);
         SqlCharacterStore characters = new(new SqliteDatabase(database));
         SqlAccountStore accounts = new(new SqliteDatabase(database));
         using TestAccounts auth = new(accounts, characters, new Pbkdf2PasswordHasher());
