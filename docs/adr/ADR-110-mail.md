@@ -5,6 +5,7 @@
 - **Builds on**: [ADR-058](ADR-058-chat.md), [ADR-085](ADR-085-guild-vault-and-levels.md), [ADR-086](ADR-086-auction-house.md)
 - **Scope**: `contracts/`, `engine/`, `server/`, `desktop/`, `resources/`
 - **Amended**: 2026-12-26, [ADR-175](ADR-175-what-a-server-keeps-and-how-it-ends.md) D6: an operation of the mail is deleted 7 days after it was made (D8).
+- **Amended**: 2026-12-26, [ADR-182](ADR-182-goods-change-hands-in-one-way.md): D6 is kept by one way through the world for all three.
 
 ## Context
 
