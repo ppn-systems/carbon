@@ -792,6 +792,10 @@
         {
           "item": "iron_ingot",
           "qty": 2
+        },
+        {
+          "item": "stone_core",
+          "qty": 2
         }
       ],
       "work": 160,

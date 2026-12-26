@@ -179,7 +179,7 @@ internal sealed class InteractionPromptWidget
     // Reads the words of the action once per change; false when the key does nothing here.
     private bool Measure(BitmapFont font, in InteractionPrompt prompt)
     {
-        string? key = LabelKey(prompt.Kind);
+        string? key = prompt.FliesBack ? "interact.board_airship_back" : LabelKey(prompt.Kind);
         if (key is null)
         {
             return false;

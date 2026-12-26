@@ -1,14 +1,28 @@
 # Waystones, crypt chests and shrines
 
 The design and its reasons are in [ADR-126](../adr/ADR-126-waystone-choice-crypt-refill-and-shrines.md); the home bed and the
-place of arrival in [ADR-139](../adr/ADR-139-home-is-where-you-slept.md).
+place of arrival in [ADR-139](../adr/ADR-139-home-is-where-you-slept.md); the time a journey takes and the way back in
+[ADR-187](../adr/ADR-187-a-journey-takes-time.md).
+
+## Journeys by hand
+
+- A journey is prepared before it starts: 5 seconds by waystone or recall scroll, 2 seconds by balloon
+  (`journeys` in `resources/config/worlds.json`). The traveller stands in a ring of runes under a cast bar.
+- Moving, any blow or damage, attacking, using an item, building, mounting, a duel, death, the stone or balloon going
+  away and leaving break it. A broken preparation costs nothing.
+- None of the three begins, or starts, in a fight.
+- After a journey by waystone or scroll the traveller is weary of travel for 3 minutes (`travel_weary`) and can use
+  neither. The wait is kept through signing out and death. The balloon neither gives it nor asks.
+- Skyhaven is entered beside the balloon dock. The balloon down, and only that, leads back to where the traveller came
+  up: beside the stone or balloon used, the spot the scroll was read on, or the cave mouth used from the caverns.
+  With no free tile there they land beside the balloon at the spawn.
 
 ## Waystones
 
 - Use your own waystone to see where it can take you: your waystones of every world (at most 32), your home bed and
   Skyhaven. The list shows the world and biome of each, and the distance and compass bearing of those in your world.
 - Choose one to travel. You must still be in reach of the stone you used, the destination must still be yours and
-  standing, and you cannot leave from combat or a duel.
+  standing, and you cannot leave from combat, a duel or while weary of travel.
 - The window also names the stone you used: at most 24 lower case letters and digits, checked by the chat word
   filter. Only its owner can rename it; an empty name clears it.
 - Your home bed is the one you slept in last: your own, or one in the house of a player who gave you the right to it. It

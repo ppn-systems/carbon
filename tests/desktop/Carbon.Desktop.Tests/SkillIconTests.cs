@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Character.Skills;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -90,27 +91,24 @@ public sealed class SkillIconTests
     [InlineData(640, 360)]
     public void Slots_AtEveryPanelScale_HoldTheWholeIconWithoutOverlapping(int width, int height)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(width, height);
+        SkillWindowLayout layout = SkillWindowLayout.For(width, height, strip: true);
         int icon = SkillGlyphRenderer.IconPixels(layout.Scale);
-        RectangleF strip = ClassSkillsLayout.GetBarStripRect(in layout);
+        RectangleF strip = layout.Strip;
 
         for (int slot = 0; slot < HudBarLayout.SkillBarSlotCount; slot++)
         {
-            RectangleF rect = ClassSkillsLayout.GetBarSlotRect(in layout, slot);
+            RectangleF rect = layout.BarSlot(slot);
             rect.Width.Should().BeGreaterThanOrEqualTo(icon + 2);
             rect.Y.Should().BeGreaterThanOrEqualTo(strip.Y);
             rect.Bottom.Should().BeLessThanOrEqualTo(strip.Bottom);
             if (slot > 0)
             {
-                rect.X.Should().BeGreaterThanOrEqualTo(ClassSkillsLayout.GetBarSlotRect(in layout, slot - 1).Right);
+                rect.X.Should().BeGreaterThanOrEqualTo(layout.BarSlot(slot - 1).Right);
             }
         }
 
-        RectangleF socket = ClassSkillsLayout.GetIconSocketRect(in layout, 0);
-        RectangleF card = ClassSkillsLayout.GetCardRect(in layout, 0);
-        socket.Width.Should().BeGreaterThanOrEqualTo(icon + 2);
-        socket.Right.Should().BeLessThanOrEqualTo(ClassSkillsLayout.GetCardTextRect(in layout, 0).X, "the card's text starts there");
-        socket.Bottom.Should().BeLessThanOrEqualTo(card.Bottom);
+        layout.SkillCell(passive: false, 0).Width.Should().BeGreaterThanOrEqualTo(SkillGlyphRenderer.IconPixels(1.5f * layout.Scale) + 2);
+        layout.Well.Width.Should().BeGreaterThanOrEqualTo(SkillGlyphRenderer.IconPixels(2.5f * layout.Scale) + 2);
     }
 
     [Fact]
@@ -121,7 +119,7 @@ public sealed class SkillIconTests
         foreach (SkillAnimationArchetype kind in s_kinds)
         {
             IReadOnlyList<VertexColor> drawn = capture.Draw(batch =>
-                SkillGlyphRenderer.Draw(batch, kind, SkillBarWidget.IconCenter(in slot), new ColorRgba(240, 120, 60, 255), ready: true));
+                SkillGlyphRenderer.Draw(batch, kind, SkillSlotPainter.IconCenter(in slot), new ColorRgba(240, 120, 60, 255), ready: true));
 
             drawn.Should().OnlyContain(v => v.Position.Y >= slot.Y && v.Position.Y <= slot.Bottom && v.Position.X >= slot.X && v.Position.X <= slot.Right, "{0}", kind);
         }

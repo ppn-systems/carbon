@@ -120,6 +120,11 @@ internal sealed class RecordingOutboundSink : TestSinks
     public override void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status) =>
         this.ActionRefusals.Add((connectionId, requestOpCode, status));
 
+    public List<(ulong ConnectionId, JourneyPhase Phase, JourneyKind Kind, JourneyStop Reason, uint Milliseconds)> Journeys { get; } = [];
+
+    public override void SendJourneyStatus(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds) =>
+        this.Journeys.Add((connectionId, phase, kind, reason, milliseconds));
+
     public List<(ulong ConnectionId, PlayerDeathSnapshot Death)> PlayerDeaths { get; } = [];
 
     public override void SendPlayerDeath(ulong connectionId, in PlayerDeathSnapshot death) =>

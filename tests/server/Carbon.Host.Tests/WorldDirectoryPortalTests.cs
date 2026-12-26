@@ -81,7 +81,8 @@ public sealed class WorldDirectoryPortalTests
 
         WorldTransferOutcome outcome = await directory.SubmitPortalInteractAsync(Conn, "overworld", 0, 41).ConfigureAwait(true);
 
-        outcome.Status.Should().Be(OpStatus.Forbidden);
+        outcome.Told.Should().BeTrue("the refusal is told as news of the journey");
+        directory.StepFixedTick();
         directory.ResolveForConnection(Conn).Should().BeSameAs(town);
         town.IsPlayerDead(Conn).Should().BeTrue("a transfer would have revived them");
     }
@@ -97,9 +98,14 @@ public sealed class WorldDirectoryPortalTests
         town.Chunks.Buildings.ForcePlaceStructure(1, 0, StructureKind.Waystone);
         await KillAsync(directory).ConfigureAwait(true);
 
-        WorldTransferOutcome outcome = await directory.SubmitPortalInteractAsync(Conn, target, 1, 0).ConfigureAwait(true);
+        _ = await directory.SubmitPortalInteractAsync(Conn, target, 1, 0).ConfigureAwait(true);
 
-        outcome.Status.Should().NotBe(OpStatus.Ok);
+        for (int tick = 0; tick < JourneySteps.LongestTicks; tick++)
+        {
+            directory.StepFixedTick();
+        }
+
+        directory.ResolveForConnection(Conn).Should().BeSameAs(town);
         town.IsPlayerDead(Conn).Should().BeTrue("a journey would have revived them");
     }
 

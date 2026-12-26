@@ -146,7 +146,7 @@ internal sealed class StatusEffectService
         return removed;
     }
 
-    /// <summary>Removes every effect (death).</summary>
+    /// <summary>Removes every effect but those that survive death (ADR-187 D4).</summary>
     public void Clear(Entity entity)
     {
         if (this.TryGetBuffer(entity, out StatusEffectBuffer buffer))

@@ -124,10 +124,21 @@ public sealed class BottomBarsTests : IDisposable
         reactions.Step(1f);
         reactions.ObserveSkill(1, 4, 0f);
 
+        reactions.ReadyWhite(1, reduceFlashes: false).Should().Be(1f, "the icon is white first");
+        reactions.ReadyWhite(1, reduceFlashes: true).Should().Be(0.35f);
+        reactions.ReadyPop(1, reduceMotion: false).Should().Be(1f);
+        reactions.TryReadyRing(1, reduceFlashes: false, out _).Should().BeFalse();
+
+        reactions.Step(1f + SlotReactions.ReadyWhiteSeconds);
+
+        reactions.ReadyWhite(1, reduceFlashes: false).Should().Be(0f);
         reactions.ReadyPop(1, reduceMotion: false).Should().BeApproximately(1.12f, 0.001f);
-        reactions.TryReadyRing(1, out float alpha).Should().BeTrue();
-        alpha.Should().Be(1f);
-        reactions.TryReadyRing(0, out _).Should().BeFalse();
+        reactions.ReadyPop(1, reduceMotion: true).Should().Be(1f);
+        reactions.TryReadyRing(1, reduceFlashes: false, out float alpha).Should().BeTrue();
+        alpha.Should().BeApproximately(1f, 0.001f);
+        reactions.TryReadyRing(1, reduceFlashes: true, out float faint).Should().BeTrue();
+        faint.Should().BeApproximately(0.35f, 0.001f);
+        reactions.TryReadyRing(0, reduceFlashes: false, out _).Should().BeFalse();
     }
 
     [Fact]

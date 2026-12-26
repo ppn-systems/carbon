@@ -15,6 +15,8 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Definitions;
 using Carbon.Items.LuckyWheel;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Graphics.Batching.ArtPixels;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.LuckyWheel;
 
@@ -53,7 +55,8 @@ internal static class LuckyWheelPrize
             return;
         }
 
-        Vector2 center = ItemCell.IconCenter(in cell);
+        using ArtPixelScope scope = InterfaceArt.Scope(batch);
+        Vector2 center = batch.SnapToArtPixel(ItemCell.IconCenter(in cell));
         float side = ItemCell.IconSide(cell.Width);
         if (wedge.RewardKind == LuckyWheelRewardKind.Gold)
         {

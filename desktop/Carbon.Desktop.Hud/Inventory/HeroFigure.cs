@@ -6,27 +6,33 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
+using Carbon.Graphics.Batching.ArtPixels;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Inventory;
 
 /// <summary>The character beside the worn slots: its shadow, and the figure in the gear it wears and holds.</summary>
-internal static class HeroFigure
+internal sealed class HeroFigure
 {
-    private const float FigureHeight = 128f;
-    private const float FigureFootInset = 24f;
-    private const float FigureShadowHalfWidth = 30f;
+    // Room asked of the batch for one figure, so that no flush falls between its mark and its measure.
+    private const int FigureVertices = 16384;
+
+    private const float FigureShadowHalfWidth = 34f;
     private const float FigureShadowHalfHeight = 6f;
 
     private static readonly ColorRgba s_figureShadow = new(18, 22, 40, 170);
 
-    public static void Draw(GeometryBatch batch, IWorldReadModel world, IVectorArtLibrary? art, in RectangleF doll, float animTime)
+    // What was measured last, and where the figure stands for it: measured again only when what it shows changes.
+    private (CompiledVectorRig? Rig, CompiledItemVectorArt? Weapon, VisualEquipmentLoadout Worn, RectangleF Well) _shown;
+    private (Vector2 Feet, float Height) _place;
+
+    public void Draw(GeometryBatch batch, IWorldReadModel world, IVectorArtLibrary? art, in RectangleF doll, float animTime)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
@@ -50,35 +56,36 @@ internal static class HeroFigure
                 (ushort)activeItem.ItemId,
                 ItemEnhancementPolicy.GetUpgradeLevel(in activeItem));
 
-            Vector2 pedPos = new(doll.X + MathF.Floor(doll.Width * 0.5f), doll.Bottom - FigureFootInset);
-            DrawFigureShadow(batch, pedPos);
-            VectorRigRenderer.DrawEntityRig(
-                batch,
-                heroRig,
-                pedPos,
-                Direction8.South,
-                "idle",
-                animTime,
-                isNormalized: false,
-                targetHeightOverride: FigureHeight,
-                hitFlash: 0f,
-                equippedItem: weaponArt,
-                action: default,
-                swingTimer: 0f,
-                palette: palette,
-                equipment: loadout,
-                art: art);
+            (CompiledVectorRig?, CompiledItemVectorArt?, VisualEquipmentLoadout, RectangleF) shows = (heroRig, weaponArt, loadout, doll);
+            bool known = shows.Equals(_shown);
+            (Vector2 feet, float height) = known ? _place : HeroFigureFit.Full(in doll, weaponArt is not null);
+            using ArtPixelScope scope = InterfaceArt.Scope(batch);
+            int before = batch.BeginVeil(FigureVertices);
+            DrawFigureShadow(batch, batch.SnapToArtPixel(feet), height / HeroFigureFit.FullHeight);
+            int mark = batch.BeginVeil(0);
+            InterfaceArt.Figure(batch, heroRig, feet, height, Direction8.South, art, animTime, palette, loadout, weaponArt);
+            if (known)
+            {
+                return;
+            }
+
+            // First frame of what it now shows: measured at its full height, taken back and drawn again where it fits.
+            _shown = shows;
+            _place = HeroFigureFit.Fit(in doll, weaponArt is not null, batch.BoundsSince(mark));
+            batch.DiscardSince(before);
+            DrawFigureShadow(batch, batch.SnapToArtPixel(_place.Feet), _place.Height / HeroFigureFit.FullHeight);
+            InterfaceArt.Figure(batch, heroRig, _place.Feet, _place.Height, Direction8.South, art, animTime, palette, loadout, weaponArt);
         }
     }
 
     // A flat oval of square cells: no smooth circle under a figure (docs/art/look.md rule 1).
-    private static void DrawFigureShadow(GeometryBatch batch, Vector2 feet)
+    private static void DrawFigureShadow(GeometryBatch batch, Vector2 feet, float share)
     {
         const float cell = 2f;
         for (float y = -FigureShadowHalfHeight; y < FigureShadowHalfHeight; y += cell)
         {
-            float share = (y + (cell * 0.5f)) / FigureShadowHalfHeight;
-            float half = MathF.Round(FigureShadowHalfWidth * MathF.Sqrt(1f - (share * share)) / cell) * cell;
+            float row = (y + (cell * 0.5f)) / FigureShadowHalfHeight;
+            float half = MathF.Round(FigureShadowHalfWidth * share * MathF.Sqrt(1f - (row * row)) / cell) * cell;
             batch.FillRectangle(new RectangleF(feet.X - half, feet.Y + y, half * 2f, cell), s_figureShadow);
         }
     }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Character.Skills;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps;
@@ -89,9 +90,9 @@ public sealed class WrittenSurfaceTests : IDisposable
     }
 
     [Theory]
-    [InlineData("en", "1.9M")]
-    [InlineData("vi", "1,9M")]
-    public void PlayerFrame_CutsThePower(string language, string expected)
+    [InlineData("en", "SM 1,999,999")]
+    [InlineData("vi", "SM 1.999.999")]
+    public void PlayerFrame_WritesThePowerWholeWhileItFits(string language, string expected)
     {
         _ = Speak(language);
         _world.LocalPlayerPower.Returns(Large);
@@ -99,25 +100,24 @@ public sealed class WrittenSurfaceTests : IDisposable
 
         frame.Step(_world, 0.016f);
 
-        frame.PowerText.Should().Contain(expected);
+        frame.PowerLine(_font, "Aria").Should().Be(expected);
     }
 
     [Theory]
-    [InlineData("en", "Power 1.9M", "Potential 1.9M", "1.9M")]
-    [InlineData("vi", "Sức mạnh 1,9M", "Tiềm năng 1,9M", "1,9M")]
-    public void SkillWindow_CutsItsWallet(string language, string power, string potential, string diamonds)
+    [InlineData("en", "1.9M Diamond")]
+    [InlineData("vi", "1,9M kim cương")]
+    public void SkillWindow_CutsItsDiamonds(string language, string expected)
     {
         RecordingLocalizer written = Speak(language);
-        _world.LocalPlayerPower.Returns(Large);
-        _world.LocalPlayerPotential.Returns(Large);
         _world.LocalPlayerDiamonds.Returns((long)Large);
         SkillMasterModalWidget window = new();
         HudWindowFrame frame = new(
             _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, default, 0f, 1f);
 
-        window.Render(in frame, pointerDown: false);
+        SkillMomentStyle style = default;
+        window.Render(in frame, pointerDown: false, in style);
 
-        written.Written.Should().Contain(line => line.Contains(power) && line.Contains(potential) && line.EndsWith(diamonds));
+        written.Written.Should().Contain(expected);
     }
 
     // A contract pays 3,800 gold at most, so the card is driven where its own numbers round: 1,999.

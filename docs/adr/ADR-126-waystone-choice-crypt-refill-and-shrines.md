@@ -6,6 +6,7 @@
 - **Scope**: `contracts/`, `engine/Carbon.Maps`, `engine/Carbon.Combat`, `server/`, `desktop/`, `resources/`
 - **Updated**: 2026-12-25, D13: `ShrineStatus` no longer carries the day. The server sends the empty list when the UTC
   day turns, so no client reads it (prompt 193). The day stored with the character stays.
+- **Update 2026-12-26:** [ADR-187](ADR-187-a-journey-takes-time.md): a journey by waystone, recall scroll or balloon takes its time, and leads back where it began.
 
 ## Context
 

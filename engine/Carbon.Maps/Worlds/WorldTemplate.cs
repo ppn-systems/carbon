@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Travel;
 
 namespace Carbon.Maps.Worlds;
 
@@ -31,6 +32,9 @@ public sealed record WorldTemplate(
     bool IsStarterDefault,
     IReadOnlyList<WorldPortalLink> Portals)
 {
+    /// <summary>Gets the times of the journeys by hand, the same for every world of a catalog (ADR-187).</summary>
+    public required JourneyTimings Journeys { get; init; }
+
     /// <summary>
     /// Gets whether the world's changes are stored, and with them what it grows from (ADR-175 D1). The arenas and the war
     /// field are built anew at every start.

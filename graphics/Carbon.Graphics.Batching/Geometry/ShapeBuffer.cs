@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 
 namespace Carbon.Graphics.Batching.Geometry;
@@ -172,6 +173,38 @@ internal sealed class ShapeBuffer
         uint green = ((((from & 0x0000FF00u) * keep) + ((to & 0x0000FF00u) * share)) >> 8) & 0x0000FF00u;
         uint opacity = alpha ? ((((from >> 24) * keep) + ((to >> 24) * share)) >> 8) << 24 : from & 0xFF000000u;
         return opacity | low | green;
+    }
+
+    /// <summary>Gets the box around the vertices queued since <paramref name="first"/>; empty when there are none.</summary>
+    public RectangleF BoundsSince(int first)
+    {
+        first = Math.Max(0, first);
+        if (first >= _vertexCount)
+        {
+            return default;
+        }
+
+        Vector2 low = new(float.MaxValue);
+        Vector2 high = new(float.MinValue);
+        for (int i = first; i < _vertexCount; i++)
+        {
+            low = Vector2.Min(low, _vertices[i].Position);
+            high = Vector2.Max(high, _vertices[i].Position);
+        }
+
+        return new RectangleF(low.X, low.Y, high.X - low.X, high.Y - low.Y);
+    }
+
+    /// <summary>Forgets the vertices queued since <paramref name="first"/> and the triangles over them.</summary>
+    public void DiscardSince(int first)
+    {
+        first = Math.Clamp(first, 0, _vertexCount);
+        while (_indexCount >= 3 && _indices[_indexCount - 3] >= first)
+        {
+            _indexCount -= 3;
+        }
+
+        _vertexCount = first;
     }
 
     /// <summary>Forgets every queued shape.</summary>

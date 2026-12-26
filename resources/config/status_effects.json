@@ -34,7 +34,8 @@
     { "id": 27, "key": "shrine_bounty", "icon": "status_well_fed", "category": "Buff", "durationSeconds": 600, "stacking": "Refresh", "harvestYieldMultiplier": 1.15, "persist": true },
     { "id": 28, "key": "shrine_stride", "icon": "status_war_haste", "category": "Buff", "durationSeconds": 600, "stacking": "Refresh", "moveSpeedMultiplier": 1.06, "persist": true },
     { "id": 29, "key": "shrine_vigor", "icon": "status_rested", "category": "Buff", "durationSeconds": 600, "stacking": "Refresh", "staminaRegenMultiplier": 1.3, "persist": true },
-    { "id": 30, "key": "shrine_sight", "icon": "status_night_vision", "category": "Buff", "durationSeconds": 600, "stacking": "Refresh", "persist": true }
+    { "id": 30, "key": "shrine_sight", "icon": "status_night_vision", "category": "Buff", "durationSeconds": 600, "stacking": "Refresh", "persist": true },
+    { "id": 31, "key": "travel_weary", "icon": "status_travel_weary", "category": "Debuff", "durationSeconds": 180, "stacking": "Refresh", "persist": true, "survivesDeath": true }
   ],
   "monsterProcs": [
     { "monster": "wild_slime", "effect": "slowed", "chance": 0.35 },

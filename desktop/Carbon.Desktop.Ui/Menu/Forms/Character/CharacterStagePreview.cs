@@ -9,7 +9,6 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -17,6 +16,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Races;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Ui.Menu.Forms.Character;
 
@@ -114,22 +114,7 @@ internal sealed class CharacterStagePreview(bool enableMotion)
             CharacterLookResolver.TryResolve(vectorArt, races, previewLook, out CompiledVectorRig? stageRig, out CharacterPalette stagePalette) &&
             stageRig is not null)
         {
-            VectorRigRenderer.DrawEntityRig(
-                batch,
-                stageRig,
-                feet,
-                previewDir,
-                "idle",
-                elapsed,
-                isNormalized: false,
-                targetHeightOverride: StageCharacterHeight,
-                hitFlash: 0f,
-                equippedItem: null,
-                action: default,
-                swingTimer: 0f,
-                palette: stagePalette,
-                equipment: default,
-                art: vectorArt);
+            InterfaceArt.Figure(batch, stageRig, feet, StageCharacterHeight, previewDir, vectorArt, elapsed, stagePalette);
         }
 
         _turnLeftBtn.DrawOverlay(batch);

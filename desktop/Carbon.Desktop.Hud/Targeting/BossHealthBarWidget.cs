@@ -2,8 +2,6 @@
 
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Fonts.Layout;
-using Carbon.Graphics.Animation.Directions;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt;
 using System;
@@ -19,6 +17,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Targeting;
 
@@ -156,7 +155,7 @@ internal sealed class BossHealthBarWidget
         RectangleF well = Well(in panel);
         if (_rig is not null && opacity >= 0.5f)
         {
-            VectorRigRenderer.DrawPortraitRig(batch, _rig, well.Center, 58f, Direction8.South, "idle", animTime, art: art);
+            InterfaceArt.Portrait(batch, _rig, well.Center, 58f, art, animTime);
         }
 
         ColorRgba color = _motion.Color.WithAlphaFactor(opacity);

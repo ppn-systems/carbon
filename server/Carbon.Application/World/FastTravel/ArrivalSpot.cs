@@ -41,6 +41,17 @@ internal sealed class ArrivalSpot(ChunkWorld2D chunkWorld, float tileSize)
         Vector2 CentreOf(int x, int y) => new((x + 0.5f) * tileSize, (y + 0.5f) * tileSize);
     }
 
+    /// <summary>
+    /// Gets the middle of the tile when it is free and nothing hides it from (<paramref name="fromX"/>,
+    /// <paramref name="fromY"/>).
+    /// </summary>
+    public bool TryStandOn(int fromX, int fromY, int tileX, int tileY, out Vector2 position)
+    {
+        Vector2 from = new((fromX + 0.5f) * tileSize, (fromY + 0.5f) * tileSize);
+        position = new Vector2((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+        return this.IsFree(tileX, tileY) && StationReach.CanReachTile(chunkWorld.Buildings, from, tileSize, tileX, tileY, SearchTiles);
+    }
+
     private bool IsFree(int tileX, int tileY)
     {
         // Loads the chunk, so that its props stand where the walkability grid looks for them.
