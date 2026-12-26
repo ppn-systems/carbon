@@ -24,7 +24,7 @@ internal static class HeroFigure
     private const float FigureFootInset = 16f;
     private const float FigureShadowHalfWidth = 34f;
     private const float FigureShadowHalfHeight = 6f;
-    private const float FigureShift = 8f;
+    private const float FigureShift = 13f;
 
     private static readonly ColorRgba s_figureShadow = new(18, 22, 40, 170);
 

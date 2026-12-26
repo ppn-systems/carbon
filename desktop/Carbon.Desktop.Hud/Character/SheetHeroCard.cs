@@ -32,6 +32,7 @@ internal sealed class SheetHeroCard
     private readonly CachedLabel<(string TitleId, string RealmCode, int Version)> _title = new();
     private readonly CachedLabel<(int Level, int Version)> _level = new();
     private readonly FittedAmount _power = new("character.power_exact", "power");
+    private readonly PowerWayTip _way = new();
 
     /// <summary>Gets the level line of the sheet, formatted again only when it changes.</summary>
     public string LevelText(int level) => _level.Get(
@@ -87,5 +88,10 @@ internal sealed class SheetHeroCard
         SheetText.Draw(spriteBatch, font, this.LevelText(level), line.X, line.Y, line.Width, UiPalette.TextMuted, UiMetrics.CaptionScale);
         line = layout.Beside(2);
         SheetText.Draw(spriteBatch, font, power, line.X, line.Y, line.Width, UiPalette.TextPrimary, UiMetrics.CaptionScale);
+        if (_way.Missing(world.LocalPlayerPower, world.Progression?.Current) is { Length: > 0 } missing)
+        {
+            line = layout.Way;
+            SheetText.Draw(spriteBatch, font, missing, line.X, line.Y, line.Width, UiPalette.TextMuted, UiMetrics.CaptionScale);
+        }
     }
 }
