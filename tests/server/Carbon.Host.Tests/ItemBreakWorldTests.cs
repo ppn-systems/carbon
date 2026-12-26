@@ -190,7 +190,7 @@ public sealed class ItemBreakWorldTests
                     for (int dx = -r; dx <= r; dx++)
                     {
                         if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r &&
-                            mirror.TryGetPropAt(sx + dx, sy + dy, out MapProp prop) &&
+                            mirror.Props.TryGetPropAt(sx + dx, sy + dy, out MapProp prop) &&
                             prop.Destructibility.IsDestructible && !prop.Destructibility.IsDestroyed)
                         {
                             return (sx + dx, sy + dy);

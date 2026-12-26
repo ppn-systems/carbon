@@ -376,7 +376,7 @@ internal sealed class ActionSession : SessionFeature
             {
                 int wx = ptx + dx;
                 int wy = pty + dy;
-                if (_world.ChunkWorld!.TryGetPropAt(wx, wy, out MapProp candidate) && !candidate.Destructibility.IsDestroyed)
+                if (_world.ChunkWorld!.Props.TryGetPropAt(wx, wy, out MapProp candidate) && !candidate.Destructibility.IsDestroyed)
                 {
                     float distSq = Vector2.DistanceSquared(pos, candidate.WorldPosition);
                     if (distSq < bestDistSq)

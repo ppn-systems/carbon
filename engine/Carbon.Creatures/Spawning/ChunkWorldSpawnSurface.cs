@@ -50,7 +50,7 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
         MapTile tile = _world.Ground.PeekTile(tx, ty);
         biome = tile.Biome;
         return tile.IsDryGround &&
-               !_world.HasSolidPropAt(tx, ty) &&
+               !_world.Props.HasSolidPropAt(tx, ty) &&
                !this.IsBlockedByLandmark(tx, ty);
     }
 
@@ -61,7 +61,7 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
         int ty = (int)MathF.Floor(worldPosition.Y / _world.TileSize);
         tier = _world.GetWaterTierAt(worldPosition);
         return tier != WaterDepthTier.Dry &&
-               !_world.HasSolidPropAt(tx, ty) &&
+               !_world.Props.HasSolidPropAt(tx, ty) &&
                !this.IsBlockedByLandmark(tx, ty) &&
                !this.IsBlockedByBuilding(tx, ty);
     }

@@ -63,8 +63,8 @@ internal sealed class AimPass(LoadedArt art)
         if (isPlaceable)
         {
             MapTile tile = chunks.Chunks.LoadTile(tileX, tileY);
-            bool occupied = chunks.HasSolidPropAt(tileX, tileY) ||
-                chunks.HasGrowingTreeAt(tileX, tileY) ||
+            bool occupied = chunks.Props.HasSolidPropAt(tileX, tileY) ||
+                chunks.Props.HasGrowingTreeAt(tileX, tileY) ||
                 chunks.Buildings.TryGetStructure(tileX, tileY, out _) ||
                 WaterWading.IsWater(tile.Biome) ||
                 tile.IsSolid;
@@ -75,7 +75,7 @@ internal sealed class AimPass(LoadedArt art)
             return;
         }
 
-        if (chunks.TryPeekPropAt(tileX, tileY, out Maps.Props.MapProp aimed) &&
+        if (chunks.Props.TryPeekPropAt(tileX, tileY, out Maps.Props.MapProp aimed) &&
             !aimed.Destructibility.IsDestroyed &&
             aimed.Destructibility.IsDestructible)
         {

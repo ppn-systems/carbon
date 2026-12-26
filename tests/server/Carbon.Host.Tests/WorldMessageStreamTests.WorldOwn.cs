@@ -295,7 +295,7 @@ public sealed partial class WorldMessageStreamTests
             void PropHarvestStatus(int x, int y, out bool gone)
             {
                 OpStatus status = world.TryHarvestProp(Hero, x, y).Status;
-                gone = world.Chunks.TryGetPropAt(x, y, out MapProp prop) && prop.Destructibility.IsDestroyed;
+                gone = world.Chunks.Props.TryGetPropAt(x, y, out MapProp prop) && prop.Destructibility.IsDestroyed;
                 if (status != OpStatus.RateLimited)
                 {
                     this.Sink.Note("strike", status, x, y, gone);
@@ -314,7 +314,7 @@ public sealed partial class WorldMessageStreamTests
                 step(12 * TickRate);
                 Move(world, hero.Entity, Centre(spotX + 20, spotY));
                 step(30 * TickRate);
-                if (world.Chunks.TryGetPropAt(spotX, spotY, out MapProp back))
+                if (world.Chunks.Props.TryGetPropAt(spotX, spotY, out MapProp back))
                 {
                     this.Sink.Note(
                         back.Destructibility.IsDestroyed ? "gone" : "regrown", spotX, spotY, back.Type, back.Destructibility.CurrentDurability);
@@ -359,7 +359,7 @@ public sealed partial class WorldMessageStreamTests
             {
                 for (int dx = -14; dx <= 14; dx++)
                 {
-                    if (world.Chunks.TryGetPropAt(spawnX + dx, spawnY + dy, out MapProp prop) && MapProp.IsTree(prop.Type))
+                    if (world.Chunks.Props.TryGetPropAt(spawnX + dx, spawnY + dy, out MapProp prop) && MapProp.IsTree(prop.Type))
                     {
                         this.Sink.Note("tree", dx, dy, prop.Type, prop.Destructibility.CurrentDurability);
                     }

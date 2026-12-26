@@ -35,9 +35,9 @@ public sealed class ChunkEditRaceTests
         int wy = (cy * Chunk2D.Size) + target.LocalTileY;
         bool damaged = false;
 
-        RaceAgainstRecycling(world, cx, cy, () => damaged = world.TryDamagePropAt(wx, wy, 1f, byte.MaxValue, respawnAtTick: 0UL, out _));
+        RaceAgainstRecycling(world, cx, cy, () => damaged = world.Props.Strikes.TryDamagePropAt(wx, wy, 1f, byte.MaxValue, respawnAtTick: 0UL, out _));
 
-        world.TryGetPropAt(wx, wy, out MapProp after).Should().BeTrue();
+        world.Props.TryGetPropAt(wx, wy, out MapProp after).Should().BeTrue();
 
         damaged.Should().BeTrue();
         after.Destructibility.CurrentDurability.Should().Be(target.Destructibility.CurrentDurability - 1f);
@@ -48,11 +48,11 @@ public sealed class ChunkEditRaceTests
     {
         (int wx, int wy) = Scout((_, prop) => prop is { } p && p.Destructibility.IsDestructible);
         ChunkWorld2D world = WorldWithOnly(wx, wy);
-        world.TryGetPropAt(wx, wy, out MapProp expected).Should().BeTrue();
+        world.Props.TryGetPropAt(wx, wy, out MapProp expected).Should().BeTrue();
         bool found = false;
         MapProp read = default;
 
-        RaceAgainstRecycling(world, Chunk2D.ToChunkCoord(wx), Chunk2D.ToChunkCoord(wy), () => found = world.TryGetPropAt(wx, wy, out read));
+        RaceAgainstRecycling(world, Chunk2D.ToChunkCoord(wx), Chunk2D.ToChunkCoord(wy), () => found = world.Props.TryGetPropAt(wx, wy, out read));
 
         found.Should().BeTrue();
         read.Should().Be(expected);
@@ -65,10 +65,10 @@ public sealed class ChunkEditRaceTests
         ChunkWorld2D world = WorldWithOnly(wx, wy);
         bool set = false;
 
-        RaceAgainstRecycling(world, Chunk2D.ToChunkCoord(wx), Chunk2D.ToChunkCoord(wy), () => set = world.TrySetPropStateAt(wx, wy, 1f, false, TreeGrowthStage.Mature, out _, out _));
+        RaceAgainstRecycling(world, Chunk2D.ToChunkCoord(wx), Chunk2D.ToChunkCoord(wy), () => set = world.Props.Received.TrySetPropStateAt(wx, wy, 1f, false, TreeGrowthStage.Mature, out _, out _));
 
         set.Should().BeTrue();
-        world.TryGetPropAt(wx, wy, out MapProp after).Should().BeTrue();
+        world.Props.TryGetPropAt(wx, wy, out MapProp after).Should().BeTrue();
         after.Destructibility.CurrentDurability.Should().Be(1f);
     }
 
@@ -77,14 +77,14 @@ public sealed class ChunkEditRaceTests
     {
         (int wx, int wy) = Scout((_, prop) => prop is { } p && MapProp.IsTree(p.Type) && p.GrowthStage == TreeGrowthStage.Mature);
         ChunkWorld2D world = WorldWithOnly(wx, wy);
-        world.TryGetPropAt(wx, wy, out MapProp tree).Should().BeTrue();
+        world.Props.TryGetPropAt(wx, wy, out MapProp tree).Should().BeTrue();
         bool set = false;
 
         RaceAgainstRecycling(world, Chunk2D.ToChunkCoord(wx), Chunk2D.ToChunkCoord(wy), () =>
-            set = world.TrySetTreeStageAt(wx, wy, TreeGrowthStage.Sapling, tree.Destructibility, 100UL, out _));
+            set = world.Props.Trees.TrySetTreeStageAt(wx, wy, TreeGrowthStage.Sapling, tree.Destructibility, 100UL, out _));
 
         set.Should().BeTrue();
-        world.TryGetPropAt(wx, wy, out MapProp after).Should().BeTrue();
+        world.Props.TryGetPropAt(wx, wy, out MapProp after).Should().BeTrue();
         after.GrowthStage.Should().Be(TreeGrowthStage.Sapling);
     }
 
@@ -100,14 +100,14 @@ public sealed class ChunkEditRaceTests
         PlantOutcome result = PlantOutcome.Occupied;
 
         RaceAgainstRecycling(world, Chunk2D.ToChunkCoord(wx), Chunk2D.ToChunkCoord(wy), () =>
-            result = world.TryPlantTree(wx, wy, rules, currentTick: 0UL, tickRate: 10, out _));
+            result = world.Props.Trees.TryPlantTree(wx, wy, rules, currentTick: 0UL, tickRate: 10, out _));
 
         result.Should().Be(PlantOutcome.Planted);
-        world.TryGetPropAt(wx, wy, out MapProp sapling).Should().BeTrue();
+        world.Props.TryGetPropAt(wx, wy, out MapProp sapling).Should().BeTrue();
         sapling.GrowthStage.Should().Be(TreeGrowthStage.Sapling);
         int farX = wx + (FarChunks * Chunk2D.Size);
-        bool farHadProp = WorldWithOnly(farX, wy).TryGetPropAt(farX, wy, out MapProp farOriginal);
-        world.TryGetPropAt(farX, wy, out MapProp farNow).Should().Be(farHadProp);
+        bool farHadProp = WorldWithOnly(farX, wy).Props.TryGetPropAt(farX, wy, out MapProp farOriginal);
+        world.Props.TryGetPropAt(farX, wy, out MapProp farNow).Should().Be(farHadProp);
         farNow.Should().Be(farOriginal, "nothing was planted in the chunk 50 east");
     }
 

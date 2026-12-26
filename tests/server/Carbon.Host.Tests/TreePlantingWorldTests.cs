@@ -161,7 +161,7 @@ public sealed class TreePlantingWorldTests
 
                     int x = cx + dx;
                     int y = cy + dy;
-                    MapProp? prop = mirror.TryGetPropAt(x, y, out MapProp p) ? p : null;
+                    MapProp? prop = mirror.Props.TryGetPropAt(x, y, out MapProp p) ? p : null;
                     if (!mirror.Buildings.TryGetStructure(x, y, out _) &&
                         match(mirror.Chunks.LoadTile(x, y), prop))
                     {

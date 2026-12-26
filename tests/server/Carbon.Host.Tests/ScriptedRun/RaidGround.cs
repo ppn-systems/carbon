@@ -211,8 +211,8 @@ internal sealed class RaidGround(TranscriptSink text, ManualClock clock, GameEco
 
     // The post itself, and where the plot of the restart puts its wall and furnace.
     private bool IsOpen(int x, int y) =>
-        !this.World.Chunks.TryGetPropAt(x, y, out _) && !this.World.Chunks.TryGetPropAt(x, y + 3, out _) &&
-        !this.World.Chunks.TryGetPropAt(x + 2, y + 3, out _) && !this.World.Chunks.TryGetPropAt(x + 3, y + 3, out _);
+        !this.World.Chunks.Props.TryGetPropAt(x, y, out _) && !this.World.Chunks.Props.TryGetPropAt(x, y + 3, out _) &&
+        !this.World.Chunks.Props.TryGetPropAt(x + 2, y + 3, out _) && !this.World.Chunks.Props.TryGetPropAt(x + 3, y + 3, out _);
 
     public void NoteTiles(string label, int x, int y)
     {

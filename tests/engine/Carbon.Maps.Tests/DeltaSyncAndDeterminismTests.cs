@@ -44,7 +44,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
         (int sx, int sy) = server.SpawnTile;
         server.Buildings.ForcePlaceStructure(sx + 3, sy, StructureKind.WoodWall);
         (int px, int py) = FindDestructibleProp(server);
-        Assert.True(server.TryDamagePropAt(px, py, 9999f, byte.MaxValue, respawnAtTick: 0UL, out _));
+        Assert.True(server.Props.Strikes.TryDamagePropAt(px, py, 9999f, byte.MaxValue, respawnAtTick: 0UL, out _));
 
         ChunkWorld2D client = new(new ProceduralWorldGenerator(42UL));
         foreach (ChunkDelta delta in server.Deltas)

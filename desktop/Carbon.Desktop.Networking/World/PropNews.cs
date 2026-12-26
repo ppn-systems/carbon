@@ -24,7 +24,7 @@ internal sealed class PropNews(ReplicatedWorld world, SessionFeedback feedback)
     public PropImpactEvent? ApplyLocked(in WorldInboxEvent news)
     {
         (int tileX, int tileY, bool isDestroyed) = (news.TileX, news.TileY, news.IsDestroyed);
-        if (!_world.ChunkWorld!.TrySetPropStateAt(
+        if (!_world.ChunkWorld!.Props.Received.TrySetPropStateAt(
             tileX, tileY, news.Durability, isDestroyed, news.GrowthStage, out MapProp previous, out MapProp updated))
         {
             return null;

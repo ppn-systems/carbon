@@ -174,7 +174,7 @@ internal sealed class ShrineService
 
     private OpStatus CheckShrine(PlayerState state, int tileX, int tileY)
     {
-        if (!_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) || prop.Type != MapPropKind.AncientShrine)
+        if (!_chunkWorld.Props.TryGetPropAt(tileX, tileY, out MapProp prop) || prop.Type != MapPropKind.AncientShrine)
         {
             return OpStatus.NotFound;
         }

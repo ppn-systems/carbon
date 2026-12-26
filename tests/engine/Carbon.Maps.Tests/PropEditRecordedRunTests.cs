@@ -120,7 +120,7 @@ public sealed class PropEditRecordedRunTests
                 case 4:
                 case 5:
                 case 6:
-                    PlantOutcome outcome = _world.TryPlantTree(x, y, s_rules, _tick, TickRate, out MapProp planted);
+                    PlantOutcome outcome = _world.Props.Trees.TryPlantTree(x, y, s_rules, _tick, TickRate, out MapProp planted);
                     this.Planted += outcome == PlantOutcome.Planted ? 1 : 0;
                     this.Note((int)outcome);
                     this.Note(planted);
@@ -128,11 +128,11 @@ public sealed class PropEditRecordedRunTests
                 case 7:
                     TreeGrowthStage stage = (TreeGrowthStage)_random.NextInt(0, 4);
                     PropDestructibility state = PropDestructibility.Create(10f + _random.NextInt(0, 50), 0);
-                    this.Note(_world.TrySetTreeStageAt(x, y, stage, state, _tick + 100UL, out MapProp staged) ? 1 : 0);
+                    this.Note(_world.Props.Trees.TrySetTreeStageAt(x, y, stage, state, _tick + 100UL, out MapProp staged) ? 1 : 0);
                     this.Note(staged);
                     break;
                 case 8:
-                    bool set = _world.TrySetPropStateAt(
+                    bool set = _world.Props.Received.TrySetPropStateAt(
                         x, y, _random.NextInt(0, 80), _random.NextInt(0, 5) == 0, (TreeGrowthStage)_random.NextInt(0, 4), out MapProp previous, out MapProp updated);
                     this.Note(set ? 1 : 0);
                     this.Note(previous);
@@ -195,7 +195,7 @@ public sealed class PropEditRecordedRunTests
         {
             float damage = 5f + _random.NextInt(0, 90);
             byte tier = (byte)_random.NextInt(0, 4);
-            bool struck = _world.TryDamagePropAt(x, y, damage, tier, _tick + (ulong)_random.NextInt(1, 2000), out MapProp updated);
+            bool struck = _world.Props.Strikes.TryDamagePropAt(x, y, damage, tier, _tick + (ulong)_random.NextInt(1, 2000), out MapProp updated);
             this.Felled += struck && updated.Destructibility.IsDestroyed ? 1 : 0;
             this.Note(struck ? 1 : 0);
             this.Note(updated);
@@ -206,7 +206,7 @@ public sealed class PropEditRecordedRunTests
             _tick += (ulong)_random.NextInt(1, 40000);
             _respawned.Clear();
             int held = 0;
-            int count = _world.ProcessPropRespawns(
+            int count = _world.Props.Regrowth.ProcessPropRespawns(
                 _tick,
                 s_rules,
                 TickRate,
@@ -239,13 +239,13 @@ public sealed class PropEditRecordedRunTests
 
         private void Read(int x, int y)
         {
-            this.Note(_world.TryPeekPropAt(x, y, out MapProp peeked) ? 1 : 0);
+            this.Note(_world.Props.TryPeekPropAt(x, y, out MapProp peeked) ? 1 : 0);
             this.Note(peeked);
-            this.Note(_world.TryGetPropAt(x, y, out MapProp got) ? 1 : 0);
+            this.Note(_world.Props.TryGetPropAt(x, y, out MapProp got) ? 1 : 0);
             this.Note(got);
-            this.Note(_world.HasSolidPropAt(x, y) ? 1 : 0);
-            this.Note(_world.HasActivePropAt(x, y) ? 1 : 0);
-            this.Note(_world.HasGrowingTreeAt(x, y) ? 1 : 0);
+            this.Note(_world.Props.HasSolidPropAt(x, y) ? 1 : 0);
+            this.Note(_world.Props.HasActivePropAt(x, y) ? 1 : 0);
+            this.Note(_world.Props.HasGrowingTreeAt(x, y) ? 1 : 0);
         }
 
         private void Note(in MapProp prop)

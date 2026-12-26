@@ -273,13 +273,13 @@ public sealed class SaveAtomicityTests
         (int x, int y) = FindBushBeside(land, ConnA);
         Vector2 tile = new((x + 0.5f) * land.TileSize, (y + 0.5f) * land.TileSize);
         _ = await f.World.Operator.SubmitAdminWorldTransferAsync(ConnA, "overworld", tile + new Vector2(45f, 0f)).ConfigureAwait(true);
-        for (int tick = 0; tick < 900 && land.Chunks.TryPeekPropAt(x, y, out _); tick++)
+        for (int tick = 0; tick < 900 && land.Chunks.Props.TryPeekPropAt(x, y, out _); tick++)
         {
             _ = land.TryHarvestProp(ConnA, x, y);
             f.Step(1);
         }
 
-        land.Chunks.TryPeekPropAt(x, y, out _).Should().BeFalse("Alda felled the bush");
+        land.Chunks.Props.TryPeekPropAt(x, y, out _).Should().BeFalse("Alda felled the bush");
         _ = await f.World.Operator.SubmitAdminWorldTransferAsync(ConnB, "overworld", tile).ConfigureAwait(true);
         f.Step(2 * 30);
         f.Bag(ConnB).Should().NotBeEmpty("Bren walked onto what Alda's bush dropped");
@@ -312,7 +312,7 @@ public sealed class SaveAtomicityTests
             {
                 for (int x = cx - r; x <= cx + r; x++)
                 {
-                    if (land.Chunks.TryPeekPropAt(x, y, out MapProp prop) && prop.Type == MapPropKind.Bush)
+                    if (land.Chunks.Props.TryPeekPropAt(x, y, out MapProp prop) && prop.Type == MapPropKind.Bush)
                     {
                         return (x, y);
                     }

@@ -277,7 +277,7 @@ internal sealed class DefenceWorldFixture : IDisposable
                 int x = this.SpawnX + (column * 10);
                 int y = this.SpawnY + (row * 10);
                 if (this.World.PlaceOwnedStructure(Guid.Empty, x + 2, y, StructureKind.WoodFloor, StructureRotation.North) == BuildOutcomeCode.Ok &&
-                    !this.World.Chunks.TryGetPropAt(x, y, out _) && !this.World.Chunks.TryGetPropAt(x + 2, y, out _))
+                    !this.World.Chunks.Props.TryGetPropAt(x, y, out _) && !this.World.Chunks.Props.TryGetPropAt(x + 2, y, out _))
                 {
                     found.Add((x, y));
                 }

@@ -247,7 +247,7 @@ public sealed class MonsterRankAndBossTests
                 int tx = (int)MathF.Floor(anchor.X / world.TileSize);
                 int ty = (int)MathF.Floor(anchor.Y / world.TileSize);
                 _ = world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
-                if (world.HasSolidPropAt(tx, ty))
+                if (world.Props.HasSolidPropAt(tx, ty))
                 {
                     return (cx, cy, anchor, tx, ty);
                 }

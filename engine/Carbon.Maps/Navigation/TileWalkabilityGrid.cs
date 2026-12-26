@@ -22,13 +22,13 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 {
     private readonly TileGround _ground;
     private readonly BuildingGrid _buildings;
-    private readonly PropLookup _props;
+    private readonly WorldProps _props;
     private readonly CliffSurface _surface;
     private readonly MaskedGrid?[] _waterGrids = new MaskedGrid?[32];
     private MaskedGrid? _landJumperGrid;
     private MaskedGrid? _swimmerJumperGrid;
 
-    internal TileWalkabilityGrid(TileGround ground, BuildingGrid buildings, PropLookup props, CliffSurface surface)
+    internal TileWalkabilityGrid(TileGround ground, BuildingGrid buildings, WorldProps props, CliffSurface surface)
     {
         _ground = ground;
         _buildings = buildings;

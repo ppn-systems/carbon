@@ -27,7 +27,7 @@ internal sealed class VillagerPlacer
     {
         MapTile tile = _chunkWorld.Chunks.LoadTile(tileX, tileY);
         return tile.IsDryGround &&
-            !_chunkWorld.HasSolidPropAt(tileX, tileY) &&
+            !_chunkWorld.Props.HasSolidPropAt(tileX, tileY) &&
             !_chunkWorld.Buildings.IsSolidAt(tileX, tileY);
     }
 

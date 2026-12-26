@@ -126,6 +126,16 @@ public sealed class ChunkStreamer
         return this.GetOrCreate(cx, cy).GetTile(lx, ly);
     }
 
+    /// <summary>
+    /// Gets the chunk of a tile, loading it, and where the tile's prop stands in it, or -1. Call under the chunk lock,
+    /// which eviction and recycling also take, so the chunk stays that of the tile while it is held (TS-6).
+    /// </summary>
+    internal int FindPropLocked(in ChunkTile at, out Chunk2D chunk)
+    {
+        chunk = this.GetOrCreate(at.ChunkX, at.ChunkY);
+        return chunk.Props.FindIndexAt(at.LocalX, at.LocalY);
+    }
+
     /// <summary>Regenerates a resident chunk atomically so readers never see a partially reset chunk. Call under the lock.</summary>
     internal void RebuildIfResident(int chunkX, int chunkY)
     {

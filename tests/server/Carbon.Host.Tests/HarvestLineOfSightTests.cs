@@ -106,7 +106,7 @@ public sealed class HarvestLineOfSightTests
         {
             for (int x = sx - 90; x <= sx + 90; x++)
             {
-                if (mirror.TryGetPropAt(x, y, out MapProp prop) && prop.Type == kind && (prop.HasCollision || kind == MapPropKind.Bush) &&
+                if (mirror.Props.TryGetPropAt(x, y, out MapProp prop) && prop.Type == kind && (prop.HasCollision || kind == MapPropKind.Bush) &&
                     prop.Destructibility.IsDestructible && IsOpenAround(mirror, x, y))
                 {
                     return (x, y);
@@ -125,7 +125,7 @@ public sealed class HarvestLineOfSightTests
             {
                 MapTile tile = mirror.Chunks.LoadTile(x + dx, y + dy);
                 if ((dx != 0 || dy != 0) &&
-                    (tile.IsSolid || tile.Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean || mirror.HasActivePropAt(x + dx, y + dy)))
+                    (tile.IsSolid || tile.Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean || mirror.Props.HasActivePropAt(x + dx, y + dy)))
                 {
                     return false;
                 }
@@ -160,7 +160,7 @@ public sealed class HarvestLineOfSightTests
 
                     int x = sx + dx;
                     int y = sy + dy;
-                    if (!mirror.TryGetPropAt(x, y, out MapProp prop) ||
+                    if (!mirror.Props.TryGetPropAt(x, y, out MapProp prop) ||
                         prop.Type != MapPropKind.Bush ||
                         !prop.Destructibility.IsDestructible)
                     {
@@ -171,7 +171,7 @@ public sealed class HarvestLineOfSightTests
                     for (int step = 1; step <= 3; step++)
                     {
                         MapTile tile = mirror.Chunks.LoadTile(x + step, y);
-                        if (tile.IsSolid || tile.Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean || mirror.HasActivePropAt(x + step, y))
+                        if (tile.IsSolid || tile.Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean || mirror.Props.HasActivePropAt(x + step, y))
                         {
                             clear = false;
                             break;

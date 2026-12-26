@@ -85,7 +85,7 @@ internal sealed class PropRegrowthService
         if ((_clock.CurrentTick % _tickRate) == 0UL)
         {
             _respawnedPropsScratch.Clear();
-            if (_chunkWorld.ProcessPropRespawns(_clock.CurrentTick, this.Rules, _tickRate, _isPropTileBlocked, _isPropTileWatched, _respawnedPropsScratch) > 0)
+            if (_chunkWorld.Props.Regrowth.ProcessPropRespawns(_clock.CurrentTick, this.Rules, _tickRate, _isPropTileBlocked, _isPropTileWatched, _respawnedPropsScratch) > 0)
             {
                 for (int i = 0; i < _respawnedPropsScratch.Count; i++)
                 {
@@ -162,7 +162,7 @@ internal sealed class PropRegrowthService
         {
             for (int dx = -14; dx <= 14; dx++)
             {
-                if (_chunkWorld.TryGetPropAt(spawnX + dx, spawnY + dy, out MapProp prop) && MapProp.IsTree(prop.Type) && !prop.Destructibility.IsDestroyed)
+                if (_chunkWorld.Props.TryGetPropAt(spawnX + dx, spawnY + dy, out MapProp prop) && MapProp.IsTree(prop.Type) && !prop.Destructibility.IsDestroyed)
                 {
                     trees.Add(((dx * dx) + (dy * dy), spawnX + dx, spawnY + dy, prop.Type));
                 }
@@ -176,7 +176,7 @@ internal sealed class PropRegrowthService
         {
             TreeGrowthStage stage = cycle[i % cycle.Length];
             if (stage != TreeGrowthStage.Mature &&
-                _chunkWorld.TrySetTreeStageAt(trees[i].X, trees[i].Y, stage, this.Rules.Trees.StateOf(trees[i].Type, stage), 0UL, out _))
+                _chunkWorld.Props.Trees.TrySetTreeStageAt(trees[i].X, trees[i].Y, stage, this.Rules.Trees.StateOf(trees[i].Type, stage), 0UL, out _))
             {
                 staged++;
             }
@@ -215,7 +215,7 @@ internal sealed class PropRegrowthService
             return OpStatus.NotFound;
         }
 
-        PlantOutcome result = _chunkWorld.TryPlantTree(tileX, tileY, this.Rules, _clock.CurrentTick, _tickRate, out MapProp planted);
+        PlantOutcome result = _chunkWorld.Props.Trees.TryPlantTree(tileX, tileY, this.Rules, _clock.CurrentTick, _tickRate, out MapProp planted);
         if (result != PlantOutcome.Planted)
         {
             return result == PlantOutcome.Occupied ? OpStatus.Conflict : OpStatus.Invalid;
@@ -244,14 +244,14 @@ internal sealed class PropRegrowthService
             {
                 int x = spawnX + dx;
                 int y = spawnY + dy;
-                if (_chunkWorld.TryPlantTree(x, y, this.Rules, _clock.CurrentTick, _tickRate, out MapProp sapling) != PlantOutcome.Planted)
+                if (_chunkWorld.Props.Trees.TryPlantTree(x, y, this.Rules, _clock.CurrentTick, _tickRate, out MapProp sapling) != PlantOutcome.Planted)
                 {
                     continue;
                 }
 
                 if ((planted++ & 1) == 1)
                 {
-                    _ = _chunkWorld.TrySetTreeStageAt(x, y, TreeGrowthStage.Young, this.Rules.Trees.StateOf(sapling.Type, TreeGrowthStage.Young), 0UL, out _);
+                    _ = _chunkWorld.Props.Trees.TrySetTreeStageAt(x, y, TreeGrowthStage.Young, this.Rules.Trees.StateOf(sapling.Type, TreeGrowthStage.Young), 0UL, out _);
                 }
             }
         }

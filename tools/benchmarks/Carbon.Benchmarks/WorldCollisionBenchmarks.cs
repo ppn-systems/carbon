@@ -137,7 +137,7 @@ public class WorldCollisionBenchmarks
         {
             int x = spawnX - 17 + random.Next(33);
             int y = spawnY - 17 + random.Next(33);
-            if (_village.Buildings.IsSolidAt(x, y) || _village.HasSolidPropAt(x, y) || _village.Ground.PeekTile(x, y).IsSolid)
+            if (_village.Buildings.IsSolidAt(x, y) || _village.Props.HasSolidPropAt(x, y) || _village.Ground.PeekTile(x, y).IsSolid)
             {
                 continue;
             }

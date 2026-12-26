@@ -102,7 +102,7 @@ public sealed class MultiStreamEvictionTests
         MapProp target = chunk.Props.First(p => p.Destructibility.IsDestructible && !p.Destructibility.IsDestroyed);
         int wx = (Apart * Chunk2D.Size) + target.LocalTileX;
         int wy = target.LocalTileY;
-        world.TryDamagePropAt(wx, wy, 1f, byte.MaxValue, respawnAtTick: 0UL, out _).Should().BeTrue();
+        world.Props.Strikes.TryDamagePropAt(wx, wy, 1f, byte.MaxValue, respawnAtTick: 0UL, out _).Should().BeTrue();
 
         for (int i = 0; i < 4; i++)
         {
@@ -111,7 +111,7 @@ public sealed class MultiStreamEvictionTests
         }
 
         // Every chunk edit is recorded in the delta store and re-applied on rebuild, so no eviction loses it.
-        world.TryGetPropAt(wx, wy, out MapProp after).Should().BeTrue();
+        world.Props.TryGetPropAt(wx, wy, out MapProp after).Should().BeTrue();
         after.Destructibility.CurrentDurability.Should().Be(target.Destructibility.CurrentDurability - 1f);
     }
 

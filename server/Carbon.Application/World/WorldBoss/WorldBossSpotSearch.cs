@@ -223,7 +223,7 @@ internal sealed class WorldBossSpotSearch(ChunkWorld2D chunkWorld, GameplayEntro
                 }
 
                 _ = chunkWorld.Chunks.LoadTile(tx + dx, ty + dy);
-                if (chunkWorld.HasSolidPropAt(tx + dx, ty + dy))
+                if (chunkWorld.Props.HasSolidPropAt(tx + dx, ty + dy))
                 {
                     return false;
                 }

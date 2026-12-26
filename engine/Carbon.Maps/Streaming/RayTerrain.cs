@@ -10,7 +10,7 @@ namespace Carbon.Maps.Streaming;
 internal sealed class RayTerrain(
     TileGround ground,
     BuildingGrid buildings,
-    PropLookup props,
+    WorldProps props,
     CliffSurface surface,
     TileWalkabilityGrid walkability)
 {
@@ -18,7 +18,7 @@ internal sealed class RayTerrain(
 
     public BuildingGrid Buildings => buildings;
 
-    public PropLookup Props => props;
+    public WorldProps Props => props;
 
     public CliffSurface Surface => surface;
 

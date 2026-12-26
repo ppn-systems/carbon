@@ -26,14 +26,14 @@ public sealed class ChunkDeltaAndDeterminismTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(7UL));
         (int tx, int ty) = FindSolidProp(world);
 
-        Assert.True(world.TryDamagePropAt(tx, ty, 1_000_000f, byte.MaxValue, respawnAtTick: 0UL, out MapProp destroyed));
+        Assert.True(world.Props.Strikes.TryDamagePropAt(tx, ty, 1_000_000f, byte.MaxValue, respawnAtTick: 0UL, out MapProp destroyed));
         Assert.True(destroyed.Destructibility.IsDestroyed);
-        Assert.False(world.HasSolidPropAt(tx, ty));
+        Assert.False(world.Props.HasSolidPropAt(tx, ty));
 
         world.UpdateAroundPosition(s_farAway, chunkRadius: 0, evictionRadius: 0);
         _ = world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty));
 
-        Assert.False(world.HasSolidPropAt(tx, ty));
+        Assert.False(world.Props.HasSolidPropAt(tx, ty));
     }
 
     [Fact]

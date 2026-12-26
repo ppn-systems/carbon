@@ -376,7 +376,7 @@ public sealed class MultiplayerSessionTests
                             int ty = pty + dy;
                             MapTile tile = clientA.ChunkWorld.Chunks.LoadTile(tx, ty);
                             if (tile.Biome is not BiomeKind.DeepOcean and not BiomeKind.ShallowWater &&
-                                !clientA.ChunkWorld.HasActivePropAt(tx, ty) &&
+                                !clientA.ChunkWorld.Props.HasActivePropAt(tx, ty) &&
                                 !clientA.ChunkWorld.Buildings.TryGetStructure(tx, ty, out _))
                             {
                                 placeX = tx;

@@ -54,8 +54,8 @@ public sealed class ActLiveTests
                 {
                     int x = sx + dx;
                     int y = sy + dy;
-                    if (world.Chunks.TryGetPropAt(x, y, out MapProp tree) && tree.Type == MapPropKind.OakTree &&
-                        !world.Chunks.TryGetPropAt(x - 1, y, out _) && !world.Chunks.TryGetPropAt(x - 2, y, out _))
+                    if (world.Chunks.Props.TryGetPropAt(x, y, out MapProp tree) && tree.Type == MapPropKind.OakTree &&
+                        !world.Chunks.Props.TryGetPropAt(x - 1, y, out _) && !world.Chunks.Props.TryGetPropAt(x - 2, y, out _))
                     {
                         return (x, y);
                     }

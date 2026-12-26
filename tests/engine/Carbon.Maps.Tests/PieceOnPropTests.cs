@@ -27,7 +27,7 @@ public sealed class PieceOnPropTests
 
         world.Buildings.ForcePlaceStructure(tileX, tileY, StructureKind.WoodFloor);
 
-        world.TryGetPropAt(tileX, tileY, out MapProp built).Should().BeTrue();
+        world.Props.TryGetPropAt(tileX, tileY, out MapProp built).Should().BeTrue();
         built.Destructibility.IsDestroyed.Should().BeTrue();
 
         ChunkWorld2D restored = new(new ProceduralWorldGenerator(Seed, structures: TestStructures.Shipped), 32f);
@@ -37,7 +37,7 @@ public sealed class PieceOnPropTests
         }
 
         _ = restored.Chunks.GetOrCreate(chunkX, chunkY);
-        restored.TryGetPropAt(tileX, tileY, out MapProp loaded).Should().BeTrue();
+        restored.Props.TryGetPropAt(tileX, tileY, out MapProp loaded).Should().BeTrue();
         loaded.Destructibility.IsDestroyed.Should().BeTrue();
     }
 

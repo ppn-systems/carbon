@@ -42,7 +42,7 @@ public sealed class TileWalkabilityGridTests
 
         // 3. Normal Plains -> WalkableNormal, cost = 1.0f (on a tile without a generated tree or boulder)
         int plain = 2;
-        while (world.HasSolidPropAt(plain, 0))
+        while (world.Props.HasSolidPropAt(plain, 0))
         {
             plain++;
         }
@@ -159,7 +159,7 @@ public sealed class TileWalkabilityGridTests
         Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
         (int x, int y) = Enumerable.Range(1, Chunk2D.Size - 2)
             .SelectMany(ty => Enumerable.Range(0, Chunk2D.Size).Select(tx => (tx, ty)))
-            .First(tile => !world.HasSolidPropAt(tile.tx, tile.ty) && !world.HasSolidPropAt(tile.tx, tile.ty - 1));
+            .First(tile => !world.Props.HasSolidPropAt(tile.tx, tile.ty) && !world.Props.HasSolidPropAt(tile.tx, tile.ty - 1));
         uint jumper = uint.MaxValue & ~Carbon.Physics.Obstacles.TerrainMask.Grounded;
 
         for (byte from = 0; from <= 2; from++)

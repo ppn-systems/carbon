@@ -34,19 +34,19 @@ public sealed class PlantingTests
         (int x, int y, BiomeKind biome) = FindOpenGround(world);
         Assert.True(BiomePropTables.TryGetPlantedTree(biome, out PropRule tree));
 
-        Assert.Equal(PlantOutcome.Planted, world.TryPlantTree(x, y, s_rules, currentTick: 0UL, TickRate, out MapProp sapling));
+        Assert.Equal(PlantOutcome.Planted, world.Props.Trees.TryPlantTree(x, y, s_rules, currentTick: 0UL, TickRate, out MapProp sapling));
 
         Assert.Equal(tree.Type, sapling.Type);
         Assert.Equal(TreeGrowthStage.Sapling, sapling.GrowthStage);
-        Assert.True(world.TryGetPropAt(x, y, out MapProp onTile));
+        Assert.True(world.Props.TryGetPropAt(x, y, out MapProp onTile));
         Assert.Equal(sapling, onTile);
-        Assert.True(world.HasGrowingTreeAt(x, y), "a sapling blocks building");
+        Assert.True(world.Props.HasGrowingTreeAt(x, y), "a sapling blocks building");
 
         ulong young = s_rules.Trees.StageTicks(TreeGrowthStage.Sapling, TickRate);
         ulong mature = young + s_rules.Trees.StageTicks(TreeGrowthStage.Young, TickRate);
-        Assert.Equal(1, world.ProcessPropRespawns(young, s_rules, TickRate, null, null, null));
-        Assert.Equal(1, world.ProcessPropRespawns(mature, s_rules, TickRate, null, null, null));
-        Assert.True(world.TryGetPropAt(x, y, out MapProp grown));
+        Assert.Equal(1, world.Props.Regrowth.ProcessPropRespawns(young, s_rules, TickRate, null, null, null));
+        Assert.Equal(1, world.Props.Regrowth.ProcessPropRespawns(mature, s_rules, TickRate, null, null, null));
+        Assert.True(world.Props.TryGetPropAt(x, y, out MapProp grown));
         Assert.Equal(TreeGrowthStage.Mature, grown.GrowthStage);
         Assert.Equal(MapProp.BaselineDestructibility(tree.Type), grown.Destructibility);
         Assert.True(grown.HasCollision, "a planted tree grows into a full tree");
@@ -58,8 +58,8 @@ public sealed class PlantingTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int x, int y) = FindTile(world, (tile, _) => tile.Biome is BiomeKind.ShallowWater or BiomeKind.DeepOcean);
 
-        Assert.Equal(PlantOutcome.UnsuitableGround, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
-        Assert.False(world.TryGetPropAt(x, y, out _));
+        Assert.Equal(PlantOutcome.UnsuitableGround, world.Props.Trees.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
+        Assert.False(world.Props.TryGetPropAt(x, y, out _));
     }
 
     [Fact]
@@ -70,8 +70,8 @@ public sealed class PlantingTests
         world.Buildings.ForcePlaceStructure(x, y, StructureKind.WoodFloor);
         (int bx, int by) = FindTile(world, (_, prop) => prop is { Type: MapPropKind.Boulder });
 
-        Assert.Equal(PlantOutcome.Occupied, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
-        Assert.Equal(PlantOutcome.Occupied, world.TryPlantTree(bx, by, s_rules, 0UL, TickRate, out _));
+        Assert.Equal(PlantOutcome.Occupied, world.Props.Trees.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
+        Assert.Equal(PlantOutcome.Occupied, world.Props.Trees.TryPlantTree(bx, by, s_rules, 0UL, TickRate, out _));
     }
 
     [Fact]
@@ -79,13 +79,13 @@ public sealed class PlantingTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int x, int y) = FindTile(world, (_, prop) => prop is { } p && MapProp.IsTree(p.Type));
-        Assert.True(world.TryGetPropAt(x, y, out MapProp tree));
-        Assert.True(world.TrySetTreeStageAt(x, y, TreeGrowthStage.Stump, s_rules.Trees.StateOf(tree.Type, TreeGrowthStage.Stump), 100UL, out _));
-        Assert.Equal(PlantOutcome.Occupied, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
-        Assert.True(world.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, 0UL, out MapProp dug));
-        Assert.True(world.TrySetTreeStageAt(x, y, TreeGrowthStage.Stump, dug.Destructibility, 0UL, out _));
+        Assert.True(world.Props.TryGetPropAt(x, y, out MapProp tree));
+        Assert.True(world.Props.Trees.TrySetTreeStageAt(x, y, TreeGrowthStage.Stump, s_rules.Trees.StateOf(tree.Type, TreeGrowthStage.Stump), 100UL, out _));
+        Assert.Equal(PlantOutcome.Occupied, world.Props.Trees.TryPlantTree(x, y, s_rules, 0UL, TickRate, out _));
+        Assert.True(world.Props.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, 0UL, out MapProp dug));
+        Assert.True(world.Props.Trees.TrySetTreeStageAt(x, y, TreeGrowthStage.Stump, dug.Destructibility, 0UL, out _));
 
-        Assert.Equal(PlantOutcome.Planted, world.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
+        Assert.Equal(PlantOutcome.Planted, world.Props.Trees.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
 
         Assert.Equal(tree.Type, sapling.Type);
         Assert.Equal(TreeGrowthStage.Sapling, sapling.GrowthStage);
@@ -97,16 +97,16 @@ public sealed class PlantingTests
     {
         ChunkWorld2D source = new(new ProceduralWorldGenerator(Seed));
         (int x, int y, _) = FindOpenGround(source);
-        Assert.Equal(PlantOutcome.Planted, source.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
+        Assert.Equal(PlantOutcome.Planted, source.Props.Trees.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
         Assert.True(source.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta));
 
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         world.ImportDelta(ChunkDelta.Deserialize(delta!.Serialize(currentTick: 0UL), currentTick: 0UL, TestStructures.Shipped));
 
-        Assert.True(world.TryGetPropAt(x, y, out MapProp reloaded));
+        Assert.True(world.Props.TryGetPropAt(x, y, out MapProp reloaded));
         Assert.Equal(sapling, reloaded);
-        Assert.Equal(1, world.ProcessPropRespawns(s_rules.Trees.StageTicks(TreeGrowthStage.Sapling, TickRate), s_rules, TickRate, null, null, null));
-        Assert.True(world.TryGetPropAt(x, y, out MapProp young));
+        Assert.Equal(1, world.Props.Regrowth.ProcessPropRespawns(s_rules.Trees.StageTicks(TreeGrowthStage.Sapling, TickRate), s_rules, TickRate, null, null, null));
+        Assert.True(world.Props.TryGetPropAt(x, y, out MapProp young));
         Assert.Equal(TreeGrowthStage.Young, young.GrowthStage);
     }
 
@@ -115,7 +115,7 @@ public sealed class PlantingTests
     {
         ChunkWorld2D server = new(new ProceduralWorldGenerator(Seed));
         (int x, int y, _) = FindOpenGround(server);
-        Assert.Equal(PlantOutcome.Planted, server.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
+        Assert.Equal(PlantOutcome.Planted, server.Props.Trees.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
         Assert.True(server.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta));
         using MapChunkDelta packet = SentChunk.Of(delta!);
         using MapChunkDelta received = MapChunkDelta.Deserialize(packet.Serialize());
@@ -123,7 +123,7 @@ public sealed class PlantingTests
         ChunkWorld2D client = new(new ProceduralWorldGenerator(Seed));
         client.ImportDelta(ChunkDeltaPacketMapper.FromPacket(received, TestStructures.Shipped));
 
-        Assert.True(client.TryGetPropAt(x, y, out MapProp seen));
+        Assert.True(client.Props.TryGetPropAt(x, y, out MapProp seen));
         Assert.Equal(sapling.Type, seen.Type);
         Assert.Equal(TreeGrowthStage.Sapling, seen.GrowthStage);
         Assert.Equal(sapling.WorldPosition, seen.WorldPosition);
@@ -137,8 +137,8 @@ public sealed class PlantingTests
         (int x, int y, _) = FindOpenGround(server);
         _ = client.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
 
-        Assert.Equal(PlantOutcome.Planted, server.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
-        Assert.True(client.TrySetPropStateAt(
+        Assert.Equal(PlantOutcome.Planted, server.Props.Trees.TryPlantTree(x, y, s_rules, 0UL, TickRate, out MapProp sapling));
+        Assert.True(client.Props.Received.TrySetPropStateAt(
             x,
             y,
             sapling.Destructibility.CurrentDurability,
@@ -151,7 +151,7 @@ public sealed class PlantingTests
         Assert.Equal(sapling.Type, updated.Type);
         Assert.Equal(TreeGrowthStage.Sapling, updated.GrowthStage);
         Assert.False(updated.Destructibility.IsDestroyed);
-        Assert.True(client.TryGetPropAt(x, y, out MapProp clientProp));
+        Assert.True(client.Props.TryGetPropAt(x, y, out MapProp clientProp));
         Assert.Equal(TreeGrowthStage.Sapling, clientProp.GrowthStage);
     }
 

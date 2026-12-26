@@ -46,7 +46,7 @@ public sealed class ConcurrencyTests
             if (i % 8 == 0)
             {
                 (int x, int y) = props[i / 8];
-                _ = world.TryDamagePropAt(x, y, 1_000_000f, byte.MaxValue, respawnAtTick: 0UL, out _);
+                _ = world.Props.Strikes.TryDamagePropAt(x, y, 1_000_000f, byte.MaxValue, respawnAtTick: 0UL, out _);
             }
 
             _ = world.Chunks.LoadTile(sx + i, sy + (i % 5));
@@ -56,7 +56,7 @@ public sealed class ConcurrencyTests
 
         foreach ((int x, int y) in props)
         {
-            Assert.True(world.TryGetPropAt(x, y, out MapProp after));
+            Assert.True(world.Props.TryGetPropAt(x, y, out MapProp after));
             Assert.True(after.Destructibility.IsDestroyed);
         }
     }

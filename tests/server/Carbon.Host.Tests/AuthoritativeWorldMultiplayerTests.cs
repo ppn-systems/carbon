@@ -860,7 +860,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                     for (int dx = -r; dx <= r && target is null; dx++)
                     {
                         if (Math.Max(Math.Abs(dx), Math.Abs(dy)) == r &&
-                            mirror.TryGetPropAt(spawnTx + dx, spawnTy + dy, out MapProp prop) &&
+                            mirror.Props.TryGetPropAt(spawnTx + dx, spawnTy + dy, out MapProp prop) &&
                             prop.Destructibility.IsDestructible && !prop.Destructibility.IsDestroyed)
                         {
                             target = (spawnTx + dx, spawnTy + dy);

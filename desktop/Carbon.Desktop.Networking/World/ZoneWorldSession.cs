@@ -410,7 +410,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
 
             // Taken at the first news of the tile, whether or not it can be shown.
             bool answersHarvest = _avatar.TryAnswerHarvest(tileX, tileY, NowSeconds());
-            if (!_world.ChunkWorld.TryGetPropAt(tileX, tileY, out _))
+            if (!_world.ChunkWorld.Props.TryGetPropAt(tileX, tileY, out _))
             {
                 // A prop the client does not have yet: a tree a player just planted (ADR-040). Its chunk delta carries it.
                 _ = this.SyncChunkDeltaAsync(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY));

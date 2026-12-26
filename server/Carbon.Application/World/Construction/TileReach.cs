@@ -115,7 +115,7 @@ internal sealed class TileReach
         MapTile tile = _chunkWorld.Ground.PeekTile(tileX, tileY);
         return tile.IsRock ||
             _chunkWorld.Buildings.IsSolidAt(tileX, tileY) ||
-            (_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) && prop.HasCollision);
+            (_chunkWorld.Props.TryGetPropAt(tileX, tileY, out MapProp prop) && prop.HasCollision);
     }
 
     private bool HasLineOfSight(Entity entity, int tileX, int tileY) =>
@@ -129,7 +129,7 @@ internal sealed class TileReach
         Vector2 nearest = new(
             Math.Clamp(pos.X, tileX * _tileSize, (tileX + 1) * _tileSize),
             Math.Clamp(pos.Y, tileY * _tileSize, (tileY + 1) * _tileSize));
-        if (_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp prop) && prop.HasCollision)
+        if (_chunkWorld.Props.TryGetPropAt(tileX, tileY, out MapProp prop) && prop.HasCollision)
         {
             Vector2 propCenter = prop.CollisionCenter;
             float clearRadius = prop.CollisionRadius + 1f;

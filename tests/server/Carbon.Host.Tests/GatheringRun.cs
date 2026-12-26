@@ -143,7 +143,7 @@ internal sealed partial class GatheringRun
         if (stage != TreeGrowthStage.Mature)
         {
             PropRegrowthRules rules = RegrowthWorldFixture.Rules();
-            this.World.Chunks.TrySetTreeStageAt(x, y, stage, rules.Trees.StateOf(kind, stage), 0UL, out _).Should().BeTrue();
+            this.World.Chunks.Props.Trees.TrySetTreeStageAt(x, y, stage, rules.Trees.StateOf(kind, stage), 0UL, out _).Should().BeTrue();
         }
     }
 
@@ -170,7 +170,7 @@ internal sealed partial class GatheringRun
         }
     }
 
-    public bool IsGone(int x, int y) => this.World.Chunks.TryGetPropAt(x, y, out MapProp prop) && prop.Destructibility.IsDestroyed;
+    public bool IsGone(int x, int y) => this.World.Chunks.Props.TryGetPropAt(x, y, out MapProp prop) && prop.Destructibility.IsDestroyed;
 
     /// <summary>Swings on the tick until the prop on the tile is gone or nothing changes it.</summary>
     public void Swing(int x, int y, Vector2? aim = null, int swings = 40)
@@ -181,7 +181,7 @@ internal sealed partial class GatheringRun
             this.Line($"swing {this.World.EnqueueAttackInput(Conn, 0UL, aim ?? Centre(x, y), 0)}");
             this.Step(1);
             this.Note($"swung {i}");
-            float now = this.World.Chunks.TryGetPropAt(x, y, out MapProp prop) ? prop.Destructibility.CurrentDurability : 0f;
+            float now = this.World.Chunks.Props.TryGetPropAt(x, y, out MapProp prop) ? prop.Destructibility.CurrentDurability : 0f;
             if (now == last)
             {
                 break;

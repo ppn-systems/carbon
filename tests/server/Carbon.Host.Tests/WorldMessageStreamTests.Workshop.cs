@@ -324,7 +324,7 @@ public sealed partial class WorldMessageStreamTests
                 for (int tx = standX - radius; tx <= standX + radius && harvested < 4; tx++)
                 {
                     int ty = standY + radius;
-                    if (!world.Chunks.TryGetPropAt(tx, ty, out MapProp prop) || prop.Type == MapPropKind.None || !prop.Destructibility.IsDestructible)
+                    if (!world.Chunks.Props.TryGetPropAt(tx, ty, out MapProp prop) || prop.Type == MapPropKind.None || !prop.Destructibility.IsDestructible)
                     {
                         continue;
                     }

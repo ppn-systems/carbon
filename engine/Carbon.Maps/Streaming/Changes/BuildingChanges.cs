@@ -7,6 +7,8 @@ using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 
+using Carbon.Maps.Streaming.PropEditing;
+
 namespace Carbon.Maps.Streaming.Changes;
 
 /// <summary>What players built in a chunk: structures, sites, ownership records and tiles without a roof. It is sent.</summary>
@@ -184,18 +186,8 @@ public sealed class BuildingChanges
         {
             if (kvp.Value.IsOccupied)
             {
-                TakePropBeneath(chunk, kvp.Key & Chunk2D.SizeMask, kvp.Key >> Chunk2D.SizeBits);
+                PropsBeneath.Take(chunk, kvp.Key & Chunk2D.SizeMask, kvp.Key >> Chunk2D.SizeBits);
             }
-        }
-    }
-
-    // A prop a structure stands on is gone.
-    internal static void TakePropBeneath(Chunk2D chunk, int localX, int localY)
-    {
-        int index = chunk.Props.FindIndexAt(localX, localY);
-        if (index >= 0 && chunk.Props[index].Destructibility.IsDestructible && !chunk.Props[index].Destructibility.IsDestroyed)
-        {
-            chunk.Props.Set(index, chunk.Props[index] with { Destructibility = chunk.Props[index].Destructibility.ApplyDamage(float.MaxValue) });
         }
     }
 }

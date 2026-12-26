@@ -255,7 +255,7 @@ public sealed class WorldCollisionRecordedRunTests
                     kinds[3].Add(at);
                 }
 
-                if (world.HasSolidPropAt(x, y))
+                if (world.Props.HasSolidPropAt(x, y))
                 {
                     kinds[4].Add(at);
                 }

@@ -309,7 +309,7 @@ public sealed class ShrineWorldTests
                         {
                             int x = (int)MathF.Floor(prop.WorldPositionX / 32f);
                             int y = (int)MathF.Floor(prop.WorldPositionY / 32f);
-                            if (world.Chunks.TryGetPropAt(x, y, out MapProp found) && found.Type == MapPropKind.AncientShrine)
+                            if (world.Chunks.Props.TryGetPropAt(x, y, out MapProp found) && found.Type == MapPropKind.AncientShrine)
                             {
                                 return (x, y);
                             }

@@ -158,7 +158,7 @@ internal sealed class HouseWorld
             MapTile tile = world.Chunks.Ground.PeekTile(x, y);
             return !tile.IsSolid && tile.HeightLevel == first.HeightLevel &&
                 tile.Biome is not (Carbon.Maps.Biomes.BiomeKind.ShallowWater or Carbon.Maps.Biomes.BiomeKind.DeepOcean or Carbon.Maps.Biomes.BiomeKind.MistySwamp) &&
-                !world.Chunks.TryGetPropAt(x, y, out _) && !world.Chunks.Buildings.TryGetStructure(x, y, out _);
+                !world.Chunks.Props.TryGetPropAt(x, y, out _) && !world.Chunks.Buildings.TryGetStructure(x, y, out _);
         });
     }
 }
