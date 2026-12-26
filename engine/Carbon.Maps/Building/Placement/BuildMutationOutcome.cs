@@ -2,6 +2,7 @@
 
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Maps.Building.Placement;
 
@@ -11,18 +12,12 @@ namespace Carbon.Maps.Building.Placement;
 /// </summary>
 /// <param name="Code">Detailed outcome.</param>
 /// <param name="Stage">Stage of the site/structure after the mutation.</param>
-/// <param name="AnchorX">Anchor world tile X of the footprint.</param>
-/// <param name="AnchorY">Anchor world tile Y of the footprint.</param>
-/// <param name="Width">Footprint width in tiles (0 when nothing was resolved).</param>
-/// <param name="Height">Footprint height in tiles (0 when nothing was resolved).</param>
+/// <param name="Footprint">The tiles of the piece or site (none when nothing was resolved).</param>
 /// <param name="Progress">Work progress in [0, 1] for construction or deconstruction.</param>
 public readonly record struct BuildMutationOutcome(
     BuildOutcomeCode Code,
     ConstructionStage Stage,
-    int AnchorX,
-    int AnchorY,
-    int Width,
-    int Height,
+    Footprint Footprint,
     float Progress)
 {
     /// <summary>Gets a value indicating whether the mutation was applied.</summary>
@@ -31,7 +26,7 @@ public readonly record struct BuildMutationOutcome(
     /// <summary>Creates a failed result without footprint information.</summary>
     /// <param name="code">Failure code.</param>
     /// <returns>The result.</returns>
-    public static BuildMutationOutcome Fail(BuildOutcomeCode code) => new(code, ConstructionStage.None, 0, 0, 0, 0, 0f);
+    public static BuildMutationOutcome Fail(BuildOutcomeCode code) => new(code, ConstructionStage.None, default, 0f);
 
     /// <summary>Maps the detailed code onto the wire-level <see cref="OpStatus"/> used by <see cref="MutationResult"/>.</summary>
     /// <returns>The wire status.</returns>

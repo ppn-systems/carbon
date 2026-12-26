@@ -58,21 +58,26 @@ public sealed class BuildAuthority
     /// </summary>
     /// <param name="actor">Server-resolved acting player.</param>
     /// <param name="ownerId">Owner of the piece or site (0 = nobody).</param>
-    /// <param name="anchorX">Anchor tile X.</param>
-    /// <param name="anchorY">Anchor tile Y.</param>
-    /// <param name="width">Footprint width.</param>
-    /// <param name="height">Footprint height.</param>
+    /// <param name="footprint">The tiles of the piece or site.</param>
     /// <returns>As <see cref="Judge(in BuildActor, ulong, ulong)"/>.</returns>
-    public BuildOutcomeCode Judge(in BuildActor actor, ulong ownerId, int anchorX, int anchorY, int width, int height)
+    public BuildOutcomeCode Judge(in BuildActor actor, ulong ownerId, in Footprint footprint)
     {
-        BuildOutcomeCode code = this.Judge(actor, ownerId, this.FloorOwnerAt(anchorX, anchorY));
-        for (int i = 1; i < width * height && code == BuildOutcomeCode.PermissionDenied; i++)
+        BuildOutcomeCode code = BuildOutcomeCode.PermissionDenied;
+        foreach ((int x, int y) in footprint)
         {
-            code = this.Judge(actor, ownerId, this.FloorOwnerAt(anchorX + (i % width), anchorY + (i / width)));
+            code = this.Judge(actor, ownerId, this.FloorOwnerAt(x, y));
+            if (code != BuildOutcomeCode.PermissionDenied)
+            {
+                break;
+            }
         }
 
         return code;
     }
+
+    /// <summary>Gets whether the tile carries a structure owned by a world faction (a generated village).</summary>
+    public bool IsFactionProtected(int tileX, int tileY) =>
+        _ledger.TryGetRecord(tileX, tileY, out StructureRecord record) && StructureOwners.IsFaction(record.OwnerId);
 
     /// <summary>Gets the owner of the floor on a tile, seen or covered by a piece (0 = no floor, or nobody's).</summary>
     /// <param name="worldTileX">World tile X.</param>

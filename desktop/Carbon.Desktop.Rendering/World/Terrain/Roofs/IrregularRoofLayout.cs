@@ -92,7 +92,7 @@ internal sealed class IrregularRoofLayout(float tileSize)
                 {
                     int x = floor[i].X + dx;
                     int y = floor[i].Y + dy;
-                    if (((dx == 0 && dy == 0) || grid.IsRoomBoundaryAt(x, y)) && !grid.IsNoRoofAt(x, y) && _seen.Add((x, y)))
+                    if (((dx == 0 && dy == 0) || grid.IsRoomBoundaryAt(x, y)) && !grid.Roofs.IsNoRoofAt(x, y) && _seen.Add((x, y)))
                     {
                         _cells.Add((y, x));
                     }

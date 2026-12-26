@@ -50,7 +50,7 @@ public sealed class DeckStepTests
     {
         ChunkWorld2D world = DeckGround.Build(bankHeight: 1);
 
-        Assert.True(world.Buildings.ApplyDamage(DeckGround.West, DeckGround.Deck, 1_000_000f, byte.MaxValue, out _));
+        Assert.True(world.Buildings.ApplyDamage(DeckGround.West, DeckGround.Deck, 1_000_000f, out _));
 
         Assert.False(world.NavGrid.CanTraverse(4, DeckGround.Deck, DeckGround.West, DeckGround.Deck));
     }

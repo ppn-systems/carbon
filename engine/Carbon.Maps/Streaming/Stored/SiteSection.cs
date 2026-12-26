@@ -39,8 +39,8 @@ internal static class SiteSection
             writer.Byte((byte)site.Type);
             writer.Byte((byte)site.Rotation);
             writer.Byte((byte)((byte)site.Stage | (site.IsReplacement ? ReplacementBit : 0)));
-            writer.Byte((byte)site.Width);
-            writer.Byte((byte)site.Height);
+            writer.Byte((byte)site.Footprint.Width);
+            writer.Byte((byte)site.Footprint.Height);
             writer.UInt64(site.OwnerId);
             writer.Single(site.WorkDone);
             writer.Byte((byte)site.DeliveryCount);
@@ -54,7 +54,7 @@ internal static class SiteSection
         }
     }
 
-    public static void Read(ref ChunkReader reader, BuildingChanges buildings)
+    public static void Read(ref ChunkReader reader, BuildingChanges buildings, int chunkX, int chunkY)
     {
         int count = reader.UInt16();
         for (int i = 0; i < count; i++)
@@ -75,7 +75,7 @@ internal static class SiteSection
                 throw new FormatException("Chunk delta construction site is malformed.");
             }
 
-            ConstructionSite site = new(type, rotation, owner, width, height)
+            ConstructionSite site = new(type, rotation, owner, ChunkDelta.FootprintAt(chunkX, chunkY, key, width, height))
             {
                 Stage = stage,
                 IsReplacement = (rawStage & ReplacementBit) != 0,
