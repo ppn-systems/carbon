@@ -13,7 +13,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
 using Carbon.Progression.Quests;
-using Carbon.Simulation.World;
 using Carbon.Economy.Gems;
 using Carbon.Application.World.WorldChat;
 using System;
@@ -25,7 +24,6 @@ internal sealed class SocketService
 {
     private readonly Lock _gate;
     private readonly LivingPlayers _living;
-    private readonly WorldSimulation _simulation;
     private readonly InventoryService _inventory;
     private readonly PlayerUpdateReplicator _updates;
     private readonly BagReplicator _replicator;
@@ -38,7 +36,6 @@ internal sealed class SocketService
     public SocketService(
         Lock gate,
         LivingPlayers living,
-        WorldSimulation simulation,
         InventoryService inventory,
         PlayerUpdateReplicator updates,
         BagReplicator replicator,
@@ -49,7 +46,6 @@ internal sealed class SocketService
     {
         _gate = gate;
         _living = living;
-        _simulation = simulation;
         _inventory = inventory;
         _updates = updates;
         _replicator = replicator;
@@ -70,12 +66,11 @@ internal sealed class SocketService
 
         lock (_gate)
         {
-            if (!_living.TryGet(connectionId, out PlayerState? state, out _))
+            if (!_living.TryGet(connectionId, out PlayerState? state, out Vector2 playerPos))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0U);
             }
 
-            Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
             Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
             state.Inventory.Slots.CopyTo(before);
             attempt = _inventory.Socket(state, action, slotIndex, socketIndex, gemSlotIndex, playerPos);

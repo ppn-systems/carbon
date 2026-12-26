@@ -10,7 +10,6 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Streaming;
-using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Smelting;
 
@@ -20,13 +19,11 @@ namespace Carbon.Application.World.Smelting;
 /// </summary>
 internal sealed class FurnaceReach(
     LivingPlayers living,
-    WorldSimulation simulation,
     ChunkWorld2D chunkWorld,
     IBuildPermissions permissions,
     FurnaceTiles tiles,
     float tileSize)
 {
-    private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
     private readonly ChunkWorld2D _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
     private readonly IBuildPermissions _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
     private readonly FurnaceTiles _tiles = tiles ?? throw new ArgumentNullException(nameof(tiles));
@@ -44,7 +41,7 @@ internal sealed class FurnaceReach(
     {
         delta = null;
         furnace = default;
-        if (!living.TryGet(connectionId, out state, out _))
+        if (!living.TryGet(connectionId, out state, out Vector2 position))
         {
             return OpStatus.Forbidden;
         }
@@ -54,7 +51,6 @@ internal sealed class FurnaceReach(
             return OpStatus.NotFound;
         }
 
-        Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
         if (!StationReach.CanReachTile(_chunkWorld.Buildings, position, tileSize, tileX, tileY, StationReach.StructureTiles))
         {
             return OpStatus.OutOfRange;

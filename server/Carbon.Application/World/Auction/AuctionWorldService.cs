@@ -13,7 +13,6 @@ using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Simulation.World;
 
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Replication;
@@ -31,7 +30,6 @@ internal sealed class AuctionWorldService
     private readonly HeldCharacterSettlement _settlement;
     private readonly BagReplicator _replicator;
     private readonly LivingPlayers _living;
-    private readonly WorldSimulation _simulation;
     private readonly CharacterPersistenceService _persistence;
     private readonly WorldTables _tables;
     private readonly Func<Vector2, bool> _isNearAuctioneer;
@@ -42,7 +40,6 @@ internal sealed class AuctionWorldService
 
     public AuctionWorldService(
         LivingPlayers living,
-        WorldSimulation simulation,
         CharacterPersistenceService persistence,
         HeldCharacterSettlement settlement,
         BagReplicator replicator,
@@ -54,7 +51,6 @@ internal sealed class AuctionWorldService
         IWorldClock clock)
     {
         _living = living;
-        _simulation = simulation;
         _persistence = persistence;
         _settlement = settlement;
         _replicator = replicator;
@@ -108,7 +104,7 @@ internal sealed class AuctionWorldService
 
     private AuctionResultCode PrepareLocked(AuctionTicket ticket)
     {
-        if (!_living.TryGet(ticket.ConnectionId, out PlayerState? state, out _))
+        if (!_living.TryGet(ticket.ConnectionId, out PlayerState? state, out Vector2 position))
         {
             return AuctionResultCode.Unavailable;
         }
@@ -123,7 +119,7 @@ internal sealed class AuctionWorldService
             return AuctionResultCode.Ok;
         }
 
-        if (!_isNearAuctioneer(_simulation.Entities.GetTransform(state.Entity).Position))
+        if (!_isNearAuctioneer(position))
         {
             return AuctionResultCode.OutOfReach;
         }

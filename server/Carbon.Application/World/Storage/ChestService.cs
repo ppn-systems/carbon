@@ -479,7 +479,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         primaryChest = null;
         secondaryDelta = null;
         secondaryChest = null;
-        if (!_living.TryGet(connectionId, out state, out _))
+        if (!_living.TryGet(connectionId, out state, out Vector2 position))
         {
             return OpStatus.Forbidden;
         }
@@ -491,7 +491,6 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
             return OpStatus.NotFound;
         }
 
-        Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
         if (!StationReach.CanReachTile(_chunkWorld.Buildings, position, _tileSize, tileX, tileY, StationReach.StructureTiles))
         {
             return OpStatus.OutOfRange;

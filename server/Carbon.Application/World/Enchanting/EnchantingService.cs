@@ -13,7 +13,6 @@ using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Simulation.World;
 using Carbon.Economy.Enchanting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
@@ -29,7 +28,6 @@ internal sealed class EnchantingService
 
     private readonly Lock _gate;
     private readonly LivingPlayers _living;
-    private readonly WorldSimulation _simulation;
     private readonly InventoryService _inventory;
     private readonly PlayerUpdateReplicator _updates;
     private readonly BagReplicator _replicator;
@@ -42,7 +40,6 @@ internal sealed class EnchantingService
     public EnchantingService(
         Lock gate,
         LivingPlayers living,
-        WorldSimulation simulation,
         InventoryService inventory,
         PlayerUpdateReplicator updates,
         BagReplicator replicator,
@@ -53,7 +50,6 @@ internal sealed class EnchantingService
     {
         _gate = gate;
         _living = living;
-        _simulation = simulation;
         _inventory = inventory;
         _updates = updates;
         _replicator = replicator;
@@ -75,12 +71,11 @@ internal sealed class EnchantingService
 
         lock (_gate)
         {
-            if (!_living.TryGet(connectionId, out PlayerState? state, out _))
+            if (!_living.TryGet(connectionId, out PlayerState? state, out Vector2 playerPos))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0U);
             }
 
-            Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
             Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
             state.Inventory.Slots.CopyTo(before);
             attempt = _inventory.Enchant(state, slotIndex, expectedItemId, action, scrollItemId, lineIndex, playerPos);

@@ -37,7 +37,7 @@ internal sealed class FieldParts
                 built.Ground.BuildRights.Table, new Farming.PlotTending(climate), reaping, new Farming.WorkedPlot(built.Ground.FarmBook, plotNews, handBag, built.Character.Persistence, pace));
             Farming.FarmHand hand = new(
                 built.Gate,
-                new Farming.HandReach(built.Ground.LivingPlayers, built.Ground.Simulation, built.Character.BagLocks, built.Hand.Vehicles, built.Dependencies.StructureCatalog, built.Dependencies.TileSize),
+                new Farming.HandReach(built.Ground.LivingPlayers, built.Character.BagLocks, built.Hand.Vehicles, built.Dependencies.StructureCatalog, built.Dependencies.TileSize),
                 new Farming.HeldItems(built.Ground.Tables),
                 new Farming.FieldPlots(built.Ground.ChunkWorld, builtPlots, built.Ground.FarmBook),
                 work,
@@ -68,7 +68,7 @@ internal sealed class FieldParts
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize, built.Dependencies.Frequency, built.Dependencies.NameMask, built.Ground.Flusher.MarkTileDirty, this.Travel, built.Environment.HomeBeds,
             recall => this.Settlement.Deliver(recall.CharacterId, recall.Scroll, bagSlot: -1, gold: 0L, default), built.Ground.Outbound, built.Ground.Logger);
         this.Auction = new Auction.AuctionWorldService(
-            built.Ground.LivingPlayers, built.Ground.Simulation, built.Character.Persistence, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.NpcReach.IsNearAuctioneer,
+            built.Ground.LivingPlayers, built.Character.Persistence, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.NpcReach.IsNearAuctioneer,
             built.Character.Needs, s => built.Character.Changes.MarkDirty(s, inventoryChanged: true), built.Character.BagLocks.IsBagLocked, built.Ground.Clock);
         this.Mail = new Mail.MailWorldService(
             built.Ground.Players, built.Ground.Simulation, built.Character.Persistence, settlement, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.ChunkWorld,
@@ -77,7 +77,6 @@ internal sealed class FieldParts
             built.Dependencies.WorldId,
             built.Ground.Players,
             built.Ground.LivingPlayers,
-            built.Ground.Simulation,
             built.Ground.ChunkWorld,
             built.Dependencies.TileSize,
             built.Character.Persistence,

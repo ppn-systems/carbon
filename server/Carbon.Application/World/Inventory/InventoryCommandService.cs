@@ -167,12 +167,11 @@ internal sealed class InventoryCommandService
                 return OpStatus.NotFound;
             }
 
-            if (!_living.TryGet(connectionId, out PlayerState? state, out _))
+            if (!_living.TryGet(connectionId, out PlayerState? state, out Vector2 playerPos))
             {
                 return OpStatus.Forbidden;
             }
 
-            Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
             ulong sequenceBefore = state.Wallet.Sequence;
             Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
             state.Inventory.Slots.CopyTo(before);

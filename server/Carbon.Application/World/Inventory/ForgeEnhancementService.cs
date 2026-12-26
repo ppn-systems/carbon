@@ -14,7 +14,6 @@ using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Quests;
-using Carbon.Simulation.World;
 using Carbon.Economy.Enhancement;
 using System;
 
@@ -26,7 +25,6 @@ internal sealed class ForgeEnhancementService
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly LivingPlayers _living;
-    private readonly WorldSimulation _simulation;
     private readonly InventoryService _inventory;
     private readonly PlayerUpdateReplicator _updates;
     private readonly OutboundTickBuffer _outbound;
@@ -41,7 +39,6 @@ internal sealed class ForgeEnhancementService
     public ForgeEnhancementService(
         Lock gate,
         PlayerRegistry players, LivingPlayers living,
-        WorldSimulation simulation,
         InventoryService inventory,
         PlayerUpdateReplicator updates,
         OutboundTickBuffer outbound,
@@ -55,7 +52,6 @@ internal sealed class ForgeEnhancementService
         _gate = gate;
         _players = players;
         _living = living;
-        _simulation = simulation;
         _inventory = inventory;
         _updates = updates;
         _outbound = outbound;
@@ -77,12 +73,11 @@ internal sealed class ForgeEnhancementService
 
         lock (_gate)
         {
-            if (!_living.TryGet(connectionId, out PlayerState? state, out _))
+            if (!_living.TryGet(connectionId, out PlayerState? state, out Vector2 playerPos))
             {
                 return new WorldMutationOutcome(OpStatus.Forbidden, 0U);
             }
 
-            Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
             Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
             state.Inventory.Slots.CopyTo(before);
             OpStatus status = _inventory.Upgrade(

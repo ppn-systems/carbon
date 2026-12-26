@@ -251,12 +251,11 @@ internal sealed class NearbyChests
     public OpStatus QuickStackLocked(ulong connectionId, ulong excludedSlots, out int moved)
     {
         moved = 0;
-        if (!_living.TryGet(connectionId, out PlayerState? state, out _) || _isBagFrozen(connectionId))
+        if (!_living.TryGet(connectionId, out PlayerState? state, out Vector2 position) || _isBagFrozen(connectionId))
         {
             return OpStatus.Forbidden;
         }
 
-        Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
         ChestReach reach = this.FindLocked(state, (int)MathF.Floor(position.X / _tileSize), (int)MathF.Floor(position.Y / _tileSize), _quickStackReach);
 
         ItemRules rules = _tables.ItemRules;

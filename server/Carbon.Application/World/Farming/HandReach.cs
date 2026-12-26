@@ -5,7 +5,6 @@ using System;
 using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Farming;
 
@@ -13,17 +12,15 @@ namespace Carbon.Application.World.Farming;
 internal sealed class HandReach
 {
     private readonly LivingPlayers _living;
-    private readonly WorldSimulation _simulation;
     private readonly BagLocks _bags;
     private readonly PlayerVehicles _vehicles;
     private readonly StructureCatalog _catalog;
     private readonly float _tileSize;
 
     public HandReach(
-        LivingPlayers living, WorldSimulation simulation, BagLocks bags, PlayerVehicles vehicles, StructureCatalog catalog, float tileSize)
+        LivingPlayers living, BagLocks bags, PlayerVehicles vehicles, StructureCatalog catalog, float tileSize)
     {
         _living = living;
-        _simulation = simulation;
         _bags = bags;
         _vehicles = vehicles;
         _catalog = catalog;
@@ -32,12 +29,11 @@ internal sealed class HandReach
 
     public OpStatus Check(ulong connectionId, int tileX, int tileY, out PlayerState state)
     {
-        if (!_living.TryGet(connectionId, out state!, out _) || _bags.IsBagLocked(connectionId))
+        if (!_living.TryGet(connectionId, out state!, out Vector2 position) || _bags.IsBagLocked(connectionId))
         {
             return OpStatus.Forbidden;
         }
 
-        Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
         int reach = _catalog.Rules.BuilderReachTiles;
         if (Math.Abs((long)tileX - (int)MathF.Floor(position.X / _tileSize)) > reach ||
             Math.Abs((long)tileY - (int)MathF.Floor(position.Y / _tileSize)) > reach)
