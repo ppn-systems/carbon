@@ -5,7 +5,6 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;
@@ -19,37 +18,11 @@ using Carbon.Desktop.Hud.Banners;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>ADR-036 D9–D10 on the client: telegraph tints, the blindness edge and the new magnitude lines.</summary>
+/// <summary>ADR-036 D9–D10 on the client: the blindness edge and the new magnitude lines.</summary>
 [Collection("GameText")]
 public sealed class StatusEffectAbilityClientTests
 {
     private static readonly StatusEffectCatalog s_shipped = StatusEffectLoader.ShippedDefaults();
-
-    [Fact]
-    public void Resolve_PoisonArcherAndFireWraith_TintTheTelegraphByTheirFirstEffect()
-    {
-        IWorldReadModel world = World();
-        world.ResolveMonsterNameKey(105).Returns("monster.skeleton_archer.name");
-        world.ResolveMonsterNameKey(104).Returns("monster.ash_wraith.name");
-        MonsterEffectTints tints = new();
-
-        tints.Resolve(world, 105).Should().Be(StatusEffectTints.Poison, "poison-tipped arrows aim green");
-        tints.Resolve(world, 104).Should().Be(StatusEffectTints.Burn, "the wraith's first effect is burning");
-        tints.Resolve(world, 999).Should().BeNull("an unknown archetype keeps the attack kind's colour");
-    }
-
-    [Fact]
-    public void Resolve_SameArchetypeTwice_LooksTheNameUpOnce()
-    {
-        IWorldReadModel world = World();
-        world.ResolveMonsterNameKey(106).Returns("monster.orc_shaman.name");
-        MonsterEffectTints tints = new();
-
-        _ = tints.Resolve(world, 106);
-        tints.Resolve(world, 106).Should().Be(StatusEffectTints.Weakness);
-
-        _ = world.Received(1).ResolveMonsterNameKey(106);
-    }
 
     [Fact]
     public void VignetteResolve_Blind_DarkensMoreAtASmallerViewAndFrostbiteIsColdNotPoison()

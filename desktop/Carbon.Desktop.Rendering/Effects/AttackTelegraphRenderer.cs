@@ -47,11 +47,11 @@ public static class AttackTelegraphRenderer
     /// <param name="attackerPos">Attacker foot position.</param>
     /// <param name="attack">Attack phase view; the only source of the timing.</param>
     /// <param name="animTime">Global animation time in seconds (for the drift of the dashes).</param>
-    /// <param name="effectTint">Colour of the status effect the attack may apply (ADR-036 D10), replacing the attack kind's
-    /// colour; <see langword="null"/> keeps it.</param>
+    /// <param name="ink">One colour for the whole zone, for a picture in one ink. <see langword="null"/> takes the colour of the
+    /// element of the attack's sheet (ADR-164), or without one the colour of the kind of attack.</param>
     /// <param name="feel">The player's flash and motion settings.</param>
     /// <param name="plain">A plain rim and fill (the Low preset).</param>
-    public static void Draw(GeometryBatch batch, Vector2 attackerPos, in AttackPhaseView attack, float animTime, ColorRgba? effectTint = null, ImpactFeelOptions feel = default, bool plain = false)
+    public static void Draw(GeometryBatch batch, Vector2 attackerPos, in AttackPhaseView attack, float animTime, ColorRgba? ink = null, ImpactFeelOptions feel = default, bool plain = false)
     {
         ArgumentNullException.ThrowIfNull(batch);
         bool striking = attack.StrikeSeconds is >= 0f and < StrikeFlashSeconds;
@@ -63,6 +63,7 @@ public static class AttackTelegraphRenderer
         float progress = Math.Clamp(attack.PhaseProgress, 0f, 1f);
         Vector2 direction = attack.Direction.LengthSquared() > 1e-4f ? Vector2.Normalize(attack.Direction) : Vector2.UnitX;
         float drift = feel.ReduceMotion || plain ? 0f : animTime * DriftCellsPerSecond;
+        ColorRgba? own = ink ?? (SheetElements.Of(attack.VisualVfxId) is { } element ? ElementInks.Of(element).Middle : null);
         if (striking)
         {
             DrawFlash(batch, attackerPos, direction, in attack, feel);
@@ -73,15 +74,15 @@ public static class AttackTelegraphRenderer
         {
             case AttackKind.Melee:
             case AttackKind.Spell:
-                DrawBlow(batch, attackerPos, direction, in attack, progress, effectTint, drift, plain);
+                DrawBlow(batch, attackerPos, direction, in attack, progress, own, drift, plain);
                 break;
 
             case AttackKind.Leap:
-                DrawLeap(batch, attackerPos, in attack, progress, effectTint ?? s_leapColor, drift, plain);
+                DrawLeap(batch, attackerPos, in attack, progress, own ?? s_leapColor, drift, plain);
                 break;
 
             case AttackKind.Projectile:
-                DrawAim(batch, attackerPos, in attack, progress, effectTint ?? s_shotColor, drift);
+                DrawAim(batch, attackerPos, in attack, progress, own ?? s_shotColor, drift);
                 break;
 
             default:
@@ -96,12 +97,12 @@ public static class AttackTelegraphRenderer
         Vector2 direction,
         in AttackPhaseView attack,
         float progress,
-        ColorRgba? effectTint,
+        ColorRgba? own,
         float drift,
         bool plain)
     {
         float fill = attack.Phase == AttackPhase.Windup ? WindupFillShare * progress : WindupFillShare + ((1f - WindupFillShare) * progress);
-        ColorRgba color = effectTint ?? (attack.AttackKind == AttackKind.Melee ? s_meleeColor : s_spellColor);
+        ColorRgba color = own ?? (attack.AttackKind == AttackKind.Melee ? s_meleeColor : s_spellColor);
         DrawArea(batch, ZoneOf(attackerPos, direction, in attack), fill, color, drift, plain, Warns(in attack, progress));
         if (attack.IsSlam)
         {
