@@ -20,7 +20,7 @@ namespace Carbon.Handlers.Traders;
 
 /// <summary>Trading with village traders (ADR-025).</summary>
 /// <remarks>
-/// Trading with village traders (ADR-025). Requests are queued on the world tick (ADR-017); the stock itself is pushed
+/// Requests are queued on the world tick (ADR-017); the stock itself is pushed
 /// with TraderStock when a request succeeds.
 /// </remarks>
 [PacketHandler("Carbon.Traders")]
