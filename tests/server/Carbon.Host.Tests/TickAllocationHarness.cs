@@ -11,6 +11,7 @@ using Carbon.Application.World;
 using Carbon.Creatures;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Maps.Weather;
 using Carbon.Infrastructure.Persistence.Sqlite;
@@ -81,7 +82,7 @@ internal sealed class TickAllocationHarness : IDisposable
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-tick-alloc-{Guid.NewGuid():N}.db");
         SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-        new SqliteSchema(factory).EnsureAsync().GetAwaiter().GetResult();
+        new DatabaseSchema(factory).EnsureAsync().GetAwaiter().GetResult();
         SqlCharacterStore characters = new(new SqliteDatabase(factory));
         SqlAccountStore accounts = new(new SqliteDatabase(factory));
         AuthoritativeWorld? built = null;

@@ -19,6 +19,7 @@ using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -68,7 +69,7 @@ internal sealed class LiveHero : IAsyncDisposable
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-hero-{Guid.NewGuid():N}.db");
         SqliteConnectionFactory database = new($"Data Source={dbPath}");
-        await new SqliteSchema(database).EnsureAsync().ConfigureAwait(true);
+        await new DatabaseSchema(database).EnsureAsync().ConfigureAwait(true);
         SqlCharacterStore characters = new(new SqliteDatabase(database));
         SqlAccountStore accounts = new(new SqliteDatabase(database));
         SqlRememberTokenStore tokens = new(new SqliteDatabase(database));

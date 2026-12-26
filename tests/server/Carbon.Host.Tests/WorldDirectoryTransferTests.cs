@@ -12,6 +12,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps.S2C;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
@@ -34,7 +35,7 @@ public sealed class WorldDirectoryTransferTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            SqliteSchema schema = new(factory);
+            DatabaseSchema schema = new(factory);
             await schema.EnsureAsync();
 
             SqlAccountStore accounts = new(new SqliteDatabase(factory));
@@ -123,7 +124,7 @@ public sealed class WorldDirectoryTransferTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync();
+            await new DatabaseSchema(factory).EnsureAsync();
 
             // Mirrors Program.cs: CARBON_WORLD_SEED replaces the overworld template seed.
             WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()) with
@@ -155,7 +156,7 @@ public sealed class WorldDirectoryTransferTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync();
+            await new DatabaseSchema(factory).EnsureAsync();
 
             SqlAccountStore accounts = new(new SqliteDatabase(factory));
             SqlCharacterStore characters = new(new SqliteDatabase(factory));
@@ -304,7 +305,7 @@ public sealed class WorldDirectoryTransferTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync();
+            await new DatabaseSchema(factory).EnsureAsync();
 
             SqlAccountStore accounts = new(new SqliteDatabase(factory));
             SqlCharacterStore characters = new(new SqliteDatabase(factory));

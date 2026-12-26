@@ -10,6 +10,7 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
 using Carbon.Creatures;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
@@ -46,7 +47,7 @@ public sealed class DawnCombatGuardTests
         try
         {
             using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new SqliteSchema(factory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
             RecordingOutboundSink sink = new();
             CreatureContent creatures = CreatureContent.LoadDefault();
             // This test pins the dawn despawn guard, not stamina pacing: free swings keep the fight continuous (ADR-033).

@@ -19,6 +19,7 @@ using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -59,7 +60,7 @@ public sealed class EnterWorldWalletResetTests
         try
         {
             using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            await new SqliteSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
             SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
             using TestAccounts authService = new(new SqlAccountStore(new SqliteDatabase(dbFactory)), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry transports = new();

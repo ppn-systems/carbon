@@ -12,6 +12,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Caching;
 using Carbon.Infrastructure.Persistence.Postgres;
 using Carbon.Infrastructure.Persistence.Sql;
@@ -43,7 +44,7 @@ public sealed class CommitOperationLockTests : IAsyncLifetime, IDisposable
     public async Task InitializeAsync()
     {
         _factory = new SqliteConnectionFactory($"Data Source={_path};Pooling=False");
-        await new SqliteSchema(_factory).EnsureAsync().ConfigureAwait(true);
+        await new DatabaseSchema(_factory).EnsureAsync().ConfigureAwait(true);
     }
 
     public Task DisposeAsync()

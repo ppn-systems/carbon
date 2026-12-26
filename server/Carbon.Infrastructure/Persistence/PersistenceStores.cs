@@ -7,6 +7,7 @@ using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Infrastructure.Persistence.Caching;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sqlite;
 
 namespace Carbon.Infrastructure.Persistence;
@@ -31,7 +32,7 @@ public sealed class PersistenceStores : IDisposable
     }
 
     /// <summary>Gets the database schema.</summary>
-    public required IDatabaseSchema Schema { get; init; }
+    public required DatabaseSchema Schema { get; init; }
 
     /// <summary>Gets the account store.</summary>
     public required IAccountStore Accounts { get; init; }

@@ -9,9 +9,8 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Infrastructure.Persistence.Postgres;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
@@ -48,7 +47,7 @@ public sealed class SchemaTests
         string expected = Recorded(provider == DatabaseProvider.Sqlite ? "sqlite.txt" : "postgres.txt");
         (await SchemaDescription.ReadAsync(database).ConfigureAwait(true))
             .Should().Equal(await File.ReadAllLinesAsync(expected).ConfigureAwait(true));
-        (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version WHERE version = " + (provider == DatabaseProvider.Sqlite ? SqliteSchema.Version : PostgresSchema.Version) + ";").ConfigureAwait(true)).Should().Be(1);
+        (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version WHERE version = " + DatabaseSchema.Version + ";").ConfigureAwait(true)).Should().Be(1);
         (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version;").ConfigureAwait(true)).Should().Be(1);
     }
 

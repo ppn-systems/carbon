@@ -19,6 +19,7 @@ using Carbon.Host;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Config;
 using Carbon.Infrastructure.Configuration;
+using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
@@ -47,7 +48,7 @@ public sealed class StructureRefreshBakeTests
         try
         {
             using SqliteConnectionFactory database = new($"Data Source={Path.Combine(root, "world.db")}");
-            await new SqliteSchema(database).EnsureAsync().ConfigureAwait(true);
+            await new DatabaseSchema(database).EnsureAsync().ConfigureAwait(true);
             SqlCharacterStore characters = new(new SqliteDatabase(database));
             using TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
             SessionTransportRegistry registry = new();

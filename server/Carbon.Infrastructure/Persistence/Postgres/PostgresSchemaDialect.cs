@@ -1,27 +1,36 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
+using System.Data.Common;
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Infrastructure.Persistence.Schema;
 using Npgsql;
 
 namespace Carbon.Infrastructure.Persistence.Postgres;
 
 /// <summary>
-/// The PostgreSQL schema of this build (ADR-119). An empty database gets it; a database of another version is refused and
-/// left as it is. To change the schema, edit <c>SchemaSql</c> and raise <see cref="Version"/>.
+/// The schema's start on a PostgreSQL database: an advisory lock holds off a second server, and the tables an extension
+/// brought do not make a database a used one.
 /// </summary>
-public sealed class PostgresSchema : IDatabaseSchema
+internal sealed class PostgresSchemaDialect : SchemaDialect
 {
-    /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 9;
-
     private const long SchemaAdvisoryLockId = 0x434152424F4E4442L;
 
-    private const string SchemaSql = """
+    private const string LockSql = "SELECT pg_advisory_xact_lock(@lock_id);";
+
+    private const string Look = """
+        SELECT CASE
+                 WHEN to_regclass('schema_version') IS NOT NULL THEN 1
+                 WHEN EXISTS (
+                        SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                        WHERE n.nspname = current_schema() AND c.relkind IN ('r', 'p', 'f')
+                          AND NOT EXISTS (SELECT 1 FROM pg_depend d
+                                          WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e'))
+                 THEN -1
+               END;
+        """;
+    private const string Schema = """
         CREATE TABLE schema_version (
             version INTEGER NOT NULL
         );
@@ -378,91 +387,18 @@ public sealed class PostgresSchema : IDatabaseSchema
             taken        INTEGER NOT NULL
         );
         """;
+    public override string LookSql => Look;
 
-    // NULL: no table is here (those an extension brought do not count). -1: tables and no version, which another
-    // program or an older build made.
-    private const string VersionSql = """
-        SELECT CASE
-                 WHEN to_regclass('schema_version') IS NOT NULL THEN 1
-                 WHEN EXISTS (
-                        SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-                        WHERE n.nspname = current_schema() AND c.relkind IN ('r', 'p', 'f')
-                          AND NOT EXISTS (SELECT 1 FROM pg_depend d
-                                          WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e'))
-                 THEN -1
-               END;
-        """;
+    public override string Statement => Schema;
 
-    private readonly NpgsqlDataSource _dataSource;
+    public override string Remedy => "point the server's connection string at an empty database";
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="PostgresSchema"/> class.
-    /// </summary>
-    /// <param name="dataSource">PostgreSQL data source.</param>
-    public PostgresSchema(NpgsqlDataSource dataSource) =>
-        _dataSource = dataSource ?? throw new ArgumentNullException(nameof(dataSource));
-
-    /// <inheritdoc/>
-    public async Task EnsureAsync(CancellationToken ct = default)
+    public override string Name(DbConnection conn)
     {
-        NpgsqlConnection conn = await _dataSource.OpenConnectionAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-
-        NpgsqlTransaction tx = await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-
-        // Two servers starting together: the second waits here and then finds the schema of the first.
-        NpgsqlCommand lockCmd = new("SELECT pg_advisory_xact_lock(@lock_id);", conn, tx);
-        await using (ConfiguredAsyncDisposable lockScope = lockCmd.ConfigureAwait(false))
-        {
-            _ = lockCmd.Parameters.AddWithValue("lock_id", SchemaAdvisoryLockId);
-            _ = await lockCmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-        }
-
-        long? found = await ScalarAsync(conn, tx, VersionSql, ct).ConfigureAwait(false);
-        if (found == 1)
-        {
-            found = await ScalarAsync(conn, tx, "SELECT version FROM schema_version;", ct).ConfigureAwait(false) ?? -1;
-        }
-        else if (found is null)
-        {
-            NpgsqlCommand create = new(SchemaSql, conn, tx);
-            await using (ConfiguredAsyncDisposable createScope = create.ConfigureAwait(false))
-            {
-                _ = await create.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-            }
-
-            NpgsqlCommand mark = new("INSERT INTO schema_version (version) VALUES (@version);", conn, tx);
-            await using (ConfiguredAsyncDisposable markScope = mark.ConfigureAwait(false))
-            {
-                _ = mark.Parameters.AddWithValue("version", Version);
-                _ = await mark.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-            }
-
-            await tx.CommitAsync(ct).ConfigureAwait(false);
-            return;
-        }
-
-        if (found != Version)
-        {
-            throw new SchemaVersionException(
-                string.Create(CultureInfo.InvariantCulture, $"The PostgreSQL database {conn.Database} on {conn.Host}:{conn.Port}"),
-                found < 0 ? null : found, Version,
-                "point the server's connection string at an empty database");
-        }
+        NpgsqlConnection postgres = (NpgsqlConnection)conn;
+        return string.Create(CultureInfo.InvariantCulture, $"The PostgreSQL database {postgres.Database} on {postgres.Host}:{postgres.Port}");
     }
 
-    private static async Task<long?> ScalarAsync(NpgsqlConnection conn, NpgsqlTransaction tx, string sql, CancellationToken ct)
-    {
-#pragma warning disable CA2100 // Every caller passes a compile-time constant.
-        NpgsqlCommand command = new(sql, conn, tx);
-#pragma warning restore CA2100
-        await using ConfiguredAsyncDisposable scope = command.ConfigureAwait(false);
-        return await command.ExecuteScalarAsync(ct).ConfigureAwait(false) switch
-        {
-            int value => value,
-            long value => value,
-            _ => null,
-        };
-    }
+    public override Task LockAsync(DbConnection conn, DbTransaction tx, CancellationToken ct) =>
+        SqlStatements.ExecuteAsync(conn, tx, LockSql, ct, ("@lock_id", SchemaAdvisoryLockId));
 }

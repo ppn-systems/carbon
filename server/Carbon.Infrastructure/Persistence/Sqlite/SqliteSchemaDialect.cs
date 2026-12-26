@@ -1,25 +1,31 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Data.Common;
 using System.IO;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Infrastructure.Persistence.Schema;
 using Microsoft.Data.Sqlite;
 
 namespace Carbon.Infrastructure.Persistence.Sqlite;
 
 /// <summary>
-/// The SQLite schema of this build (ADR-119). An empty database gets it; a database of another version is refused and
-/// left as it is. To change the schema, edit <c>SchemaSql</c> and raise <see cref="Version"/>.
+/// The schema's start on a SQLite file. The factory's connections switch the file to WAL, which writes to it, so the first
+/// look goes through a read-only one and a refused file stays byte for byte what it was. The transaction takes the write
+/// lock at once, so it needs no lock of its own.
 /// </summary>
-public sealed class SqliteSchema : IDatabaseSchema
+internal sealed class SqliteSchemaDialect(SqliteConnectionFactory factory) : SchemaDialect
 {
-    /// <summary>The version a database of this build carries.</summary>
-    public const int Version = 9;
+    private const string Look = """
+        SELECT CASE
+                 WHEN EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version') THEN 1
+                 WHEN EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table') THEN -1
+               END;
+        """;
+    private readonly SqliteConnectionFactory _factory = factory ?? throw new ArgumentNullException(nameof(factory));
 
-    private const string SchemaSql = """
+    private const string Schema = """
         CREATE TABLE schema_version (
             version INTEGER NOT NULL
         );
@@ -375,96 +381,33 @@ public sealed class SqliteSchema : IDatabaseSchema
             taken        INTEGER NOT NULL
         );
         """;
+    public override string LookSql => Look;
 
-    // NULL: the database is empty. -1: it has tables and no version, so another build made it.
-    private const string VersionSql = """
-        SELECT CASE
-                 WHEN EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_version') THEN 1
-                 WHEN EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table') THEN -1
-               END;
-        """;
+    public override string Statement => Schema;
 
-    private readonly SqliteConnectionFactory _factory;
+    public override string Remedy => "give the server the path of a new database file";
 
-    /// <summary>
-    /// Initializes a new instance of the <see cref="SqliteSchema"/> class.
-    /// </summary>
-    /// <param name="factory">SQLite connection factory.</param>
-    public SqliteSchema(SqliteConnectionFactory factory) =>
-        _factory = factory ?? throw new ArgumentNullException(nameof(factory));
+    public override string Name(DbConnection conn) =>
+        $"The database file {Path.GetFullPath(new SqliteConnectionStringBuilder(_factory.ConnectionString).DataSource)}";
 
-    /// <inheritdoc/>
-    public async Task EnsureAsync(CancellationToken ct = default)
+    public override async Task<DbConnection?> OpenReadOnlyAsync(CancellationToken ct)
     {
-        // The factory's connections switch the file to WAL, which writes to it: look through a read-only one first.
         SqliteConnectionStringBuilder reader = new(_factory.ConnectionString) { Mode = SqliteOpenMode.ReadOnly, Pooling = false };
-        if (File.Exists(reader.DataSource))
+        if (!File.Exists(reader.DataSource))
         {
-            SqliteConnection probe = new(reader.ConnectionString);
-            await using ConfiguredAsyncDisposable probeScope = probe.ConfigureAwait(false);
+            return null;
+        }
+
+        SqliteConnection probe = new(reader.ConnectionString);
+        try
+        {
             await probe.OpenAsync(ct).ConfigureAwait(false);
-            _ = await this.IsCurrentAsync(probe, transaction: null, ct).ConfigureAwait(false);
+            return probe;
         }
-
-        SqliteConnection conn = await _factory.OpenAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable connScope = conn.ConfigureAwait(false);
-
-        // Takes the write lock at once, so two hosts starting together cannot both find the database empty.
-        SqliteTransaction tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
-        await using ConfiguredAsyncDisposable txScope = tx.ConfigureAwait(false);
-
-        if (await this.IsCurrentAsync(conn, tx, ct).ConfigureAwait(false))
+        catch
         {
-            return;
+            await probe.DisposeAsync().ConfigureAwait(false);
+            throw;
         }
-
-        SqliteCommand create = new(SchemaSql, conn, tx);
-        await using (ConfiguredAsyncDisposable createScope = create.ConfigureAwait(false))
-        {
-            _ = await create.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-        }
-
-        SqliteCommand mark = new("INSERT INTO schema_version (version) VALUES (@version);", conn, tx);
-        await using (ConfiguredAsyncDisposable markScope = mark.ConfigureAwait(false))
-        {
-            _ = mark.Parameters.AddWithValue("@version", Version);
-            _ = await mark.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
-        }
-
-        await tx.CommitAsync(ct).ConfigureAwait(false);
-    }
-
-    /// <summary>Whether the database has this build's schema; <see langword="false"/> when it is empty.</summary>
-    /// <exception cref="SchemaVersionException">It holds the schema of another version.</exception>
-    private async Task<bool> IsCurrentAsync(SqliteConnection conn, SqliteTransaction? transaction, CancellationToken ct)
-    {
-        long? found = await ScalarAsync(conn, transaction, VersionSql, ct).ConfigureAwait(false);
-        if (found == 1)
-        {
-            found = await ScalarAsync(conn, transaction, "SELECT version FROM schema_version;", ct).ConfigureAwait(false) ?? -1;
-        }
-        else if (found is null)
-        {
-            return false;
-        }
-
-        if (found == Version)
-        {
-            return true;
-        }
-
-        string file = Path.GetFullPath(new SqliteConnectionStringBuilder(_factory.ConnectionString).DataSource);
-        throw new SchemaVersionException(
-            $"The database file {file}", found < 0 ? null : found, Version,
-            "give the server the path of a new database file");
-    }
-
-    private static async Task<long?> ScalarAsync(SqliteConnection conn, SqliteTransaction? transaction, string sql, CancellationToken ct)
-    {
-#pragma warning disable CA2100 // Every caller passes a compile-time constant.
-        SqliteCommand command = new(sql, conn, transaction);
-#pragma warning restore CA2100
-        await using ConfiguredAsyncDisposable scope = command.ConfigureAwait(false);
-        return await command.ExecuteScalarAsync(ct).ConfigureAwait(false) is long value ? value : null;
     }
 }
