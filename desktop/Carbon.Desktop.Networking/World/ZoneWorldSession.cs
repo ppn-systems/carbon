@@ -49,13 +49,6 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
     private readonly ChunkRingStreamer _ring = new();
     private Carbon.Maps.Caverns.CavePortalStreamer? _cavePortals;
 
-    // ADR-045 D7: a generator caches its own world's river regions, so the session keeps one per seed and catalog.
-    // Re-entries into the same world share it: none rebuilds regions an earlier one already built.
-    private readonly Lock _generatorGate = new();
-    private ProceduralWorldGenerator? _generator;
-    private ulong _generatorSeed;
-    private StructureCatalog? _generatorStructures;
-
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
     private readonly ServerClock _clock;
@@ -86,6 +79,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _structures = structures ?? throw new ArgumentNullException(nameof(structures));
+        this.Generators = new ZoneGenerators(structures);
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
         _construction = construction ?? throw new ArgumentNullException(nameof(construction));
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
@@ -98,50 +92,11 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         _blows = new HeroBlowNotices(bag, items, feedback);
     }
 
+    /// <summary>Gets the local generators of the zones.</summary>
+    public ZoneGenerators Generators { get; }
+
     /// <summary>Gets which chunk deltas are asked for.</summary>
     public ChunkDeltaRequests ChunkRequests { get; } = new();
-
-    /// <summary>
-    /// Gets the local world generator for <paramref name="seed"/>, creating it the first time. Villages are planned from
-    /// <c>structures.json</c> footprints, so the generator takes the server's synced catalog; entering the world waits for
-    /// the config sync. The same seed and catalog return the same generator.
-    /// </summary>
-    /// <exception cref="InvalidOperationException">Thrown before the first config sync.</exception>
-    public ProceduralWorldGenerator CreateWorldGenerator(ulong seed)
-    {
-        StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
-        lock (_generatorGate)
-        {
-            if (_generator is null || _generatorSeed != seed || !ReferenceEquals(_generatorStructures, structures))
-            {
-                _generator = new(seed, structures: structures);
-                _generatorSeed = seed;
-                _generatorStructures = structures;
-            }
-
-            return _generator;
-        }
-    }
-
-    public Carbon.Maps.Generators.IWorldGenerator CreateZoneGenerator(string generatorKind, ulong seed, float frequency, float tileSize)
-    {
-        StructureCatalog structures = _structures.Current ?? throw new InvalidOperationException("structures.json has not been synced from the server yet.");
-        bool isProcedural =
-            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.TowerKind, StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.RiftKind, StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(generatorKind, Carbon.Maps.Generators.WorldGeneratorFactory.WarfieldKind, StringComparison.OrdinalIgnoreCase);
-
-        if (isProcedural &&
-            MathF.Abs(frequency - Carbon.Maps.Generators.ProceduralWorldGenerator.DefaultFrequency) < 1e-7f &&
-            MathF.Abs(tileSize - Carbon.Maps.Generators.WorldGenerationConfig.DefaultTileSize) < 1e-4f)
-        {
-            return this.CreateWorldGenerator(seed);
-        }
-
-        return Carbon.Maps.Generators.WorldGeneratorFactory.Create(generatorKind, seed, frequency, tileSize, structures);
-    }
 
     public void InitializeZoneWorldLocked(
         string worldId,
@@ -156,7 +111,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         _world.GeneratorKind = ReplicatedWorld.Named(generatorKind);
         _world.Seed = worldSeed;
 
-        Carbon.Maps.Generators.IWorldGenerator generator = this.CreateZoneGenerator(_world.GeneratorKind, worldSeed, frequency, _avatar.TileSize);
+        IWorldGenerator generator = this.Generators.CreateZoneGenerator(_world.GeneratorKind, worldSeed, frequency, _avatar.TileSize);
         _world.ChunkWorld = new ChunkWorld2D(generator, _avatar.TileSize, frequency) { WaterRules = _locomotion.WaterRules };
         if (string.Equals(_world.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase))
         {

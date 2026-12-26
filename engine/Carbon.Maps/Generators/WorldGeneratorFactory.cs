@@ -26,6 +26,17 @@ public static class WorldGeneratorFactory
     /// <summary>Generator kind identifier for the guild war battlefield (ADR-097).</summary>
     public const string WarfieldKind = "warfield";
 
+    /// <summary>
+    /// Gets whether <paramref name="generatorKind"/> is built from the noise of a seed: every kind that has no generator of
+    /// its own.
+    /// </summary>
+    public static bool IsProcedural(string generatorKind) =>
+        !string.Equals(generatorKind, SkyhavenKind, StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(generatorKind, CavernKind, StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(generatorKind, TowerKind, StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(generatorKind, RiftKind, StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(generatorKind, WarfieldKind, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Creates an <see cref="IWorldGenerator"/> matching <paramref name="generatorKind"/>.</summary>
     /// <param name="generatorKind">Configured zone generator kind.</param>
     /// <param name="seed">Deterministic world seed.</param>
