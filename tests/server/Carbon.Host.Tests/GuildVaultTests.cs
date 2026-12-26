@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,7 +17,6 @@ using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.PlayerTrade;
-using Carbon.Application.World.Storage;
 using Carbon.Contracts.Items;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
@@ -625,7 +625,7 @@ public sealed class GuildVaultTests
 
     private static (int X, int Y) PlaceStorageChest(GuildVaultFixture f)
     {
-        (int x, int y) = GuildVaultWorldService.ChestTile;
+        (int x, int y) = GuildVaultSite.Tile;
         f.World.DefaultWorld.Chunks.Buildings.ForcePlaceStructure(x + 1, y + 1, StructureKind.WoodChest);
         return (x + 1, y + 1);
     }
@@ -660,7 +660,7 @@ public sealed class GuildVaultTests
     {
         using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
         await f.JoinWorldAsync(Ann, "Ann").ConfigureAwait(true);
-        (int x, int y) = Carbon.Application.World.Storage.GuildVaultWorldService.ChestTile;
+        (int x, int y) = Carbon.Economy.Vault.GuildVaultSite.Tile;
 
         ValueTask<WorldMutationOutcome> open = f.World.StorageOf(Ann).SubmitChestOpenAsync(Ann, x, y, open: true);
         f.Step(2);

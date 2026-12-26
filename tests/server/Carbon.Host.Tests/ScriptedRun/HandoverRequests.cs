@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +10,6 @@ using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Storage;
 using Carbon.Contracts.Items;
 using Carbon.Items.Catalog;
 using Carbon.Contracts.Social;
@@ -76,7 +76,7 @@ internal sealed class HandoverRequests
     public static async Task<HandoverRequests> CreateAsync(HandoverWorld world, Guid? warden = null)
     {
         HandoverRequests requests = new(world);
-        (int x, int y) = GuildVaultWorldService.ChestTile;
+        (int x, int y) = GuildVaultSite.Tile;
         Vector2 chest = ScriptStage.Centre(x, y + 1);
         if (warden is { } id)
         {

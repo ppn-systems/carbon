@@ -3,6 +3,8 @@
 using Carbon.Application.World.Defence;
 using Carbon.Maps.Building.Defence;
 
+using Carbon.Application.World.Players;
+
 namespace Carbon.Application.World.Hosting.Composition;
 
 /// <summary>Makes duels, raids, and what answers monsters' births, cries and attacks in one world.</summary>
@@ -12,7 +14,7 @@ internal sealed class DefenceParts
     {
         Duels.DuelTable duels = built.Character.DuelTable;
         Duels.DuelPairCheck duelPair = new(built.Character.Proximity, !built.Ground.Traits.IsTown && !built.Ground.Traits.IsArena,
-            connectionId => built.Character.TradeTable.TryGet(connectionId, out _) || built.Field.GuildVault.IsBusy(connectionId), built.Character.Blocks);
+            connectionId => built.Character.TradeTable.TryGet(connectionId, out _) || (built.Ground.Players.TryGetByConnection(connectionId, out PlayerState? player) && built.Character.SaveHolds.IsHeld(player.SourceCharacter.Id)), built.Character.Blocks);
         Duels.DuelRing ring = new(built.Ground.Simulation, built.Character.Proximity, built.Dependencies.TileSize);
         this.LateDuelBouts = new();
         Duels.DuelHold hold = new(built.Ground.Simulation, built.Character.StatusEffects, this.LateDuelBouts);

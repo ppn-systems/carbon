@@ -6,6 +6,7 @@ using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Social;
 using Carbon.Economy.Config;
+using Carbon.Economy.Handover;
 using Carbon.Economy.Vault;
 using Carbon.Items.Containers;
 using Carbon.Social.Guilds;
@@ -76,9 +77,10 @@ internal sealed class VaultOperation(
         bool committed = false;
         try
         {
-            await ticket.PriorWrites.ConfigureAwait(false);
+            HeldStep step = ticket.Held!;
+            await step.PriorWrites.ConfigureAwait(false);
             GuildVaultCommit commit = new(
-                Guid.NewGuid(), guildId, ticket.Character!, ticket.Changed, after.Level, donated, LineFor(member, request.Action, ticket, now), dayStart);
+                Guid.NewGuid(), guildId, step.Record, ticket.Changed, after.Level, donated, LineFor(member, request.Action, ticket, now), dayStart);
             committed = await records.CommitAsync(commit).ConfigureAwait(false);
         }
         finally
@@ -136,7 +138,13 @@ internal sealed class VaultOperation(
             GuildVaultAction.Withdraw => GuildVaultLogKind.Withdraw,
             GuildVaultAction.Donate or GuildVaultAction.Open or _ => GuildVaultLogKind.Donate,
         },
-        action == GuildVaultAction.Donate ? (ushort)0 : (ushort)ticket.Moved.ItemId,
-        action == GuildVaultAction.Donate ? ticket.Gold : ticket.Moved.Quantity,
+        action == GuildVaultAction.Donate ? (ushort)0 : (ushort)Moved(ticket).ItemId,
+        action == GuildVaultAction.Donate ? ticket.Gold : Moved(ticket).Quantity,
         now.ToUnixTimeMilliseconds());
+
+    // What left the bag for the vault, or comes to it from there; nothing for a donation.
+    private static ItemSlot Moved(GuildVaultTicket ticket) =>
+        ticket.Held!.Handover is { Leaving: [LeavingUnits left] } ? left.Stack
+        : ticket.Held.Handover.Coming is [ItemSlot came] ? came
+        : ItemSlot.Empty;
 }

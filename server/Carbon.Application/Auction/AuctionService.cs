@@ -108,7 +108,7 @@ public sealed partial class AuctionService : IAuctionService
                     ticket.CharacterId,
                     ticket.AccountId,
                     ticket.CharacterName,
-                    ticket.Moved,
+                    ticket.Held!.Handover.Leaving[0].Stack,
                     ticket.Category,
                     ticket.Tier,
                     price,
@@ -205,11 +205,12 @@ public sealed partial class AuctionService : IAuctionService
         AuctionListingRecord? record = null;
         try
         {
-            await ticket.PriorWrites.ConfigureAwait(false);
+            // A cancel holds nothing: there are no older saves to wait for and no record to write.
+            await (ticket.Held?.PriorWrites ?? Task.CompletedTask).ConfigureAwait(false);
             long now = this.Now();
             record = listing(now);
             AuctionCommit commit = new(
-                Guid.NewGuid(), ticket.Kind, ticket.Character, record, ticket.CharacterId, ticket.AccountId, proceeds, maxListings, now);
+                Guid.NewGuid(), ticket.Kind, ticket.Held?.Record, record, ticket.CharacterId, ticket.AccountId, proceeds, maxListings, now);
             result = await this.CommitAsync(commit).ConfigureAwait(false);
         }
         finally

@@ -197,16 +197,10 @@ internal static class WorldProbe
     /// <summary>Makes the harvest save, asked while a character's goods are held, throw.</summary>
     public static void BreakHarvestSave(AuthoritativeWorld world)
     {
-        object settlement = Parts(world).Settlement;
+        object hold = Parts(world).Handovers.Hold;
         Func<Guid, Task> broken = static _ => throw new InvalidOperationException("The harvest save cannot start.");
-        settlement.GetType().GetField("_saveHarvest", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(settlement, broken);
-    }
-
-    /// <summary>Makes the character one that exchanged items with something the world saves.</summary>
-    public static void MarkExchanged(AuthoritativeWorld world, Guid characterId)
-    {
-        object exchanges = Field<object>(Parts(world).Settlement, "_exchanges");
-        exchanges.GetType().GetMethod("MarkExchanged")!.Invoke(exchanges, [characterId]);
+        hold.GetType().GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
+            .Single(f => f.FieldType == typeof(Func<Guid, Task>)).SetValue(hold, broken);
     }
 
     /// <summary>The simulation systems in the order a tick runs them.</summary>

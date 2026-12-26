@@ -28,7 +28,7 @@ internal sealed class MailStep(IMailStore store, IPreparedStepWorld<MailTicket> 
         MailResultCode result = MailResultCode.StorageFailed;
         try
         {
-            await ticket.PriorWrites.ConfigureAwait(false);
+            await ticket.Held!.PriorWrites.ConfigureAwait(false);
             Guid operationId = Guid.NewGuid();
             long now = time.GetUtcNow().ToUnixTimeMilliseconds();
             result = await LostAnswerCommit.CommitAsync(

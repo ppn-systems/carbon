@@ -35,7 +35,11 @@ public sealed class HandoverClosingTests
     {
         using AuctionFixture f = await AuctionFixture.CreateAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
         CharacterRecord seller = await f.JoinAsync(Seller, "Seller", 1_000L, (0, new ItemSlot(f.Sword, 1))).ConfigureAwait(true);
-        WorldProbe.MarkExchanged(f.World.DefaultWorld, seller.Id);
+        lock (WorldProbe.Gate(f.World.DefaultWorld))
+        {
+            f.World.DefaultWorld.Exchanges.MarkExchanged(seller.Id);
+        }
+
         (Task entered, TaskCompletionSource release) = f.Characters.HoldNextSave();
         Task request = f.Create(Seller, 0, 100L);
         await f.UntilAsync(entered).ConfigureAwait(true);

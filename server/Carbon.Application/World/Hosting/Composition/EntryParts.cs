@@ -23,7 +23,7 @@ internal sealed class EntryParts
         PlayerJoining joining = new(
             new PlayerRestore(built.Character.ProgressionService, built.Command.CreativeModes, built.Ground.Cooldowns, built.Ground.CooldownLedger, built.Ground.Time, built.Dependencies.TickRate),
             exploration,
-            new PlayerRegistration(built.Ground.Players, built.Field.Settlement, built.Arena.Warfield, built.Settlement.Replication),
+            new PlayerRegistration(built.Ground.Players, built.Field.Handovers.GoldRoom, built.Arena.Warfield, built.Settlement.Replication),
             new PlayerGreeting(built.Settlement.BountyArrivals, built.Character.CodexSaver, built.Character.Codex, built.Character.QuestEntry, built.Command.Shrines),
             built.Character.Changes);
         PlayerWelcome welcome = new(
