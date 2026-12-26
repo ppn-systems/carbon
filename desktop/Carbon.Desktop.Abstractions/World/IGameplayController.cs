@@ -28,14 +28,11 @@ public interface IGameplayController
     /// <summary>Advances client simulation, prediction reconciliation, chunk streaming, and interpolation for the frame.</summary>
     void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false);
 
-    /// <summary>Selects a hotbar slot (<c>0..8</c>) and updates active tool/weapon harvest tier.</summary>
-    void SelectHotbarSlot(byte slotIndex);
-
     /// <summary>Executes primary attack, structure placement, tool harvest, or consumable action aimed toward <paramref name="aimWorldPosition"/>.</summary>
     bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk);
 
-    /// <summary>Attempts to craft <paramref name="quantity"/> instances of <paramref name="recipeId"/>.</summary>
-    bool TryCraftRecipe(ushort recipeId, ushort quantity = 1);
+    /// <summary>Gets the requests of the bag and the hotbar (ADR-020).</summary>
+    IBagRequests Bag { get; }
 
     /// <summary>Gets repairing one item at a station or blacksmith (ADR-028).</summary>
     IRepairSession Repair { get; }
@@ -105,30 +102,6 @@ public interface IGameplayController
 
     /// <summary>Casts active skill <paramref name="skillId"/> toward <paramref name="aimWorldPosition"/>.</summary>
     bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition);
-
-    /// <summary>Requests moving, swapping, merging, or equipping between inventory slots (<c>0..41</c>).</summary>
-    bool TryMoveInventorySlot(ushort fromSlot, ushort toSlot);
-
-    /// <summary>Right-click quick-equips armor or shuttles an item between backpack and hotbar.</summary>
-    bool TryQuickMoveInventorySlot(ushort slotIndex);
-
-    /// <summary>Drops <paramref name="quantity"/> units from <paramref name="slotIndex"/> onto the ground.</summary>
-    bool TryDropInventoryItem(ushort slotIndex, int quantity);
-
-    /// <summary>
-    /// Requests moving <paramref name="quantity"/> units of the bag stack in <paramref name="fromSlot"/> into the first
-    /// empty bag slot (ADR-020).
-    /// </summary>
-    bool TrySplitInventorySlot(ushort fromSlot, int quantity);
-
-    /// <summary>Requests a server-side merge and sort of the backpack (ADR-020).</summary>
-    bool TrySortInventory();
-
-    /// <summary>Requests destroying <paramref name="quantity"/> units (<c>&lt;= 0</c> = all) of <paramref name="slotIndex"/> permanently (ADR-020).</summary>
-    bool TryDestroyInventoryItem(ushort slotIndex, int quantity);
-
-    /// <summary>Requests spawning, assigning, or clearing inventory slots in Creative Mode (ADR-078).</summary>
-    bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation);
 
     /// <summary>Requests toggling Creative Mode flight and terrain/entity no-clip (ADR-078).</summary>
     bool TrySetCreativeFlight(bool isFlying);

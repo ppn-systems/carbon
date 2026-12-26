@@ -221,7 +221,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _scene.HudRenderer!.InventoryTab.CarriedSlot.Should().Be(0, "clicking Skills while classless must not drop the carried item");
 
         this.Click(MouseButton.Left, new Vector2(slot1.X + (slot1.Width * 0.5f), slot1.Y + (slot1.Height * 0.5f)));
-        _session.Received(1).TryMoveInventorySlot(0, 1);
+        _session.Bag.Received(1).TryMoveInventorySlot(0, 1);
     }
 
     [Fact]
@@ -233,7 +233,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Click(MouseButton.Left, new Vector2(sort.X + (sort.Width * 0.5f), sort.Y + (sort.Height * 0.5f)));
 
-        _session.Received(1).TrySortInventory();
+        _session.Bag.Received(1).TrySortInventory();
         _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
     }
 
@@ -440,7 +440,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         this.Press(Key.Number3);
 
-        _session.Received(1).SelectHotbarSlot(2);
+        _session.Bag.Received(1).SelectHotbarSlot(2);
     }
 
     [Fact]
@@ -450,7 +450,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
 
         this.Scroll(-1f);
 
-        _session.Received(1).SelectHotbarSlot(0);
+        _session.Bag.Received(1).SelectHotbarSlot(0);
     }
 
     [Fact]
@@ -522,6 +522,22 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, cursor);
 
         _scene.HudRenderer!.ForgeWindow.IsOpen.Should().BeTrue("clicking a forge artisan in reach opens the forge");
+        _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
+    }
+
+    [Fact]
+    public void LeftClick_OnASkillMasterWhoDoesNotTrade_OpensTheTeaching()
+    {
+        Vector2 cursor = new(640f, 300f);
+        this.Frame();
+        Vector2 aim = _camera.ScreenToWorld(in cursor);
+        const ushort Teacher = 901;
+        _session.GetNpcCapabilities(Teacher).Returns(Progression.Actors.NpcCapabilities.SkillMaster);
+        _session.RemoteEntities.Returns(new List<RemoteEntityView> { Npc(9UL, Teacher, aim + new Vector2(4f, 0f)) });
+
+        this.Click(MouseButton.Left, cursor);
+
+        _scene.HudRenderer!.SkillMasterWindow.IsOpen.Should().BeTrue();
         _session.DidNotReceive().TryTriggerPrimaryAction(Arg.Any<Vector2>(), out Arg.Any<(int, int)>());
     }
 
@@ -671,11 +687,11 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Hud.BuildPalette.IsOpen.Should().BeTrue();
 
         this.Scroll(-1f);
-        _session.DidNotReceive().SelectHotbarSlot(Arg.Any<byte>());
+        _session.Bag.DidNotReceive().SelectHotbarSlot(Arg.Any<byte>());
 
         this.Press(Key.Number3);
         this.Hud.BuildPalette.IsOpen.Should().BeFalse("pressing 1-9 exits build mode and restores the hotbar");
-        _session.Received(1).SelectHotbarSlot(2);
+        _session.Bag.Received(1).SelectHotbarSlot(2);
     }
 
     [Fact]
@@ -688,7 +704,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, new Vector2(880f, 680f));
 
         this.Hud.BuildPalette.Rotation.Should().Be(StructureRotation.East);
-        _session.DidNotReceive().SelectHotbarSlot(Arg.Any<byte>());
+        _session.Bag.DidNotReceive().SelectHotbarSlot(Arg.Any<byte>());
     }
 
     [Fact]

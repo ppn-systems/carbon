@@ -40,62 +40,6 @@ internal sealed class WorldModalInputRouter(
 {
     private readonly CreativeCatalogInput _creative = new(session, hud, hudState, inventoryInput);
 
-    public void HandleWorldMapModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight)
-    {
-        if (hud.WorldMapWindow.IsCapturingText && input.ConfirmPressed)
-        {
-            hud.WorldMapWindow.ConfirmWorldMapPinName();
-        }
-
-        if ((input.MiddleClickPressed || input.PingPressed) &&
-            hud.WorldMapWindow.TryGetTileAt(input.MouseScreenPosition, windowWidth, windowHeight, out int pingX, out int pingY))
-        {
-            _ = session.Parties.TryPing(pingX, pingY, input.PingKind);
-        }
-
-        _ = hud.WorldMapWindow.HandleWorldMapInput(
-            session,
-            input.MouseScreenPosition,
-            input.LeftClickPressed,
-            input.LeftMouseDown,
-            input.RightClickPressed,
-            windowWidth,
-            windowHeight);
-    }
-
-    /// <summary>Gives the window on top its clicks, the held pointer, Enter and Tab.</summary>
-    public void HandleWindowInput(in DesktopInputFrame input, int windowWidth, int windowHeight)
-    {
-        HudPointer pointer = this.Pointer(input.MouseScreenPosition, windowWidth, windowHeight, input.ShiftHeld);
-        if (input.ChatTabPressed && hud.Input.TextField is not null)
-        {
-            hud.Input.CycleTextFields();
-        }
-
-        if (input.ConfirmPressed)
-        {
-            hud.Input.DeliverConfirm(in pointer);
-        }
-
-        if (input.LeftClickPressed)
-        {
-            _ = hud.Input.DeliverClick(in pointer);
-        }
-        else if (input.LeftMouseDown)
-        {
-            hud.Input.DeliverDrag(in pointer);
-        }
-
-        if (input.RightClickPressed)
-        {
-            HudPointer right = pointer with { Button = HudMouseButton.Right };
-            _ = hud.Input.DeliverClick(in right);
-        }
-    }
-
-    private HudPointer Pointer(Vector2 mouse, int windowWidth, int windowHeight, bool shift = false) =>
-        new(session, session, session.Trading, session.Social, mouse, windowWidth, windowHeight, shift);
-
     /// <summary>Saves the pack choices once the pause menu no longer shows its mods page, whichever way it was left.</summary>
     public void SaveModChoicesOnLeave(bool leavingWorld = false)
     {
@@ -250,7 +194,7 @@ internal sealed class WorldModalInputRouter(
         else if (!hudState.Windows.HasOpen && !hudState.BuildPalette.IsOpen)
         {
             int nextSlot = (((session.SelectedHotbarSlot + scrollSlotDelta) % 9) + 9) % 9;
-            session.SelectHotbarSlot((byte)nextSlot);
+            session.Bag.SelectHotbarSlot((byte)nextSlot);
         }
     }
 
@@ -296,7 +240,7 @@ internal sealed class WorldModalInputRouter(
                      hud.InventoryTab.TryHitTestInventorySortButton(mouseScreen, windowWidth, windowHeight))
             {
                 inventoryInput.ResetDragState();
-                _ = session.TrySortInventory();
+                _ = session.Bag.TrySortInventory();
             }
             else if (input.LeftClickPressed &&
                      hud.InventoryTab.TryHitTestInventoryQuickStackButton(mouseScreen, windowWidth, windowHeight))
@@ -311,7 +255,8 @@ internal sealed class WorldModalInputRouter(
         }
         else
         {
-            this.HandleWindowInput(in input, windowWidth, windowHeight);
+            HudWindowInput frame = WindowFrames.Of(in input, windowWidth, windowHeight);
+            hud.Input.DeliverInput(session, in frame);
         }
 
         hud.InventoryTab.CarriedSlot = inventoryInput.CarriedSlot;
@@ -319,8 +264,8 @@ internal sealed class WorldModalInputRouter(
 
     private bool WindowTookWheel(int notches, Vector2 mouse, int windowWidth, int windowHeight)
     {
-        HudPointer pointer = this.Pointer(mouse, windowWidth, windowHeight);
-        return hud.Input.DeliverWheel(in pointer, notches);
+        HudWindowInput frame = new(mouse, windowWidth, windowHeight);
+        return hud.Input.DeliverWheel(session, in frame, notches);
     }
 
     public void HandleCarriedDrop(in DesktopInputFrame input)

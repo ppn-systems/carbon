@@ -19,10 +19,13 @@ public sealed class PerishableCountdownTests : IAsyncDisposable
 {
     private readonly MultiplayerSession _client = new(new DesktopOptions());
     private readonly InventorySession _inventory;
+    private readonly InventoryBag _bag;
 
-    public PerishableCountdownTests() =>
-        _inventory = (InventorySession)typeof(MultiplayerSession)
-            .GetField("_inventory", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_client)!;
+    public PerishableCountdownTests()
+    {
+        _inventory = this.Part<InventorySession>("_inventory");
+        _bag = this.Part<InventoryBag>("_bag");
+    }
 
     public async ValueTask DisposeAsync() => await _client.DisposeAsync().ConfigureAwait(false);
 
@@ -31,7 +34,7 @@ public sealed class PerishableCountdownTests : IAsyncDisposable
     {
         this.Push(slot: 0, freshness: 100f);
 
-        AllocationResult window = AllocationProbe.Measure(20, warmupIterations: 60, _ => _inventory.AgePerishableSlotsLocked(0.1f));
+        AllocationResult window = AllocationProbe.Measure(20, warmupIterations: 60, _ => _bag.AgeLocked(0.1f));
 
         window.Bytes.Should().Be(0L, window.ToString());
     }
@@ -40,28 +43,31 @@ public sealed class PerishableCountdownTests : IAsyncDisposable
     public void BothReads_TakeTheSecondsOff_AndNeverReachZero()
     {
         this.Push(slot: 0, freshness: 10f);
-        _inventory.AgePerishableSlotsLocked(4f);
-        ItemSlot[] copy = new ItemSlot[_inventory.Container.Capacity];
+        _bag.AgeLocked(4f);
+        ItemSlot[] copy = new ItemSlot[_bag.Container.Capacity];
 
-        _inventory.CopySlots(copy);
+        _bag.CopySlots(copy);
 
-        _inventory.GetSlot(0).FreshnessSeconds.Should().Be(6f);
+        _bag.GetSlot(0).FreshnessSeconds.Should().Be(6f);
         copy[0].FreshnessSeconds.Should().Be(6f);
-        _inventory.AgePerishableSlotsLocked(30f);
-        _inventory.GetSlot(0).FreshnessSeconds.Should().Be(0.01f, "zero means not perishable");
+        _bag.AgeLocked(30f);
+        _bag.GetSlot(0).FreshnessSeconds.Should().Be(0.01f, "zero means not perishable");
     }
 
     [Fact]
     public void AServerUpdateOfAnotherSlot_KeepsTheCountedSeconds_AndTakesNoneOffTheNewOne()
     {
         this.Push(slot: 0, freshness: 10f);
-        _inventory.AgePerishableSlotsLocked(4f);
+        _bag.AgeLocked(4f);
 
         this.Push(slot: 1, freshness: 20f);
 
-        _inventory.GetSlot(0).FreshnessSeconds.Should().Be(6f);
-        _inventory.GetSlot(1).FreshnessSeconds.Should().Be(20f);
+        _bag.GetSlot(0).FreshnessSeconds.Should().Be(6f);
+        _bag.GetSlot(1).FreshnessSeconds.Should().Be(20f);
     }
+
+    private T Part<T>(string field) =>
+        (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_client)!;
 
     private void Push(ushort slot, float freshness)
     {

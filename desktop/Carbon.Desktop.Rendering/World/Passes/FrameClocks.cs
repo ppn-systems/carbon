@@ -1,0 +1,97 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.Desktop.Rendering.Water;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Streaming;
+
+namespace Carbon.Desktop.Rendering.World.Passes;
+
+/// <summary>Moves on everything that has a clock, before the value of a frame is made.</summary>
+internal sealed class FrameClocks
+{
+    private readonly WorldSky _sky;
+    private readonly CombatFeedbackTracker _feedback;
+    private readonly ImpactPresenter _impact;
+    private readonly PropImpactPresenter _props;
+    private readonly LoadedArt _art;
+    private readonly WorldPreset _preset;
+    private readonly ImpactTargetResolver _targets = new();
+
+    public FrameClocks(
+        WorldSky sky, CombatFeedbackTracker feedback, ImpactPresenter impact, PropImpactPresenter props, LoadedArt art, WorldPreset preset)
+    {
+        _sky = sky;
+        _feedback = feedback;
+        _impact = impact;
+        _props = props;
+        _art = art;
+        _preset = preset;
+        this.Strikes = new StrikeClock(sky.Scene, impact);
+        _impact.Targets = _targets;
+    }
+
+    /// <summary>Gets the animation time in seconds.</summary>
+    public float Time { get; private set; }
+
+    /// <summary>Gets the light the hero carries.</summary>
+    public PlayerLightProfile HeroLight { get; private set; }
+
+    /// <summary>Gets the light and air of the land under the hero.</summary>
+    public LandAir Air { get; } = new();
+
+    /// <summary>Gets the clock of the lightning.</summary>
+    public StrikeClock Strikes { get; }
+
+    private bool Plain => _preset.Quality == GraphicsQuality.Low;
+
+    public void Advance(IWorldReadModel world, ChunkWorld2D chunks, CameraRig2D rig, in FrameStep step, Vector2? aimed, ImpactFeelOptions feel)
+    {
+        this.Time += step.Dt;
+        this.HeroLight = PlayerLightResolver.Resolve(world, world);
+        _sky.Enter(world.WorldKind);
+        _sky.Scene.NightVisionActive = this.HeroLight.HasNightVision;
+        WaterView water = world.LocalWater;
+        _sky.Scene.Depth = DepthLight.For(in water);
+        _sky.Advance(
+            new ServerSky(
+                world.AuthoritativeTimeHour,
+                world.AuthoritativeWeather,
+                world.AuthoritativeRainIntensity,
+                world.AuthoritativeMoonPhase,
+                world.AuthoritativeNightEvent,
+                world.AuthoritativeNightEventPhase),
+            step.Dt,
+            step.TimeScale);
+
+        _feedback.Update(world, world, step.Dt, this.Time, aimed);
+        this.Air.Advance(world, chunks, _sky, step.Dt);
+        this.UpdateImpact(world, ImpactView(rig, in step), feel, step.Dt);
+        _props.Update(world, world, step.Dt, this.Time, feel, this.Plain);
+        this.Strikes.Advance(world, chunks.TileSize, step.Dt, feel);
+        _art.Actors.BeginFrame(step.Dt, this.Time);
+    }
+
+    /// <summary>Moves the presentation of hits on.</summary>
+    internal void UpdateImpact(IWorldReadModel world, RectangleF view, ImpactFeelOptions feel, float dt)
+    {
+        _targets.Bind(world, world, _art.Library);
+        _impact.AlliesAndStains = !this.Plain;
+        _impact.ViewBounds = view;
+        _impact.Update(world, dt, feel, _feedback);
+    }
+
+    // The presentation of hits measures the view from its centre and size, not from the edges a frame is culled by.
+    private static RectangleF ImpactView(CameraRig2D rig, in FrameStep step)
+    {
+        float width = step.Width / rig.Camera.Zoom;
+        float height = step.Height / rig.Camera.Zoom;
+        return new RectangleF(rig.Camera.Position.X - (width * 0.5f), rig.Camera.Position.Y - (height * 0.5f), width, height);
+    }
+}

@@ -65,7 +65,7 @@ public sealed class WaystoneWindowTests : IDisposable
 
     private void Wheel(int notches, Vector2 mouse)
     {
-        HudPointer pointer = new(_world, null!, null!, null!, mouse, Width, Height);
-        _ = _hud.Input.DeliverWheel(in pointer, notches);
+        HudWindowInput at = new(mouse, Width, Height);
+        _ = _hud.Input.DeliverWheel(_world, in at, notches);
     }
 }

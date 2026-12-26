@@ -82,9 +82,10 @@ internal sealed class WorldTickOrder
             new("despawns", world.Despawns.StepLocked),
             new("fishing", world.Fishing.StepLocked),
             new("harvest-saves", () => world.HarvestSaves?.Step()),
-            new("tower", world.Tower.StepTowerLocked),
+            new("tower-keeper", world.TowerKeeper.DrainTowerPaymentsLocked),
+            new("tower", () => world.Tower?.StepTowerLocked()),
             new("rift", world.Rift.StepRiftLocked),
-            new("rift-payouts", () => world.RiftPayouts.StepLocked(Tick())),
+            new("rift-payouts", world.RiftPayouts.StepLocked),
             new("prop-regrowth", world.PropRegrowth.StepLocked),
             new("player-observation", world.Observation.StepLocked),
             // After the observation, which regenerates health.

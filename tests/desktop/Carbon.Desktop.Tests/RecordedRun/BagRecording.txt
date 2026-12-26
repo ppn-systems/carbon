@@ -1,0 +1,277 @@
+== pushes before the first list, one out of range
+not arrived
+slot 0: 102 x2 wear 0 +0 fresh 0
+shown 0: 102 x2 wear 0 +0 fresh 0
+copy 0: 102 x2 wear 0 +0 fresh 0
+== the list is asked for
+not arrived
+slot 0: 102 x2 wear 0 +0 fresh 0
+shown 0: 102 x2 wear 0 +0 fresh 0
+copy 0: 102 x2 wear 0 +0 fresh 0
+== pushes during the list: a slot it also names, one it does not, one out of range
+not arrived
+slot 0: 102 x2 wear 0 +0 fresh 0
+shown 0: 102 x2 wear 0 +0 fresh 0
+copy 0: 102 x2 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 700
+shown 1: 121 x5 wear 0 +0 fresh 700
+copy 1: 121 x5 wear 0 +0 fresh 700
+slot 3: 189 x1 wear 40 +2 fresh 0
+shown 3: 189 x1 wear 40 +2 fresh 0
+copy 3: 189 x1 wear 40 +2 fresh 0
+== the list is complete
+arrived
+slot 0: 102 x4 wear 0 +0 fresh 0
+shown 0: 102 x4 wear 0 +0 fresh 0
+copy 0: 102 x4 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 700
+shown 1: 121 x5 wear 0 +0 fresh 700
+copy 1: 121 x5 wear 0 +0 fresh 700
+slot 2: 121 x2 wear 0 +0 fresh 300
+shown 2: 121 x2 wear 0 +0 fresh 300
+copy 2: 121 x2 wear 0 +0 fresh 300
+slot 3: 189 x1 wear 40 +2 fresh 0
+shown 3: 189 x1 wear 40 +2 fresh 0
+copy 3: 189 x1 wear 40 +2 fresh 0
+slot 4: 203 x1 wear 0 +3 fresh 0
+shown 4: 203 x1 wear 0 +3 fresh 0
+copy 4: 203 x1 wear 0 +3 fresh 0
+== two stacks age
+arrived
+slot 0: 102 x4 wear 0 +0 fresh 0
+shown 0: 102 x4 wear 0 +0 fresh 0
+copy 0: 102 x4 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 700
+shown 1: 121 x5 wear 0 +0 fresh 698.5
+copy 1: 121 x5 wear 0 +0 fresh 698.5
+slot 2: 121 x2 wear 0 +0 fresh 300
+shown 2: 121 x2 wear 0 +0 fresh 298.5
+copy 2: 121 x2 wear 0 +0 fresh 298.5
+slot 3: 189 x1 wear 40 +2 fresh 0
+shown 3: 189 x1 wear 40 +2 fresh 0
+copy 3: 189 x1 wear 40 +2 fresh 0
+slot 4: 203 x1 wear 0 +3 fresh 0
+shown 4: 203 x1 wear 0 +3 fresh 0
+copy 4: 203 x1 wear 0 +3 fresh 0
+== a gain that has not settled
+arrived
+slot 0: 102 x9 wear 0 +0 fresh 0
+shown 0: 102 x9 wear 0 +0 fresh 0
+copy 0: 102 x9 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 698.5
+shown 1: 121 x5 wear 0 +0 fresh 698.4
+copy 1: 121 x5 wear 0 +0 fresh 698.4
+slot 2: 121 x2 wear 0 +0 fresh 298.5
+shown 2: 121 x2 wear 0 +0 fresh 298.4
+copy 2: 121 x2 wear 0 +0 fresh 298.4
+slot 3: 189 x1 wear 40 +2 fresh 0
+shown 3: 189 x1 wear 40 +2 fresh 0
+copy 3: 189 x1 wear 40 +2 fresh 0
+slot 4: 203 x1 wear 0 +3 fresh 0
+shown 4: 203 x1 wear 0 +3 fresh 0
+copy 4: 203 x1 wear 0 +3 fresh 0
+== the gain
+arrived
+slot 0: 102 x9 wear 0 +0 fresh 0
+shown 0: 102 x9 wear 0 +0 fresh 0
+copy 0: 102 x9 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 698.5
+shown 1: 121 x5 wear 0 +0 fresh 698.1
+copy 1: 121 x5 wear 0 +0 fresh 698.1
+slot 2: 121 x2 wear 0 +0 fresh 298.5
+shown 2: 121 x2 wear 0 +0 fresh 298.1
+copy 2: 121 x2 wear 0 +0 fresh 298.1
+slot 3: 189 x1 wear 40 +2 fresh 0
+shown 3: 189 x1 wear 40 +2 fresh 0
+copy 3: 189 x1 wear 40 +2 fresh 0
+slot 4: 203 x1 wear 0 +3 fresh 0
+shown 4: 203 x1 wear 0 +3 fresh 0
+copy 4: 203 x1 wear 0 +3 fresh 0
+notice Success +5 Copper Ore
+number +5 Copper Ore 5 at 0 -12 heal
+== a split is no news
+arrived
+slot 0: 102 x6 wear 0 +0 fresh 0
+shown 0: 102 x6 wear 0 +0 fresh 0
+copy 0: 102 x6 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 698.1
+shown 1: 121 x5 wear 0 +0 fresh 697.7
+copy 1: 121 x5 wear 0 +0 fresh 697.7
+slot 2: 121 x2 wear 0 +0 fresh 298.1
+shown 2: 121 x2 wear 0 +0 fresh 297.7
+copy 2: 121 x2 wear 0 +0 fresh 297.7
+slot 3: 189 x1 wear 40 +2 fresh 0
+shown 3: 189 x1 wear 40 +2 fresh 0
+copy 3: 189 x1 wear 40 +2 fresh 0
+slot 4: 203 x1 wear 0 +3 fresh 0
+shown 4: 203 x1 wear 0 +3 fresh 0
+copy 4: 203 x1 wear 0 +3 fresh 0
+slot 6: 102 x3 wear 0 +0 fresh 0
+shown 6: 102 x3 wear 0 +0 fresh 0
+copy 6: 102 x3 wear 0 +0 fresh 0
+== a stack spoils
+arrived
+slot 0: 102 x6 wear 0 +0 fresh 0
+shown 0: 102 x6 wear 0 +0 fresh 0
+copy 0: 102 x6 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 697.7
+shown 1: 121 x5 wear 0 +0 fresh 697.3
+copy 1: 121 x5 wear 0 +0 fresh 697.3
+slot 2: 203 x2 wear 0 +0 fresh 0
+shown 2: 203 x2 wear 0 +0 fresh 0
+copy 2: 203 x2 wear 0 +0 fresh 0
+slot 3: 189 x1 wear 40 +2 fresh 0
+shown 3: 189 x1 wear 40 +2 fresh 0
+copy 3: 189 x1 wear 40 +2 fresh 0
+slot 4: 203 x1 wear 0 +3 fresh 0
+shown 4: 203 x1 wear 0 +3 fresh 0
+copy 4: 203 x1 wear 0 +3 fresh 0
+slot 6: 102 x3 wear 0 +0 fresh 0
+shown 6: 102 x3 wear 0 +0 fresh 0
+copy 6: 102 x3 wear 0 +0 fresh 0
+notice Warning Raw Meat spoiled
+== a slot is told to be empty
+arrived
+slot 0: 102 x6 wear 0 +0 fresh 0
+shown 0: 102 x6 wear 0 +0 fresh 0
+copy 0: 102 x6 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 697.3
+shown 1: 121 x5 wear 0 +0 fresh 696.9
+copy 1: 121 x5 wear 0 +0 fresh 696.9
+slot 2: 203 x2 wear 0 +0 fresh 0
+shown 2: 203 x2 wear 0 +0 fresh 0
+copy 2: 203 x2 wear 0 +0 fresh 0
+slot 3: 189 x1 wear 40 +2 fresh 0
+shown 3: 189 x1 wear 40 +2 fresh 0
+copy 3: 189 x1 wear 40 +2 fresh 0
+slot 4: 203 x1 wear 0 +3 fresh 0
+shown 4: 203 x1 wear 0 +3 fresh 0
+copy 4: 203 x1 wear 0 +3 fresh 0
+== an item is about to break
+arrived
+slot 0: 102 x6 wear 0 +0 fresh 0
+shown 0: 102 x6 wear 0 +0 fresh 0
+copy 0: 102 x6 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 697.3
+shown 1: 121 x5 wear 0 +0 fresh 696.9
+copy 1: 121 x5 wear 0 +0 fresh 696.9
+slot 2: 203 x2 wear 0 +0 fresh 0
+shown 2: 203 x2 wear 0 +0 fresh 0
+copy 2: 203 x2 wear 0 +0 fresh 0
+slot 3: 189 x1 wear 40 +2 fresh 0
+shown 3: 189 x1 wear 40 +2 fresh 0
+copy 3: 189 x1 wear 40 +2 fresh 0
+slot 4: 203 x1 wear 0 +3 fresh 0
+shown 4: 203 x1 wear 0 +3 fresh 0
+copy 4: 203 x1 wear 0 +3 fresh 0
+notice Warning Wood Sword is about to break, repair it
+== an item breaks
+arrived
+slot 0: 102 x6 wear 0 +0 fresh 0
+shown 0: 102 x6 wear 0 +0 fresh 0
+copy 0: 102 x6 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 696.9
+shown 1: 121 x5 wear 0 +0 fresh 696.5
+copy 1: 121 x5 wear 0 +0 fresh 696.5
+slot 2: 203 x2 wear 0 +0 fresh 0
+shown 2: 203 x2 wear 0 +0 fresh 0
+copy 2: 203 x2 wear 0 +0 fresh 0
+slot 4: 203 x1 wear 0 +3 fresh 0
+shown 4: 203 x1 wear 0 +3 fresh 0
+copy 4: 203 x1 wear 0 +3 fresh 0
+notice Error Wood Sword broke!
+number Wood Sword broke! 0 at 0 -14 critical
+broke 189 +2
+== half a list, a push and frames
+not arrived
+slot 0: 102 x6 wear 0 +0 fresh 0
+shown 0: 102 x6 wear 0 +0 fresh 0
+copy 0: 102 x6 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 696.5
+shown 1: 121 x5 wear 0 +0 fresh 696.1
+copy 1: 121 x5 wear 0 +0 fresh 696.1
+slot 2: 203 x2 wear 0 +0 fresh 0
+shown 2: 203 x2 wear 0 +0 fresh 0
+copy 2: 203 x2 wear 0 +0 fresh 0
+slot 4: 203 x1 wear 0 +3 fresh 0
+shown 4: 203 x1 wear 0 +3 fresh 0
+copy 4: 203 x1 wear 0 +3 fresh 0
+slot 7: 102 x2 wear 0 +0 fresh 0
+shown 7: 102 x2 wear 0 +0 fresh 0
+copy 7: 102 x2 wear 0 +0 fresh 0
+== the list stopped half way
+not arrived
+slot 0: 102 x6 wear 0 +0 fresh 0
+shown 0: 102 x6 wear 0 +0 fresh 0
+copy 0: 102 x6 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 696.5
+shown 1: 121 x5 wear 0 +0 fresh 695.7
+copy 1: 121 x5 wear 0 +0 fresh 695.7
+slot 2: 203 x2 wear 0 +0 fresh 0
+shown 2: 203 x2 wear 0 +0 fresh 0
+copy 2: 203 x2 wear 0 +0 fresh 0
+slot 4: 203 x1 wear 0 +3 fresh 0
+shown 4: 203 x1 wear 0 +3 fresh 0
+copy 4: 203 x1 wear 0 +3 fresh 0
+slot 7: 102 x2 wear 0 +0 fresh 0
+shown 7: 102 x2 wear 0 +0 fresh 0
+copy 7: 102 x2 wear 0 +0 fresh 0
+== the next list: what it brought is no news
+arrived
+slot 0: 102 x40 wear 0 +0 fresh 0
+shown 0: 102 x40 wear 0 +0 fresh 0
+copy 0: 102 x40 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 500
+shown 1: 121 x5 wear 0 +0 fresh 499.6
+copy 1: 121 x5 wear 0 +0 fresh 499.6
+== a gain after it
+arrived
+slot 0: 102 x40 wear 0 +0 fresh 0
+shown 0: 102 x40 wear 0 +0 fresh 0
+copy 0: 102 x40 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 499.6
+shown 1: 121 x5 wear 0 +0 fresh 499.2
+copy 1: 121 x5 wear 0 +0 fresh 499.2
+slot 8: 102 x1 wear 0 +0 fresh 0
+shown 8: 102 x1 wear 0 +0 fresh 0
+copy 8: 102 x1 wear 0 +0 fresh 0
+notice Success +1 Copper Ore
+number +1 Copper Ore 1 at 0 -12 heal
+== a lost link keeps the bag, and what waited is told
+arrived
+slot 0: 102 x40 wear 0 +0 fresh 0
+shown 0: 102 x40 wear 0 +0 fresh 0
+copy 0: 102 x40 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 499.2
+shown 1: 121 x5 wear 0 +0 fresh 498.8
+copy 1: 121 x5 wear 0 +0 fresh 498.8
+slot 8: 102 x1 wear 0 +0 fresh 0
+shown 8: 102 x1 wear 0 +0 fresh 0
+copy 8: 102 x1 wear 0 +0 fresh 0
+slot 9: 102 x1 wear 0 +0 fresh 0
+shown 9: 102 x1 wear 0 +0 fresh 0
+copy 9: 102 x1 wear 0 +0 fresh 0
+notice Error Connection lost. Reconnecting...
+notice Success +1 Copper Ore
+number +1 Copper Ore 1 at 0 -12 heal
+== a journey keeps the bag
+arrived
+slot 0: 102 x40 wear 0 +0 fresh 0
+shown 0: 102 x40 wear 0 +0 fresh 0
+copy 0: 102 x40 wear 0 +0 fresh 0
+slot 1: 121 x5 wear 0 +0 fresh 499.2
+shown 1: 121 x5 wear 0 +0 fresh 498.4
+copy 1: 121 x5 wear 0 +0 fresh 498.4
+slot 8: 102 x1 wear 0 +0 fresh 0
+shown 8: 102 x1 wear 0 +0 fresh 0
+copy 8: 102 x1 wear 0 +0 fresh 0
+slot 9: 102 x1 wear 0 +0 fresh 0
+shown 9: 102 x1 wear 0 +0 fresh 0
+copy 9: 102 x1 wear 0 +0 fresh 0
+== another hero sees none of it
+not arrived
+== a push of the next hero before their list is no news
+not arrived
+slot 0: 102 x1 wear 0 +0 fresh 0
+shown 0: 102 x1 wear 0 +0 fresh 0
+copy 0: 102 x1 wear 0 +0 fresh 0

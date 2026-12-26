@@ -15,9 +15,9 @@ namespace Carbon.Desktop.Hud.Storage;
 
 /// <summary>The mouse in the storage chest window (ADR-072): clicks and drags become bag and chest transfers.</summary>
 /// <param name="window">The chest window.</param>
+/// <param name="bulk">The window's "take all" and "store matching", which a press starts and stops.</param>
 /// <param name="toasts">Where a refusal is said.</param>
-/// <param name="time">The clock that paces "take all" and "store matching".</param>
-internal sealed class ChestGestures(ChestWindow window, ToastFeedWidget toasts, TimeProvider time)
+internal sealed class ChestGestures(ChestWindow window, ChestBulkTransfer bulk, ToastFeedWidget toasts)
 {
     private const float DragThreshold = 6f;
 
@@ -26,9 +26,6 @@ internal sealed class ChestGestures(ChestWindow window, ToastFeedWidget toasts, 
     private Vector2 _pressedAt;
     private bool _dragging;
     private bool _wasDown;
-
-    /// <summary>Gets the running "take all" or "store matching".</summary>
-    public ChestBulkTransfer Bulk { get; } = new(time);
 
     public void Handle(IWorldSession session, ChestView chest, in HudWindowInput input)
     {
@@ -39,17 +36,17 @@ internal sealed class ChestGestures(ChestWindow window, ToastFeedWidget toasts, 
         ChestTarget target = layout.HitTest(mouse, out int index);
         if (input.RightPressed)
         {
-            this.Bulk.Stop();
+            bulk.Stop();
             this.MoveSome(session, chest, target, index, input.Shift);
             return;
         }
 
         if (input.LeftPressed)
         {
-            this.Bulk.Stop();
+            bulk.Stop();
             if (target is ChestTarget.TakeAll or ChestTarget.StoreMatching)
             {
-                this.Bulk.Start(target == ChestTarget.TakeAll ? ChestBulkKind.TakeAll : ChestBulkKind.StoreMatching);
+                bulk.Start(target == ChestTarget.TakeAll ? ChestBulkKind.TakeAll : ChestBulkKind.StoreMatching);
                 return;
             }
 

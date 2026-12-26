@@ -325,6 +325,41 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         f.Player(1UL).IsInventoryDirty.Should().BeFalse("nothing went into the bag");
     }
 
+    [Theory]
+    [InlineData("free", "slots[0:104x99 1:104x99 2:104x99 3:104x96 4:484x1] gold 2358 diamonds 0 wallet 1 bag marked ground 0")]
+    [InlineData("one", "slots[35:104x99] gold 2358 diamonds 0 wallet 1 bag marked ground 2")]
+    [InlineData("full", "slots[] gold 2358 diamonds 0 wallet 1 bag unmarked ground 2")]
+    [InlineData("cap", "slots[] gold 0 diamonds 0 wallet 0 bag unmarked ground 0")]
+    [InlineData("locked", "slots[] gold 0 diamonds 0 wallet 0 bag unmarked ground 0")]
+    public void Reward_Table(string bag, string expected)
+    {
+        WorldBossFixture f = new(tune: j =>
+        {
+            j["signatureChance"] = 1f;
+            j["rewardHuntingHours"] = 40f;
+        });
+        f.Raise();
+        if (bag == "locked")
+        {
+            PaymentPicture.Lock(f.World, f.Player(1UL));
+        }
+        else if (bag == "cap")
+        {
+            PaymentPicture.FillPurse(f.Player(1UL));
+        }
+        else if (bag != "free")
+        {
+            PaymentPicture.LeaveFree(f.Player(1UL), bag == "one" ? 1 : 0);
+        }
+
+        PaymentPicture picture = PaymentPicture.Take(f.Player(1UL), f.Sink);
+
+        f.World.LandBlowOnWorldBoss(1UL, f.BossMaxHealth);
+        f.Step();
+
+        $"{picture.Read()} ground {f.World.LyingLoot.Count}".Should().Be(expected);
+    }
+
     [Fact]
     public void Reward_OfAnAbsentPlayer_ExpiresAfterFiveMinutes()
     {

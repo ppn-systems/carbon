@@ -16,7 +16,7 @@ internal sealed class HotbarPress(IWorldSession session, HudOverlayRenderer hud)
             return false;
         }
 
-        session.SelectHotbarSlot(slot);
+        session.Bag.SelectHotbarSlot(slot);
         hud.State.PressHotbarSlot(slot);
         return true;
     }

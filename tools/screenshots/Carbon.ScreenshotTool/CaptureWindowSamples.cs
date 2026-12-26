@@ -23,13 +23,14 @@ using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
 /// Opens the windows a player reaches only at a place or through a character, with sample contents where the server would
 /// send them: <c>vault</c>, <c>vault_log</c>, <c>wheel</c>, <c>codex_compendium</c>, <c>codex_bestiary</c>, <c>bounty</c>,
-/// <c>tower</c>, <c>waystone</c>, <c>map_pins</c>, <c>map_far</c>, <c>map_panned</c>, <c>map_legend</c>, <c>gems</c> and <c>skill_master</c>.
+/// <c>tower</c>, <c>waystone</c>, <c>map_pins</c>, <c>map_far</c>, <c>map_panned</c>, <c>map_legend</c>, <c>map_own</c>, <c>waystone_near</c>, <c>gems</c> and <c>skill_master</c>.
 /// </summary>
 internal static class CaptureWindowSamples
 {
@@ -78,6 +79,14 @@ internal static class CaptureWindowSamples
                 hud.Input.OpenWorldMapModal(world);
                 hud.WorldMapWindow.Map.ShowLegend = true;
                 return true;
+            case "map_own":
+                hud.Input.OpenWorldMapModal(world);
+                _ = TellOwnPlaces(world);
+                return true;
+            case "waystone_near":
+                (int stoneX, int stoneY) = TellOwnPlaces(world);
+                hud.WaystoneWindow.Show(world.WorldId, stoneX, stoneY);
+                return true;
             case "map_panned":
                 ShowPannedMap(hud, world);
                 return true;
@@ -104,7 +113,7 @@ internal static class CaptureWindowSamples
         }
 
         float tile = session.ChunkWorld.TileSize;
-        hud.BountyBoardWindow.Open((int)(session.LocalPlayerInterpolatedPosition.X / tile), (int)(session.LocalPlayerInterpolatedPosition.Y / tile));
+        hud.BountyBoardWindow.Show((int)(session.LocalPlayerInterpolatedPosition.X / tile), (int)(session.LocalPlayerInterpolatedPosition.Y / tile));
         using BountyStatusSync status = new()
         {
             DayNumber = 12,
@@ -192,6 +201,41 @@ internal static class CaptureWindowSamples
             ],
         };
         session.Feature<TravelSession>().OnWaystoneList(list);
+    }
+
+    // What a stone tells once used: two waystones and the bed, standing where the list says. Returns the used stone's tile.
+    private static (int X, int Y) TellOwnPlaces(IWorldReadModel world)
+    {
+        if (world is not MultiplayerSession session)
+        {
+            return default;
+        }
+
+        float tile = MathF.Max(1f, world.ChunkWorld.TileSize);
+        Vector2 at = world.LocalPlayerInterpolatedPosition / tile;
+        (int X, int Y)[] places = [((int)at.X - 46, (int)at.Y - 24), ((int)at.X + 52, (int)at.Y + 30), ((int)at.X + 30, (int)at.Y - 34)];
+        StructureKind[] kinds = [StructureKind.Waystone, StructureKind.Waystone, StructureKind.WoodBed];
+        for (int i = 0; i < places.Length; i++)
+        {
+            StructureTile structure = StructureTile.Empty with { Type = kinds[i], Category = StructureCategory.Furniture };
+            world.ChunkWorld.Buildings.PlaceStructure(places[i].X, places[i].Y, in structure);
+        }
+
+        using WaystoneList list = new()
+        {
+            Status = OpStatus.Ok,
+            TileX = places[0].X,
+            TileY = places[0].Y,
+            Ids = [1UL, 2UL, 3UL],
+            Names = ["Cầu Đá", "Old Mill", string.Empty],
+            Kinds = [(byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.Waystone, (byte)WaystoneDestinationKind.HomeBed],
+            WorldIds = [world.WorldId, world.WorldId, world.WorldId],
+            TileXs = [places[0].X, places[1].X, places[2].X],
+            TileYs = [places[0].Y, places[1].Y, places[2].Y],
+            Biomes = [(byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains, (byte)BiomeKind.LushPlains],
+        };
+        session.Feature<TravelSession>().OnWaystoneList(list);
+        return places[0];
     }
 
     // The map dragged away from the player, so that they stand outside the plot.

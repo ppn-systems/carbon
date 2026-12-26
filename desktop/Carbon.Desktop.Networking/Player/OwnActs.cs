@@ -22,7 +22,7 @@ internal sealed class OwnActs
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
     private readonly LocalActionState _action;
-    private readonly InventorySession _inventory;
+    private readonly InventoryBag _bag;
     private readonly SyncedItemCatalog _items;
     private readonly SyncedFoodCatalog _foods;
 
@@ -31,14 +31,14 @@ internal sealed class OwnActs
         ReplicatedWorld world,
         LocalAvatar avatar,
         LocalActionState action,
-        InventorySession inventory,
+        InventoryBag bag,
         SyncedItemCatalog items,
         SyncedFoodCatalog foods)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _action = action ?? throw new ArgumentNullException(nameof(action));
-        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
         _items = items ?? throw new ArgumentNullException(nameof(items));
         _foods = foods ?? throw new ArgumentNullException(nameof(foods));
     }
@@ -108,7 +108,7 @@ internal sealed class OwnActs
         ItemSlot held;
         lock (_world.Gate)
         {
-            held = _inventory.Container.GetSlot(_inventory.SelectedSlot);
+            held = _bag.Container.GetSlot(_bag.SelectedSlot);
         }
 
         _ = _items.Rules.Items.TryGet(held.ItemId, out ItemArchetype? item);

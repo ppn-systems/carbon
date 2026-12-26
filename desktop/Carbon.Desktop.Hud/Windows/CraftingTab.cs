@@ -63,17 +63,17 @@ public sealed class CraftingTab : HudPlayerTab
 
     internal override TextFieldBuffer? TextField => this.Search;
 
-    internal override bool HandleWheel(in HudPointer p, int notches)
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
     {
         _widget.Scroll(notches);
         return true;
     }
 
-    internal override void HandleDrag(in HudPointer p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
+    internal override void HandleDrag(IWorldSession session, in HudWindowInput p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
 
-    internal override void HandleConfirm(in HudPointer p) => this.Search.IsFocused = false;
+    internal override void HandleConfirm(IWorldSession session, in HudWindowInput p) => this.Search.IsFocused = false;
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
         if (p.Button != HudMouseButton.Left)
         {
@@ -85,10 +85,10 @@ public sealed class CraftingTab : HudPlayerTab
         {
             this.Window!.Registry.Close(this.Window);
         }
-        else if (_widget.TryHandleClick(p.Mouse, p.World, p.ViewportWidth, p.ViewportHeight, out ushort recipe, out ushort quantity, p.Shift) &&
+        else if (_widget.TryHandleClick(p.Mouse, session, p.ViewportWidth, p.ViewportHeight, out ushort recipe, out ushort quantity, p.Shift) &&
                  recipe != 0 && quantity != 0)
         {
-            _ = p.Controller.TryCraftRecipe(recipe, quantity);
+            _ = session.Bag.TryCraftRecipe(recipe, quantity);
         }
 
         return true;

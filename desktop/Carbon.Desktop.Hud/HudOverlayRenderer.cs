@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Hud.Tower;
+using Carbon.Desktop.Hud.Villages;
 using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Invitations;
@@ -56,6 +57,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly InvitationElement _invitations;
     private readonly DuelBannerElement _duelBanner;
     private readonly WorldExplorationTracker _exploration;
+    private readonly KnownVillages _villages;
     private readonly TownFlight _townFlight = new();
     private readonly ModalLayerRenderer _modalLayer;
     private IVectorArtLibrary? _art;
@@ -79,6 +81,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     private readonly TargetFrameElement _target;
     private readonly ModAssetSyncBannerElement _modSync;
     private readonly AchievementBannerElement _achievement;
+    private readonly VillageBannerElement _village;
 
     private float _animTime;
     private bool _disposed;
@@ -117,7 +120,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _hotbar = new HotbarWidget(_state.Reactions);
         _skillBar = new SkillBarWidget(_state.Reactions);
         _modalLayer = new ModalLayerRenderer(_state.Windows);
-        _chat = new ChatPanelWidget(_state.Chat);
+        _villages = new KnownVillages(_exploration.Map);
+        _chat = new ChatPanelWidget(_state.Chat) { Villages = _villages };
         _art = artRepository ?? VectorArtLibrary.LoadOrDefault();
         _minimap = new MinimapRadarWidget(device);
         _worldMap = new WorldMapModalWidget(device);
@@ -130,6 +134,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         _connection = new ConnectionBannerElement(_surface);
         _levelUp = new LevelUpBannerElement(_surface);
         _achievement = new AchievementBannerElement(_surface);
+        _village = new VillageBannerElement(_surface);
         _target = new TargetFrameElement(_surface);
         _modSync = new ModAssetSyncBannerElement(_surface);
         _worldEvent = new WorldEventBannerElement(_surface);
@@ -144,7 +149,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         BountyTrackerElement bounties = new(_column);
         QuestTrackerElement quests = new(_column);
         DefenceBannerElement defence = new(_surface);
-        _toasts.MakeRoomFor(_levelUp, _achievement, _worldEvent, defence, _duelBanner);
+        _toasts.MakeRoomFor(_levelUp, _achievement, _worldEvent, defence, _duelBanner, _village);
 
         // Every element is named here: its line in the list that says when it draws is all a new one needs.
         _composition = new HudComposition
@@ -156,7 +161,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 new ClockElement(_surface, _clock),
                 new MailIconElement(_surface, _column),
                 this.MinimapPanel = new MinimapElement(_surface, _minimap, _exploration, this.WorldMapWindow),
-                new WayArrowsElement(_surface),
+                new WayArrowsElement(_surface, _villages),
                 playerFrame,
                 _playerTarget,
                 new PetFrameElement(_surface),
@@ -174,10 +179,12 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
                 this.TowerRunDisplay = new TowerRunElement(_surface),
                 this.RiftRunDisplay,
                 this.SkillBar,
+                new VillageSignElement(_surface),
                 new InteractPromptElement(_surface),
                 _levelUp,
                 _achievement,
                 _worldEvent,
+                _village,
                 defence,
                 _duelBanner,
                 this.ChatPanel = new ChatElement(_surface, _chat),
@@ -187,7 +194,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
 
             // Clocks and feeds, before the GPU resources are ensured. The mod sync banner makes room for the connection
             // banner stepped before it.
-            StepOrder = [playerFrame, _worldEvent, _connection, _modSync, _levelUp, _achievement, pinned, this.DeathScreenPanel],
+            StepOrder = [playerFrame, _worldEvent, _connection, _modSync, _levelUp, _achievement, _village, pinned, this.DeathScreenPanel],
             WorldReadOrder = [_target, _playerTarget],
 
             // After the column inset is applied; the skill bar starts under the status strip's last row.
@@ -213,16 +220,18 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.FestivalWindow = windows.Register(new FestivalWindow(_surface));
         this.QuestWindow = windows.Register(new QuestWindow(_surface));
         this.RiftWindow = windows.Register(new RiftWindow(_surface));
-        this.WaystoneWindow = windows.Register(new WaystoneWindow(_surface));
-        this.TradeWindow = windows.Register(new TradeWindow(_surface));
-        this.RepairWindow = windows.Register(new RepairWindow(_surface));
+        this.WaystoneWindow = windows.Register(new WaystoneWindow(_surface, _villages));
+        RepairWindow repair = new(_surface);
+        ForgeWindow forge = new(_surface, _toasts.Feed);
+        this.TradeWindow = windows.Register(new TradeWindow(_surface, _toasts.Feed, repair, this.SkillMasterWindow, forge, time));
+        this.RepairWindow = windows.Register(repair);
         this.FurnaceWindow = windows.Register(new FurnaceWindow(_surface, _toasts.Feed));
         this.ChestWindow = windows.Register(new ChestWindow(_surface, _toasts.Feed, time));
         this.GuildVaultWindow = windows.Register(new GuildVaultWindow(_surface, _toasts.Feed, time));
         this.AuctionWindow = windows.Register(new AuctionWindow(_surface, _toasts.Feed, time));
         this.MailWindow = windows.Register(new MailWindow(_surface, _toasts.Feed, time));
-        this.PlayerTradeWindow = windows.Register(new PlayerTradeWindow(_surface));
-        this.ForgeWindow = windows.Register(new ForgeWindow(_surface));
+        this.PlayerTradeWindow = windows.Register(new PlayerTradeWindow(_surface, time));
+        this.ForgeWindow = windows.Register(forge);
         this.SocialWindow = windows.Register(new SocialWindow(_surface, _playerTarget));
         this.BountyBoardWindow = windows.Register(new BountyBoardWindow(_surface));
         this.CodexWindow = windows.Register(new CodexWindow(_surface));
@@ -652,7 +661,8 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
             LevelUp: _levelUp.CardOf(font, viewportWidth),
             WorldEvent: _worldEvent.CardOf(font, viewportWidth),
             Achievement: _achievement.CardOf(font, viewportWidth),
-            Duel: _duelBanner.CardOf());
+            Duel: _duelBanner.CardOf())
+        { Village = _village.CardOf(font) };
         RectangleF banner = MinimapNavigationBanner.GetRect(viewportWidth, this.Settings.Display.ShowMinimap);
         _surface.TopStack.Arrange(in cards, banner.X - (viewportWidth * 0.5f), _resources.UiScale.CanvasHeight, frameDt);
     }

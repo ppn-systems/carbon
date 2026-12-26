@@ -7,16 +7,16 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.ScreenshotTool.Sheets;
 
@@ -99,7 +99,7 @@ internal sealed class HeroImpactFilmstrip : IShowcaseSheet
 
                 // The slime gives way as it does in the world: pushed away from the blade and squashed.
                 (float push, Vector2 squash) = recoilAt[col] > 0f && name != StillRow
-                    ? MonsterHurtPose.Sample(MonsterHurtPose.HitWindowSeconds - recoilAt[col], 1f)
+                    ? MonsterHurtPose.Sample(HurtWindow.Seconds - recoilAt[col], 1f)
                     : (0f, Vector2.One);
                 VectorRigRenderer.DrawEntityRig(
                     geom, slime, slimeFoot + new Vector2(push, 0f), Direction8.West, "idle", 0.3f, isNormalized: false,
@@ -107,9 +107,9 @@ internal sealed class HeroImpactFilmstrip : IShowcaseSheet
                 VectorRigRenderer.DrawEntityRig(
                     geom,
                     hero,
-                    heroFoot + WorldSceneRenderer.AttackLean(in shown),
+                    heroFoot + ActorClipResolver.AttackLean(in shown),
                     Direction8.East,
-                    WorldSceneRenderer.ResolveCharacterClip(hero, shown, 0f, moving: false),
+                    ActorClipResolver.ResolveCharacterClip(hero, shown, 0f, moving: false),
                     shown.Progress,
                     isNormalized: true,
                     equippedItem: item,
@@ -167,7 +167,7 @@ internal sealed class HeroImpactFilmstrip : IShowcaseSheet
             float columnTime = col * timing.Total / (Columns - 1);
             if (t + (FrameDt * 0.5f) >= columnTime)
             {
-                shownAt[col] = WorldSceneRenderer.ShownAction(session, presenter).Progress;
+                shownAt[col] = ActorClipResolver.ShownAction(session, presenter).Progress;
                 flashAt[col] = presenter.FlashFor(2UL);
                 frozenAt[col] = presenter.IsFrozen;
                 recoilAt[col] = presenter.RecoilFor(2UL);

@@ -50,6 +50,9 @@ public sealed class ExploredMap
     /// </summary>
     public string Place { get; set; } = string.Empty;
 
+    /// <summary>Gets the seed of the bound world; 0 before one is bound.</summary>
+    internal ulong WorldSeed => _boundSeed;
+
     /// <summary>Gets the explored ground of the bound map.</summary>
     internal ExploredChunks Chunks { get; }
 

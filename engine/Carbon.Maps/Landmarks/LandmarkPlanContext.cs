@@ -16,6 +16,7 @@ public sealed class LandmarkPlanContext
     private readonly List<VillagePlot> _plots = new();
     private readonly List<LandmarkPath> _paths = new();
     private readonly List<(int X, int Y)> _paved = new();
+    private readonly List<(int X, int Y)> _signs = new();
 
     internal LandmarkPlanContext(in PointOfInterest poi, ITileSource tiles, StructureCatalog structures)
     {
@@ -59,6 +60,9 @@ public sealed class LandmarkPlanContext
     /// <summary>Adds a world tile the server paves with a floor structure.</summary>
     public void AddPaved(int tileX, int tileY) => _paved.Add((tileX, tileY));
 
+    /// <summary>Adds a world tile the server puts a village sign on.</summary>
+    public void AddSign(int tileX, int tileY) => _signs.Add((tileX, tileY));
+
     /// <summary>Returns whether a world tile is dry, flat ground at the site's level.</summary>
     public bool IsBuildableTile(int tileX, int tileY)
     {
@@ -69,5 +73,5 @@ public sealed class LandmarkPlanContext
     /// <summary>Deterministic 32-bit hash of the layout seed and an index.</summary>
     public uint Hash(int i) => SpatialHash.Hash32(this.Seed, i, 0, 0x4C41594FUL);
 
-    internal LandmarkLayout ToLayout() => new([.. _plots], [.. _paths], [.. _paved]);
+    internal LandmarkLayout ToLayout() => new([.. _plots], [.. _paths], [.. _paved], [.. _signs]);
 }

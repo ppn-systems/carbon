@@ -16,7 +16,9 @@ namespace Carbon.ScreenshotTool.Drivers;
 /// Screenshot driver for the rod and the line
 /// (<c>CARBON_CAPTURE_FISHING=cast|wait|nibble|bite|lift|catch|empty|gotaway,shore|shallow</c>): walks to the water's edge,
 /// casts east with the REAL request the primary action sends and holds the capture until the cast's story is at the moment
-/// the shot shows.
+/// the shot shows. A <c>see_*</c> moment casts nothing: it stands at the water and waits for somebody else's cast
+/// (<see cref="FishingSighting"/>). With <c>,again</c> the client is the one seen: it fishes from the water's edge, over
+/// and over, until it is stopped.
 /// </summary>
 /// <param name="setup">What the drivers are built from.</param>
 internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
@@ -33,12 +35,27 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
     private const int WalkFrames = 600;
     private const float EmptyAfter = 1.2f;
 
+    // How far inland of the one who is watched a watcher stands, the angler and the float both ahead of them.
+    private const float InlandTiles = 3f;
+
+    // Time after a cast is over before the next: long enough for the watcher to see a catch held up, and otherwise no more
+    // than a lost line needs to fall, so that one who arrives late finds a line out. By the clock: the two clients draw at
+    // rates of their own.
+    private const long RestAfterCatchMilliseconds = 4000;
+    private const long RestMilliseconds = 1200;
+
+    // Frames after a bite before the one who is watched reels it in.
+    private const int ReelAfterFrames = 8;
+
     // Every fish shot sets CARBON_CAPTURE_FRAMES, under which the world's animation clock steps 1/15 s a frame.
     private const float CaptureRate = 15f;
 
     private readonly string _plan = setup.Words.Fishing ?? string.Empty;
     private readonly string _stage = (setup.Words.Fishing ?? string.Empty).Split(',')[0];
     private readonly IWorldSession _session = setup.Session;
+    private readonly bool _again = (setup.Words.Fishing ?? string.Empty).EndsWith(",again", StringComparison.Ordinal);
+    private long _busy;
+    private int _bit = -1;
     private int _frame;
     private readonly List<Vector2> _tried = [];
     private Vector2 _stand;
@@ -52,7 +69,7 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
     private int _reeled = -1;
     private bool _ready;
 
-    public override string? Failure => _plan.Length > 0 && !_ready ? $"the fishing shot '{_plan}'" : null;
+    public override string? Failure => _plan.Length > 0 && !_ready && !_again ? $"the fishing shot '{_plan}'" : null;
 
     public override bool IsCaptureWaiting(in CaptureFrame view) => _plan.Length > 0 && !_ready && view.Frame < GiveUpFrame;
 
@@ -64,12 +81,24 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
             return;
         }
 
+        if (_stage.StartsWith("see_", StringComparison.Ordinal))
+        {
+            _ready = FishingSighting.Shows(_session.RemoteEntities, _stage);
+            return;
+        }
+
         FishingPhase phase = _session.Fishing.View.Phase;
         _still = Vector2.DistanceSquared(_last, _session.LocalPlayerInterpolatedPosition) < 0.01f ? _still + 1 : 0;
         _last = _session.LocalPlayerInterpolatedPosition;
         // Something that walks into the angler calls the cast off: cast again once they stand still.
         // Called off, lost or never taken up by the server: find a stand again, away from whoever did it, and cast anew.
         bool lost = _stage is "empty" or "gotaway" && phase == FishingPhase.Missed;
+        if (_again)
+        {
+            this.Keep(phase, frame);
+            return;
+        }
+
         if (_cast >= 0 && !lost && _reeled < 0 && frame > _cast + SettleFrames && phase is not (FishingPhase.Waiting or FishingPhase.Bite))
         {
             _cast = -1;
@@ -84,7 +113,7 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
 
         if (_cast < 0)
         {
-            _session.SelectHotbarSlot(0);
+            _session.Bag.SelectHotbarSlot(0);
             this.Press();
             _cast = frame;
             return;
@@ -117,6 +146,31 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
         };
     }
 
+    // The one who is watched: casts, reels a bite in when its shot is of a catch, and casts again once it is over.
+    private void Keep(FishingPhase phase, int frame)
+    {
+        if (phase is FishingPhase.Waiting or FishingPhase.Bite)
+        {
+            _busy = Environment.TickCount64;
+            _bit = phase == FishingPhase.Bite ? (_bit < 0 ? frame : _bit) : -1;
+            if (_stage == "catch" && _bit >= 0 && frame == _bit + ReelAfterFrames)
+            {
+                this.Press();
+            }
+
+            return;
+        }
+
+        _bit = -1;
+        if (_still >= SettleFrames && (_cast < 0 || Environment.TickCount64 > _busy + (_stage == "catch" ? RestAfterCatchMilliseconds : RestMilliseconds)))
+        {
+            _session.Bag.SelectHotbarSlot(0);
+            this.Press();
+            _cast = frame;
+            _busy = Environment.TickCount64;
+        }
+    }
+
     public override Vector2 Steer(Vector2 move, IReadOnlyList<RemoteEntityView> remotes, Vector2 player)
     {
         if (_plan.Length == 0 || !_session.IsReady || _frame < FirstFrame)
@@ -143,10 +197,17 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
     // which Steer is, every frame of every scenario.
     private void Seek(Vector2 player)
     {
-        bool shallow = _plan.EndsWith(",shallow", StringComparison.Ordinal);
+        bool shallow = _plan.Contains(",shallow", StringComparison.Ordinal);
         Func<ChunkWorld2D, Vector2, bool> shore = shallow ? ShoreSearch.IsShallowFacingEast : ShoreSearch.IsShoreFacingEast;
         _found = ShoreSearch.TryFind(_session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at) && this.IsQuiet(at), out _stand)
             || ShoreSearch.TryFind(_session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at), out _stand);
+        if (_found && _stage.StartsWith("see_", StringComparison.Ordinal))
+        {
+            // Both clients search from where they entered, so the one who is watched stands where this search ends.
+            float tile = _session.ChunkWorld.TileSize;
+            _stand += new Vector2(-tile * InlandTiles, tile);
+        }
+
         _sought = _frame;
     }
 

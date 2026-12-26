@@ -16,19 +16,16 @@ internal sealed class RemoteFrameSession : SessionFeature
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
     private readonly LocalActionState _action;
-    private readonly FramePictures _pictures;
 
     /// <summary>Initializes the feature.</summary>
     /// <param name="world">The replicated world.</param>
     /// <param name="avatar">The local avatar, whom villagers look at and whose pet settles.</param>
     /// <param name="action">The player's pose.</param>
-    /// <param name="pictures">The pictures, stale while anybody is or was shown.</param>
-    public RemoteFrameSession(ReplicatedWorld world, LocalAvatar avatar, LocalActionState action, FramePictures pictures)
+    public RemoteFrameSession(ReplicatedWorld world, LocalAvatar avatar, LocalActionState action)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _action = action ?? throw new ArgumentNullException(nameof(action));
-        _pictures = pictures ?? throw new ArgumentNullException(nameof(pictures));
     }
 
     /// <summary>Advances the others by one frame.</summary>
@@ -53,7 +50,7 @@ internal sealed class RemoteFrameSession : SessionFeature
         }
     }
 
-    /// <summary>Advances the others under the world lock and marks the pictures stale when any is shown.</summary>
+    /// <summary>Advances the others under the world lock and marks the pictures stale when anybody is here.</summary>
     public void AdvanceLocked(float fdt)
     {
         _world.Entities.Advance(fdt);
@@ -65,7 +62,7 @@ internal sealed class RemoteFrameSession : SessionFeature
             figure.Advance(fdt);
         }
 
-        if (_world.Entities.Count > 0 || _pictures.ShownCountLocked > 0)
+        if (_world.Entities.Count > 0)
         {
             _world.Entities.Changed();
         }

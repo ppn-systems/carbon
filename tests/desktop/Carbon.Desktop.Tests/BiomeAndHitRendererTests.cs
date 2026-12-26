@@ -47,14 +47,14 @@ public sealed class BiomeAndHitRendererTests
         world.When(w => w.DrainStrikeImpactEvents(Arg.Any<List<StrikeImpactEvent>>()))
             .Do(call => call.Arg<List<StrikeImpactEvent>>().Add(new StrikeImpactEvent(2UL, 42UL, Vector2.Zero, 5f, 50f, false, true, false, false)));
 
-        renderer.UpdateImpact(world, new RectangleF(-100f, -100f, 200f, 200f), Dt);
+        renderer.Clocks.UpdateImpact(world, new RectangleF(-100f, -100f, 200f, 200f), renderer.Feel, Dt);
 
         renderer.Impact.Stains.Count.Should().Be(shown ? 1 : 0);
         (renderer.FeedbackTracker.LiveParticleCount > 0).Should().Be(shown);
     }
 
     [Fact]
-    public void UpdateBiomeMood_InAshland_TintsTheSceneAmbientAndAnotherWorldForgetsIt()
+    public void LandAir_InAshland_TintsTheSceneAmbientAndAnotherWorldForgetsIt()
     {
         ProceduralWorldGenerator generator = new(1337UL);
         BiomeLocator.TryFind(generator, BiomeKind.VolcanicAshland, 0, 0, 4000, out int tx, out int ty).Should().BeTrue();
@@ -66,7 +66,7 @@ public sealed class BiomeAndHitRendererTests
         world.WorldKind.Returns(WorldKind.Overworld);
         world.LocalPlayerInterpolatedPosition.Returns(new Vector2(tx + 0.5f, ty + 0.5f) * chunkWorld.TileSize);
 
-        renderer.UpdateBiomeMood(world, chunkWorld, Dt);
+        renderer.Clocks.Air.Advance(world, chunkWorld, renderer.Sky, Dt);
 
         Vector3 tint = BiomeMoods.At(BiomeMoodGroup.Ashland, 12f, 0f).AmbientTint;
         tint.Should().NotBe(Vector3.One);

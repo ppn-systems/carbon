@@ -97,7 +97,7 @@ internal sealed class ActCaptureDriver : CaptureDriver
 
     private bool Farm(int slot, FarmActionKind action)
     {
-        _session.SelectHotbarSlot((byte)slot);
+        _session.Bag.SelectHotbarSlot((byte)slot);
         return _session.Farming.TryFarm(action, _tileX, _tileY);
     }
 
@@ -107,7 +107,7 @@ internal sealed class ActCaptureDriver : CaptureDriver
 
     private bool Place(int slot, StructureKind kind)
     {
-        _session.SelectHotbarSlot((byte)slot);
+        _session.Bag.SelectHotbarSlot((byte)slot);
         return _session.TryPlaceStructure(_tileX, _tileY, kind);
     }
 

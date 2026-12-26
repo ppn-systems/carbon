@@ -58,7 +58,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
     private readonly ServerClock _clock;
     private readonly SyncedStructureCatalog _structures;
     private readonly SyncedItemCatalog _items;
-    private readonly InventorySession _inventory;
+    private readonly InventoryBag _bag;
     private readonly LocomotionSession _locomotion;
     private readonly ConstructionSession _construction;
     private readonly ServerConnection _connection;
@@ -73,7 +73,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         ServerClock clock,
         SyncedStructureCatalog structures,
         SyncedItemCatalog items,
-        InventorySession inventory,
+        InventoryBag bag,
         LocomotionSession locomotion,
         ConstructionSession construction,
         ServerConnection connection,
@@ -86,7 +86,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _structures = structures ?? throw new ArgumentNullException(nameof(structures));
         _items = items ?? throw new ArgumentNullException(nameof(items));
-        _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
         _construction = construction ?? throw new ArgumentNullException(nameof(construction));
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
@@ -345,6 +345,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
                 if (completed)
                 {
                     _farmPlots.ForgetUnseen(cx, cy, plotMark);
+                    _world.Post(WorldInboxEvent.ForChunkAnswered(cx, cy, generation));
                 }
 
                 this.ChunkRequests.Completed(key, receivedDelta ? ChunkRequestOutcome.Delta : ChunkRequestOutcome.NoDelta, NowSeconds());
@@ -412,7 +413,7 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
             bool heroCouldStrike = _avatar.HarvestTarget == (tileX, tileY) ||
                 ToolReach.IsWithin(_avatar.PositionLocked, tileX, tileY, _world.ChunkWorld.TileSize);
             _mapMutations.ApplyPropChanged(
-                _world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _inventory.Container, _inventory.SelectedSlot, _items, heroCouldStrike);
+                _world.ChunkWorld, tileX, tileY, durability, isDestroyed, stage, _bag.Container, _bag.SelectedSlot, _items, heroCouldStrike);
         }
     }
 

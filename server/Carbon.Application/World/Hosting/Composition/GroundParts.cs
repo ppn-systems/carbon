@@ -36,6 +36,8 @@ internal sealed class GroundParts
         this.ActorsByNetworkId = new();
         this.DebugArrival = new();
         this.Outbound = new();
+        this.Visibility = new SpatialAoiTracker(built.Dependencies.TileSize * 24f);
+        this.Onlookers = new Onlookers(this.Visibility, this.Outbound);
         this.BagReplicator = new(this.Outbound);
         this.Environment = new();
         this.CombatHitScratch = new Entity[32];
@@ -72,6 +74,7 @@ internal sealed class GroundParts
         {
             WorldPhysics = this.ChunkWorld,
         };
+        this.RewardDelivery = new(this.BagReplicator, this.Tables, this.Clock);
         this.Area = new AreaOfInterest(this.Players, this.Simulation, this.Outbound, built.Dependencies.TileSize * 24f, built.Dependencies.TileSize);
         this.NpcReach = new Actors.NpcReach(this.Simulation, this.ActorsByNetworkId, this.Npcs, WorldLayers.Npc);
         this.Occupancy = new Construction.TileOccupancy(this.Players, this.Simulation, this.ActorsByNetworkId, built.Dependencies.TileSize);
@@ -133,9 +136,13 @@ internal sealed class GroundParts
 
     internal Construction.TileOccupancy Occupancy { get; }
 
+    internal Onlookers Onlookers { get; }
+
     internal OutboundTickBuffer Outbound { get; }
 
     internal BagReplicator BagReplicator { get; }
+
+    internal Players.RewardDelivery RewardDelivery { get; }
 
     internal WorldSinks Sinks { get; }
 
@@ -154,4 +161,6 @@ internal sealed class GroundParts
     internal TimeProvider Time { get; }
 
     internal WorldTraits Traits { get; }
+
+    internal SpatialAoiTracker Visibility { get; }
 }

@@ -3519,6 +3519,12 @@
       "id": "steel_sprinkler",
       "displayName": "Steel Sprinkler",
       "file": "structures/steel_sprinkler.cvg.json"
+    },
+    {
+      "structureType": 61,
+      "id": "village_sign",
+      "displayName": "Village Sign",
+      "file": "structures/village_sign.cvg.json"
     }
   ],
   "uiIcons": [

@@ -77,11 +77,11 @@ internal sealed class NoticeCaptureDriver(CaptureSetup setup) : CaptureDriver
     {
         if (_step++ == 0)
         {
-            _ = _session.TryDropInventoryItem(0, 1);
+            _ = _session.Bag.TryDropInventoryItem(0, 1);
             return false;
         }
 
-        _ = _session.TryMoveInventorySlot(PlayerInventoryLayout.HeadSlot, 0);
+        _ = _session.Bag.TryMoveInventorySlot(PlayerInventoryLayout.HeadSlot, 0);
         return true;
     }
 
@@ -89,7 +89,7 @@ internal sealed class NoticeCaptureDriver(CaptureSetup setup) : CaptureDriver
     {
         if (_steps.StartsWith("craft:", StringComparison.Ordinal) && ushort.TryParse(_steps.AsSpan(6), out ushort recipe))
         {
-            _ = _session.TryCraftRecipe(recipe);
+            _ = _session.Bag.TryCraftRecipe(recipe);
         }
 
         return true;

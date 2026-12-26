@@ -126,6 +126,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["EntitySpawn"] = "RemoteEntitySession",
         ["FarmPlotSync"] = "FarmingSession",
         ["FishingStatus"] = "FishingSession",
+        ["AnglerSeen"] = "RemoteEntitySession",
         ["FriendList"] = "SocialSession",
         ["FriendPresence"] = "SocialSession",
         ["FurnaceStatus"] = "FurnaceSession",

@@ -6,8 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Rift;
@@ -19,7 +17,7 @@ namespace Carbon.Application.World.Rift;
 /// progress which earned it is stored.
 /// </summary>
 internal sealed class RiftItemRewards(
-    WorldTables tables, BagReplicator replicator, ICharacterChanges characters, BagLocks bags, Late<ISystemMail> post)
+    WorldTables tables, RewardDelivery delivery, ICharacterChanges characters, BagLocks bags, Late<ISystemMail> post)
 {
     private readonly Lock _lettersGate = new();
     private List<RiftLetter> _letters = [];
@@ -28,12 +26,12 @@ internal sealed class RiftItemRewards(
     /// <returns><see langword="true"/> when they go by mail.</returns>
     public bool GiveLocked(PlayerState? state, ulong connectionId, Guid characterId, string name, int shards, int scrolls)
     {
-        if (this.Stacks(shards, scrolls) is not { Length: > 0 } stacks || tables.Economy?.Items is not { } items)
+        if (this.Stacks(shards, scrolls) is not { Length: > 0 } stacks || tables.Economy?.Items is null)
         {
             return false;
         }
 
-        if (state is not null && !bags.IsBagLocked(connectionId) && this.TryPut(state, stacks, items))
+        if (state is not null && !bags.IsBagLocked(connectionId) && this.TryPut(state, stacks))
         {
             return false;
         }
@@ -110,25 +108,12 @@ internal sealed class RiftItemRewards(
     }
 
     // All or nothing: a reward is never split between the bag and a letter.
-    private bool TryPut(PlayerState state, ItemSlot[] stacks, ItemCatalog items)
+    private bool TryPut(PlayerState state, ItemSlot[] stacks)
     {
-        InventoryContainer bag = state.Inventory;
-        ItemSlot[] before = bag.Slots.ToArray();
-        for (int i = 0; i < stacks.Length; i++)
+        if (!delivery.TryGiveAll(state, stacks))
         {
-            int max = items.GetMaxStack(stacks[i].ItemId);
-            if (StackTransfer.PutInBag(bag, in stacks[i], StackTransfer.AnySlot, max) != 0)
-            {
-                for (int slot = 0; slot < before.Length; slot++)
-                {
-                    bag.SetSlot(slot, before[slot]);
-                }
-
-                return false;
-            }
+            return false;
         }
-
-        _ = replicator.Stage(state, before);
 
         characters.MarkDirty(state, inventoryChanged: true);
         return true;

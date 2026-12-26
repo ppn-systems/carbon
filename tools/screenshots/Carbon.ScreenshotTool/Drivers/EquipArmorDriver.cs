@@ -63,7 +63,7 @@ internal sealed class EquipArmorDriver(CaptureSetup setup) : CaptureDriver
             {
                 if (slots[bag].ItemId == itemId)
                 {
-                    _ = _session.TryMoveInventorySlot(bag, slot);
+                    _ = _session.Bag.TryMoveInventorySlot(bag, slot);
                     return;
                 }
             }

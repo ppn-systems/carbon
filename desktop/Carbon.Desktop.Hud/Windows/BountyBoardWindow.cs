@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Numerics;
@@ -27,8 +28,16 @@ public sealed class BountyBoardWindow : HudWindow
     /// <summary>Gets the tile of the bounty board the window was opened at.</summary>
     public (int TileX, int TileY) BoardTile { get; private set; }
 
-    /// <summary>Opens the window at the board on a tile.</summary>
-    public void Open(int tileX, int tileY)
+    /// <summary>Opens the window at the board on a tile and asks the server what hangs on it.</summary>
+    public void Open(IWorldSession session, int tileX, int tileY)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        this.Show(tileX, tileY);
+        _ = session.Bounties.TryQuery(tileX, tileY);
+    }
+
+    /// <summary>Shows the window at a board without asking for its offers.</summary>
+    internal void Show(int tileX, int tileY)
     {
         this.BoardTile = (tileX, tileY);
         this.Registry.Open(this);
@@ -112,7 +121,7 @@ public sealed class BountyBoardWindow : HudWindow
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(138);
-        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, _surface.State.PointerDown);
+        _widget.Render(f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse, _surface.State.PointerDown, this.BoardTile);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)

@@ -10,7 +10,7 @@ namespace Carbon.Desktop.Rendering.World.Fishing;
 
 /// <summary>
 /// Paints a <see cref="CastScene"/> over the fisher it belongs to, in order from the water up: shadow, rings, line, float,
-/// mark and catch. It knows the fisher only by where they stand and where their rod's tip was drawn.
+/// catch. It knows the fisher only by where they stand and where their rod's tip was drawn.
 /// </summary>
 internal static class FishingPresenter
 {
@@ -75,14 +75,21 @@ internal static class FishingPresenter
         }
 
         FishingFloatPainter.Draw(batch, in pose);
-        if (beat.Moment == CastMoment.Bite)
-        {
-            FishingBitePainter.Draw(batch, scene.Water, fisher, beat.Age, scene.Still);
-        }
 
         if (share >= 0f && fish is not null)
         {
             FishingCatchPainter.DrawLeap(batch, fish, in scene, fisher, share);
+        }
+    }
+
+    /// <summary>
+    /// Draws the mark of a bite over the float, the angler's alone to see (ADR-153 D10): nothing outside a bite.
+    /// </summary>
+    public static void DrawBiteMark(GeometryBatch batch, in CastScene scene, Vector2 fisher)
+    {
+        if (scene.Beat.Moment == CastMoment.Bite)
+        {
+            FishingBitePainter.Draw(batch, scene.Water, fisher, scene.Beat.Age, scene.Still);
         }
     }
 }

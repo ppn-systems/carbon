@@ -28,7 +28,7 @@ internal sealed class DefenceParts
         Defence.GuardPosts posts = new(built.Ground.ChunkWorld);
         Defence.RaidMarks raidMarks = new(built.Ground.ChunkWorld, built.Ground.Flusher, built.Settlement.Defence, raidRules, built.Ground.Clock, built.Dependencies.TickRate);
         Defence.RaidStatus raidStatus = new(built.Ground.Outbound, built.Ground.Players, this.RaidDefenders, posts);
-        Defence.OwedHorns owedHorns = new(raidMarks, built.Ground.Players, built.Character.BagLocks, built.Character.Changes, built.Ground.BagReplicator, built.Ground.Tables, raidStatus);
+        Defence.OwedHorns owedHorns = new(raidMarks, built.Ground.Players, built.Character.BagLocks, built.Character.Changes, built.Ground.RewardDelivery, built.Ground.Tables, raidStatus);
         Defence.RaidWaves raidWaves = new(built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Ground.Entropy, built.Ground.Clock, built.Dependencies.TileSize);
         RaidMonsters raidMonsters = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Settlement.Defence);
         Defence.RaidSiege raidSiege = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.ChunkWorld, built.Creature.Construction, built.Settlement.Defence, built.Dependencies.TileSize);

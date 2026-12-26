@@ -1,19 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.IO;
 using System.Numerics;
-using FluentAssertions;
-using Xunit;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.World;
-using Carbon.Testing;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
@@ -129,7 +129,7 @@ public sealed class ImpactFeelTests
             frames++;
             ActionState session = Slash(progress);
             presenter.Step(session, Vector2.UnitX, [], Dt, ImpactFeelOptions.Default);
-            ActionState shown = WorldSceneRenderer.ShownAction(session, presenter);
+            ActionState shown = ActorClipResolver.ShownAction(session, presenter);
             if (presenter.IsFrozen)
             {
                 frozenShown = frozenShown < 0f ? shown.Progress : frozenShown;

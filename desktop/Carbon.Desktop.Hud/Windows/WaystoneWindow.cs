@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Building;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps;
@@ -9,6 +11,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Travel;
+using Carbon.Desktop.Hud.Villages;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
 
@@ -18,10 +21,14 @@ namespace Carbon.Desktop.Hud.Windows;
 public sealed class WaystoneWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly WaystoneModalWidget _widget = new();
+    private readonly WaystoneModalWidget _widget;
     private string _worldId = string.Empty;
 
-    internal WaystoneWindow(HudSurface surface) => _surface = surface;
+    internal WaystoneWindow(HudSurface surface, KnownVillages? villages = null)
+    {
+        _surface = surface;
+        _widget = new WaystoneModalWidget(villages);
+    }
 
     internal override bool TakesPointerOnly => true;
 
@@ -68,9 +75,9 @@ public sealed class WaystoneWindow : HudWindow
         this.Registry.Open(this);
     }
 
-    internal override bool HandleWheel(in HudPointer p, int notches)
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
     {
-        WaystoneView view = p.World.Travel.Waystones;
+        WaystoneView view = session.Travel.Waystones;
         if (!WaystoneWindowModel.IsFor(in view, this.Tile) || !WaystoneWindowLayout.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
             return false;
@@ -80,6 +87,10 @@ public sealed class WaystoneWindow : HudWindow
         return true;
     }
 
+    // ADR-126: the window belongs to the stone it was opened at.
+    internal override bool StaysOpen(IWorldSession session) =>
+        StationWindowReach.CanStillReach(session, this.Tile.TileX, this.Tile.TileY, InteractionReach.Of(StructureKind.Waystone));
+
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {
         RectangleF panel = WaystoneWindowLayout.Panel(width, height);
@@ -88,10 +99,10 @@ public sealed class WaystoneWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => WaystoneWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
         RectangleF panel = WaystoneWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
-        WaystoneView view = p.World.Travel.Waystones;
+        WaystoneView view = session.Travel.Waystones;
         this.Name.IsFocused = false;
         if (!panel.Contains(p.Mouse) || WaystoneWindowLayout.Close(in panel).Contains(p.Mouse))
         {
@@ -119,7 +130,7 @@ public sealed class WaystoneWindow : HudWindow
         }
         else if (here >= 0 && WaystoneWindowLayout.Rename(in panel).Contains(p.Mouse))
         {
-            _ = p.World.Travel.TrySendWaystoneCommand(WaystoneCommandKind.Rename, tileX, tileY, this.Name.Text);
+            _ = session.Travel.TrySendWaystoneCommand(WaystoneCommandKind.Rename, tileX, tileY, this.Name.Text);
         }
         else
         {
@@ -129,7 +140,7 @@ public sealed class WaystoneWindow : HudWindow
                 if (entry >= 0 && entry != here && WaystoneWindowLayout.Row(in panel, row).Contains(p.Mouse))
                 {
                     string target = WorldPortalTargets.WaystoneTravelPrefix + NumberText.Ungrouped(view.Entries[entry].Id);
-                    _ = p.Controller.RequestPortalInteractAsync(target, tileX, tileY);
+                    _ = session.RequestPortalInteractAsync(target, tileX, tileY);
                     this.Registry.Close(this);
                     break;
                 }

@@ -1,13 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Testing;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Input;
@@ -33,7 +32,7 @@ public sealed class QuickTradeClickTests : IDisposable
     private readonly HudUiState _state = new();
     private readonly List<string> _sent = [];
     private readonly HudOverlayRenderer _hud;
-    private readonly PlayerTradeInteraction _interaction;
+    private readonly PlayerTradeDriver _interaction;
 
     public QuickTradeClickTests()
     {
@@ -42,7 +41,7 @@ public sealed class QuickTradeClickTests : IDisposable
         _world.Inventory[1] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state);
-        _interaction = new PlayerTradeInteraction(_world, _hud, new DesktopOptions());
+        _interaction = new PlayerTradeDriver(_world, _hud, new ManualClock());
         _hud.PlayerTradeWindow.Show(View());
     }
 

@@ -20,6 +20,17 @@ internal static class MapLandmarkMapper
         PointOfInterestKind.None or _ => MapLandmarkKind.None,
     };
 
+    /// <summary>The point of interest a mark stands for; a cave's portal is none.</summary>
+    public static PointOfInterestKind ToPointOfInterest(MapLandmarkKind kind) => kind switch
+    {
+        MapLandmarkKind.RiverVillage => PointOfInterestKind.RiverVillage,
+        MapLandmarkKind.MountainShrine => PointOfInterestKind.MountainShrine,
+        MapLandmarkKind.DesertVillage => PointOfInterestKind.DesertVillage,
+        MapLandmarkKind.SnowVillage => PointOfInterestKind.SnowVillage,
+        MapLandmarkKind.SwampVillage => PointOfInterestKind.SwampVillage,
+        MapLandmarkKind.None or MapLandmarkKind.CaveEntrance or MapLandmarkKind.CaveExit or _ => PointOfInterestKind.None,
+    };
+
     public static MapLandmarkKind FromCavePortal(StructureKind portalKind)
     {
         if (portalKind == StructureKind.CaveEntrance)

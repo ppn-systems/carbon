@@ -149,6 +149,13 @@ internal sealed class OutboundTickBuffer
             sinks.Fishing.SendFishingStatus(status.ConnectionId, status.Phase, status.TileX, status.TileY, status.ItemId);
         }
 
+        for (int i = 0; i < batch.AnglersSeen.Count; i++)
+        {
+            OutboundAnglerSeen seen = batch.AnglersSeen[i];
+            sinks.Fishing.SendAnglerSeen(
+                recipientsSpan.Slice(seen.RecipientsOffset, seen.RecipientsCount), seen.NetworkId, seen.Cast, seen.TileX, seen.TileY, seen.ItemId);
+        }
+
         for (int i = 0; i < batch.RiftStatuses.Count; i++)
         {
             (ulong connectionId, RiftStatusSnapshot status) = batch.RiftStatuses[i];
