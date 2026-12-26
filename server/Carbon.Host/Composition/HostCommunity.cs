@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.Achievements;
 using Carbon.Application.Auction;
 using Carbon.Application.Chat;
 using Carbon.Application.Mail;
@@ -26,8 +25,6 @@ internal sealed record HostCommunity : IDisposable
     public required AuctionService Auction { get; init; }
 
     public required MailService Mail { get; init; }
-
-    public required AchievementLedger Achievements { get; init; }
 
     public required HostModdingRuntime Modding { get; init; }
 

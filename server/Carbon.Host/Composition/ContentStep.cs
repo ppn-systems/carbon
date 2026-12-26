@@ -20,6 +20,15 @@ namespace Carbon.Host.Composition;
 /// <summary>Reads every config document the server runs with, so that a file it does not accept stops the start here.</summary>
 internal static class ContentStep
 {
+    /// <summary>
+    /// Config documents the server uses but never sends to clients: drop rates, Lucky Wheel roll weights, price tunables,
+    /// and spawn rules are server decisions a client has no reason to see.
+    /// </summary>
+    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "farming_odds", "fishing", "loot", "lucky_wheel_odds", "pets", "props", "rift", "roles", "seasons", "spawning", "tower", "traders", "treasure", "weather", "world_boss"];
+
+    /// <summary>Documents that are the operator's own: a mod cannot overlay them.</summary>
+    internal static readonly string[] OperatorDocuments = ["roles"];
+
     /// <summary>Reads the content.</summary>
     /// <exception cref="RefusedStartException">A folder is missing or a document is refused.</exception>
     public static HostContent Load(ServerLaunch launch, ILogger logger)
@@ -30,7 +39,7 @@ internal static class ContentStep
             // serves to clients, so both sides always run on identical bytes. Community mods (ADR-069) overlay cleanly on top.
             string configDir = ResolveConfigDirectory(launch.Content.ConfigDirectory);
             string? modsDir = ModDirectoryLocator.Resolve(launch.Content.ModsDirectory, configDir);
-            GameConfigStore config = GameConfigStore.Load(configDir, Program.ServerOnlyDocuments, modsDir, operatorDocuments: Program.OperatorDocuments);
+            GameConfigStore config = GameConfigStore.Load(configDir, ServerOnlyDocuments, modsDir, operatorDocuments: OperatorDocuments);
             HostModdingComposition.LogLoadedConfigAndMods(config, logger);
 
             ServerGameConfig game = ServerGameConfig.Load(config.Catalog);

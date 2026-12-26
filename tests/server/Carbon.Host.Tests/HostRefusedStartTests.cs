@@ -49,6 +49,25 @@ public sealed class HostRefusedStartTests : IDisposable
     }
 
     [LinuxAndMacFact]
+    public Task TextForANumberInTheChatRules_IsOneLineThatNamesTheFileAndTwo() =>
+        this.RefusesTextForANumberAsync("chat.json", "\"maxTextLength\": 160", "\"maxTextLength\": \"160\"");
+
+    [LinuxAndMacFact]
+    public Task TextForANumberInTheStructures_IsOneLineThatNamesTheFileAndTwo() =>
+        this.RefusesTextForANumberAsync("structures.json", "\"builderReachTiles\": 3", "\"builderReachTiles\": \"3\"");
+
+    [LinuxAndMacFact]
+    public async Task BrokenSpawning_IsNamedAsItselfAndNotAsTheMonsters()
+    {
+        string config = this.CopyOfTheConfig();
+        await File.WriteAllTextAsync(Path.Combine(config, "spawning.json"), "[]").ConfigureAwait(true);
+
+        string line = await this.RefusalAsync(new() { ["CARBON_CONFIG_DIR"] = config }).ConfigureAwait(true);
+
+        line.Should().Contain("spawning.json").And.NotContain("monsters.json");
+    }
+
+    [LinuxAndMacFact]
     public async Task MissingConfigFolder_IsOneLineAndTwo()
     {
         string missing = Path.Combine(_directory.FullName, "nowhere");
@@ -78,6 +97,19 @@ public sealed class HostRefusedStartTests : IDisposable
         host.ExitCode.Should().Be(1, host.Log);
         HostLogRecord.Of(host).Should().ContainSingle(line => line.StartsWith("crit:", StringComparison.Ordinal))
             .Which.Should().Be("crit: The server could not start.");
+    }
+
+    private async Task RefusesTextForANumberAsync(string file, string number, string text)
+    {
+        string config = this.CopyOfTheConfig();
+        string path = Path.Combine(config, file);
+        string json = await File.ReadAllTextAsync(path).ConfigureAwait(true);
+        json.Should().Contain(number);
+        await File.WriteAllTextAsync(path, json.Replace(number, text, StringComparison.Ordinal)).ConfigureAwait(true);
+
+        string line = await this.RefusalAsync(new() { ["CARBON_CONFIG_DIR"] = config }).ConfigureAwait(true);
+
+        line.Should().Contain(file);
     }
 
     private async Task<string> RefusalAsync(Dictionary<string, string> environment, params string[] args)

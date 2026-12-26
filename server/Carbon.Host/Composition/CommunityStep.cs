@@ -44,7 +44,6 @@ internal static class CommunityStep
                 Party = party,
                 Auction = auction,
                 Mail = mail,
-                Achievements = achievements,
                 Modding = HostModdingComposition.Create(
                     content, worlds.Directory, chat.Parts.Notices, worlds.Wire.Sinks.Commands, stores.Entropy, logger),
             };

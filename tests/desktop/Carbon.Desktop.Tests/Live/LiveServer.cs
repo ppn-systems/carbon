@@ -153,7 +153,7 @@ internal sealed class LiveServer : IAsyncDisposable
             UdpPort = this.UdpPort,
         };
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-        GameConfigStore config = GameConfigStore.Load(configDir, Carbon.Host.Program.ServerOnlyDocuments);
+        GameConfigStore config = GameConfigStore.Load(configDir, Carbon.Host.Composition.ContentStep.ServerOnlyDocuments);
         ServerGameConfig data = ServerGameConfig.Load(config.Catalog);
         this.Economy = data.Economy;
         // No wandering monsters: a scenario is about what two players see, and one beside a hero takes their actions.

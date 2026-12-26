@@ -15,6 +15,7 @@ using Carbon.Configuration.Catalog;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Pets;
+using Carbon.Creatures.Spawning.Config;
 using Carbon.Data.Registry;
 using Carbon.Economy;
 using Carbon.Economy.Tower;
@@ -197,9 +198,9 @@ internal sealed record ServerGameConfig(
     public static CreatureContent LoadCreatures(ConfigCatalog catalog)
     {
         ArgumentNullException.ThrowIfNull(catalog);
-        CreatureContent creatures = ConfigDocuments.Read(
-            CreatureContent.MonstersFileName,
-            () => CreatureContent.FromJson(Read(catalog, CreatureContent.MonstersFileName), Read(catalog, CreatureContent.SpawningFileName)));
+        CreatureContent creatures = new(
+            Read(catalog, CreatureContent.MonstersFileName, MonsterCatalog.FromJson),
+            Read(catalog, CreatureContent.SpawningFileName, SpawningConfig.FromJson));
         return creatures with { Pets = Read(catalog, PetRules.FileName, json => PetRules.LoadFromJson(json, creatures.Catalog)) };
     }
 

@@ -1,6 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Configuration;
+using Carbon.Application.World;
+using Carbon.Host.Lifecycle;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Composition;
@@ -13,7 +17,7 @@ internal static class WorldBootStep
     {
         if (settings.Launch.Debug.IsActive)
         {
-            string applied = worlds.Directory.ApplyDebugOverrides(settings.Launch.Debug);
+            string applied = ApplyDebugOverrides(worlds.Directory, settings.Launch.Debug);
             if (logger.IsEnabled(LogLevel.Warning))
             {
                 logger.LogWarning("DEBUG world overrides active ({Overrides}); never use this host build in production.", applied);
@@ -22,5 +26,19 @@ internal static class WorldBootStep
 
         await worlds.Directory.InitializeAllFromStoreAsync().ConfigureAwait(false);
         HostModdingComposition.EmitWorldStarted(community.Modding, worlds.Directory);
+    }
+
+    /// <summary>Puts the developer's overrides on the worlds; a world, biome or place nobody has is a refused start.</summary>
+    /// <exception cref="RefusedStartException">The overrides name something the worlds do not have.</exception>
+    internal static string ApplyDebugOverrides(WorldDirectory worlds, WorldDebugOverrides overrides)
+    {
+        try
+        {
+            return worlds.ApplyDebugOverrides(overrides);
+        }
+        catch (ArgumentException refused)
+        {
+            throw new RefusedStartException(refused.Message.Replace($" (Parameter '{refused.ParamName}')", string.Empty, StringComparison.Ordinal), refused);
+        }
     }
 }

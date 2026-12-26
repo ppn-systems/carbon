@@ -22,7 +22,8 @@ internal static class ConfigDocuments
         {
             return read();
         }
-        catch (Exception ex) when (ex is InvalidDataException or JsonException or KeyNotFoundException or ArgumentException or FormatException)
+        catch (Exception ex) when (ex is InvalidDataException or JsonException or KeyNotFoundException or ArgumentException or FormatException
+            or InvalidOperationException)
         {
             if (RefusedConfigFile.NameIn(ex) is not null)
             {
