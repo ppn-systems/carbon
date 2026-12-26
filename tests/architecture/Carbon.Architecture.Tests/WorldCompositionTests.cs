@@ -89,9 +89,10 @@ public sealed class WorldCompositionTests
     /// Cycles of one world's construction that are closed with <c>Late&lt;T&gt;</c>. May only shrink (ADR-130 D2). Part 3 of
     /// prompt 164 raised it once, from 2: five cycles that closures over unbuilt fields had hidden are now counted. Prompt 288 took
     /// the quest one away. Prompt 168 raised it from 6 for two more that closures over unfilled areas had hidden; prompt 302
-    /// took one of them away again, and of the two the eyes of monsters remain, which ask a weather built after them.
+    /// took one of them away again. Prompt 343 took away the eyes of monsters: the rain they ask about is built with the
+    /// ground.
     /// </summary>
-    private const int WorldLateCycles = 7;
+    private const int WorldLateCycles = 6;
 
     /// <summary>
     /// The types under <c>server/</c> that are split into more than one file, and into how many. Source generators'
