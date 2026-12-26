@@ -26,6 +26,7 @@ Village houses (`VillageBuildingRole.House`) could previously generate up to 2 b
 - **D5 — Permissions & demolition**:
   - Unowned and faction/village chests are publicly usable. Player-owned chests check `BuildPermissionTable.CanModify(actorOwnerId, ownerId)`.
   - Demolishing a stocked chest spills all stored `ItemSlot` entries as ground loot during the periodic `ChestService` sweep.
+  - 2026-12-26: the sweep is run by `ChestRound` and the spill is done by `ChestSpill` (prompt 202); the behaviour is unchanged.
 
 ## Consequences
 
