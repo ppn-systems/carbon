@@ -31,14 +31,15 @@ internal static class LegArmorModels
     private static readonly RigPart[] s_skirtLeg =
     [
         new(PartTone.Main, true, true, (-1.4f, -11.0f), (2.8f, -11.0f), (5.8f, -3.4f), (4.2f, -1.4f), (2.8f, -3.6f), (1.2f, -1.4f), (-0.4f, -4.6f), (-1.8f, -8.6f)),
-        new(PartTone.Trim, false, false, (-0.7f, -6.4f), (1.4f, -4.6f), (2.8f, -6.6f), (4.6f, -4.8f), (5.0f, -3.6f), (2.8f, -5.0f), (1.4f, -3.2f), (-0.5f, -5.0f)),
+        new(PartTone.Trim, false, false, (-0.7f, -6.4f), (1.4f, -4.6f), (1.4f, -3.2f), (-0.5f, -5.0f)),
+        new(PartTone.Trim, false, false, (2.8f, -5.0f), (1.4f, -3.2f), (1.4f, -4.6f), (2.8f, -6.6f), (4.6f, -4.8f), (5.0f, -3.6f)),
     ];
 
     private static readonly RigPart[] s_apronLeg =
     [
-        new(PartTone.Main, true, true, (-2.6f, -11.0f), (2.6f, -11.0f), (4.8f, -6.4f), (3.0f, -5.8f), (4.2f, -2.8f), (0.0f, -0.8f), (-4.2f, -2.8f), (-4.4f, -6.4f)),
-        new(PartTone.Trim, false, false, (-2.8f, -8.0f), (0.0f, -6.4f), (2.8f, -8.0f), (2.8f, -6.8f), (0.0f, -5.0f), (-2.8f, -6.8f)),
-        new(PartTone.Trim, false, false, (-2.4f, -4.6f), (0.0f, -3.0f), (2.4f, -4.6f), (2.4f, -3.6f), (0.0f, -1.8f), (-2.4f, -3.6f)),
+        new(PartTone.Main, true, true, (-2.6f, -11.0f), (2.6f, -11.0f), (4.8f, -6.4f), (4.2f, -2.8f), (0.0f, -0.8f), (-4.2f, -2.8f), (-4.4f, -6.4f)),
+        new(PartTone.Trim, false, false, (0.0f, -6.4f), (2.8f, -8.0f), (2.8f, -6.8f), (0.0f, -5.0f), (-2.8f, -6.8f), (-2.8f, -8.0f)),
+        new(PartTone.Trim, false, false, (0.0f, -3.0f), (2.4f, -4.6f), (2.4f, -3.6f), (0.0f, -1.8f), (-2.4f, -3.6f), (-2.4f, -4.6f)),
     ];
 
     private static readonly RigPart[] s_shoeFootFrontSide =

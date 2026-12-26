@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Compilation;
@@ -52,6 +53,33 @@ public sealed class ArmourShapeTests
     [Fact]
     public void Feet_EveryStyle_HasItsOwnOutline() => ShouldAllDiffer(s_feet, s => Outline(LegArmorModels.Foot(s, RigView.Front), LegArmorModels.Foot(s, RigView.Side)));
 
+    // A part is filled as a fan from its first point: every triangle of that fan has to turn the same way. The chests are
+    // not held to it: parts of the jerkin and the scale coat still spill over their notches.
+    [Fact]
+    public void EveryPart_FillsWhatItOutlines()
+    {
+        List<string> spilling = [];
+        foreach (RigView view in new[] { RigView.Front, RigView.Side, RigView.Back })
+        {
+            foreach (ArmourStyle style in s_heads)
+            {
+                Spilling(HeadArmorModels.Of(style, view), $"head {style} {view}", spilling);
+            }
+
+            foreach (ArmourStyle style in s_legs)
+            {
+                Spilling(LegArmorModels.Leg(style), $"leg {style}", spilling);
+            }
+
+            foreach (ArmourStyle style in s_feet)
+            {
+                Spilling(LegArmorModels.Foot(style, view), $"foot {style} {view}", spilling);
+            }
+        }
+
+        spilling.Distinct().Should().BeEmpty();
+    }
+
     [Fact]
     public void ShippedArmour_EveryPiece_NamesAStyle()
     {
@@ -93,6 +121,29 @@ public sealed class ArmourShapeTests
     [InlineData((ushort)14, 0x8A, 0x4B, 0x22)]
     public void Cape_Colour_IsTheItemsOrThePlainRed(ushort chest, int r, int g, int b) =>
         CapeRenderer.Colours(chest, HeroArt.Library).Main.Should().Be(new ColorRgba((byte)r, (byte)g, (byte)b, 255));
+
+    private static void Spilling(ReadOnlySpan<RigPart> parts, string name, List<string> spilling)
+    {
+        for (int index = 0; index < parts.Length; index++)
+        {
+            Vector2[] points = parts[index].Points;
+            bool left = false;
+            bool right = false;
+            for (int i = 1; i < points.Length - 1; i++)
+            {
+                Vector2 a = points[i] - points[0];
+                Vector2 b = points[i + 1] - points[0];
+                float turn = (a.X * b.Y) - (a.Y * b.X);
+                left |= turn > 1e-3f;
+                right |= turn < -1e-3f;
+            }
+
+            if (left && right)
+            {
+                spilling.Add($"{name}, part {index}");
+            }
+        }
+    }
 
     private static HashSet<(int, int)> Outline(ReadOnlySpan<RigPart> first, ReadOnlySpan<RigPart> second)
     {

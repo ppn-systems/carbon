@@ -20,8 +20,8 @@ internal sealed class HearthVoice(GameAudio audio)
     {
         audio.Keep(_furnace, around.Fires.Furnace is not null, around.Fires.Furnace ?? default);
         audio.Keep(_campfire, around.Fires.Campfire is not null, around.Fires.Campfire ?? default);
-        bool raining = around.Rain > AudibleRain && around.WorldKind != WorldKind.Dungeon;
-        audio.Keep(_rain, raining && around.RainPlace == RainPlace.OpenSky, hero);
-        audio.Keep(_rainOnRoof, raining && around.RainPlace == RainPlace.Roof, hero);
+        bool raining = around.Rain.Intensity > AudibleRain && around.WorldKind != WorldKind.Dungeon;
+        audio.Keep(_rain, raining && around.Rain.Place == RainPlace.OpenSky, hero);
+        audio.Keep(_rainOnRoof, raining && around.Rain.Place == RainPlace.Roof, hero);
     }
 }
