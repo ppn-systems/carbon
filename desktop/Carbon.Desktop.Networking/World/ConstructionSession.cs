@@ -10,6 +10,7 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Networking.World;
@@ -30,9 +31,35 @@ internal sealed class ConstructionSession
     private float _previewTileSize = 32f;
     private int _previewLocalTileX = int.MinValue;
     private int _previewLocalTileY = int.MinValue;
+    private long _ringCentre = long.MinValue;
 
     /// <summary>Forgets every marker (world entry or disconnect).</summary>
-    public void ClearLocked() => _markers.Clear();
+    public void ClearLocked()
+    {
+        _markers.Clear();
+        _ringCentre = long.MinValue;
+    }
+
+    /// <summary>The hero rejoined: no deconstruction is known to run still.</summary>
+    public void ForgetDeconstructionsLocked()
+    {
+        _markers.ForgetDeconstructions();
+        _ringCentre = long.MinValue;
+    }
+
+    /// <summary>
+    /// The hero stands in a chunk: a deconstruction that left the ring of chunks around it is no longer heard of. A site
+    /// stays, because an unchanged chunk is not sent again.
+    /// </summary>
+    public void FollowLocked(int chunkX, int chunkY)
+    {
+        long centre = Chunk2D.PackKey(chunkX, chunkY);
+        if (centre != _ringCentre)
+        {
+            _ringCentre = centre;
+            _markers.ForgetDeconstructionsBeyond(chunkX, chunkY, ChunkDeltaRequests.Radius);
+        }
+    }
 
     /// <summary>Copies the current markers into <paramref name="destination"/>.</summary>
     public void CopyMarkersLocked(List<ConstructionMarker> destination) => _markers.CopyTo(destination);

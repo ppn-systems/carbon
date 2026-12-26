@@ -186,12 +186,15 @@ internal sealed class ZoneWorldSession : SessionFeature, IDisposable
             this.MaterializeCavePortalsLocked();
         }
 
+        _construction.FollowLocked(
+            Chunk2D.ToChunkCoord((int)MathF.Floor(pos.X / _avatar.TileSize)), Chunk2D.ToChunkCoord((int)MathF.Floor(pos.Y / _avatar.TileSize)));
         this.RequestMissingChunkDeltasAround(pos);
     }
 
     /// <summary>Moves a loaded world to where the player entered or rejoined it.</summary>
     public void RecentreLocked(Vector2 pos)
     {
+        _construction.ForgetDeconstructionsLocked();
         _ring.Recentre(_world.ChunkWorld!, pos);
         this.MaterializeCavePortalsLocked();
     }

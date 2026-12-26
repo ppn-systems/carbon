@@ -119,6 +119,33 @@ public sealed class ConstructionMarkerBook
         destination.AddRange(_deconstructions.Values);
     }
 
+    /// <summary>
+    /// Forgets the deconstructions, which are known from pushes only: whatever ends one out of the client's hearing is
+    /// never said again. The next push brings a running one back.
+    /// </summary>
+    public void ForgetDeconstructions() => _deconstructions.Clear();
+
+    /// <summary>Forgets the deconstructions anchored more than <paramref name="radius"/> chunks from a chunk.</summary>
+    public void ForgetDeconstructionsBeyond(int chunkX, int chunkY, int radius)
+    {
+        List<(int X, int Y)>? left = null;
+        foreach ((int X, int Y) key in _deconstructions.Keys)
+        {
+            if (Math.Abs(Chunk2D.ToChunkCoord(key.X) - chunkX) > radius || Math.Abs(Chunk2D.ToChunkCoord(key.Y) - chunkY) > radius)
+            {
+                (left ??= []).Add(key);
+            }
+        }
+
+        if (left is not null)
+        {
+            foreach ((int X, int Y) key in left)
+            {
+                _ = _deconstructions.Remove(key);
+            }
+        }
+    }
+
     /// <summary>Removes every marker (world change, disconnect).</summary>
     public void Clear()
     {

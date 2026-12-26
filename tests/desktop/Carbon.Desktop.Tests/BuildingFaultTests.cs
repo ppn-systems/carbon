@@ -9,8 +9,10 @@ using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Testing;
@@ -65,6 +67,60 @@ public sealed class BuildingFaultTests : IAsyncDisposable
         asked.Should().BeFalse("the server never hears of it");
         _session.ChunkWorld.Buildings.TryGetStructure(17, 16, out StructureTile wall).Should().BeTrue();
         wall.Type.Should().Be(StructureKind.WoodWall);
+    }
+
+    [Fact]
+    public void ADeconstruction_IsForgottenOnceItsChunkLeavesTheRing_AndASiteIsNot()
+    {
+        this.MarkASiteAndADeconstruction();
+
+        this.WalkTo(16 + (3 * 32), 16);
+        this.WalkTo(16, 16);
+
+        this.Markers().Should().Equal("site 20 16");
+    }
+
+    [Fact]
+    public void ADeconstruction_InsideTheRing_IsKeptAsTheHeroWalks()
+    {
+        this.MarkASiteAndADeconstruction();
+
+        this.WalkTo(16 + (2 * 32), 16);
+
+        this.Markers().Should().BeEquivalentTo("site 20 16", "down 18 16");
+    }
+
+    [Fact]
+    public void ADeconstruction_IsForgottenWhenTheHeroRejoins_AndASiteIsNot()
+    {
+        this.MarkASiteAndADeconstruction();
+
+        this.Sink.RebuildWorldForRejoin(WorldInboxEvent.ForRejoin(
+            At(16, 16), Seed, ProceduralWorldGenerator.DefaultFrequency, "overworld", WorldKind.Overworld, "overworld"));
+
+        this.Markers().Should().Equal("site 20 16");
+    }
+
+    private void MarkASiteAndADeconstruction()
+    {
+        this.Sink.ApplyConstructionMarker(new ConstructionMarker(
+            18, 16, 1, 1, StructureKind.WoodWall, StructureRotation.North, ConstructionStage.Complete, 0.4f, IsDeconstruction: true));
+        this.Sink.ApplyConstructionMarker(new ConstructionMarker(
+            20, 16, 1, 1, StructureKind.WoodWall, StructureRotation.North, ConstructionStage.Blueprint, 0f, IsDeconstruction: false));
+    }
+
+    // Moves the hero and runs the frame that streams the ground around them.
+    private void WalkTo(int tileX, int tileY)
+    {
+        _session.Simulation.Entities.GetTransform(_session.LocalPlayer).Position = At(tileX, tileY);
+        _session.Update(1.0 / 30.0, Vector2.Zero, sprint: false);
+    }
+
+    private List<string> Markers()
+    {
+        List<ConstructionMarker> markers = [];
+        _session.CopyConstructionMarkers(markers);
+        return markers.ConvertAll(static m => $"{(m.IsDeconstruction ? "down" : "site")} {m.AnchorX} {m.AnchorY}");
     }
 
     private static Vector2 At(int tileX, int tileY) => new((tileX + 0.5f) * 32f, (tileY + 0.5f) * 32f);
