@@ -32,10 +32,11 @@ public sealed class SkillWaitsJoinTests
     public void Told_JoinsWhatWasPredicted(bool graceRunning, bool lockTold, float drunk)
     {
         LocalPlayerState hero = new();
-        hero.RecordPredictedCast(Cast, cooldownSeconds: 5f, lockSeconds: 1f, manaCost: 0f);
+        SkillWaits waits = hero.Waits;
+        waits.Predict(Cast, cooldownSeconds: 5f, lockSeconds: 1f);
         float passed = graceRunning ? 0.125f : 0.5f;
-        hero.TickCooldowns(passed);
-        hero.SkillCooldowns[ItemUseRules.PotionWaitId] = drunk;
+        waits.Tick(passed);
+        waits.Cooldowns[ItemUseRules.PotionWaitId] = drunk;
 
         ushort[] ids = [Told, ItemUseRules.PotionWaitId, AbilityInputEncoding.ActionLockCooldownId];
         float[] seconds = [2f, ToldPotion, 0.25f];
@@ -47,18 +48,18 @@ public sealed class SkillWaitsJoinTests
         };
         _ = hero.ApplyStatsSync(stats);
 
-        hero.SkillCooldowns[Told].Should().Be(2f);
-        hero.SkillCooldowns[ItemUseRules.PotionWaitId].Should().Be(float.Max(drunk, ToldPotion));
+        waits.Cooldowns[Told].Should().Be(2f);
+        waits.Cooldowns[ItemUseRules.PotionWaitId].Should().Be(float.Max(drunk, ToldPotion));
 
         // A cast not yet told is kept only while its grace runs and the server has not acknowledged a cast.
-        hero.SkillCooldowns.ContainsKey(Cast).Should().Be(graceRunning && !lockTold);
+        waits.Cooldowns.ContainsKey(Cast).Should().Be(graceRunning && !lockTold);
         if (graceRunning && !lockTold)
         {
-            hero.SkillCooldowns[Cast].Should().Be(5f - passed);
+            waits.Cooldowns[Cast].Should().Be(5f - passed);
         }
 
         (float remaining, float full) = lockTold ? (0.25f, 1f) : graceRunning ? (1f - passed, 1f) : (0f, 0f);
-        hero.SkillActionLockRemaining.Should().Be(remaining);
-        hero.SkillActionLockDuration.Should().Be(full);
+        waits.LockRemaining.Should().Be(remaining);
+        waits.LockDuration.Should().Be(full);
     }
 }

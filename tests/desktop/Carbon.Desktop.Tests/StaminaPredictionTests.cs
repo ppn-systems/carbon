@@ -296,7 +296,24 @@ public sealed class StaminaPredictionTests : IDisposable
         public void SetRegenState(RestMode mode, RestState fatigue, HungerState hunger)
         {
             LocalPlayerState local = (LocalPlayerState)Field("_local").GetValue(_session)!;
-            local.SetRegenStateForTesting(mode, (byte)fatigue, (byte)hunger);
+            using PlayerStatsSync stats = new()
+            {
+                CurrentHealth = local.Vitals.Health,
+                MaxHealth = local.Vitals.MaxHealth,
+                Power = local.Vitals.Power,
+                CurrentMana = local.Vitals.Mana,
+                MaxMana = local.Vitals.MaxMana,
+                MaxStamina = local.Vitals.MaxStamina,
+                Food = local.Needs.Food,
+                MaxFood = local.Needs.MaxFood,
+                HungerState = (byte)hunger,
+                Rest = local.Needs.Rest,
+                MaxRest = local.Needs.MaxRest,
+                RestState = (byte)fatigue,
+                RestMode = mode,
+                Traits = local.Growth.Traits,
+            };
+            _ = local.ApplyStatsSync(stats);
         }
 
         private static FieldInfo Field(string name) => typeof(MultiplayerSession).GetField(name, Private)!;

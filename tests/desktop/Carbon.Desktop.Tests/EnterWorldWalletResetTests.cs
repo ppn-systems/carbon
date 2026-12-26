@@ -95,7 +95,7 @@ public sealed class EnterWorldWalletResetTests
                 LocalPlayerState local = (LocalPlayerState)typeof(MultiplayerSession)
                     .GetField("_local", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(client)!;
                 using WalletSync old = new() { Sequence = ulong.MaxValue, Gold = 999 };
-                local.ApplyWalletSync(old).Should().BeTrue();
+                local.Purse.Take(old).Should().BeTrue();
 
                 // A request that is never answered: whatever the entry does after the reply does not run.
                 using CancellationTokenSource cancelled = new();
@@ -104,7 +104,7 @@ public sealed class EnterWorldWalletResetTests
                 await enter.Should().ThrowAsync<OperationCanceledException>().ConfigureAwait(true);
 
                 client.LocalPlayerGold.Should().Be(0);
-                local.HasWalletSync.Should().BeFalse();
+                local.Purse.HasWalletSync.Should().BeFalse();
             }
             finally
             {

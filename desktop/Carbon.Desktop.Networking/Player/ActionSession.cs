@@ -121,8 +121,8 @@ internal sealed class ActionSession : SessionFeature
             }
 
             targetNetId = _target.NetworkId;
-            onActionLock = _local.SkillActionLockRemaining > 0.02f;
-            mana = _local.Mana;
+            onActionLock = _local.Waits.LockRemaining > 0.02f;
+            mana = _local.Vitals.Mana;
         }
 
         // ADR-083: a rod pointed at water casts, and the same action reels the line in; on land it swings like any tool.
@@ -139,7 +139,7 @@ internal sealed class ActionSession : SessionFeature
                 bool hasAllocatedSteps;
                 lock (_world.Gate)
                 {
-                    hasAllocatedSteps = _local.Progression.GetTotalSpentAttributePoints() > 0;
+                    hasAllocatedSteps = _local.Growth.Progression.GetTotalSpentAttributePoints() > 0;
                 }
 
                 if (!hasAllocatedSteps)
@@ -168,7 +168,7 @@ internal sealed class ActionSession : SessionFeature
         {
             lock (_world.Gate)
             {
-                shortOfMana = IsShortOfMana(archetype, _skills.Current, _local.Progression, mana);
+                shortOfMana = IsShortOfMana(archetype, _skills.Current, _local.Growth.Progression, mana);
             }
         }
 
@@ -190,7 +190,7 @@ internal sealed class ActionSession : SessionFeature
         {
             lock (_world.Gate)
             {
-                _local.SkillCooldowns[ItemUseRules.PotionWaitId] = wait;
+                _local.Waits.Cooldowns[ItemUseRules.PotionWaitId] = wait;
             }
         }
 
@@ -271,13 +271,13 @@ internal sealed class ActionSession : SessionFeature
         float actionLock;
         lock (_world.Gate)
         {
-            raceAllowed = SkillCatalog.CanRaceAccessSkill(skillDef, _local.RaceId, _local.Progression.UnlockedSkillMask);
-            rank = _local.Progression.GetSkillRank(skillId);
-            currentMana = _local.Mana;
-            maxMana = _local.MaxMana;
-            maxStamina = _local.MaxStamina;
-            skillCd = _local.SkillCooldowns.GetValueOrDefault(skillId);
-            actionLock = _local.SkillActionLockRemaining;
+            raceAllowed = SkillCatalog.CanRaceAccessSkill(skillDef, _local.Growth.RaceId, _local.Growth.Progression.UnlockedSkillMask);
+            rank = _local.Growth.Progression.GetSkillRank(skillId);
+            currentMana = _local.Vitals.Mana;
+            maxMana = _local.Vitals.MaxMana;
+            maxStamina = _local.Vitals.MaxStamina;
+            skillCd = _local.Waits.Cooldowns.GetValueOrDefault(skillId);
+            actionLock = _local.Waits.LockRemaining;
         }
 
         if (!raceAllowed)
@@ -320,7 +320,8 @@ internal sealed class ActionSession : SessionFeature
 
         lock (_world.Gate)
         {
-            _local.RecordPredictedCast(skillId, spec.CooldownSeconds, spec.CastLockSeconds, manaCost);
+            _local.Vitals.SpendMana(manaCost);
+            _local.Waits.Predict(skillId, spec.CooldownSeconds, spec.CastLockSeconds);
         }
 
         Vector2 pos = _avatar.Position;
@@ -432,7 +433,7 @@ internal sealed class ActionSession : SessionFeature
     {
         lock (_world.Gate)
         {
-            return _local.SkillCooldowns.GetValueOrDefault(ItemUseRules.PotionWaitId) > 0f &&
+            return _local.Waits.Cooldowns.GetValueOrDefault(ItemUseRules.PotionWaitId) > 0f &&
                 ItemUseRules.WaitsForPotionCooldown(_items, _foods, _bag.Container.GetSlot(_bag.SelectedSlot).ItemId);
         }
     }
@@ -441,7 +442,7 @@ internal sealed class ActionSession : SessionFeature
     {
         lock (_world.Gate)
         {
-            return _local.SkillActionLockRemaining > 0.02f;
+            return _local.Waits.LockRemaining > 0.02f;
         }
     }
 

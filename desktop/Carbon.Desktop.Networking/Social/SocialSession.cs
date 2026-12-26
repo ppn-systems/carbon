@@ -7,6 +7,7 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Contracts.Social.S2C;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
@@ -121,7 +122,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
             friends[i] = new FriendEntry(
                 names[i] ?? string.Empty,
                 i < online.Length && online[i] != 0,
-                i < powers.Length ? Math.Max(100UL, powers[i]) : 100UL,
+                HeroVitals.AtLeast(i < powers.Length ? powers[i] : 0UL),
                 i < classIds.Length ? classIds[i] : (byte)255,
                 i < lastOnline.Length ? lastOnline[i] : 0L);
         }
@@ -186,7 +187,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
                 names[i] ?? string.Empty,
                 rank,
                 i < online.Length && online[i] != 0,
-                i < powers.Length ? Math.Max(100UL, powers[i]) : 100UL,
+                HeroVitals.AtLeast(i < powers.Length ? powers[i] : 0UL),
                 i < classIds.Length ? classIds[i] : (byte)255,
                 i < lastOnline.Length ? lastOnline[i] : 0L);
         }
@@ -306,7 +307,7 @@ internal sealed class SocialSession(PacketOutbox outbox, Action vaultReached, Fu
         {
             entries[i] = new GuildApplicationEntry(
                 names[i] ?? string.Empty,
-                i < powers.Length ? Math.Max(100UL, powers[i]) : 100UL,
+                HeroVitals.AtLeast(i < powers.Length ? powers[i] : 0UL),
                 i < classIds.Length ? classIds[i] : (byte)255,
                 i < online.Length && online[i] != 0,
                 i < appliedAt.Length ? appliedAt[i] : 0L);

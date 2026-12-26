@@ -94,27 +94,27 @@ internal sealed class LocomotionSession : SessionFeature
     /// <summary>Predicts one frame and returns whether the player sprints (see <see cref="StaminaPredictor.Tick"/>).</summary>
     public bool PredictStaminaTick(float deltaSeconds, bool wantsSprint, bool isMoving)
     {
-        if ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeMode) != 0)
+        if (_local.Growth.IsCreative)
         {
-            this.Stamina.SyncCurrent(_local.MaxStamina);
+            this.Stamina.SyncCurrent(_local.Vitals.MaxStamina);
             return wantsSprint;
         }
 
         StaminaRegenContext context = new(
             isMoving,
-            _local.RestMode != RestMode.None,
-            (RestState)_local.RestState,
-            (HungerState)_local.HungerState,
+            _local.Needs.RestMode != RestMode.None,
+            (RestState)_local.Needs.RestState,
+            (HungerState)_local.Needs.HungerState,
             _statusEffects.StaminaRegenMultiplier()
                 * EnchantProfile.Sum(_items.Rules, _bag.Container, _bag.SelectedSlot).StaminaRegenScale);
         bool isSwimming = this.Water.SwimState >= SwimState.Swimming;
-        return this.Stamina.Tick(deltaSeconds, wantsSprint, in context, _local.MaxStamina, isSwimming);
+        return this.Stamina.Tick(deltaSeconds, wantsSprint, in context, _local.Vitals.MaxStamina, isSwimming);
     }
 
     /// <summary>Predicts paying <paramref name="cost"/>; flashes and tells the player when it would be refused.</summary>
     public bool TryPredictStaminaSpend(float cost)
     {
-        if ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeMode) != 0)
+        if (_local.Growth.IsCreative)
         {
             return true;
         }
@@ -134,7 +134,7 @@ internal sealed class LocomotionSession : SessionFeature
     /// </summary>
     public bool RefuseSwingWhileExhausted(ItemArchetype? held)
     {
-        if ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeMode) != 0)
+        if (_local.Growth.IsCreative)
         {
             return false;
         }
@@ -167,7 +167,7 @@ internal sealed class LocomotionSession : SessionFeature
 
     /// <summary>Gets the water at the predicted position; dry while flying or aboard.</summary>
     public WaterView Water =>
-        (_local.Traits & (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying)) ==
+        (_local.Growth.Traits & (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying)) ==
         (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying) || this.IsAboardLocked()
             ? default
             : this.Oxygen.ViewAt(_world.ChunkWorld, _avatar.Position);
@@ -179,8 +179,7 @@ internal sealed class LocomotionSession : SessionFeature
             return;
         }
 
-        bool flying = ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeMode) != 0) &&
-                      ((_local.Traits & Carbon.Contracts.Common.CharacterTraits.CreativeFlying) != 0);
+        bool flying = _local.Growth.IsCreativeFlying;
 
         if (_world.Simulation.Entities.HasCollider(_avatar.Entity))
         {
@@ -225,8 +224,7 @@ internal sealed class LocomotionSession : SessionFeature
     // Judged at the predicted position, where the next input's speed is taken. Called under the world lock.
     public float MountSpeed()
     {
-        const CharacterTraits Flying = CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying;
-        if (_isDead() || (_local.Traits & Flying) == Flying ||
+        if (_isDead() || _local.Growth.IsCreativeFlying ||
             _isDuelling() ||
             _world.ChunkWorld is null || _world.Simulation is null || !_world.Simulation.Entities.IsAlive(_avatar.Entity))
         {
@@ -251,8 +249,7 @@ internal sealed class LocomotionSession : SessionFeature
     // The speed of the held boat; 0 without one, when dead or flying.
     public float HullSpeed()
     {
-        const CharacterTraits Flying = CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying;
-        return _isDead() || (_local.Traits & Flying) == Flying
+        return _isDead() || _local.Growth.IsCreativeFlying
             ? 0f
             : BoatRules.HullSpeedOf(_items.Rules, _bag.Container, _bag.SelectedSlot);
     }

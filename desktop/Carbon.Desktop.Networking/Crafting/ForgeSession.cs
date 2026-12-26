@@ -34,7 +34,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
     private const float FeedbackSeconds = 1.25f;
 
     private readonly PacketOutbox _outbox;
-    private readonly LocalPlayerState _local;
+    private readonly HeroPurse _local;
     private readonly SyncedItemCatalog _items;
     private readonly InventoryBag _bag;
     private readonly ItemRequestNumbers _numbers;
@@ -56,7 +56,7 @@ internal sealed class ForgeSession : SessionFeature, IForgeSession
     /// <param name="began">Starts the player's own act where they stand.</param>
     public ForgeSession(
         PacketOutbox outbox,
-        LocalPlayerState local,
+        HeroPurse local,
         SyncedItemCatalog items,
         InventoryBag bag,
         ForgeNotices notices,

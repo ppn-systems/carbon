@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Networking.Player;
@@ -26,7 +25,7 @@ internal sealed class PlacementChecks(
     SyncedStructureCatalog structures,
     SyncedItemCatalog items,
     InventoryBag bag,
-    LocalPlayerState local,
+    HeroGrowth local,
     ConstructionSession construction,
     Func<WorldBossView> worldBoss)
 {
@@ -34,7 +33,7 @@ internal sealed class PlacementChecks(
     private readonly SyncedStructureCatalog _structures = structures ?? throw new ArgumentNullException(nameof(structures));
     private readonly SyncedItemCatalog _items = items ?? throw new ArgumentNullException(nameof(items));
     private readonly InventoryBag _bag = bag ?? throw new ArgumentNullException(nameof(bag));
-    private readonly LocalPlayerState _local = local ?? throw new ArgumentNullException(nameof(local));
+    private readonly HeroGrowth _local = local ?? throw new ArgumentNullException(nameof(local));
     private readonly ConstructionSession _construction = construction ?? throw new ArgumentNullException(nameof(construction));
     private readonly Func<WorldBossView> _worldBoss = worldBoss ?? throw new ArgumentNullException(nameof(worldBoss));
 
@@ -50,7 +49,7 @@ internal sealed class PlacementChecks(
         lock (_world.Gate)
         {
             return _items.Rules.CanPlaceStructure(
-                _bag.Container.Slots, _bag.SelectedSlot, piece.Type, piece.ToolTier, (_local.Traits & CharacterTraits.CreativeMode) != 0);
+                _bag.Container.Slots, _bag.SelectedSlot, piece.Type, piece.ToolTier, _local.IsCreative);
         }
     }
 

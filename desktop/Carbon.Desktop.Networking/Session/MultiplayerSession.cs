@@ -272,7 +272,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _signInAttempt = new SignInAttempt(_connection, this.ClearWorldState);
         _nameCheck = new ProfileNameCheck(_connection, this.ClearWorldState);
         _tokens = new RememberTokens(_connection, this.ClearWorldState);
-        _roster = new CharacterRoster(_connection, look => _local.Look = look, options.CharacterName);
+        _roster = new CharacterRoster(_connection, look => _local.Growth.Look = look, options.CharacterName);
         PacketOutbox outbox = new(() => _connection.Tcp, () => this.IsReady);
         _trading = new TraderSession(outbox, text => { _feedback.Notify(HudNotice.Info(text)); });
         TcpSession? Tcp() => _connection.Tcp;
@@ -319,7 +319,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _filling = new InventoryFilling(_bag, _gains, outbox);
         _inventory = new InventorySession(_bag, _filling, _gains, _gameData.Items, _avatar, _feedback);
         ItemRequestNumbers itemNumbers = new();
-        _bagRequests = new InventoryRequests(_bag, _gameData.Items, _local, outbox, _commands, itemNumbers, _feedback);
+        _bagRequests = new InventoryRequests(_bag, _gameData.Items, _local.Growth, outbox, _commands, itemNumbers, _feedback);
         _ownActs = new OwnActs(_world, _avatar, _action, _bag, _gameData.Items, _gameData.Foods);
         _locomotion = new LocomotionSession(
             _world, _avatar, _local, _gameData.Items, _bag, _statusEffects, _feedback,
@@ -334,7 +334,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         OtherActsSession otherActs = new(
             _world, _avatar, _gameData.Items, _gameData.Skills, _clock, _feedback,
             (position, firework) => _season.AddFirework(position, firework));
-        OwnBlows ownBlows = new(_local, _action, _feedback, () =>
+        OwnBlows ownBlows = new(_local.Vitals, _action, _feedback, () =>
         {
             if (_bounties.Board.HasActiveContract)
             {
@@ -348,7 +348,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _farming.Plots, _disposeCts.Token);
         _comfort = new RoomComfort(_world, _avatar, _gameData.Structures);
         PlacementChecks placementChecks = new(
-            _world, _gameData.Structures, _gameData.Items, _bag, _local, _construction, () => _worldBoss.View);
+            _world, _gameData.Structures, _gameData.Items, _bag, _local.Growth, _construction, () => _worldBoss.View);
         _buildingRequests = new BuildingRequests(
             _world, placementChecks, outbox, _commands, _ownActs, _feedback, new BuildPermissionRequest(_feedback));
         _sky = new EnvironmentSession(_clock, _world.Gate, _farming, () => this.IsReady && _connection.IsConnected);
@@ -359,7 +359,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _growth = new GrowthSession(_world, _local, _gameData.Progression, _bag, _gameData.Items, outbox, _commands, _feedback);
         _stations = new StationSession(_world, _avatar, _gameData.Items, _gameData.Npcs);
         _forge = new ForgeSession(
-            outbox, _local, _gameData.Items, _bag, new ForgeNotices(_avatar, _gameData.Items, _gains, _feedback), itemNumbers, _feedback, ActHere);
+            outbox, _local.Purse, _gameData.Items, _bag, new ForgeNotices(_avatar, _gameData.Items, _gains, _feedback), itemNumbers, _feedback, ActHere);
         _luckyWheel = new LuckyWheelSession(() => _connection.Tcp, _world, _avatar, _gameData.Items, itemNumbers);
         _tower = new TowerSession(() => outbox.Ready, reason => _feedback.Notify(TowerSession.NoticeFor(reason)));
         _rift = new RiftSession(() => outbox.Ready);
@@ -440,8 +440,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Locked("queuedEvents", Partings.SignOut, _world.DiscardPending)
             .Locked("generation", Partings.SignOut, () => _ = _world.AdvanceGeneration())
             .Locked("figures", Gone | Partings.Entry | Partings.Return | Partings.Journey, _world.Entities.ForgetEverybody)
-            .Locked("purse", Partings.Entry, _local.ResetWalletAndNeeds)
-            .Locked("needs", Partings.Return, _local.ForgetWalletNumberAndNeeds)
+            .Locked("purse", Partings.Entry, _local.Purse.Empty)
+            .Locked("walletNumber", Partings.Return, _local.Purse.ForgetNumber)
+            .Locked("needs", Partings.Entry | Partings.Return, _local.Needs.Reset)
             .Locked("zone", Partings.SignOut, _zone.ResetLocked)
             .Locked("drawn", Partings.SignOut | Partings.Entry | Partings.Journey, _feedback.ForgetDrawnLocked)
             .Locked("notices", Partings.SignOut | Partings.Entry, _feedback.ForgetNoticesLocked)
@@ -459,7 +460,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             })
             .Locked("correction", Partings.SignOut | Partings.Arrival | Partings.Entry | Partings.Return, _correction.Discard)
             .Locked("facing", Partings.Entry, () => _action.Facing = new Vector2(0f, 1f))
-            .Locked("waits", Partings.Entry | Partings.Return, _local.ForgetWaits)
+            .Locked("waits", Partings.Entry | Partings.Return, _local.Waits.Forget)
             .Locked("stamina", Partings.SignOut, () => _locomotion.Stamina.Reset(100f))
             .Locked("hero", Partings.SignOut, _local.Reset)
             .Locked("earlierSky", Partings.Arrival, (in to) => _sky.DropOlderThan(to.ServerTick));
@@ -511,70 +512,70 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _avatar.IsReady && _world.Entities.Target.ChooseNextHostile(_avatar.Position, maxRange);
 
     /// <inheritdoc/>
-    public float LocalPlayerHealth => _local.Health;
+    public float LocalPlayerHealth => _local.Vitals.Health;
 
     /// <inheritdoc/>
-    public float LocalPlayerMaxHealth => _local.MaxHealth;
+    public float LocalPlayerMaxHealth => _local.Vitals.MaxHealth;
 
     /// <inheritdoc/>
-    public ulong LocalPlayerPower => _local.Power;
+    public ulong LocalPlayerPower => _local.Vitals.Power;
 
     /// <inheritdoc/>
-    public ulong LocalPlayerPotential => _local.Potential;
+    public ulong LocalPlayerPotential => _local.Vitals.Potential;
 
     /// <inheritdoc/>
-    public float LocalPlayerMana => _local.Mana;
+    public float LocalPlayerMana => _local.Vitals.Mana;
 
     /// <inheritdoc/>
-    public float LocalPlayerMaxMana => _local.MaxMana;
+    public float LocalPlayerMaxMana => _local.Vitals.MaxMana;
 
     /// <inheritdoc/>
     public float LocalPlayerStamina => _locomotion.Stamina.Current;
 
     /// <inheritdoc/>
-    public float LocalPlayerMaxStamina => _local.MaxStamina;
+    public float LocalPlayerMaxStamina => _local.Vitals.MaxStamina;
 
     /// <inheritdoc/>
-    public long LocalPlayerGold => _local.Gold;
+    public long LocalPlayerGold => _local.Purse.Gold;
 
     /// <inheritdoc/>
-    public long LocalPlayerDiamonds => _local.Diamonds;
+    public long LocalPlayerDiamonds => _local.Purse.Diamonds;
 
     /// <inheritdoc/>
-    public float LocalPlayerFood => _local.Food;
+    public float LocalPlayerFood => _local.Needs.Food;
 
     /// <inheritdoc/>
-    public float LocalPlayerMaxFood => _local.MaxFood;
+    public float LocalPlayerMaxFood => _local.Needs.MaxFood;
 
     /// <inheritdoc/>
-    public byte LocalPlayerHungerState => _local.HungerState;
+    public byte LocalPlayerHungerState => _local.Needs.HungerState;
 
     /// <inheritdoc/>
-    public bool LocalPlayerFoodPoisoned => _local.FoodPoisoned;
+    public bool LocalPlayerFoodPoisoned => _local.Needs.FoodPoisoned;
 
     /// <inheritdoc/>
-    public float LocalPlayerEatProgress => _local.EatProgress;
+    public float LocalPlayerEatProgress => _local.Needs.EatProgress;
 
     /// <inheritdoc/>
-    public float LocalPlayerRest => _local.Rest;
+    public float LocalPlayerRest => _local.Needs.Rest;
 
     /// <inheritdoc/>
-    public float LocalPlayerMaxRest => _local.MaxRest;
+    public float LocalPlayerMaxRest => _local.Needs.MaxRest;
 
     /// <inheritdoc/>
-    public byte LocalPlayerRestState => _local.RestState;
+    public byte LocalPlayerRestState => _local.Needs.RestState;
 
     /// <inheritdoc/>
-    public RestMode LocalPlayerRestMode => _local.RestMode;
+    public RestMode LocalPlayerRestMode => _local.Needs.RestMode;
 
     /// <inheritdoc/>
-    public HeroArchetypeClass LocalPlayerClass => _local.Class;
+    public HeroArchetypeClass LocalPlayerClass => _local.Growth.Class;
 
     /// <inheritdoc/>
-    public CharacterTraits LocalCharacterTraits => _local.Traits;
+    public CharacterTraits LocalCharacterTraits => _local.Growth.Traits;
 
     /// <inheritdoc/>
-    public bool IsCreativeBuildMode => (_local.Traits & CharacterTraits.CreativeMode) != 0;
+    public bool IsCreativeBuildMode => _local.Growth.IsCreative;
 
     /// <inheritdoc/>
     public CharacterSkillMask LocalUnlockedSkillMask
@@ -583,7 +584,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         {
             lock (_world.Gate)
             {
-                return _local.Progression.UnlockedSkillMask;
+                return _local.Growth.Progression.UnlockedSkillMask;
             }
         }
     }
@@ -593,7 +594,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     {
         lock (_world.Gate)
         {
-            return _local.SkillCooldowns.TryGetValue(skillId, out float cd) ? cd : 0f;
+            return _local.Waits.Cooldowns.TryGetValue(skillId, out float cd) ? cd : 0f;
         }
     }
 
@@ -604,7 +605,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         {
             lock (_world.Gate)
             {
-                return _local.SkillActionLockRemaining;
+                return _local.Waits.LockRemaining;
             }
         }
     }
@@ -616,26 +617,26 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         {
             lock (_world.Gate)
             {
-                return _local.SkillActionLockDuration;
+                return _local.Waits.LockDuration;
             }
         }
     }
 
     /// <inheritdoc/>
-    public ushort LocalTrainingSkillId => _local.TrainingSkillId;
+    public ushort LocalTrainingSkillId => _local.Growth.TrainingSkillId;
 
     /// <inheritdoc/>
-    public byte LocalTrainingTargetRank => _local.TrainingTargetRank;
+    public byte LocalTrainingTargetRank => _local.Growth.TrainingTargetRank;
 
     /// <inheritdoc/>
-    public long LocalTrainingFinishUtcMs => _local.TrainingFinishUtcMs;
+    public long LocalTrainingFinishUtcMs => _local.Growth.TrainingFinishUtcMs;
 
     /// <inheritdoc/>
     public uint GetAttributePoints(PrimaryAttributeId attribute)
     {
         lock (_world.Gate)
         {
-            return _local.Progression.GetAttribute(attribute);
+            return _local.Growth.Progression.GetAttribute(attribute);
         }
     }
 
@@ -644,19 +645,19 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     {
         lock (_world.Gate)
         {
-            return _local.Progression.GetSkillRank(skillId);
+            return _local.Growth.Progression.GetSkillRank(skillId);
         }
     }
 
     /// <inheritdoc/>
-    public ushort LocalPlayerRaceId => _local.RaceId;
+    public ushort LocalPlayerRaceId => _local.Growth.RaceId;
 
     /// <inheritdoc/>
     public void CopyEquippedSkillSlots(Span<ushort> destination)
     {
         lock (_world.Gate)
         {
-            _local.Progression.CopyEquippedSkills(destination);
+            _local.Growth.Progression.CopyEquippedSkills(destination);
         }
     }
 
@@ -765,7 +766,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     }
 
     /// <inheritdoc/>
-    public CharacterLook LocalPlayerLook => _local.Look;
+    public CharacterLook LocalPlayerLook => _local.Growth.Look;
 
     /// <summary>Gets the localized, player-facing connection state; never a transport name.</summary>
     internal string ConnectionLabel =>
@@ -901,7 +902,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
                 ActorGait.IsDrawnWalking(running.Entities.GetVelocity(_avatar.Entity).Linear));
             _bag.AgeLocked(fdt);
             _gains.StepLocked(fdt);
-            _local.TickCooldowns(fdt);
+            _local.Waits.Tick(fdt);
             _remoteFrames.AdvanceLocked(fdt);
             _world.Entities.Target.DropIfLostLocked();
 
