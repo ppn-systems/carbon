@@ -342,7 +342,7 @@ public sealed class QuestRuleTests
         // Each of them is worth 0.6 hours at its level (ADR-107 D5).
         int[] chapterLevels = [2, 5, 8, 12, 16];
         QuestCatalog chain = QuestCatalog.Embedded;
-        double budget = chapterLevels.Sum(level => 0.6d * s_economy.EstimateBandKillGoldPerHour(level, level));
+        double budget = chapterLevels.Sum(level => 0.6d * s_economy.HunterIncome.GoldPerHour(level, level));
 
         double value = 0d;
         for (int i = 0; i < chain.Count && chain[i].Chapter <= chapterLevels.Length; i++)
