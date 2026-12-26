@@ -883,7 +883,7 @@ public sealed class AuthoritativeWorld
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _parts.BuildRightsRequests.Load(grants);
 
     /// <summary>Writes dirty chunk changes and player state to the stores.</summary>
-    public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _parts.Saves.FlushAsync(ct);
+    public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _parts.Flush.FlushAsync(ct);
 
     /// <summary>Counts what a flush still has to write, one running now included.</summary>
     public UnsavedWorldRows CountUnsaved()
