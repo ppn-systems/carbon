@@ -15,15 +15,18 @@ public static class BestiaryTiers
     /// <summary>Kills that open the drops of a monster.</summary>
     public const int DropsKills = 10;
 
+    /// <summary>Kills that open everything a boss has to tell.</summary>
+    public const int BossKills = 1;
+
     /// <summary>Gets whether the values are open after <paramref name="kills"/>.</summary>
-    public static bool KnowsValues(uint kills, bool isBoss) => kills >= ValuesKills || (isBoss && kills >= 1U);
+    public static bool KnowsValues(uint kills, bool isBoss) => kills >= ValuesKills || (isBoss && kills >= BossKills);
 
     /// <summary>Gets whether the drops are open after <paramref name="kills"/>.</summary>
-    public static bool KnowsDrops(uint kills, bool isBoss) => kills >= DropsKills || (isBoss && kills >= 1U);
+    public static bool KnowsDrops(uint kills, bool isBoss) => kills >= DropsKills || (isBoss && kills >= BossKills);
 
     /// <summary>
     /// Gets whether the kill that made <paramref name="kills"/> is one that announces the drops: the one that opens them,
     /// and for a boss also the kill that reaches <see cref="DropsKills"/>.
     /// </summary>
-    public static bool AnnouncesDrops(uint kills, bool isBoss) => kills == DropsKills || (isBoss && kills == 1U);
+    public static bool AnnouncesDrops(uint kills, bool isBoss) => kills == DropsKills || (isBoss && kills == BossKills);
 }

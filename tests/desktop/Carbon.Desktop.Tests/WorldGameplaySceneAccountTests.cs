@@ -178,7 +178,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
         this.ClickAccount(SettingsRects.MenuAccount(1280, 720));
 
-        _scene.HudRenderer!.CurrentSettingsPage.Should().NotBe(SettingsPage.Account);
+        _scene.HudRenderer!.SettingsWindow.Widget.CurrentPage.Should().NotBe(SettingsPage.Account);
     }
 
     private void AnswerPasswordChange(PasswordChangeOutcome outcome) =>
@@ -189,7 +189,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Press(Key.Escape);
         this.Release();
         this.ClickAccount(SettingsRects.MenuAccount(1280, 720));
-        _scene.HudRenderer!.CurrentSettingsPage.Should().Be(SettingsPage.Account);
+        _scene.HudRenderer!.SettingsWindow.Widget.CurrentPage.Should().Be(SettingsPage.Account);
     }
 
     private (float X, float Y) AccountOrigin()

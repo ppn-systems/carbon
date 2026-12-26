@@ -159,12 +159,12 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Press(Key.Tab);
         _scene.HudRenderer!.Input.FocusedRect.Should().NotBeNull();
         ItemSlot sword = _fake.Inventory[0];
-        _scene.HudRenderer.InventoryDialog.OpenConfirmDrop(0, in sword, 1);
+        _scene.HudRenderer.InventoryTab.Question.OpenConfirmDrop(0, in sword, 1);
 
         this.PressAndSettle(Key.Enter);
 
         _scene.HudRenderer.Input.FocusedRect.Should().BeNull();
-        _scene.HudRenderer.InventoryDialog.IsOpen.Should().BeTrue();
+        _scene.HudRenderer.InventoryTab.Question.IsOpen.Should().BeTrue();
         _session.Bag.DidNotReceiveWithAnyArgs().TryDropInventoryItem(default, default);
     }
 

@@ -18,7 +18,7 @@ internal class StatusPreview(PreviewSeed seed) : UiPreview
     public sealed override Vector2? Apply(in PreviewFrame frame) => this.TryIcon(out int index) ? this.OnIcon(index, frame) : null;
 
     /// <summary>Acts on the icon the scenario names.</summary>
-    protected virtual Vector2? OnIcon(int index, in PreviewFrame frame) => seed.Hud.GetStatusIconCenter(index, frame.Width);
+    protected virtual Vector2? OnIcon(int index, in PreviewFrame frame) => seed.Hud.Elements.StatusStrip.IconCenter(index, frame.Width);
 
     protected bool TryIcon(out int index) =>
         int.TryParse(seed.Argument, NumberStyles.Integer, CultureInfo.InvariantCulture, out index) &&

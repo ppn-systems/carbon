@@ -44,11 +44,11 @@ public sealed class HudInputRoutingTests : IDisposable
     [Fact]
     public void TryHitTestHotbar_HiddenHud_HitsNothing()
     {
-        List<Vector2> hits = Hits(p => _hud.Hotbar.TryHitTestHotbar(p, Width, Height, out _));
+        List<Vector2> hits = Hits(p => _hud.Elements.Hotbar.TryHitTestHotbar(p, Width, Height, out _));
         hits.Should().NotBeEmpty("the hotbar is on screen");
 
         _state.IsVisible = false;
-        hits.FindAll(p => _hud.Hotbar.TryHitTestHotbar(p, Width, Height, out _)).Should().BeEmpty();
+        hits.FindAll(p => _hud.Elements.Hotbar.TryHitTestHotbar(p, Width, Height, out _)).Should().BeEmpty();
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class HudInputRoutingTests : IDisposable
         List<byte> slots = new();
         foreach (Vector2 p in Grid())
         {
-            if (_hud.Hotbar.TryHitTestHotbar(p, Width, Height, out byte slot) && !slots.Contains(slot))
+            if (_hud.Elements.Hotbar.TryHitTestHotbar(p, Width, Height, out byte slot) && !slots.Contains(slot))
             {
                 slots.Add(slot);
             }
@@ -69,14 +69,14 @@ public sealed class HudInputRoutingTests : IDisposable
     [Fact]
     public void TryHitTestMinimap_ModalOpenOrHidden_HitsNothing()
     {
-        List<Vector2> hits = Hits(p => _hud.MinimapPanel.TryHitTestMinimap(p, Width));
+        List<Vector2> hits = Hits(p => _hud.Elements.Minimap.TryHitTestMinimap(p, Width));
         hits.Should().NotBeEmpty("the minimap is on screen");
 
         _hud.State.Windows.Open(_hud.ForgeWindow);
-        hits.FindAll(p => _hud.MinimapPanel.TryHitTestMinimap(p, Width)).Should().BeEmpty("a modal covers the HUD");
+        hits.FindAll(p => _hud.Elements.Minimap.TryHitTestMinimap(p, Width)).Should().BeEmpty("a modal covers the HUD");
         _hud.State.Windows.Close(_hud.ForgeWindow);
         _state.IsVisible = false;
-        hits.FindAll(p => _hud.MinimapPanel.TryHitTestMinimap(p, Width)).Should().BeEmpty();
+        hits.FindAll(p => _hud.Elements.Minimap.TryHitTestMinimap(p, Width)).Should().BeEmpty();
     }
 
     [Theory]
@@ -91,7 +91,7 @@ public sealed class HudInputRoutingTests : IDisposable
         _hud.State.Windows.Open(_hud.PlayerWindow);
         _hud.PlayerWindow.ActiveTab = page;
         _state.IsVisible = shown;
-        HudWindowInput press = new(_hud.GetInventorySlotCenter(0, Width, Height), Width, Height, LeftPressed: true, LeftHeld: true);
+        HudWindowInput press = new(_hud.InventoryTab.SlotCenter(0, Width, Height), Width, Height, LeftPressed: true, LeftHeld: true);
 
         _hud.Input.DeliverInput(session, in press);
 
@@ -132,7 +132,7 @@ public sealed class HudInputRoutingTests : IDisposable
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
         session[7] = new ItemSlot(session.Items.Rules.ItemCatalog.All[0].Id, 1);
         _hud.State.Windows.Open(_hud.PlayerWindow);
-        Vector2 centre = _hud.GetInventorySlotCenter(7, Width, Height);
+        Vector2 centre = _hud.InventoryTab.SlotCenter(7, Width, Height);
         HudWindowInput press = new(centre * 2f, Width * 2, Height * 2, LeftPressed: true, LeftHeld: true);
 
         _hud.Input.DeliverInput(session, in press);

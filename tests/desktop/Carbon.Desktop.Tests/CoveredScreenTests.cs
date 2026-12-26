@@ -263,7 +263,7 @@ public sealed class CoveredScreenTests : IDisposable
     [Fact]
     public void ANotice_ThatRanOutWhileTheHudWasHidden_DoesNotShow_AndOneThatDidNotHasItsRest()
     {
-        this.Renderer.PushNotification("short");
+        this.Renderer.Toasts.Push("short");
         float whole = this.Renderer.Toasts.RemainingSeconds(0);
         this.Press(Key.F1);
         this.Draw(whole - 1f);
@@ -279,7 +279,7 @@ public sealed class CoveredScreenTests : IDisposable
     [Fact]
     public void ANotice_WithTheHudShown_AgesOnceAFrame()
     {
-        this.Renderer.PushNotification("short");
+        this.Renderer.Toasts.Push("short");
         float whole = this.Renderer.Toasts.RemainingSeconds(0);
 
         this.Draw(0.5f);
@@ -329,8 +329,8 @@ public sealed class CoveredScreenTests : IDisposable
     // The HUD's part of a drawn frame, which is where the flight runs.
     private void Draw(float dt = 1f / 60f)
     {
-        this.Renderer.Update(_shown, Width, Height, dt);
-        this.Renderer.Render(_shown, _batch, Width, Height, dt);
+        this.Renderer.Stepper.Update(_shown, Width, Height, dt);
+        this.Renderer.Painter.Render(_shown, _batch, Width, Height, dt);
     }
 
     private void Frame()

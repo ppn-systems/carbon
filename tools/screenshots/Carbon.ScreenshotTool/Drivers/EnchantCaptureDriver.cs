@@ -106,7 +106,7 @@ internal sealed class EnchantCaptureDriver(CaptureSetup setup) : CaptureDriver
             _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
         }
 
-        return _hud.GetInventorySlotCenter(_slot, width, height);
+        return _hud.InventoryTab.SlotCenter(_slot, width, height);
     }
 
     private static int ParseCount(string? spec)

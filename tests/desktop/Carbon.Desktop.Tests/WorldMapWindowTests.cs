@@ -45,7 +45,7 @@ public sealed class WorldMapWindowTests : IDisposable
         _hud.Input.OpenWorldMapModal(_world);
     }
 
-    private ExploredMap Explored => _hud.Explored;
+    private ExploredMap Explored => _hud.Map.Exploration.Map;
 
     private WorldMapUiState Map => _hud.WorldMapWindow.Map;
 
