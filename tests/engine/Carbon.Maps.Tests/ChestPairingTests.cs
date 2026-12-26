@@ -17,7 +17,7 @@ public sealed class ChestPairingTests
     [Fact]
     public void Resolve_SingleAndHorizontalPair_ReturnsSymmetricHalves()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
         PlaceChest(grid, 10, 10);
 
         ChestPair single = ChestPairing.Resolve(grid, 10, 10);
@@ -37,7 +37,7 @@ public sealed class ChestPairingTests
     [Fact]
     public void Resolve_VerticalPairAndRunSplitting_NeverChainsThreeChests()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
         PlaceChest(grid, 5, 5);
         PlaceChest(grid, 5, 6);
 
@@ -62,7 +62,7 @@ public sealed class ChestPairingTests
     [Fact]
     public void Resolve_LShapeAndTwoByTwoGrid_StayConsistentAndSymmetric()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
         // 2x2 grid forms 2 horizontal double chests (horizontal precedence).
         PlaceChest(grid, 30, 30);
         PlaceChest(grid, 31, 30);
@@ -82,7 +82,7 @@ public sealed class ChestPairingTests
     [Fact]
     public void Resolve_DifferentOwnersOrDestroyedHalf_PreventsPairing()
     {
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
         PlaceChest(grid, 40, 40);
         PlaceChest(grid, 41, 40);
 

@@ -63,7 +63,7 @@ public sealed class ConstructionPhase2BuildTests
         world.Chunks.Buildings.TryGetStructure(doorTx, doorTy, out StructureTile held).Should().BeTrue();
         held.DoorState.Should().Be(DoorState.HoldOpen);
 
-        AutoDoors automation = new(world.Chunks.Buildings, world.Chunks.Construction, new BuildPermissionTable(), world.StructureCatalog, TileSize);
+        AutoDoors automation = new(world.Chunks.Buildings, world.Chunks.Records, new BuildPermissionTable(), world.StructureCatalog, TileSize);
         for (int i = 0; i < 120; i++)
         {
             automation.StepTick(

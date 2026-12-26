@@ -45,7 +45,7 @@ internal sealed class RoomComfort
             return;
         }
 
-        _cosiness ??= new RoomCosinessIndex(_chunkWorld.Buildings, _chunkWorld.Construction);
+        _cosiness ??= new RoomCosinessIndex(_chunkWorld.Buildings, _chunkWorld.Records);
         Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
         StructureCatalog catalog = _catalog;
         byte level = _cosiness.Get((int)MathF.Floor(pos.X / _tileSize), (int)MathF.Floor(pos.Y / _tileSize), catalog).Level;

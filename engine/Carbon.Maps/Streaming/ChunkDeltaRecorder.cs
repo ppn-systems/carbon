@@ -4,11 +4,12 @@ using System.Threading;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Streaming;
 
 /// <summary>
-/// Thread-safe callback bridge mirroring <see cref="Building.BuildingGrid"/> and <see cref="ConstructionLedger"/>
+/// Thread-safe callback bridge mirroring <see cref="Building.BuildingGrid"/>, <see cref="SiteBook"/> and <see cref="RecordBook"/>
 /// mutations into <see cref="ChunkDeltaStore"/> and resident chunks.
 /// </summary>
 internal sealed class ChunkDeltaRecorder
@@ -36,11 +37,7 @@ internal sealed class ChunkDeltaRecorder
                 delta.Buildings.SetStructure(lx, ly, in structure);
                 if (_streamer.TryGet(cx, cy, out Chunk2D? chunk) && chunk is not null)
                 {
-                    int propIdx = chunk.Props.FindIndexAt(lx, ly);
-                    if (propIdx >= 0 && chunk.Props[propIdx].Destructibility.IsDestructible && !chunk.Props[propIdx].Destructibility.IsDestroyed)
-                    {
-                        chunk.Props.Set(propIdx, chunk.Props[propIdx] with { Destructibility = chunk.Props[propIdx].Destructibility.ApplyDamage(float.MaxValue) });
-                    }
+                    BuildingChanges.TakePropBeneath(chunk, lx, ly);
                 }
             }
             else

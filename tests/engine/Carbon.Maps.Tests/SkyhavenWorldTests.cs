@@ -52,7 +52,7 @@ public sealed class SkyhavenWorldTests
 
         world.Buildings.TryGetStructure(0, 41, out StructureTile dock).Should().BeTrue();
         dock.Type.Should().Be(StructureKind.AirshipBalloon);
-        world.Construction.TryGetRecord(0, 41, out StructureRecord dockRecord).Should().BeTrue();
+        world.Records.TryGetRecord(0, 41, out StructureRecord dockRecord).Should().BeTrue();
         dockRecord.FloorBeneath.Should().Be(StructureKind.StoneFloor);
         world.Buildings.TryGetStructure(0, 40, out StructureTile pierNorth).Should().BeTrue();
         pierNorth.Type.Should().Be(StructureKind.StoneFloor);
@@ -144,7 +144,7 @@ public sealed class SkyhavenWorldTests
             }
         }
 
-        if (world.Construction.TryGetRecord(bx, by, out StructureRecord record))
+        if (world.Records.TryGetRecord(bx, by, out StructureRecord record))
         {
             record.FloorBeneath.Should().Be(StructureKind.None);
         }

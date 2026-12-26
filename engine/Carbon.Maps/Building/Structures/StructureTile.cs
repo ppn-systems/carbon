@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Runtime.InteropServices;
 using Carbon.Maps.Props;
 
@@ -79,6 +80,39 @@ public readonly record struct StructureTile(
     /// <returns>A new <see cref="StructureTile"/> instance with updated health.</returns>
     public StructureTile ApplyDamage(float damage) =>
         new(this.Type, this.Material, this.Category, this.Destructibility.ApplyDamage(damage), this.DoorState, this.Connectivity, this.HasRoof, this.MoveSpeedMultiplier, this.Passability);
+
+    /// <summary>Restores durability on a piece that stands and lacks some.</summary>
+    /// <param name="amount">The durability to restore.</param>
+    /// <param name="repaired">The piece after the repair; the piece as it is when there is nothing to repair.</param>
+    /// <returns><see langword="false"/> when it is destroyed or whole.</returns>
+    public bool TryRepair(float amount, out StructureTile repaired)
+    {
+        if (this.IsDestroyed || this.CurrentDurability >= this.MaxDurability)
+        {
+            repaired = this;
+            return false;
+        }
+
+        float restored = MathF.Min(this.MaxDurability, this.CurrentDurability + amount);
+        repaired = this with { Destructibility = this.Destructibility with { CurrentDurability = restored } };
+        return true;
+    }
+
+    /// <summary>Puts a piece that stands into another open or closed state.</summary>
+    /// <param name="state">The state asked for.</param>
+    /// <param name="swung">The piece in that state; the piece as it is when nothing changes.</param>
+    /// <returns><see langword="false"/> when it is destroyed or already in that state.</returns>
+    public bool TrySwing(DoorState state, out StructureTile swung)
+    {
+        if (this.IsDestroyed || this.DoorState == state)
+        {
+            swung = this;
+            return false;
+        }
+
+        swung = this.WithDoorState(state);
+        return true;
+    }
 
     /// <summary>
     /// Produces a copy with updated cardinal connectivity flags.

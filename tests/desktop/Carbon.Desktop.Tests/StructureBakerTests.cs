@@ -103,7 +103,7 @@ public sealed class StructureBakerTests
         Chunk2D flooredChunk = flooredWorld.GetOrCreateChunk(0, 0);
         BuildViaService(flooredWorld, 5, 5, StructureKind.WoodFloor);
         BuildViaService(flooredWorld, 5, 5, StructureKind.WoodChest);
-        flooredWorld.Construction.TryGetRecord(5, 5, out StructureRecord rec).Should().BeTrue();
+        flooredWorld.Records.TryGetRecord(5, 5, out StructureRecord rec).Should().BeTrue();
         rec.FloorBeneath.Should().Be(StructureKind.WoodFloor);
 
         ChunkMeshBuilder flooredBuilder = new();
@@ -200,7 +200,7 @@ public sealed class StructureBakerTests
         }
 
         BuildViaService(pillarWorld, 5, 5, StructureKind.RoofPillar);
-        pillarWorld.Construction.TryGetRecord(5, 5, out StructureRecord rec).Should().BeTrue();
+        pillarWorld.Records.TryGetRecord(5, 5, out StructureRecord rec).Should().BeTrue();
         rec.FloorBeneath.Should().Be(StructureKind.WoodBridge);
 
         ChunkMeshBuilder plainBridge = new();

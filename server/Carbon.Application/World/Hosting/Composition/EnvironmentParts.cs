@@ -75,7 +75,7 @@ internal sealed class EnvironmentParts
             new Fishing.CatchBag(built.Character.Codex, built.Creature.GroundLoot, built.Ground.RewardDelivery, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Ground.Clock, built.Dependencies.TickRate),
             built.Character.PlayerDeeds, built.Treasure.MapSources, built.Hand.Wear, this.FishingLines);
         this.Reel = new Fishing.FishingReel(built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, landing, built.Ground.Clock, built.Dependencies.TickRate);
-        this.HomeBeds = new(built.Ground.ChunkWorld.Buildings, built.Ground.ChunkWorld.Construction, built.Ground.BuildRights.Table);
+        this.HomeBeds = new(built.Ground.ChunkWorld.Buildings, built.Ground.ChunkWorld.Records, built.Ground.BuildRights.Table);
         this.Meals = new(built.Ground.Simulation, built.Character.Needs);
         this.Rest = new(
             built.Ground.Simulation, built.Character.Needs, built.Character.StatusEffects, built.Hand.Vehicles,

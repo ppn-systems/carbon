@@ -20,14 +20,15 @@ public sealed class ConfinementTests
     private const ulong Friend = 2UL;
     private const ulong Stranger = 3UL;
 
-    private readonly BuildingGrid _grid = new(ConstructionFixtures.Catalog);
-    private readonly ConstructionLedger _ledger = new();
+    private readonly BuildingGrid _grid = new(ConstructionFixtures.Catalog, PieceListeners.None);
+    private readonly SiteBook _sites = new();
+    private readonly RecordBook _records = new();
     private readonly FakeConstructionEnvironment _environment = new();
     private readonly BuildPermissionTable _permissions = new();
     private readonly ConstructionEngine _engine;
 
     public ConfinementTests() =>
-        _engine = new ConstructionEngine(_grid, _ledger, ConstructionFixtures.Catalog, _environment, _permissions);
+        _engine = new ConstructionEngine(_grid, _sites, _records, ConstructionFixtures.Catalog, _environment, _permissions);
 
     private static BuildActor Inside => new(Prisoner, 2, 2, 0);
 
@@ -197,7 +198,7 @@ public sealed class ConfinementTests
     }
 
     private void Own(int x, int y, ulong owner) =>
-        _ledger.SetRecord(x, y, new StructureRecord(owner, 0, 0, StructureRotation.North, StructureKind.None));
+        _records.SetRecord(x, y, new StructureRecord(owner, 0, 0, StructureRotation.North, StructureKind.None));
 
     private void WallIn(int size)
     {
@@ -213,12 +214,12 @@ public sealed class ConfinementTests
     private void Put(int x, int y, StructureKind kind)
     {
         _grid.ForcePlaceStructure(x, y, kind);
-        _ledger.SetRecord(x, y, new StructureRecord(Stranger, 0, 0, StructureRotation.North, StructureKind.None));
+        _records.SetRecord(x, y, new StructureRecord(Stranger, 0, 0, StructureRotation.North, StructureKind.None));
     }
 
     private void Clear(int x, int y)
     {
         _ = _grid.TryDemolishStructure(x, y);
-        _ledger.RemoveRecord(x, y);
+        _records.RemoveRecord(x, y);
     }
 }

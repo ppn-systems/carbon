@@ -227,7 +227,7 @@ public sealed class RepairWorldTests
 
         public Items.Repair.RepairTable Table => this.Rules.Repair;
 
-        public BuildingGrid Grid { get; } = new(TestStructures.Shipped);
+        public BuildingGrid Grid { get; } = new(TestStructures.Shipped, PieceListeners.None);
 
         public InventoryService Inventory { get; }
 

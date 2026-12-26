@@ -559,7 +559,7 @@ public sealed class MapNewsTests
     [Fact]
     public void ApplyChunkRefresh_SiteTheClientOnlyLearnsOfHere_BakesAcrossItsBorder()
     {
-        _world.Construction.ImportSite(StructureKind.WoodWall, StructureRotation.North, Footprint.Tile(31, 16), ConstructionStage.Blueprint, 0f);
+        _world.SiteBook.ImportSite(StructureKind.WoodWall, StructureRotation.North, Footprint.Tile(31, 16), ConstructionStage.Blueprint, 0f);
         ChunkDelta answer = this.ServerDelta(static server => server.Buildings.ForcePlaceStructure(16, 16, StructureKind.WoodFloor));
         answer.Buildings.RemoveSite(31, 16); // cancelled on the server
 
@@ -692,12 +692,12 @@ public sealed class MapNewsTests
     public void ApplyStructureChanged_OnlyTheStateOfAPieceOnABridge_BakesItsOwnChunk(StructureKind kind)
     {
         _applier.ApplyStructureChanged(30, 16, (byte)kind, doorState: 0);
-        _world.Construction.SetRecord(30, 16, new StructureRecord(1UL, 0, 0, StructureRotation.North, StructureKind.WoodBridge));
+        _world.Records.SetRecord(30, 16, new StructureRecord(1UL, 0, 0, StructureRotation.North, StructureKind.WoodBridge));
         _applier.World.Changed.Clear();
 
         _applier.ApplyStructureChanged(30, 16, (byte)kind, (byte)DoorState.Open);
 
-        _world.Construction.TryGetRecord(30, 16, out StructureRecord record).Should().BeTrue();
+        _world.Records.TryGetRecord(30, 16, out StructureRecord record).Should().BeTrue();
         record.FloorBeneath.Should().Be(StructureKind.WoodBridge, "the piece still stands on the bridge");
         this.QueuedMeshes.Should().ContainSingle();
     }

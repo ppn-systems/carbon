@@ -12,14 +12,14 @@ namespace Carbon.Maps.Building;
 internal sealed class PlacedPieces
 {
     private readonly BuildingGrid _grid;
-    private readonly ConstructionLedger _ledger;
+    private readonly RecordBook _records;
     private readonly StructureCatalog _catalog;
     private readonly TakeDownWork _takeDown;
 
-    public PlacedPieces(BuildingGrid grid, ConstructionLedger ledger, StructureCatalog catalog, TakeDownWork takeDown)
+    public PlacedPieces(BuildingGrid grid, RecordBook records, StructureCatalog catalog, TakeDownWork takeDown)
     {
         _grid = grid;
-        _ledger = ledger;
+        _records = records;
         _catalog = catalog;
         _takeDown = takeDown;
     }
@@ -30,7 +30,7 @@ internal sealed class PlacedPieces
         // Work on taking a piece down is that piece's: another one on the tile starts from nothing.
         _takeDown.Forget(tileX, tileY);
         _grid.PlaceStructure(tileX, tileY, in tile);
-        _ledger.SetRecord(tileX, tileY, record);
+        _records.SetRecord(tileX, tileY, record);
     }
 
     /// <summary>
@@ -45,7 +45,7 @@ internal sealed class PlacedPieces
             ulong floorOwner = 0UL;
             if (site.IsReplacement && _grid.TryGetStructure(tx, ty, out StructureTile replacedTile) && replacedTile.IsOccupied)
             {
-                if (definition.Category != StructureCategory.Floor && _ledger.TryGetRecord(tx, ty, out StructureRecord prevRecord))
+                if (definition.Category != StructureCategory.Floor && _records.TryGetRecord(tx, ty, out StructureRecord prevRecord))
                 {
                     floorBeneath = prevRecord.FloorBeneath;
                     floorOwner = prevRecord.FloorOwnerId;
@@ -59,7 +59,7 @@ internal sealed class PlacedPieces
             else if (_grid.TryGetStructure(tx, ty, out StructureTile existing) && existing.Category == StructureCategory.Floor)
             {
                 floorBeneath = existing.Type;
-                floorOwner = _ledger.TryGetRecord(tx, ty, out StructureRecord floorRecord) ? floorRecord.OwnerId : 0UL;
+                floorOwner = _records.TryGetRecord(tx, ty, out StructureRecord floorRecord) ? floorRecord.OwnerId : 0UL;
             }
 
             this.Put(tx, ty, in tile, new StructureRecord(site.OwnerId, (byte)(tx - site.Footprint.AnchorX), (byte)(ty - site.Footprint.AnchorY), site.Rotation, floorBeneath, floorOwner));
@@ -72,9 +72,9 @@ internal sealed class PlacedPieces
         _takeDown.Forget(piece.Footprint.AnchorX, piece.Footprint.AnchorY);
         foreach ((int x, int y) in piece.Footprint)
         {
-            StructureKind floorBeneath = _ledger.TryGetRecord(x, y, out StructureRecord record) ? record.FloorBeneath : StructureKind.None;
+            StructureKind floorBeneath = _records.TryGetRecord(x, y, out StructureRecord record) ? record.FloorBeneath : StructureKind.None;
             _ = _grid.TryDemolishStructure(x, y);
-            _ledger.RemoveRecord(x, y);
+            _records.RemoveRecord(x, y);
             if (floorBeneath != StructureKind.None && _catalog.TryGet(floorBeneath, out StructureDefinition floor))
             {
                 StructureTile floorTile = floor.CreateTile();

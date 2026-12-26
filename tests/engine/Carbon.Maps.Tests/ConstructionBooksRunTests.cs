@@ -43,17 +43,18 @@ public sealed class ConstructionBooksRunTests
         private static readonly ulong[] s_owners = [0UL, 1UL, 2UL, 3UL, StructureOwners.Village];
         private static readonly StructureKind[] s_kinds = [StructureKind.WoodWall, StructureKind.Campfire, StructureKind.WoodChest, StructureKind.None];
 
-        private readonly BuildingGrid _grid = new(TestStructures.Shipped);
-        private readonly ConstructionLedger _books;
+        private readonly BuildingGrid _grid = new(TestStructures.Shipped, PieceListeners.None);
+        private readonly SiteBook _sites;
+        private readonly RecordBook _records;
         private readonly List<(int TileX, int TileY)> _anchors = [];
         private DeterministicRandom _random;
 
         public Run(ulong seed)
         {
             _random = new DeterministicRandom(seed);
-            _books = new ConstructionLedger(
-                (x, y, site) => this.Write("site", x, y, Describe(site), this.Reserved(x, y)),
-                (x, y, record) => this.Write("record", x, y, record?.ToString() ?? "-", _books!.RecordCount),
+            _sites = new SiteBook((x, y, site) => this.Write("site", x, y, Describe(site), this.Reserved(x, y)));
+            _records = new RecordBook(
+                (x, y, record) => this.Write("record", x, y, record?.ToString() ?? "-", _records!.Count),
                 (x, y, floor) => this.Write("floor", x, y, floor));
         }
 
@@ -86,34 +87,34 @@ public sealed class ConstructionBooksRunTests
             {
                 case 0:
                 case 1:
-                    _books.AddSite(this.NextSite(x, y));
+                    _sites.AddSite(this.NextSite(x, y));
                     break;
                 case 2:
-                    if (_books.TryGetSiteAt(x, y, out int ax, out int ay, out ConstructionSite there))
+                    if (_sites.TryGetSiteAt(x, y, out int ax, out int ay, out ConstructionSite there))
                     {
                         there.WorkDone += 1f;
-                        _books.NotifySiteChanged(ax, ay, there);
+                        _sites.NotifySiteChanged(ax, ay, there);
                     }
 
                     break;
                 case 3:
-                    this.Write("removeSite", _books.RemoveSite(x, y));
+                    this.Write("removeSite", _sites.RemoveSite(x, y));
                     break;
                 case 4:
                 case 5:
-                    _books.SetRecord(x, y, this.NextRecord());
+                    _records.SetRecord(x, y, this.NextRecord());
                     _grid.ForcePlaceStructure(x, y, s_kinds[_random.NextInt(0, s_kinds.Length)]);
                     break;
                 case 6:
-                    _books.RemoveRecord(x, y);
+                    _records.RemoveRecord(x, y);
                     break;
                 case 7:
-                    _books.ImportSite(
+                    _sites.ImportSite(
                         StructureKind.WoodWall, StructureRotation.East, this.NextFootprint(x, y),
                         _random.NextInt(0, 2) == 0 ? ConstructionStage.Blueprint : ConstructionStage.Frame, _random.NextInt(0, 9));
                     break;
                 case 8:
-                    this.Write("forgetSite", _books.ForgetSite(x, y));
+                    this.Write("forgetSite", _sites.ForgetSite(x, y));
                     break;
                 case 9:
                     if (_random.NextInt(0, 6) == 0)
@@ -123,11 +124,11 @@ public sealed class ConstructionBooksRunTests
 
                     break;
                 case 10:
-                    _books.RemoveRecord(x, y);
+                    _records.RemoveRecord(x, y);
                     _ = _grid.TryDemolishStructure(x, y);
                     break;
                 default:
-                    _books.SetRecord(x, y, this.NextRecord() with { AnchorOffsetX = 0, AnchorOffsetY = 0 });
+                    _records.SetRecord(x, y, this.NextRecord() with { AnchorOffsetX = 0, AnchorOffsetY = 0 });
                     _grid.ForcePlaceStructure(x, y, StructureKind.WoodChest);
                     break;
             }
@@ -152,7 +153,8 @@ public sealed class ConstructionBooksRunTests
                 }
             }
 
-            _books.ApplyChunk(chunkX, chunkY, sites, records);
+            _sites.ApplyChunk(chunkX, chunkY, sites);
+            _records.ApplyChunk(chunkX, chunkY, records);
             this.Write("imported", chunkX, chunkY, sites.Count, records.Count);
         }
 
@@ -168,19 +170,19 @@ public sealed class ConstructionBooksRunTests
             StructureRotation.North,
             _random.NextInt(0, 3) == 0 ? StructureKind.WoodBridge : StructureKind.None);
 
-        private bool Reserved(int x, int y) => _books.IsReserved(x, y);
+        private bool Reserved(int x, int y) => _sites.IsReserved(x, y);
 
         private void Observe(int x, int y)
         {
             string site = "-";
-            if (_books.TryGetSiteAt(x, y, out int ax, out int ay, out ConstructionSite there))
+            if (_sites.TryGetSiteAt(x, y, out int ax, out int ay, out ConstructionSite there))
             {
                 this.Covered++;
                 site = $"{ax},{ay} {Describe(there)}";
             }
 
-            string record = _books.TryGetRecord(x, y, out StructureRecord found) ? found.ToString() : "-";
-            this.Write("observe", x, y, site, this.Reserved(x, y), record, _books.IsOwnedBy(x, y, 1UL), _books.SiteCount, _books.RecordCount);
+            string record = _records.TryGetRecord(x, y, out StructureRecord found) ? found.ToString() : "-";
+            this.Write("observe", x, y, site, this.Reserved(x, y), record, _records.IsOwnedBy(x, y, 1UL), _sites.Count, _records.Count);
         }
 
         private void ObserveEverything()
@@ -195,12 +197,12 @@ public sealed class ConstructionBooksRunTests
 
             foreach (ulong owner in s_owners)
             {
-                this.Write("unpaid", owner, _books.CountUnpaidSites(owner));
+                this.Write("unpaid", owner, _sites.CountUnpaidSites(owner));
                 foreach (StructureKind kind in s_kinds)
                 {
-                    bool any = _books.TryFindLowestOwnedAnchor(owner, _grid, kind, out int lx, out int ly);
+                    bool any = _records.TryFindLowestOwnedAnchor(owner, _grid, kind, out int lx, out int ly);
                     _anchors.Clear();
-                    _books.CollectOwnedAnchors(owner, _grid, kind, _anchors);
+                    _records.CollectOwnedAnchors(owner, _grid, kind, _anchors);
                     this.Found += _anchors.Count;
                     this.Write("owned", owner, kind, any, lx, ly, string.Join(' ', _anchors.Select(a => $"{a.TileX},{a.TileY}")));
                 }

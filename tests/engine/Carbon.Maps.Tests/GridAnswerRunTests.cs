@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Primitives.Random;
@@ -49,16 +50,17 @@ public sealed class GridAnswerRunTests
 
         private readonly List<(int X, int Y)> _beside = [];
         private readonly BuildingGrid _grid;
+        private readonly ChunkBuildingImport _import;
         private DeterministicRandom _random;
 
         public Run(ulong seed)
         {
             _random = new DeterministicRandom(seed);
-            _grid = new BuildingGrid(
-                onStructureChanged: (x, y, tile) => this.Add($"changed {x},{y} {Describe(tile)} {_grid!.Revision}"),
-                onConnectivityUpdated: (x, y, mask) => this.Add($"connected {x},{y} {(int)mask}"),
-                onNoRoofChanged: (x, y, noRoof) => this.Add($"noRoof {x},{y} {noRoof} {_grid!.Revision}"),
-                catalog: TestStructures.Shipped);
+            _grid = new BuildingGrid(TestStructures.Shipped, new PieceListeners(
+                Changed: (x, y, tile) => this.Add($"changed {x},{y} {Describe(tile)} {_grid!.Revision}"),
+                Joined: (x, y, mask) => this.Add($"connected {x},{y} {(int)mask}"),
+                NoRoofChanged: (x, y, noRoof) => this.Add($"noRoof {x},{y} {noRoof} {_grid!.Revision}")));
+            _import = new ChunkBuildingImport(_grid, new SiteBook(), new RecordBook());
         }
 
         public ulong Fingerprint { get; private set; } = 14695981039346656037UL;
@@ -162,7 +164,7 @@ public sealed class GridAnswerRunTests
                 structures[local] = TestStructures.Blueprint(s_kinds[_random.NextInt(0, s_kinds.Length)]);
             }
 
-            _grid.ApplyChunkStructures(chunkX, chunkY, structures);
+            _import.ApplyPieces(chunkX, chunkY, structures);
         }
 
         private void ImportMarks()
@@ -175,7 +177,7 @@ public sealed class GridAnswerRunTests
                 marks[i] = _random.NextInt(0, Chunk2D.Size * Chunk2D.Size);
             }
 
-            _grid.ApplyChunkNoRoof(chunkX, chunkY, marks);
+            _import.ApplyMarks(chunkX, chunkY, marks);
         }
 
         private void Answer()

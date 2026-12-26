@@ -10,7 +10,7 @@ namespace Carbon.Application.World.Construction;
 /// <summary>Places a blueprint, or takes up an open frame, and makes it the builder's order. Call under the world lock.</summary>
 internal sealed class OrderPlacement(
     ConstructionSites sites,
-    ConstructionLedger ledger,
+    SiteBook siteBook,
     PlacementGates gates,
     BuildOrders orders,
     ConstructionFeed feed,
@@ -66,7 +66,7 @@ internal sealed class OrderPlacement(
         }
 
         BuildMutationOutcome delivered = sites.DeliverMaterials(actor, materials, placed.Footprint.AnchorX, placed.Footprint.AnchorY);
-        if (!resumes && FrameLimit.IsOneTooMany(ledger, placed.Footprint.AnchorX, placed.Footprint.AnchorY))
+        if (!resumes && FrameLimit.IsOneTooMany(siteBook, placed.Footprint.AnchorX, placed.Footprint.AnchorY))
         {
             sites.Withdraw(placed.Footprint.AnchorX, placed.Footprint.AnchorY);
             heldBack = true;

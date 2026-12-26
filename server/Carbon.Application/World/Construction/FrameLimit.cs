@@ -14,8 +14,8 @@ internal static class FrameLimit
     public const int MaxUnpaidFrames = 64;
 
     /// <summary>Gets whether the site just placed is one too many.</summary>
-    public static bool IsOneTooMany(ConstructionLedger ledger, int anchorX, int anchorY) =>
-        ledger.TryGetSiteAt(anchorX, anchorY, out _, out _, out ConstructionSite site) &&
+    public static bool IsOneTooMany(SiteBook sites, int anchorX, int anchorY) =>
+        sites.TryGetSiteAt(anchorX, anchorY, out _, out _, out ConstructionSite site) &&
         !site.HasDeliveries &&
-        ledger.CountUnpaidSites(site.OwnerId) > MaxUnpaidFrames;
+        sites.CountUnpaidSites(site.OwnerId) > MaxUnpaidFrames;
 }

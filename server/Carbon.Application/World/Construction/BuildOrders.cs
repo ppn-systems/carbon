@@ -71,7 +71,7 @@ internal sealed class BuildOrders(ConstructionEngine building, ConstructionFeed 
     {
         while (job.Queue.TryTake(out int nextX, out int nextY))
         {
-            if (building.Ledger.TryGetSiteAt(nextX, nextY, out int ax, out int ay, out _))
+            if (building.SiteBook.TryGetSiteAt(nextX, nextY, out int ax, out int ay, out _))
             {
                 this.Start(job, BuildJobKind.Construct, ax, ay);
                 feed.SiteProgress(job, ax, ay, force: true);
@@ -94,7 +94,7 @@ internal sealed class BuildOrders(ConstructionEngine building, ConstructionFeed 
     }
 
     private bool HasFrameAtWork(BuildJob job) =>
-        job.Kind == BuildJobKind.Construct && building.Ledger.TryGetSiteAt(job.TileX, job.TileY, out _, out _, out _);
+        job.Kind == BuildJobKind.Construct && building.SiteBook.TryGetSiteAt(job.TileX, job.TileY, out _, out _, out _);
 
     // A piece left half taken down loses its progress bar on clients, unless another builder is at it.
     private void EndBar(BuildJob job)
