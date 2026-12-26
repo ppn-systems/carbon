@@ -8,7 +8,7 @@ namespace Carbon.Maps.Building.Construction;
 
 /// <summary>
 /// <see cref="IConstructionEnvironment"/> backed by a <see cref="ChunkWorld2D"/>. Terrain reads use
-/// <see cref="ChunkWorld2D.PeekTileAtWorld"/> so validation never generates chunks.
+/// <see cref="TileGround.PeekTile"/> so validation never generates chunks.
 /// </summary>
 public sealed class ChunkConstructionEnvironment : IConstructionEnvironment
 {
@@ -25,7 +25,7 @@ public sealed class ChunkConstructionEnvironment : IConstructionEnvironment
     }
 
     /// <inheritdoc/>
-    public MapTile GetTerrain(int worldTileX, int worldTileY) => _world.PeekTileAtWorld(worldTileX, worldTileY);
+    public MapTile GetTerrain(int worldTileX, int worldTileY) => _world.Ground.PeekTile(worldTileX, worldTileY);
 
     /// <inheritdoc/>
     /// <remarks>
@@ -33,8 +33,8 @@ public sealed class ChunkConstructionEnvironment : IConstructionEnvironment
     /// blocks construction until cleared.
     /// </remarks>
     public bool HasSolidProp(int worldTileX, int worldTileY) =>
-        _world.HasActivePropAt(worldTileX, worldTileY) ||
-        _world.HasGrowingTreeAt(worldTileX, worldTileY);
+        _world.Props.HasActivePropAt(worldTileX, worldTileY) ||
+        _world.Props.HasGrowingTreeAt(worldTileX, worldTileY);
 
     /// <inheritdoc/>
     public bool IsOccupiedByEntity(int worldTileX, int worldTileY) => _isEntityAt?.Invoke(worldTileX, worldTileY) ?? false;

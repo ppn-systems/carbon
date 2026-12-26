@@ -387,7 +387,7 @@ public sealed class LivingWildsTests : IDisposable
         _batch.End();
 
         _batch.Begin();
-        foreach (Carbon.Maps.Data.Chunk2D chunk in world.ActiveChunks)
+        foreach (Carbon.Maps.Data.Chunk2D chunk in world.Chunks.Active)
         {
             foreach (MapProp prop in chunk.Props)
             {

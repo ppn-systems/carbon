@@ -127,7 +127,7 @@ public sealed class LandBossLairSource : ILairSource
             return false;
         }
 
-        MapTile center = _world.PeekTileAtWorld(tx, ty);
+        MapTile center = _world.Ground.PeekTile(tx, ty);
         // Props are not asked for: an unloaded chunk has none, so a tree would move the lair away once a player came near.
         if (!center.IsDryGround || !this.MatchesBiome(center.Biome))
         {
@@ -143,7 +143,7 @@ public sealed class LandBossLairSource : ILairSource
                     continue;
                 }
 
-                MapTile neighbor = _world.PeekTileAtWorld(tx + dx, ty + dy);
+                MapTile neighbor = _world.Ground.PeekTile(tx + dx, ty + dy);
                 if (!neighbor.IsDryGround)
                 {
                     return false;

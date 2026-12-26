@@ -198,7 +198,7 @@ internal static class PavingBaker
 
                 if (slab.X == cx && slab.Y == cy && slab.Worn)
                 {
-                    BakeSlabWear(in t, px, py, u, slab, world.PeekTileAtWorld(wtx, wty).Biome);
+                    BakeSlabWear(in t, px, py, u, slab, world.Ground.PeekTile(wtx, wty).Biome);
                 }
             }
         }
@@ -334,7 +334,7 @@ internal static class PavingBaker
         BiomeKind.LushPlains or BiomeKind.AncientForest or BiomeKind.BlossomWoods or BiomeKind.TropicalJungle or
         BiomeKind.MistySwamp or BiomeKind.Savanna;
 
-    private static bool IsGrass(ChunkWorld2D world, int tx, int ty) => IsGreen(world.PeekTileAtWorld(tx, ty).Biome);
+    private static bool IsGrass(ChunkWorld2D world, int tx, int ty) => IsGreen(world.Ground.PeekTile(tx, ty).Biome);
 
     // Grass in clumps along an edge that starts at (x, y) and runs along (ax, ay); (ix, iy) points into the paving.
     // Bare curb of 2 to 5 units, or a longer stretch now and then, then blades of uneven length that reach both over

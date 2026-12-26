@@ -59,7 +59,7 @@ internal static class FarmInteraction
                     }
                 }
                 else if (can && item is not null && held.Durability < MaxDurability(session, held.ItemId) &&
-                    session.ChunkWorld.GetWaterTierAt(centre) != WaterDepthTier.Dry)
+                    session.ChunkWorld.Water.GetWaterTierAt(centre) != WaterDepthTier.Dry)
                 {
                     kind = InteractionKind.FarmFill;
                 }

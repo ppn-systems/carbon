@@ -85,7 +85,7 @@ public sealed class FairFightArenaTests
         {
             for (int cx = -12; cx <= 12; cx++)
             {
-                Chunk2D chunk = world.Chunks.GetOrCreateChunk(cx, cy);
+                Chunk2D chunk = world.Chunks.Chunks.GetOrCreate(cx, cy);
                 for (int i = 0; i < chunk.Props.Count; i++)
                 {
                     MapProp prop = chunk.Props[i];

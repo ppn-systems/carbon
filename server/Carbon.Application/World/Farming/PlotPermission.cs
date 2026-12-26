@@ -35,7 +35,7 @@ internal sealed class PlotPermission
 
     public BuildOutcomeCode Check(ulong ownerId, StructureKind type, int tileX, int tileY)
     {
-        if (!BuildingFoundation.IsFarmland(_chunkWorld.GetTileAtWorld(tileX, tileY).Biome))
+        if (!BuildingFoundation.IsFarmland(_chunkWorld.Chunks.LoadTile(tileX, tileY).Biome))
         {
             return _noFarmland.Refuse(ownerId);
         }

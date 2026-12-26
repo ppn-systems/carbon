@@ -47,10 +47,10 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     {
         int tx = (int)MathF.Floor(worldPosition.X / _world.TileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _world.TileSize);
-        MapTile tile = _world.PeekTileAtWorld(tx, ty);
+        MapTile tile = _world.Ground.PeekTile(tx, ty);
         biome = tile.Biome;
         return tile.IsDryGround &&
-               !_world.HasSolidPropAt(tx, ty) &&
+               !_world.Props.HasSolidPropAt(tx, ty) &&
                !this.IsBlockedByLandmark(tx, ty);
     }
 
@@ -59,9 +59,9 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     {
         int tx = (int)MathF.Floor(worldPosition.X / _world.TileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _world.TileSize);
-        tier = _world.GetWaterTierAt(worldPosition);
+        tier = _world.Water.GetWaterTierAt(worldPosition);
         return tier != WaterDepthTier.Dry &&
-               !_world.HasSolidPropAt(tx, ty) &&
+               !_world.Props.HasSolidPropAt(tx, ty) &&
                !this.IsBlockedByLandmark(tx, ty) &&
                !this.IsBlockedByBuilding(tx, ty);
     }

@@ -129,7 +129,7 @@ internal sealed partial class GatheringRun
         {
             for (int y = fromY; y <= toY; y++)
             {
-                _ = this.World.Chunks.GetOrCreateChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)).Props.RemoveAll(static _ => true);
+                _ = this.World.Chunks.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)).Props.RemoveAll(static _ => true);
                 this.World.Chunks.LayTile(x, y, plain);
             }
         }
@@ -138,12 +138,12 @@ internal sealed partial class GatheringRun
     public void Lay(MapPropKind kind, int x, int y, TreeGrowthStage stage = TreeGrowthStage.Mature)
     {
         Vector2 at = Centre(x, y);
-        this.World.Chunks.GetOrCreateChunk(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)).Props.Add(
+        this.World.Chunks.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)).Props.Add(
             MapProp.Create(kind, Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), at.X, at.Y, 10f, isSolid: false, 0u, 0u));
         if (stage != TreeGrowthStage.Mature)
         {
             PropRegrowthRules rules = RegrowthWorldFixture.Rules();
-            this.World.Chunks.TrySetTreeStageAt(x, y, stage, rules.Trees.StateOf(kind, stage), 0UL, out _).Should().BeTrue();
+            this.World.Chunks.PropEdits.Trees.TrySetTreeStageAt(x, y, stage, rules.Trees.StateOf(kind, stage), 0UL, out _).Should().BeTrue();
         }
     }
 
@@ -170,7 +170,7 @@ internal sealed partial class GatheringRun
         }
     }
 
-    public bool IsGone(int x, int y) => this.World.Chunks.TryGetPropAt(x, y, out MapProp prop) && prop.Destructibility.IsDestroyed;
+    public bool IsGone(int x, int y) => this.World.Chunks.Props.TryGetPropAt(x, y, out MapProp prop) && prop.Destructibility.IsDestroyed;
 
     /// <summary>Swings on the tick until the prop on the tile is gone or nothing changes it.</summary>
     public void Swing(int x, int y, Vector2? aim = null, int swings = 40)
@@ -181,7 +181,7 @@ internal sealed partial class GatheringRun
             this.Line($"swing {this.World.EnqueueAttackInput(Conn, 0UL, aim ?? Centre(x, y), 0)}");
             this.Step(1);
             this.Note($"swung {i}");
-            float now = this.World.Chunks.TryGetPropAt(x, y, out MapProp prop) ? prop.Destructibility.CurrentDurability : 0f;
+            float now = this.World.Chunks.Props.TryGetPropAt(x, y, out MapProp prop) ? prop.Destructibility.CurrentDurability : 0f;
             if (now == last)
             {
                 break;

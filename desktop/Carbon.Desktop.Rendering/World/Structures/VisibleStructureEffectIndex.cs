@@ -44,7 +44,7 @@ internal sealed class VisibleStructureEffectIndex
     {
         ArgumentNullException.ThrowIfNull(chunkWorld);
         int revision = chunkWorld.Buildings.Revision;
-        int residency = chunkWorld.ResidencyRevision;
+        int residency = chunkWorld.Chunks.ResidencyRevision;
         if (ReferenceEquals(_world, chunkWorld) && _revision == revision && _residency == residency)
         {
             return false;
@@ -70,7 +70,7 @@ internal sealed class VisibleStructureEffectIndex
             return;
         }
 
-        foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
+        foreach (Chunk2D chunk in chunkWorld.Chunks.Active)
         {
             int baseCellX = chunk.ChunkX << 1;
             int baseCellY = chunk.ChunkY << 1;

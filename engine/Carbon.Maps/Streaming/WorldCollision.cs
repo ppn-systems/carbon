@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Maps.Building;
+using Carbon.Maps.Navigation;
 using Carbon.Physics.Obstacles;
 
 namespace Carbon.Maps.Streaming;
@@ -17,14 +19,12 @@ internal sealed class WorldCollision
     private readonly BuildingCollision _buildings;
 
     /// <summary>Initializes a new instance of the <see cref="WorldCollision"/> class.</summary>
-    /// <param name="world">The world to collide against.</param>
-    /// <param name="surface">The heights bodies stand on in that world.</param>
-    public WorldCollision(ChunkWorld2D world, CliffSurface surface)
+    public WorldCollision(TileGround ground, PieceStore pieces, BridgeDecks decks, TileWalkabilityGrid walkability, CliffSurface surface, ChunkStreamer chunks)
     {
-        _ground = new GroundCollision(world, surface, new CutCornerCollision(world.TileSize));
-        _lips = new CliffLipCollision(world, surface);
-        _trunks = new TrunkCollision(world);
-        _buildings = new BuildingCollision(world.Buildings, world.TileSize);
+        _ground = new GroundCollision(ground, decks, walkability, surface, new CutCornerCollision(ground.TileSize));
+        _lips = new CliffLipCollision(ground, decks, walkability, surface);
+        _trunks = new TrunkCollision(chunks, ground.TileSize);
+        _buildings = new BuildingCollision(pieces, ground.TileSize);
     }
 
     /// <summary>

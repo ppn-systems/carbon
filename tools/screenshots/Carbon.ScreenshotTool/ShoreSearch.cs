@@ -52,12 +52,12 @@ internal static class ShoreSearch
 
     /// <summary>Gets whether a tile is dry land with water to stand beside it, to the east.</summary>
     public static bool IsShoreFacingEast(ChunkWorld2D world, Vector2 centre) =>
-        world.GetWaterTierAt(centre) == WaterDepthTier.Dry &&
-        world.GetWaterTierAt(centre + new Vector2(world.TileSize, 0f)) != WaterDepthTier.Dry &&
-        world.GetWaterTierAt(centre + new Vector2(world.TileSize * 3f, 0f)) != WaterDepthTier.Dry;
+        world.Water.GetWaterTierAt(centre) == WaterDepthTier.Dry &&
+        world.Water.GetWaterTierAt(centre + new Vector2(world.TileSize, 0f)) != WaterDepthTier.Dry &&
+        world.Water.GetWaterTierAt(centre + new Vector2(world.TileSize * 3f, 0f)) != WaterDepthTier.Dry;
 
     /// <summary>Gets whether a tile is shallow water with water further east.</summary>
     public static bool IsShallowFacingEast(ChunkWorld2D world, Vector2 centre) =>
-        world.GetWaterTierAt(centre) is WaterDepthTier.Shallow or WaterDepthTier.Shore &&
-        world.GetWaterTierAt(centre + new Vector2(world.TileSize * 3f, 0f)) != WaterDepthTier.Dry;
+        world.Water.GetWaterTierAt(centre) is WaterDepthTier.Shallow or WaterDepthTier.Shore &&
+        world.Water.GetWaterTierAt(centre + new Vector2(world.TileSize * 3f, 0f)) != WaterDepthTier.Dry;
 }

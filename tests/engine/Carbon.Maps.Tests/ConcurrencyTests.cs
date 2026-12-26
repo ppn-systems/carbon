@@ -46,17 +46,17 @@ public sealed class ConcurrencyTests
             if (i % 8 == 0)
             {
                 (int x, int y) = props[i / 8];
-                _ = world.TryDamagePropAt(x, y, 1_000_000f, byte.MaxValue, respawnAtTick: 0UL, out _);
+                _ = world.PropEdits.Strikes.TryDamagePropAt(x, y, 1_000_000f, byte.MaxValue, respawnAtTick: 0UL, out _);
             }
 
-            _ = world.GetTileAtWorld(sx + i, sy + (i % 5));
-            _ = world.PeekTileAtWorld(sx - i, sy - i);
+            _ = world.Chunks.LoadTile(sx + i, sy + (i % 5));
+            _ = world.Ground.PeekTile(sx - i, sy - i);
             world.UpdateAroundPosition(world.SpawnWorldPosition, 2, 4);
         });
 
         foreach ((int x, int y) in props)
         {
-            Assert.True(world.TryGetPropAt(x, y, out MapProp after));
+            Assert.True(world.Props.TryGetPropAt(x, y, out MapProp after));
             Assert.True(after.Destructibility.IsDestroyed);
         }
     }
@@ -65,7 +65,7 @@ public sealed class ConcurrencyTests
     private static List<(int X, int Y)> DestructibleProps(ChunkWorld2D world, int count)
     {
         (int sx, int sy) = world.SpawnTile;
-        Chunk2D chunk = world.GetOrCreateChunk(Chunk2D.ToChunkCoord(sx), Chunk2D.ToChunkCoord(sy));
+        Chunk2D chunk = world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(sx), Chunk2D.ToChunkCoord(sy));
         List<(int X, int Y)> found =
         [
             .. chunk.Props

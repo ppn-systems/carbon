@@ -98,7 +98,7 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
                 return new WorldMutationOutcome(OpStatus.RateLimited, 0);
             }
 
-            if (!_chunkWorld.TryGetPropAt(tileX, tileY, out MapProp existing) ||
+            if (!_chunkWorld.Props.TryGetPropAt(tileX, tileY, out MapProp existing) ||
                 existing.Type == MapPropKind.None ||
                 existing.Destructibility.IsDestroyed)
             {

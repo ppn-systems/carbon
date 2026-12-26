@@ -9,19 +9,19 @@ namespace Carbon.Maps.Streaming;
 /// What stops a body with one terrain mask as it moves (ADR-144): a building, ground closed to it and a step it cannot
 /// take. A deck is ground to all but a water creature.
 /// </summary>
-internal readonly struct WayBarrier(ChunkWorld2D world, uint terrainMask) : IRayBarrier
+internal readonly struct WayBarrier(RayTerrain terrain, uint terrainMask) : IRayBarrier
 {
     public bool Closes(int fromX, int fromY, int x, int y)
     {
-        if (world.Buildings.IsSolidAt(x, y))
+        if (terrain.Pieces.IsSolidAt(x, y))
         {
             return true;
         }
 
-        MapTile tile = world.PeekTileAtWorld(x, y);
+        MapTile tile = terrain.Ground.PeekTile(x, y);
         // Only solid ground has anything for a deck to carry a body over.
-        bool deck = tile.IsSolid && !TerrainMask.IsWaterBound(terrainMask) && world.IsBridgeAtWorld(x, y);
+        bool deck = tile.IsSolid && !TerrainMask.IsWaterBound(terrainMask) && terrain.Decks.IsBridgeAt(x, y);
         return ClosedGround.Closes(tile, deck, terrainMask) ||
-            ((x != fromX || y != fromY) && !world.NavGrid.CanTraverse(fromX, fromY, x, y, terrainMask));
+            ((x != fromX || y != fromY) && !terrain.Walkability.CanTraverse(fromX, fromY, x, y, terrainMask));
     }
 }

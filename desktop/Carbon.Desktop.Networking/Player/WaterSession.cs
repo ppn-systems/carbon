@@ -60,7 +60,7 @@ internal sealed class WaterSession
             return new WaterView(SwimState.Walking, WaterDepthTier.Dry, 0f, oxygen, max);
         }
 
-        WaterDepthTier tier = world.GetWaterTierAt(position);
-        return new WaterView(WaterRules.SwimStateOf(tier), tier, world.GetWaterDepthAt(position), oxygen, max);
+        WaterDepthTier tier = world.Water.GetWaterTierAt(position);
+        return new WaterView(WaterRules.SwimStateOf(tier), tier, world.Water.GetWaterDepthAt(position), oxygen, max);
     }
 }
