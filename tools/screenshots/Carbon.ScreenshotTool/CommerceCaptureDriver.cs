@@ -154,14 +154,14 @@ internal sealed class CommerceCaptureDriver(IWorldSession session, HudOverlayRen
             session.CopyInventorySlots(bag);
             for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
             {
-                _ = hud.State.TradeBasket.AddFromBag(i, bag[i], trader, wholeStack: true);
+                _ = hud.State.TradeBasket.Sale.AddFromBag(i, bag[i], trader, wholeStack: true);
             }
 
             _done = 1;
             return;
         }
 
-        Console.WriteLine($"[Subject] sale warning framed: {hud.State.TradeBasket.SellLines.Count} lines");
+        Console.WriteLine($"[Subject] sale warning framed: {hud.State.TradeBasket.Sale.Lines.Count} lines");
         _ready = true;
     }
 

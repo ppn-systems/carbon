@@ -53,7 +53,7 @@ public sealed class TraderRestockTests : IDisposable
     public void Sync_RestockTimeIsUp_AsksOnceAndTheBasketFollowsTheNewStock()
     {
         this.Open(Stock(TraderKind.Merchant, epoch: 1, secondsLeft: 60));
-        _ = _state.TradeBasket.AddFromStock(0, _state.Trader!, 1);
+        _ = _state.TradeBasket.Cart.AddFromStock(0, _state.Trader!, 1);
         _interaction.Sync(1);
         _trading.DidNotReceive().TryOpen(Trader);
 
@@ -66,7 +66,7 @@ public sealed class TraderRestockTests : IDisposable
         this.Open(restocked);
 
         _state.Trader.Should().BeSameAs(restocked);
-        _state.TradeBasket.BuyLines.Should().BeEmpty("the trader no longer offers what was in the cart");
+        _state.TradeBasket.Cart.Lines.Should().BeEmpty("the trader no longer offers what was in the cart");
         _trading.Received(1).TryOpen(Trader);
     }
 

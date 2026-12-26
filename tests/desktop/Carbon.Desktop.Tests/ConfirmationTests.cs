@@ -201,14 +201,14 @@ public sealed class ConfirmationTests : IDisposable
         TradeBasket basket = new();
         ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         bag[0] = new ItemSlot(4U, 3, UpgradeLevel: 2);
-        basket.AddFromBag(0, bag[0], view, wholeStack: false).Should().BeTrue();
+        basket.Sale.AddFromBag(0, bag[0], view, wholeStack: false).Should().BeTrue();
 
-        basket.PressSell(trader, Trader, 10.0).Should().Be(TradeBasketStep.ConfirmEnhanced);
-        basket.PressSell(trader, Trader, 10.1).Should().Be(TradeBasketStep.Nothing, "a double click is one press");
-        basket.AddFromBag(0, bag[0], view, wholeStack: false).Should().BeTrue();
-        basket.SellNeedsEnhancedConfirm.Should().BeTrue("the amount changed");
-        basket.PressSell(trader, Trader, 11.0).Should().Be(TradeBasketStep.ConfirmEnhanced);
-        basket.PressSell(trader, Trader, 12.0).Should().Be(TradeBasketStep.Sent);
+        basket.Sale.Press(trader, Trader, 10.0).Should().Be(TradeBasketStep.ConfirmEnhanced);
+        basket.Sale.Press(trader, Trader, 10.1).Should().Be(TradeBasketStep.Nothing, "a double click is one press");
+        basket.Sale.AddFromBag(0, bag[0], view, wholeStack: false).Should().BeTrue();
+        basket.Sale.Warnings.NeedsEnhancedConfirm.Should().BeTrue("the amount changed");
+        basket.Sale.Press(trader, Trader, 11.0).Should().Be(TradeBasketStep.ConfirmEnhanced);
+        basket.Sale.Press(trader, Trader, 12.0).Should().Be(TradeBasketStep.Sent);
     }
 
     private static MailContents Letter(long gold) =>

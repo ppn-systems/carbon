@@ -157,7 +157,7 @@ public sealed class WindowFocusControlsTests : IDisposable
 
         this.TradeControls().Should().BeEquivalentTo(empty);
 
-        _state.TradeBasket.AddFromStock(0, trader, 1).Should().BeTrue();
+        _state.TradeBasket.Cart.AddFromStock(0, trader, 1).Should().BeTrue();
         RectangleF row = layout.StockRow(0);
         RectangleF stepper = TradeModalLayout.StockStepper(in row);
         this.TradeControls().Should().BeEquivalentTo(empty.Concat(

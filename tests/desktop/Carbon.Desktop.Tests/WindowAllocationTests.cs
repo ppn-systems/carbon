@@ -70,6 +70,7 @@ using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
+using Carbon.Economy.Trading;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
@@ -406,10 +407,10 @@ public sealed class WindowAllocationTests : IDisposable
         this.PutInBag(0, sword, upgradeLevel: 2);
         this.PutInBag(1, sword);
         TradeBasket basket = new();
-        basket.AddFromStock(0, trader, 2).Should().BeTrue();
+        basket.Cart.AddFromStock(0, trader, 2).Should().BeTrue();
         ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         _world.CopyInventorySlots(bag);
-        basket.AddFromBag(0, bag[0], trader, wholeStack: true).Should().BeTrue();
+        basket.Sale.AddFromBag(0, bag[0], trader, wholeStack: true).Should().BeTrue();
         TradeModalWidget widget = new();
         _world.Items.GetDisplayName(sword).Should().Be("Iron Sword", "the window draws the synced names");
 
@@ -421,6 +422,51 @@ public sealed class WindowAllocationTests : IDisposable
         {
             HudWindowFrame frame = new(
                 _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, onARow, 0f, 1f);
+            widget.Render(in frame, trader, basket, -1, 0, pointerDown: false);
+        }).Should().Be(0L);
+    }
+
+    [Fact]
+    public void TradeWindow_WithAFullBasket_AllocatesNothing()
+    {
+        uint sword = StarterGameCatalog.IronSword;
+        ushort[] stock = new ushort[TraderCatalog.MaxSlots];
+        int[] prices = new int[stock.Length];
+        ushort[] left = new ushort[stock.Length];
+        for (int i = 0; i < stock.Length; i++)
+        {
+            (stock[i], prices[i], left[i]) = ((ushort)sword, 10, 3);
+        }
+
+        TraderView trader = new(
+            1UL, TraderKind.Blacksmith, 0L, DateTimeOffset.MaxValue,
+            stock, prices, left, left, [(ushort)sword], [700], CanRepair: true);
+        for (int i = 0; i < SaleBasket.MaxLines; i++)
+        {
+            this.PutInBag(i, sword, upgradeLevel: 2);
+        }
+
+        ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+        _world.CopyInventorySlots(bag);
+        TradeBasket basket = new();
+        for (int i = 0; i < SaleBasket.MaxLines; i++)
+        {
+            basket.Sale.AddFromBag(i, bag[i], trader, wholeStack: true).Should().BeTrue();
+        }
+
+        for (int i = 0; i < stock.Length; i++)
+        {
+            basket.Cart.AddFromStock(i, trader, 1).Should().BeTrue();
+        }
+
+        TradeModalWidget widget = new();
+        using GameFontSet fonts = new(_font);
+
+        this.Allocated(() =>
+        {
+            HudWindowFrame frame = new(
+                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, default, 0f, 1f);
+            basket.Sync(trader, bag);
             widget.Render(in frame, trader, basket, -1, 0, pointerDown: false);
         }).Should().Be(0L);
     }

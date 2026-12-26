@@ -208,9 +208,9 @@ public sealed class MerchantRecordedRunTests
         ItemRules rules = new SyncedItemCatalog().Rules;
         _trader = Stock(3L, [12, 500], [9, 2], [2, 4, 100]);
         this.Frame("bought again");
-        _calls.Add($"added {_basket.AddRawMaterials(_bag, _trader, rules)}");
+        _calls.Add($"added {_basket.Sale.AddRawMaterials(_bag, _trader, rules)}");
         this.Frame("raw materials");
-        _calls.Add($"added {_basket.AddRawMaterials(_bag, _trader, rules)}");
+        _calls.Add($"added {_basket.Sale.AddRawMaterials(_bag, _trader, rules)}");
         this.Frame("raw materials again");
         this.Press("stock", TradeWindowTarget.Stock, 0);
         this.Press("clear the cart", TradeWindowTarget.ClearBuy);
@@ -224,11 +224,11 @@ public sealed class MerchantRecordedRunTests
         foreach (TradeBatchError error in Enum.GetValues<TradeBatchError>())
         {
             TradeBatchReply reply = new(1UL, TradeBatchKind.Sell, OpStatus.Invalid, error, 0);
-            _record.Add($"{error}: {TradeBasket.DescribeFailure(reply, usesDiamonds: false)} | {TradeBasket.DescribeFailure(reply, usesDiamonds: true)}");
+            _record.Add($"{error}: {TradeRefusalTexts.Failure(reply, usesDiamonds: false)} | {TradeRefusalTexts.Failure(reply, usesDiamonds: true)}");
         }
 
         TradeBatchReply far = new(1UL, TradeBatchKind.Sell, OpStatus.OutOfRange, TradeBatchError.None, 0);
-        _record.Add($"far: {TradeBasket.DescribeFailure(far, usesDiamonds: false)}");
+        _record.Add($"far: {TradeRefusalTexts.Failure(far, usesDiamonds: false)}");
     }
 
     private static TraderView Stock(long epoch, int[] prices, ushort[] left, int[] sells) =>
@@ -287,13 +287,13 @@ public sealed class MerchantRecordedRunTests
 
     private string Held()
     {
-        string sale = string.Join(' ', _basket.SellLines.Select(static l => $"{l.Slot}:{l.ItemId}x{l.Quantity}@{l.UnitPrice}+{l.UpgradeLevel}"));
-        string cart = string.Join(' ', _basket.BuyLines.Select(static l => $"{l.Slot}:{l.ItemId}x{l.Quantity}@{l.UnitPrice}"));
+        string sale = string.Join(' ', _basket.Sale.Lines.Select(static l => $"{l.Slot}:{l.ItemId}x{l.Quantity}@{l.UnitPrice}+{l.UpgradeLevel}"));
+        string cart = string.Join(' ', _basket.Cart.Lines.Select(static l => $"{l.Slot}:{l.ItemId}x{l.Quantity}@{l.UnitPrice}"));
         string saleFlags = Flags(
-            (_basket.IsSellPending, "waits"), (_basket.SellPricesChanged, "moved"),
-            (_basket.SellNeedsEnhancedConfirm, "forged"), (_basket.SellNeedsFavoriteConfirm, "favourite"));
-        string cartFlags = Flags((_basket.IsBuyPending, "waits"), (_basket.BuyPricesChanged, "moved"));
-        return $"[sale {sale}={_basket.SellTotal}{saleFlags} | cart {cart}={_basket.BuyTotal}{cartFlags}]";
+            (_basket.Sale.IsPending, "waits"), (_basket.Sale.PricesChanged, "moved"),
+            (_basket.Sale.Warnings.NeedsEnhancedConfirm, "forged"), (_basket.Sale.Warnings.NeedsFavoriteConfirm, "favourite"));
+        string cartFlags = Flags((_basket.Cart.IsPending, "waits"), (_basket.Cart.PricesChanged, "moved"));
+        return $"[sale {sale}={_basket.Sale.Total}{saleFlags} | cart {cart}={_basket.Cart.Total}{cartFlags}]";
     }
 
     private static string Flags(params ReadOnlySpan<(bool On, string Name)> flags)
