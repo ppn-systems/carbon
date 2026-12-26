@@ -49,8 +49,6 @@ internal static class WorldSeams
 
         internal Application.World.Replication.ChunkDeltaServer ChunkDeltas => world.Features.ChunkDeltas;
 
-        internal Application.World.Construction.BuildingService Building => world.Features.Building;
-
         internal RunningHunts Hunts => world.Features.RunningHunts;
 
         internal MapSources MapSources => world.Features.MapSources;
@@ -257,7 +255,16 @@ internal static class WorldSeams
         lock (world.Gate)
         {
             BuildActor actor = new(StructureOwners.OwnerIdOf(characterId), tileX, tileY, byte.MaxValue);
-            return world.Features.Construction.PlaceCreativeInstant(in actor, tileX, tileY, type, rotation).Code;
+            return world.Features.CreativeBuilding.Place(in actor, tileX, tileY, type, rotation).Code;
+        }
+    }
+
+    /// <summary>Damages the structure on the tile as a monster does.</summary>
+    internal static BuildOutcomeCode DamageStructureFromMonster(this AuthoritativeWorld world, int tileX, int tileY, float damage)
+    {
+        lock (world.Gate)
+        {
+            return world.Features.Strikes.ByMonster(tileX, tileY, damage);
         }
     }
 

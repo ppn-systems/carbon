@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building.Structures;
 using System;
 using System.Numerics;
 using Carbon.Abstractions.World;
@@ -23,7 +24,7 @@ internal sealed class TileReach
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly ConstructionService _construction;
+    private readonly StructureCatalog _catalog;
     private readonly CombatService _combat;
     private readonly float _tileSize;
 
@@ -32,20 +33,20 @@ internal sealed class TileReach
         PlayerRegistry players,
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
-        ConstructionService construction,
+        StructureCatalog catalog,
         CombatService combat,
         float tileSize)
     {
         _players = players;
         _simulation = simulation;
         _chunkWorld = chunkWorld;
-        _construction = construction;
+        _catalog = catalog;
         _combat = combat;
         _tileSize = tileSize;
     }
 
     /// <summary>Gets <c>structures.json</c>'s <c>placementReachTiles</c> (audit DUP-1).</summary>
-    public float PlacementReachTiles => _construction.Catalog.Rules.PlacementReachTiles;
+    public float PlacementReachTiles => _catalog.Rules.PlacementReachTiles;
 
     private ThingReach BuildReach => new(this.PlacementReachTiles, ReachMeasure.ToTileCentre);
 
@@ -82,6 +83,9 @@ internal sealed class TileReach
         failure = default;
         return true;
     }
+
+    /// <summary>Gets the tile a world position lies on.</summary>
+    public (int X, int Y) TileAt(Vector2 point) => ((int)MathF.Floor(point.X / _tileSize), (int)MathF.Floor(point.Y / _tileSize));
 
     /// <summary>Gets whether the tile is in reach and in sight.</summary>
     public bool IsInSight(Entity entity, int tileX, int tileY) =>

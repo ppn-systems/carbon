@@ -39,7 +39,7 @@ internal sealed class PlayerActionContext(
     BoatService boats,
     MountService mounts,
     WorldTables tables,
-    BuildingService building,
+    HandPlacement hand,
     FastTravelService fastTravel,
     WarHorn warHorn,
     CharacterProgressionService progression,
@@ -69,7 +69,7 @@ internal sealed class PlayerActionContext(
     public bool TryBeginEating(PlayerState state, in ItemSlot activeSlot) => survival.TryBeginEatingActiveSlotLocked(state, in activeSlot);
 
     public bool UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
-        building.PlaceFromHand(state, attackerPos, activeSlot, archetype);
+        hand.Place(state, archetype);
 
     public bool TryRequestHomeRecall(PlayerState state) => fastTravel.QueueHomeRecallLocked(state);
 

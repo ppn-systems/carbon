@@ -3,15 +3,22 @@
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Farming;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
 namespace Carbon.Application.World.Construction;
 
 /// <summary>Who may build on a player's land in one world; the sprinklers follow each change.</summary>
-internal sealed class BuildRightsRequests(Lock gate, BuildingService building, FarmFields? fields, WorldCommandQueue commands) : IWorldBuildRightsService, IWorldCommandHandler
+internal sealed class BuildRightsRequests(
+    Lock gate,
+    PlayerRegistry players,
+    BuildPermissionBook book,
+    FarmFields? fields,
+    WorldCommandQueue commands) : IWorldBuildRightsService, IWorldCommandHandler
 {
     /// <inheritdoc/>
     public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.UpdateBuildPermission];
@@ -31,7 +38,17 @@ internal sealed class BuildRightsRequests(Lock gate, BuildingService building, F
     /// <summary>Gives or takes the right of the character of that name, known to this world.</summary>
     public OpStatus TryUpdate(ulong connectionId, string targetCharacterName, bool allow)
     {
-        OpStatus status = building.TryUpdateBuildPermission(connectionId, targetCharacterName, allow);
+        if (string.IsNullOrWhiteSpace(targetCharacterName))
+        {
+            return OpStatus.Invalid;
+        }
+
+        OpStatus status;
+        lock (gate)
+        {
+            status = book.UpdateLocked(players, connectionId, targetCharacterName, allow);
+        }
+
         this.RefreshSprinklers(status);
         return status;
     }
@@ -39,13 +56,34 @@ internal sealed class BuildRightsRequests(Lock gate, BuildingService building, F
     /// <summary>The same for a character found in another world.</summary>
     public OpStatus TryShare(ulong connectionId, Guid guestCharacterId, bool allow)
     {
-        OpStatus status = building.TryShareWithCharacter(connectionId, guestCharacterId, allow);
+        OpStatus status;
+        lock (gate)
+        {
+            status = book.UpdateLocked(players, connectionId, guestCharacterId, allow);
+        }
+
         this.RefreshSprinklers(status);
         return status;
     }
 
-    /// <summary>Gets whether this world knows a character of the name.</summary>
-    public bool TryFindCharacter(string name, out Guid characterId) => building.TryFindCharacter(name, out characterId);
+    /// <summary>Gets whether this world knows a character of the name. Takes the world lock.</summary>
+    public bool TryFindCharacter(string name, out Guid characterId)
+    {
+        lock (gate)
+        {
+            return BuildPermissionBook.TryFindLocked(players, name, out characterId);
+        }
+    }
+
+    /// <summary>Loads persisted shared build and door rows on world startup (ADR-046 D3).</summary>
+    public void Load(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants)
+    {
+        ArgumentNullException.ThrowIfNull(grants);
+        lock (gate)
+        {
+            book.LoadLocked(grants);
+        }
+    }
 
     /// <summary>Lays the sprinklers out again after the rights changed; takes the world lock.</summary>
     public void RefreshSprinklers(OpStatus status)

@@ -153,7 +153,7 @@ public sealed class WaystoneTravelWorldTests
             Vector2 at = this.World.Simulation.Entities.GetTransform(this.Hero.Entity).Position;
             this.NearX = (int)MathF.Floor(at.X / 32f) + 1;
             this.Y = (int)MathF.Floor(at.Y / 32f);
-            ulong owner = Carbon.Application.World.Construction.ConstructionService.OwnerIdOf(_character);
+            ulong owner = StructureOwners.OwnerIdOf(_character);
             this.Build(this.NearX, this.Y, owner);
             this.Build(this.FarX, this.Y, owner);
         }

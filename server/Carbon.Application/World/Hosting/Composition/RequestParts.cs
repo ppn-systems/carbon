@@ -40,8 +40,8 @@ internal sealed class RequestParts
                 built.Ground.BagReplicator),
             built.Ground.Commands);
         this.SurvivalRequests = new(built.Environment.Survival, built.Conflict.Death, built.Ground.Commands);
-        this.BuildingRequests = new(built.Command.Building, built.Ground.Commands);
-        this.BuildRightsRequests = new(built.Gate, built.Command.Building, built.Field.Fields, built.Ground.Commands);
+        this.BuildingRequests = new(built.Building.Placements, built.Building.Structures, built.Building.DoorRequests, built.Ground.Commands);
+        this.BuildRightsRequests = new(built.Gate, built.Ground.Players, built.Creature.Permissions, built.Field.Fields, built.Ground.Commands);
         this.WaystoneRequests = new(built.Gate, built.Field.FastTravel, built.Ground.Commands);
         this.CommandExecutor = new(
             new PlayerCommandGates(built.Conflict.Death, built.Character.BagLocks, built.Ground.Players),

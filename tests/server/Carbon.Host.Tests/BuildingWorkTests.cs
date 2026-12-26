@@ -4,8 +4,10 @@ using System;
 using Carbon.Maps.Data;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Application.World.Players;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Construction;
+using Carbon.Economy.Loot;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
@@ -23,7 +25,7 @@ using Xunit;
 
 namespace Carbon.Host.Tests;
 
-public sealed class ConstructionServiceTests
+public sealed class BuildingWorkTests
 {
     private const float TileSize = 32f;
 
@@ -35,7 +37,7 @@ public sealed class ConstructionServiceTests
         ItemArchetype bestTool = h.BestTool();
         ItemSlot[] inventory = [ItemSlot.Empty, new ItemSlot(bestTool.Id, 1), ItemSlot.Empty];
 
-        h.Construction.TryCreateActor(player, Guid.NewGuid(), inventory, out BuildActor actor).Should().BeTrue();
+        h.Actors.TryCreate(player, Guid.NewGuid(), inventory, out BuildActor actor).Should().BeTrue();
 
         (actor.TileX, actor.TileY).Should().Be((3, -2));
         actor.ToolTier.Should().Be(bestTool.HarvestTier);
@@ -49,8 +51,8 @@ public sealed class ConstructionServiceTests
         Entity player = h.Simulation.SpawnEntity(Vector2.Zero, 7f);
         Guid character = Guid.NewGuid();
 
-        _ = h.Construction.TryCreateActor(player, character, [], out BuildActor first);
-        _ = h.Construction.TryCreateActor(player, character, [], out BuildActor second);
+        _ = h.Actors.TryCreate(player, character, [], out BuildActor first);
+        _ = h.Actors.TryCreate(player, character, [], out BuildActor second);
 
         second.ActorId.Should().Be(first.ActorId, "ownership must survive reconnects of the same character");
     }
@@ -62,7 +64,7 @@ public sealed class ConstructionServiceTests
         Entity player = h.Simulation.SpawnEntity(Vector2.Zero, 7f);
         h.Simulation.DespawnEntity(player);
 
-        h.Construction.TryCreateActor(player, Guid.NewGuid(), [], out _).Should().BeFalse();
+        h.Actors.TryCreate(player, Guid.NewGuid(), [], out _).Should().BeFalse();
     }
 
     [Fact]
@@ -71,7 +73,7 @@ public sealed class ConstructionServiceTests
         Harness h = new();
         h.ChunkWorld.Buildings.ForcePlaceStructure(4, 5, StructureKind.WoodWall);
 
-        h.Construction.DamageStructure(new BuildActor(1UL, 4, 6, 0), 4, 5, 1_000_000f);
+        h.Strikes.ByPlayer(new BuildActor(1UL, 4, 6, 0), 4, 5, 1_000_000f);
 
         h.ChunkWorld.Buildings.TryGetStructure(4, 5, out _).Should().BeFalse();
         h.Outbound.Pending.StructureChanges.Should().ContainSingle(c => c.TileX == 4 && c.TileY == 5)
@@ -85,7 +87,7 @@ public sealed class ConstructionServiceTests
     {
         Harness h = new();
 
-        h.Construction.DamageStructure(new BuildActor(1UL, 4, 6, 0), 4, 5, 10f);
+        h.Strikes.ByPlayer(new BuildActor(1UL, 4, 6, 0), 4, 5, 10f);
 
         h.Outbound.Pending.StructureChanges.Should().BeEmpty();
         h.DirtyChunks.Should().BeEmpty();
@@ -101,7 +103,7 @@ public sealed class ConstructionServiceTests
         {
             int tile = (corner * Chunk2D.Size) - 1;
             h.DirtyChunks.Clear();
-            placed = h.Construction.PlaceCreativeInstant(new BuildActor(1UL, tile, tile, 0), tile, tile, StructureKind.RugLarge, StructureRotation.North);
+            placed = h.Creative.Place(new BuildActor(1UL, tile, tile, 0), tile, tile, StructureKind.RugLarge, StructureRotation.North);
             if (placed.IsSuccess)
             {
                 h.DirtyChunks.Should().BeEquivalentTo(
@@ -122,9 +124,10 @@ public sealed class ConstructionServiceTests
     public void StepJob_NoJob_DoesNothing()
     {
         Harness h = new();
-        BuildJob job = new();
+        PlayerState builder = h.Builder(0);
+        BuildJob job = builder.Build;
 
-        h.Construction.StepJob(job, new BuildActor(1UL, 0, 0, 0), new NoMaterials(), 10f, connectionId: 1UL);
+        h.Jobs.Advance(builder, new BuildActor(1UL, 0, 0, 0), new NoMaterials(), 10f);
 
         job.Kind.Should().Be(BuildJobKind.None);
         h.Outbound.Pending.ConstructionChanges.Should().BeEmpty();
@@ -133,7 +136,7 @@ public sealed class ConstructionServiceTests
     [Fact]
     public void ToOutcome_ReportsTheRevisionOnlyOnSuccess()
     {
-        ConstructionService.ToOutcome(BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied), 7U)
+        BuildReplies.ToOutcome(BuildMutationOutcome.Fail(BuildOutcomeCode.PermissionDenied), 7U)
             .Should().Be(new WorldMutationOutcome(OpStatus.Forbidden, 0U));
     }
 
@@ -142,7 +145,7 @@ public sealed class ConstructionServiceTests
     {
         Harness h = new();
 
-        h.Construction.ChunkRevision(100, 100).Should().Be(0U);
+        BuildReplies.RevisionAt(h.ChunkWorld, 100, 100).Should().Be(0U);
     }
 
     [Fact]
@@ -154,7 +157,7 @@ public sealed class ConstructionServiceTests
         {
             int x = i % 64;
             int y = i / 64;
-            if (h.Construction.PlaceBlueprint(new BuildActor(1UL, x, y, 1), new BuildJob(), new NoMaterials(), x, y, StructureKind.WoodFloor, StructureRotation.North, 0, out _).IsSuccess)
+            if (h.Orders.Place(new BuildActor(1UL, x, y, 1), new BuildJob(), new NoMaterials(), x, y, StructureKind.WoodFloor, StructureRotation.North, 0, out _).IsSuccess)
             {
                 open++;
             }
@@ -169,11 +172,11 @@ public sealed class ConstructionServiceTests
             int y = 64 + (i / 64);
             BuildActor actor = new(1UL, x, y, 1);
             BuildJob job = new();
-            BuildMutationOutcome empty = h.Construction.PlaceBlueprint(actor, job, new NoMaterials(), x, y, StructureKind.WoodFloor, StructureRotation.North, 0, out bool heldBack);
+            BuildMutationOutcome empty = h.Orders.Place(actor, job, new NoMaterials(), x, y, StructureKind.WoodFloor, StructureRotation.North, 0, out bool heldBack);
             if (heldBack)
             {
                 refused = empty;
-                paid = h.Construction.PlaceBlueprint(actor, job, new EndlessMaterials(), x, y, StructureKind.WoodFloor, StructureRotation.North, 0, out _);
+                paid = h.Orders.Place(actor, job, new EndlessMaterials(), x, y, StructureKind.WoodFloor, StructureRotation.North, 0, out _);
             }
         }
 
@@ -185,12 +188,13 @@ public sealed class ConstructionServiceTests
     public void StepJob_AStoredSiteWithAnItemItsCostNoLongerNames_LaysItBesideAndMarksTheChunk()
     {
         Harness h = new();
-        BuildJob job = new();
+        PlayerState builder = h.Builder(0);
+        BuildJob job = builder.Build;
         ConstructionSite? site = null;
         int x = 0;
         for (; site is null && x < 64; x++)
         {
-            if (h.Construction.PlaceBlueprint(new BuildActor(1UL, x, 0, 1), job, new NoMaterials(), x, 0, StructureKind.WoodFloor, StructureRotation.North, 0, out _).IsSuccess)
+            if (h.Orders.Place(new BuildActor(1UL, x, 0, 1), job, new NoMaterials(), x, 0, StructureKind.WoodFloor, StructureRotation.North, 0, out _).IsSuccess)
             {
                 _ = h.ChunkWorld.Construction.TryGetSiteAt(x, 0, out _, out _, out site);
             }
@@ -200,7 +204,7 @@ public sealed class ConstructionServiceTests
         site!.SetDelivered("coal", 4);
         h.DirtyChunks.Clear();
 
-        h.Construction.StepJob(job, new BuildActor(1UL, job.TileX, 0, 1), new NoMaterials(), 1f, connectionId: 1UL);
+        h.Jobs.Advance(builder, new BuildActor(1UL, job.TileX, 0, 1), new NoMaterials(), 1f);
 
         h.Drops.Should().ContainSingle().Which.Item.Quantity.Should().Be(4);
         site.GetDelivered("coal").Should().Be(0);
@@ -221,34 +225,35 @@ public sealed class ConstructionServiceTests
     private sealed class Harness
     {
         private readonly ItemRules _rules = ItemRules.LoadShippedDefaults();
+        private readonly BuildingRig _rig;
 
         public Harness()
         {
             this.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(42UL), TileSize, 0.0008f);
-            this.Construction = new ConstructionService(
-                this.ChunkWorld,
-                StructureCatalog.LoadEmbedded(),
-                (_, _) => false,
-                this.Simulation,
-                TileSize,
-                TestTables.Of(_rules),
-                this.Outbound,
-                this.DirtyChunks,
-                (_, _) => (0, 1),
-                (pos, item) => this.Drops.Add((pos, item)));
+            _rig = new BuildingRig(this.ChunkWorld, this.Simulation, TestTables.Of(_rules), TileSize);
         }
 
         public WorldSimulation Simulation { get; } = new();
 
         public ChunkWorld2D ChunkWorld { get; }
 
-        public OutboundTickBuffer Outbound { get; } = new();
+        public OutboundTickBuffer Outbound => _rig.Outbound;
 
-        public HashSet<long> DirtyChunks { get; } = [];
+        public HashSet<long> DirtyChunks => _rig.DirtyChunks;
 
-        public List<(Vector2 Position, ItemSlot Item)> Drops { get; } = [];
+        public IEnumerable<GroundDrop> Drops => _rig.Loot.Entries;
 
-        public ConstructionService Construction { get; }
+        public BuildActors Actors => _rig.Actors;
+
+        public CreativeBuilding Creative => _rig.Creative;
+
+        public JobWork Jobs => _rig.Jobs;
+
+        public OrderPlacement Orders => _rig.Orders;
+
+        public StructureStrikes Strikes => _rig.Strikes;
+
+        public PlayerState Builder(int tileX) => BuildingRig.Builder(this.Simulation, 1UL, tileX, 0, TileSize);
 
         public ItemArchetype BestTool()
         {

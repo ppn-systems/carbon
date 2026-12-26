@@ -403,7 +403,7 @@ public sealed partial class WorldMessageStreamTests
                 this.Sink.Note("battles", world.Defence.Battles.Count);
             }
 
-            void Break(int x, int y) => this.Sink.Note($"break {world.Building.DamageStructureFromMonster(x, y, 1_000_000f)}", x - sx, y - sy);
+            void Break(int x, int y) => this.Sink.Note($"break {world.DamageStructureFromMonster(x, y, 1_000_000f)}", x - sx, y - sy);
 
             // A post two tiles east of the owner, walls above it and a watered plot two tiles below.
             void Base(CharacterRecord record, int x)

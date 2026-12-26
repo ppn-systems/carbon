@@ -18,6 +18,7 @@ using Carbon.Application.World.Combat;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
+using Carbon.Maps.Building;
 using Carbon.Application.World.Creative;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Deeds;
@@ -119,9 +120,10 @@ internal sealed class WorldFeatures
     public required ProjectileImpactService ProjectileImpacts { get; init; }
     public required PlayerAttackStep PlayerAttacks { get; init; }
     public required PetStep Pets { get; init; }
-    public required BuildingService Building { get; init; }
-    public required DoorService Doors { get; init; }
-    public required MonsterSiegeService Siege { get; init; }
+    public required BuildJobSteps BuildJobs { get; init; }
+    public required DoorRound DoorRound { get; init; }
+    public required Doorways Doorways { get; init; }
+    public required MonsterSiege Siege { get; init; }
     public required MonsterBlowReactions Blows { get; init; }
     public required DespawnStep Despawns { get; init; }
     public required FishingLines Fishing { get; init; }
@@ -201,7 +203,12 @@ internal sealed class WorldFeatures
     public required CodexSaver CodexSaver { get; init; }
     public required CombatService Combat { get; init; }
     public required Entity[] CombatHitScratch { get; init; }
-    public required ConstructionService Construction { get; init; }
+    public required ConstructionEngine Construction { get; init; }
+    public required PlacementRequests Placements { get; init; }
+    public required StructureRequests Structures { get; init; }
+    public required DoorRequests DoorRequests { get; init; }
+    public required StructureStrikes Strikes { get; init; }
+    public required CreativeBuilding CreativeBuilding { get; init; }
     public required CreativeFlight CreativeFlight { get; init; }
     public required CreativeHand CreativeHand { get; init; }
     public required CreativeModes CreativeModes { get; init; }

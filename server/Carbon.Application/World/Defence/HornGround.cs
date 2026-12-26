@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
@@ -18,7 +17,7 @@ namespace Carbon.Application.World.Defence;
 /// and no faction's. Call under the world lock.
 /// </summary>
 internal sealed class HornGround(
-    WorldSimulation simulation, ChunkWorld2D chunkWorld, GuardPosts posts, ConstructionService construction, WorldKind worldKind,
+    WorldSimulation simulation, ChunkWorld2D chunkWorld, GuardPosts posts, StructureCatalog catalog, WorldKind worldKind,
     int villageSafeMarginTiles, float tileSize)
 {
     private readonly Func<int, int, bool> _stands = posts.Stands;
@@ -53,18 +52,19 @@ internal sealed class HornGround(
             return DefencePhase.Forbidden;
         }
 
-        int reach = construction.Catalog.Rules.Defence.HornReachTiles;
+        int reach = catalog.Rules.Defence.HornReachTiles;
         if (!PostSearch.TryFind(reach, tileX, tileY, _stands, out postX, out postY))
         {
             return DefencePhase.NoPost;
         }
 
-        if (construction.IsFactionProtected(postX, postY))
+        ownerId = chunkWorld.Construction.TryGetRecord(postX, postY, out StructureRecord record) ? record.OwnerId : 0UL;
+        if (StructureOwners.IsFaction(ownerId))
         {
+            ownerId = 0UL;
             return DefencePhase.Forbidden;
         }
 
-        ownerId = chunkWorld.Construction.TryGetRecord(postX, postY, out StructureRecord record) ? record.OwnerId : 0UL;
         return ownerId == StructureOwners.OwnerIdOf(state.SourceCharacter.Id) ? null : DefencePhase.NoRights;
     }
 }
