@@ -26,6 +26,7 @@ A handler reads the request, submits a command and replies. It holds no rules an
 - Validate everything first, so a refused command changes nothing.
 - A command that changes the bag must be refused while a trade is open. Register it as a bag command; no test catches the omission.
 - Gameplay rolls use the server's secret entropy, never the world seed.
+- What runs a command is a world feature; `carbon-repo-navigation` says how one is added.
 
 ## Sending
 
