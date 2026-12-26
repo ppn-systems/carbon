@@ -412,7 +412,7 @@ public sealed class FairFightWorldTests
         {
             (int x, int y) = this.ChestTile;
             this.World.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.CryptChest);
-            this.World.Crypts.SeedCavernChestLocked(x, y);
+            this.World.CryptFill.SeedLocked(x, y);
             this.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta).Should().BeTrue();
             delta!.Contents.SetChest(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), new ChestState { FilledAtUnixMs = this.Chest.FilledAtUnixMs });
             this.Time.Advance(TimeSpan.FromHours(3));

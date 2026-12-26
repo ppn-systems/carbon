@@ -131,7 +131,9 @@ internal static class WorldSeams
 
         internal Application.World.FastTravel.TravelPlaces TravelPlaces => world.Features.TravelPlaces;
 
-        internal Application.World.Caverns.CavernCryptCoordinator Crypts => world.Features.Crypts;
+        internal Application.World.Caverns.CryptChestFill CryptFill => world.Features.CryptFill;
+
+        internal Application.World.Caverns.CryptRefill CryptRefill => world.Features.CryptRefill;
 
         internal StructureCatalog StructureCatalog => world.Features.Construction.Catalog;
 

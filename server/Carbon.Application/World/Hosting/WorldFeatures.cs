@@ -261,7 +261,9 @@ internal sealed class WorldFeatures
     public required CreativeHand CreativeHand { get; init; }
     public required CreativeModes CreativeModes { get; init; }
     public required CreatureSystems Creatures { get; init; }
-    public required CavernCryptCoordinator Crypts { get; init; }
+    public required CryptChestFill CryptFill { get; init; }
+
+    public required CryptRefill CryptRefill { get; init; }
     public required Combat.PlayerDamageService Damage { get; init; }
     public required Combat.MonsterDeath Deaths { get; init; }
 
