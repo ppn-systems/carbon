@@ -356,7 +356,7 @@ public sealed class CharacterPersistenceTests
         public Harness()
         {
             ItemRules rules = ItemRules.LoadShippedDefaults();
-            NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped), 32f, TestTables.Of(rules), new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
+            NeedsService needs = new(this.Simulation, new BuildingGrid(TestStructures.Shipped, PieceListeners.None), 32f, TestTables.Of(rules), new NeedsConfig(), null, TestGameplayEntropy.Create(1UL));
             StatusEffectService? statusEffects = null;
             StatusSaveCodec savedStatuses = new(() => statusEffects!.Catalog, 30);
             statusEffects = new StatusEffectService(this.Simulation, 30, null, savedStatuses);

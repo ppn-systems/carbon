@@ -32,15 +32,18 @@ public sealed class ChunkDeltaLoadTests
     [Fact]
     public void ApplyChunk_AnEmptyRow_StillRemovesWhatTheChunkHeld()
     {
-        ConstructionLedger ledger = new();
-        ledger.ImportSite(StructureKind.WoodWall, StructureRotation.North, Footprint.Tile(33, 34), ConstructionStage.Blueprint, 0f);
-        ledger.SetRecord(40, 40, new StructureRecord(7UL, 0, 0, StructureRotation.North, StructureKind.WoodWall));
+        SiteBook sites = new();
+        RecordBook records = new();
+        sites.ImportSite(StructureKind.WoodWall, StructureRotation.North, Footprint.Tile(33, 34), ConstructionStage.Blueprint, 0f);
+        records.SetRecord(40, 40, new StructureRecord(7UL, 0, 0, StructureRotation.North, StructureKind.WoodWall));
 
-        ledger.ApplyChunk(0, 0, new System.Collections.Generic.Dictionary<int, ConstructionSite>(), new System.Collections.Generic.Dictionary<int, StructureRecord>());
-        ledger.SiteCount.Should().Be(1, "another chunk's row leaves this one alone");
+        sites.ApplyChunk(0, 0, new System.Collections.Generic.Dictionary<int, ConstructionSite>());
+        records.ApplyChunk(0, 0, new System.Collections.Generic.Dictionary<int, StructureRecord>());
+        sites.Count.Should().Be(1, "another chunk's row leaves this one alone");
 
-        ledger.ApplyChunk(1, 1, new System.Collections.Generic.Dictionary<int, ConstructionSite>(), new System.Collections.Generic.Dictionary<int, StructureRecord>());
-        ledger.SiteCount.Should().Be(0);
-        ledger.RecordCount.Should().Be(0);
+        sites.ApplyChunk(1, 1, new System.Collections.Generic.Dictionary<int, ConstructionSite>());
+        records.ApplyChunk(1, 1, new System.Collections.Generic.Dictionary<int, StructureRecord>());
+        sites.Count.Should().Be(0);
+        records.Count.Should().Be(0);
     }
 }

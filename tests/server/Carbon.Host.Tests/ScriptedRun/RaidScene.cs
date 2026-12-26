@@ -81,10 +81,10 @@ internal sealed class RaidScene(TranscriptSink text, ManualClock clock, GameEcon
         _ground.Stage.Step(2);
 
         _ground.Place(keeper, x, y, StructureKind.GuardPost);
-        world.Chunks.Construction.TryGetRecord(x, y, out StructureRecord record);
-        world.Chunks.Construction.SetRecord(x, y, record with { OwnerId = StructureOwners.Village });
+        world.Chunks.Records.TryGetRecord(x, y, out StructureRecord record);
+        world.Chunks.Records.SetRecord(x, y, record with { OwnerId = StructureOwners.Village });
         _ground.Blow(Keeper, "faction post");
-        world.Chunks.Construction.SetRecord(x, y, record);
+        world.Chunks.Records.SetRecord(x, y, record);
 
         world.Doors.IsClosed = true;
         _ground.Blow(Keeper, "closing");

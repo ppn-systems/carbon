@@ -49,11 +49,10 @@ public sealed class BuildingGridTests
         public Recorder(ulong seed)
         {
             _random = new DeterministicRandom(seed);
-            _grid = new BuildingGrid(
-                onStructureChanged: (x, y, tile) => this.Write("changed", x, y, this.Describe(tile), this.State(x, y)),
-                onConnectivityUpdated: (x, y, mask) => this.Write("connected", x, y, (int)mask, _grid!.Revision),
-                onNoRoofChanged: (x, y, noRoof) => this.Write("noRoof", x, y, noRoof, _grid!.Revision),
-                catalog: TestStructures.Shipped);
+            _grid = new BuildingGrid(TestStructures.Shipped, new PieceListeners(
+                Changed: (x, y, tile) => this.Write("changed", x, y, this.Describe(tile), this.State(x, y)),
+                Joined: (x, y, mask) => this.Write("connected", x, y, (int)mask, _grid!.Revision),
+                NoRoofChanged: (x, y, noRoof) => this.Write("noRoof", x, y, noRoof, _grid!.Revision)));
         }
 
         public ulong Fingerprint { get; private set; } = 14695981039346656037UL;

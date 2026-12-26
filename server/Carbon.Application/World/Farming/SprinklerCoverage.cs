@@ -41,10 +41,10 @@ internal sealed class SprinklerCoverage
         Sprinkler? now = null;
         if (_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) && FarmingRules.IsSprinkler(tile.Type) && !tile.IsDestroyed)
         {
-            ulong owner = _chunkWorld.Construction.TryGetRecord(tileX, tileY, out StructureRecord record) ? record.OwnerId : 0;
+            ulong owner = _chunkWorld.Records.TryGetRecord(tileX, tileY, out StructureRecord record) ? record.OwnerId : 0;
             now = new Sprinkler(owner, _rules.SprinklerRadiusOf(tile.Type));
         }
-        else if (_chunkWorld.Construction.TryGetSiteAt(tileX, tileY, out _, out _, out ConstructionSite site) && FarmingRules.IsSprinkler(site.Type))
+        else if (_chunkWorld.SiteBook.TryGetSiteAt(tileX, tileY, out _, out _, out ConstructionSite site) && FarmingRules.IsSprinkler(site.Type))
         {
             now = new Sprinkler(site.OwnerId, Radius: 0);
         }

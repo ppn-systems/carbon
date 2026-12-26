@@ -498,10 +498,10 @@ public sealed class VillageGenerationTests
         Assert.NotEmpty(touched);
         Assert.Equal(0, materializer.Materialize(sx, sy));
         Assert.Equal(first, world.Buildings.StructureCount);
-        Assert.Equal(first, world.Construction.RecordCount);
+        Assert.Equal(first, world.Records.Count);
         foreach (KeyValuePair<(int X, int Y), StructureTile> kvp in world.Buildings.PlacedStructures)
         {
-            Assert.True(world.Construction.TryGetRecord(kvp.Key.X, kvp.Key.Y, out StructureRecord record));
+            Assert.True(world.Records.TryGetRecord(kvp.Key.X, kvp.Key.Y, out StructureRecord record));
             Assert.Equal(StructureOwners.Village, record.OwnerId);
         }
 
@@ -527,12 +527,12 @@ public sealed class VillageGenerationTests
         }
 
         Assert.Equal(world.Buildings.StructureCount, restored.Buildings.StructureCount);
-        Assert.Equal(world.Construction.RecordCount, restored.Construction.RecordCount);
+        Assert.Equal(world.Records.Count, restored.Records.Count);
         foreach (KeyValuePair<(int X, int Y), StructureTile> kvp in world.Buildings.PlacedStructures)
         {
             Assert.True(restored.Buildings.TryGetStructure(kvp.Key.X, kvp.Key.Y, out StructureTile tile));
             Assert.Equal(kvp.Value.Type, tile.Type);
-            Assert.True(restored.Construction.TryGetRecord(kvp.Key.X, kvp.Key.Y, out StructureRecord record));
+            Assert.True(restored.Records.TryGetRecord(kvp.Key.X, kvp.Key.Y, out StructureRecord record));
             Assert.Equal(StructureOwners.Village, record.OwnerId);
         }
     }

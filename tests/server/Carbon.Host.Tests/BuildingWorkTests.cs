@@ -196,7 +196,7 @@ public sealed class BuildingWorkTests
         {
             if (h.Orders.Place(new BuildActor(1UL, x, 0, 1), job, new NoMaterials(), x, 0, StructureKind.WoodFloor, StructureRotation.North, 0, out _).IsSuccess)
             {
-                _ = h.ChunkWorld.Construction.TryGetSiteAt(x, 0, out _, out _, out site);
+                _ = h.ChunkWorld.SiteBook.TryGetSiteAt(x, 0, out _, out _, out site);
             }
         }
 

@@ -100,13 +100,13 @@ public sealed class StoredStructureTests
     public void ForcePlaceStructure_EditedCatalog_PlacesItsTileAndNothingForAnUnknownKind()
     {
         StructureCatalog edited = Edit(StructureKind.WoodWall, (_, wall) => wall["passability"] = "Standable");
-        BuildingGrid grid = new(edited);
+        BuildingGrid grid = new(edited, PieceListeners.None);
 
         grid.ForcePlaceStructure(1, 1, StructureKind.WoodWall);
 
         grid.IsSolidAt(1, 1).Should().BeFalse();
 
-        BuildingGrid without = new(Edit(StructureKind.WoodWall, (structures, wall) => structures.Remove(wall)));
+        BuildingGrid without = new(Edit(StructureKind.WoodWall, (structures, wall) => structures.Remove(wall)), PieceListeners.None);
         int revision = without.Revision;
         without.ForcePlaceStructure(1, 1, StructureKind.WoodWall);
 

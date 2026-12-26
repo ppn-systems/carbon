@@ -39,11 +39,11 @@ internal sealed class PlotFootings
         ownerId = 0;
         if (_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile tile) && tile.Type == StructureKind.FarmPlot && !tile.IsDestroyed)
         {
-            ownerId = _chunkWorld.Construction.TryGetRecord(tileX, tileY, out StructureRecord record) ? record.OwnerId : 0;
+            ownerId = _chunkWorld.Records.TryGetRecord(tileX, tileY, out StructureRecord record) ? record.OwnerId : 0;
             return true;
         }
 
-        if (_chunkWorld.Construction.TryGetSiteAt(tileX, tileY, out _, out _, out ConstructionSite site) && site.Type == StructureKind.FarmPlot)
+        if (_chunkWorld.SiteBook.TryGetSiteAt(tileX, tileY, out _, out _, out ConstructionSite site) && site.Type == StructureKind.FarmPlot)
         {
             ownerId = site.OwnerId;
             return true;
