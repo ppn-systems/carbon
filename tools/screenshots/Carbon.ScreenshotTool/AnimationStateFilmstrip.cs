@@ -23,6 +23,8 @@ using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.Rendering.World.Actors;
 
+using Carbon.ScreenshotTool.Sheets;
+
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
@@ -50,7 +52,7 @@ internal static class AnimationStateFilmstrip
         (WorldActorCatalog.FrostWolf, "Frost Wolf", false),
         (WorldActorCatalog.RockGolem, "Rock Golem", false),
         (WorldActorCatalog.AshWraith, "Ash Wraith", false),
-        (ArtShowcaseRunner.ElderRootwarden, "Rootwarden (boss)", true),
+        (LandBosses.ElderRootwarden, "Rootwarden (boss)", true),
         (0, "Hero", false),
     ];
 
@@ -66,9 +68,9 @@ internal static class AnimationStateFilmstrip
 
     private static readonly (ushort RigId, string Label, bool ReduceMotion, bool Low)[] s_bossDeathRows =
     [
-        (ArtShowcaseRunner.ElderRootwarden, "Rootwarden", false, false),
-        (ArtShowcaseRunner.ElderRootwarden, "Rootwarden\nReduce Motion", true, false),
-        (ArtShowcaseRunner.ElderRootwarden, "Rootwarden\nLow", false, true),
+        (LandBosses.ElderRootwarden, "Rootwarden", false, false),
+        (LandBosses.ElderRootwarden, "Rootwarden\nReduce Motion", true, false),
+        (LandBosses.ElderRootwarden, "Rootwarden\nLow", false, true),
     ];
 
     // (rig id or 0 for the hero, facing, label).

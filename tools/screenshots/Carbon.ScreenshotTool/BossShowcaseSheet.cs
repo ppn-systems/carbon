@@ -21,6 +21,8 @@ using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Rendering;
 
+using Carbon.ScreenshotTool.Sheets;
+
 namespace Carbon.ScreenshotTool;
 
 /// <summary>
@@ -39,9 +41,9 @@ internal static class BossShowcaseSheet
     // (archetype, name, lair biomes, drop, signature attack kind, shape, area radius, half-angle degrees, impact VFX).
     private static readonly (ushort ArchetypeId, string Name, string Lair, string Drop, AttackKind Kind, AttackAreaShape Shape, float Radius, float HalfAngleDeg, VfxClipId Vfx)[] s_bosses =
     [
-        (ArtShowcaseRunner.ElderRootwarden, "ELDER ROOTWARDEN", "AncientForest / BlossomWoods", "Rootwarden Heart", AttackKind.Spell, AttackAreaShape.Circle, 86f, 0f, VfxClipId.SmokeSlamLarge),
-        (ArtShowcaseRunner.MireMatriarch, "MIRE MATRIARCH", "MistySwamp / TropicalJungle", "Matriarch Gland", AttackKind.Spell, AttackAreaShape.Circle, 90f, 0f, VfxClipId.PoisonGasRing),
-        (ArtShowcaseRunner.TempestRoc, "TEMPEST ROC", "AlpinePeaks", "Tempest Plume", AttackKind.Spell, AttackAreaShape.Circle, 56f, 0f, VfxClipId.LightningStrikeLarge),
+        (LandBosses.ElderRootwarden, "ELDER ROOTWARDEN", "AncientForest / BlossomWoods", "Rootwarden Heart", AttackKind.Spell, AttackAreaShape.Circle, 86f, 0f, VfxClipId.SmokeSlamLarge),
+        (LandBosses.MireMatriarch, "MIRE MATRIARCH", "MistySwamp / TropicalJungle", "Matriarch Gland", AttackKind.Spell, AttackAreaShape.Circle, 90f, 0f, VfxClipId.PoisonGasRing),
+        (LandBosses.TempestRoc, "TEMPEST ROC", "AlpinePeaks", "Tempest Plume", AttackKind.Spell, AttackAreaShape.Circle, 56f, 0f, VfxClipId.LightningStrikeLarge),
     ];
 
     // Round 4 phased bosses (archetypes 138-140, data-only), on their own page so the rows keep their height.
