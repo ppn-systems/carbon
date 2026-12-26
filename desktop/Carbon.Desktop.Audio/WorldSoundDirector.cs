@@ -116,25 +116,11 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
     /// <summary>Voices a forge animation beat (replaces the old <c>[ForgeSfx]</c> console line).</summary>
     /// <param name="cue">Forge beat.</param>
-    public void OnForgeCue(ForgeSfxCue cue) => _audio.Play(cue switch
-    {
-        ForgeSfxCue.ChargeStart => AudioCueIds.ForgeCharge,
-        ForgeSfxCue.HammerStrike => AudioCueIds.ForgeHammer,
-        ForgeSfxCue.SuccessChime => AudioCueIds.ForgeSuccess,
-        ForgeSfxCue.DullClank => AudioCueIds.ForgeNoChange,
-        ForgeSfxCue.Crack => AudioCueIds.ForgeCrack,
-        ForgeSfxCue.Shatter or _ => AudioCueIds.ForgeShatter,
-    });
+    public void OnForgeCue(ForgeSfxCue cue) => _audio.Play(WorldSoundCues.ForgeCue(cue));
 
-    /// <summary>Voices a player-to-player trade moment (ADR-059): request, button, swap, or an end without one.</summary>
+    /// <summary>Voices a player-to-player trade moment.</summary>
     /// <param name="cue">Trade moment.</param>
-    public void OnPlayerTradeCue(PlayerTradeSfxCue cue) => _audio.Play(cue switch
-    {
-        PlayerTradeSfxCue.Invite => AudioCueIds.UiNotify,
-        PlayerTradeSfxCue.Button => AudioCueIds.UiClick,
-        PlayerTradeSfxCue.Completed => AudioCueIds.TradeSell,
-        PlayerTradeSfxCue.Ended or _ => AudioCueIds.UiError,
-    });
+    public void OnPlayerTradeCue(PlayerTradeSfxCue cue) => _audio.Play(WorldSoundCues.PlayerTradeCue(cue));
 
     /// <summary>Voices a HUD toast.</summary>
     public void OnNotification() => _audio.Play(AudioCueIds.UiNotify);
@@ -248,7 +234,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         }
         else if (!wasGrounded && grounded)
         {
-            _audio.Play(frame.Swim == SwimState.Walking ? AudioCueIds.Land : AudioCueIds.Splash);
+            _audio.Play(WorldSoundCues.LandingCue(frame.Swim));
         }
 
         bool inDeepWater = frame.Swim is SwimState.Swimming or SwimState.Diving;
@@ -328,7 +314,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         {
             if (frame.TraderOpen)
             {
-                _audio.Play(frame.Gold < _previous.Gold ? AudioCueIds.TradeBuy : AudioCueIds.TradeSell);
+                _audio.Play(WorldSoundCues.TradeCue(frame.Gold < _previous.Gold));
             }
             else if (frame.Gold > _previous.Gold)
             {
@@ -359,24 +345,24 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         if (frame.EnchantSerial != _previous.EnchantSerial)
         {
             _audio.Play(AudioCueIds.EnchantRoll);
-            _audio.Play(frame.EnchantSucceeded ? AudioCueIds.EnchantSuccess : AudioCueIds.EnchantFail);
+            _audio.Play(WorldSoundCues.EnchantCue(frame.EnchantSucceeded));
         }
 
         if (frame.RepairSerial != _previous.RepairSerial)
         {
-            _audio.Play(frame.RepairSucceeded ? AudioCueIds.Repair : AudioCueIds.UiError);
+            _audio.Play(WorldSoundCues.RepairCue(frame.RepairSucceeded));
         }
 
         foreach (DoorMove door in frame.DoorsMoved.Span)
         {
-            _audio.PlayAt(door.Opened ? AudioCueIds.DoorOpen : AudioCueIds.DoorClose, door.Position);
+            _audio.PlayAt(WorldSoundCues.DoorCue(door.Opened), door.Position);
         }
 
         if (!string.Equals(frame.WorldId, _previous.WorldId, StringComparison.Ordinal))
         {
             bool airship = (frame.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub || _previous.WorldKind == Carbon.Contracts.Common.WorldKind.TownHub) &&
                 !ArenaWorlds.Contains(frame.WorldId) && !ArenaWorlds.Contains(_previous.WorldId);
-            _audio.Play(airship ? AudioCueIds.Airship : AudioCueIds.Portal);
+            _audio.Play(WorldSoundCues.TravelCue(airship));
             _bossId = 0;
             _rememberedBossId = 0;
             _projectileCount = 0;

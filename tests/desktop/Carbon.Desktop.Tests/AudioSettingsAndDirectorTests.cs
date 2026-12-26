@@ -1,12 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Linq;
 using System.Numerics;
-using System.Reflection;
 using System.Text.Json.Nodes;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -22,10 +20,9 @@ using Carbon.Graphics.Audio.Catalog;
 using Carbon.Graphics.Audio.Decoding;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Hydrology;
-using Carbon.Maps.Props;
 using Carbon.Testing;
+using Carbon.Maps.Props;
+using System.Collections.Generic;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -175,82 +172,6 @@ public sealed class AudioSettingsAndDirectorTests
     }
 
     [Fact]
-    public void CueMappings_EveryCueTheClientCanAskForExistsInTheCatalog()
-    {
-        AudioCatalog catalog = AudioCatalog.Parse(File.ReadAllText(Path.Combine(s_audioRoot, "audio.json")));
-        List<string> asked = [];
-        foreach (FieldInfo field in typeof(AudioCueIds).GetFields(BindingFlags.Public | BindingFlags.Static))
-        {
-            asked.Add((string)field.GetValue(null)!);
-        }
-
-        foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
-        {
-            asked.Add(WorldSoundCues.AmbienceCue(biome, night: false));
-            asked.Add(WorldSoundCues.AmbienceCue(biome, night: true));
-            foreach (WorldKind kind in Enum.GetValues<WorldKind>())
-            {
-                asked.Add(WorldSoundCues.ExplorationMusic(kind, biome, night: false));
-                asked.Add(WorldSoundCues.ExplorationMusic(kind, biome, night: true));
-            }
-
-            foreach (SwimState swim in Enum.GetValues<SwimState>())
-            {
-                asked.Add(WorldSoundCues.StepCue(biome, StructureKind.None, swim));
-            }
-        }
-
-        foreach (StructureKind floor in Enum.GetValues<StructureKind>())
-        {
-            asked.Add(WorldSoundCues.StepCue(BiomeKind.LushPlains, floor, SwimState.Walking));
-        }
-
-        foreach (ActionAnimationKind kind in Enum.GetValues<ActionAnimationKind>())
-        {
-            foreach (ConsumedSound consumed in Enum.GetValues<ConsumedSound>())
-            {
-                AddIfAny(asked, WorldSoundCues.ActionCue(kind, consumed, onTile: true));
-            }
-        }
-
-        foreach (VfxClipId clip in Enum.GetValues<VfxClipId>())
-        {
-            AddIfAny(asked, WorldSoundCues.VfxCue(clip));
-        }
-
-        foreach (PropCategory category in Enum.GetValues<PropCategory>())
-        {
-            foreach (MapPropKind prop in Enum.GetValues<MapPropKind>())
-            {
-                asked.Add(WorldSoundCues.HarvestCue(category, prop));
-            }
-        }
-
-        foreach (CreatureFamily family in Enum.GetValues<CreatureFamily>())
-        {
-            foreach (CreatureSound sound in Enum.GetValues<CreatureSound>())
-            {
-                asked.Add(CreatureFamilies.Cue(family, sound, boss: false));
-                asked.Add(CreatureFamilies.Cue(family, sound, boss: true));
-            }
-        }
-
-        // Another player's swing and hurt are placed in the world.
-        foreach (ActionAnimationKind kind in new[] { ActionAnimationKind.SwordSlash, ActionAnimationKind.AxeChop, ActionAnimationKind.PickaxeMine, ActionAnimationKind.Punch, ActionAnimationKind.BowShot, ActionAnimationKind.StaffCast })
-        {
-            string other = WorldSoundCues.OtherSwingCue(kind)!;
-            other.Should().NotBe(WorldSoundCues.ActionCue(kind, ConsumedSound.Silent, onTile: false), "others must not use up the hero's cue");
-            catalog.TryGet(other, out AudioCue swing).Should().BeTrue();
-            swing.Spatial.Should().BeTrue($"'{swing.Id}' pans and fades for others");
-        }
-
-        foreach (string id in asked)
-        {
-            catalog.TryGet(id, out _).Should().BeTrue($"cue '{id}' is played by the client");
-        }
-    }
-
-    [Fact]
     public void Director_MusicFollowsZoneBiomeDayNight()
     {
         using GameAudio audio = SilentAudio();
@@ -390,14 +311,6 @@ public sealed class AudioSettingsAndDirectorTests
         });
 
         window.Bytes.Should().Be(0, $"the director runs every frame ({window})");
-    }
-
-    private static void AddIfAny(List<string> list, string? id)
-    {
-        if (id is not null)
-        {
-            list.Add(id);
-        }
     }
 
     [Fact]

@@ -29,7 +29,7 @@ internal sealed class ThunderQueue
         {
             Waiting = true,
             Position = position,
-            Cue = tiles <= CrackTiles ? AudioCueIds.ThunderCrack : AudioCueIds.ThunderRoll,
+            Cue = WorldSoundCues.ThunderCue(tiles <= CrackTiles),
             Delay = MathF.Min(MaxDelaySeconds, tiles / TilesPerSecond),
         };
         _next = (_next + 1) % Capacity;

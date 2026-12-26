@@ -37,7 +37,7 @@ internal sealed class BossEntranceVoice(GameAudio audio)
 
         if (near && (enters || passed))
         {
-            audio.PlayAt(passed && rage ? AudioCueIds.BossEnrage : AudioCueIds.BossRoar, at);
+            audio.PlayAt(WorldSoundCues.BossCue(passed && rage), at);
         }
     }
 }
