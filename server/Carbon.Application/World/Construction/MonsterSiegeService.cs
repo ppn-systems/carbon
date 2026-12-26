@@ -31,7 +31,7 @@ internal sealed class MonsterSiegeService
     private readonly CombatService _combat;
     private readonly MonsterDeathService _deaths;
     private readonly IWorldClock _clock;
-    private readonly WorldBossService _worldBoss;
+    private readonly WorldBossFight _worldBoss;
     private readonly ushort _tickRate;
     private readonly float _tileSize;
 
@@ -47,7 +47,7 @@ internal sealed class MonsterSiegeService
         CombatService combat,
         MonsterDeathService deaths,
         IWorldClock clock,
-        WorldBossService worldBoss,
+        WorldBossFight worldBoss,
         ushort tickRate,
         float tileSize)
     {

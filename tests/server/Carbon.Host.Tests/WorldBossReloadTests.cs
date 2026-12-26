@@ -30,14 +30,14 @@ public sealed class WorldBossReloadTests
         WorldBossFixture f = new(secret: SecretThatPicksTheLastSpecies(), players: 2, tune: SpeciesPartsAlways);
         WorldBossSpecies announced = f.Economy.WorldBoss!.Settings.Species[^1];
         f.At(-600);
-        f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.Announced);
+        f.World.BossFight.Phase.Should().Be(WorldBossPhase.Announced);
 
         f.Reload(j => Change(j, change, announced.Monster));
         f.At(0);
         f.Protect();
 
-        f.World.WorldBoss.WorldBossPhase.Should().Be(WorldBossPhase.Active);
-        ushort index = f.World.Simulation.Entities.GetComponent<MonsterComponent>(f.World.WorldBoss.WorldBossEntity).MonsterIndex;
+        f.World.BossFight.Phase.Should().Be(WorldBossPhase.Active);
+        ushort index = f.World.Simulation.Entities.GetComponent<MonsterComponent>(f.World.BossFight.Entity).MonsterIndex;
         WorldProbe.Creatures(f.World).GetDefinition(index).Id.Should().Be(announced.Monster);
 
         f.World.LandBlowOnWorldBoss(2UL, f.BossMaxHealth * 0.2f);

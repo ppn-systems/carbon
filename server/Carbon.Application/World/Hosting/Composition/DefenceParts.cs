@@ -49,7 +49,7 @@ internal sealed class DefenceParts
         Monsters.SpawnedMonsterRules spawnedRules = new(raidMonsters, built.Treasure.TreasureGuards, built.Character.Chat);
         this.MonsterSpawns = new Monsters.MonsterSpawnService(
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Character.ProgressionService, built.Ground.Entropy,
-            built.Ground.Outbound, built.Ground.Area, built.Ground.Tables, built.Ground.Ids, built.Ground.Clock, built.Environment.WorldBoss, spawnedRules, built.Ground.Traits.IsArena, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player);
+            built.Ground.Outbound, built.Ground.Area, built.Ground.Tables, built.Ground.Ids, built.Ground.Clock, built.Environment.BossFight, spawnedRules, built.Ground.Traits.IsArena, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player);
     }
 
     internal Duels.DuelService Duels { get; }

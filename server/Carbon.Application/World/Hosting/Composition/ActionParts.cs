@@ -46,7 +46,7 @@ internal sealed class ActionParts
             () => built.Character.ProgressionService.Config);
 
         this.Siege = new Construction.MonsterSiegeService(
-            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.ChunkWorld, built.Creature.Construction, built.Settlement.Defence, built.Character.Combat, built.Conflict.Deaths, built.Ground.Clock, built.Environment.WorldBoss, built.Dependencies.TickRate, built.Dependencies.TileSize);
+            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.ChunkWorld, built.Creature.Construction, built.Settlement.Defence, built.Character.Combat, built.Conflict.Deaths, built.Ground.Clock, built.Environment.BossFight, built.Dependencies.TickRate, built.Dependencies.TileSize);
     }
 
     internal PlayerActionService Actions { get; }

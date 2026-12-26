@@ -43,7 +43,40 @@ internal static class WorldSeams
 
         internal Application.World.Combat.MonsterDeathService Deaths => world.Features.Deaths;
 
-        internal WorldBossService WorldBoss => world.Features.WorldBoss;
+        internal WorldBossFight BossFight => world.Features.BossFight;
+
+        internal bool BossSearching => world.Features.WorldBoss?.IsSearching == true;
+
+        /// <summary>The boss puts an effect on a player, as a skill of its own would.</summary>
+        internal void AfflictWorldBoss(ulong connectionId, string effectKey)
+        {
+            WorldFeatures parts = world.Features;
+            lock (world.Gate)
+            {
+                if (parts.Players.TryGetByConnection(connectionId, out PlayerState? state) &&
+                    parts.StatusEffects.Catalog.TryGetByKey(effectKey, out Carbon.Combat.Statuses.Config.StatusEffectDefinition definition))
+                {
+                    _ = parts.StatusEffects.Apply(
+                        parts.BossFight.Entity, definition, state.Entity, Carbon.Combat.Statuses.StatusSource.Skill, 0);
+                }
+            }
+        }
+
+        /// <summary>The boss's share of one tick alone, in the order the tick takes it, to count its bytes.</summary>
+        internal void MeasureWorldBossTick()
+        {
+            WorldFeatures parts = world.Features;
+            lock (world.Gate)
+            {
+                parts.WorldBoss?.StepLocked();
+                if (world.CurrentTick % world.TickRate == 0UL)
+                {
+                    parts.WorldBoss?.StepSecondLocked();
+                    parts.WorldBossClaims.PayLocked();
+                    parts.WorldBossStatus.SendLocked();
+                }
+            }
+        }
 
         internal Application.World.Commerce.PlayerWalletService Wallets => world.Features.Wallets;
 
@@ -194,13 +227,13 @@ internal static class WorldSeams
         WorldFeatures parts = world.Features;
         lock (world.Gate)
         {
-            if (!parts.Players.TryGetByConnection(connectionId, out PlayerState? state) || !parts.WorldBoss.WorldBossEntity.IsValid ||
-                !parts.Simulation.TryGetNetworkIdentity(parts.WorldBoss.WorldBossEntity, out NetworkIdentity boss))
+            if (!parts.Players.TryGetByConnection(connectionId, out PlayerState? state) || !parts.BossFight.Entity.IsValid ||
+                !parts.Simulation.TryGetNetworkIdentity(parts.BossFight.Entity, out NetworkIdentity boss))
             {
                 return;
             }
 
-            Entity target = parts.WorldBoss.WorldBossEntity;
+            Entity target = parts.BossFight.Entity;
             if (parts.StatusEffects.TryGetBuffer(target, out Carbon.Combat.Statuses.StatusEffectBuffer struck))
             {
                 struck.LastBlow = damage;
@@ -226,9 +259,9 @@ internal static class WorldSeams
         {
             if (parts.Players.TryGetByConnection(connectionId, out PlayerState? state))
             {
-                parts.CombatHitScratch[0] = parts.WorldBoss.WorldBossEntity;
+                parts.CombatHitScratch[0] = parts.BossFight.Entity;
                 _ = parts.Combat.ApplyMonsterHits(
-                    state, parts.Simulation.Entities.GetTransform(parts.WorldBoss.WorldBossEntity).Position, Vector2.UnitX,
+                    state, parts.Simulation.Entities.GetTransform(parts.BossFight.Entity).Position, Vector2.UnitX,
                     parts.CombatHitScratch.AsSpan(0, 1), damage, false, 0f, false);
             }
         }

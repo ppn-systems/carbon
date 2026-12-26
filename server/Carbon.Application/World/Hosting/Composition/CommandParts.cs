@@ -58,7 +58,7 @@ internal sealed class CommandParts
                 built.Dependencies.WorldKind == WorldKind.Overworld ? WorldTerrain.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, built.Dependencies.TileSize) : null, built.Ground.Generator.Caves, built.Creature.Construction.Catalog);
         }
 
-        Construction.ReservedGround reserved = new(built.Environment.WorldBoss, arrivalGround);
+        Construction.ReservedGround reserved = new(built.Environment.BossFight, arrivalGround);
         this.Saplings = new SaplingPlanting(built.Hand.PropRegrowth, arrivalGround, built.Ground.Traits.IsBuildingForbidden);
         this.Building = new Construction.BuildingService(
             built.Gate, built.Ground.Players, built.Creature.Construction, built.Creature.Permissions, built.Creature.Doors, built.Hand.Reach, built.Ground.Area, built.Ground.Outbound,
