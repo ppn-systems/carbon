@@ -21,21 +21,12 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     /// <summary>Seconds combat music lingers after the last local strike or hit.</summary>
     public const float CombatLingerSeconds = 8f;
 
-    /// <summary>Distance (world pixels) at which a wounded boss counts as engaged.</summary>
-    public const float BossEngageDistance = 640f;
-
     private readonly GameAudio _audio;
     private WorldSoundFrame _previous;
     private bool _primed;
     private float _combatTimer;
-    private ulong _bossId;
-
-    // The blow that kills a boss is presented after the boss has left view, so it is remembered for a moment.
-    private const float BossMemorySeconds = 3f;
-    private ulong _rememberedBossId;
-    private float _rememberedBossSeconds;
     private readonly ActorVoices _voices;
-    private readonly BossEntranceVoice _bossVoice;
+    private readonly BossVoice _boss;
     private readonly ArrowVoice _arrows;
     private readonly StatusVoice _statuses;
     private readonly HeroMovementVoice _movement;
@@ -68,7 +59,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _wreck = new WreckVoice(audio);
         _sheets = new SheetVoice(audio);
         _voices = new ActorVoices(audio);
-        _bossVoice = new BossEntranceVoice(audio);
+        _boss = new BossVoice(audio);
         _arrows = new ArrowVoice(audio);
         _statuses = new StatusVoice(audio);
     }
@@ -80,7 +71,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     public string? DesiredAmbience { get; private set; }
 
     /// <summary>Gets a value indicating whether a boss fight is driving the music.</summary>
-    internal bool BossEngaged => _bossId != 0;
+    internal bool BossEngaged => _boss.Engaged;
 
     /// <summary>Advances one frame.</summary>
     /// <param name="frame">This frame's world state.</param>
@@ -91,7 +82,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         ArgumentNullException.ThrowIfNull(remotes);
         _audio.Engine.ListenerPosition = frame.Listener;
         _combatTimer = MathF.Max(0f, _combatTimer - dt);
-        _rememberedBossSeconds = MathF.Max(0f, _rememberedBossSeconds - dt);
+        _boss.Advance(dt);
         // While the link is down the world stands still: whoever was in sight is forgotten, and nobody is heard.
         if (frame.Around.Severed)
         {
@@ -165,13 +156,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             return;
         }
 
-        if (hit.DefenderNetworkId != 0 && hit.DefenderNetworkId == _rememberedBossId && _rememberedBossSeconds > 0f)
-        {
-            _audio.PlayAt(AudioCueIds.BossDeath, hit.WorldPosition);
-            _rememberedBossId = 0;
-            _bossId = 0;
-        }
-        else if (defender == DefenderVoice.Unknown)
+        if (!_boss.Dies(hit.DefenderNetworkId, hit.WorldPosition) && defender == DefenderVoice.Unknown)
         {
             _audio.PlayAt(AudioCueIds.MonsterDeath, hit.WorldPosition);
         }
@@ -216,8 +201,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
         if (_journey.Update(frame.Around, _previous.Around))
         {
-            _bossId = 0;
-            _rememberedBossId = 0;
+            _boss.Forget();
             this.ForgetSighted();
             _thunder.Clear();
             _bed = default;
@@ -242,10 +226,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _voices.Look();
         _arrows.Look();
         _statuses.Look();
-        ulong boss = 0;
-        float bossDistance = float.MaxValue;
-        bool bossArrived = false;
-        Vector2 bossPosition = default;
+        _boss.Look();
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView entity = remotes[i];
@@ -257,34 +238,12 @@ public sealed class WorldSoundDirector : IWorldSoundSink
 
             _voices.Observe(in entity);
             _statuses.Observe(in entity);
-            if (entity.Kind == EntityKind.Monster && entity.Rank == MonsterRank.Boss && entity.CurrentHealth > 0f)
-            {
-                float distance = Vector2.Distance(entity.Position, frame.Stance.Position);
-                _bossVoice.Observe(in entity, entity.Position, distance < BossEngageDistance);
-                if (entity.CurrentHealth < entity.MaxHealth && distance < BossEngageDistance && distance < bossDistance)
-                {
-                    boss = entity.NetworkId;
-                    bossDistance = distance;
-                    bossPosition = entity.Position;
-                    bossArrived = BossEntranceVoice.Arrived(in entity);
-                }
-            }
+            _boss.Observe(in entity, frame.Stance.Position);
         }
 
         _arrows.Land();
 
-        // A boss seen arriving has roared already; one that was there all along roars at its first wound.
-        if (boss != 0 && boss != _bossId && !bossArrived)
-        {
-            _audio.PlayAt(AudioCueIds.BossRoar, bossPosition);
-        }
-
-        _bossId = boss;
-        if (boss != 0)
-        {
-            _rememberedBossId = boss;
-            _rememberedBossSeconds = BossMemorySeconds;
-        }
+        _boss.Settle();
     }
 
     private void UpdateBeds(in WorldSoundFrame frame, float dt)
@@ -302,7 +261,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             return;
         }
 
-        string music = _audio.CombatMusic && _bossId != 0 ? AudioCueIds.MusicBoss
+        string music = _audio.CombatMusic && _boss.Engaged ? AudioCueIds.MusicBoss
             : _audio.CombatMusic && _combatTimer > 0f ? AudioCueIds.MusicCombat
             : WorldSoundCues.ExplorationMusic(frame.Around.WorldKind, biome, frame.Around.Night);
         if (!string.Equals(music, this.DesiredMusic, StringComparison.Ordinal))
