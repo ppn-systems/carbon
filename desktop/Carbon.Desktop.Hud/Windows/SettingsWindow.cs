@@ -38,6 +38,19 @@ public sealed class SettingsWindow : HudWindow
 
     internal override bool StaysAbove => true;
 
+    // The Account page's form, not one field, takes the typing (ADR-127).
+    internal override bool TakesText => this.AccountForm.IsFocused;
+
+    internal override void TypeChar(char ch) => this.AccountForm.AppendChar(ch);
+
+    internal override void PressTextKey(EditingKeyPress press)
+    {
+        if (press.Key == EditingKey.Backspace)
+        {
+            this.AccountForm.Backspace();
+        }
+    }
+
     // No typed password outlives the settings, and none stays behind another window that covers them (ADR-127).
     internal override void OnClosed() => this.AccountForm.Clear();
 

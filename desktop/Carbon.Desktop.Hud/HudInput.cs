@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
@@ -223,9 +222,6 @@ public sealed class HudInput
         HudWindow? window = _windows.Current;
         return window is not null && window.Contains(mousePos, viewportWidth, viewportHeight);
     }
-
-    /// <summary>Gets the field typed letters go to: the focused one of the window on top, or <see langword="null"/>.</summary>
-    public TextFieldBuffer? TextField => this.Top?.TextField is { IsFocused: true } focused ? focused : null;
 
     /// <summary>Gives a frame's input, its pointer in window pixels, to the window on top.</summary>
     internal void DeliverInput(IWorldSession session, in HudWindowInput input)

@@ -100,7 +100,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private HotbarKeys? _hotbarKeys;
     private ChatInput? _chatInput;
     private HudButtonPresses? _hudButtons;
-    private TextEntry? _textEntry;
     private AccountPasswordInteraction? _accountPassword;
     private CreativeFlight? _flight;
     private ForgeStation? _forge;
@@ -235,7 +234,6 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hudRenderer.ForgeWindow.IsPreview = _options.ForgePreview is not null || _options.EnchantPreview is not null;
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow);
-        _textEntry = new TextEntry(_session, _hudState, _hudRenderer.SettingsWindow, _hudRenderer.Input, _hudRenderer.Settings);
         _pointer = new PointerOverHud(_session, _hudRenderer);
         _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _party, _guildWars, _duels, _tradeRequests, _targetFrame);
         _flight = new CreativeFlight(_session, _hudRenderer.PushNotification, _hudState, _options);
@@ -430,7 +428,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hudRenderer.RepairWindow.Sync(_session, (float)dt);
         if (listens)
         {
-            _textEntry?.Step(context.Input.Keyboard, (float)dt);
+            _hudRenderer.Typing.Step(context.Input.Keyboard, (float)dt);
         }
 
         // One target per frame: the E prompt is drawn over it and E acts on it (InteractionController).
@@ -811,7 +809,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     {
         if (this.Listens)
         {
-            _textEntry?.Receive(ch);
+            _hudRenderer?.Typing.TypeChar(ch, _session.Death.View is not null);
         }
     }
 
@@ -819,7 +817,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     {
         if (this.Listens)
         {
-            _textEntry?.Press(press);
+            _hudRenderer?.Typing.Press(press);
         }
     }
 

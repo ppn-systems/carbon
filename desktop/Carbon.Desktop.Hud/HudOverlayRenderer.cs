@@ -239,6 +239,7 @@ public sealed class HudOverlayRenderer : IDisposable
         _ = windows.Register(this.WorldMapWindow);
 
         this.Input = new HudInput(_surface, windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.StatusStrip);
+        this.Typing = new HudTyping(_surface, windows, this.Input);
     }
 
     /// <summary>Gets the elements in the order each pass takes them (tests).</summary>
@@ -354,6 +355,9 @@ public sealed class HudOverlayRenderer : IDisposable
 
     /// <summary>Gets the HUD's hit-tests, clicks, scrolls and text input (window pixels in, mapped onto the canvas).</summary>
     public HudInput Input { get; }
+
+    /// <summary>Gets where typed letters and editing keys go.</summary>
+    public HudTyping Typing { get; }
 
     /// <summary>Gets the persisted client HUD &amp; display settings.</summary>
     public UiSettings Settings { get; }
