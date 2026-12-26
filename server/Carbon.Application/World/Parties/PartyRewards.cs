@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Social;
-using Carbon.Application.Parties;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
@@ -19,13 +18,12 @@ namespace Carbon.Application.World.Parties;
 internal sealed class PartyRewards
 {
     private readonly Lock _gate;
+    private readonly PartyNearby _nearby;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly BagReplicator _replicator;
-    private readonly PartyShare _partyShare;
     private readonly CharacterProgressionService _progression;
     private readonly string _worldId;
-    private readonly float _tileSize;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
     private readonly PowerAwardService _power;
@@ -35,58 +33,23 @@ internal sealed class PartyRewards
         PlayerRegistry players,
         WorldSimulation simulation,
         BagReplicator replicator,
-        PartyShare partyShare,
+        PartyNearby nearby,
         CharacterProgressionService progression,
         string worldId,
-        float tileSize,
         IWorldClock clock,
         ICharacterChanges characters,
         PowerAwardService power)
     {
         _gate = gate;
+        _nearby = nearby;
         _players = players;
         _simulation = simulation;
         _replicator = replicator;
-        _partyShare = partyShare;
         _progression = progression;
         _worldId = worldId;
-        _tileSize = tileSize;
         _clock = clock;
         _characters = characters;
         _power = power;
-    }
-
-    /// <summary>
-    /// Fills the share with the party members, <paramref name="actor"/> included, alive in this world and closer than the
-    /// sharing range to <paramref name="centre"/>. When nobody qualifies the share is the actor alone, who is then
-    /// rewarded as a lone player (see <see cref="PartyShare.IsShared"/>).
-    /// </summary>
-    public PartyShare CollectPartyShareLocked(PlayerState actor, Vector2 centre)
-    {
-        _partyShare.Clear();
-        Span<PartyMemberRef> members = stackalloc PartyMemberRef[PartyRewardSplit.MaxMembers];
-        int count = _partyShare.Roster?.CopyMembers(actor.Session.CharacterId, members) ?? 0;
-        float range = PartyRules.ShareRangeTiles * _tileSize;
-        for (int i = 0; i < count; i++)
-        {
-            PlayerState? member = actor;
-            if ((members[i].CharacterId == actor.Session.CharacterId ||
-                 (_players.TryGetByConnection(members[i].ConnectionId, out member) &&
-                  member.Session.CharacterId == members[i].CharacterId)) &&
-                !member.IsDead &&
-                _simulation.Entities.HasTransform(member.Entity) &&
-                Vector2.DistanceSquared(centre, _simulation.Entities.GetTransform(member.Entity).Position) < range * range)
-            {
-                _partyShare.Add(member);
-            }
-        }
-
-        if (_partyShare.Count == 0)
-        {
-            _partyShare.Add(actor);
-        }
-
-        return _partyShare;
     }
 
     /// <summary>Splits <paramref name="basePoints"/> of a monster's pool between the members (ADR-101 D4).</summary>
@@ -119,7 +82,7 @@ internal sealed class PartyRewards
     /// </summary>
     public long ShareGoldLocked(PlayerState picker, Vector2 position, long amount)
     {
-        PartyShare share = this.CollectPartyShareLocked(picker, position);
+        PartyShare share = _nearby.Collect(picker, position);
         if (share.Count < 2)
         {
             return amount;

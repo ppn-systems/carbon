@@ -51,6 +51,7 @@ internal sealed class MonsterRewardService
     private readonly ICharacterChanges _changes;
     private readonly KillClaims _claims;
     private readonly PartyRewards _parties;
+    private readonly PartyNearby _nearby;
     private readonly KillSpoils _spoils;
     private readonly PetAttention _petAttention;
     private readonly TameClaims _tameClaims;
@@ -80,6 +81,7 @@ internal sealed class MonsterRewardService
         ICharacterChanges changes,
         KillClaims claims,
         PartyRewards parties,
+        PartyNearby nearby,
         KillSpoils spoils,
         PetAttention petAttention,
         TameClaims tameClaims,
@@ -107,6 +109,7 @@ internal sealed class MonsterRewardService
         _changes = changes;
         _claims = claims;
         _parties = parties;
+        _nearby = nearby;
         _spoils = spoils;
         _petAttention = petAttention;
         _tameClaims = tameClaims;
@@ -144,7 +147,7 @@ internal sealed class MonsterRewardService
             _simulation.TryGetEntityByNetworkId(monsterNetworkId, out Entity hit) &&
             _simulation.Entities.HasTransform(hit))
         {
-            PartyShare share = _parties.CollectPartyShareLocked(attacker, _simulation.Entities.GetTransform(hit).Position);
+            PartyShare share = _nearby.Collect(attacker, _simulation.Entities.GetTransform(hit).Position);
             if (share.IsShared(attacker))
             {
                 _actorsByNetworkId[monsterNetworkId] = meta.WithExperiencePool(
@@ -174,7 +177,7 @@ internal sealed class MonsterRewardService
     public void Pay(PlayerState attacker, ulong monsterNetworkId, in NpcActorProfile meta, Vector2 position)
     {
         // ADR-101 D3: the members near the monster when it dies share the drops, the reward and the kill credit.
-        PartyShare share = _parties.CollectPartyShareLocked(attacker, position);
+        PartyShare share = _nearby.Collect(attacker, position);
 
         string? resolvedTable = meta.LootTableId ?? EconomyService.ResolveLootTableId(meta.ArchetypeId);
         int attackerStage = _progression.Config.StagePower.GetEquivalentStage(attacker.Power);
