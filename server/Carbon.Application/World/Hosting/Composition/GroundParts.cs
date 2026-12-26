@@ -12,6 +12,7 @@ using Carbon.Application.World.Parties;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
+using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
@@ -65,6 +66,8 @@ internal sealed class GroundParts
         this.Generator = WorldTerrain.Generator(built.Dependencies, this.Traits.IsCavern ? this.Shared.CaveEntrances.Find(built.Dependencies.WorldSeed, built.Dependencies.Frequency, built.Dependencies.TileSize) : null);
         this.ChunkWorld = WorldTerrain.Ground(this.Generator, built.Dependencies);
         this.ChunkWorld.WaterRules = built.Dependencies.Water;
+        this.Rain = new(built.Dependencies.Weather, this.Environment, this.ChunkWorld, built.Dependencies.WorldKind == WorldKind.Overworld);
+        this.EnvironmentBroadcast = new(this.Players, this.Outbound);
         this.FarmBook = new();
         this.BuildRights = this.Shared.BuildRights;
         this.CharacterWrites = this.Shared.CharacterWrites;
@@ -150,6 +153,10 @@ internal sealed class GroundParts
     internal WorldSinks Sinks { get; }
 
     internal PartyShare PartyShare { get; }
+
+    internal Weather.EnvironmentBroadcast EnvironmentBroadcast { get; }
+
+    internal Weather.Rain Rain { get; }
 
     internal PlayerRegistry Players { get; }
 

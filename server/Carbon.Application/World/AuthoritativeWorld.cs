@@ -592,7 +592,7 @@ public sealed class AuthoritativeWorld
                 if (!state.KnowsWorld)
                 {
                     state.KnowsWorld = true;
-                    _parts.Seasons.ShowLocked(state, _parts.Clock.CurrentTick);
+                    _parts.SeasonNews.ShowLocked(state, _parts.Clock.CurrentTick);
                     _parts.RunningHunts.ShowLocked(state);
                 }
             }
@@ -825,7 +825,7 @@ public sealed class AuthoritativeWorld
 
             if (Carbon.Economy.Seasons.SeasonCodes.TryParse(overrides.Season, out Carbon.Contracts.Common.SeasonKind forced))
             {
-                _parts.Seasons.Switch.Force(forced);
+                _parts.Shared.SeasonSwitch.Force(forced);
             }
 
             string spawnText = movesSpawn ? $"{spawnX},{spawnY}" : "default";

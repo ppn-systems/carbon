@@ -88,7 +88,7 @@ public sealed class CombatTextTests
             {
                 ref readonly FloatingCombatText text = ref feed.FromOldest(i);
                 _ = CombatTextMotion.Offset(text.Kind, text.Age, text.Side, reduceMotion: false);
-                _ = CombatTextMotion.Scale(text.Kind, text.Age, reduceMotion: false) * CombatTextMotion.Alpha(text.Age);
+                _ = CombatTextMotion.Scale(text.Age, reduceMotion: false) * CombatTextMotion.Alpha(text.Age);
             }
         });
 
@@ -126,7 +126,7 @@ public sealed class CombatTextTests
     public void Motion_ReduceMotion_IsAPlainRiseWithoutPop(byte kindValue)
     {
         CombatTextKind kind = (CombatTextKind)kindValue;
-        CombatTextMotion.Scale(kind, 0f, reduceMotion: true).Should().Be(CombatTextMotion.Scale(kind, 10f, reduceMotion: false), "the settled size from the start");
+        CombatTextMotion.Scale(0f, reduceMotion: true).Should().Be(CombatTextMotion.Scale(10f, reduceMotion: false), "the settled size from the start");
         Vector2 offset = CombatTextMotion.Offset(kind, 0.5f, 1f, reduceMotion: true);
         offset.X.Should().Be(0f);
         offset.Y.Should().BeNegative();

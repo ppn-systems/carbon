@@ -49,7 +49,7 @@ public sealed class HudOverlayRendererHeadlessTests
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>());
         hud.Dispose();
 
-        Action font = () => _ = hud.WorldFontSet.Ui;
+        Action font = () => _ = hud.Fonts.Ui;
 
         font.Should().Throw<ObjectDisposedException>("a disposed HUD must not create GPU resources");
     }
