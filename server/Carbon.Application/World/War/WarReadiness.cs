@@ -15,7 +15,7 @@ namespace Carbon.Application.World.War;
 /// </summary>
 internal sealed class WarReadiness(
     Lock gate, PlayerRegistry players, PlayerTradeTable trades, GuildVaultWorldService guildVault,
-    CharacterPersistenceService persistence, RaidDefenders defenders)
+    CharacterSaveHolds holds, RaidDefenders defenders)
 {
     /// <summary>Gets the answer; takes the world's lock.</summary>
     public bool IsFreeForWar(ulong connectionId)
@@ -30,6 +30,6 @@ internal sealed class WarReadiness(
         !state.IsDead && !state.IsLingering && state.Bout is null && !state.IsCreative && !state.IsGodMode &&
         !trades.TryGet(state.Session.ConnectionId, out _) &&
         !guildVault.IsBusy(state.Session.ConnectionId) &&
-        !persistence.IsHeld(state.SourceCharacter.Id) &&
+        !holds.IsHeld(state.SourceCharacter.Id) &&
         !defenders.IsDefendingLocked(state);
 }

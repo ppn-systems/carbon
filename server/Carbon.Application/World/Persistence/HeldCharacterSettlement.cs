@@ -27,7 +27,10 @@ internal sealed partial class HeldCharacterSettlement
 {
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
-    private readonly CharacterPersistenceService _persistence;
+    private readonly CharacterSaveHolds _holds;
+    private readonly CharacterSaveQueue _queued;
+    private readonly CharacterRecords _records;
+    private readonly CharacterExchanges _exchanges;
     private readonly CharacterWriteLedger _writes;
     private readonly BagReplicator _replicator;
     private readonly GroundLootService _groundLoot;
@@ -43,7 +46,10 @@ internal sealed partial class HeldCharacterSettlement
     public HeldCharacterSettlement(
         PlayerRegistry players,
         WorldSimulation simulation,
-        CharacterPersistenceService persistence,
+        CharacterSaveHolds holds,
+        CharacterSaveQueue queued,
+        CharacterRecords records,
+        CharacterExchanges exchanges,
         CharacterWriteLedger writes,
         BagReplicator replicator,
         GroundLootService groundLoot,
@@ -55,7 +61,10 @@ internal sealed partial class HeldCharacterSettlement
     {
         _players = players;
         _simulation = simulation;
-        _persistence = persistence;
+        _holds = holds;
+        _queued = queued;
+        _records = records;
+        _exchanges = exchanges;
         _writes = writes;
         _replicator = replicator;
         _groundLoot = groundLoot;
@@ -70,14 +79,14 @@ internal sealed partial class HeldCharacterSettlement
     /// Gets the save a commit has to wait for before it may change the bag, or null: the commit writes the bag alone, so
     /// what the character exchanged items with is saved together with it first.
     /// </summary>
-    public Task? SaveExchangesFirstAsync(Guid characterId) => _persistence.OwesExchange(characterId) ? _saves.Value.SaveExchangesAsync() : null;
+    public Task? SaveExchangesFirstAsync(Guid characterId) => _exchanges.OwesExchange(characterId) ? _saves.Value.SaveExchangesAsync() : null;
 
     /// <summary>Holds the character's saves and gets the older saves the commit must wait for.</summary>
     public Task HoldAsync(Guid characterId)
     {
         // Asked first, so the plots of an unsaved harvest are written before the commit writes the bag with its crop.
         Task harvest = _saveHarvest(characterId);
-        _persistence.Hold(characterId);
+        _holds.Hold(characterId);
         Task writes = _writes.WhenIdleAsync(characterId);
         return harvest.IsCompleted ? writes : Task.WhenAll(harvest, writes);
     }
@@ -93,7 +102,7 @@ internal sealed partial class HeldCharacterSettlement
             _ = StackTransfer.PutInBag(bag, in stack, bagSlot, _tables.ItemRules.GetMaxStackSize((ushort)stack.ItemId));
         }
 
-        CharacterRecord record = _persistence.BuildRecord(state, serializeInventory: true);
+        CharacterRecord record = _records.Build(state, serializeInventory: true);
         if (before is not null)
         {
             for (int i = 0; i < before.Length; i++)
@@ -132,7 +141,7 @@ internal sealed partial class HeldCharacterSettlement
     /// <summary>Releases the hold and gives the character a stack and gold, live or in the record waiting to be saved.</summary>
     public void Settle(Guid characterId, ItemSlot stack, int bagSlot, long gold, CurrencyReason reason, ulong counterparty = 0UL)
     {
-        _persistence.Unhold(characterId);
+        _holds.Release(characterId);
         if (_goldRoom.Remove(characterId))
         {
             _players.FindByCharacter(characterId)?.Wallet.ReserveGold(0L);
@@ -171,7 +180,7 @@ internal sealed partial class HeldCharacterSettlement
 
         if (!stack.IsEmpty || gold > 0L)
         {
-            _ = _persistence.TryPatchPending(characterId, record => this.Patch(record, stack, bagSlot, gold));
+            _ = _queued.TryPatchPending(characterId, record => this.Patch(record, stack, bagSlot, gold));
         }
     }
 

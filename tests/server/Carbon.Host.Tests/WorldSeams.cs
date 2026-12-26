@@ -106,7 +106,11 @@ internal static class WorldSeams
 
         internal Application.World.Seasons.SeasonService Seasons => world.Features.Seasons;
 
-        internal Application.World.Persistence.CharacterPersistenceService Persistence => world.Features.Persistence;
+        internal Application.World.Persistence.CharacterExchanges Exchanges => world.Features.Exchanges;
+
+        internal Application.World.Persistence.CharacterSaveHolds SaveHolds => world.Features.SaveHolds;
+
+        internal Application.World.Persistence.CharacterSaveQueue SaveQueue => world.Features.SaveQueue;
 
         internal Application.World.Caverns.CavernCryptCoordinator Crypts => world.Features.Crypts;
 
@@ -272,11 +276,11 @@ internal static class WorldSeams
         {
             if (hold)
             {
-                world.Features.Persistence.Hold(characterId);
+                world.Features.SaveHolds.Hold(characterId);
             }
             else
             {
-                world.Features.Persistence.Unhold(characterId);
+                world.Features.SaveHolds.Release(characterId);
             }
         }
     }

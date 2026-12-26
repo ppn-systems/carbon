@@ -424,7 +424,7 @@ public sealed class AuthoritativeWorld :
         {
             lock (_gate)
             {
-                return _parts.Persistence.PendingCount;
+                return _parts.SaveQueue.PendingCount;
             }
         }
     }
@@ -539,7 +539,7 @@ public sealed class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            return _parts.Persistence.IsHeld(characterId);
+            return _parts.SaveHolds.IsHeld(characterId);
         }
     }
 
@@ -627,7 +627,7 @@ public sealed class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            return _parts.Persistence.TryGetPending(_parts.Players.Values, characterId, out character);
+            return _parts.SaveQueue.TryGetPending(_parts.Players.Values, characterId, out character);
         }
     }
 
@@ -1005,7 +1005,7 @@ public sealed class AuthoritativeWorld :
     {
         lock (_gate)
         {
-            _parts.Persistence.AddUnsaved(_parts.Players.Values, characters);
+            _parts.SaveQueue.AddUnsaved(_parts.Players.Values, characters);
             characters.UnionWith(_parts.Owed.Ids);
             return _parts.Flusher.CountUnsavedChunksLocked();
         }

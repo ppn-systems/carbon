@@ -76,7 +76,7 @@ internal sealed class WorldPersistenceFlusher
 
     /// <summary>Moves every dirty row (with the characters <paramref name="characters"/> snapshots) into a new batch. Call under the world lock.</summary>
     public FlushBatch CollectLocked(
-        CharacterPersistenceService characters,
+        CharacterSaveQueue characters,
         Dictionary<ulong, PlayerState>.ValueCollection players,
         ulong currentTick,
         DateTimeOffset now)
@@ -198,7 +198,8 @@ internal sealed class WorldPersistenceFlusher
     /// together (ADR-059 D4). Call under the world lock, before <see cref="SaveAsync"/>.
     /// </summary>
     public static List<CharacterRecord> DeferUnsavedHunts(
-        CharacterPersistenceService characters, FlushBatch batch, TreasureHuntLedger.Batch hunts, List<Guid> traded, bool holdAll)
+        CharacterSaveQueue characters, CharacterExchanges exchanges, FlushBatch batch, TreasureHuntLedger.Batch hunts, List<Guid> traded,
+        bool holdAll)
     {
         List<CharacterRecord> deferred = holdAll
             ? [.. batch.Characters]
@@ -207,7 +208,7 @@ internal sealed class WorldPersistenceFlusher
         characters.Requeue(deferred);
         foreach (Guid id in traded)
         {
-            characters.MarkTraded(id);
+            exchanges.MarkTraded(id);
         }
 
         return deferred;
@@ -236,7 +237,7 @@ internal sealed class WorldPersistenceFlusher
     }
 
     /// <summary>Releases the saved characters and puts the rows of every failed store back. Call under the world lock.</summary>
-    public void CompleteLocked(CharacterPersistenceService characters, FlushBatch batch)
+    public void CompleteLocked(CharacterSaveQueue characters, FlushBatch batch)
     {
         ArgumentNullException.ThrowIfNull(characters);
         ArgumentNullException.ThrowIfNull(batch);

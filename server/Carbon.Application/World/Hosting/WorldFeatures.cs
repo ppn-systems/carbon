@@ -248,7 +248,9 @@ internal sealed class WorldFeatures
     public required NeedsService Needs { get; init; }
     public required Persistence.OwedCharacters Owed { get; init; }
     public required PartyRewards PartyRewards { get; init; }
-    public required CharacterPersistenceService Persistence { get; init; }
+    public required CharacterExchanges Exchanges { get; init; }
+    public required CharacterSaveHolds SaveHolds { get; init; }
+    public required CharacterSaveQueue SaveQueue { get; init; }
     public required PetStable PetStable { get; init; }
     public required WorldPopulation Population { get; init; }
     public required CharacterProgressionService ProgressionService { get; init; }
