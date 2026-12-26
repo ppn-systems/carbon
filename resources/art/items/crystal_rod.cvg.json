@@ -262,39 +262,78 @@
       "facing": "any",
       "points": [
         [
-          9.3,
+          10.0,
+          -9.9
+        ],
+        [
+          11.0,
           -7.6
         ],
         [
-          9.51,
-          -8.09
+          9.6,
+          -5.4
+        ],
+        [
+          7.6,
+          -8.0
+        ]
+      ],
+      "color": "#22D3EE",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          9.6,
+          -9.0
         ],
         [
           10.0,
-          -8.3
-        ],
-        [
-          10.49,
-          -8.09
-        ],
-        [
-          10.7,
           -7.6
         ],
         [
-          10.49,
-          -7.11
-        ],
-        [
-          10.0,
-          -6.9
-        ],
-        [
-          9.51,
-          -7.11
+          8.4,
+          -8.0
         ]
       ],
       "color": "#CFFAFE"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": 6.4,
+      "y": -4.4,
+      "x2": 6.4,
+      "y2": -1.6,
+      "thickness": 0.3,
+      "color": "#8D9AAE"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 6.4,
+      "y": 0.2,
+      "rx": 1.7,
+      "ry": 2.1,
+      "color": "#EF4444",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": 6.4,
+      "y": -0.8,
+      "rx": 1.2,
+      "ry": 0.9,
+      "color": "#F8FAFC"
     }
   ],
   "iconShapes": [
