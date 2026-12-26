@@ -19,9 +19,6 @@ internal sealed class ActionParts
         this.ProjectileImpacts = new Combat.ProjectileImpactService(
             built.Ground.Players, built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Ground.Entropy, this.Damage, built.Ground.Clock, built.Conflict.Bouts, this.Blows, AuthoritativeWorld.DefaultEntityRadius);
         Combat.SkillStatusService skillStatuses = new(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
-        PlayerActionContext actionContext = new(
-            built.Character.Changes, built.Character.Persistence, built.Environment.Survival, built.Hand.Protection, built.Hand.Boats, built.Hand.Mounts, built.Building.HandPlacement,
-            built.Conflict.Bouts, skillStatuses);
         HeldItemUse held = new(built.Hand.Acts, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Codex, built.Character.Changes);
         Progression.SkillScrollService scrolls = new(
             built.Ground.Tables, built.Character.ProgressionService, built.Hand.Gear, held, built.Character.Combat, built.Ground.Simulation, built.Ground.BagReplicator);
@@ -35,39 +32,58 @@ internal sealed class ActionParts
                 built.Hand.Consumables),
             held,
             built.Treasure.MapUse);
-        this.Actions = new PlayerActionService(
-            built.Ground.Simulation,
-            built.Dependencies.TickRate,
-            WorldLayers.Monster,
-            WorldLayers.Player,
-            built.Ground.Tables,
-            built.Ground.BagReplicator,
-            built.Character.Combat,
-            built.Hand.Projectiles,
+        Combat.CriticalRolls criticals = new(built.Ground.Clock, built.Ground.Entropy, built.Character.ProgressionService);
+        Combat.StrikeTargets targets = new(built.Ground.Simulation, built.Character.Combat, built.Ground.Tables);
+        Combat.DuelBlows duelBlows = new(targets, built.Conflict.Bouts);
+        PlayerRousing rousing = new(built.Environment.Survival, built.Hand.Protection);
+        Combat.WeaponAttackService weapons = new(
+            targets,
             built.Hand.SwingTarget,
-            built.Building.PropSwing,
-            built.Character.Inventory,
-            built.Character.Needs,
             built.Hand.Stamina,
+            built.Ground.Tables,
+            built.Hand.Cadence,
+            new Combat.WeaponShot(built.Character.Combat, built.Hand.Projectiles, criticals, built.Hand.Wear, built.Ground.Tables, built.Dependencies.TickRate),
+            new Combat.MeleeSwing(built.Character.Combat, built.Building.PropSwing, held, criticals, duelBlows, built.Hand.Wear, built.Ground.Tables));
+        Combat.SkillEffects skillEffects = new(
+            new Combat.SelfCast(built.Ground.Simulation, built.Character.Combat, skillStatuses),
+            new Combat.SkillVolley(built.Hand.Projectiles, criticals, built.Dependencies.TickRate),
+            new Combat.SkillArea(targets, duelBlows, built.Character.Combat, criticals, skillStatuses),
+            built.Character.Combat,
+            built.Ground.Tables,
+            built.Character.Changes);
+        Combat.SkillCastService skillCasts = new(
+            built.Ground.Tables,
+            new Combat.SkillWaits(built.Ground.Cooldowns, built.Dependencies.TickRate),
+            built.Hand.Stamina,
+            rousing,
+            new Combat.SkillAim(built.Ground.Simulation, built.Character.Combat),
+            skillEffects,
+            built.Ground.Simulation);
+        this.Actions = new PrimaryAction(
+            new BodyState(built.Ground.Simulation, built.Hand.Vehicles),
+            new HandSlot(built.Character.Inventory, built.Hand.Gear, built.Character.Changes),
+            new HeldItemKinds(built.Character.Needs, built.Ground.Tables),
             consumables,
-            held,
-            new Combat.CriticalRolls(built.Ground.Clock, built.Ground.Entropy, built.Character.ProgressionService),
-            built.Ground.Cooldowns,
-            actionContext,
-            built.Hand.Wear,
-            built.Hand.Gear);
+            built.Hand.Cadence,
+            new SwingButton(
+                rousing,
+                built.Hand.Cadence,
+                new KitUse(built.Hand.Cadence, built.Building.HandPlacement, held, built.Ground.Tables),
+                weapons,
+                built.Ground.Simulation),
+            skillCasts);
 
         Construction.TrapField traps = new(built.Ground.ChunkWorld.Buildings, built.Dependencies.StructureCatalog, built.Dependencies.TileSize);
         this.Siege = new Construction.MonsterSiege(
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Clock,
             traps,
             new Construction.TrapBites(
-                built.Ground.Simulation, traps, built.Character.Combat, built.Building.Strikes, built.Settlement.Defence, built.Environment.WorldBoss, built.Conflict.Deaths),
+                built.Ground.Simulation, traps, built.Character.Combat, built.Building.Strikes, built.Settlement.Defence, built.Environment.BossFight, built.Conflict.Deaths),
             new Construction.SiegeBreaking(built.Ground.Simulation, built.Ground.ChunkWorld.Buildings, built.Building.Strikes, built.Dependencies.TileSize),
             built.Dependencies.TickRate);
     }
 
-    internal PlayerActionService Actions { get; }
+    internal PrimaryAction Actions { get; }
 
     internal Combat.MonsterBlowReactions Blows { get; }
 

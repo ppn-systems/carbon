@@ -7,10 +7,8 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
-using Carbon.Application.World.Actions;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Construction;
-using Carbon.Application.World.Needs;
 using Carbon.Application.World.Stamina;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
@@ -30,13 +28,11 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
     private readonly PropStrikeService _strikes;
     private readonly PropChangeNotice _notice;
     private readonly TileReach _reach;
-    private readonly AbilityCooldowns _cooldowns;
     private readonly StaminaService _stamina;
-    private readonly NeedsService _needs;
+    private readonly SwingCadence _cadence;
     private readonly BagReplicator _replicator;
     private readonly WorldTables _tables;
     private readonly PlayerVehicles _riders;
-    private readonly ushort _tickRate;
     private readonly bool _isForbidden;
 
     /// <summary>Initializes a new instance of the <see cref="PropHarvestCommandService"/> class.</summary>
@@ -46,13 +42,11 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
         PropStrikeService strikes,
         PropChangeNotice notice,
         TileReach reach,
-        AbilityCooldowns cooldowns,
         StaminaService stamina,
-        NeedsService needs,
+        SwingCadence cadence,
         BagReplicator replicator,
         WorldTables tables,
         PlayerVehicles riders,
-        ushort tickRate,
         bool isForbidden,
         WorldCommandQueue commands)
     {
@@ -62,13 +56,11 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
         _strikes = strikes;
         _notice = notice;
         _reach = reach;
-        _cooldowns = cooldowns;
         _stamina = stamina;
-        _needs = needs;
+        _cadence = cadence;
         _replicator = replicator;
         _tables = tables;
         _riders = riders;
-        _tickRate = tickRate;
         _isForbidden = isForbidden;
     }
 
@@ -101,8 +93,7 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
             // Shares the attack cooldown with the tick-path tool swing, so the packet path cannot strike faster
             // than a normal swing (previously only the global per-connection packet limit applied).
             if (!state.IsCreative &&
-                (!_cooldowns.IsReady(state.Entity, AbilityIds.Attack) ||
-                 !_cooldowns.IsReady(state.Entity, AbilityIds.ActionLock)))
+                (!_cadence.IsReady(state) || _cadence.IsLockedByCast(state)))
             {
                 return new WorldMutationOutcome(OpStatus.RateLimited, 0);
             }
@@ -129,7 +120,7 @@ internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCo
                 return new WorldMutationOutcome(OpStatus.RateLimited, 0);
             }
 
-            _cooldowns.Start(state.Entity, AbilityIds.Attack, PlayerActionService.TakeAttackCooldownTicks(_tickRate, state, _needs));
+            _cadence.Start(state);
 
             PropStrikeOutcome strike = _strikes.Strike(state, tileX, tileY, in existing, in activeSlot, out ItemSlot? toolWear);
             _notice.Tell(
