@@ -153,7 +153,7 @@ internal static class ActorStatusPainter
 
         if (signs.Blinded > 0f)
         {
-            Vector2 at = foot + new Vector2(0f, -(height * 0.72f));
+            Vector2 at = foot + new Vector2(0f, -(height * 0.78f));
             if (signs.Blinded < BudLevel)
             {
                 Bud(batch, px, at, s_smoke);
