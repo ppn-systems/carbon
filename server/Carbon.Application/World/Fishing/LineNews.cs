@@ -11,11 +11,14 @@ namespace Carbon.Application.World.Fishing;
 /// Who hears what of a line: it is told that one was thrown, that a fish bit and how it ended, and stages the messages.
 /// Called only under the world lock.
 /// </summary>
-internal sealed class LineNews(OutboundTickBuffer outbound)
+internal sealed class LineNews(OutboundTickBuffer outbound, Onlookers onlookers)
 {
     /// <summary>A line is in the water.</summary>
-    public void ThrownLocked(PlayerState angler, in FishingLine line) =>
+    public void ThrownLocked(PlayerState angler, in FishingLine line)
+    {
         this.TellAnglerLocked(angler.Session.ConnectionId, FishingPhase.Waiting, line.TileX, line.TileY, 0U);
+        this.TellOthersLocked(angler, SeenCast.Thrown, in line, 0);
+    }
 
     /// <summary>A fish is on the hook. The angler's alone to know (ADR-153 D2).</summary>
     public void BitLocked(PlayerState angler, in FishingLine line) =>
@@ -26,8 +29,21 @@ internal sealed class LineNews(OutboundTickBuffer outbound)
     /// <param name="line">The line as it stood, its phase the one before the end.</param>
     /// <param name="result">How it ended.</param>
     /// <param name="itemId">The fish of a catch, else 0.</param>
-    public void EndedLocked(PlayerState angler, in FishingLine line, FishingPhase result, uint itemId) =>
+    public void EndedLocked(PlayerState angler, in FishingLine line, FishingPhase result, uint itemId)
+    {
         this.TellAnglerLocked(angler.Session.ConnectionId, result, line.TileX, line.TileY, itemId);
+        SeenCast seen = EndSeenByOthers.Of(line.Phase, result);
+        this.TellOthersLocked(angler, seen, in line, seen == SeenCast.Landed ? (ushort)itemId : (ushort)0);
+    }
+
+    private void TellOthersLocked(PlayerState angler, SeenCast cast, in FishingLine line, ushort itemId)
+    {
+        if (onlookers.TryStageLocked(angler, out int offset, out int count))
+        {
+            outbound.Pending.AnglersSeen.Add(new OutboundAnglerSeen(
+                offset, count, angler.Session.PlayerNetworkId, cast, line.TileX, line.TileY, itemId));
+        }
+    }
 
     private void TellAnglerLocked(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
         outbound.Pending.FishingStatuses.Add(new OutboundFishingStatus(connectionId, phase, tileX, tileY, itemId));

@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Identity;
+using Carbon.Contracts.Items.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Prediction.Remote;
@@ -58,6 +59,9 @@ internal sealed class RemoteEntityState
     /// <summary>Gets the item of the running act; 0 for any other swing.</summary>
     public ushort ActItemId { get; private set; }
 
+    /// <summary>Gets what was last told of this player's cast.</summary>
+    public RemoteCast Cast { get; private set; }
+
     public AnnouncedAttack Attack { get; } = new();
     public FigureDeath Death { get; } = new();
     public FigureArrival Arrival { get; private init; } = new(float.PositiveInfinity);
@@ -96,11 +100,12 @@ internal sealed class RemoteEntityState
         LootProtectionRemaining = pkt.LootProtectionMs / 1000f,
     };
 
-    /// <summary>Takes the place of <paramref name="earlier"/>, the same figure told again: its age and facing stay.</summary>
+    /// <summary>Takes the place of <paramref name="earlier"/>, the same figure told again: its age, facing and cast stay.</summary>
     public void TakeOver(RemoteEntityState earlier)
     {
         this.SpawnAgeSeconds = earlier.SpawnAgeSeconds;
         this.FacingDir = earlier.FacingDir;
+        this.Cast = earlier.Cast;
         this.Arrival.GoOnFrom(earlier.Arrival, this.Rank, this.VisualEffects);
     }
 
@@ -203,6 +208,9 @@ internal sealed class RemoteEntityState
         this.ActItemId = itemId;
     }
 
+    /// <summary>Takes what is told of its cast.</summary>
+    public void SeeCast(AnglerSeen pkt) => this.Cast = this.Cast.Told(pkt.Cast, pkt.TileX, pkt.TileY, pkt.ItemId);
+
     /// <summary>Takes the health a hit left.</summary>
     public void Wound(float remainingHealth) => this.CurrentHealth = remainingHealth;
 
@@ -220,6 +228,7 @@ internal sealed class RemoteEntityState
     {
         this.SpawnAgeSeconds += seconds;
         this.Arrival.Advance(seconds);
+        this.Cast = this.Cast.Aged(seconds);
         this.Action.Advance(seconds, ActorGait.IsDrawnWalking(this.Velocity));
         this.Attack.Advance(seconds);
         if (this.HitFlashTimer > 0f)

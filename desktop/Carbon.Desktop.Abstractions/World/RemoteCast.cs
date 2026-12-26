@@ -1,0 +1,30 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Items;
+
+namespace Carbon.Desktop.Abstractions.World;
+
+/// <summary>What was last told of another player's cast (ADR-153), and how long ago.</summary>
+/// <param name="Cast">What is seen of it.</param>
+/// <param name="TileX">Water tile X of the float.</param>
+/// <param name="TileY">Water tile Y of the float.</param>
+/// <param name="ItemId">The fish of a catch; 0 otherwise.</param>
+/// <param name="Age">Seconds since it was told.</param>
+public readonly record struct RemoteCast(SeenCast Cast, int TileX, int TileY, ushort ItemId = 0, float Age = 0f)
+{
+    /// <summary>Gets whether a line is out.</summary>
+    public bool IsOut => this.Cast is SeenCast.Thrown or SeenCast.Lying;
+
+    /// <summary>
+    /// Gets the cast as of what is told now. A number this client does not know changes nothing, and neither does a line
+    /// told lying where one is already out.
+    /// </summary>
+    public RemoteCast Told(SeenCast cast, int tileX, int tileY, ushort itemId) =>
+        cast is SeenCast.None or > SeenCast.CalledOff ||
+        (cast == SeenCast.Lying && this.IsOut && this.TileX == tileX && this.TileY == tileY)
+            ? this
+            : new RemoteCast(cast, tileX, tileY, itemId);
+
+    /// <summary>Gets the cast <paramref name="seconds"/> later.</summary>
+    public RemoteCast Aged(float seconds) => this.Cast == SeenCast.None ? this : this with { Age = this.Age + seconds };
+}

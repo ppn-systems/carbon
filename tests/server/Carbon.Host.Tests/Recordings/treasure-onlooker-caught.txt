@@ -1,5 +1,6 @@
 > cast Ok
 SendFishingStatus 71 Waiting -21 24 0
+SendAnglerSeen [72,] 1001 Thrown -21 24 0
 = waiting
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0
@@ -13,6 +14,7 @@ SendFishingStatus 71 Bite -21 24 0
 SendInventorySlotChanged 71 0 371 1 59 0 0 0 0 0
 SendInventorySlotChanged 71 2 374 1 0 0 0 0 0 0
 SendFishingStatus 71 Caught -21 24 374
+SendAnglerSeen [72,] 1001 Landed -21 24 374
 SendCodexProgress 71 ItemDiscovered 374 1 []
 = ended
   row none; no hunt

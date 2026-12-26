@@ -1,5 +1,6 @@
 > cast Ok
 SendFishingStatus 71 Waiting -21 24 0
+SendAnglerSeen [72,] 1001 Thrown -21 24 0
 = waiting
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0
@@ -10,6 +11,7 @@ SendFishingStatus 71 Bite -21 24 0
   bag [0]371x1/60 [1]385x3/0
   ground
 SendFishingStatus 71 Missed -21 24 0
+SendAnglerSeen [72,] 1001 GotAway -21 24 0
 = the window
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0

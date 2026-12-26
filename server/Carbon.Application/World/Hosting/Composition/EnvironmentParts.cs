@@ -29,7 +29,7 @@ internal sealed class EnvironmentParts
             built.Hand.WeatherRules, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Environment, built.Character.StatusEffects, built.Character.Combat, built.Ground.ActorsByNetworkId, built.Ground.Entropy,
             built.Ground.Outbound, built.Ground.Time, built.Dependencies.WorldKind, built.Dependencies.TileSize, built.Dependencies.TickRate, WorldLayers.Player | WorldLayers.Monster, built.Ground.Clock, built.Ground.Area, this.WorldBoss, built.Treasure.TreasureGuards);
         built.Hand.LateWeather.Set(this.Weather);
-        Fishing.LineNews lineNews = new(built.Ground.Outbound);
+        Fishing.LineNews lineNews = new(built.Ground.Outbound, built.Ground.Onlookers);
         Fishing.FishingRolls fishingRolls = new(built.Ground.Entropy, built.Ground.Clock);
         this.FishingLines = new Fishing.FishingLines(built.Ground.Players, built.Ground.Simulation, built.Ground.Tables, built.Character.BagLocks, built.Ground.Clock, lineNews, built.Dependencies.TickRate);
         this.Cast = new Fishing.FishingCast(
