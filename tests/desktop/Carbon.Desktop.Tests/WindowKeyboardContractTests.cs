@@ -353,7 +353,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     {
         OfferRecorder trade = new();
         _fake.Inner.PlayerTrade.Returns(trade);
-        PlayerTradeDriver interaction = new(_fake, _hud);
+        PlayerTradeDriver interaction = new(_fake, _hud, _clock);
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         _hud.PlayerTradeWindow.Show(new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []));
 
