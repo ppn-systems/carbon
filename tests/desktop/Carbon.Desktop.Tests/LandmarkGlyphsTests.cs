@@ -20,7 +20,8 @@ public sealed class LandmarkGlyphsTests
         List<(string Name, bool[] Mask)> signs = [("Airship", Mask(LandmarkGlyphs.AirshipSilhouette))];
         foreach (MapLandmarkKind kind in Enum.GetValues<MapLandmarkKind>())
         {
-            if (kind != MapLandmarkKind.None)
+            // A remembered balloon is the airship's own sign.
+            if (kind is not (MapLandmarkKind.None or MapLandmarkKind.Balloon))
             {
                 signs.Add((kind.ToString(), Mask(LandmarkGlyphs.Silhouette(kind))));
             }

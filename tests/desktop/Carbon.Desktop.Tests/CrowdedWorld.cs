@@ -35,7 +35,7 @@ internal sealed class CrowdedWorld : IDisposable
     {
         this.Session = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cacheDir });
         this.Session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
-        ((IWorldInboxSink)this.Session).ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
+        this.Session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
             playerNetworkId: 9UL,
             worldId: "skyhaven",
             worldKind: WorldKind.TownHub,

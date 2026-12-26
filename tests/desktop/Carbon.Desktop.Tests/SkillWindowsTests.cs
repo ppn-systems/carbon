@@ -48,9 +48,9 @@ public sealed class SkillWindowsTests
         this.Learned(SkillCatalog.WhirlwindId, 1);
         if (training)
         {
-            _world.LocalTrainingSkillId.Returns(SkillCatalog.WhirlwindId);
-            _world.LocalTrainingTargetRank.Returns((byte)2);
-            _world.LocalTrainingFinishUtcMs.Returns(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 1_000_000L);
+            _world.Growth.TrainingSkillId.Returns(SkillCatalog.WhirlwindId);
+            _world.Growth.TrainingTargetRank.Returns((byte)2);
+            _world.Growth.TrainingFinishUtcMs.Returns(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 1_000_000L);
             _world.LocalPlayerDiamonds.Returns(1_000_000L);
         }
 
@@ -197,7 +197,7 @@ public sealed class SkillWindowsTests
     public void TheSkillsTab_KeepsItsPageAcrossAStall_AndOpensAnewWhenItIsMadeActive()
     {
         using WindowRecordStage stage = new();
-        stage.World.Inner.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
+        stage.World.Inner.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
         PlayerWindow window = stage.Hud.PlayerWindow;
         window.ActiveTab = PlayerModalTab.Skills;
         SkillWindowLayout layout = SkillWindowLayout.For(Width, Height, strip: true);
@@ -224,5 +224,5 @@ public sealed class SkillWindowsTests
 
     private static SkillDefinition Skill(ushort id) => SkillBookCatalog.Embedded.All.ToArray().Single(s => s.Id == id);
 
-    private void Learned(ushort skillId, byte rank) => _world.GetSkillRank(skillId).Returns(rank);
+    private void Learned(ushort skillId, byte rank) => _world.Growth.GetSkillRank(skillId).Returns(rank);
 }

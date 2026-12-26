@@ -66,7 +66,7 @@ internal sealed class SkillCastRules
         float maxMana;
         float maxStamina;
         float cooldown;
-        float actionLock;
+        bool locked;
         lock (_world.Gate)
         {
             raceAllowed = SkillCatalog.CanRaceAccessSkill(skill, _local.Growth.RaceId, _local.Growth.Progression.UnlockedSkillMask);
@@ -75,7 +75,7 @@ internal sealed class SkillCastRules
             maxMana = _local.Vitals.MaxMana;
             maxStamina = _local.Vitals.MaxStamina;
             cooldown = _local.Waits.Cooldowns.GetValueOrDefault(skill.Id);
-            actionLock = _local.Waits.LockRemaining;
+            locked = _local.Waits.IsLocked;
         }
 
         if (!raceAllowed)
@@ -90,7 +90,7 @@ internal sealed class SkillCastRules
         }
 
         SkillSpec spec = skill.EvaluateRank(rank);
-        if (cooldown > 0.05f || actionLock > 0.02f)
+        if (cooldown > 0.05f || locked)
         {
             return false;
         }

@@ -6,7 +6,6 @@ using Carbon.Testing;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Hud;
 using System.Threading.Tasks;
-using System.Reflection;
 using System.Collections.Generic;
 using System;
 using System.Threading;
@@ -21,7 +20,6 @@ namespace Carbon.Desktop.Tests;
 /// <summary>Characterizes the forge and enchant result state that used to live in <c>MultiplayerSession</c>.</summary>
 public sealed class ForgeSessionTests : IAsyncDisposable
 {
-    private const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
 
     private readonly MultiplayerSession _client = new(new ServerOptions(), new PathOptions());
 
@@ -98,7 +96,7 @@ public sealed class ForgeSessionTests : IAsyncDisposable
     public async Task ApplyForgeReply_WhileTheWorldIsLocked_WaitsForIt()
     {
         ForgeResults forge = this.Results;
-        Lock gate = ((ReplicatedWorld)typeof(MultiplayerSession).GetField("_world", Private)!.GetValue(_client)!).Gate;
+        Lock gate = _client.Parts.Core.World.Gate;
         using ManualResetEventSlim release = new();
         TaskCompletionSource held = new(TaskCreationOptions.RunContinuationsAsynchronously);
         Task frame = Task.Run(() =>
@@ -121,12 +119,12 @@ public sealed class ForgeSessionTests : IAsyncDisposable
         forge.ForgeResultSerial.Should().Be(1U);
     }
 
-    private ForgeResults Results => (ForgeResults)typeof(MultiplayerSession).GetField("_forgeResults", Private)!.GetValue(_client)!;
+    private ForgeResults Results => _client.Parts.Hero.ForgeResults;
 
     private List<HudNotice> Notices()
     {
         List<HudNotice> notices = [];
-        _client.DrainHudNotifications(notices);
+        _client.Events.DrainHudNotifications(notices);
         return notices;
     }
 }

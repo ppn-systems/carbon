@@ -69,7 +69,7 @@ public sealed class CharacterDialogTests : IDisposable
         this.Press(Plus(Attack));
 
         _hud.CharacterTab.IsCharacterUpgradePopupOpen.Should().BeFalse();
-        _ = _session.Inner.Received(1).TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)Attack, 1);
+        _ = _session.Inner.Growth.Received(1).TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)Attack, 1);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class CharacterDialogTests : IDisposable
         this.NothingWasBought();
         this.Press(dialog.Confirm);
 
-        _ = _session.Inner.Received(1).TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)Attack, 2);
+        _ = _session.Inner.Growth.Received(1).TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)Attack, 2);
         _hud.CharacterTab.IsCharacterUpgradePopupOpen.Should().BeFalse();
     }
 
@@ -104,7 +104,7 @@ public sealed class CharacterDialogTests : IDisposable
         this.Press(dialog.Max);
         this.Press(dialog.Confirm);
 
-        _ = _session.Inner.Received(1).TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)Attack, 7);
+        _ = _session.Inner.Growth.Received(1).TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)Attack, 7);
     }
 
     [Theory]
@@ -128,7 +128,7 @@ public sealed class CharacterDialogTests : IDisposable
     [Fact]
     public void Respec_NeedsAnElixir_AndSpendsOnlyFromItsAction()
     {
-        _session.Inner.GetAttributePoints(Attack).Returns(4U);
+        _session.Inner.Growth.GetAttributePoints(Attack).Returns(4U);
         UiDialogLayout dialog = Dialog(stepper: false);
         this.Press(CharacterSheetLayout.For(Width, Height).RespecButton);
         _hud.CharacterTab.IsCharacterRespecPopupOpen.Should().BeTrue();
@@ -139,15 +139,15 @@ public sealed class CharacterDialogTests : IDisposable
         _session.Inner.IsLocalPlayerCreative.Returns(true);
         this.Press(dialog.Confirm);
 
-        _ = _session.Inner.Received(1).TryRespecAttributes();
+        _ = _session.Inner.Growth.Received(1).TryRespecAttributes();
         _hud.CharacterTab.IsCharacterRespecPopupOpen.Should().BeFalse();
     }
 
     [Fact]
     public void Respec_AsksForTheExactRefund()
     {
-        _session.Inner.GetAttributePoints(Attack).Returns(4U);
-        _session.Inner.GetAttributePoints(PrimaryAttributeId.MaxHealth).Returns(6U);
+        _session.Inner.Growth.GetAttributePoints(Attack).Returns(4U);
+        _session.Inner.Growth.GetAttributePoints(PrimaryAttributeId.MaxHealth).Returns(6U);
 
         AttributeRespec.ComputeRefundPotential(_session, _config).Should().Be(
             _config.AttributeSteps.GetAttributeCost(Attack).ComputeBatchCost(0U, 4U) +
@@ -159,7 +159,7 @@ public sealed class CharacterDialogTests : IDisposable
     [InlineData(true)]
     public void Keyboard_ReachesCancelBeforeAnythingThatSpends(bool respec)
     {
-        _session.Inner.GetAttributePoints(Attack).Returns(4U);
+        _session.Inner.Growth.GetAttributePoints(Attack).Returns(4U);
         this.Press(respec ? CharacterSheetLayout.For(Width, Height).RespecButton : Plus(Attack));
         HudFocusTargets targets = new();
         UiDialogLayout dialog = Dialog(stepper: !respec);
@@ -185,8 +185,8 @@ public sealed class CharacterDialogTests : IDisposable
 
     private void NothingWasBought()
     {
-        _session.Inner.DidNotReceiveWithAnyArgs().TryAllocateCharacterPoint(default, default, default);
-        _session.Inner.DidNotReceiveWithAnyArgs().TryRespecAttributes();
+        _session.Inner.Growth.DidNotReceiveWithAnyArgs().TryAllocateCharacterPoint(default, default, default);
+        _session.Inner.Growth.DidNotReceiveWithAnyArgs().TryRespecAttributes();
     }
 
     private static UiDialogLayout Dialog(bool stepper) =>

@@ -112,7 +112,8 @@ internal static class SchemaText
                 seed          {large} NOT NULL,
                 frequency     REAL    NOT NULL,
                 tile_size     REAL    NOT NULL,
-                generator     TEXT    NOT NULL
+                generator     TEXT    NOT NULL,
+                generator_version INTEGER NOT NULL
             );
 
             -- ADR-037: only the SHA-256 of a token is stored; deleting the row revokes it.

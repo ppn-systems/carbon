@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Collections.Generic;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building;
-using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Abstractions.World;
 
@@ -47,6 +45,4 @@ public interface IWorldEconomyView
     /// </summary>
     int GetRepairStationTier(RepairVenue venue);
 
-    /// <summary>Drains recent loot, craft, or warning toast notifications for the HUD feed.</summary>
-    void DrainHudNotifications(List<HudNotice> destination);
 }

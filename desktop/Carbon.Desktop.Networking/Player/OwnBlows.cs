@@ -39,7 +39,7 @@ internal sealed class OwnBlows
         if (pkt.Damage > 0f)
         {
             _action.HitFlashTimer = HurtWindow.Seconds;
-            _action.VignetteTimer = IWorldCombatView.HitVignetteFadeSeconds;
+            _action.VignetteTimer = IHeroPose.HitVignetteFadeSeconds;
         }
 
         if (pkt.IsKilled)

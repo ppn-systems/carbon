@@ -119,7 +119,7 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleRestPressed && !_state.Windows.HasOpen)
         {
-            _ = _session.TryToggleRest();
+            _ = _session.Growth.TryToggleRest();
         }
 
         if (input.CycleTargetPressed && !_state.Windows.HasOpen)

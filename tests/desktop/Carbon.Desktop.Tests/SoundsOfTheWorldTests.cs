@@ -387,7 +387,7 @@ public sealed class SoundsOfTheWorldTests
     {
         LocalStatusEffect[] effects = effect == 0 ? [] : [new LocalStatusEffect((ushort)effect, 1, 5f, 10f, 0.5f, 1, 0)];
         IWorldReadModel world = Wounded(5f);
-        world.LocalDamageVignetteTimer.Returns(hit);
+        world.Pose.VignetteTimer.Returns(hit);
         world.LocalStatusEffects.Returns(effects);
         LowHealthWatch watch = new();
         watch.Step(world, 0f, inMenu: false, new DisplaySettings());

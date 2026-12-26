@@ -18,40 +18,37 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public event Action<SyncedServerModAssets>? ServerModAssetsChanged
     {
-        add => _gameData.ModAssets.Changed += value;
-        remove => _gameData.ModAssets.Changed -= value;
+        add => _parts.Core.GameData.ModAssets.Changed += value;
+        remove => _parts.Core.GameData.ModAssets.Changed -= value;
     }
 
     /// <inheritdoc/>
-    public ConfigCatalog? GameConfig => _gameData.Config.GameConfig;
+    public ConfigCatalog? GameConfig => _parts.Core.GameData.Config.GameConfig;
 
     /// <inheritdoc/>
-    public SyncedServerModAssets ServerModAssets => _gameData.ModAssets.Current;
+    public SyncedServerModAssets ServerModAssets => _parts.Core.GameData.ModAssets.Current;
 
     /// <inheritdoc/>
-    public ModAssetSyncProgress ServerModAssetSyncProgress => _gameData.ModAssets.Progress;
+    public ModAssetSyncProgress ModAssetSyncProgress => _parts.Core.GameData.ModAssets.Progress;
 
     /// <inheritdoc/>
-    public ModAssetSyncProgress ModAssetSyncProgress => _gameData.ModAssets.Progress;
+    public SyncedItemCatalog Items => _parts.Core.GameData.Items;
 
     /// <inheritdoc/>
-    public SyncedItemCatalog Items => _gameData.Items;
+    public SyncedFoodCatalog Foods => _parts.Core.GameData.Foods;
 
     /// <inheritdoc/>
-    public SyncedFoodCatalog Foods => _gameData.Foods;
+    public SyncedProgressionConfig Progression => _parts.Core.GameData.Progression;
 
     /// <inheritdoc/>
-    public SyncedProgressionConfig Progression => _gameData.Progression;
+    public SyncedRaceCatalog Races => _parts.Core.GameData.Races;
 
     /// <inheritdoc/>
-    public SyncedRaceCatalog Races => _gameData.Races;
+    public SyncedSkillCatalog Skills => _parts.Core.GameData.Skills;
 
     /// <inheritdoc/>
-    public SyncedSkillCatalog Skills => _gameData.Skills;
-
-    /// <inheritdoc/>
-    public SyncedMonsterCatalog Monsters => _gameData.Monsters;
+    public SyncedMonsterCatalog Monsters => _parts.Core.GameData.Monsters;
 
     /// <summary>Waits until the config of the current server connection is verified.</summary>
-    public Task<ConfigCatalog> WaitForGameConfigAsync(CancellationToken ct = default) => _gameData.Config.WaitForGameConfigAsync(ct);
+    public Task<ConfigCatalog> WaitForGameConfigAsync(CancellationToken ct = default) => _parts.Core.GameData.Config.WaitForGameConfigAsync(ct);
 }

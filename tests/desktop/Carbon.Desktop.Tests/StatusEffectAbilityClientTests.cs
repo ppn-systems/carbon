@@ -69,7 +69,7 @@ public sealed class StatusEffectAbilityClientTests
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.StatusEffectDefinitions.Returns(s_shipped);
         world.LocalStatusEffects.Returns(effects);
-        world.LocalDamageVignetteTimer.Returns(0f);
+        world.Pose.VignetteTimer.Returns(0f);
         return world;
     }
 
