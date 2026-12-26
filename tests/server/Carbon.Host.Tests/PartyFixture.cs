@@ -121,7 +121,14 @@ internal sealed class PartyFixture : IDisposable
 
         public int Offers { get; private set; }
 
-        public void Notify(ulong connectionId, SystemNoticeKind kind, params string[] args) => this.Lines.Add((connectionId, kind, args));
+        /// <summary>Gets or sets who else hears of each line as it goes out, for a transcript.</summary>
+        public Action<ulong, SystemNoticeKind, string[]>? Notified { get; set; }
+
+        public void Notify(ulong connectionId, SystemNoticeKind kind, params string[] args)
+        {
+            this.Lines.Add((connectionId, kind, args));
+            this.Notified?.Invoke(connectionId, kind, args);
+        }
 
         public void Announce(string text)
         {

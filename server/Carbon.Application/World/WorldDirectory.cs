@@ -53,6 +53,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
     private AuthoritativeWorld? _towerWorld;
     private AuthoritativeWorld? _riftWorld;
     private RiftOfferService? _riftOffers;
+    private RiftOfferSteps? _riftOfferSteps;
     private TowerEntryService? _towerEntry;
     private AuthoritativeWorld? _warWorld;
     private readonly IReadOnlyList<string> _worldIds;
@@ -185,9 +186,8 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
     {
         if (_riftWorld is { } rift)
         {
-            _riftOffers = new RiftOfferService(
-                _transfers, rift.Features.RiftAdmission!, this.DefaultWorld.Features.RiftDesk, rift.Features.RiftLedger, rift.Features.RiftDraw!, rift.Features.Sinks.Rifts, () => this.Shared.Notices.OrNull,
-                rift.WorldId, _defaultWorldId, rift.TileSize, this.TickRate, _shutdownDoors, this.Shared.PartyRoster, _logger);
+            (_riftOffers, _riftOfferSteps) = rift.Features.RiftOffers!.Make(
+                _transfers, this.DefaultWorld.Features.RiftDesk, _defaultWorldId, _shutdownDoors);
         }
     }
 
@@ -197,6 +197,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
         {
             _towerEntry = new TowerEntryService(
                 _transfers,
+                new ArenaEntry(_transfers, tower.WorldId, WorldTransferPurpose.Tower, _logger),
                 this.ByWorldId(static world => true, static world => world.Features.TowerKeeper),
                 tower.WorldId,
                 tower.Features.TowerAdmission!,
@@ -270,7 +271,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
 
         _sessions.DebugEntryWorldId = target.WorldId;
         // Rift rooms are not where players enter, so this override goes to the rift world whatever the target is.
-        _riftWorld?.Features.RiftAdmission!.DebugRiftClearRooms = overrides.RiftClearRooms;
+        _riftWorld?.Features.RiftWaves!.DebugClearRooms = overrides.RiftClearRooms;
 
         return $"world={target.WorldId}, {target.ApplyDebugOverrides(overrides)}";
     }
@@ -480,7 +481,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
         }
 
         _partyPulse.Step(this.TickRate);
-        _riftOffers?.Step();
+        _riftOfferSteps?.Step();
         _onTick.Drain();
     }
 

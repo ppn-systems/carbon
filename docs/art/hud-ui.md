@@ -136,6 +136,16 @@ The window about the hero shows the hero. Left card: the name across it, the bus
 
 [Before and after](../screenshots/319-the-pages-of-a-guild-and-a-codex/sheet_stats.jpg).
 
+## The codex
+
+![The bestiary, before and after](../screenshots/319-the-pages-of-a-guild-and-a-codex/codex_bestiary.jpg)
+
+- **A wall of creatures.** The bestiary is cells of 78 x 80, four across, scrolled by whole rows: the figure standing still, the kills at the lower right, the star of a boss at the upper right, the ember bar on the chosen one. The atlas shows who lives in a land with the same cells.
+- **Never met is a shape.** One tone that stands off its cell, no name anywhere, `???` as the cell's tip.
+- **One page for the chosen creature.** A stage with the floor of the first land known, the name, health, attack and defense, and the way of knowledge: a gauge with marks where `BestiaryTiers` opens something, and one line that says what comes next. Drops not yet known are three empty cells, so their number is not told.
+
+![A new hero's bestiary and a land of the atlas](../screenshots/319-the-pages-of-a-guild-and-a-codex/codex_new_and_atlas.jpg)
+
 ## Captures
 
 The first windows on these rules, before and after, at 1280x720: [Vietnamese](hud-ui/before-after-vi.jpg), [English](hud-ui/before-after-en.jpg).
