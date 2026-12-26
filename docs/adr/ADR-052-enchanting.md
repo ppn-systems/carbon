@@ -25,7 +25,7 @@ so an XP-priced table would compete with levelling. The only per-item progressio
   alongside the forge (`CurrencyReason.Enchanting`). Bases are derived from the real faucet (expected gold per normal
   kill at each tier's required level x 120 kills/h) so the first enchant costs about 1–2 h of farming at that tier, a
   full item 20–40 h (17 h for tier 1, which leaves no base fitting both bounds) and perfecting one 100+ h
-  (`Enchant_CostCurve_MeetsGrindTargets`; table in `docs/enchanting.md`). Greater scrolls come only from bosses and
+  (`Enchant_CostCurve_MeetsGrindTargets`; table in `docs/gameplay/enchanting.md`). Greater scrolls come only from bosses and
   level-30 alchemy with rare materials; Ancient only from bosses and level-50 alchemy; neither is ever sold, and the
   Scroll Merchant stocks Minor and Cleansing scrolls one at a time.
 - **D3 — Data, fail-fast.** `resources/config/enchantments.json` holds the line caps (3, or 4 from item tier 4;
@@ -101,4 +101,4 @@ so an XP-priced table would compete with levelling. The only per-item progressio
   `enchant_scroll_ancient` (262), `cleansing_scroll` (263), `reroll_scroll` (264), with alchemy recipes, elite and boss
   drops and limited Scroll Merchant stock.
 - Tuning lives in `enchantments.json`; `EnchanterTests` pins the caps, rank odds, budgets, cost curve and the
-  tier N vs N+2 bound. See [`docs/enchanting.md`](../enchanting.md).
+  tier N vs N+2 bound. See [`docs/gameplay/enchanting.md`](../gameplay/enchanting.md).
