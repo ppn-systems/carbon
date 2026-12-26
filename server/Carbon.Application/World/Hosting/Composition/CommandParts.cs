@@ -36,22 +36,22 @@ internal sealed class CommandParts
             new Admin.WorldAdminEnvironmentService(built.Dependencies.TickRate, built.Ground.Environment, built.Ground.Players, built.Ground.Outbound, built.Ground.Clock));
 
         this.Enchanting = new Enchanting.EnchantingService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes, built.Character.BagLocks);
+            built.Gate, built.Ground.LivingPlayers, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes, built.Character.BagLocks);
         this.Sockets = new Sockets.SocketService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Character.ProgressionService, built.Character.Changes, built.Character.PlayerDeeds, built.Character.Chat);
+            built.Gate, built.Ground.LivingPlayers, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Character.ProgressionService, built.Character.Changes, built.Character.PlayerDeeds, built.Character.Chat);
         this.Wallets = new Commerce.PlayerWalletService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Character.ProgressionService, built.Character.Changes);
+            built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Character.ProgressionService, built.Character.Changes);
         this.Bag = new Inventory.InventoryCommandService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes,
+            built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes,
             built.Ground.ChunkWorld, built.Character.Codex, built.Character.Power, built.Character.PlayerDeeds, built.Environment.FishingLines, built.Dependencies.TileSize, built.Ground.Traits.IsArena, built.Station.Chests);
         this.Enhancement = new Inventory.ForgeEnhancementService(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Character.Inventory, built.Character.Updates, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes,
+            built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Character.Inventory, built.Character.Updates, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes,
             built.Character.Power, built.Character.PlayerDeeds);
         this.Shrines = new Shrines.ShrineService(
             built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Hand.Mounts.IsRidingLocked, built.Dependencies.TickRate);
         this.Harvest = new Props.PropHarvestCommandService(
-            built.Gate, built.Ground.ChunkWorld, built.Hand.PropStrikes, built.Hand.PropNotice, built.Hand.Reach, built.Ground.Cooldowns, built.Hand.Stamina, built.Character.Needs, built.Ground.BagReplicator,
-            built.Ground.Tables, built.Hand.Vehicles, built.Dependencies.TickRate, built.Ground.Traits.IsBuildingForbidden, built.Ground.Commands);
+            built.Gate, built.Ground.ChunkWorld, built.Hand.PropStrikes, built.Hand.PropNotice, built.Hand.Reach, built.Hand.Stamina, built.Hand.Cadence, built.Ground.BagReplicator,
+            built.Ground.Tables, built.Hand.Vehicles, built.Ground.Traits.IsBuildingForbidden, built.Ground.Commands);
         this.ChunkDeltas = new Replication.ChunkDeltaServer(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Settlement.VillageSites, built.Settlement.CavePortals, built.Ground.Flusher, built.Ground.Logger, built.Ground.Clock, built.Dependencies.TileSize, built.Dependencies.TickRate,
             AuthoritativeWorld.ChunkRequestReach);

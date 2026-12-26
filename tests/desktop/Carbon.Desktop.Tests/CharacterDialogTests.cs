@@ -179,7 +179,8 @@ public sealed class CharacterDialogTests : IDisposable
         layout.Window.PanelW.Should().Be(568f);
         layout.Window.PanelH.Should().Be(516f);
         layout.AttributeRow(last).Bottom.Should().BeLessThanOrEqualTo(layout.RightCard.Bottom);
-        layout.StatRow(CharacterStatsPreview.DisplayRowCount + 2, groupsAbove: 2).Bottom.Should().BeLessThanOrEqualTo(layout.LeftCard.Bottom);
+        layout.ValueRow(SheetValues.All.Length - 1).Bottom.Should().BeLessThanOrEqualTo(layout.LeftCard.Bottom);
+        layout.ValueRow(0).Y.Should().BeGreaterThanOrEqualTo(layout.Well.Bottom);
     }
 
     private void NothingWasBought()

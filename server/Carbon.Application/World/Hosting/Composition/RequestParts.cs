@@ -25,8 +25,7 @@ internal sealed class RequestParts
                 built.Character.ProgressionService,
                 built.Character.Updates,
                 built.Ground.Time,
-                built.Ground.ActorsByNetworkId,
-                built.Ground.Npcs),
+                built.Ground.NpcReach),
             new(
                 built.Gate,
                 built.Ground.Players,

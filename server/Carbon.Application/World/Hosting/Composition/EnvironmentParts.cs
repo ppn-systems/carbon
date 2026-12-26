@@ -16,8 +16,8 @@ internal sealed class EnvironmentParts
 
         // ADR-111: the features that are classes of their own.
         this.LuckyWheel = new LuckyWheel.LuckyWheelQueue(new LuckyWheel.LuckyWheelSpin(
-            built.Ground.Players, built.Ground.Simulation, built.Character.BagLocks, built.Ground.Tables,
-            new LuckyWheel.FortuneTellerReach(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Npcs),
+            built.Ground.LivingPlayers, built.Character.BagLocks, built.Ground.Tables,
+            new LuckyWheel.FortuneTellerReach(built.Ground.NpcReach),
             new LuckyWheel.LuckyWheelDraws(built.Ground.Entropy, built.Ground.Clock),
             new LuckyWheel.LuckyWheelAward(built.Ground.BagReplicator, built.Ground.RewardDelivery, built.Character.Changes)));
         this.WorldBoss = new WorldBoss.WorldBossService(

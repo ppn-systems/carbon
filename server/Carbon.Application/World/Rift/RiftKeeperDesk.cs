@@ -1,48 +1,31 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.Numerics;
 using System.Threading;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities;
 using Carbon.Contracts.Items;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Rift;
 
 /// <summary>What the offers ask of the world a Rift Keeper stands in: who may talk to the Keeper and who may be moved.</summary>
-internal sealed class RiftKeeperDesk(
-    Lock gate,
-    PlayerRegistry players,
-    WorldSimulation simulation,
-    Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
-    NpcCatalog npcs,
-    BagLocks bags)
+internal sealed class RiftKeeperDesk(Lock gate, PlayerRegistry players, LivingPlayers living, NpcReach people, BagLocks bags)
 {
     /// <summary>Checks that the player is alive and next to the Rift Keeper of this world.</summary>
     public RiftError ValidateRiftKeeper(ulong connectionId, ulong npcNetworkId)
     {
         lock (gate)
         {
-            if (!players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !simulation.Entities.HasTransform(state.Entity) ||
-                !actorsByNetworkId.TryGetValue(npcNetworkId, out NpcActorProfile npc) ||
-                npc.Kind != EntityKind.Npc ||
-                (npcs.GetSpec(npc.ArchetypeId).Capabilities & NpcCapabilities.Rift) == 0 ||
-                !simulation.TryGetEntityByNetworkId(npcNetworkId, out Entity keeper) ||
-                !simulation.Entities.HasTransform(keeper))
+            if (!living.TryGet(connectionId, out PlayerState? state, out _) ||
+                !people.TryGetPerson(npcNetworkId, NpcCapabilities.Rift, out _) ||
+                !people.TryGetBody(npcNetworkId, out Entity keeper))
             {
                 return RiftError.InvalidRequest;
             }
 
-            float distance = Vector2.DistanceSquared(simulation.Entities.GetTransform(state.Entity).Position, simulation.Entities.GetTransform(keeper).Position);
-            return distance > EconomyService.VendorRangeSq ? RiftError.OutOfRange : RiftError.None;
+            return people.IsBeside(state.Entity, keeper) ? RiftError.None : RiftError.OutOfRange;
         }
     }
 

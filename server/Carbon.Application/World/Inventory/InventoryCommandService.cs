@@ -31,6 +31,7 @@ internal sealed class InventoryCommandService
 
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
+    private readonly LivingPlayers _living;
     private readonly WorldSimulation _simulation;
     private readonly InventoryService _inventory;
     private readonly PlayerUpdateReplicator _updates;
@@ -50,7 +51,7 @@ internal sealed class InventoryCommandService
     /// <summary>Initializes a new instance of the <see cref="InventoryCommandService"/> class.</summary>
     public InventoryCommandService(
         Lock gate,
-        PlayerRegistry players,
+        PlayerRegistry players, LivingPlayers living,
         WorldSimulation simulation,
         InventoryService inventory,
         PlayerUpdateReplicator updates,
@@ -69,6 +70,7 @@ internal sealed class InventoryCommandService
     {
         _gate = gate;
         _players = players;
+        _living = living;
         _simulation = simulation;
         _inventory = inventory;
         _updates = updates;
@@ -165,14 +167,11 @@ internal sealed class InventoryCommandService
                 return OpStatus.NotFound;
             }
 
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                state.IsDead ||
-                !_simulation.Entities.HasTransform(state.Entity))
+            if (!_living.TryGet(connectionId, out PlayerState? state, out Vector2 playerPos))
             {
                 return OpStatus.Forbidden;
             }
 
-            Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
             ulong sequenceBefore = state.Wallet.Sequence;
             Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
             state.Inventory.Slots.CopyTo(before);

@@ -173,18 +173,21 @@ public sealed class PriceLineFitTests : IDisposable
             CharacterSheetLayout layout = CharacterSheetLayout.For(1280, 720);
             float width = AttributeList.LineWidth(in layout);
 
+            // The sign of Potential and the cross of a price that cannot be paid stand before the number.
+            const float signs = 11f + 8f;
+
             foreach (PrimaryAttributeId attribute in CharacterStatsPreview.Attributes)
             {
                 AttributeCostConfig curve = config.AttributeSteps.GetAttributeCost(attribute);
                 uint steps = curve.IsCapped ? curve.MaxSteps - 1U : 1_000U;
-                string price = Format("character.tn_cost", "tn", NumberText.English.Quantity(curve.ComputeBatchCost(steps, 1)));
-                float priceWidth = font.MeasureString(price, scale: Small).Width;
+                string price = NumberText.English.Quantity(curve.ComputeBatchCost(steps, 1));
+                float priceWidth = font.MeasureString(price, scale: UiMetrics.BodyScale).Width;
 
-                string gain = CharacterStatsPreview.Describe(config.Attributes.Get(attribute)!);
-                string name = $"{CharacterStatsPreview.NameOf(attribute)}  {steps}/{steps + 1U}";
+                string gain = StatText.Gain(config.Attributes.Get(attribute)!);
+                string name = $"{StatText.NameOf(attribute)}  {steps}/{steps + 1U}";
 
                 font.MeasureString(gain, scale: Small).Width.Should().BeLessThanOrEqualTo(width, $"{attribute}: {gain} is not cut");
-                (font.MeasureString(name, scale: UiMetrics.BodyScale).Width + priceWidth + UiMetrics.Space1)
+                (font.MeasureString(name, scale: UiMetrics.BodyScale).Width + priceWidth + signs + UiMetrics.Space1)
                     .Should().BeLessThanOrEqualTo(width, $"{name} and {price} share the first line");
             }
         }
