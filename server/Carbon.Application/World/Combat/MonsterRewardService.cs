@@ -1,14 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using System.Collections.Frozen;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
-using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Bounties;
-using Carbon.Application.World.Codex;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
@@ -20,7 +14,6 @@ using Carbon.Creatures;
 using Carbon.Items.Containers;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;
-using Carbon.Progression.Quests;
 using Carbon.Application.World.Progression;
 
 namespace Carbon.Application.World.Combat;
@@ -35,22 +28,16 @@ internal sealed class MonsterRewardService
     private readonly CreatureSystems _creatures;
     private readonly GameplayEntropy _entropy;
     private readonly WorldTables _tables;
-    private readonly BountyKillCounter _bountyKills;
-    private readonly CodexDiscoveries _codex;
-    private readonly WorldLifecycleEventBuffer _lifecycleEvents;
-    private readonly Func<bool> _isObserved;
-    private readonly FrozenDictionary<ushort, string> _monsterIdByArchetype;
     private readonly IWorldClock _clock;
-    private readonly PlayerDeeds _deeds;
-    private readonly ICharacterChanges _changes;
     private readonly KillClaims _claims;
     private readonly KillPower _killPower;
+    private readonly KillAnnouncement _announcement;
+    private readonly KillCredit _credit;
     private readonly PartyNearby _nearby;
     private readonly KillSpoils _spoils;
     private readonly PetAttention _petAttention;
     private readonly TameClaims _tameClaims;
     private readonly PetGrowth _petGrowth;
-    private readonly string _worldId;
     private readonly bool _isArenaWorld;
 
     /// <summary>Initializes a new instance of the <see cref="MonsterRewardService"/> class.</summary>
@@ -62,22 +49,16 @@ internal sealed class MonsterRewardService
         CreatureSystems creatures,
         GameplayEntropy entropy,
         WorldTables tables,
-        BountyKillCounter bountyKills,
-        CodexDiscoveries codex,
-        WorldLifecycleEventBuffer lifecycleEvents,
-        Func<bool> isObserved,
-        FrozenDictionary<ushort, string> monsterIdByArchetype,
         IWorldClock clock,
-        PlayerDeeds deeds,
-        ICharacterChanges changes,
         KillClaims claims,
         KillPower killPower,
+        KillAnnouncement announcement,
+        KillCredit credit,
         PartyNearby nearby,
         KillSpoils spoils,
         PetAttention petAttention,
         TameClaims tameClaims,
         PetGrowth petGrowth,
-        string worldId,
         bool isArenaWorld)
     {
         _actorsByNetworkId = actorsByNetworkId;
@@ -87,22 +68,16 @@ internal sealed class MonsterRewardService
         _creatures = creatures;
         _entropy = entropy;
         _tables = tables;
-        _bountyKills = bountyKills;
-        _codex = codex;
-        _lifecycleEvents = lifecycleEvents;
-        _isObserved = isObserved;
-        _monsterIdByArchetype = monsterIdByArchetype;
         _clock = clock;
-        _deeds = deeds;
-        _changes = changes;
         _claims = claims;
         _killPower = killPower;
+        _announcement = announcement;
+        _credit = credit;
         _nearby = nearby;
         _spoils = spoils;
         _petAttention = petAttention;
         _tameClaims = tameClaims;
         _petGrowth = petGrowth;
-        _worldId = worldId;
         _isArenaWorld = isArenaWorld;
     }
 
@@ -181,43 +156,7 @@ internal sealed class MonsterRewardService
 
         _killPower.GrantRestLocked(attacker, share, in meta);
 
-        if (_isObserved())
-        {
-            string monsterId = this.ResolveMonsterId(meta.ArchetypeId);
-            _lifecycleEvents.Enqueue(new Carbon.Abstractions.World.WorldLifecycleEvent(
-                Carbon.Abstractions.World.WorldLifecycleEventKind.MonsterKilled,
-                _worldId,
-                IsNight: _creatures.Spawner.IsNight,
-                IsBloodMoon: _environment.IsBloodMoon,
-                PlayerConnectionId: attacker.Session.ConnectionId,
-                PlayerName: attacker.SourceCharacter.Name,
-                PlayerLevel: (ushort)_progression.Config.StagePower.GetEquivalentStage(attacker.Power),
-                MonsterId: monsterId));
-        }
-
-        _bountyKills.OnMonsterKilledLocked(attacker, meta.ArchetypeId);
-        _codex.RecordMonsterKillLocked(attacker, meta.ArchetypeId);
-        _deeds.RecordDeed(attacker, AchievementDeed.MonsterKilled, meta.ArchetypeId);
-        _deeds.RecordQuestDeed(attacker, PlayerDeed.Kill, meta.ArchetypeId);
-        _changes.MarkDirty(attacker, inventoryChanged: false);
-
-        // ADR-101 D6: the kill counts for every member near it; the diamond pity counter stays the killer's.
-        for (int i = 0; i < share.Count; i++)
-        {
-            PlayerState member = share[i];
-            if (member != attacker)
-            {
-                _bountyKills.OnMonsterKilledLocked(member, meta.ArchetypeId);
-                _codex.RecordMonsterKillLocked(member, meta.ArchetypeId);
-                _deeds.RecordDeed(member, AchievementDeed.MonsterKilled, meta.ArchetypeId);
-                _deeds.RecordQuestDeed(member, PlayerDeed.Kill, meta.ArchetypeId);
-                _changes.MarkDirty(member, inventoryChanged: false);
-            }
-        }
+        _announcement.AnnounceLocked(attacker, meta.ArchetypeId);
+        _credit.CreditLocked(attacker, share, meta.ArchetypeId);
     }
-
-    private string ResolveMonsterId(ushort archetypeId) =>
-        _monsterIdByArchetype.TryGetValue(archetypeId, out string? monsterId)
-            ? monsterId
-            : archetypeId.ToString(CultureInfo.InvariantCulture);
 }
