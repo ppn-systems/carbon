@@ -4,7 +4,7 @@ using Carbon.Application.World.Smelting;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Desktop.Gameplay.Smelting;
+using Carbon.Desktop.Hud.Smelting;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Smelting;
@@ -60,7 +60,7 @@ public sealed class FurnaceSlotTableTests
         bag.SetSlot(0, Of(held, heldCount));
         FurnaceState furnace = Furnace(FurnaceSlot.Output, item, count);
 
-        FurnaceInteraction.TakeRefusal(bag.Slots, (ushort)item, s_rules.GetMaxStackSize(item)).Should().Be(refusal, name);
+        FurnaceGestures.TakeRefusal(bag.Slots, (ushort)item, s_rules.GetMaxStackSize(item)).Should().Be(refusal, name);
         FurnaceHand.TakeInto(bag, ref furnace, FurnaceSlot.Output, (ushort)asked, 0, s_rules).Should().Be(expected, name);
 
         furnace.OutputCount.Should().Be((ushort)(count - moved), name);
@@ -76,7 +76,7 @@ public sealed class FurnaceSlotTableTests
     {
         FurnaceView view = new(0, 0, (ushort)held, (ushort)heldCount, 0, 0, 0, 0, 0, 0, 0f, 0f, false, default);
 
-        FurnaceInteraction.PutRefusal(view, FurnaceSlot.Input, (ushort)CopperOre, s_rules.GetMaxStackSize(CopperOre))
+        FurnaceGestures.PutRefusal(view, FurnaceSlot.Input, (ushort)CopperOre, s_rules.GetMaxStackSize(CopperOre))
             .Should().Be(refusal, name);
     }
 

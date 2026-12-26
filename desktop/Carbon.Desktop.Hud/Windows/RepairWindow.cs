@@ -31,6 +31,58 @@ public sealed class RepairWindow : HudWindow
         this.Registry.Open(this);
     }
 
+    /// <summary>Opens the window at a player station, or closes it when it is open (the <c>N</c> key).</summary>
+    public void Toggle()
+    {
+        if (this.IsOpen)
+        {
+            this.Registry.Close(this);
+            return;
+        }
+
+        this.Open(RepairVenue.Station);
+    }
+
+    // Advances the animation and takes in what the server answered.
+    internal override void Sync(IWorldSession session, float dt) => this.State.Update(dt, session.Repair);
+
+    // A press selects one item or sends its repair, a held one drags the list; the server validates and spends everything.
+    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    {
+        if (!input.LeftPressed)
+        {
+            if (input.LeftHeld)
+            {
+                this.State.Drag(input.Mouse, input.ViewportWidth, input.ViewportHeight);
+            }
+
+            return;
+        }
+
+        if (!RepairModalWidget.ContainsPoint(input.Mouse, input.ViewportWidth, input.ViewportHeight))
+        {
+            this.Registry.Close(this);
+            return;
+        }
+
+        switch (this.State.HandleClick(input.Mouse, session, input.ViewportWidth, input.ViewportHeight))
+        {
+            case RepairTarget.Close:
+                this.Registry.Close(this);
+                break;
+            case RepairTarget.RepairFull:
+                _ = this.State.TryStart(session, session, session.Repair, partial: false);
+                break;
+            case RepairTarget.RepairPartial:
+                _ = this.State.TryStart(session, session, session.Repair, partial: true);
+                break;
+            case RepairTarget.None:
+            case RepairTarget.Consumed:
+            default:
+                break;
+        }
+    }
+
     internal override void OnClosed() => _closing.CopyDisplayFrom(this.State);
 
     internal override void Render(in HudWindowFrame f)

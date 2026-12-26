@@ -5,7 +5,7 @@ using System.IO;
 using Carbon.Economy.Vault;
 using Carbon.Maps.Worlds;
 
-namespace Carbon.Desktop.Gameplay.Storage;
+namespace Carbon.Desktop.Hud.Storage;
 
 /// <summary>Which chest opens the guild vault (ADR-085 D4), read from the same embedded map the server reads.</summary>
 internal static class GuildVaultChest

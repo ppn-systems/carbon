@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Input;
@@ -71,11 +70,13 @@ public sealed class MailReplyTests : IDisposable
         _hud.MailWindow.View.Message.Text.Should().Be("kept");
     }
 
+    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(_session, StationFrames.Of(in input, width, height));
+
     private void ClickReply()
     {
         RectangleF reply = MailLayout.For(Width, Height).Reply;
 
-        new MailInteraction(_session, _hud).HandleWindowInput(
+        this.Deliver(
             default(DesktopInputFrame) with
             {
                 MouseScreenPosition = new Vector2(reply.X + (reply.Width * 0.5f), reply.Y + (reply.Height * 0.5f)),

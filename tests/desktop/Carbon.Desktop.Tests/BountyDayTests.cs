@@ -3,7 +3,6 @@
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Bounties;
-using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;

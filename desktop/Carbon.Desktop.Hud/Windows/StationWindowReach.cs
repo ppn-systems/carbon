@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Maps.Building;
 
-namespace Carbon.Desktop.Gameplay.Interaction;
+namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>How far the player may walk from a station's tile before the window it opened closes.</summary>
 internal static class StationWindowReach

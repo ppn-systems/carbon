@@ -4,7 +4,7 @@ using System;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.Bounties;
 
-namespace Carbon.Desktop.Gameplay.Bounties;
+namespace Carbon.Desktop.Hud.Bounties;
 
 /// <summary>Abandoning spends the day's turn, so the first press asks and only a second one abandons.</summary>
 internal sealed class AbandonConfirm

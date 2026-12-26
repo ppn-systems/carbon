@@ -17,13 +17,9 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
-using Carbon.Desktop.Gameplay.Auction;
-using Carbon.Desktop.Gameplay.Mail;
-using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Audio;
-using Carbon.Desktop.Gameplay.Repair;
 using Carbon.Desktop.Gameplay.Rifts;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.GuildWars;
@@ -33,7 +29,7 @@ using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Rendering.Overlays;
-using Carbon.Desktop.Gameplay.Smelting;
+using Carbon.Desktop.Gameplay.Automation;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Input;
@@ -88,12 +84,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private readonly WindowKeyboard _windowKeyboard = new();
     private HudUiState _hudState = new(); // the HUD's window state; the renderer only reads it (audit OOP-3)
     private TradeInteraction? _trade;
-    private FurnaceInteraction? _furnace;
-    private ChestInteraction? _chest;
-    private GuildVaultInteraction? _guildVault;
-    private AuctionInteraction? _auction;
-    private MailInteraction? _mail;
-    private BountyBoardInteraction? _bountyBoard;
+    private FurnaceAutomation? _furnaceAutomation;
+    private NearbyStorage? _nearbyStorage;
+    private MailAutomation? _mailAutomation;
     private PlayerTradeInteraction? _playerTrade;
     private PlayerTargetFrame? _targetFrame;
     private readonly TreasureInteraction _treasure = new();
@@ -103,7 +96,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private ArenaGroundFeed? _arenaGround;
     private GuildWarInteraction? _guildWars;
     private PartyInteraction? _party;
-    private RepairInteraction? _repair;
+    private RepairAutomation? _repairAutomation;
     private IWorldSceneCapture? _worldCapture;
     private GameplayHotkeyRouter? _hotkeys;
     private WorldInteractionInput? _worldInput;
@@ -199,13 +192,10 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudRenderer.AudioDevices = _flow.Audio.OutputDevices;
         }
         _inventoryInput.AttachHud(_hudRenderer);
-        _repair = new RepairInteraction(_session, _hudState.Windows, _hudRenderer.RepairWindow, _options, _flow.Ui);
-        _furnace = new FurnaceInteraction(_session, _hudRenderer, _options);
-        _chest = new ChestInteraction(_session, _hudRenderer);
-        _guildVault = new GuildVaultInteraction(_session, _hudRenderer);
-        _auction = new AuctionInteraction(_session, _hudRenderer);
-        _mail = new MailInteraction(_session, _hudRenderer, _options);
-        _bountyBoard = new BountyBoardInteraction(_session, _hudRenderer);
+        _repairAutomation = new RepairAutomation(_session, _hudRenderer.RepairWindow, _options);
+        _furnaceAutomation = new FurnaceAutomation(_session, _options);
+        _nearbyStorage = new NearbyStorage(_session, _hudRenderer);
+        _mailAutomation = new MailAutomation(_session, _hudRenderer.MailWindow, _options);
         _playerTrade = new PlayerTradeInteraction(_session, _hudRenderer, _options);
         _targetFrame = new PlayerTargetFrame(_session, _hudRenderer);
         if (_sound is not null)
@@ -223,11 +213,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _party = new PartyInteraction(_session, _hudRenderer, _options);
         _riftAutomation = new RiftAutomation(_session, _hudRenderer, _options);
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
-        _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _repair.Open(RepairVenue.Blacksmith));
+        _trade = new TradeInteraction(_session, _hudRenderer, _options, this.IsTraderNpc, this.OpenForgeWindow, () => _hudRenderer.RepairWindow.Open(RepairVenue.Blacksmith));
         _forge = new ForgeStation(_session, _hudRenderer.PushNotification, _hudState.Windows, _hudRenderer.ForgeWindow, _inventoryInput, _options);
-        _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _repair, _forge.Toggle);
+        _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState, _inventoryInput, _forge.Toggle);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _inventoryInput, _interaction, _trade,
-            new InteractionWindows(_session, _hudRenderer, this.OpenForgeWindow, _bountyBoard.Open));
+            new InteractionWindows(_session, _hudRenderer, this.OpenForgeWindow));
         _modalRouter = new WorldModalInputRouter(
             _session,
             _hudRenderer,
@@ -237,7 +227,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _flow,
             this.ApplyZoomPreset,
             task => _pendingLogoutTask = task);
-        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _repair, _furnace, _chest, _guildVault, _auction, _mail, _bountyBoard, _playerTrade);
+        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _playerTrade);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
         _windowReach = new WindowReach(_session, _hudRenderer, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
@@ -378,7 +368,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
                 _hudRenderer.SettingsWindow.ReleaseSlider();
 
                 // The frame ends here, so tell the server now rather than after the respawn.
-                _furnace?.Sync(_frameCount);
+                _hudRenderer.FurnaceWindow.Sync(_session, (float)dt);
+                _furnaceAutomation?.Step(_frameCount);
             }
 
             // An offer can be answered for this player meanwhile; its buttons go with it.
@@ -409,18 +400,20 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _trade?.Sync(_frameCount);
-        _furnace?.Sync(_frameCount);
-        _chest?.Sync();
+        _hudRenderer.FurnaceWindow.Sync(_session, (float)dt);
+        _furnaceAutomation?.Step(_frameCount);
+        _nearbyStorage?.Sync();
+        _hudRenderer.ChestWindow.Sync(_session, (float)dt);
         if (!_hudState.IsSingleplayer)
         {
-            _guildVault?.Sync();
-            _auction?.Sync();
+            _hudRenderer.GuildVaultWindow.Sync(_session, (float)dt);
+            _hudRenderer.AuctionWindow.Sync(_session, (float)dt);
         }
 
         _hudState.TreasureConfirmingGiveUp = _treasure.IsConfirmingGiveUp(_hudState.FrameTime);
-        _bountyBoard?.Sync();
-        _mail?.Sync((float)dt);
-        _mail?.Automate(_frameCount);
+        _hudRenderer.BountyBoardWindow.Sync(_session, (float)dt);
+        _hudRenderer.MailWindow.Sync(_session, (float)dt);
+        _mailAutomation?.Automate(_frameCount);
         if (!_hudState.IsSingleplayer)
         {
             _targetFrame?.Prune();
@@ -431,7 +424,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _riftAutomation?.Step(_frameCount);
         }
 
-        _repair?.Update((float)dt, _frameCount);
+        _repairAutomation?.Step(_frameCount);
+        _hudRenderer.RepairWindow.Sync(_session, (float)dt);
         if (listens)
         {
             _textEntry?.Step(context.Input.Keyboard, (float)dt);
@@ -631,11 +625,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         if (_worldCapture is not null)
         {
             bool interactionsWaiting =
-                _trade?.IsCaptureWaiting(_frameCount) == true || _repair?.IsCaptureWaiting(_frameCount) == true ||
-                _furnace?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.Automation.IsCaptureWaiting(_frameCount) == true ||
+                _trade?.IsCaptureWaiting(_frameCount) == true || _repairAutomation?.IsCaptureWaiting(_frameCount) == true ||
+                _furnaceAutomation?.IsCaptureWaiting(_frameCount) == true || _playerTrade?.Automation.IsCaptureWaiting(_frameCount) == true ||
                 _duels?.IsCaptureWaiting(_frameCount) == true || _guildWars?.IsCaptureWaiting(_frameCount) == true ||
                 _party?.IsCaptureWaiting(_frameCount) == true || _riftAutomation?.IsCaptureWaiting(_frameCount) == true ||
-                _mail?.IsCaptureWaiting(_frameCount) == true;
+                _mailAutomation?.IsCaptureWaiting(_frameCount) == true;
             _worldCapture.AfterFrame(
                 context,
                 _frameCount,
