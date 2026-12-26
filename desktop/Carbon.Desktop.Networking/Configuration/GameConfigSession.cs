@@ -177,7 +177,4 @@ internal sealed class GameConfigSession : SessionFeature
         subscriptions.Add(tcp.On<ConfigManifest>(this.Config.OnConfigManifest));
         subscriptions.Add(tcp.On<ModAssetManifest>(this.ModAssets.OnAssetManifest));
     }
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.ModAssets.ClearSessionAssets();
 }

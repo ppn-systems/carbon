@@ -39,6 +39,9 @@ internal sealed class SpriteVfxPass(IGraphicsDevice device) : IDisposable
         }
     }
 
+    /// <summary>Drops every sheet playing.</summary>
+    public void Forget() => _layer.Forget();
+
     /// <summary>Loads the sheets.</summary>
     public void CreateResources() => _library = SpriteVfxLibrary.Load(device, _directories);
 

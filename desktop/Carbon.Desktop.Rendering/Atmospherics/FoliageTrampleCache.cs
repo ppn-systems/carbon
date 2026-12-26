@@ -32,6 +32,14 @@ internal sealed class FoliageTrampleCache
     /// <summary>Gets the number of occupied slots, i.e. plants currently holding a non-rest bend.</summary>
     public int Count { get; private set; }
 
+    /// <summary>Lets every plant stand again.</summary>
+    public void Forget()
+    {
+        Array.Clear(_stamps);
+        this.Count = 0;
+        _hasTime = false;
+    }
+
     /// <summary>Advances the cache one frame; call once per rendered frame before any <see cref="Smooth"/> call.</summary>
     /// <param name="timeSeconds">The monotonic animation time in seconds.</param>
     public void BeginFrame(float timeSeconds)

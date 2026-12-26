@@ -47,8 +47,8 @@ public sealed class BuildToolRuleLiveTests
             hero.Client.Building.TryPlaceStructure(x, y, StructureKind.WoodWall).Should().BeFalse("survival asks for a hammer");
             LocalPlayerState local = (LocalPlayerState)typeof(MultiplayerSession)
                 .GetField("_local", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(hero.Client)!;
-            typeof(LocalPlayerState).GetProperty(nameof(LocalPlayerState.Traits))!
-                .SetValue(local, local.Traits | CharacterTraits.CreativeMode);
+            typeof(HeroGrowth).GetProperty(nameof(HeroGrowth.Traits))!
+                .SetValue(local.Growth, local.Growth.Traits | CharacterTraits.CreativeMode);
 
             hero.Client.Building.TryPlaceStructure(x, y, StructureKind.WoodWall).Should().BeTrue();
             hero.Client.Building.TryPlaceStructureBatch([(x, y)], StructureKind.WoodWall).Should().BeTrue();

@@ -250,10 +250,4 @@ internal sealed class AuctionSession(PacketOutbox outbox) : SessionFeature, IAuc
         subscriptions.Add(tcp.On<AuctionOwnStatus>(this.OnOwnStatus));
         subscriptions.Add(tcp.On<AuctionResult>(this.OnResult));
     }
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Close();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Close();
 }

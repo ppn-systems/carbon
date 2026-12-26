@@ -108,13 +108,4 @@ internal sealed class FarmingSession(PacketOutbox outbox, SessionFeedback feedba
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FarmPlotSync>(this.OnPlotSync));
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnZoneLeft() => this.Reset();
 }

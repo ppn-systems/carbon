@@ -143,13 +143,4 @@ internal sealed class SeasonSession(Func<TcpSession?> tcp, SyncedItemCatalog ite
 
     /// <inheritdoc/>
     public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<SeasonStatus>(this.OnStatus));
-
-    /// <inheritdoc/>
-    public override void OnConnectionLost() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnWorldLeft() => this.Reset();
-
-    /// <inheritdoc/>
-    public override void OnZoneLeft() => this.Reset();
 }
