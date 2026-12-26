@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World;
 using System;
 using System.Numerics;
 using System.Threading;
@@ -17,7 +18,7 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Application.World.Replication;
 
 /// <summary>Serves a chunk's changes to the players who may ask for it (audit SA-10).</summary>
-internal sealed class ChunkDeltaServer
+internal sealed class ChunkDeltaServer : IWorldChunkService
 {
     // Audit SA-10: chunk requests refused since the last warning, and the earliest tick of the next warning.
     private long _refusedChunkRequests;

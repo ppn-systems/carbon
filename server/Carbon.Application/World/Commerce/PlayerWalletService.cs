@@ -81,7 +81,7 @@ internal sealed class PlayerWalletService
     /// Repairs ONE item for materials (and the blacksmith fee) at <paramref name="venue"/> (ADR-028). Returns
     /// <see cref="OpStatus.Ok"/> with a packed <see cref="RepairReceipt"/>; a refusal is <see cref="OpStatus.Conflict"/>
     /// (or <see cref="OpStatus.OutOfRange"/>) with the reason in the receipt, and nothing spent. Synchronous form used by
-    /// the tick and tests; handlers use <see cref="AuthoritativeWorld.SubmitRepairItemAsync"/> (ADR-017).
+    /// the tick and tests; handlers use <see cref="Inventory.ForgeRequests.SubmitRepairItemAsync"/> (ADR-017).
     /// </summary>
     public WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue)
     {

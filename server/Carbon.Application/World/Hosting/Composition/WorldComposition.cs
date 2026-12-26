@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading;
-using Carbon.Application.World.Commands;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -15,10 +14,9 @@ internal static class WorldComposition
     /// <summary>Makes the parts of a world.</summary>
     /// <param name="dependencies">Configuration, persistence stores and collaborators of the world.</param>
     /// <param name="gate">The lock of the world.</param>
-    /// <param name="target">What runs the commands of the players.</param>
-    public static WorldFeatures Compose(AuthoritativeWorldDependencies dependencies, Lock gate, IWorldCommandTarget target)
+    public static WorldFeatures Compose(AuthoritativeWorldDependencies dependencies, Lock gate)
     {
-        WorldBlueprint built = new() { Dependencies = dependencies, Gate = gate, Target = target };
+        WorldBlueprint built = new() { Dependencies = dependencies, Gate = gate };
         built.Ground = new GroundParts(built);
         built.Creature = new CreatureParts(built);
         built.Character = new CharacterParts(built);
