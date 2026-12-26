@@ -163,9 +163,9 @@ internal sealed class CharacterProgressionService
             return OpStatus.Invalid;
         }
 
-        AttributeCostConfig costCurve = this.Config.GetAttributeCost(attribute);
+        AttributeCostConfig costCurve = this.Config.AttributeSteps.GetAttributeCost(attribute);
         uint currentSteps = state.Progression.GetAttribute(attribute);
-        uint remaining = this.Config.GetRemainingSteps(attribute, currentSteps, state.Power);
+        uint remaining = this.Config.AttributeSteps.GetRemainingSteps(attribute, currentSteps, state.Power);
         if (remaining == 0U || requested > remaining)
         {
             return OpStatus.Conflict;
@@ -251,7 +251,7 @@ internal sealed class CharacterProgressionService
             return OpStatus.Conflict;
         }
 
-        ulong refund = this.Config.ComputeTotalSpentPotential(state.Progression);
+        ulong refund = this.Config.AttributeSteps.ComputeTotalSpentPotential(state.Progression.AttributePoints);
         ClearAttributes(state.Progression);
         UInt128 nextPotential = (UInt128)state.Potential + refund;
         state.Potential = nextPotential >= ulong.MaxValue ? ulong.MaxValue : (ulong)nextPotential;
@@ -278,7 +278,7 @@ internal sealed class CharacterProgressionService
         DerivedCharacterStats stats = victim.Stats;
         ulong tick = _clock.CurrentTick;
         if (CombatRoll.Roll(
-            config.GetEvasionChance(in stats, attackerLevel),
+            config.Mitigation.GetEvasionChance(in stats, attackerLevel),
             _entropy.KeyAt(tick),
             CombatRoll.EvasionDomain,
             tick,

@@ -34,7 +34,7 @@ internal static class PowerRealmModel
         {
             PowerRealmTierConfig realm = tiers[i];
             ulong targetPower = Math.Max(100UL, realm.MinPower);
-            int stage = progression.GetEquivalentStage(targetPower);
+            int stage = progression.StagePower.GetEquivalentStage(targetPower);
             bool isSimulated = realm.Tier <= run.FinalRealmTier && realm.Tier < run.RealmSnapshots.Count && run.RealmSnapshots[realm.Tier] is not null;
 
             CharacterLoadout hero;

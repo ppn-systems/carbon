@@ -124,9 +124,9 @@ public sealed class CharacterTab : HudPlayerTab
             return;
         }
 
-        AttributeCostConfig cost = progression.GetAttributeCost(attribute);
+        AttributeCostConfig cost = progression.AttributeSteps.GetAttributeCost(attribute);
         uint steps = p.World.GetAttributePoints(attribute);
-        uint remaining = progression.GetRemainingSteps(attribute, steps, p.World.LocalPlayerPower);
+        uint remaining = progression.AttributeSteps.GetRemainingSteps(attribute, steps, p.World.LocalPlayerPower);
         if (remaining >= 2U && p.World.LocalPlayerPotential >= cost.ComputeBatchCost(steps, 2))
         {
             this.OpenCharacterUpgradePopup(attribute);

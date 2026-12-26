@@ -166,8 +166,8 @@ public sealed class CharacterProgressionServiceTests
         f.Service.TryAllocateAttribute(f.Player, PrimaryAttributeId.Defense, 20).Should().Be(OpStatus.Ok);
         f.Player.Stats = f.Player.Stats with { Evasion = 100f };
         DerivedCharacterStats stats = f.Player.Stats;
-        float chance = s_config.GetEvasionChance(in stats, 60);
-        float expectedHit = s_config.Mitigate(500f, DamageKind.Physical, in stats, 60);
+        float chance = s_config.Mitigation.GetEvasionChance(in stats, 60);
+        float expectedHit = s_config.Mitigation.Mitigate(500f, DamageKind.Physical, in stats, 60);
         chance.Should().BeGreaterThan(0.05f);
 
         int dodges = 0;

@@ -2096,7 +2096,7 @@ public sealed partial class AuthoritativeWorld : IAuthoritativeWorld, IWorldComm
         (_generator as ProceduralWorldGenerator)?.StopBackgroundBuilds(timeout) ?? true;
 
     // Reads the tuning on every call: a hot reload replaces it.
-    private int StageOf(ulong power) => _progressionService.Config.GetEquivalentStage(power);
+    private int StageOf(ulong power) => _progressionService.Config.StagePower.GetEquivalentStage(power);
 
     // A chest or furnace move on its own starts no save: it only waits to be saved with its other side.
     private void OnBagExchangedWithChunkLocked(PlayerState state)

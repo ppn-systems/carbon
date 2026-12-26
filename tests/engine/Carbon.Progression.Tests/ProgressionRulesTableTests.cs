@@ -28,18 +28,18 @@ public sealed class ProgressionRulesTableTests
         StringBuilder table = new();
         foreach (int stage in new[] { -1, 0, 1, 2, 3, 5, 10, 25, 50, 75, 98, 99, 100, 101, 120, 200, 65535 })
         {
-            table.Append(CultureInfo.InvariantCulture, $"stage {stage} power {s_config.GetStagePowerThreshold(stage)}").Append('\n');
+            table.Append(CultureInfo.InvariantCulture, $"stage {stage} power {s_config.StagePower.GetStagePowerThreshold(stage)}").Append('\n');
         }
 
-        ulong second = s_config.GetStagePowerThreshold(2);
-        ulong top = s_config.GetStagePowerThreshold(99);
+        ulong second = s_config.StagePower.GetStagePowerThreshold(2);
+        ulong top = s_config.StagePower.GetStagePowerThreshold(99);
         foreach (ulong power in new[]
         {
             0UL, 100UL, 101UL, second - 1UL, second, second + 1UL, 1_000UL, 10_000UL, 250_000UL, 1_000_000UL, 100_000_000UL,
-            top - 1UL, top, top + 1UL, s_config.GetStagePowerThreshold(120), 10_000_000_000_000UL, ulong.MaxValue,
+            top - 1UL, top, top + 1UL, s_config.StagePower.GetStagePowerThreshold(120), 10_000_000_000_000UL, ulong.MaxValue,
         })
         {
-            table.Append(CultureInfo.InvariantCulture, $"power {power} stage {s_config.GetEquivalentStage(power)}").Append('\n');
+            table.Append(CultureInfo.InvariantCulture, $"power {power} stage {s_config.StagePower.GetEquivalentStage(power)}").Append('\n');
         }
 
         table.ToString().Should().Be(StageTable);
@@ -53,8 +53,8 @@ public sealed class ProgressionRulesTableTests
         {
             foreach (float rank in new[] { 1f, 1.5f, 2.2f, 12f })
             {
-                ulong day = s_config.ComputeRankedKillReward(health, level, rank, false);
-                ulong night = s_config.ComputeRankedKillReward(health, level, rank, true);
+                ulong day = s_config.KillReward.ComputeRankedKillReward(health, level, rank, false);
+                ulong night = s_config.KillReward.ComputeRankedKillReward(health, level, rank, true);
                 table.Append(CultureInfo.InvariantCulture, $"health {health} level {level} rank {rank} day {day} night {night}\n");
             }
         }
@@ -63,10 +63,10 @@ public sealed class ProgressionRulesTableTests
         {
             int stage = 95;
             int level = stage + delta;
-            table.Append(CultureInfo.InvariantCulture, $"delta {delta} multiplier {s_config.GetLevelDifferenceMultiplier(level, stage)} ")
-                .Append(CultureInfo.InvariantCulture, $"of 0 {s_config.ScaleKillReward(0UL, level, stage)} ")
-                .Append(CultureInfo.InvariantCulture, $"of 1 {s_config.ScaleKillReward(1UL, level, stage)} ")
-                .Append(CultureInfo.InvariantCulture, $"of 997 {s_config.ScaleKillReward(997UL, level, stage)}\n");
+            table.Append(CultureInfo.InvariantCulture, $"delta {delta} multiplier {s_config.KillReward.GetLevelDifferenceMultiplier(level, stage)} ")
+                .Append(CultureInfo.InvariantCulture, $"of 0 {s_config.KillReward.ScaleKillReward(0UL, level, stage)} ")
+                .Append(CultureInfo.InvariantCulture, $"of 1 {s_config.KillReward.ScaleKillReward(1UL, level, stage)} ")
+                .Append(CultureInfo.InvariantCulture, $"of 997 {s_config.KillReward.ScaleKillReward(997UL, level, stage)}\n");
         }
 
         foreach ((int monster, int stage) in new[] { (30, 30), (36, 30), (30, 70), (1, 99) })
@@ -76,7 +76,7 @@ public sealed class ProgressionRulesTableTests
             table.Append(CultureInfo.InvariantCulture, $"hits level {monster} stage {stage}:");
             foreach ((float damage, bool killed) in s_hits)
             {
-                ulong paid = s_config.ComputeHitReward(200UL, 500f, monster, stage, damage, killed, ref granted, ref pending);
+                ulong paid = s_config.KillReward.ComputeHitReward(200UL, 500f, monster, stage, damage, killed, ref granted, ref pending);
                 table.Append(CultureInfo.InvariantCulture, $" {paid}/{granted}/{pending:0.####}");
             }
 
@@ -93,22 +93,22 @@ public sealed class ProgressionRulesTableTests
         for (int i = 0; i <= (int)PrimaryAttributeId.Agility; i++)
         {
             PrimaryAttributeId attribute = (PrimaryAttributeId)i;
-            AttributeCostConfig curve = s_config.GetAttributeCost(attribute);
+            AttributeCostConfig curve = s_config.AttributeSteps.GetAttributeCost(attribute);
             table.Append(CultureInfo.InvariantCulture, $"{attribute} cost10 {curve.ComputeBatchCost(0U, 10U)}\n");
             foreach (PowerRealmTierConfig realm in s_config.PowerRealms.Tiers)
             {
-                uint max = s_config.GetEffectiveMaxSteps(attribute, realm.MinPower);
+                uint max = s_config.AttributeSteps.GetEffectiveMaxSteps(attribute, realm.MinPower);
                 uint held = max == 0U ? 3000U : max;
                 table.Append(CultureInfo.InvariantCulture, $"  realm {realm.Tier} max {max} ")
-                    .Append(CultureInfo.InvariantCulture, $"rest {s_config.GetRemainingSteps(attribute, 1U, realm.MinPower)} ")
-                    .Append(CultureInfo.InvariantCulture, $"over {s_config.GetRemainingSteps(attribute, held + 1U, realm.MinPower)} ")
+                    .Append(CultureInfo.InvariantCulture, $"rest {s_config.AttributeSteps.GetRemainingSteps(attribute, 1U, realm.MinPower)} ")
+                    .Append(CultureInfo.InvariantCulture, $"over {s_config.AttributeSteps.GetRemainingSteps(attribute, held + 1U, realm.MinPower)} ")
                     .Append(CultureInfo.InvariantCulture, $"asks {Asks(attribute, held, realm)} {Asks(attribute, 0U, realm)}\n");
             }
         }
 
         foreach ((string name, CharacterProgressionState state) in Characters())
         {
-            table.Append(CultureInfo.InvariantCulture, $"{name} spent {s_config.ComputeTotalSpentPotential(state)}").Append('\n');
+            table.Append(CultureInfo.InvariantCulture, $"{name} spent {s_config.AttributeSteps.ComputeTotalSpentPotential(state.AttributePoints)}").Append('\n');
         }
 
         table.ToString().Should().Be(AttributeTable);
@@ -128,7 +128,7 @@ public sealed class ProgressionRulesTableTests
                 ("bare", default, null), ("geared", gear, race), ("heavy", heavy, null),
             })
             {
-                DerivedCharacterStats stats = s_config.ComputeStats(state, in bonus, modifiers);
+                DerivedCharacterStats stats = CharacterStatCalculator.ComputeFromGear(s_config, state, in bonus, modifiers);
                 table.Append(CultureInfo.InvariantCulture, $"{name} {worn}\n")
                     .Append(CultureInfo.InvariantCulture, $"  health {stats.MaxHealth} mana {stats.MaxMana} stamina {stats.MaxStamina} ")
                     .Append(CultureInfo.InvariantCulture, $"defense {stats.Defense} resist {stats.MagicResist} evasion {stats.Evasion}\n")
@@ -138,11 +138,11 @@ public sealed class ProgressionRulesTableTests
                     .Append(CultureInfo.InvariantCulture, $"  regen {stats.HealthRegenPerSecond} mana {stats.ManaRegenPerSecond}\n");
                 foreach (int attacker in new[] { 1, 30, 99 })
                 {
-                    float physical = s_config.Mitigate(1000f, DamageKind.Physical, in stats, attacker);
-                    float magical = s_config.Mitigate(1000f, DamageKind.Magical, in stats, attacker);
-                    float small = s_config.Mitigate(0.4f, DamageKind.Physical, in stats, attacker);
+                    float physical = s_config.Mitigation.Mitigate(1000f, DamageKind.Physical, in stats, attacker);
+                    float magical = s_config.Mitigation.Mitigate(1000f, DamageKind.Magical, in stats, attacker);
+                    float small = s_config.Mitigation.Mitigate(0.4f, DamageKind.Physical, in stats, attacker);
                     table.Append(CultureInfo.InvariantCulture, $"  at {attacker} physical {physical} magical {magical} small {small} ")
-                        .Append(CultureInfo.InvariantCulture, $"evasion {s_config.GetEvasionChance(in stats, attacker)}\n");
+                        .Append(CultureInfo.InvariantCulture, $"evasion {s_config.Mitigation.GetEvasionChance(in stats, attacker)}\n");
                 }
             }
         }
@@ -151,7 +151,7 @@ public sealed class ProgressionRulesTableTests
     }
 
     private static string Asks(PrimaryAttributeId attribute, uint held, PowerRealmTierConfig realm) =>
-        s_config.ResolveRequiredRealmForMoreSteps(attribute, held, realm.MinPower)?.Tier.ToString(CultureInfo.InvariantCulture) ?? "-";
+        s_config.AttributeSteps.ResolveRequiredRealmForMoreSteps(attribute, held, realm.MinPower)?.Tier.ToString(CultureInfo.InvariantCulture) ?? "-";
 
     private static IEnumerable<(string Name, CharacterProgressionState State)> Characters()
     {
