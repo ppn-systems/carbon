@@ -56,6 +56,9 @@ internal sealed class CombatHitSession : SessionFeature
             Vector2 worldPos = _avatar.PositionLocked;
             float defenderMax = 0f;
 
+            // A blow on somebody out of sight has no place to be shown at, and the own hero's is not theirs.
+            bool seen = true;
+
             if (pkt.DefenderNetworkId == _avatar.NetworkId)
             {
                 defenderMax = _own.TakeLocked(pkt, worldPos);
@@ -98,40 +101,57 @@ internal sealed class CombatHitSession : SessionFeature
                 worldPos = peeked.Position;
                 defenderMax = peeked.MaxHealth;
             }
+            else
+            {
+                seen = false;
+            }
 
             // A player's swing starts with their act (ADR-135); only a pet's starts with its hit.
             if (_world.Entities.TryGet(pkt.AttackerNetworkId, out RemoteEntityState? attackerState) &&
                 PetSwingRules.StartsSwing(pkt.AttackerNetworkId, pkt.DefenderNetworkId, pkt.StatusEffectId, pkt.Damage, pkt.IsKilled, attackerState.Kind))
             {
-                attackerState.Motion.TurnTowards(worldPos);
+                if (seen)
+                {
+                    attackerState.Motion.TurnTowards(worldPos);
+                }
+
                 attackerState.Swing(ActionAnimationKind.MonsterStrike);
             }
 
-            if (CombatPacketViews.ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _avatar.NetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
+            if (seen)
             {
-                _feedback.StrikeImpacts.Add(strike with { IsPulse = pkt.StatusEffectId != 0 });
+                this.ShowLocked(pkt, worldPos, defenderMax);
             }
-
-            bool isHeal = pkt.Damage < 0f;
-            float mag = MathF.Abs(pkt.Damage);
-            _feedback.Combat.Add(new CombatFeedbackEvent(
-                worldPos,
-                mag,
-                pkt.IsCritical,
-                isHeal,
-                pkt.Damage == 0f && !pkt.IsKilled ? GameText.Get("character.miss") : null, // 0-damage non-kill = dodge (ADR-021)
-                pkt.StatusEffectId,
-                pkt.DefenderNetworkId == _avatar.NetworkId,
-                pkt.StatusEffectLevel,
-                TargetNetworkId: pkt.DefenderNetworkId,
-                AttackerNetworkId: pkt.AttackerNetworkId,
-                IsLocalAttacker: pkt.AttackerNetworkId == _avatar.NetworkId));
         }
 
         if (pkt.IsKilled && pkt.AttackerNetworkId == _avatar.NetworkId)
         {
             _own.Killed();
         }
+    }
+
+    // The number over the one struck and the impact on them.
+    private void ShowLocked(CombatHit pkt, Vector2 worldPos, float defenderMax)
+    {
+        if (CombatPacketViews.ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _avatar.NetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
+        {
+            _feedback.StrikeImpacts.Add(strike with { IsPulse = pkt.StatusEffectId != 0 });
+        }
+
+        bool isHeal = pkt.Damage < 0f;
+        float mag = MathF.Abs(pkt.Damage);
+        _feedback.Combat.Add(new CombatFeedbackEvent(
+            worldPos,
+            mag,
+            pkt.IsCritical,
+            isHeal,
+            pkt.Damage == 0f && !pkt.IsKilled ? GameText.Get("character.miss") : null, // 0-damage non-kill = dodge (ADR-021)
+            pkt.StatusEffectId,
+            pkt.DefenderNetworkId == _avatar.NetworkId,
+            pkt.StatusEffectLevel,
+            TargetNetworkId: pkt.DefenderNetworkId,
+            AttackerNetworkId: pkt.AttackerNetworkId,
+            IsLocalAttacker: pkt.AttackerNetworkId == _avatar.NetworkId));
     }
 
     /// <inheritdoc/>
