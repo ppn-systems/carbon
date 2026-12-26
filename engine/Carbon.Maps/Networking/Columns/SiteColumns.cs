@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
 using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Networking.Columns;
@@ -44,7 +45,7 @@ internal sealed class SiteColumns
             _types[i] = (byte)site.Type;
             _rotations[i] = (byte)site.Rotation;
             _stages[i] = (byte)site.Stage;
-            _sizes[i] = (byte)(site.Width | (site.Height << 4));
+            _sizes[i] = (byte)(site.Footprint.Width | (site.Footprint.Height << 4));
             _workDone[i] = site.WorkDone;
             _ownerIds[i] = site.OwnerId;
             i++;
@@ -115,7 +116,8 @@ internal sealed class SiteColumns
             }
 
             // Delivered quantities stay server-side; clients only render stage and progress.
-            ConstructionSite site = new((StructureKind)types[i], (StructureRotation)rotations[i], ownerIds[i], width, height)
+            Footprint footprint = ChunkDelta.FootprintAt(packet.ChunkX, packet.ChunkY, indices[i], width, height);
+            ConstructionSite site = new((StructureKind)types[i], (StructureRotation)rotations[i], ownerIds[i], footprint)
             {
                 Stage = stage,
                 WorkDone = MathF.Max(0f, workDone[i])

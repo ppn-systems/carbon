@@ -106,7 +106,7 @@ internal sealed class BiomeParticleField
             return houses.IsRoofedTile(tx, ty);
         }
 
-        return buildings is not null && buildings.IsRoofedAt(tx, ty);
+        return buildings is not null && buildings.Roofs.IsRoofedAt(tx, ty);
     }
 
     private static bool Sheds(ReadOnlySpan<ParticleShed> sheds, AmbientParticleKind kind)

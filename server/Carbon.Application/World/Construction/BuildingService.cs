@@ -17,6 +17,7 @@ using Carbon.Application.World.Props;
 using Carbon.Application.World.Stamina;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 
@@ -304,14 +305,8 @@ internal sealed class BuildingService
             }
 
             BuildOutcomeCode code = _construction.SetNoRoof(actor, tileX, tileY, noRoof);
-            return ConstructionService.ToOutcome(BuildMutationOutcome.Fail(code) with
-            {
-                Code = code,
-                AnchorX = tileX,
-                AnchorY = tileY,
-                Width = 1,
-                Height = 1,
-            }, _construction.ChunkRevision(tileX, tileY));
+            return ConstructionService.ToOutcome(
+                new BuildMutationOutcome(code, ConstructionStage.None, Footprint.Tile(tileX, tileY), 0f), _construction.ChunkRevision(tileX, tileY));
         }
     }
 

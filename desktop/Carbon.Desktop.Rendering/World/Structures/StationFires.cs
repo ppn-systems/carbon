@@ -110,7 +110,7 @@ internal sealed class StationFires
     {
         int picture = PixelFlame.PictureAt(scene.Time, seed, scene.Still);
         bool lean = !scene.Still && WindField.Gust(scene.Time, foot) > 0.5f;
-        bool low = scene.Rain > 0.05f && !chunkWorld.Buildings.IsRoofedAt(tx, ty);
+        bool low = scene.Rain > 0.05f && !chunkWorld.Buildings.Roofs.IsRoofedAt(tx, ty);
         PixelFlame.Draw(batch, shape, foot, scene.Cell, picture, lean, low);
     }
 }

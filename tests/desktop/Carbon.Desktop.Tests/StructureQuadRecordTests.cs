@@ -424,7 +424,7 @@ public sealed class StructureQuadRecordTests
                 Place(world, 6, x, StructureKind.StoneWall);
             }
 
-            world.Buildings.IsRoofedAt(4, 4).Should().BeTrue("the record has to hold the shade under a roof");
+            world.Buildings.Roofs.IsRoofedAt(4, 4).Should().BeTrue("the record has to hold the shade under a roof");
             quads.Add(Bake(world, art, 4, 4));
             record[$"tile {name}"] = quads.Finish();
         }
@@ -524,7 +524,7 @@ public sealed class StructureQuadRecordTests
             if ((mask & (1 << side)) != 0)
             {
                 world.Construction.ImportSite(
-                    x + s_sides[side].X, y + s_sides[side].Y, kinds[side], StructureRotation.North, 1, 1, ConstructionStage.Frame, 1f);
+                    kinds[side], StructureRotation.North, Footprint.Tile(x + s_sides[side].X, y + s_sides[side].Y), ConstructionStage.Frame, 1f);
             }
         }
     }
