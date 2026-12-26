@@ -2,10 +2,11 @@
 
 using System;
 using System.Numerics;
-using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 
@@ -36,15 +37,9 @@ internal static class AmbientAnimator
         GeometryBatch batch,
         ReadOnlySpan<ChunkTerrainRenderer.WaterfallEdge> edges,
         float time,
-        float minX,
-        float maxX,
-        float minY,
-        float maxY)
+        in ViewBounds view)
     {
-        float cullMinX = minX - 24f;
-        float cullMaxX = maxX + 24f;
-        float cullMinY = minY - 24f;
-        float cullMaxY = maxY + 24f;
+        ViewBounds cull = view.Grown(24f);
 
         for (int e = 0; e < edges.Length; e++)
         {
@@ -53,7 +48,7 @@ internal static class AmbientAnimator
             float edgeMaxX = MathF.Max(edge.A.X, edge.B.X);
             float edgeMinY = MathF.Min(edge.A.Y, edge.B.Y);
             float edgeMaxY = MathF.Max(edge.A.Y, edge.B.Y);
-            if (edgeMaxX < cullMinX || edgeMinX > cullMaxX || edgeMaxY < cullMinY || edgeMinY > cullMaxY)
+            if (!cull.Overlaps(edgeMinX, edgeMinY, edgeMaxX, edgeMaxY))
             {
                 continue;
             }
@@ -98,26 +93,20 @@ internal static class AmbientAnimator
     /// <param name="time">Animation time in seconds.</param>
     /// <param name="tileSize">Tile size in world units.</param>
     /// <param name="stillFoam">Whether shore foam lies still (the Low preset).</param>
-    /// <param name="minX">Visible world minimum X bound.</param>
-    /// <param name="maxX">Visible world maximum X bound.</param>
-    /// <param name="minY">Visible world minimum Y bound.</param>
-    /// <param name="maxY">Visible world maximum Y bound.</param>
+    /// <param name="view">The part of the world in view.</param>
     public static void DrawShoreFoam(
         GeometryBatch batch,
         ReadOnlySpan<ChunkTerrainRenderer.ShoreSpot> spots,
         float time,
         float tileSize,
         bool stillFoam,
-        float minX,
-        float maxX,
-        float minY,
-        float maxY)
+        in ViewBounds view)
     {
-        float pad = tileSize * 2.5f;
+        ViewBounds reach = view.Grown(tileSize * 2.5f);
         for (int i = 0; i < spots.Length; i++)
         {
             ChunkTerrainRenderer.ShoreSpot spot = spots[i];
-            if (spot.Centre.X >= minX - pad && spot.Centre.X <= maxX + pad && spot.Centre.Y >= minY - pad && spot.Centre.Y <= maxY + pad)
+            if (reach.Holds(spot.Centre))
             {
                 ShoreFoamRenderer.Draw(batch, in spot, time, tileSize, stillFoam);
             }

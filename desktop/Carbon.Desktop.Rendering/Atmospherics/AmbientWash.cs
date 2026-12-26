@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.OpenGL.States;
@@ -20,7 +21,7 @@ internal static class AmbientWash
         BlendingFactor.One);
 
     /// <summary>Draws the rectangle; full light draws nothing.</summary>
-    public static void Draw(GeometryBatch batch, Vector3 light, float minX, float minY, float maxX, float maxY)
+    public static void Draw(GeometryBatch batch, Vector3 light, in ViewBounds view)
     {
         if (light.X > 0.995f && light.Y > 0.995f && light.Z > 0.995f)
         {
@@ -28,6 +29,6 @@ internal static class AmbientWash
         }
 
         ColorRgba c = new((byte)(Math.Clamp(light.X, 0f, 1f) * 255f), (byte)(Math.Clamp(light.Y, 0f, 1f) * 255f), (byte)(Math.Clamp(light.Z, 0f, 1f) * 255f), 255);
-        batch.FillRectangle(new RectangleF(minX - 64f, minY - 64f, maxX - minX + 128f, maxY - minY + 128f), c);
+        batch.FillRectangle(new RectangleF(view.MinX - 64f, view.MinY - 64f, view.MaxX - view.MinX + 128f, view.MaxY - view.MinY + 128f), c);
     }
 }

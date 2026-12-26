@@ -1,0 +1,50 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Graphics.Batching.Common;
+
+namespace Carbon.Desktop.Rendering.World.Actors;
+
+/// <summary>
+/// The light a figure gives by what it is: violet for an elite, pulsing crimson for a boss, so that they read as threats in
+/// the dark, and the warm glow of a glowing pet (ADR-104 D4).
+/// </summary>
+internal static class MonsterRankLight
+{
+    /// <summary>Gets the light of a figure, if it gives one.</summary>
+    /// <param name="remote">The figure. A pet's trait travels as its weapon upgrade level.</param>
+    /// <param name="share">How much of the light a monster still gives, 0..1: a falling one gives less.</param>
+    /// <param name="time">Animation time in seconds.</param>
+    /// <param name="light">The light.</param>
+    public static bool TryGet(in RemoteEntityView remote, float share, float time, out PointLight light)
+    {
+        if (remote.Kind == EntityKind.Pet && remote.WeaponUpgradeLevel == (byte)PetTrait.Glow)
+        {
+            light = new PointLight(remote.Position + new Vector2(0f, -remote.Radius), 130f, new ColorRgba(255, 214, 140), 0.6f);
+            return true;
+        }
+
+        if (remote.Kind != EntityKind.Monster || remote.Rank == MonsterRank.Normal || share <= 0f)
+        {
+            light = default;
+            return false;
+        }
+
+        Vector2 centre = remote.Position + new Vector2(0f, -remote.Radius);
+        if (remote.Rank == MonsterRank.Boss)
+        {
+            float pulse = 0.85f + (0.15f * MathF.Sin(time * 2.4f));
+            light = new PointLight(centre, 150f * pulse, new ColorRgba(255, 64, 48), 0.6f * pulse * share);
+        }
+        else
+        {
+            light = new PointLight(centre, 72f, new ColorRgba(170, 96, 255), 0.35f * share);
+        }
+
+        return true;
+    }
+}

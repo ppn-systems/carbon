@@ -1,19 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Combat.Attacks;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using FluentAssertions;
-using Xunit;
+using Carbon.Combat.Attacks;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Items.Catalog;
-using Carbon.Items.Definitions;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
@@ -283,7 +284,7 @@ public sealed class HeroAttackAnimationTests
     {
         ActionState action = new(kind, 1f, 0.5f, System.Numerics.Vector2.UnitX, 0U, 0);
 
-        Carbon.Desktop.Rendering.World.WorldSceneRenderer.ResolveCharacterClip(s_hero.Value, action, 0f, moving: false).Should().Be(expected);
+        ActorClipResolver.ResolveCharacterClip(s_hero.Value, action, 0f, moving: false).Should().Be(expected);
         s_hero.Value.TryGetAnimation(expected, out _).Should().BeTrue();
     }
 
@@ -293,8 +294,8 @@ public sealed class HeroAttackAnimationTests
         ActionState spin = new(ActionAnimationKind.SpinSlash, 1f, 0.5f, System.Numerics.Vector2.UnitX, 0U, 0);
         ActionState flame = spin with { Kind = ActionAnimationKind.FlameBurst };
 
-        Carbon.Desktop.Rendering.World.WorldSceneRenderer.ResolveCharacterClip(null, spin, 0f, moving: false).Should().Be("slash");
-        Carbon.Desktop.Rendering.World.WorldSceneRenderer.ResolveCharacterClip(null, flame, 0f, moving: false).Should().Be("cast");
+        ActorClipResolver.ResolveCharacterClip(null, spin, 0f, moving: false).Should().Be("slash");
+        ActorClipResolver.ResolveCharacterClip(null, flame, 0f, moving: false).Should().Be("cast");
     }
 
     [Fact]
@@ -304,7 +305,7 @@ public sealed class HeroAttackAnimationTests
 
         s_hero.Value.TryGetAnimation("eat", out CompiledVectorAnimation? clip).Should().BeTrue();
         clip!.Loop.Should().BeTrue();
-        Carbon.Desktop.Rendering.World.WorldSceneRenderer.ResolveCharacterClip(s_hero.Value, eat, 0f, moving: false).Should().Be("eat");
+        ActorClipResolver.ResolveCharacterClip(s_hero.Value, eat, 0f, moving: false).Should().Be("eat");
     }
 
     [Fact]
