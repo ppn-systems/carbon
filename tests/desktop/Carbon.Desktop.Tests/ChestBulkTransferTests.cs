@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Storage;
-using Carbon.Desktop.Gameplay.Storage;
+using Carbon.Desktop.Hud.Storage;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;

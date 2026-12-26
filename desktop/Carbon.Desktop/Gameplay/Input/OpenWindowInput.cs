@@ -26,7 +26,6 @@ internal sealed class OpenWindowInput(
     WorldModalInputRouter modalRouter,
     TradeInteraction trade,
     RepairInteraction repair,
-    ChestInteraction chest,
     GuildVaultInteraction guildVault,
     AuctionInteraction auction,
     MailInteraction mail,
@@ -56,11 +55,8 @@ internal sealed class OpenWindowInput(
             case RepairWindow:
                 repair.HandleWindowInput(input, windowWidth, windowHeight);
                 break;
-            case FurnaceWindow:
+            case FurnaceWindow or ChestWindow:
                 hudInput.DeliverInput(session, Frame(in input, windowWidth, windowHeight));
-                break;
-            case ChestWindow:
-                chest.HandleWindowInput(input, windowWidth, windowHeight);
                 break;
             case GuildVaultWindow:
                 guildVault.HandleWindowInput(input, windowWidth, windowHeight);

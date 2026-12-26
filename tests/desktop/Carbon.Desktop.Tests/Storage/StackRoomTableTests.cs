@@ -4,7 +4,7 @@ using System;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Smelting;
-using Carbon.Desktop.Gameplay.Storage;
+using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy.Vault;

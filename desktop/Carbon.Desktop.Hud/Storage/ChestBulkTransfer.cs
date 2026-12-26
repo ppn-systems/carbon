@@ -6,7 +6,7 @@ using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
-namespace Carbon.Desktop.Gameplay.Storage;
+namespace Carbon.Desktop.Hud.Storage;
 
 /// <summary>
 /// "Take all" and "store what is already here" (ADR-072): one stack per request, the next only after the server's answer

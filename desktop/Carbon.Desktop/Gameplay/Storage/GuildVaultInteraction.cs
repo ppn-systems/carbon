@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Ui.Controls;
@@ -16,7 +17,7 @@ using Carbon.Desktop.Ui.Controls;
 namespace Carbon.Desktop.Gameplay.Storage;
 
 /// <summary>
-/// Scene-side controller of the guild vault window (ADR-085), like <see cref="ChestInteraction"/>: mirrors the pushed
+/// Scene-side controller of the guild vault window (ADR-085), like the chest window: mirrors the pushed
 /// vault into the HUD, closes on another window or on walking away, and turns clicks and drags into requests.
 /// </summary>
 internal sealed class GuildVaultInteraction(IWorldSession session, HudOverlayRenderer hud, TimeProvider? time = null)

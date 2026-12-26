@@ -96,8 +96,7 @@ public sealed class GoodsWindowClickTests : IDisposable
     {
         _hud.ChestWindow.Show(new ChestView(0, 0, 27, new ItemSlot[27]));
 
-        new ChestInteraction(_session, _hud).HandleWindowInput(
-            this.Press(ChestLayout.For(this.CanvasWidth, this.CanvasHeight, 27).Close), Width, Height);
+        this.Deliver(this.Press(ChestLayout.For(this.CanvasWidth, this.CanvasHeight, 27).Close));
 
         _hud.ChestWindow.Content.Should().BeNull();
     }

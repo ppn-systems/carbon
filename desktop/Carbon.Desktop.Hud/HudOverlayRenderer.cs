@@ -93,14 +93,17 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
     /// <param name="state">Window state the scene owns and drives; a new one when <see langword="null"/>.</param>
     /// <param name="uiScale">The UI scale shared with the menus; a private one (from <see cref="Settings"/>) when <see langword="null"/>.</param>
     /// <param name="files">The player's settings and heroes; kept in memory only when <see langword="null"/>.</param>
+    /// <param name="time">The clock the windows pace requests and questions by; the system clock when <see langword="null"/>.</param>
     public HudOverlayRenderer(
         IGraphicsDevice device,
         string mapsDirectory,
         IVectorArtLibrary? artRepository = null,
         HudUiState? state = null,
         UiScaleState? uiScale = null,
-        PlayerFiles? files = null)
+        PlayerFiles? files = null,
+        TimeProvider? time = null)
     {
+        time ??= TimeProvider.System;
         ArgumentNullException.ThrowIfNull(device);
         _exploration = new WorldExplorationTracker(mapsDirectory);
         files ??= PlayerFiles.InMemory();
@@ -214,7 +217,7 @@ public sealed class HudOverlayRenderer : IDisposable, IInventoryInputHud
         this.TradeWindow = windows.Register(new TradeWindow(_surface));
         this.RepairWindow = windows.Register(new RepairWindow(_surface));
         this.FurnaceWindow = windows.Register(new FurnaceWindow(_surface, _toasts.Feed));
-        this.ChestWindow = windows.Register(new ChestWindow(_surface));
+        this.ChestWindow = windows.Register(new ChestWindow(_surface, _toasts.Feed, time));
         this.GuildVaultWindow = windows.Register(new GuildVaultWindow(_surface));
         this.AuctionWindow = windows.Register(new AuctionWindow(_surface));
         this.MailWindow = windows.Register(new MailWindow(_surface));

@@ -87,7 +87,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private HudUiState _hudState = new(); // the HUD's window state; the renderer only reads it (audit OOP-3)
     private TradeInteraction? _trade;
     private FurnaceAutomation? _furnaceAutomation;
-    private ChestInteraction? _chest;
+    private NearbyStorage? _nearbyStorage;
     private GuildVaultInteraction? _guildVault;
     private AuctionInteraction? _auction;
     private MailInteraction? _mail;
@@ -198,7 +198,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _inventoryInput.AttachHud(_hudRenderer);
         _repair = new RepairInteraction(_session, _hudState.Windows, _hudRenderer.RepairWindow, _options, _flow.Ui);
         _furnaceAutomation = new FurnaceAutomation(_session, _options);
-        _chest = new ChestInteraction(_session, _hudRenderer);
+        _nearbyStorage = new NearbyStorage(_session, _hudRenderer);
         _guildVault = new GuildVaultInteraction(_session, _hudRenderer);
         _auction = new AuctionInteraction(_session, _hudRenderer);
         _mail = new MailInteraction(_session, _hudRenderer, _options);
@@ -233,7 +233,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _flow,
             this.ApplyZoomPreset,
             task => _pendingLogoutTask = task);
-        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _repair, _chest, _guildVault, _auction, _mail, _bountyBoard, _playerTrade);
+        _windowInput = new OpenWindowInput(_session, _hudRenderer.Input, _hudState, _modalRouter, _trade, _repair, _guildVault, _auction, _mail, _bountyBoard, _playerTrade);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState, _inventoryInput);
         _windowReach = new WindowReach(_session, _hudRenderer, _options);
         _chatInput = new ChatInput(_session, _hudRenderer.ChatPanel, _hudRenderer.SocialWindow, _hudState, _duels, _guildWars, _party);
@@ -408,7 +408,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _trade?.Sync(_frameCount);
         _hudRenderer.FurnaceWindow.Sync(_session, (float)dt);
         _furnaceAutomation?.Step(_frameCount);
-        _chest?.Sync();
+        _nearbyStorage?.Sync();
+        _hudRenderer.ChestWindow.Sync(_session, (float)dt);
         if (!_hudState.IsSingleplayer)
         {
             _guildVault?.Sync();

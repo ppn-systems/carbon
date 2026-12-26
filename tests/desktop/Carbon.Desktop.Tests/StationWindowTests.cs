@@ -121,14 +121,13 @@ public sealed class StationWindowTests : IDisposable
         ChestView view = this.Chest();
         _session.Inner.Storage.Active.Returns(view);
         _session.Inventory[0] = new ItemSlot(Wood, 3);
-        ChestInteraction chest = new(_session, _hud);
-        chest.Sync();
+        this.Sync(_hud.ChestWindow);
         ChestLayout layout = ChestLayout.For(this.CanvasWidth, this.CanvasHeight, 27);
 
-        this.Drag(chest.HandleWindowInput, layout.BagRect(0), layout.BagRect(0));
-        this.Drag(chest.HandleWindowInput, layout.SlotRect(0), layout.SlotRect(0));
-        this.Drag(chest.HandleWindowInput, layout.BagRect(0), layout.SlotRect(5));
-        this.Drag(chest.HandleWindowInput, layout.SlotRect(0), layout.BagRect(7));
+        this.Drag(this.Deliver, layout.BagRect(0), layout.BagRect(0));
+        this.Drag(this.Deliver, layout.SlotRect(0), layout.SlotRect(0));
+        this.Drag(this.Deliver, layout.BagRect(0), layout.SlotRect(5));
+        this.Drag(this.Deliver, layout.SlotRect(0), layout.BagRect(7));
 
         _ = _session.Inner.Storage.Received(1).TryPut(byte.MaxValue, 0, 0, Wood);
         _ = _session.Inner.Storage.Received(1).TryPut(5, 0, 0, Wood);
@@ -170,12 +169,11 @@ public sealed class StationWindowTests : IDisposable
     public void Chest_WalkingAway_ClosesItOnTheServer()
     {
         _session.Inner.Storage.Active.Returns(this.Chest());
-        ChestInteraction chest = new(_session, _hud);
-        chest.Sync();
+        this.Sync(_hud.ChestWindow);
         _hud.ChestWindow.IsOpen.Should().BeTrue();
         this.StandAt(s_far);
 
-        chest.Sync();
+        this.Sync(_hud.ChestWindow);
 
         _session.Inner.Storage.Received(1).Close();
         _hud.ChestWindow.IsOpen.Should().BeFalse();
@@ -238,7 +236,7 @@ public sealed class StationWindowTests : IDisposable
         _session.Inner.Storage.Active.Returns(this.Chest());
 
         this.Sync(_hud.FurnaceWindow);
-        new ChestInteraction(_session, _hud).Sync();
+        this.Sync(_hud.ChestWindow);
 
         _session.Inner.Smelting.Received(1).Close();
         _session.Inner.Storage.Received(1).Close();

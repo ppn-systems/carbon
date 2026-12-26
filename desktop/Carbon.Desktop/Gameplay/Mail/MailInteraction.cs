@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Input;
 using Carbon.Items.Catalog;

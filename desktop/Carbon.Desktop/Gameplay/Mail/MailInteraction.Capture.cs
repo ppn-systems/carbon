@@ -7,7 +7,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
