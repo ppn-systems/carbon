@@ -10,7 +10,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -19,6 +18,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
@@ -174,7 +174,7 @@ internal sealed class PinnedTrackerWidget(CharacterMarks marks)
                 {
                     RectangleF cell = CellRect(viewportWidth, y, k);
                     Vector2 centre = new(cell.X + MathF.Floor(cell.Width * 0.5f), cell.Y + (IconSize * 0.5f));
-                    GearIcon.Draw(batch, item, centre, IconSize, upgradeLevel: 0, glow: default, time, quality);
+                    InterfaceArt.Gear(batch, item, centre, IconSize, upgradeLevel: 0, glow: default, time, quality);
                 }
             }
 

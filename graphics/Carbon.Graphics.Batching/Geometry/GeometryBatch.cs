@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Graphics.Batching.ArtPixels;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Shaders;
 using Carbon.Graphics.Batching.Vertices;
@@ -29,7 +30,7 @@ public sealed class GeometryBatch : IDisposable
     private readonly VertexArray _vao;
     private readonly GlShader _colorShader;
 
-    private readonly ShapeBuffer _shapes = new();
+    private readonly ShapeBuffer _sharp = new();
     private readonly UnitCircle _circle = new();
 
     private bool _hasBegun;
@@ -37,6 +38,23 @@ public sealed class GeometryBatch : IDisposable
     private Matrix4x4 _transformMatrix;
     private readonly int _uViewProjLocation;
     private bool _disposed;
+
+    // The buffer drawn into now: the sharp one, or the art pixels' while a scope lives. Those two are laid at End.
+    private ShapeBuffer _shapes;
+    private ShapeBuffer? _art;
+    private ArtPixelSurface? _surface;
+    private ArtPixelGrid _grid;
+    private (int Column, int Row) _artFirst;
+    private (int Column, int Row) _artEnd;
+    private bool _artPainted;
+    private int _artDepth;
+    private float _sharpMinLine;
+
+    /// <summary>
+    /// Gets or sets the side of one art pixel in screen pixels; below 2 what <see cref="ArtPixels"/> takes is drawn like
+    /// everything else.
+    /// </summary>
+    public int ArtPixelSize { get; set; }
 
     /// <summary>
     /// Gets or sets the minimum line thickness in world units (zero = no minimum). <see cref="DrawLine"/>,
@@ -50,6 +68,9 @@ public sealed class GeometryBatch : IDisposable
 
     /// <summary>Gets the indices queued and not yet flushed.</summary>
     internal ReadOnlySpan<ushort> PendingIndices => _shapes.Indices;
+
+    /// <summary>Gets the vertices queued for the art-pixel grid and not yet painted.</summary>
+    internal ReadOnlySpan<VertexColor> PendingArtVertices => _art is null ? default : _art.Vertices;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GeometryBatch"/> class.
@@ -70,6 +91,7 @@ public sealed class GeometryBatch : IDisposable
         _vao.AttachVertexBuffer(_vbo, VertexColor.Layout);
         _vao.AttachIndexBuffer(_ebo);
         _stateCache.BindVertexArray(0);
+        _shapes = _sharp;
     }
 
     /// <summary>
@@ -86,11 +108,55 @@ public sealed class GeometryBatch : IDisposable
             throw new InvalidOperationException("GeometryBatch.Begin cannot be called again before End is called.");
         }
 
-        _shapes.Clear();
+        _sharp.Clear();
+        _art?.Clear();
+        _shapes = _sharp;
+        _artDepth = 0;
+        _artPainted = false;
         _transformMatrix = transformMatrix ?? Matrix4x4.Identity;
         _blendState = blendState ?? BlendState.NonPremultiplied;
 
         _hasBegun = true;
+    }
+
+    /// <summary>
+    /// Takes what is drawn until the scope ends onto the art-pixel grid: painted into a low-resolution picture, one texel
+    /// a square of <see cref="ArtPixelSize"/> screen pixels, which <see cref="End"/> lays over the sharp shapes of the pass.
+    /// Lines are at least one art pixel wide inside. Scopes nest; nothing changes while the size is below 2. A pass costs at
+    /// most two draws more, whatever the number of scopes.
+    /// </summary>
+    public ArtPixelScope ArtPixels()
+    {
+        this.EnsureActive();
+        if (_artDepth == 0)
+        {
+            (_, _, uint width, uint height) = _stateCache.Viewport;
+            if (this.ArtPixelSize < 2 || width == 0 || height == 0)
+            {
+                return default;
+            }
+
+            _grid = new ArtPixelGrid((int)width, (int)height, this.ArtPixelSize);
+            _art ??= new ShapeBuffer();
+            _shapes = _art;
+            _sharpMinLine = this.MinLineThickness;
+            this.MinLineThickness = _grid.CellLength(in _transformMatrix);
+        }
+
+        _artDepth++;
+        return new ArtPixelScope(this);
+    }
+
+    /// <summary>Returns <paramref name="point"/> moved onto the art-pixel grid, so what stands there does not swim.</summary>
+    public Vector2 SnapToArtPixel(Vector2 point) => _artDepth > 0 ? _grid.Snap(point, in _transformMatrix) : point;
+
+    internal void EndArtPixels()
+    {
+        if (_artDepth > 0 && --_artDepth == 0)
+        {
+            _shapes = _sharp;
+            this.MinLineThickness = _sharpMinLine;
+        }
     }
 
     /// <summary>
@@ -408,6 +474,11 @@ public sealed class GeometryBatch : IDisposable
     public void Flush()
     {
         this.EnsureActive();
+        if (_artDepth > 0)
+        {
+            this.PaintArt();
+            return;
+        }
 
         if (_shapes.Indices.IsEmpty)
         {
@@ -428,6 +499,53 @@ public sealed class GeometryBatch : IDisposable
         _shapes.Clear();
     }
 
+    // Paints the queued art pixels into the picture, which keeps what an earlier paint of this pass left in it.
+    private void PaintArt()
+    {
+        if (_art is null || _art.Indices.IsEmpty)
+        {
+            return;
+        }
+
+        this.GrowArtBounds(_art.Vertices);
+        _surface ??= new ArtPixelSurface(_device);
+        _surface.Bind(in _grid, fresh: !_artPainted);
+        _artPainted = true;
+
+        Matrix4x4 projection = _grid.Projection(in _transformMatrix);
+        _colorShader.Bind();
+        _colorShader.SetUniform(_uViewProjLocation, in projection);
+        _stateCache.SetBlendState(in ArtPixelSurface.PaintBlend);
+        _vao.Bind();
+        _vbo.ReplaceData(_art.Vertices);
+        _ebo.ReplaceData(_art.Indices);
+        _device.DrawElements(PrimitiveType.Triangles, (uint)_art.Indices.Length, DrawElementsType.UnsignedShort);
+        _art.Clear();
+        _surface.Unbind();
+    }
+
+    // The squares the pass has touched, so only they are laid back over the window.
+    private void GrowArtBounds(ReadOnlySpan<VertexColor> vertices)
+    {
+        Vector2 low = new(float.MaxValue);
+        Vector2 high = new(float.MinValue);
+        foreach (ref readonly VertexColor vertex in vertices)
+        {
+            Vector2 at = _grid.ToScreen(vertex.Position, in _transformMatrix);
+            low = Vector2.Min(low, at);
+            high = Vector2.Max(high, at);
+        }
+
+        (int Column, int Row) first = (
+            Math.Clamp((int)MathF.Floor(low.X / _grid.Cell), 0, _grid.Columns),
+            Math.Clamp((int)MathF.Floor(low.Y / _grid.Cell), 0, _grid.Rows));
+        (int Column, int Row) end = (
+            Math.Clamp((int)MathF.Ceiling(high.X / _grid.Cell), 0, _grid.Columns),
+            Math.Clamp((int)MathF.Ceiling(high.Y / _grid.Cell), 0, _grid.Rows));
+        _artFirst = _artPainted ? (Math.Min(_artFirst.Column, first.Column), Math.Min(_artFirst.Row, first.Row)) : first;
+        _artEnd = _artPainted ? (Math.Max(_artEnd.Column, end.Column), Math.Max(_artEnd.Row, end.Row)) : end;
+    }
+
     /// <summary>
     /// Ends the geometry batching pass and flushes queued primitives.
     /// </summary>
@@ -440,7 +558,19 @@ public sealed class GeometryBatch : IDisposable
             throw new InvalidOperationException("GeometryBatch.End called without matching Begin.");
         }
 
+        if (_artDepth > 0)
+        {
+            throw new InvalidOperationException("GeometryBatch.End called inside an art-pixel scope.");
+        }
+
         this.Flush();
+        this.PaintArt();
+        if (_artPainted)
+        {
+            _surface!.Lay(in _grid, _artFirst, _artEnd);
+            _artPainted = false;
+        }
+
         _hasBegun = false;
     }
 
@@ -502,7 +632,9 @@ public sealed class GeometryBatch : IDisposable
     {
         if (!_disposed)
         {
-            _shapes.Clear();
+            _sharp.Clear();
+            _art?.Clear();
+            _surface?.Dispose();
             _hasBegun = false;
             _vbo.Dispose();
             _ebo.Dispose();

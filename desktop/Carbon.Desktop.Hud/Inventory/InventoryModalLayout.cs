@@ -18,14 +18,23 @@ internal static class InventoryModalLayout
 {
     internal const float StageHeight = 176f;
     internal const float StageGap = 12f;
-    internal const float HeaderButtonHeight = 26f;
-    internal const float CardRowHeight = 18f;
-    internal const float ActionHeight = 28f;
+    internal const float SignSide = 30f;
+    internal const float CardRowHeight = 15.5f;
+    internal const int CardRows = 6;
+
+    /// <summary>The middle of each line of the hero's card, from its top: name, Power, Potential and money.</summary>
+    internal const float CardName = 13f;
+    internal const float CardPower = 29f;
+    internal const float CardPotential = 45f;
+    internal const float CardMoney = 62f;
+    internal const float CardRule = 72f;
+    internal const float CardRowsTop = 76f;
+
+    private const float SignGap = 4f;
+    private const float SignGroupGap = 10f;
 
     private const float Pitch = ItemCell.Large + ItemCell.Gap;
     private const float ContentWidth = (BagGrid.Columns * Pitch) - ItemCell.Gap;
-    private const float SortWidth = 80f;
-    private const float QuickStackWidth = 128f;
     private const int StageColumnCells = 3;
 
     /// <summary>
@@ -77,29 +86,25 @@ internal static class InventoryModalLayout
         return new RectangleF(left, layout.ContentY, layout.ContentX + layout.ContentW - left, StageHeight);
     }
 
-    /// <summary>Gets the sort button, in the header just left of the close button.</summary>
+    /// <summary>Gets the sort sign, in the title row just left of the close button.</summary>
     internal static RectangleF GetSortButtonRect(in PlayerModalLayout layout)
     {
         RectangleF close = UiWindowFrame.CloseRect(new RectangleF(layout.Ox, layout.Oy, layout.PanelW, layout.PanelH), layout.Scale);
-        return new RectangleF(close.X - 8f - SortWidth, MathF.Floor(close.Y + ((close.Height - HeaderButtonHeight) * 0.5f)), SortWidth, HeaderButtonHeight);
+        return new RectangleF(close.X - SignGroupGap - SignSide, MathF.Floor(close.Y + ((close.Height - SignSide) * 0.5f)), SignSide, SignSide);
     }
 
-    /// <summary>Gets the quick stack button, left of the sort button.</summary>
-    internal static RectangleF GetQuickStackButtonRect(in PlayerModalLayout layout)
-    {
-        RectangleF sort = GetSortButtonRect(in layout);
-        return new RectangleF(sort.X - 8f - QuickStackWidth, sort.Y, QuickStackWidth, sort.Height);
-    }
+    /// <summary>Gets the quick stack sign, left of the sort sign.</summary>
+    internal static RectangleF GetQuickStackButtonRect(in PlayerModalLayout layout) => Before(GetSortButtonRect(in layout), SignGap);
 
-    internal static RectangleF GetCharacterDetailsButtonRect(in PlayerModalLayout layout) => GetActionRect(in layout, right: false);
+    /// <summary>Gets the skills sign, a thin gap left of the quick stack sign.</summary>
+    internal static RectangleF GetSkillsButtonRect(in PlayerModalLayout layout) => Before(GetQuickStackButtonRect(in layout), SignGroupGap);
 
-    internal static RectangleF GetSkillsButtonRect(in PlayerModalLayout layout) => GetActionRect(in layout, right: true);
+    /// <summary>Gets the potential sign, the first of the row.</summary>
+    internal static RectangleF GetCharacterDetailsButtonRect(in PlayerModalLayout layout) => Before(GetSkillsButtonRect(in layout), SignGap);
 
-    private static RectangleF GetActionRect(in PlayerModalLayout layout, bool right)
-    {
-        RectangleF card = GetSummaryCardRect(in layout);
-        float width = MathF.Floor((card.Width - (UiMetrics.CardInset * 2f) - UiMetrics.WindowCardGap) * 0.5f);
-        float x = right ? card.Right - UiMetrics.CardInset - width : card.X + UiMetrics.CardInset;
-        return new RectangleF(x, card.Bottom - UiMetrics.CardInset - ActionHeight, width, ActionHeight);
-    }
+    /// <summary>Gets row <paramref name="row"/> of the numbers of the hero's card.</summary>
+    internal static RectangleF GetCardRowRect(in RectangleF card, int row) =>
+        new(card.X + UiMetrics.CardInset, card.Y + CardRowsTop + (row * CardRowHeight), card.Width - (UiMetrics.CardInset * 2f), CardRowHeight);
+
+    private static RectangleF Before(in RectangleF next, float gap) => next with { X = next.X - gap - next.Width };
 }

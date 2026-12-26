@@ -6,13 +6,14 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
+using Carbon.Graphics.Batching.ArtPixels;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Inventory;
 
@@ -51,23 +52,9 @@ internal static class HeroFigure
                 ItemEnhancementPolicy.GetUpgradeLevel(in activeItem));
 
             Vector2 pedPos = new(doll.X + MathF.Floor(doll.Width * 0.5f), doll.Bottom - FigureFootInset);
-            DrawFigureShadow(batch, pedPos);
-            VectorRigRenderer.DrawEntityRig(
-                batch,
-                heroRig,
-                pedPos,
-                Direction8.South,
-                "idle",
-                animTime,
-                isNormalized: false,
-                targetHeightOverride: FigureHeight,
-                hitFlash: 0f,
-                equippedItem: weaponArt,
-                action: default,
-                swingTimer: 0f,
-                palette: palette,
-                equipment: loadout,
-                art: art);
+            using ArtPixelScope scope = InterfaceArt.Scope(batch);
+            DrawFigureShadow(batch, batch.SnapToArtPixel(pedPos));
+            InterfaceArt.Figure(batch, heroRig, pedPos, FigureHeight, Direction8.South, art, animTime, palette, loadout, weaponArt);
         }
     }
 

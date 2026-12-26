@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -25,7 +26,8 @@ internal sealed class InventoryModalWidget
     private readonly HudUiState _state;
     private readonly InventoryTab _tab;
     private readonly InventoryCells _cells;
-    private readonly InventoryButtons _buttons = new();
+    private readonly BagSigns _signs = new();
+    private readonly BagSignTips _signTips = new();
     private readonly InventoryHeroCard _hero = new();
     private readonly CarriedStack _carried;
 
@@ -103,11 +105,12 @@ internal sealed class InventoryModalWidget
             RectangleF dollCard = InventoryModalLayout.GetPaperDollRect(in layout);
             UiSurface.DrawCard(spriteBatch, skin, in dollCard);
             RectangleF heroCard = InventoryModalLayout.GetSummaryCardRect(in layout);
-            _hero.Draw(spriteBatch, skin, world, in heroCard);
+            _hero.Refresh(world);
+            InventoryHeroCard.Draw(spriteBatch, skin, in heroCard);
         }
 
         _cells.DrawSkin(spriteBatch, skin, world, in page, _tab.CarriedSlot, mouseScreenPos);
-        _buttons.DrawSkin(spriteBatch, skin, world, in page, mouseScreenPos, _state.PointerDown);
+        InventoryButtons.DrawSkin(spriteBatch, skin, _signs, world, in page, mouseScreenPos, _state.PointerDown);
     }
 
     /// <summary>Draws the window's shapes and icons; returns the slot under the pointer, or -1.</summary>
@@ -164,12 +167,37 @@ internal sealed class InventoryModalWidget
         {
             RectangleF heroCard = InventoryModalLayout.GetSummaryCardRect(in layout);
             _hero.DrawWords(spriteBatch, fonts, world, in heroCard);
-            _buttons.DrawText(spriteBatch, fonts.Ui, world, in page, mouseScreenPos, _state.PointerDown);
             InventoryCells.DrawCaption(spriteBatch, fonts.Ui, world, in page);
             _hero.DrawNumbers(spriteBatch, skin, fonts, world, in heroCard);
         }
 
         _cells.DrawText(spriteBatch, skin, fonts, world, in page, _tab.CarriedSlot, mouseScreenPos);
+        if (page.ShowsBag && !this.Question.State.IsOpen)
+        {
+            this.DrawTip(spriteBatch, skin, fonts, world, in page, mouseScreenPos, viewportWidth, viewportHeight);
+        }
+    }
+
+    // What the sign or the row under the pointer says, over everything of the window.
+    private void DrawTip(
+        SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldReadModel world, in InventoryPage page, Vector2? mouse, int width, int height)
+    {
+        if (BagSignTips.At(in page, mouse) is { } sign)
+        {
+            RectangleF anchor = InventoryButtons.Rect(in page, sign);
+            TextTip.Draw(spriteBatch, skin, fonts.Ui, _signTips.Text(sign, _signs.Of(world, sign)), in anchor, width, height);
+            return;
+        }
+
+        PlayerModalLayout layout = page.Layout;
+        RectangleF card = InventoryModalLayout.GetSummaryCardRect(in layout);
+        int row = InventoryHeroCard.RowAt(in card, mouse);
+        string tip = row < 0 ? string.Empty : _hero.Tip(row);
+        if (tip.Length > 0)
+        {
+            RectangleF anchor = InventoryModalLayout.GetCardRowRect(in card, row);
+            TextTip.Draw(spriteBatch, skin, fonts.Ui, tip, in anchor, width, height);
+        }
     }
 
     public void DrawTopOverlayGeometry(
