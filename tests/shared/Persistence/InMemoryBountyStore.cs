@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -14,6 +15,9 @@ public sealed class InMemoryBountyStore : IBountyStore
 {
     private readonly Dictionary<(Guid CharacterId, int DayNumber, byte SlotIndex), BountyProgressRecord> _rows = new();
     private readonly Lock _gate = new();
+
+    /// <summary>Gets or sets whether every write of progress fails, as with a database that is down.</summary>
+    public bool Down { get; set; }
 
     /// <inheritdoc/>
     public Task<IReadOnlyList<BountyProgressRecord>> LoadBoardAsync(
@@ -50,6 +54,11 @@ public sealed class InMemoryBountyStore : IBountyStore
     public Task UpsertAsync(BountyProgressRecord record, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(record);
+        if (this.Down)
+        {
+            return Task.FromException(new IOException("the store is down"));
+        }
+
         lock (_gate)
         {
             _rows[(record.CharacterId, record.DayNumber, record.SlotIndex)] = record;
