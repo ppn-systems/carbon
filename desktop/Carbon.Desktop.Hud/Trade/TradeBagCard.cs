@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
@@ -60,7 +60,7 @@ internal sealed class TradeBagCard
             int price = view.Trader.SellPriceOf(_bag[i].ItemId);
             if (price > 0 && view.Sells)
             {
-                _ = price.TryFormat(number, out int length, "N0", CultureInfo.InvariantCulture);
+                int length = GameText.Numbers.Quantity(price, number);
                 TradeText.Draw(f.SpriteBatch, f.Fonts.NumericCaption, number[..length], cell.X + 3f, cell.Y + 3f, cell.Width - 4f, UiPalette.GoldText, 1f);
             }
 

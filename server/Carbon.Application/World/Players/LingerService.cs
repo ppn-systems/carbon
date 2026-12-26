@@ -11,7 +11,13 @@ namespace Carbon.Application.World.Players;
 /// A player who quits in combat stays in the world for a while (ADR-124 D5-D8), registered under an id no connection
 /// has, so nothing is sent to them and no request reaches them. Called only under the world lock.
 /// </summary>
-internal sealed class LingerService(PlayerRegistry players, ILingerHost host, bool lingers, ushort tickRate, IWorldClock clock)
+internal sealed class LingerService(
+    PlayerRegistry players,
+    LingerDetach detach,
+    PlayerDepartureService departure,
+    bool lingers,
+    ushort tickRate,
+    IWorldClock clock)
 {
     private readonly List<ulong> _leaving = [];
     private bool _closed;
@@ -31,7 +37,7 @@ internal sealed class LingerService(PlayerRegistry players, ILingerHost host, bo
 
         // Connection ids come nowhere near the top of the range.
         ulong lingerId = ulong.MaxValue - state.Session.PlayerNetworkId;
-        host.Detach(state, connectionId, lingerId);
+        detach.DetachLocked(state, connectionId, lingerId);
         state.LingerUntilTick = clock.CurrentTick + ((ulong)FairFightRules.LingerSeconds * tickRate);
         this.Rebind(state, lingerId);
         return true;
@@ -126,7 +132,7 @@ internal sealed class LingerService(PlayerRegistry players, ILingerHost host, bo
     {
         for (int i = 0; i < _leaving.Count; i++)
         {
-            host.Remove(_leaving[i]);
+            _ = departure.RemoveLocked(_leaving[i]);
         }
 
         _leaving.Clear();

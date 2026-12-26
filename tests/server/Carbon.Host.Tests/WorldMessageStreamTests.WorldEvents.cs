@@ -64,7 +64,7 @@ public sealed partial class WorldMessageStreamTests
         {
             CreatureContent creatures = TestCreatures.WithoutWanderers();
             AuthoritativeWorld world = this.Wild(creatures);
-            world.Notices = this.RecordingNotices();
+            world.Shared.Notices.Set(this.RecordingNotices());
             Action<int> step = this.Stepper(world.StepFixedTick);
             Vector2 spawn = world.DefaultSpawnWorldPosition;
 
@@ -257,7 +257,7 @@ public sealed partial class WorldMessageStreamTests
                     Entropy = TestGameplayEntropy.Create(103UL),
                     Time = _clock,
                 });
-                created.Notices = this.RecordingNotices();
+                created.Shared.Notices.Set(this.RecordingNotices());
                 return created;
             }
 

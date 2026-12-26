@@ -185,11 +185,10 @@ public sealed class BountyJourneyTests
         public static async Task<Journey> StartAsync()
         {
             Journey j = new();
-            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new NullOutboundSink()) with
+            WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, new NullOutboundSink()) with
             {
-                BountyStore = j.Store,
                 Entropy = TestGameplayEntropy.Create(1UL),
-            });
+            }).WithBounties(j.Store));
             j.Home = directory.Worlds.Single(w => w.WorldId == "overworld");
             j.Away = directory.Worlds.Single(w => w.WorldId == "skyhaven");
 

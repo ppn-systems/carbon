@@ -26,7 +26,7 @@ internal sealed class RepairList
     private const float GaugeRoom = 80f;
 
     private readonly CachedText[] _places = CachedText.CreateArray(RepairLayout.MaxRows);
-    private readonly CachedLabel<(string Tag, long Durability, long Max)>[] _seconds = CachedLabel<(string Tag, long Durability, long Max)>.Rows(RepairLayout.MaxRows);
+    private readonly CachedLabel<(string Tag, long Durability, long Max, int Language)>[] _seconds = CachedLabel<(string Tag, long Durability, long Max, int Language)>.Rows(RepairLayout.MaxRows);
     private readonly CachedText _count = new();
 
     public void DrawSkin(
@@ -121,7 +121,9 @@ internal sealed class RepairList
             long max = world.Items.Rules.Repair.TryQuote(in item, 1, RepairVenue.Station, out RepairQuote quote) == RepairError.None
                 ? (long)MathF.Round(quote.MaxDurability)
                 : 0L;
-            string second = _seconds[i].Get((tag, (long)MathF.Round(item.Durability), max), static k => $"{k.Tag}  {k.Durability}/{k.Max}");
+            string second = _seconds[i].Get(
+                (tag, (long)MathF.Round(item.Durability), max, GameText.Current.Version),
+                static k => $"{k.Tag}  {GameText.Numbers.Quantity(k.Durability)}/{GameText.Numbers.Quantity(k.Max)}");
             ItemRow.DrawText(spriteBatch, skin, fonts, in row, State(world, item), world.Items.GetDisplayName(item.ItemId), second, GaugeRoom, cellText: false);
         }
 

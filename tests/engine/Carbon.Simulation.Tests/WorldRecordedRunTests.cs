@@ -45,13 +45,13 @@ public sealed class WorldRecordedRunTests
         run.ScanRegions.Should().BeGreaterThan(0, "a region query takes the path over all entities");
         run.BitmapRegions.Should().BeGreaterThan(0, "a region query takes the path over the occupied cells");
         run.Digests().Should().Equal(
-            "state=679612ccc61c3894",
-            "orders=ec7e876c32a341fe",
-            "dirty=ef7c3cf803a60816",
+            "state=fddc502c29574ba6",
+            "orders=0621776a6f9a7b6f",
+            "dirty=0668d7f5851d9394",
             "events=4e3cb0d35f473482",
-            "regions=de1474e0f37f4ce4",
-            "overlaps=37e9a44728c6b988",
-            "interpolation=d2478eacbcfcfe1b");
+            "regions=dc3ba892955dd3d1",
+            "overlaps=2b4432ef5573d986",
+            "interpolation=b7a0ce1a601272f4");
     }
 
     private sealed class Run
@@ -129,7 +129,7 @@ public sealed class WorldRecordedRunTests
             if (kind % 13 == 5)
             {
                 float half = kind % 3 == 0 ? 40f : 9f;
-                collider = new Collider2D(ColliderKind.Aabb, Box: new Aabb2D(new Vector2(-half, -half * 0.5f), new Vector2(half, half * 0.5f)));
+                collider = new Collider2D(ColliderKind.Circle, Radius: half);
             }
 
             if (kind % 11 == 3)
@@ -417,9 +417,6 @@ public sealed class WorldRecordedRunTests
 
         public bool FloatsHull(Vector2 worldPosition) => worldPosition.X >= Water;
 
-        public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal) =>
-            _walls.ResolveCircle(ref position, radius, out pushNormal);
-
         public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal)
         {
             bool hit = _walls.ResolveCircle(ref position, radius, out pushNormal);
@@ -439,9 +436,6 @@ public sealed class WorldRecordedRunTests
 
             return hit;
         }
-
-        public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal) =>
-            _walls.ResolveAabb(ref position, in localBox, out pushNormal);
 
         public bool Raycast(in Ray2D ray, out RaycastHit2D hit) => _walls.Raycast(in ray, out hit);
     }

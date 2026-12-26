@@ -107,7 +107,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
     {
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
         AchievementProbe achievements = new();
-        f.World.Achievements = achievements.Ledger;
+        f.World.Shared.Achievements.Set(achievements.Ledger);
         await f.EnterPairAsync().ConfigureAwait(true);
         f.Wound(ConnA, 0.7f);
         f.Wound(ConnB, 0.6f);
@@ -234,13 +234,14 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.Busy, "a trade is open");
         f.World.PlayerTrades.RemovePlayerLocked(ConnA);
 
+        Blocking blocking = new();
+        f.World.Shared.BlockList.Set(blocking);
         foreach (ulong blocker in new[] { ConnA, ConnB })
         {
-            f.World.BlockList = new Blocking(blocker);
+            blocking.Blocker = blocker;
             (await f.CommandAsync(ConnA, DuelAction.Invite, ConnB).ConfigureAwait(true)).Should().Be(DuelResult.Blocked);
         }
 
-        f.World.BlockList = null;
         f.World.DuelTable.Count.Should().Be(0, "a refused invitation creates nothing");
     }
 
@@ -562,9 +563,11 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
 
     private readonly record struct Vitals(float Health, float Mana, float Stamina);
 
-    private sealed class Blocking(ulong blocker) : IChatBlockList
+    private sealed class Blocking : IChatBlockList
     {
-        public bool IsBlocking(ulong connectionId, string name) => connectionId == blocker;
+        public ulong Blocker { get; set; }
+
+        public bool IsBlocking(ulong connectionId, string name) => connectionId == this.Blocker;
     }
 
     [Fact]
@@ -744,7 +747,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         {
             Entity monster = this.World.Simulation.SpawnNetworkEntity(555_555UL, this.Position(ConnA) + new Vector2(tilesEast * 32f, 0f), 10f);
             this.World.Simulation.Entities.SetHealth(monster, new HealthComponent(500f, 500f));
-            this.World.Simulation.Entities.SetCollider(monster, new Collider2D(ColliderKind.Circle, 10f, default, false, 2U, uint.MaxValue));
+            this.World.Simulation.Entities.SetCollider(monster, new Collider2D(ColliderKind.Circle, 10f, false, 2U, uint.MaxValue));
             return monster;
         }
 

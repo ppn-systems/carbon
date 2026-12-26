@@ -7,14 +7,13 @@ using System.Numerics;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
-using Carbon.Application.Bounties;
 using Carbon.Application.World.Arenas;
-using Carbon.Application.World.Codex;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Rift;
@@ -42,13 +41,16 @@ namespace Carbon.Application.World;
 /// and routes per-connection commands to them (ADR-050). Who plays where is <see cref="WorldSessions"/>, the moves
 /// between worlds <see cref="WorldTransfers"/>.
 /// </summary>
-public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWarService, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
+public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWarService, IWorldZoneTransferService, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector, IAchievementService
 {
     private readonly ShutdownDoors _shutdownDoors;
+    private readonly WorldLoader _loader;
+    private readonly WorldShutdown _shutdown;
     private readonly Dictionary<string, AuthoritativeWorld> _worlds;
     private readonly List<AuthoritativeWorld> _worldList;
     private readonly Dictionary<string, IReadOnlyList<WorldPortalLink>> _portals;
     private readonly WorldSessions _sessions;
+    private readonly Parties.PartyPulse _partyPulse;
     private readonly WorldTransfers _transfers;
     private readonly WorldDirectoryTradeRouter _tradeRouter;
     private readonly WorldDirectorySmeltingRouter _smeltingRouter;
@@ -57,19 +59,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     private readonly WorldDirectoryDuelRouter _duelRouter;
     private readonly WorldDirectoryBountyRouter _bountyRouter;
     private readonly WorldFastTravelRouter _fastTravelRouter;
-    private readonly BountyService? _sharedBounties;
-    private readonly Bounties.BountyProgressBook _sharedBountyProgress = new();
-    private readonly CodexTransferCache _sharedCodexCache = new();
-    private readonly Seasons.SeasonSwitch _sharedSeasonSwitch = new();
     private readonly Persistence.FlushTurns _flushes = new();
-    private readonly Persistence.CharacterWriteLedger _characterWrites = new();
-    private readonly Combat.CooldownLedger _cooldowns = new();
-
-    private readonly Construction.BuildRights _buildRights = new();
     private readonly WorldTickQueue _onTick = new();
-    private readonly Rift.RiftPayouts _riftPayouts = new();
-    private readonly Carbon.Creatures.Definitions.MonsterCatalog? _sharedCreatureCatalog;
-    private readonly Carbon.Creatures.Spawning.Config.SpawningConfig? _sharedSpawning;
     private readonly string _defaultWorldId;
     private AuthoritativeWorld? _towerWorld;
     private AuthoritativeWorld? _riftWorld;
@@ -108,69 +99,40 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
                 GeneratorKind = template.GeneratorKind,
                 TileSize = template.TileSize,
                 Frequency = template.Frequency,
-                CharacterWrites = _characterWrites,
-                SharedCooldowns = _cooldowns,
-                SharedSeasonSwitch = _sharedSeasonSwitch,
-                SharedBuildRights = _buildRights,
-                SharedRiftPayouts = _riftPayouts,
             };
+            if (firstDeps is not null)
+            {
+                deps = deps with { Shared = firstDeps.Shared };
+            }
+
             allDeps[i] = deps;
             firstDeps ??= deps;
         }
 
         _defaultWorldId = catalog.StarterDefault.WorldId;
-        _sharedCreatureCatalog = firstDeps?.Creatures?.Catalog;
-        _sharedSpawning = firstDeps?.Creatures?.Spawning;
-        if (firstDeps?.BountyStore is { } sharedBountyStore && allDeps.Length > 0)
-        {
-            Entropy.GameplayEntropy entropy = firstDeps.Entropy ?? Entropy.GameplayEntropy.CreateEphemeral(firstDeps.TickRate);
-            BountyBoardPolicy policy = BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, firstDeps.Economy?.Items, _sharedSpawning);
-            _sharedBounties = new BountyService(entropy, entropy.BountyKey, sharedBountyStore, policy);
-        }
+        this.Shared = firstDeps?.Shared ?? new SharedWorldState();
 
         AuthoritativeWorld?[] orderedWorlds = new AuthoritativeWorld?[catalog.All.Count];
-        Dictionary<(ulong Seed, float Frequency, float TileSize), Carbon.Maps.Caverns.CaveEntranceResolver> caveResolvers = new();
 
+        // The ground is built before the caverns under it, which take its cave entrances.
         for (int i = 0; i < catalog.All.Count; i++)
         {
-            if (string.Equals(catalog.All[i].GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase))
+            if (Hosting.WorldTraits.GrowsCaverns(catalog.All[i].GeneratorKind))
             {
                 continue;
             }
 
-            AuthoritativeWorldDependencies deps = allDeps[i] with { SharedCodexCache = _sharedCodexCache };
-            if (_sharedBounties is not null)
-            {
-                deps = deps with { SharedBountyService = _sharedBounties, SharedBountyProgress = _sharedBountyProgress };
-            }
-
-            AuthoritativeWorld world = new(deps);
+            AuthoritativeWorld world = new(allDeps[i]);
             orderedWorlds[i] = world;
             if (world.CaveResolver is { } resolver)
             {
-                _ = caveResolvers.TryAdd((world.WorldSeed, world.Frequency, world.TileSize), resolver);
+                this.Shared.CaveEntrances.Offer(world.WorldSeed, world.Frequency, world.TileSize, resolver);
             }
         }
 
         for (int i = 0; i < catalog.All.Count; i++)
         {
-            if (orderedWorlds[i] is not null)
-            {
-                continue;
-            }
-
-            AuthoritativeWorldDependencies deps = allDeps[i];
-            _ = caveResolvers.TryGetValue(
-                (deps.WorldSeed, deps.Frequency, deps.TileSize),
-                out Carbon.Maps.Caverns.CaveEntranceResolver? sharedCaves);
-            deps = deps with
-            {
-                SharedBountyService = _sharedBounties,
-                SharedBountyProgress = _sharedBounties is null ? null : _sharedBountyProgress,
-                SharedCaveResolver = sharedCaves,
-                SharedCodexCache = _sharedCodexCache,
-            };
-            orderedWorlds[i] = new AuthoritativeWorld(deps);
+            orderedWorlds[i] ??= new AuthoritativeWorld(allDeps[i]);
         }
 
         for (int i = 0; i < orderedWorlds.Length; i++)
@@ -183,8 +145,9 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         _logger = firstDeps?.Logger;
         _shutdownDoors = firstDeps?.Doors ?? new ShutdownDoors();
         List<ArenaReturn> arenaReturns = [];
-        _sessions = new WorldSessions(_worldList, _worlds, _defaultWorldId, _characterWrites, _shutdownDoors, arenaReturns);
-        _transfers = new WorldTransfers(_sessions, _worlds, _portals, _characterWrites, _logger);
+        _sessions = new WorldSessions(_worldList, _worlds, _defaultWorldId, this.Shared, _shutdownDoors, arenaReturns);
+        _partyPulse = new Parties.PartyPulse(this.Shared.PartyHeartbeat, _sessions.TryReadPartyVitals);
+        _transfers = new WorldTransfers(_sessions, _worlds, _portals, this.Shared.CharacterWrites, _logger);
         this.AttachArenas(arenaReturns);
         this.AttachRiftOffers();
         this.AttachTowerEntry();
@@ -194,13 +157,11 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
             _worldList,
             _worlds,
             _transfers);
-        WorldBoss.BossClaimBoard bossClaims = new();
+        this.Shared.EveryWorld.Set(_sessions.NotifyEveryWorld);
         for (int i = 0; i < _worldList.Count; i++)
         {
-            _worldList[i].BossClaims = bossClaims;
             _worldList[i].StoredBests = this;
             _worldList[i].SetHomeRecallCallback(_fastTravelRouter.ExecuteHomeRecallAsync);
-            _worldList[i].WorldBossNotices = this.NotifyEveryWorld;
         }
         string[] ids = new string[_worldList.Count];
         for (int i = 0; i < _worldList.Count; i++)
@@ -215,6 +176,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         _playerTradeRouter = new WorldDirectoryPlayerTradeRouter(this);
         _duelRouter = new WorldDirectoryDuelRouter(this);
         _bountyRouter = new WorldDirectoryBountyRouter(this);
+        _loader = new WorldLoader(_worldList, this.Shared.Bounties);
+        _shutdown = new WorldShutdown(_worldList, _onTick);
     }
 
     // Both arena worlds send their players home, and take nobody back whose run is over.
@@ -241,8 +204,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         if (_riftWorld is { } rift)
         {
             _riftOffers = new RiftOfferService(
-                _transfers, rift.Rifts, this.DefaultWorld.Rifts, rift.OutboundSink, () => rift.Notices,
-                rift.WorldId, _defaultWorldId, rift.TileSize, this.TickRate, _shutdownDoors, _logger);
+                _transfers, rift.Rifts, this.DefaultWorld.Rifts, rift.OutboundSink, () => this.Shared.Notices.OrNull,
+                rift.WorldId, _defaultWorldId, rift.TileSize, this.TickRate, _shutdownDoors, this.Shared.PartyRoster, _logger);
         }
     }
 
@@ -260,7 +223,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     }
 
     /// <summary>Starts guild wars (boot, after the guilds are loaded). Without a battlefield world there are none.</summary>
-    public async Task AttachGuildWarAsync(IGuildWarRoster roster, IGuildWarStore store)
+    public async Task OpenGuildWarsAsync(IGuildWarRoster roster, IGuildWarStore store)
     {
         ArgumentNullException.ThrowIfNull(roster);
         ArgumentNullException.ThrowIfNull(store);
@@ -275,7 +238,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
                     connectionId => this.ResolveForConnection(connectionId).IsInCreativeOrGodMode(connectionId),
                     _shutdownDoors);
                 GuildWarMover mover = new(_transfers, recruits, _warWorld.Warfield, _warWorld.WorldId, _warWorld.TileSize);
-                await _warWorld.AttachGuildWarAsync(roster, store, recruits, mover).ConfigureAwait(false);
+                await _warWorld.OpenGuildWarsAsync(roster, store, recruits, mover).ConfigureAwait(false);
             }
         }
     }
@@ -283,7 +246,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     private static bool IsLasting(AuthoritativeWorld world) =>
         string.Equals(world.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase) ||
         string.Equals(world.GeneratorKind, "procedural", StringComparison.OrdinalIgnoreCase) ||
-        string.Equals(world.GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase);
+        world.IsCavern;
 
     private Dictionary<string, TService> ByWorldId<TService>(Predicate<AuthoritativeWorld> takes, Func<AuthoritativeWorld, TService> service)
     {
@@ -333,60 +296,8 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     /// <summary>Gets the starter default world instance (typically <c>"skyhaven"</c>).</summary>
     public AuthoritativeWorld DefaultWorld => _worlds[_defaultWorldId];
 
-    /// <summary>Gets or sets who hears players entering and leaving the world (the chat roster, ADR-058).</summary>
-    public IPlayerPresenceObserver? Presence
-    {
-        get => _sessions.Announcer.Observer;
-        set
-        {
-            _sessions.Announcer.Observer = value;
-            for (int i = 0; i < _worldList.Count; i++)
-            {
-                _worldList[i].Presence = value;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the chat system-line API (ADR-058 D9); every world uses it to mirror trade requests in chat (ADR-059).
-    /// </summary>
-    public Carbon.Abstractions.Chat.ISystemNoticeService? Notices
-    {
-        get => _worldList.Count > 0 ? _worldList[0].Notices : null;
-        set
-        {
-            for (int i = 0; i < _worldList.Count; i++)
-            {
-                _worldList[i].Notices = value;
-            }
-        }
-    }
-
-    /// <summary>Gets or sets the chat block lists, which every world asks before it shows one player's request to another.</summary>
-    public Carbon.Abstractions.Chat.IChatBlockList? BlockList
-    {
-        get => _worldList.Count > 0 ? _worldList[0].BlockList : null;
-        set
-        {
-            for (int i = 0; i < _worldList.Count; i++)
-            {
-                _worldList[i].BlockList = value;
-            }
-        }
-    }
-
-    /// <summary>Gets or sets the domain lifecycle observer attached to every hosted world (ADR-069).</summary>
-    public IWorldLifecycleObserver? LifecycleObserver
-    {
-        get => _worldList.Count > 0 ? _worldList[0].LifecycleObserver : null;
-        set
-        {
-            for (int i = 0; i < _worldList.Count; i++)
-            {
-                _worldList[i].LifecycleObserver = value;
-            }
-        }
-    }
+    /// <summary>Gets what the worlds share; the host fills its slots at boot.</summary>
+    public SharedWorldState Shared { get; }
 
     /// <summary>All active world instances.</summary>
     public IReadOnlyList<AuthoritativeWorld> Worlds => _worldList;
@@ -434,36 +345,14 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     /// <inheritdoc/>
     public IWorldBountyService Bounties => _bountyRouter;
 
-    /// <summary>Initializes chunk deltas and build permissions across all worlds.</summary>
-    public async Task InitializeAllFromStoreAsync(CancellationToken ct = default)
-    {
-        // The day counter starts again with each run (ADR-077), so the rows of an earlier run would come back when its day
-        // numbers come round: none is kept but the boards that hold a contract, which waits for its hunter.
-        if (_sharedBounties is not null)
-        {
-            await _sharedBounties.Store.DeleteBeforeDayAsync(int.MaxValue, ct).ConfigureAwait(false);
-        }
-
-        // The table holds the rows of every world: it is read once and each world takes its own.
-        IChunkDeltaStore? store = null;
-        IReadOnlyList<ChunkDeltaRecord> rows = [];
-        for (int i = 0; i < _worldList.Count; i++)
-        {
-            if (!ReferenceEquals(store, _worldList[i].ChunkDeltaStore))
-            {
-                store = _worldList[i].ChunkDeltaStore;
-                rows = await store.LoadAllAsync(ct).ConfigureAwait(false);
-            }
-
-            await _worldList[i].InitializeFromStoreAsync(rows, ct).ConfigureAwait(false);
-        }
-    }
+    /// <summary>Loads what every world starts with from the store.</summary>
+    public Task InitializeAllFromStoreAsync(CancellationToken ct = default) => _loader.LoadAsync(ct);
 
     /// <summary>Applies a hot-reloaded <see cref="WorldCatalogSnapshot"/> across all worlds.</summary>
     public void ApplyGameData(WorldCatalogSnapshot snapshot)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        _sharedBounties?.UpdatePolicy(BountyBoardPolicy.FromCatalogs(_sharedCreatureCatalog, snapshot.Economy?.Items, _sharedSpawning));
+        this.Shared.Bounties?.ApplyGameData(snapshot);
         for (int i = 0; i < _worldList.Count; i++)
         {
             _worldList[i].ApplyGameData(snapshot);
@@ -471,7 +360,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     }
 
     /// <inheritdoc/>
-    public long GetCharacterSaveStamp(Guid characterId) => _characterWrites.FinishedCount(characterId);
+    public long GetCharacterSaveStamp(Guid characterId) => this.Shared.CharacterWrites.FinishedCount(characterId);
 
     /// <inheritdoc/>
     public EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character, CharacterLook? look = null, long? saveStamp = null) =>
@@ -926,7 +815,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
             _worldList[i].StepFixedTick();
         }
 
-        this.StepParties();
+        _partyPulse.Step(this.TickRate);
         _riftOffers?.Step();
         _onTick.Drain();
     }
@@ -994,7 +883,7 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         }
 
         // Achievements are counted apart from the worlds: a world that fails does not lose them.
-        if (this.AchievementStorage is { } achievements)
+        if (this.Shared.AchievementStorage.OrNull is { } achievements)
         {
             try
             {
@@ -1033,29 +922,14 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     }
 
     /// <inheritdoc/>
-    public void FailPendingCommands()
-    {
-        _onTick.FailAll(OpStatus.Conflict);
-        for (int i = 0; i < _worldList.Count; i++)
-        {
-            _worldList[i].FailPendingCommands();
-        }
-    }
+    public void FailPendingCommands() => _shutdown.FailPendingCommands();
 
     /// <inheritdoc/>
-    public bool StopBackgroundBuilds(TimeSpan timeout)
-    {
-        bool allStopped = true;
-        for (int i = 0; i < _worldList.Count; i++)
-        {
-            if (!_worldList[i].StopBackgroundBuilds(timeout))
-            {
-                allStopped = false;
-            }
-        }
+    public bool StopBackgroundBuilds(TimeSpan timeout) => _shutdown.StopBackgroundBuilds(timeout);
 
-        return allStopped;
-    }
+    /// <inheritdoc/>
+    public void Handle(ulong connectionId, AchievementAction action, string titleId) =>
+        this.Shared.Achievements.OrNull?.Handle(connectionId, action, titleId);
 
     private sealed class WorldDirectoryTradeRouter(WorldDirectory directory) : IWorldTradeService
     {

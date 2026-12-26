@@ -71,7 +71,7 @@ internal sealed class LuckyWheelSession(
         lock (_world.Gate)
         {
             LuckyWheelTable table = _items.Rules.LuckyWheel;
-            if (!table.IsConfigured || !table.TryGetTicketCost(spinCount, out _))
+            if (!table.TryGetTicketCost(spinCount, out _))
             {
                 return false;
             }

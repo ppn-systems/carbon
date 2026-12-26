@@ -39,6 +39,9 @@
 
     <ItemGroup>
         <Compile Include="..\..\shared\TestStructures.cs" Link="shared\TestStructures.cs" />
+        <Compile Include="..\..\shared\PickRecord.cs" Link="shared\PickRecord.cs" />
+        <Compile Include="..\..\shared\TestEnchantments.cs" Link="shared\TestEnchantments.cs" />
+        <Compile Include="..\..\shared\TestGameplayKeys.cs" Link="shared\TestGameplayKeys.cs" />
         <Compile Include="..\..\shared\TestGround.cs" Link="shared\TestGround.cs" />
     </ItemGroup>
 </Project>

@@ -8,7 +8,6 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Economy.Vault;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -21,13 +20,10 @@ namespace Carbon.Application.World.Rift;
 /// progress which earned it is stored.
 /// </summary>
 internal sealed class RiftItemRewards(
-    WorldTables tables, OutboundTickBuffer outbound, ICharacterChanges characters, BagLocks bags)
+    WorldTables tables, OutboundTickBuffer outbound, ICharacterChanges characters, BagLocks bags, Late<ISystemMail> post)
 {
     private readonly Lock _lettersGate = new();
     private List<RiftLetter> _letters = [];
-
-    /// <summary>Gets or sets who carries letters; the host connects it once mail exists.</summary>
-    public ISystemMail? Mail { get; set; }
 
     /// <summary>Puts the items in the player's bag, or queues them as a letter. Call under the world lock.</summary>
     /// <returns><see langword="true"/> when they go by mail.</returns>
@@ -54,7 +50,7 @@ internal sealed class RiftItemRewards(
     /// <summary>Sends the queued letters whose progress is stored; a letter that fails waits for the next call.</summary>
     public async Task SendAsync(RiftLedger ledger, Action<Exception> onFailure, CancellationToken ct)
     {
-        if (this.Mail is not { } mail)
+        if (post.OrNull is not { } mail)
         {
             return;
         }
@@ -122,7 +118,7 @@ internal sealed class RiftItemRewards(
         for (int i = 0; i < stacks.Length; i++)
         {
             int max = items.GetMaxStack(stacks[i].ItemId);
-            if (GuildVaultRules.PutInBag(bag, in stacks[i], GuildVaultRules.AnySlot, max) != 0)
+            if (StackTransfer.PutInBag(bag, in stacks[i], StackTransfer.AnySlot, max) != 0)
             {
                 for (int slot = 0; slot < before.Length; slot++)
                 {

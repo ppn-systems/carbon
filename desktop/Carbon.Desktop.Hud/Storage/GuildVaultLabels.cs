@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
@@ -63,7 +62,7 @@ internal sealed class GuildVaultLabels
         _vault = vault;
         _confirm = confirm;
         _version = version;
-        this.Title = GameText.Format("guild_vault.title", new TextArg("level", vault.Level.ToString(CultureInfo.InvariantCulture)));
+        this.Title = GameText.Format("guild_vault.title", new TextArg("level", vault.Level));
         this.Progress = GuildVaultText.Progress(vault);
         this.Withdrawals = GuildVaultText.Withdrawals(vault.WithdrawalsLeft);
         for (int i = 0; i < _donate.Length; i++)

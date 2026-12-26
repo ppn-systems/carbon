@@ -2,6 +2,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\engine\Carbon.Maps\Carbon.Maps.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Physics\Carbon.Physics.csproj" />
+        <ProjectReference Include="..\..\..\engine\Carbon.Simulation\Carbon.Simulation.csproj" />
         <!-- Only for cross-checking structures.json material codes against the shipped items.json. -->
         <ProjectReference Include="..\..\..\engine\Carbon.Items\Carbon.Items.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Progression\Carbon.Progression.csproj" />

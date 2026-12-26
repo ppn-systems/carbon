@@ -2,13 +2,14 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -18,7 +19,6 @@ using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 
@@ -173,7 +173,7 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
         string[] more = new string[LootLabelStack.Capacity];
         for (int i = 0; i < more.Length; i++)
         {
-            more[i] = string.Create(CultureInfo.InvariantCulture, $"+{i}");
+            more[i] = "+" + NumberText.Ungrouped(i);
         }
 
         return more;
@@ -183,8 +183,9 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
     {
         if (r.WeaponUpgradeLevel > 0)
         {
+            int digits;
             if (buffer.Length > 2 &&
-                r.WeaponUpgradeLevel.TryFormat(buffer[1..], out int digits, provider: CultureInfo.InvariantCulture) &&
+                (digits = GameText.Numbers.Quantity(r.WeaponUpgradeLevel, buffer[1..])) > 0 &&
                 1 + digits + 1 + r.Name.Length <= buffer.Length)
             {
                 buffer[0] = '+';
@@ -194,7 +195,7 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
                 return buffer[..(pos + r.Name.Length)];
             }
 
-            return $"+{r.WeaponUpgradeLevel} {r.Name}";
+            return $"+{GameText.Numbers.Quantity(r.WeaponUpgradeLevel)} {r.Name}";
         }
 
         if (r.LootCount > 1)
@@ -205,13 +206,14 @@ internal sealed class LootLabelRenderer(LootDropTracker loot)
                 int pos = r.Name.Length;
                 buffer[pos++] = ' ';
                 buffer[pos++] = 'x';
-                if (r.LootCount.TryFormat(buffer[pos..], out int digits, provider: CultureInfo.InvariantCulture))
+                int digits = GameText.Numbers.Quantity(r.LootCount, buffer[pos..]);
+                if (digits > 0)
                 {
                     return buffer[..(pos + digits)];
                 }
             }
 
-            return $"{r.Name} x{r.LootCount}";
+            return $"{r.Name} x{GameText.Numbers.Quantity(r.LootCount)}";
         }
 
         return r.Name.AsSpan();

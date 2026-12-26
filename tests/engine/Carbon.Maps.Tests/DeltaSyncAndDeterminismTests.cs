@@ -109,7 +109,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
 
         // Collision on client blocks against the synced wall
         Vector2 probe = new((sx * 32f) - 4f, (sy * 32f) + 16f);
-        Assert.True(client.ResolveEntityCollision(ref probe, radius: 8f, out _));
+        Assert.True(client.ResolveCircleCollision(ref probe, radius: 8f, uint.MaxValue, out _));
 
         // Demolish on server and re-sync delta to client
         Assert.True(server.Buildings.TryDemolishStructure(sx, sy));

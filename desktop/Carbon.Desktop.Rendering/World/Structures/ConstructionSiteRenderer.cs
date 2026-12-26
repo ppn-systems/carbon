@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
@@ -14,6 +13,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Maps.Building.Construction;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
@@ -36,7 +36,7 @@ internal sealed class ConstructionSiteRenderer
     public void BeginFrame(IWorldConstructionView world) => world.CopyConstructionMarkers(_markers);
 
     /// <summary>Draws blueprint / frame sites and deconstruction bars inside the visible world rectangle.</summary>
-    public void DrawMarkers(GeometryBatch batch, IVectorArtLibrary? art, float tileSize, float minX, float minY, float maxX, float maxY, float animTime)
+    public void DrawMarkers(GeometryBatch batch, IVectorArtLibrary? art, float tileSize, float minX, float minY, float maxX, float maxY, float animTime, RoofCover? cover = null)
     {
         for (int i = 0; i < _markers.Count; i++)
         {
@@ -45,6 +45,11 @@ internal sealed class ConstructionSiteRenderer
             if (area.X > maxX || area.Y > maxY || area.X + area.Width < minX || area.Y + area.Height < minY)
             {
                 continue;
+            }
+
+            if (cover?.Hides(new Vector2(area.X + (area.Width * 0.5f), area.Y + (area.Height * 0.5f))) == true)
+            {
+                continue; // the roof over the site shows, and the site is under it
             }
 
             if (m.IsDeconstruction)
@@ -135,8 +140,9 @@ internal sealed class ConstructionSiteRenderer
         if (idx >= 0)
         {
             int tailLen = template.Length - idx - Placeholder.Length;
+            int digits;
             if (idx + 11 + tailLen <= buffer.Length &&
-                percent.TryFormat(buffer[idx..], out int digits, provider: CultureInfo.InvariantCulture))
+                (digits = GameText.Numbers.Quantity(percent, buffer[idx..])) > 0)
             {
                 template.AsSpan(0, idx).CopyTo(buffer);
                 template.AsSpan(idx + Placeholder.Length).CopyTo(buffer[(idx + digits)..]);

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
@@ -24,6 +25,7 @@ using Carbon.Simulation.World;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Props;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Rendering.World;
@@ -251,6 +253,33 @@ public sealed partial class WorldSceneRenderer
         }
     }
 
+    // A figure on the floor of a house whose roof shows lies under the whole of it.
+    private void SortFiguresUnderRoofs(IWorldReadModel world, RoofCover cover)
+    {
+        Span<GroundSortKey> keys = CollectionsMarshal.AsSpan(_groundKeys);
+        for (int i = 0; i < keys.Length; i++)
+        {
+            GroundSortKey key = keys[i];
+            Vector2 at;
+            switch (key.Kind)
+            {
+                case GroundItemKind.LocalEntity:
+                    at = world.Simulation.Entities.GetTransform(_groundEntities[key.Index]).Position;
+                    break;
+                case GroundItemKind.RemoteEntity:
+                    at = _groundRemotes[key.Index].Position;
+                    break;
+                case GroundItemKind.DyingMonster:
+                    at = _actors.Dying.FootOf(key.Index);
+                    break;
+                case GroundItemKind.Prop or GroundItemKind.FallingProp or GroundItemKind.HouseLayer or _:
+                    continue;
+            }
+
+            keys[i] = new GroundSortKey(cover.SortY(at, key.SortY), key.Kind, key.Index);
+        }
+    }
+
     // Elite and boss monsters glow in the dark: a violet (elite) or pulsing crimson (boss) point light, so they read as threats at a distance.
     private void AddMonsterRankAura(in RemoteEntityView remote, float share)
     {
@@ -384,30 +413,6 @@ public sealed partial class WorldSceneRenderer
         }
     }
 
-    private static void DrawInteriorRoomMask(GeometryBatch batch, RectangleF room, float interiorBlend, float minX, float minY, float maxX, float maxY)
-    {
-        const float pad = 4f;
-        float left = room.X - pad;
-        float right = room.X + room.Width + pad;
-        float topY = room.Y - pad;
-        float bottom = room.Y + room.Height + pad;
-        ColorRgba dim = new(6, 8, 14, (byte)(225f * interiorBlend));
-        float bigL = minX - 64f;
-        float bigT = minY - 64f;
-        float bigR = maxX + 64f;
-        float bigB = maxY + 64f;
-        batch.FillRectangle(new RectangleF(bigL, bigT, bigR - bigL, topY - bigT), dim);
-        batch.FillRectangle(new RectangleF(bigL, bottom, bigR - bigL, bigB - bottom), dim);
-        batch.FillRectangle(new RectangleF(bigL, topY, left - bigL, bottom - topY), dim);
-        batch.FillRectangle(new RectangleF(right, topY, bigR - right, bottom - topY), dim);
-
-        ColorRgba edge = new(6, 8, 14, (byte)(90f * interiorBlend));
-        batch.FillRectangle(new RectangleF(left, topY, right - left, 6f), edge);
-        batch.FillRectangle(new RectangleF(left, bottom - 6f, right - left, 6f), edge);
-        batch.FillRectangle(new RectangleF(left, topY, 6f, bottom - topY), edge);
-        batch.FillRectangle(new RectangleF(right - 6f, topY, 6f, bottom - topY), edge);
-    }
-
     private readonly record struct DestroyedPropRenderItem(in MapProp Prop);
 
     private enum GroundItemKind : byte
@@ -417,6 +422,7 @@ public sealed partial class WorldSceneRenderer
         RemoteEntity = 2,
         DyingMonster = 3,
         FallingProp = 4,
+        HouseLayer = 5,
     }
 
     private readonly record struct StruckLook(Vector2 Trunk, float CrownX, float HitFlash, float ScaleY, float Shine);

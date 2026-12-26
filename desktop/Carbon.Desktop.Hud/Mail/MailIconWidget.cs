@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -16,6 +16,7 @@ internal sealed class MailIconWidget
 {
     private const float Size = 34f;
     private int _count = -1;
+    private int _version;
     private string _label = string.Empty;
 
     /// <summary>Gets the icon's square beside the clock.</summary>
@@ -49,10 +50,11 @@ internal sealed class MailIconWidget
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
-        if (unread != _count)
+        if (unread != _count || _version != GameText.Current.Version)
         {
             _count = unread;
-            _label = unread.ToString(CultureInfo.InvariantCulture);
+            _version = GameText.Current.Version;
+            _label = GameText.Numbers.Quantity(unread);
         }
 
         RectangleF rect = Rect(in clock);

@@ -157,7 +157,7 @@ internal sealed class FestivalShopWidget
             RectangleF row = FestivalWindowLayout.Row(in panel, i);
             RectangleF buy = FestivalWindowLayout.Buy(in row);
             string name = _labels.Name(f.World.Items, i, offer.ItemId, version);
-            string price = _labels.Price(i, offer.Tokens, version);
+            string price = _labels.Price(f.World.Items, festival, i, offer.Tokens, version);
             ItemRow.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in row, in _cells[i], name, price, row.Right - buy.X);
             UiButton.DrawLabel(
                 f.SpriteBatch, f.Font, GameText.Get("season.shop.buy"), in buy,

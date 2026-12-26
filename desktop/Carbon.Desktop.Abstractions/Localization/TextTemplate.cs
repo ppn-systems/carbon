@@ -135,12 +135,15 @@ public sealed class TextTemplate
     }
 
     /// <summary>
-    /// Substitutes <paramref name="args"/> into the placeholders. A placeholder without a matching argument is kept as <c>{name}</c>.
+    /// Substitutes <paramref name="args"/> into the placeholders, writing numbers with the marks of a language. A placeholder
+    /// without a matching argument is kept as <c>{name}</c>.
     /// </summary>
+    /// <param name="numbers">The number marks.</param>
     /// <param name="args">Named arguments.</param>
     /// <returns>The formatted text (the cached literal when there are no placeholders).</returns>
-    public string Format(params ReadOnlySpan<TextArg> args)
+    public string Format(NumberText numbers, params ReadOnlySpan<TextArg> args)
     {
+        ArgumentNullException.ThrowIfNull(numbers);
         if (this.LiteralText is not null)
         {
             return this.LiteralText;
@@ -162,7 +165,7 @@ public sealed class TextTemplate
             {
                 if (string.Equals(args[a].Name, segment.Text, StringComparison.Ordinal))
                 {
-                    args[a].AppendTo(builder);
+                    args[a].AppendTo(builder, numbers);
                     found = true;
                     break;
                 }

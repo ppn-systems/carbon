@@ -21,6 +21,10 @@ using Carbon.Graphics.OpenGL.Device;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Maps.Building;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -57,6 +61,32 @@ public sealed class ConstructionSiteRendererTests : IDisposable
         // Two tiles from (4, 5): the bar is 3 in from each side and 7 above the site.
         Bounds(drawn, s_barBack).Should().Be((131f, 153f, 189f, 157f));
         Bounds(drawn, s_buildBar).Should().Be((131f, 153f, 145.5f, 157f));
+    }
+
+    [Fact]
+    public void DrawMarkers_SiteUnderARoofThatShows_IsLeftOut()
+    {
+        BuildingGrid grid = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL)).Buildings;
+        for (int x = 2; x <= 8; x++)
+        {
+            for (int y = 3; y <= 9; y++)
+            {
+                if (x is 2 or 8 || y is 3 or 9)
+                {
+                    grid.ForcePlaceStructure(x, y, StructureKind.WoodWall);
+                }
+            }
+        }
+
+        Houses houses = new(Tile, new ProceduralWorldGenerator(1337UL));
+        houses.Survey.Refresh(grid, 0f, 0f, 640f, 640f);
+        houses.Opacity.Follow(new RectangleF(600f, 600f, 22f, 36f), 0f, reduceMotion: true);
+        ConstructionSiteRenderer sites = Sites(Site(ConstructionStage.Frame, 0.25f));
+
+        IReadOnlyList<VertexColor> drawn = _geometry.Draw(batch =>
+            sites.DrawMarkers(batch, null, Tile, 0f, 0f, 640f, 640f, animTime: 0f, houses.Cover));
+
+        drawn.Should().BeEmpty();
     }
 
     [Theory]

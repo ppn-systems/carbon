@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Globalization;
 using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Hud.Minimap.Pins;
@@ -62,6 +61,6 @@ public sealed class MapPinEntry
             MapPinIconKind.Star => GameText.Get("world_map.pin_default.star"),
             MapPinIconKind.Target or _ => GameText.Get("world_map.pin_default.target"),
         };
-        return string.Create(CultureInfo.InvariantCulture, $"{prefix} #{index}");
+        return $"{prefix} #{NumberText.Ungrouped(index)}";
     }
 }

@@ -878,6 +878,233 @@
           "bones": {}
         }
       ]
+    },
+    "rest": {
+      "duration": 2.8,
+      "loop": true,
+      "blendIn": 0.35,
+      "tracks": [
+        {
+          "t": 0.0,
+          "bones": {
+            "body": {
+              "scaleX": 1.24,
+              "scaleY": 0.66
+            },
+            "head": {
+              "dy": 3.6,
+              "scaleX": 1.12,
+              "scaleY": 0.85
+            },
+            "headgear": {
+              "dy": 6.0
+            },
+            "aura": {
+              "dy": 3.6
+            }
+          }
+        },
+        {
+          "t": 0.5,
+          "bones": {
+            "body": {
+              "scaleX": 1.21,
+              "scaleY": 0.71
+            },
+            "head": {
+              "dy": 3.0,
+              "scaleX": 1.12,
+              "scaleY": 0.85
+            },
+            "headgear": {
+              "dy": 6.0
+            },
+            "aura": {
+              "dy": 3.6
+            }
+          }
+        },
+        {
+          "t": 1.0,
+          "bones": {
+            "body": {
+              "scaleX": 1.24,
+              "scaleY": 0.66
+            },
+            "head": {
+              "dy": 3.6,
+              "scaleX": 1.12,
+              "scaleY": 0.85
+            },
+            "headgear": {
+              "dy": 6.0
+            },
+            "aura": {
+              "dy": 3.6
+            }
+          }
+        }
+      ]
+    },
+    "shake": {
+      "duration": 0.8,
+      "loop": false,
+      "blendIn": 0.05,
+      "tracks": [
+        {
+          "t": 0.0,
+          "bones": {
+            "body": {
+              "dx": 0.0,
+              "scaleX": 1.0
+            },
+            "head": {
+              "dx": -0.0,
+              "scaleX": 1.0
+            },
+            "headgear": {
+              "dx": -0.0,
+              "rotDeg": 0.0
+            }
+          }
+        },
+        {
+          "t": 0.125,
+          "bones": {
+            "body": {
+              "dx": 1.6,
+              "scaleX": 1.18
+            },
+            "head": {
+              "dx": -1.4,
+              "scaleX": 1.1
+            },
+            "headgear": {
+              "dx": -2.4,
+              "rotDeg": 14.0
+            }
+          }
+        },
+        {
+          "t": 0.25,
+          "bones": {
+            "body": {
+              "dx": -1.6,
+              "scaleX": 0.91
+            },
+            "head": {
+              "dx": 1.4,
+              "scaleX": 0.95
+            },
+            "headgear": {
+              "dx": 2.4,
+              "rotDeg": -14.0
+            }
+          }
+        },
+        {
+          "t": 0.375,
+          "bones": {
+            "body": {
+              "dx": 1.52,
+              "scaleX": 1.17
+            },
+            "head": {
+              "dx": -1.33,
+              "scaleX": 1.09
+            },
+            "headgear": {
+              "dx": -2.28,
+              "rotDeg": 13.3
+            }
+          }
+        },
+        {
+          "t": 0.5,
+          "bones": {
+            "body": {
+              "dx": -1.44,
+              "scaleX": 0.92
+            },
+            "head": {
+              "dx": 1.26,
+              "scaleX": 0.95
+            },
+            "headgear": {
+              "dx": 2.16,
+              "rotDeg": -12.6
+            }
+          }
+        },
+        {
+          "t": 0.625,
+          "bones": {
+            "body": {
+              "dx": 1.12,
+              "scaleX": 1.13
+            },
+            "head": {
+              "dx": -0.98,
+              "scaleX": 1.07
+            },
+            "headgear": {
+              "dx": -1.68,
+              "rotDeg": 9.8
+            }
+          }
+        },
+        {
+          "t": 0.75,
+          "bones": {
+            "body": {
+              "dx": -0.88,
+              "scaleX": 0.95
+            },
+            "head": {
+              "dx": 0.77,
+              "scaleX": 0.97
+            },
+            "headgear": {
+              "dx": 1.32,
+              "rotDeg": -7.7
+            }
+          }
+        },
+        {
+          "t": 0.875,
+          "bones": {
+            "body": {
+              "dx": 0.48,
+              "scaleX": 1.05
+            },
+            "head": {
+              "dx": -0.42,
+              "scaleX": 1.03
+            },
+            "headgear": {
+              "dx": -0.72,
+              "rotDeg": 4.2
+            }
+          }
+        },
+        {
+          "t": 1.0,
+          "bones": {
+            "body": {
+              "dx": 0.0,
+              "scaleX": 1.0
+            },
+            "head": {
+              "dx": -0.0,
+              "scaleX": 1.0
+            },
+            "headgear": {
+              "dx": -0.0,
+              "rotDeg": 0.0
+            }
+          }
+        }
+      ]
     }
   },
   "markers": {

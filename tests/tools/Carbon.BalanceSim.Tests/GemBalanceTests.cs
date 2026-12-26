@@ -39,7 +39,7 @@ public sealed class GemBalanceTests(ITestOutputHelper output)
             for (int tier = 1; tier <= ladder.TierCount; tier++)
             {
                 int level = Math.Max(1, ladder.RequiredLevel[tier]);
-                CombatModel combat = new(content, profile);
+                CombatModel combat = new(content);
                 CharacterLoadout hero = new BuildSearch(content, profile, combat, ladder).Dress(tier, level, forge, enchant: false);
                 List<(int Slot, int Socket)> sockets = Sockets(content, hero);
                 if (sockets.Count == 0)

@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Abstractions.Localization;
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.Configuration;
@@ -377,7 +376,8 @@ internal sealed class SkillBarWidget
         int mpPct = (int)MathF.Round(spec.ManaCostPercent * 100f);
         if (mpPct > 0)
         {
-            if (mpPct.TryFormat(buffer, out int n, provider: CultureInfo.InvariantCulture) && n < buffer.Length)
+            int n = GameText.Numbers.Quantity(mpPct, buffer);
+            if (n > 0 && n < buffer.Length)
             {
                 buffer[n] = '%';
                 return buffer[..(n + 1)];
@@ -387,7 +387,7 @@ internal sealed class SkillBarWidget
         }
 
         int flat = (int)spec.ManaCost;
-        return flat.TryFormat(buffer, out int m, provider: CultureInfo.InvariantCulture) ? buffer[..m] : [];
+        return buffer[..GameText.Numbers.Quantity(flat, buffer)];
     }
 
     private int LoadVisibleSlots(IWorldCombatView world)

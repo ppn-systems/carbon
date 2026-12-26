@@ -58,7 +58,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ManualClock clock)
         });
         ServerGameConfig.BindHotReload(config, directory);
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(false);
-        directory.Notices = new ScriptNotices(_services);
+        directory.Shared.Notices.Set(new ScriptNotices(_services));
         ScriptStage stage = new(clock, directory.StepFixedTick, answered: _services.Flush);
         _ = directory.TryGetWorld("overworld", out AuthoritativeWorld? found);
         AuthoritativeWorld wild = found!;

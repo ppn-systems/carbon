@@ -15,6 +15,8 @@ using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Application.Social;
 using Carbon.Application.World;
+using Carbon.Application.World.Bounties;
+using Carbon.Application.World.Hosting;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Configuration.Catalog;
@@ -166,6 +168,9 @@ public static class Program
         ChatProfanityMask nameMask = new(chatRules.MaskedWords);
         ShutdownDoors doors = new();
 
+        // What the worlds share is made before the first of them.
+        SharedWorldState shared = new(new SharedBounties(stores.Bounties, entropy, creatureContent, gameData.Economy.Items));
+
         // Built before the worlds, which are born with the Creative Mode policy (ADR-078).
         RoleCatalog roleCatalog = RoleCatalogLoader.Load(config.Catalog);
         RoleCommandAuthorization commandAuthorization = new(roleCatalog);
@@ -204,11 +209,11 @@ public static class Program
             BuildPermissions = stores.BuildPermissions,
             NameMask = nameMask,
             ClosedArrivalGround = singleplayer is null,
+            Shared = shared,
             SingleplayerMode = singleplayer is not null,
             SingleplayerDefaultGameMode = singleplayer?.GameMode ?? Carbon.Contracts.Common.GameMode.Survival,
             SingleplayerCheatsOverride = roleTracker,
             RoleTracker = roleTracker,
-            BountyStore = stores.Bounties,
             CodexStore = stores.Codex,
             TreasureStore = stores.TreasureHunts,
             FarmPlots = stores.FarmPlots,
@@ -224,11 +229,6 @@ public static class Program
             Time = TimeProvider.System,
             PropRegrowth = gameData.Props,
         });
-        foreach (AuthoritativeWorld instance in world.Worlds)
-        {
-            instance.LoadBuildPermissions(await stores.BuildPermissions.LoadAllAsync().ConfigureAwait(false));
-        }
-
         // ADR-058: chat routes outside the world lock; the world answers Nearby lookups on its tick and feeds the roster.
         ChatEvidenceLog chatEvidence = new();
         ChatParts chat = new(
@@ -261,7 +261,7 @@ public static class Program
             await stores.Social.LoadGuildsAsync().ConfigureAwait(false),
             await stores.Social.LoadGuildApplicationsAsync().ConfigureAwait(false));
 
-        await world.AttachGuildWarAsync(social.WarRoster, stores.GuildWar).ConfigureAwait(false);
+        await world.OpenGuildWarsAsync(social.WarRoster, stores.GuildWar).ConfigureAwait(false);
 
         // ADR-101: parties live in memory and span every world; the directory steps them after the worlds.
         Carbon.Application.Parties.PartyParts party = new(
@@ -270,7 +270,7 @@ public static class Program
             chat.Notices,
             connectionId => world.ResolveForConnection(connectionId).WorldId,
             chat.BlockLists);
-        world.AttachParties(party.Roster, party.Heartbeat);
+        shared.JoinParties(party.Roster, party.Heartbeat);
 
         // ADR-086: the auction house keeps its state in the store; only its world steps run on the tick.
         Carbon.Application.Auction.AuctionService auction = new(
@@ -295,8 +295,8 @@ public static class Program
             logger);
         AchievementLedger achievements = new(
             achievementBook, achievementStorage, achievementAnnouncer, world.DefaultWorld.Progression.GetEquivalentStage);
-        world.Achievements = achievements;
-        world.AchievementStorage = achievementStorage;
+        shared.Achievements.Set(achievements);
+        shared.AchievementStorage.Set(achievementStorage);
         social.Achievements = achievements;
 
         // ADR-110: letters live in the store; only their world steps run on the tick.
@@ -309,12 +309,12 @@ public static class Program
             () => world.DefaultWorld.MailTerms,
             name => chat.Roster.TryFindOnlinePlayer(name, out Carbon.Abstractions.Commands.OnlinePlayerEntry found) ? found.ConnectionId : 0UL,
             logger);
-        world.AttachSystemMail(mail);
+        shared.SystemMail.Set(mail);
 
-        world.Notices = chat.Notices;
-        world.BlockList = chat.BlockLists;
+        shared.Notices.Set(chat.Notices);
+        shared.BlockList.Set(chat.BlockLists);
         ChatRouter chatRouter = chat.Router(world, social.GuildChannel, party.Roster);
-        world.Presence = new PlayerPresenceFanout(chat.Presence, social.Presence, achievements, party.Presence);
+        shared.Presence.Set(new PlayerPresenceFanout(chat.Presence, social.Presence, achievements, party.Presence));
 
         HostModdingRuntime modding = HostModdingComposition.Create(config, world, chat.Notices, outboundSink, entropy, logger);
 

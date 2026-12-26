@@ -3,19 +3,16 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Numerics;
 using System.Threading;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Physics.Separation;
-using Carbon.Physics.Shapes;
 using Carbon.Maps.Building.Rooms;
 
 namespace Carbon.Maps.Building;
 
 /// <summary>
 /// High-performance spatial building grid managing constructed structures, smart wall autotiling,
-/// destructibility lifecycle, and physical obstacle collision. Zero heap allocations during gameplay queries.
+/// and destructibility lifecycle. Zero heap allocations during gameplay queries.
 /// </summary>
 public sealed class BuildingGrid : IReadOnlyBuildingGrid
 {
@@ -709,143 +706,6 @@ public sealed class BuildingGrid : IReadOnlyBuildingGrid
         _ = Interlocked.Increment(ref _revision);
         _onStructureChanged?.Invoke(worldTileX, worldTileY, updatedStructure);
         return true;
-    }
-
-    /// <inheritdoc/>
-    public bool ResolveCollision(ref Vector2 position, float radius, float tileSize, out Vector2 pushNormal)
-    {
-        pushNormal = Vector2.Zero;
-        if (Volatile.Read(ref _structureCount) == 0)
-        {
-            return false;
-        }
-
-        bool collided = false;
-
-        int minTx = (int)MathF.Floor((position.X - radius) / tileSize);
-        int maxTx = (int)MathF.Floor((position.X + radius) / tileSize);
-        int minTy = (int)MathF.Floor((position.Y - radius) / tileSize);
-        int maxTy = (int)MathF.Floor((position.Y + radius) / tileSize);
-
-        for (int ty = minTy; ty <= maxTy; ty++)
-        {
-            for (int tx = minTx; tx <= maxTx; tx++)
-            {
-                if (!this.IsSolidAt(tx, ty))
-                {
-                    continue;
-                }
-
-                // Tile bounding box
-                float boxMinX = tx * tileSize;
-                float boxMinY = ty * tileSize;
-                float boxMaxX = boxMinX + tileSize;
-                float boxMaxY = boxMinY + tileSize;
-
-                // Find closest point on AABB to circle center
-                float closestX = Math.Clamp(position.X, boxMinX, boxMaxX);
-                float closestY = Math.Clamp(position.Y, boxMinY, boxMaxY);
-
-                Vector2 diff = position - new Vector2(closestX, closestY);
-                float distSq = diff.LengthSquared();
-
-                if (distSq < radius * radius)
-                {
-                    collided = true;
-                    if (distSq > 0.0001f)
-                    {
-                        float dist = MathF.Sqrt(distSq);
-                        Vector2 normal = diff / dist;
-                        float penetration = radius - dist;
-                        position += normal * penetration;
-                        pushNormal += normal;
-                    }
-                    else
-                    {
-                        // Circle center is inside tile; push out via the nearest face so doors never shove entities inward.
-                        float distLeft = position.X - boxMinX;
-                        float distRight = boxMaxX - position.X;
-                        float distTop = position.Y - boxMinY;
-                        float distBottom = boxMaxY - position.Y;
-                        float minDist = MathF.Min(MathF.Min(distLeft, distRight), MathF.Min(distTop, distBottom));
-                        Vector2 normal;
-                        if (minDist == distLeft)
-                        {
-                            normal = new Vector2(-1f, 0f);
-                            position.X = boxMinX - radius;
-                        }
-                        else if (minDist == distRight)
-                        {
-                            normal = new Vector2(1f, 0f);
-                            position.X = boxMaxX + radius;
-                        }
-                        else if (minDist == distTop)
-                        {
-                            normal = new Vector2(0f, -1f);
-                            position.Y = boxMinY - radius;
-                        }
-                        else
-                        {
-                            normal = new Vector2(0f, 1f);
-                            position.Y = boxMaxY + radius;
-                        }
-
-                        pushNormal += normal;
-                    }
-                }
-            }
-        }
-
-        if (collided && pushNormal.LengthSquared() > 0.0001f)
-        {
-            pushNormal = Vector2.Normalize(pushNormal);
-        }
-
-        return collided;
-    }
-
-    /// <inheritdoc/>
-    public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, float tileSize, out Vector2 pushNormal)
-    {
-        pushNormal = Vector2.Zero;
-        if (Volatile.Read(ref _structureCount) == 0)
-        {
-            return false;
-        }
-
-        bool collided = false;
-
-        Aabb2D worldBox = localBox.Offset(position);
-        int minTx = (int)MathF.Floor(worldBox.Min.X / tileSize);
-        int maxTx = (int)MathF.Floor(worldBox.Max.X / tileSize);
-        int minTy = (int)MathF.Floor(worldBox.Min.Y / tileSize);
-        int maxTy = (int)MathF.Floor(worldBox.Max.Y / tileSize);
-
-        for (int ty = minTy; ty <= maxTy; ty++)
-        {
-            for (int tx = minTx; tx <= maxTx; tx++)
-            {
-                if (!this.IsSolidAt(tx, ty))
-                {
-                    continue;
-                }
-
-                float boxMinX = tx * tileSize;
-                float boxMinY = ty * tileSize;
-                Aabb2D tileBox = new(new Vector2(boxMinX, boxMinY), new Vector2(boxMinX + tileSize, boxMinY + tileSize));
-                if (EntitySeparation.ResolveStaticAabb(ref position, in localBox, in tileBox, ref pushNormal))
-                {
-                    collided = true;
-                }
-            }
-        }
-
-        if (collided && pushNormal.LengthSquared() > 0.0001f)
-        {
-            pushNormal = Vector2.Normalize(pushNormal);
-        }
-
-        return collided;
     }
 
     /// <summary>

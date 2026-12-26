@@ -14,6 +14,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
+using Carbon.Items.Storage;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Storage;
@@ -134,8 +135,7 @@ internal sealed class NearbyChests
         HashSet<long>.Enumerator stocked = _access.Stocked();
         while (stocked.MoveNext())
         {
-            int tileX = (int)(stocked.Current >> 32);
-            int tileY = (int)(uint)stocked.Current;
+            (int tileX, int tileY) = TileKey.Unpack(stocked.Current);
             bool near = Math.Max(Math.Abs(tileX - px), Math.Abs(tileY - py)) <= NearbyTiles;
             if ((!near && Math.Max(Math.Abs(tileX - anchorX), Math.Abs(tileY - anchorY)) > StoreroomTiles) ||
                 !_access.MayDrawFrom(connectionId, actorId, tileX, tileY) ||
@@ -287,7 +287,7 @@ internal sealed class NearbyChests
                     continue;
                 }
 
-                if (ChestService.PutFrom(bag, primary, secondary, halves.Pair.Capacity, byte.MaxValue, (ushort)slot, 0, 0, rules) == OpStatus.Ok)
+                if (ChestSlotRules.PutFrom(bag, primary, secondary, halves.Pair.Capacity, byte.MaxValue, (ushort)slot, 0, 0, rules) == OpStatus.Ok)
                 {
                     movedHere += stack.Quantity - bag.GetSlot(slot).Quantity;
                 }
@@ -352,7 +352,7 @@ internal sealed class NearbyChests
             _storerooms.Clear();
         }
 
-        long key = Pack(tileX, tileY);
+        long key = TileKey.Pack(tileX, tileY);
         if (!_storerooms.TryGetValue(key, out bool storeroom))
         {
             storeroom = RoomRoleClassifier.Classify(_chunkWorld.Buildings, tileX, tileY).Role == RoomRole.Storeroom;
@@ -370,6 +370,4 @@ internal sealed class NearbyChests
                delta.Contents.TryGetChest(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), out chest) &&
                chest is not null;
     }
-
-    private static long Pack(int tileX, int tileY) => ((long)tileX << 32) | (uint)tileY;
 }

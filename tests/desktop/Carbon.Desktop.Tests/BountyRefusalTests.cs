@@ -85,7 +85,7 @@ public sealed class BountyRefusalTests
     {
         ChatLine line = new() { Channel = ChatChannel.System, NoticeKind = SystemNoticeKind.WalletFull, Args = [currency, "12345"] };
 
-        ChatLineFormatter.FormatNotice(line).Should().Contain("12345").And.NotContain("chat.notice");
+        ChatLineFormatter.FormatNotice(line).Should().Contain("12,345").And.NotContain("chat.notice");
     }
 
     private static void Apply(BountySession session, OpStatus status, int slots)

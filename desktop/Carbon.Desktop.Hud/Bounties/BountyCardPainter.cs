@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bounties;
@@ -25,6 +24,7 @@ internal sealed class BountyCardPainter
 
     private readonly CachedText _objective = new();
     private readonly CachedText _gold = new();
+    private readonly CachedLabel<(int Version, int Gold)> _singleGold = new();
     private readonly CachedText _diamonds = new();
     private readonly CachedText _tickets = new();
     private readonly CachedText _label = new();
@@ -114,11 +114,11 @@ internal sealed class BountyCardPainter
         (int min, int max) = BountyBoardModalWidget.GoldRange(in c);
         BountyTierSpec spec = c.TierSpec;
         string gold = min == max
-            ? PowerNumberFormatter.FormatCompact((ulong)max)
+            ? _singleGold.Get((GameText.Current.Version, max), static k => GameText.Numbers.Compact((ulong)k.Gold))
             : _gold.Format(
                 "bounty.reward_range",
-                new TextArg("min", PowerNumberFormatter.FormatCompact((ulong)min)),
-                new TextArg("max", PowerNumberFormatter.FormatCompact((ulong)max)));
+                TextArg.Compact("min", (ulong)min),
+                TextArg.Compact("max", (ulong)max));
         string diamonds = _diamonds.Format("bounty.reward_range", new TextArg("min", spec.MinDiamonds), new TextArg("max", spec.MaxDiamonds));
         string tickets = _tickets.Format("bounty.reward_ticket", new TextArg("count", spec.MaxTickets));
         float y = MathF.Floor(reward.Y + ((reward.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f));

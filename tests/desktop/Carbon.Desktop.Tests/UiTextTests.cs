@@ -46,7 +46,7 @@ public sealed class UiTextTests : IDisposable
     {
         ArgumentNullException.ThrowIfNull(name);
         string text = Expand(name);
-        expected = name == "long" && expected == "long" ? s_long : expected ?? Cut(text, maxWidth, 1.25f);
+        expected = name == "long" && expected == "long" ? s_long : expected ?? CutText.Of(s_font, text, maxWidth, 1.25f);
         Span<char> scratch = new char[400];
 
         ReadOnlySpan<char> fitted = UiText.TruncateToWidth(s_font, text, maxWidth, scratch, out TextMeasureOutcome measured, 1.25f);
@@ -68,7 +68,7 @@ public sealed class UiTextTests : IDisposable
         ArgumentNullException.ThrowIfNull(name);
         string text = Expand(name);
         Vector2 at = new(12.5f, 7.25f);
-        byte[] expected = this.Sprites(() => this.Plain(Cut(text, maxWidth, 1.25f), at, 1.25f));
+        byte[] expected = this.Sprites(() => this.Plain(CutText.Of(s_font, text, maxWidth, 1.25f), at, 1.25f));
 
         this.Sprites(() => UiText.DrawTruncatedOutlinedString(_sprites, s_font, text, at, maxWidth, s_color, s_outline, 1.25f))
             .Should().Equal(expected);
@@ -85,7 +85,7 @@ public sealed class UiTextTests : IDisposable
     {
         ArgumentNullException.ThrowIfNull(name);
         string text = Expand(name);
-        string cut = Cut(text, maxWidth, 1.25f);
+        string cut = CutText.Of(s_font, text, maxWidth, 1.25f);
         byte[] expected = this.Sprites(() => this.Plain(cut, Centre(cut, 1.25f), 1.25f));
 
         this.Sprites(() => UiText.DrawCenteredTruncatedText(_sprites, s_font, text, in s_box, maxWidth, s_color, s_outline, 1.25f))
@@ -110,23 +110,6 @@ public sealed class UiTextTests : IDisposable
     }
 
     private static string Expand(string name) => name == "long" ? s_long : name;
-
-    // The longest prefix that still fits with ".." behind it, found one length at a time.
-    private static string Cut(string text, float maxWidth, float scale)
-    {
-        if (text.Length == 0 || maxWidth <= 8f)
-        {
-            return string.Empty;
-        }
-
-        string candidate = text;
-        for (int len = text.Length - 1; s_font.MeasureString(candidate, TextLayoutOptions.Default, scale).Width > maxWidth && len >= 0; len--)
-        {
-            candidate = string.Concat(text.AsSpan(0, len), "..");
-        }
-
-        return candidate;
-    }
 
     private static Vector2 Centre(string text, float scale)
     {

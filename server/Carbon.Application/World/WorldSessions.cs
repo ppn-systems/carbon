@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Social;
+using Carbon.Abstractions.Social;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -10,7 +12,6 @@ using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Sessions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
-using Carbon.Maps.Generators;
 
 namespace Carbon.Application.World;
 
@@ -26,21 +27,23 @@ internal sealed class WorldSessions
     private readonly string _defaultWorldId;
     private readonly Persistence.CharacterWriteLedger _characterWrites;
     private readonly ShutdownDoors _doors;
+    private readonly Hosting.SharedWorldState _shared;
 
     public WorldSessions(
         IReadOnlyList<AuthoritativeWorld> worldList,
         IReadOnlyDictionary<string, AuthoritativeWorld> worlds,
         string defaultWorldId,
-        Persistence.CharacterWriteLedger characterWrites,
+        Hosting.SharedWorldState shared,
         ShutdownDoors doors,
         IReadOnlyList<ArenaReturn> arenaReturns)
     {
         this.ArenaReturns = arenaReturns;
-        this.Announcer = new PresenceAnnouncer(_connectionWorld.ContainsKey);
+        this.Announcer = new PresenceAnnouncer(_connectionWorld.ContainsKey, shared.Presence);
+        _shared = shared;
         _worldList = worldList;
         _worlds = worlds;
         _defaultWorldId = defaultWorldId;
-        _characterWrites = characterWrites;
+        _characterWrites = shared.CharacterWrites;
         _doors = doors;
     }
 
@@ -290,7 +293,26 @@ internal sealed class WorldSessions
         character.CurrentHealth <= 0f
         && !string.IsNullOrWhiteSpace(character.WorldId)
         && _worlds.TryGetValue(character.WorldId, out AuthoritativeWorld? saved)
-        && string.Equals(saved.GeneratorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase)
+        && saved.IsCavern
             ? character with { WorldId = _defaultWorldId, HasReturnPosition = false }
             : character;
+
+    /// <summary>Reads the vitals of the player on <paramref name="connectionId"/> from the world that holds it.</summary>
+    public bool TryReadPartyVitals(ulong connectionId, out PartyVitalsSnapshot vitals) =>
+        this.WorldOf(connectionId).TryReadPartyVitals(connectionId, out vitals);
+
+    /// <summary>Tells a line to the players of every world (ADR-102 D1).</summary>
+    public void NotifyEveryWorld(SystemNoticeKind kind, string[] args)
+    {
+        List<ulong> connections = [];
+        for (int i = 0; i < _worldList.Count; i++)
+        {
+            _worldList[i].CollectConnections(connections);
+        }
+
+        for (int i = 0; i < connections.Count; i++)
+        {
+            _shared.Notices.OrNull?.Notify(connections[i], kind, args);
+        }
+    }
 }
