@@ -107,10 +107,10 @@ public sealed class LightningViewEffectTests
         renderer.Feel = new ImpactFeelOptions(shake, reduce);
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.Lightning.Landed().Returns((0u, Vector2.Zero));
-        renderer.Strikes.Advance(world, Tile, Dt, renderer.Feel);
+        renderer.Clocks.Strikes.Advance(world, Tile, Dt, renderer.Feel);
         world.Lightning.Landed().Returns((1u, Vector2.Zero));
 
-        renderer.Strikes.Advance(world, Tile, Dt, renderer.Feel);
+        renderer.Clocks.Strikes.Advance(world, Tile, Dt, renderer.Feel);
 
         renderer.Impact.Trauma.Should().BeApproximately(trauma, 1e-4f);
         renderer.Sky.Scene.StrikeBoost.Should().BeApproximately(boost, 1e-4f);

@@ -43,17 +43,8 @@ internal sealed class AirshipBalloonRenderer
     internal static float CellFor(float art) => art * Math.Max(1, (int)MathF.Round(CellWorldSize / art));
 
     public void Draw(
-        GeometryBatch batch,
-        ReadOnlySpan<(int Tx, int Ty)> balloons,
-        List<PointLight> lights,
-        float tileSize,
-        in ViewBounds view,
-        float animTime,
-        float night,
-        float rain,
-        bool still,
-        bool steady,
-        HeroSight sight)
+        GeometryBatch batch, ReadOnlySpan<(int Tx, int Ty)> balloons, List<PointLight> lights, float tileSize, in ViewBounds view,
+        in BalloonSky sky, HeroSight sight)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(lights);
@@ -74,13 +65,14 @@ internal sealed class AirshipBalloonRenderer
             if (tx >= minTx && tx <= maxTx && ty >= minTy && ty <= maxTy)
             {
                 ulong key = (2UL << 62) | ((ulong)(uint)tx << 31) | (uint)ty;
-                this.DrawMoored(batch, lights, new Vector2((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize), art, animTime, night, rain, still, steady, sight, key);
+                this.DrawMoored(batch, lights, new Vector2((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize), art, in sky, sight, key);
             }
         }
     }
 
-    private void DrawMoored(GeometryBatch batch, List<PointLight> lights, Vector2 anchor, float art, float time, float night, float rain, bool still, bool steady, HeroSight sight, ulong key)
+    private void DrawMoored(GeometryBatch batch, List<PointLight> lights, Vector2 anchor, float art, in BalloonSky sky, HeroSight sight, ulong key)
     {
+        (float time, float night, float rain, bool still, bool steady) = sky;
         if (!ReferenceEquals(_batch, batch))
         {
             _batch = batch;

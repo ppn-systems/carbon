@@ -11,12 +11,12 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Rendering.World.Passes;
 
 /// <summary>Draws everything that stands, north to south.</summary>
-internal sealed class StandingPass(PropsPainter props, FiguresPainter figures, HousesPass houses, HeroSight sight, LoadedArt art)
+internal sealed class StandingPass(PropsPainter props, FiguresPainter figures, HousesPass houses, HeroSight sight, LoadedArt art, GrassBend grass)
 {
     public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, DepthOrder order)
     {
         sight.BeginFrame(frame.Dt, HeroOutline.LocalBox(frame.World, art.Library));
-        props.BeginFrame(frame.Time);
+        grass.BeginFrame(frame.Time);
         ReadOnlySpan<DepthKey> keys = order.Sorted();
         for (int i = 0; i < keys.Length; i++)
         {
