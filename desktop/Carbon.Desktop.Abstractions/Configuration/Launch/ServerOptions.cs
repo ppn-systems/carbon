@@ -31,4 +31,7 @@ public sealed record ServerOptions
     /// (<c>CARBON_CHARACTER_BODY</c>, screenshot capture); <see langword="null"/> keeps the race's first body (ADR-042).
     /// </summary>
     public string? CharacterBodyCode { get; init; }
+
+    /// <summary>Gets <c>user@host:port</c>. Never the password: what is printed may reach a log.</summary>
+    public override string ToString() => $"{this.Username}@{this.ServerHost}:{this.ServerTcpPort}";
 }

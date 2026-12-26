@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Maps.Biomes;
 using FluentAssertions;
 using Xunit;
@@ -46,6 +47,16 @@ public sealed class DesktopOptionsTests
         DesktopOptions options = DesktopOptions.FromEnvironment(k => k == "CARBON_LANG" ? raw : null);
 
         options.View.Language.Should().Be(language);
+    }
+
+    [Fact]
+    public void ServerOptions_Printed_LeaveThePasswordOut()
+    {
+        ServerOptions server = new() { ServerHost = "play.example", Username = "kestrel", Password = "s3cret-word" };
+
+        string printed = server.ToString();
+
+        printed.Should().Contain("play.example").And.Contain("kestrel").And.NotContain("s3cret-word").And.NotContain("Password");
     }
 
     [Theory]
