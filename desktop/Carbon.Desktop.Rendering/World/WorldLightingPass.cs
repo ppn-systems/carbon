@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -49,11 +49,16 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
         return _post;
     }
 
-    public void Draw(GeometryBatch geometry, in PostPassPlan plan, WorldPostPipeline? post, SpriteBatch? spriteBatch, in Matrix4x4 viewProj, Vector2 playerPos, in PlayerLightProfile playerLightProfile, in ViewBounds view, int viewportWidth, int viewportHeight, int pixelScale, in BiomeMood mood, in SkyFrame sky)
+    public void Draw(GeometryBatch geometry, SpriteBatch? spriteBatch, in PostPassPlan plan, in WorldFrame frame)
     {
+        WorldPostPipeline? post = plan.UsesOffscreenScene ? this.EnsurePostPipeline() : null;
+        SkyFrame sky = frame.Sky;
+        BiomeMood mood = frame.Mood;
+        PlayerLightProfile heroLight = frame.HeroLight;
+        Matrix4x4 viewProj = frame.ViewProj;
         // Pass 5: Day/night lighting, weather overlay & interior dimming.
         // Under water without a light map the lamp's bright middle would veil its own carrier.
-        HeroLantern.Collect(lights, playerPos, in playerLightProfile, coreless: post is null && scene.Depth.IsSubmerged, in sky);
+        HeroLantern.Collect(lights, frame.Hero, in heroLight, coreless: post is null && scene.Depth.IsSubmerged, in sky);
         if (post is not null)
         {
             // ADR-041: lights into the half-res light map (cleared to the ambient), then one composite to the back buffer.
@@ -79,15 +84,15 @@ internal sealed class WorldLightingPass(IGraphicsDevice device, SceneSky scene, 
                     scene.Light.BloodMoon,
                     scene.Light.BloodWarning)),
                 scene.SceneAmbient,
-                viewportWidth,
-                viewportHeight,
-                pixelScale,
+                frame.Width,
+                frame.Height,
+                frame.PixelScale,
                 hasLights);
         }
         else
         {
             geometry.Begin(viewProj, AmbientWash.Multiply);
-            AmbientWash.Draw(geometry, scene.SceneAmbient, in view);
+            AmbientWash.Draw(geometry, scene.SceneAmbient, frame.View);
             geometry.End();
 
             if (spriteBatch is not null && _lampTexture is not null && _ringTexture is not null)

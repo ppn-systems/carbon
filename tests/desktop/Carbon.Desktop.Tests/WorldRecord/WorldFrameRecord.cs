@@ -4,12 +4,9 @@ using System;
 using System.IO;
 using System.Numerics;
 using System.Text;
-using Carbon.Contracts.Maps;
-using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Maps.Hydrology;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
+using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
@@ -20,15 +17,19 @@ using Carbon.Desktop.Abstractions.World.Lightning;
 using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Arenas;
+using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Economy.Seasons;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Xunit;
 
@@ -277,8 +278,8 @@ public sealed class WorldFrameRecord : IDisposable
             for (int i = 0; i < count; i++)
             {
                 this.Renderer.Render(
-                    this.World, this.Camera, Width, Height, Step, 1f, _sprites, _hud.Font,
-                    this.Aim, showCombatNumbers: true, buildPalette: this.Palette, fontSet: _hud.WorldFontSet);
+                    this.World, this.Camera, new FrameStep(Width, Height, Step, 1f), _sprites,
+                    new AimInput(this.Aim, this.Palette), new OverlayText(_hud.WorldFontSet));
             }
         }
 

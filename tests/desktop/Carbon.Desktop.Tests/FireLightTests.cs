@@ -322,7 +322,11 @@ public sealed class FireLightTests
         overlay.Should().NotContain(v => IsFlame(v));
         string root = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
         string hub = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "WorldSceneRenderer.cs"), CancellationToken.None);
-        hub.IndexOf("_actors.Draw", StringComparison.Ordinal).Should().BeGreaterThan(hub.IndexOf("_sky.Ground.Draw(", StringComparison.Ordinal));
+        string land = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "Passes", "LandPass.cs"), CancellationToken.None);
+        land.Should().Contain("sky.Ground.Draw(");
+        int figures = hub.IndexOf("_standing.Draw(", StringComparison.Ordinal);
+        figures.Should().BeGreaterThan(hub.IndexOf("_land.Draw(", StringComparison.Ordinal));
+        hub.IndexOf("_land.Draw(", StringComparison.Ordinal).Should().BeGreaterThan(0);
     }
 
     [Fact]

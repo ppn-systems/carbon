@@ -44,6 +44,9 @@ internal static class AmbientLife
     public static bool Seen(WorldKind kind, SwimState swim) =>
         BiomeLook.Has(kind) && swim != SwimState.Diving;
 
+    /// <summary>Gets who draws the flocks over a view, or nobody where none is seen.</summary>
+    public static LandBirdPainter? Flocks(OverheadSky overhead, WorldKind kind, SwimState swim) => Seen(kind, swim) ? overhead.Birds : null;
+
     /// <summary>Gets whether flocks cross a land.</summary>
     public static bool Flies(BiomeKind? land) => land is BiomeKind.LushPlains or BiomeKind.BeachSand or BiomeKind.Savanna;
 

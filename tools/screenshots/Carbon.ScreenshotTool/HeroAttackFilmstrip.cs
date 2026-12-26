@@ -2,13 +2,13 @@
 
 using System.Globalization;
 using System.Numerics;
-using Silk.NET.OpenGL;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -16,7 +16,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Windowing.Abstractions;
-using Carbon.Desktop.VectorArt.Rendering;
+using Silk.NET.OpenGL;
 
 namespace Carbon.ScreenshotTool;
 
@@ -137,7 +137,7 @@ internal static class HeroAttackFilmstrip
                 }
 
                 geom.FillCircle(new Vector2(footPos.X + 1.5f, footPos.Y + 1.5f), FootRadius * 1.18f, new ColorRgba(0, 0, 0, 88), 12);
-                if (WorldSceneRenderer.ReleaseVfxProgress(action.Kind, action.ComboStep, action.Progress) is float vfx)
+                if (ActorClipResolver.ReleaseVfxProgress(action.Kind, action.ComboStep, action.Progress) is float vfx)
                 {
                     ActionVfxRenderer.DrawActionTrail(geom, entityPos, action.Kind, action.AimDirection, vfx, action.ComboStep, action.EquippedItemId);
                 }
@@ -145,9 +145,9 @@ internal static class HeroAttackFilmstrip
                 VectorRigRenderer.DrawEntityRig(
                     geom,
                     rig,
-                    footPos + WorldSceneRenderer.AttackLean(in action),
+                    footPos + ActorClipResolver.AttackLean(in action),
                     Direction8.East,
-                    WorldSceneRenderer.ResolveCharacterClip(rig, action, 0f, moving: false),
+                    ActorClipResolver.ResolveCharacterClip(rig, action, 0f, moving: false),
                     action.Progress,
                     isNormalized: true,
                     equippedItem: item,
@@ -178,7 +178,7 @@ internal static class HeroAttackFilmstrip
             float y = FirstRowY + (row * RowHeight) + 18f;
             ActionState probe = new(kind, 1f, 0.5f, Vector2.UnitX, itemId, combo);
             sprites.DrawOutlinedString(font, label, new Vector2(12f, y), white, black, 1, 0.9f);
-            sprites.DrawOutlinedString(font, "clip: " + WorldSceneRenderer.ResolveCharacterClip(rig, probe, 0f, moving: false), new Vector2(12f, y + 20f), gold, black, 1, 0.8f);
+            sprites.DrawOutlinedString(font, "clip: " + ActorClipResolver.ResolveCharacterClip(rig, probe, 0f, moving: false), new Vector2(12f, y + 20f), gold, black, 1, 0.8f);
 
             // Phase of each sample from the attack's timing: anticipation, active (strike live) or recovery.
             HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(kind, combo));
