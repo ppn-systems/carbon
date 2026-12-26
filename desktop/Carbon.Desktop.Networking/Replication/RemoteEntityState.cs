@@ -37,14 +37,6 @@ internal sealed class RemoteEntityState
     public float CurrentHealth { get; private set; }
     public float MaxHealth { get; private set; }
 
-    /// <summary>
-    /// Gets whether a lethal hit has arrived and nothing newer has shown the figure alive: a snapshot that is still on its
-    /// way from before the death does not give the health back.
-    /// </summary>
-    public bool IsKilled { get; private set; }
-
-    private double _diedAt;
-
     public ulong Power { get; private set; }
     public FigureOutfit Outfit { get; private set; }
 
@@ -67,6 +59,7 @@ internal sealed class RemoteEntityState
     public ushort ActItemId { get; private set; }
 
     public AnnouncedAttack Attack { get; } = new();
+    public FigureDeath Death { get; } = new();
     public FigureArrival Arrival { get; private init; } = new(float.PositiveInfinity);
     public SnapshotInterpolationBuffer Interpolation { get; } = new(16);
 
@@ -163,9 +156,9 @@ internal sealed class RemoteEntityState
         }
 
         ReadOnlySpan<float> healths = pkt.CurrentHealths.Span;
-        if (index < healths.Length)
+        if (index < healths.Length && this.Death.Hears(healths[index], snapshotTime))
         {
-            this.HearHealth(healths[index], snapshotTime);
+            this.CurrentHealth = healths[index];
         }
 
         ReadOnlySpan<float> jumpHeights = pkt.JumpHeights.Span;
@@ -215,29 +208,11 @@ internal sealed class RemoteEntityState
 
     public void Flash() => this.HitFlashTimer = HitFlash.Seconds;
 
-    /// <summary>Takes a lethal hit, which carries no tick of its own.</summary>
-    /// <param name="serverTime">The newest server time known when the hit arrived.</param>
+    /// <summary>Takes a lethal hit that arrived at <paramref name="serverTime"/>.</summary>
     public void Die(double serverTime)
     {
-        this.IsKilled = true;
-        _diedAt = serverTime;
+        this.Death.At(serverTime);
         this.CurrentHealth = 0f;
-    }
-
-    // Who was killed stands up again only by a snapshot newer than the death that shows health.
-    private void HearHealth(float health, double snapshotTime)
-    {
-        if (this.IsKilled)
-        {
-            if (snapshotTime <= _diedAt || health <= 0f)
-            {
-                return;
-            }
-
-            this.IsKilled = false;
-        }
-
-        this.CurrentHealth = health;
     }
 
     /// <summary>Takes one frame.</summary>

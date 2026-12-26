@@ -84,7 +84,7 @@ internal sealed class EntityRoster
 
         // A monster that despawns at or below 2% of its health counts as killed: health 0 is the normal kill, and the
         // share covers a last health update that comes after the despawn. One that only left view keeps its health.
-        if (figure.IsKilled || (figure.MaxHealth > 0f && figure.CurrentHealth <= figure.MaxHealth * 0.02f))
+        if (figure.Death.IsKilled || (figure.MaxHealth > 0f && figure.CurrentHealth <= figure.MaxHealth * 0.02f))
         {
             _dying.Add(in view);
         }
