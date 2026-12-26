@@ -12,9 +12,10 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>
 /// Draws the status effects an actor shows as small pixel glyphs with a dark outline and two frames: flames, bubbles,
-/// drops, ice crystals at the feet and stars circling the head. Each shape differs in black alone, and a figure never
-/// takes more than <see cref="MaxQuads"/> quads however many effects it carries. A sign that is growing or leaving shows
-/// fewer of its glyphs, and as buds while it is under half (<see cref="SignLevels"/>).
+/// drops, ice crystals at the feet, stars circling the head, a broken blade beside the shoulder and a dark band before the
+/// eyes. Each shape differs in black alone, and a figure never takes more than <see cref="MaxQuads"/> quads however many
+/// effects it carries. A sign that is growing or leaving shows fewer of its glyphs, and as buds while it is under half
+/// (<see cref="SignLevels"/>).
 /// </summary>
 internal static class ActorStatusPainter
 {
@@ -23,7 +24,8 @@ internal static class ActorStatusPainter
 
     /// <summary>The effects that have a glyph; any other draws none.</summary>
     public const ActorVisualEffectMask Glyphs = ActorVisualEffectMask.Burning | ActorVisualEffectMask.Poisoned |
-        ActorVisualEffectMask.Bleeding | ActorVisualEffectMask.Frostbite | ActorVisualEffectMask.Stunned;
+        ActorVisualEffectMask.Bleeding | ActorVisualEffectMask.Frostbite | ActorVisualEffectMask.Stunned |
+        ActorVisualEffectMask.Weakened | ActorVisualEffectMask.Blinded;
 
     private const float FrameSeconds = 0.1f;
 
@@ -47,6 +49,11 @@ internal static class ActorStatusPainter
     private static readonly ColorRgba s_bubble = ElementInks.Of(Element.Venom).Core;
     private static readonly ColorRgba s_crystal = ElementInks.Of(Element.Frost).Middle;
     private static readonly ColorRgba s_star = new(253, 224, 71);
+
+    // The hues the HUD strip gives weakness and blindness.
+    private static readonly ColorRgba s_hilt = new(167, 139, 250);
+    private static readonly ColorRgba s_blade = new(226, 232, 240);
+    private static readonly ColorRgba s_smoke = new(148, 163, 184);
 
     /// <summary>The stars on the far side of the head; drawn before the figure so it covers them.</summary>
     public static void DrawBehind(GeometryBatch batch, Vector2 foot, float radius, float height, in SignLevels signs, float animTime, ulong seed) =>
@@ -129,6 +136,33 @@ internal static class ActorStatusPainter
         }
 
         DrawStars(batch, foot, radius, height, in signs, animTime, seed, behind: false);
+
+        // Weakness and blindness are one glyph each, whatever else the figure carries.
+        if (signs.Weakened > 0f)
+        {
+            Vector2 at = foot + new Vector2(radius * 1.5f, -(height * 0.55f));
+            if (signs.Weakened < BudLevel)
+            {
+                Bud(batch, px, at, s_hilt);
+            }
+            else
+            {
+                BrokenBlade(batch, px, at);
+            }
+        }
+
+        if (signs.Blinded > 0f)
+        {
+            Vector2 at = foot + new Vector2(0f, -(height * 0.72f));
+            if (signs.Blinded < BudLevel)
+            {
+                Bud(batch, px, at, s_smoke);
+            }
+            else
+            {
+                Blindfold(batch, px, at, frame);
+            }
+        }
     }
 
     // How many of a sign's glyphs stand at this level: at least one while anything shows.
@@ -228,6 +262,25 @@ internal static class ActorStatusPainter
         PixelGround.Block(batch, px, x - 2, y - 3, 5, 2, s_outline);
         PixelGround.Block(batch, px, x, y - top, 1, top, s_crystal);
         PixelGround.Block(batch, px, x - 1, y - 3, 3, 2, s_crystal);
+    }
+
+    // A blade hanging point down from its guard, snapped short.
+    private static void BrokenBlade(GeometryBatch batch, float px, Vector2 at)
+    {
+        (int x, int y) = Cell(at, px);
+        PixelGround.Block(batch, px, x - 3, y - 3, 7, 3, s_outline);
+        PixelGround.Block(batch, px, x - 1, y - 5, 3, 9, s_outline);
+        PixelGround.Block(batch, px, x - 2, y - 2, 5, 1, s_hilt);
+        PixelGround.Block(batch, px, x, y - 1, 1, 4, s_blade);
+    }
+
+    // A band of dark across the eyes, with smoke curling off each end.
+    private static void Blindfold(GeometryBatch batch, float px, Vector2 at, int frame)
+    {
+        (int x, int y) = Cell(at, px);
+        PixelGround.Block(batch, px, x - 5, y - 1, 11, 3, s_outline);
+        PixelGround.Block(batch, px, x - 6, y - 2 - frame, 2, 1, s_smoke);
+        PixelGround.Block(batch, px, x + 5, y - 3 + frame, 2, 1, s_smoke);
     }
 
     private static void Star(GeometryBatch batch, float px, Vector2 at)
