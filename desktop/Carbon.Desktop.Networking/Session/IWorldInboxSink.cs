@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -19,10 +18,10 @@ internal interface IWorldInboxSink
     void ImportRefreshedChunkLocked(ChunkDelta delta);
 
     /// <summary>Applies a prop change.</summary>
-    void ApplyMapPropChanged(int tileX, int tileY, float durability, bool isDestroyed, TreeGrowthStage stage);
+    void ApplyMapPropChanged(in WorldInboxEvent evt);
 
     /// <summary>Applies a structure change.</summary>
-    void ApplyMapStructureChanged(int tileX, int tileY, byte structureType, byte doorState, bool isDamaged, bool noRoof);
+    void ApplyMapStructureChanged(in WorldInboxEvent evt);
 
     /// <summary>Applies a construction site marker.</summary>
     void ApplyConstructionMarker(ConstructionMarker marker);

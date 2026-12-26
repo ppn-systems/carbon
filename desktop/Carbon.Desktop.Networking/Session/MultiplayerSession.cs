@@ -138,7 +138,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly RemoteFrameSession _remoteFrames;
     private readonly FramePictures _pictures;
     private readonly ZoneWorldSession _zone;
-    private readonly BuildingSession _building;
+    private readonly ConstructionSession _construction;
+    private readonly RoomComfort _comfort;
+    private readonly BuildingRequests _buildingRequests;
     private readonly LocomotionSession _locomotion;
     private readonly StationSession _stations;
     private readonly ForgeSession _forge;
@@ -336,13 +338,15 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             }
         });
         CombatHitSession blows = new(_world, _avatar, _clock, _pictures, _statusEffects, _feedback, ownBlows);
-        ConstructionSession construction = new();
+        _construction = new ConstructionSession(_world, _avatar, _gameData.Structures, () => _pictures.Views);
         _zone = new ZoneWorldSession(
-            _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _bag, _locomotion, construction, _connection, _feedback,
+            _world, _avatar, _clock, _gameData.Structures, _gameData.Items, _bag, _locomotion, _construction, _connection, _feedback,
             _farming.Plots, _disposeCts.Token);
-        _building = new BuildingSession(
-            _world, _avatar, _local, _gameData.Structures, _gameData.Items, _bag, construction, outbox, _commands, _ownActs, _feedback,
-            () => _pictures.Views, () => _worldBoss.View);
+        _comfort = new RoomComfort(_world, _avatar, _gameData.Structures);
+        PlacementChecks placementChecks = new(
+            _world, _gameData.Structures, _gameData.Items, _bag, _local, _construction, () => _worldBoss.View);
+        _buildingRequests = new BuildingRequests(
+            _world, placementChecks, outbox, _commands, _ownActs, _feedback, new BuildPermissionRequest(_feedback));
         _sky = new EnvironmentSession(_clock, _world.Gate, _farming, () => this.IsReady && _connection.IsConnected);
         _stats = new LocalStatsSession(_world, _avatar, _local, _gameData.Items, _bag, _locomotion, _feedback);
         _actions = new ActionSession(
@@ -369,7 +373,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         // bounties and then the entry elsewhere all take SystemNotice. The config and mod assets come before everything.
         _features = new SessionFeatures(
             _gameData, _refusals, remotes, _remoteFrames, otherActs, blows, _inventory, _stats, statusEffects, _locomotion, _actions, _forge,
-            _luckyWheel, _zone, _building, _entry, _sky,
+            _luckyWheel, _zone, _construction, _entry, _sky,
             _chat, _achievements, _bounties, new EnteredElsewhereSession(_connection), _social, _mail, _auction, _trading, _furnace, _chest, _codex, _playerTrade, _duels,
             _guildWars, _party, _pets, _death, _fishing, _farming, _quests, _treasure, _worldBoss, _season, _tower, _rift, _travel,
             _defence, _lightning);
@@ -853,14 +857,12 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _world.Entities.ForgetEverybody();
             _zone.ResetLocked();
             _feedback.ClearLocked();
-            _world.DirtyChunks.Clear();
-            _world.ChangedMapChunks.Clear();
-            _world.ChangedMeshChunks.Clear();
-            _world.ChangedTileChunks.Clear();
+            _world.Changed.Clear();
             _filling.ForgetLocked();
             _movement.ResetLocked();
             _world.ChunkWorld = null;
-            _building.ClearLocked();
+            _construction.ClearLocked();
+            _comfort.ForgetLocked();
             _world.Simulation = null;
             _avatar.LeaveWorldLocked();
             _world.Seed = 0UL;

@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// that one serves <see cref="Inventory"/>. Lets whole-scene tests drive the world scene headless. A member added to the
 /// session interfaces fails to compile here until it is forwarded too.
 /// </summary>
-internal sealed class SubstituteWorldSession : IWorldSession
+internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Desktop.Abstractions.World.IBuildingRequests
 {
     /// <summary>Gets the substitute every member except the inventory copy forwards to.</summary>
     public IWorldSession Inner { get; } = QuietWorld.For<IWorldSession>();
@@ -298,6 +298,8 @@ internal sealed class SubstituteWorldSession : IWorldSession
     global::Carbon.Desktop.Abstractions.World.Repair.IRepairSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Repair => this.Inner.Repair;
 
     global::Carbon.Desktop.Abstractions.World.IBagRequests global::Carbon.Desktop.Abstractions.World.IGameplayController.Bag => this.Inner.Bag;
+
+    global::Carbon.Desktop.Abstractions.World.IBuildingRequests global::Carbon.Desktop.Abstractions.World.IGameplayController.Building => this;
     global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Smelting => this.Inner.Smelting;
     global::Carbon.Desktop.Abstractions.Auction.IAuctionSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Auction => this.Inner.Auction;
     global::Carbon.Desktop.Abstractions.Mail.IMailSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Mail => this.Inner.Mail;
@@ -325,25 +327,25 @@ internal sealed class SubstituteWorldSession : IWorldSession
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryHarvestNearbyProp(out (global::System.Int32, global::System.Int32) modifiedChunk) => this.Inner.TryHarvestNearbyProp(out modifiedChunk);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructure(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => this.Inner.TryPlaceStructure(tileX, tileY, structureType, rotation);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryPlaceStructure(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation) => this.Inner.Building.TryPlaceStructure(tileX, tileY, structureType, rotation);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPlaceStructureBatch(global::System.ReadOnlySpan<(global::System.Int32 X, global::System.Int32 Y)> tiles, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation)
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryPlaceStructureBatch(global::System.ReadOnlySpan<(global::System.Int32 X, global::System.Int32 Y)> tiles, global::Carbon.Maps.Building.Structures.StructureKind structureType, global::Carbon.Maps.Building.Structures.StructureRotation rotation)
     {
         this.Batches.Add((tiles.ToArray(), structureType, rotation));
         return true;
     }
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleDoor(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.TryToggleDoor(tileX, tileY);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryToggleDoor(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.Building.TryToggleDoor(tileX, tileY);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryDemolishStructure(global::System.Numerics.Vector2 aimWorldPosition, out (global::System.Int32, global::System.Int32) modifiedChunk) => this.Inner.TryDemolishStructure(aimWorldPosition, out modifiedChunk);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryDemolishStructure(global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.Building.TryDemolishStructure(aimWorldPosition);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryRepairStructure(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.TryRepairStructure(tileX, tileY);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryRepairStructure(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.Building.TryRepairStructure(tileX, tileY);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryUninstallStructure(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.TryUninstallStructure(tileX, tileY);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryUninstallStructure(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.Building.TryUninstallStructure(tileX, tileY);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryToggleNoRoof(global::System.Int32 tileX, global::System.Int32 tileY, global::System.Boolean noRoof) => this.Inner.TryToggleNoRoof(tileX, tileY, noRoof);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryToggleNoRoof(global::System.Int32 tileX, global::System.Int32 tileY, global::System.Boolean noRoof) => this.Inner.Building.TryToggleNoRoof(tileX, tileY, noRoof);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryUpdateBuildPermission(global::System.String targetCharacterName, global::System.Boolean allow) => this.Inner.TryUpdateBuildPermission(targetCharacterName, allow);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryUpdateBuildPermission(global::System.String targetCharacterName, global::System.Boolean allow) => this.Inner.Building.TryUpdateBuildPermission(targetCharacterName, allow);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryCastSkill(global::System.UInt16 skillId, global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryCastSkill(skillId, aimWorldPosition);
 
