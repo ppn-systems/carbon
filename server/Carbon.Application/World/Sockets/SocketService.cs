@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Deeds;
-using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.World;
@@ -10,7 +9,6 @@ using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;
 using Carbon.Items.Containers;
@@ -18,20 +16,19 @@ using Carbon.Progression.Quests;
 using Carbon.Simulation.World;
 using Carbon.Economy.Gems;
 using Carbon.Application.World.WorldChat;
+using System;
 
 namespace Carbon.Application.World.Sockets;
 
 /// <summary>Gem sockets at a forge (ADR-093, ADR-099).</summary>
 internal sealed class SocketService
 {
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
-
     private readonly Lock _gate;
     private readonly PlayerRegistry _players;
     private readonly WorldSimulation _simulation;
     private readonly InventoryService _inventory;
     private readonly PlayerUpdateReplicator _updates;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly CharacterProgressionService _progression;
     private readonly ICharacterChanges _changes;
     private readonly PlayerDeeds _deeds;
@@ -44,7 +41,7 @@ internal sealed class SocketService
         WorldSimulation simulation,
         InventoryService inventory,
         PlayerUpdateReplicator updates,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         CharacterProgressionService progression,
         ICharacterChanges changes,
         PlayerDeeds deeds,
@@ -55,7 +52,7 @@ internal sealed class SocketService
         _simulation = simulation;
         _inventory = inventory;
         _updates = updates;
-        _outbound = outbound;
+        _replicator = replicator;
         _progression = progression;
         _changes = changes;
         _deeds = deeds;
@@ -81,7 +78,9 @@ internal sealed class SocketService
             }
 
             Vector2 playerPos = _simulation.Entities.GetTransform(state.Entity).Position;
-            attempt = _inventory.Socket(state, action, slotIndex, socketIndex, gemSlotIndex, playerPos, _slotScratch);
+            Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
+            state.Inventory.Slots.CopyTo(before);
+            attempt = _inventory.Socket(state, action, slotIndex, socketIndex, gemSlotIndex, playerPos);
             if (!attempt.IsOk)
             {
                 return new WorldMutationOutcome(attempt.Error == SocketError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Conflict, 0U);
@@ -102,11 +101,11 @@ internal sealed class SocketService
                 _notices.QueueSystemNoticeLocked(connectionId, SystemNoticeKind.GemCut, [attempt.ResultItemId.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
             }
 
-            _updates.StageSlots(connectionId, _slotScratch);
+            _ = _replicator.Stage(state, before);
             _updates.StageStats(state, leveledUp: false);
             if (attempt.GoldSpent > 0L)
             {
-                _outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+                _replicator.StageWallet(state);
             }
         }
 

@@ -4,7 +4,6 @@ using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
@@ -18,7 +17,7 @@ internal sealed class BagPickup
 {
     private readonly WorldTables _tables;
     private readonly GroundLootBook _book;
-    private readonly OutboundTickBuffer _outbound;
+    private readonly BagReplicator _replicator;
     private readonly ICharacterChanges _changes;
     private readonly Func<PlayerState, bool> _isBagLocked;
     private readonly Action<PlayerState, uint> _discovered;
@@ -26,21 +25,21 @@ internal sealed class BagPickup
     /// <summary>Initializes a new instance of the <see cref="BagPickup"/> class.</summary>
     /// <param name="tables">The tables as they are when read.</param>
     /// <param name="book">What lies on the ground.</param>
-    /// <param name="outbound">Takes the changed slots.</param>
+    /// <param name="replicator">Tells the changed slots.</param>
     /// <param name="changes">Told of the changed bag.</param>
     /// <param name="isBagLocked">Whether nothing may move into the bag now.</param>
     /// <param name="discovered">Told of the item picked up.</param>
     public BagPickup(
         WorldTables tables,
         GroundLootBook book,
-        OutboundTickBuffer outbound,
+        BagReplicator replicator,
         ICharacterChanges changes,
         Func<PlayerState, bool> isBagLocked,
         Action<PlayerState, uint> discovered)
     {
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         _book = book ?? throw new ArgumentNullException(nameof(book));
-        _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
+        _replicator = replicator;
         _changes = changes ?? throw new ArgumentNullException(nameof(changes));
         _isBagLocked = isBagLocked ?? throw new ArgumentNullException(nameof(isBagLocked));
         _discovered = discovered ?? throw new ArgumentNullException(nameof(discovered));
@@ -65,14 +64,7 @@ internal sealed class BagPickup
             return false;
         }
 
-        ReadOnlySpan<ItemSlot> after = state.Inventory.Slots;
-        for (int i = 0; i < after.Length; i++)
-        {
-            if (snapshot[i] != after[i])
-            {
-                _outbound.Pending.SlotChanges.Add(new OutboundSlotChange(state.Session.ConnectionId, (ushort)i, after[i]));
-            }
-        }
+        _ = _replicator.Stage(state, snapshot);
 
         _changes.MarkDirty(state, inventoryChanged: true);
         if (located.Drop.IsFromProp)

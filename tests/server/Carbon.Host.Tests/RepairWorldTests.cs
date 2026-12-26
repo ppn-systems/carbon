@@ -15,7 +15,6 @@ using Carbon.Application.World;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
 using Carbon.Economy.Repair;
@@ -199,7 +198,7 @@ public sealed class RepairWorldTests
         h.Player.Inventory.SetSlot(Chest, new ItemSlot(chest, 1, InstanceId: 3, Durability: 130f));
         h.Player.Inventory.SetSlot(IngotSlot, new ItemSlot(ingot, 5));
 
-        RepairAttempt attempt = h.Inventory.Repair(h.Player, Chest, (ushort)chest, 5, RepairVenue.Station, h.Position, []);
+        RepairAttempt attempt = h.Inventory.Repair(h.Player, Chest, (ushort)chest, 5, RepairVenue.Station, h.Position);
 
         attempt.Error.Should().Be(RepairError.StationTierTooLow, "iron needs a forge anvil (tier 2)");
         h.Player.Inventory.GetSlot(Chest).Durability.Should().Be(130f);
@@ -217,7 +216,7 @@ public sealed class RepairWorldTests
             GroundLootService loot = new GroundLootRig(simulation, tables, new NetworkIds(8_999UL), TestClock.At(50UL)).Drops;
             this.Inventory = new InventoryService(
                 simulation, this.Grid, 32f, TestGameplayEntropy.Create(1UL), tables, TestClock.At(50UL),
-                (_, _, _) => this.BlacksmithNearby, loot, new OutboundTickBuffer(), _ => { });
+                (_, _, _) => this.BlacksmithNearby, loot, _ => { });
             ConnectedPlayerSession session = new(9UL, Guid.NewGuid(), Guid.NewGuid(), "Smith", 900UL, 0, 0);
             CharacterRecord character = new(session.CharacterId, session.AccountId, "Smith", 1, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
             this.Player = new PlayerState(session, simulation.SpawnNetworkEntity(900UL, this.Position, 7f), character, new InventoryContainer(PlayerInventoryLayout.TotalCapacity));

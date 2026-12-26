@@ -1,13 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
@@ -25,13 +23,12 @@ namespace Carbon.Application.World.Quests;
 internal sealed class QuestReward(
     QuestRules rules,
     WorldTables tables,
-    OutboundTickBuffer outbound,
+    BagReplicator replicator,
     IWorldClock clock,
     PowerAwardService power,
     PlayerUpdateReplicator updates,
     WorldChatService notices)
 {
-    private readonly List<(ushort SlotIndex, ItemSlot Slot)> _changedSlots = new(8);
 
     /// <summary>Why the reward of quest <paramref name="index"/> cannot be taken now; a full wallet is told.</summary>
     /// <returns><see cref="OpStatus.Ok"/> when it fits.</returns>
@@ -54,7 +51,6 @@ internal sealed class QuestReward(
     public void PayLocked(PlayerState state, int index)
     {
         QuestDefinition quest = rules.Catalog[index];
-        ulong connectionId = state.Session.ConnectionId;
         Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
         state.Inventory.Slots.CopyTo(before);
         int bagLimit = BagLimit(state);
@@ -62,13 +58,11 @@ internal sealed class QuestReward(
         InventoryDraft draft = InventoryDraft.Begin(state.Inventory, draftBuffer, bagLimit);
         _ = this.Fill(in draft, index);
         draft.CommitTo(state.Inventory);
-        _changedSlots.Clear();
-        InventorySlotRules.CollectModifiedSlots(before, state.Inventory.Slots, _changedSlots);
-        outbound.StageSlotChanges(connectionId, _changedSlots);
+        _ = replicator.Stage(state, before);
         if (quest.Gold > 0L)
         {
             _ = state.Wallet.TryCredit(CurrencyKind.Gold, quest.Gold, CurrencyReason.Quest, clock.CurrentTick);
-            outbound.Pending.WalletSyncs.Add(new OutboundWalletSync(connectionId, state.Wallet.Gold, state.Wallet.Diamonds, state.Wallet.Sequence));
+            replicator.StageWallet(state);
         }
 
         power.Grant(state, (ulong)quest.Xp);

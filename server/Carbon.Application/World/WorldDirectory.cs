@@ -499,13 +499,35 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
     internal IWorldTravelService Travel => _fastTravelRouter;
 
     /// <summary>Gets what players ask about build rights, which are the server's.</summary>
-    internal SharedBuildRights BuildRights => new(_sessions, _worldList, _onTick, _logger);
+    internal SharedBuildRights BuildRights => new(
+        connectionId => _sessions.WorldOf(connectionId).Features.BuildRightsRequests,
+        this.BuildRightsOfEveryWorld(),
+        _onTick,
+        _logger);
 
     /// <summary>Gets what guilds ask of the war.</summary>
     internal War.GuildWarDesk GuildWarDesk => new(() => _warWorld?.Features.Warfield.War);
 
     /// <summary>Gets what players ask about their own bodies, in whichever world they are.</summary>
-    internal DungeonRecall SurvivalRequests => new(_sessions, _transfers, this.DefaultWorld);
+    internal DungeonRecall SurvivalRequests => new(
+        this.SurvivalPlaceOf, _transfers, _defaultWorldId, this.DefaultWorld.DefaultSpawnWorldPosition);
+
+    private Construction.BuildRightsRequests[] BuildRightsOfEveryWorld()
+    {
+        Construction.BuildRightsRequests[] every = new Construction.BuildRightsRequests[_worldList.Count];
+        for (int i = 0; i < every.Length; i++)
+        {
+            every[i] = _worldList[i].Features.BuildRightsRequests;
+        }
+
+        return every;
+    }
+
+    private SurvivalPlace SurvivalPlaceOf(ulong connectionId)
+    {
+        AuthoritativeWorld world = _sessions.WorldOf(connectionId);
+        return new SurvivalPlace(world.Features.SurvivalRequests, world.WorldId, world.WorldKind == WorldKind.Dungeon);
+    }
 
     /// <summary>Gets what players ask of the challenge tower.</summary>
     internal Tower.TowerRequests TowerRequests => new(_towerEntry);

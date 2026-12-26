@@ -16,7 +16,7 @@ internal sealed class RiftPayoutStep(
     BagLocks bagLocks,
     CharacterChanges changes,
     WorldChatService chat,
-    OutboundTickBuffer outbound)
+    BagReplicator replicator)
 {
     /// <summary>Pays what is due at <paramref name="tick"/>.</summary>
     public void StepLocked(ulong tick)
@@ -24,7 +24,7 @@ internal sealed class RiftPayoutStep(
         // An arena or a battlefield does not keep a wallet, as for the event boss's shares.
         if (!traits.IsArena && !traits.IsWar)
         {
-            payouts.PayLocked(players, bagLocks, changes, chat, outbound, tick);
+            payouts.PayLocked(players, bagLocks, changes, chat, replicator, tick);
         }
     }
 }

@@ -2,7 +2,6 @@
 
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -30,7 +29,7 @@ internal sealed class AttributeReset(
     WorldTables tables,
     CodexDiscoveries codex,
     CharacterChanges changes,
-    OutboundTickBuffer outbound)
+    BagReplicator replicator)
 {
     /// <summary>Resets every spent attribute point; takes the world lock.</summary>
     public OpStatus TryCharacterRespec(ulong connectionId)
@@ -87,10 +86,10 @@ internal sealed class AttributeReset(
 
             if (!state.IsCreative)
             {
-                _ = state.Inventory.TryConsumeOne(elixirSlot, out ItemSlot updatedSlot);
+                _ = state.Inventory.TryConsumeOne(elixirSlot, out _);
                 codex.RecordItemDiscoveredLocked(state, elixirItemId);
                 changes.MarkDirty(state, inventoryChanged: true);
-                outbound.Pending.SlotChanges.Add(new OutboundSlotChange(connectionId, elixirSlot, updatedSlot));
+                replicator.StageSlot(state, elixirSlot);
             }
 
             if (simulation.Entities.HasTransform(state.Entity))

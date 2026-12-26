@@ -59,7 +59,6 @@ internal sealed class CharacterParts
             built.Ground.Clock,
             built.Ground.NpcReach.HasCapableNpcNear,
             built.Creature.GroundLoot,
-            built.Ground.Outbound,
             state => this.Changes!.MarkDirty(state, inventoryChanged: true),
             built.Dependencies.TickRate);
         this.Proximity = new(built.Ground.Simulation, built.Dependencies.TileSize, built.Dependencies.TickRate);
@@ -68,9 +67,9 @@ internal sealed class CharacterParts
         this.DuelTable = new Duels.DuelTable(built.Dependencies.TickRate);
         TradePairCheck tradePair = new(this.Proximity, this.Persistence, built.Ground.Players);
         this.BagLocks = new BagLocks(built.Ground.Players, this.TradeTable, this.Persistence);
-        this.Commerce = new EconomyService(built.Ground.Entropy, built.Dependencies.TickRate, built.Ground.Tables, built.Ground.Clock, built.Creature.GroundLoot, built.Ground.Outbound, built.Ground.ChunkWorld.NavGrid);
+        this.Commerce = new EconomyService(built.Ground.Entropy, built.Dependencies.TickRate, built.Ground.Tables, built.Ground.Clock, built.Creature.GroundLoot, built.Ground.BagReplicator, built.Ground.ChunkWorld.NavGrid);
         this.ProgressionService = new CharacterProgressionService(built.Ground.Simulation, built.Dependencies.Progression, built.Creature.CreatureCatalog, built.Ground.Tables,
-            built.Ground.Clock, state => this.Changes!.MarkDirty(state, inventoryChanged: false), this.Commerce.QueueWalletSync, built.Ground.Entropy);
+            built.Ground.Clock, state => this.Changes!.MarkDirty(state, inventoryChanged: false), built.Ground.BagReplicator.StageWallet, built.Ground.Entropy);
         this.EnchantHooks = new EnchantStrikeHooks(built.Ground.Simulation, this.StatusEffects, built.Ground.Entropy, built.Ground.Clock, networkId => Monsters.ArchetypeMaps.OfActor(built.Ground.ActorsByNetworkId, networkId));
         this.ArchetypeByMonsterId = Monsters.ArchetypeMaps.ArchetypeById(built.Creature.CreatureCatalog);
         this.EnchantHooks.Configure(built.Ground.Tables.ItemRules, this.ArchetypeByMonsterId);
@@ -81,7 +80,7 @@ internal sealed class CharacterParts
             Die, built.Ground.Clock, this.EnchantHooks,
             (attacker, monster, damage, killed) => this.LateDeaths.Value.OnHurt(attacker, monster, damage, killed));
         PlayerStatsSnapshotBuilder statsSnapshots = new(built.Ground.Simulation, this.ProgressionService, this.Needs, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Tables);
-        this.Chat = new WorldChat.WorldChatService(built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, this.ProgressionService, built.Ground.Clock, this.BagLocks);
+        this.Chat = new WorldChat.WorldChatService(built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, this.ProgressionService, built.Ground.Clock, this.BagLocks);
         this.Updates = new PlayerUpdateReplicator(built.Ground.Outbound, built.Ground.Area, statsSnapshots, this.Chat, built.Ground.Tables);
         this.Power = new Progression.PowerAwardService(built.Ground.Simulation, this.ProgressionService, this.Updates);
         this.TowerBests = new Tower.TowerBests(built.Gate, built.Dependencies.TowerStore, built.Ground.Logger);
@@ -99,14 +98,14 @@ internal sealed class CharacterParts
         this.QuestBest = new Quests.QuestStoredBest(built.Gate, built.Ground.Players, quests, this.QuestGoals, this.StoredBests);
         QuestAcceptance questAcceptance = new(quests, questJournal, this.QuestGoals, new Quests.QuestHeadStart(built.Ground.ChunkWorld, built.Creature.Construction), this.QuestBest);
         this.QuestEntry = new Quests.QuestEntry(quests, questJournal, questAcceptance, this.QuestBest);
-        QuestReward questReward = new(quests, built.Ground.Tables, built.Ground.Outbound, built.Ground.Clock, this.Power, this.Updates, this.Chat);
+        QuestReward questReward = new(quests, built.Ground.Tables, built.Ground.BagReplicator, built.Ground.Clock, this.Power, this.Updates, this.Chat);
         QuestHandIn questHandIn = new(quests, questReward, questJournal, this.Changes, built.Ground.ActorsByNetworkId, built.Ground.Simulation);
         this.QuestRequests = new Quests.QuestRequests(built.Gate, built.Ground.Players, this.BagLocks, quests, questAcceptance, questHandIn, questJournal, built.Ground.Commands);
 
         this.PlayerDeeds = new Deeds.PlayerDeeds(this.AchievementRecorder, this.QuestGoals);
         PlayerTrade.TradeAftermath tradeAftermath = new(this.ProgressionService, this.Changes, this.Persistence, this.Updates, this.AchievementRecorder, built.Ground.Simulation);
         PlayerTradeAnnouncer tradeAnnouncer = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Clock, built.Dependencies.TickRate);
-        PlayerTradeSwap swap = new(built.Ground.Tables, built.Ground.Outbound, tradeAftermath.OnTradedLocked, built.Ground.Logger);
+        PlayerTradeSwap swap = new(built.Ground.Tables, built.Ground.BagReplicator, tradeAftermath.OnTradedLocked, built.Ground.Logger);
         this.PlayerTrade = new PlayerTradeService(built.Ground.Players, built.Ground.Clock, this.TradeTable, tradePair, new PlayerTradeRequestRule(this.TradeTable, this.DuelTable, this.Blocks, tradePair, built.Dependencies.TickRate),
             new PlayerTradeWindow(this.TradeTable, built.Ground.Players, built.Ground.Clock, tradePair, swap, tradeAnnouncer), built.Ground.Invitations, tradeAnnouncer);
         this.HarvestAftermath = new Props.HarvestAftermath(this.Persistence, this.AchievementRecorder, this.Power, this.Changes);
