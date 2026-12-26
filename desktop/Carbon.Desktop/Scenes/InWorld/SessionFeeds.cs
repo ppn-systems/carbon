@@ -20,7 +20,8 @@ internal sealed class SessionFeeds(
     MenuNotice fileNotices,
     ScreenshotKeeper screenshots,
     WorldSceneRenderer world,
-    HudOverlayRenderer hud,
+    HudMap map,
+    ToastFeedWidget toasts,
     WorldSoundDirector? sound)
 {
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunks = new(16);
@@ -33,21 +34,21 @@ internal sealed class SessionFeeds(
     {
         if (fileNotices.Take() is { } fileNotice)
         {
-            hud.Toasts.Push(fileNotice, NoticeTone.Warning);
+            toasts.Push(fileNotice, NoticeTone.Warning);
         }
 
         this.FlushChunks();
 
         while (screenshots.TryTakeNotice(out HudNotice picture))
         {
-            hud.Toasts.Push(picture.Text, picture.Tone);
+            toasts.Push(picture.Text, picture.Tone);
         }
 
         _notices.Clear();
         session.DrainHudNotifications(_notices);
         for (int i = 0; i < _notices.Count; i++)
         {
-            hud.Toasts.Push(_notices[i].Text, _notices[i].Tone);
+            toasts.Push(_notices[i].Text, _notices[i].Tone);
             sound?.OnNotification();
         }
     }
@@ -60,7 +61,7 @@ internal sealed class SessionFeeds(
         {
             (int cx, int cy) = _dirtyChunks[i];
             world.InvalidateChunk(cx, cy);
-            hud.Map.Invalidate(cx, cy);
+            map.Invalidate(cx, cy);
         }
 
         _dirtyChunks.Clear();
@@ -70,7 +71,7 @@ internal sealed class SessionFeeds(
         for (int i = 0; i < _dirtyChunks.Count; i++)
         {
             (int cx, int cy) = _dirtyChunks[i];
-            hud.Map.Invalidate(cx, cy);
+            map.Invalidate(cx, cy);
         }
 
         for (int i = 0; i < _meshChunks.Count; i++)

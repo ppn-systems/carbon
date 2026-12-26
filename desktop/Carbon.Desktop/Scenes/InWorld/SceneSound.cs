@@ -3,6 +3,7 @@
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Gameplay.Audio;
+using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Camera;
@@ -29,11 +30,11 @@ internal sealed class SceneSound
     public WorldSoundDirector Director { get; }
 
     /// <summary>Lets the HUD's windows and the duels be heard.</summary>
-    public void Hear(HudOverlayRenderer hud, WindowSync sync)
+    public void Hear(HudOverlayRenderer hud, DuelInteraction duels)
     {
         hud.ForgeWindow.Vfx.SfxCue += this.Director.OnForgeCue;
         hud.PlayerTradeWindow.SfxCue += this.Director.OnPlayerTradeCue;
-        sync.Duels.FightStarted += this.Director.OnNotification;
+        duels.FightStarted += this.Director.OnNotification;
     }
 
     /// <summary>Sounds a frame that shows the world, under the death screen and the pause menu too.</summary>

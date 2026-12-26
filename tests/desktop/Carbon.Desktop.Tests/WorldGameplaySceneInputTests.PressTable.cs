@@ -468,8 +468,8 @@ public sealed partial class WorldGameplaySceneInputTests
             case PressOn.PingHeld:
                 return s_ground;
             case PressOn.Banner:
-                hud.Map.Explored.Way.RecordDeath(_player + new Vector2(900f, 0f), 32f);
-                hud.Map.Explored.Way.TrackDeath(true);
+                hud.Map.Exploration.Map.Way.RecordDeath(_player + new Vector2(900f, 0f), 32f);
+                hud.Map.Exploration.Map.Way.TrackDeath(true);
                 return this.FindPoint(this.BannerAt);
             case PressOn.Radar:
                 return this.FindPoint(p => hud.Elements.Minimap.TryHitTestMinimap(p, 1280));
@@ -711,8 +711,8 @@ public sealed partial class WorldGameplaySceneInputTests
         if (hit)
         {
             _scene.HudRenderer!.State.Windows.CloseAll();
-            hud.Map.Explored.Way.RecordDeath(_player + new Vector2(900f, 0f), 32f);
-            hud.Map.Explored.Way.TrackDeath(true);
+            hud.Map.Exploration.Map.Way.RecordDeath(_player + new Vector2(900f, 0f), 32f);
+            hud.Map.Exploration.Map.Way.TrackDeath(true);
         }
 
         return hit;

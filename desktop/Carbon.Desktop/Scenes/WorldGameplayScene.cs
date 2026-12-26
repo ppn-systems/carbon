@@ -10,6 +10,8 @@ using Carbon.Desktop.Gameplay;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Gameplay.Trade;
+using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
@@ -62,6 +64,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private CreativeFlight? _flight;
     private readonly WorldExit _exit;
     private SessionFeeds? _feeds;
+    private readonly TreasureInteraction _treasure = new();
+    private PlayerFeatures? _players;
     private WindowSync? _sync;
     private HeroFollow? _follow;
     private WorldPicture? _picture;
@@ -146,26 +150,28 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudRenderer.SettingsWindow.Widget.Audio.Devices = _flow.Audio.OutputDevices;
         }
 
-        _sync = new WindowSync(_session, _hudRenderer, _options, cue => _sound?.Director.OnPlayerTradeCue(cue));
+        _players = new PlayerFeatures(_session, _hudRenderer, _options, cue => _sound?.Director.OnPlayerTradeCue(cue));
         _arenaGround = new ArenaGroundFeed(_session, _hudState);
-        _sound?.Hear(_hudRenderer, _sync);
+        _sound?.Hear(_hudRenderer, _players.Duels);
 
         _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer, _options);
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState);
-        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _interaction, _sync.Traders,
+        TraderSearch traders = new(_session);
+        _sync = new WindowSync(_session, _hudRenderer, _players, _treasure, traders, _options);
+        _worldInput = new WorldInteractionInput(_session, _hudRenderer, _interaction, traders,
             new WindowOpener(_session, _hudRenderer));
         LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow);
         _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow, localWorld, this.ApplyZoomPreset, _exit.Begin);
         _modChoices = new ModPackChoices(_session, _hudRenderer, _options, _flow);
         _wheel = new WheelInput(_session, _hudRenderer);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState);
-        _chatInput = new ChatInput(_session, _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _sync.Duels, _sync.GuildWars, _sync.Party);
+        _chatInput = new ChatInput(_session, _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _players.Duels, _players.GuildWars, _players.Party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow);
         _pointer = new PointerOverHud(_session, _hudRenderer);
-        _hudButtons = new HudButtonPresses(_session, _hudRenderer, _sync.Treasure, _sync.Party, _sync.GuildWars, _sync.Duels, _sync.TradeRequests, _sync.TargetFrame);
+        _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _players.Party, _players.GuildWars, _players.Duels, _players.TradeRequests, _players.TargetFrame);
         _flight = new CreativeFlight(_session, _hudRenderer.Toasts.Push, _hudState, _options);
-        _follow = new HeroFollow(_session, _options, _cameraRig, _worldRenderer, _hudRenderer);
-        _feeds = new SessionFeeds(_session, _flow.Notice, _screenshots, _worldRenderer, _hudRenderer, _sound?.Director);
+        _follow = new HeroFollow(_session, _options, _cameraRig, _worldRenderer, _hudRenderer.Map);
+        _feeds = new SessionFeeds(_session, _flow.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
         _picture = new WorldPicture(_session, _options, _worldRenderer, _hudRenderer, _cameraRig, _interaction, _arenaGround);
         this.ApplyZoomPreset(_hudRenderer.Settings.Display.CameraZoomPreset);
 
@@ -277,7 +283,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             }
 
             // An offer can be answered for this player meanwhile; its buttons go with it.
-            _sync!.StepOffers(_frameCount);
+            _players!.StepOffers(_frameCount);
 
             this.EndFrame(context, dt, Vector2.Zero, sprint: false, FrameEnd.DeathScreen);
             return;
@@ -397,7 +403,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _feeds!.Flush();
         if (end == FrameEnd.DeathScreen)
         {
-            _hudRenderer!.Map.FollowDeath(_session);
+            _hudRenderer!.Map.Exploration.FollowDeathInWorld(_session); // ADR-122 D2
         }
         else if (end == FrameEnd.Living)
         {

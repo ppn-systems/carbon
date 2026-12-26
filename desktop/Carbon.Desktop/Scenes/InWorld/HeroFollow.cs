@@ -19,18 +19,18 @@ internal sealed class HeroFollow
     private readonly DesktopOptions _options;
     private readonly CameraRig2D _rig;
     private readonly WorldSceneRenderer _world;
-    private readonly HudOverlayRenderer _hud;
+    private readonly HudMap _map;
     private readonly WorldSceneTelemetry _telemetry = new();
     private readonly BossEntranceLean _bossLean = new();
     private readonly Action<int, int> _evictDistantMeshes;
 
-    public HeroFollow(IWorldSession session, DesktopOptions options, CameraRig2D rig, WorldSceneRenderer world, HudOverlayRenderer hud)
+    public HeroFollow(IWorldSession session, DesktopOptions options, CameraRig2D rig, WorldSceneRenderer world, HudMap map)
     {
         _session = session;
         _options = options;
         _rig = rig;
         _world = world;
-        _hud = hud;
+        _map = map;
         _evictDistantMeshes = (cx, cy) => _world.EvictDistant(cx, cy, 7);
     }
 
@@ -43,7 +43,7 @@ internal sealed class HeroFollow
         int pty = (int)MathF.Floor(playerPos.Y / tileSize);
 
         _telemetry.Update(window, _session, _session, _world.VectorArt, ptx, pty, _evictDistantMeshes);
-        _hud.Map.Explore(_session, dt, _options.CaptureFrames > 0 || _options.AutoExit ? int.MaxValue : 4);
+        _map.Explore(_session, dt, _options.CaptureFrames > 0 || _options.AutoExit ? int.MaxValue : 4);
 
         bool inside = _world.TryGetBuildingAt(playerPos, out RectangleF room);
         float rateDt = _options.CaptureFrames > 0 ? 1f / 15f : dt;

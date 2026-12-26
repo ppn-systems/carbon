@@ -43,11 +43,8 @@ internal sealed class HudMap : IDisposable
     /// <summary>Gets the world map window.</summary>
     internal WorldMapWindow Window { get; }
 
-    /// <summary>Gets the exploration that the minimap element reads.</summary>
+    /// <summary>Gets the exploration: what the minimap reads and what follows a death.</summary>
     internal WorldExplorationTracker Exploration => _exploration;
-
-    /// <summary>Gets the explored map (tests).</summary>
-    internal ExploredMap Explored => _exploration.Map;
 
     /// <summary>Sets where the world is played, so each server and local world keeps its own explored map (ADR-116).</summary>
     public string Place
@@ -65,13 +62,6 @@ internal sealed class HudMap : IDisposable
     /// <summary>Updates chunk exploration history, last-death capture, arrival checks and the async disk save.</summary>
     public void Explore(IWorldReadModel world, float frameDt, int maxChunksToBake = 4) =>
         _exploration.UpdateExploration(world, _surface.Art, _toasts, frameDt, maxChunksToBake);
-
-    /// <summary>Follows the local player's death while the death screen holds the frame (ADR-122 D2).</summary>
-    public void FollowDeath(IWorldReadModel world)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        _exploration.FollowDeathInWorld(world);
-    }
 
     public void Dispose()
     {

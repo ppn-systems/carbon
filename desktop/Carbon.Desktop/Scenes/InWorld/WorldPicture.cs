@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
@@ -30,7 +29,7 @@ internal sealed class WorldPicture
     private readonly ArenaGroundFeed _arenaGround;
     private readonly Func<Vector2, Vector2> _worldToScreen;
     private Func<ulong, float>? _textTopOf;
-    private bool _signedOutMenuOpened;
+    private readonly LostSessionMenu _lostSession;
 
     public WorldPicture(
         IWorldSession session,
@@ -48,6 +47,7 @@ internal sealed class WorldPicture
         _rig = rig;
         _interaction = interaction;
         _arenaGround = arenaGround;
+        _lostSession = new LostSessionMenu(hud);
         _worldToScreen = point => _rig.Camera.WorldToScreen(in point);
     }
 
@@ -74,12 +74,7 @@ internal sealed class WorldPicture
             : null;
         Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
         _hud.Stepper.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, mouseScreen, _world.FeedbackTracker, mouseWorld);
-        if (_hud.Elements.Connection.State is SessionLinkState.SignedOut or SessionLinkState.PlayedElsewhere && !_signedOutMenuOpened)
-        {
-            // The session cannot recover (refused sign-in, or the hero was entered elsewhere): offer Back to Title Screen.
-            _signedOutMenuOpened = true;
-            _hud.OpenSettings(SettingsPage.Menu);
-        }
+        _lostSession.Check();
 
         HudBackdrop backdrop = new(
             _world.FeedbackTracker,

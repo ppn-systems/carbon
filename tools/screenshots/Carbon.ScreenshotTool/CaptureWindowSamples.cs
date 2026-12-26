@@ -252,7 +252,7 @@ internal static class CaptureWindowSamples
         hud.Input.OpenWorldMapModal(world);
         float tile = MathF.Max(1f, world.ChunkWorld.TileSize);
         Vector2 at = world.LocalPlayerInterpolatedPosition / tile;
-        ExploredMap map = hud.Map.Explored;
+        ExploredMap map = hud.Map.Exploration.Map;
         map.Way.RecordDeath(new Vector2((at.X - 14f) * tile, (at.Y + 10f) * tile), tile);
         _ = map.Pins.Add(at.X + 18f, at.Y - 12f, MapPinIconKind.Home, "Trại chính");
         _ = map.Pins.Add(at.X - 22f, at.Y - 16f, MapPinIconKind.Treasure, "Old chest by the river bend");
