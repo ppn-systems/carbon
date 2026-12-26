@@ -41,8 +41,40 @@ public sealed class FootprintDrawingTests
         foreach (VertexColor vertex in ghost.Vertices)
         {
             vertex.Position.X.Should().BeInRange((3 * Tile) - 2f, (4 * Tile) + 2f);
-            vertex.Position.Y.Should().BeInRange((4 * Tile) - 2f, (6 * Tile) + 2f);
+            // The roof stands up to 8 units above its footprint.
+            vertex.Position.Y.Should().BeInRange((4 * Tile) - 9f, (6 * Tile) + 2f);
         }
+    }
+
+    [Fact]
+    public void A_stall_facing_east_is_drawn_from_its_own_shapes()
+    {
+        CompiledStructureArt stall = Stall();
+
+        // The front of a piece rotated to the west looks east.
+        StructureDrawing drawing = StructureDrawing.Of(stall, StructureRotation.West, StructureCategory.Station, open: false);
+
+        drawing.Shapes.Should().BeSameAs(stall.EastShapes).And.NotBeEmpty();
+        drawing.Should().BeEquivalentTo(new { TilesWide = 1, TilesHigh = 2, Turns = 0 });
+    }
+
+    [Theory]
+    [InlineData(StructureRotation.North, 2, 1)]
+    [InlineData(StructureRotation.East, 1, 2)]
+    [InlineData(StructureRotation.South, 2, 1)]
+    public void A_stall_is_never_turned_and_takes_the_drawing_of_its_front(StructureRotation rotation, int wide, int high)
+    {
+        CompiledStructureArt stall = Stall();
+        CompiledVectorShape[] front = rotation switch
+        {
+            StructureRotation.East => stall.WestShapes,
+            StructureRotation.South => stall.NorthShapes,
+            StructureRotation.North or StructureRotation.West or _ => stall.Shapes,
+        };
+
+        StructureDrawing drawing = StructureDrawing.Of(stall, rotation, StructureCategory.Station, open: false);
+
+        drawing.Should().Be(new StructureDrawing(front, wide, high, 0));
     }
 
     private static HeadlessGeometry Ghost(StructureRotation rotation)

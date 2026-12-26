@@ -19,12 +19,29 @@ internal readonly record struct StructureDrawing(CompiledVectorShape[] Shapes, i
     public bool ByFootprint => this.TilesWide > 1 || this.TilesHigh > 1 || this.Turns != 0;
 
     /// <summary>
-    /// The drawing of <paramref name="art"/> for a piece placed with <paramref name="rotation"/>. Multi-tile art and furniture
-    /// turn with their record; everything else stands as authored.
+    /// The drawing of <paramref name="art"/> for a piece placed with <paramref name="rotation"/>. Art with a drawing of its own
+    /// for each facing takes the one whose front looks where the rotation sends it (<c>North</c> looks south, <c>East</c>
+    /// west, <c>South</c> north, <c>West</c> east) and is never turned. Other multi-tile art and furniture turn with their
+    /// record; everything else stands as authored.
     /// </summary>
     public static StructureDrawing Of(CompiledStructureArt art, StructureRotation rotation, StructureCategory category, bool open)
     {
         CompiledVectorShape[] shapes = open && art.OpenShapes.Length > 0 ? art.OpenShapes : art.Shapes;
+        if (art.HasFacings)
+        {
+            CompiledVectorShape[] facing = rotation switch
+            {
+                StructureRotation.East => art.WestShapes,
+                StructureRotation.South => art.NorthShapes,
+                StructureRotation.West => art.EastShapes,
+                StructureRotation.North or _ => shapes,
+            };
+            bool sideways = rotation is StructureRotation.East or StructureRotation.West;
+            return sideways
+                ? new StructureDrawing(facing, art.FootprintHeight, art.FootprintWidth, 0)
+                : new StructureDrawing(facing, art.FootprintWidth, art.FootprintHeight, 0);
+        }
+
         int turns = art.IsMultiTile || category == StructureCategory.Furniture ? (int)rotation & 3 : 0;
         return new StructureDrawing(shapes, art.FootprintWidth, art.FootprintHeight, turns);
     }

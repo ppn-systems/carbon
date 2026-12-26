@@ -51,6 +51,21 @@ public sealed class CompiledStructureArt
     /// <summary>Gets whether the art covers more than one tile.</summary>
     public bool IsMultiTile => this.FootprintWidth > 1 || this.FootprintHeight > 1;
 
+    /// <summary>
+    /// Gets the drawing whose front looks north, authored over the unrotated footprint; empty when the art has no drawing of
+    /// its own for each facing and is turned instead. <see cref="Shapes"/> looks south.
+    /// </summary>
+    public CompiledVectorShape[] NorthShapes { get; init; } = [];
+
+    /// <summary>Gets the drawing whose front looks east, authored over the footprint turned by a quarter.</summary>
+    public CompiledVectorShape[] EastShapes { get; init; } = [];
+
+    /// <summary>Gets the drawing whose front looks west, authored over the footprint turned by a quarter.</summary>
+    public CompiledVectorShape[] WestShapes { get; init; } = [];
+
+    /// <summary>Gets whether each facing has its own drawing, so that the art is never turned.</summary>
+    public bool HasFacings => this.NorthShapes.Length > 0;
+
     /// <summary>Alternate geometry rendered when a door structure is in the open state.</summary>
     public CompiledVectorShape[] OpenShapes { get; }
 }
