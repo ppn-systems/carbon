@@ -18,7 +18,6 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Auction;
@@ -117,8 +116,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         _session.Social = Substitute.For<ISocialSession>();
         _hud.GuildVaultWindow.Show(new GuildVaultContents(2, 27, 10_000L, 10_000L, 35_000L, 5, new ItemSlot[54], []));
 
-        new GuildVaultInteraction(_session, _hud).HandleWindowInput(
-            this.Press(GuildVaultLayout.For(this.CanvasWidth, this.CanvasHeight).Donate(1)), Width, Height);
+        this.Deliver(this.Press(GuildVaultLayout.For(this.CanvasWidth, this.CanvasHeight).Donate(1)));
 
         _hud.GuildVaultWindow.View.ConfirmDonate.Should().Be(1);
     }

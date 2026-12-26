@@ -30,7 +30,6 @@ using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Repair;
-using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Character;
@@ -248,7 +247,6 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [InlineData(true, 5)]
     public void RightClick_InTheGuildVault_DepositsOneOrHalfOfTheBagStack(bool shift, int quantity)
     {
-        GuildVaultInteraction interaction = new(_fake, _hud);
         ISocialSession social = Substitute.For<ISocialSession>();
         _fake.Social = social;
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 9);
@@ -256,8 +254,8 @@ public sealed class WindowKeyboardContractTests : IDisposable
         RectangleF cell = GuildVaultLayout.For(Width, Height).Bag.SlotRect(0);
         Vector2 mouse = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
 
-        interaction.HandleWindowInput(
-            default(DesktopInputFrame) with { MouseScreenPosition = mouse, RightClickPressed = true, ShiftHeld = shift }, Width, Height);
+        this.Vault(_fake,
+            default(DesktopInputFrame) with { MouseScreenPosition = mouse, RightClickPressed = true, ShiftHeld = shift });
 
         social.Vault.Received(1).TryDeposit(byte.MaxValue, 0, (ushort)StarterGameCatalog.IronSword, (ushort)quantity);
     }
@@ -265,7 +263,6 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [Fact]
     public void ALockedVaultRoom_TakesNoItem()
     {
-        GuildVaultInteraction interaction = new(_fake, _hud);
         ISocialSession social = Substitute.For<ISocialSession>();
         _fake.Social = social;
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
@@ -276,10 +273,10 @@ public sealed class WindowKeyboardContractTests : IDisposable
         void DragTo(int room)
         {
             Vector2 to = layout.Rooms.SlotRect(room).Center;
-            interaction.HandleWindowInput(
-                default(DesktopInputFrame) with { MouseScreenPosition = from, LeftClickPressed = true, LeftMouseDown = true }, Width, Height);
-            interaction.HandleWindowInput(default(DesktopInputFrame) with { MouseScreenPosition = to, LeftMouseDown = true }, Width, Height);
-            interaction.HandleWindowInput(default(DesktopInputFrame) with { MouseScreenPosition = to }, Width, Height);
+            this.Vault(_fake,
+                default(DesktopInputFrame) with { MouseScreenPosition = from, LeftClickPressed = true, LeftMouseDown = true });
+            this.Vault(_fake, default(DesktopInputFrame) with { MouseScreenPosition = to, LeftMouseDown = true });
+            this.Vault(_fake, default(DesktopInputFrame) with { MouseScreenPosition = to });
         }
 
         DragTo(30);
@@ -323,7 +320,6 @@ public sealed class WindowKeyboardContractTests : IDisposable
     public void Enter_InTheGuildVault_MovesNothing()
     {
         IWorldSession session = QuietWorld.For<IWorldSession>();
-        GuildVaultInteraction interaction = new(session, _hud);
         ItemSlot[] slots = new ItemSlot[54];
         slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         GuildVaultContents vault = new(1, 54, 0L, 0L, 100L, 1, slots, []);
@@ -347,7 +343,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             {
                 DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
                 pressed += input.LeftClickPressed ? 1 : 0;
-                interaction.HandleWindowInput(input, Width, Height);
+                this.Vault(session, input);
             }
         }
 
@@ -375,6 +371,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
 
         trade.Calls.Should().Equal("offer 0x1");
     }
+
+    // What the scene does with a frame while a window the server holds is open.
+    private void Vault(IWorldSession session, DesktopInputFrame input) => _hud.Input.DeliverInput(session, StationFrames.Of(in input, Width, Height));
 
     // What the scene does with a click while a pointer-only window is open.
     private bool RouteWindowClick(in DesktopInputFrame input) =>

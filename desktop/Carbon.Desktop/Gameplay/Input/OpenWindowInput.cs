@@ -6,7 +6,6 @@ using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Repair;
-using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
@@ -26,7 +25,6 @@ internal sealed class OpenWindowInput(
     WorldModalInputRouter modalRouter,
     TradeInteraction trade,
     RepairInteraction repair,
-    GuildVaultInteraction guildVault,
     AuctionInteraction auction,
     MailInteraction mail,
     BountyBoardInteraction bountyBoard,
@@ -55,11 +53,8 @@ internal sealed class OpenWindowInput(
             case RepairWindow:
                 repair.HandleWindowInput(input, windowWidth, windowHeight);
                 break;
-            case FurnaceWindow or ChestWindow:
+            case FurnaceWindow or ChestWindow or GuildVaultWindow:
                 hudInput.DeliverInput(session, Frame(in input, windowWidth, windowHeight));
-                break;
-            case GuildVaultWindow:
-                guildVault.HandleWindowInput(input, windowWidth, windowHeight);
                 break;
             case AuctionWindow:
                 auction.HandleWindowInput(in input, windowWidth, windowHeight);

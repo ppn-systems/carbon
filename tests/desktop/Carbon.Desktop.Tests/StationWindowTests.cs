@@ -14,7 +14,6 @@ using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Bounties;
 using Carbon.Desktop.Gameplay.Mail;
 using Carbon.Desktop.Hud.Windows;
-using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Character;
@@ -186,7 +185,7 @@ public sealed class StationWindowTests : IDisposable
         _session.Social.Vault.Active.Returns(new GuildVaultContents(1, 54, 0L, 0L, 100L, 1, new ItemSlot[54], []));
         this.StandAt(s_far);
 
-        new GuildVaultInteraction(_session, _hud).Sync();
+        this.Sync(_hud.GuildVaultWindow);
 
         _session.Social.Vault.Received(1).Close();
         _hud.GuildVaultWindow.IsOpen.Should().BeFalse();

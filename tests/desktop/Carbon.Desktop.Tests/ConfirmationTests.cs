@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Abstractions.World.Treasure;
 using Carbon.Desktop.Gameplay.Auction;
 using Carbon.Desktop.Gameplay.Mail;
-using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Auction;
@@ -52,7 +51,7 @@ public sealed class ConfirmationTests : IDisposable
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100_000L);
         _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state);
+            Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
     }
 
     public void Dispose()
@@ -155,11 +154,10 @@ public sealed class ConfirmationTests : IDisposable
     {
         ISocialSession social = Substitute.For<ISocialSession>();
         _session.Social = social;
-        GuildVaultInteraction vault = new(_session, _hud, _clock);
         _hud.GuildVaultWindow.Show(Vault(next: 35_000L));
         GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
         // The next level's button asks; Confirm, across the first two places, answers.
-        void Click() => vault.HandleWindowInput(At(_hud.GuildVaultWindow.View.ConfirmDonate < 0 ? layout.Donate(2) : layout.Confirm), Width, Height);
+        void Click() => _hud.Input.DeliverInput(_session, StationFrames.Of(At(_hud.GuildVaultWindow.View.ConfirmDonate < 0 ? layout.Donate(2) : layout.Confirm), Width, Height));
 
         this.DoubleClick(Click);
         _hud.GuildVaultWindow.Show(Vault(next: 90_000L));
