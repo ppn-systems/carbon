@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Desktop.Abstractions.Audio;
 
@@ -33,9 +32,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly GameAudio _audio;
     private WorldSoundFrame _previous;
     private bool _primed;
-    private float _stepTimer;
-
-    private float _swimTimer;
     private float _combatTimer;
     private ulong _bossId;
 
@@ -50,6 +46,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly BossEntranceVoice _bossVoice;
     private readonly ArrowVoice _arrows;
     private readonly StatusVoice _statuses;
+    private readonly HeroMovementVoice _movement;
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
     private BiomeBed _bed;
@@ -61,6 +58,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     public WorldSoundDirector(GameAudio audio)
     {
         _audio = audio ?? throw new ArgumentNullException(nameof(audio));
+        _movement = new HeroMovementVoice(audio);
         _voices = new ActorVoices(audio);
         _bossVoice = new BossEntranceVoice(audio);
         _arrows = new ArrowVoice(audio);
@@ -98,7 +96,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
             _primed = true;
         }
 
-        this.UpdateMovement(in frame, dt);
+        _movement.Update(frame.Stance, _previous.Stance, frame.Health.Dead, dt);
         this.UpdateEdges(in frame);
         _cast.Update(_audio, frame.Line, _previous.Line.View.Phase, frame.Stance.Position, dt);
         this.UpdateThunder(in frame, dt);
@@ -229,57 +227,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _voices.Forget();
         _arrows.Forget();
         _statuses.Forget();
-    }
-
-    private void UpdateMovement(in WorldSoundFrame frame, float dt)
-    {
-        bool grounded = frame.Stance.JumpHeight <= 0.01f;
-        bool wasGrounded = _previous.Stance.JumpHeight <= 0.01f;
-        if (wasGrounded && !grounded)
-        {
-            _audio.Play(AudioCueIds.Jump);
-        }
-        else if (!wasGrounded && grounded)
-        {
-            _audio.Play(WorldSoundCues.LandingCue(frame.Stance.Swim));
-        }
-
-        bool inDeepWater = frame.Stance.Swim is SwimState.Swimming or SwimState.Diving;
-        if (inDeepWater && _previous.Stance.Swim is SwimState.Walking or SwimState.Wading)
-        {
-            _audio.Play(AudioCueIds.Splash);
-        }
-
-        if (!frame.Stance.Moving || frame.Health.Dead)
-        {
-            _stepTimer = 0f;
-            _swimTimer = 0f;
-            return;
-        }
-
-        if (inDeepWater)
-        {
-            _swimTimer -= dt;
-            if (_swimTimer <= 0f)
-            {
-                _audio.Play(AudioCueIds.Swim);
-                _swimTimer = 0.85f;
-            }
-
-            return;
-        }
-
-        if (!grounded)
-        {
-            return;
-        }
-
-        _stepTimer -= dt;
-        if (_stepTimer <= 0f)
-        {
-            _audio.Play(WorldSoundCues.StepCue(frame.Stance.Biome, frame.Stance.Floor, frame.Stance.Swim));
-            _stepTimer = frame.Stance.Sprinting ? 0.27f : 0.38f;
-        }
     }
 
     // A meal and a swing are heard as they start; the hammer when it lands (ADR-135).
