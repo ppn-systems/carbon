@@ -100,7 +100,7 @@ internal static class LandSigns
                 BiomeKind biome = (BiomeKind)ground.Biomes[tile];
                 bool inner = tx >= x && ty >= y && tx < x + sign.Width && ty < y + sign.Height;
                 if (WaterWading.IsWater(biome) != water || (inner && (LandSignSet.Of(biome) != sign || taken[tile])) ||
-                    fog[((ty + 1) * (Size + 2)) + tx + 1] || IsBuilt(ground.Pixels, tile))
+                    fog[((ty + InkEdge.Reach) * InkEdge.Padded) + tx + InkEdge.Reach] || IsBuilt(ground.Pixels, tile))
                 {
                     return false;
                 }

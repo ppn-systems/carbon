@@ -17,6 +17,6 @@ internal static class MapColors
     /// <summary>The grain of the paper.</summary>
     public static readonly ColorRgba Grain = new(55, 49, 43, 255);
 
-    /// <summary>The line where explored land ends.</summary>
-    public static readonly ColorRgba Rim = new(42, 52, 72, 255);
+    /// <summary>The line of ink where explored land ends.</summary>
+    public static readonly ColorRgba Ink = new(107, 86, 66, 255);
 }
