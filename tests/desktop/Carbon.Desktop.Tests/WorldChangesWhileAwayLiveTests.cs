@@ -248,7 +248,7 @@ public sealed class WorldChangesWhileAwayLiveTests
             this.Client.DrainHudNotifications(notices);
             notices.Clear();
 
-            this.Client.TryHarvestNearbyProp(out _).Should().BeTrue();
+            this.Client.TryHarvestNearbyProp().Should().BeTrue();
             (await _hero.StepUntilAsync(() => Durability(this.Client.ChunkWorld, _tree) < before).ConfigureAwait(true))
                 .Should().BeTrue("the key struck the tree");
             this.Client.DrainHudNotifications(notices);

@@ -111,7 +111,7 @@ public sealed class PartyPingClientTests : IDisposable
         _input.Handle(in click, new Vector2((5 * 32) + 3f, (-2 * 32) + 1f), Width, Height);
 
         _sent.Received(1).TryPing(5, -2, kind);
-        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default, out _);
+        _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default);
     }
 
     [Fact]

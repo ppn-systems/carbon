@@ -38,7 +38,7 @@ public sealed class ActLiveTests
             await live.UntilAsync(
                 () => bob.See(alice)?.ActiveActionKind == ActionAnimationRules.KindOf(PlayerAct.Swing, held),
                 "bob sees alice swing",
-                ask: () => alice.Client.TryHarvestNearbyProp(out _)).ConfigureAwait(true);
+                ask: () => alice.Client.TryHarvestNearbyProp()).ConfigureAwait(true);
         }
     }
 

@@ -140,7 +140,7 @@ public sealed class HarvestAnswerTests : IAsyncDisposable
             _session.Feature<InventorySession>().OnSlotChanged(held);
         }
 
-        _session.TryHarvestNearbyProp(out _).Should().BeTrue("a stone is underfoot");
+        _session.TryHarvestNearbyProp().Should().BeTrue("a stone is underfoot");
         _session.Feedback.Notices.Clear();
     }
 

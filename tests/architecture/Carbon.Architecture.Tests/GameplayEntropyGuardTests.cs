@@ -41,7 +41,9 @@ public sealed class GameplayEntropyGuardTests
         ["MonsterPlacer"] = [".ctor"],
         ["CreatureSystems"] = ["Register"],
         ["EconomySimulator"] = ["Simulate"],
-        ["InventoryService"] = [".ctor"],
+        ["EnhanceWork"] = [".ctor"],
+        ["EnchantWork"] = [".ctor"],
+        ["SocketWork"] = [".ctor"],
         ["EconomyService"] = [".ctor"],
         ["NeedsService"] = [".ctor"],
         ["CriticalRolls"] = [".ctor"],
@@ -59,7 +61,7 @@ public sealed class GameplayEntropyGuardTests
     private static readonly HashSet<string> s_rollCallNames = new(StringComparer.Ordinal)
     {
         "CreateRandom", "RollCriticalHit", "Simulate", "FromBytes",
-        "TraderBook", "EatActionSystem", "MonsterSpawnerSystem", "WanderingMonsters", "MonsterPlacer", "InventoryService", "EconomyService", "NeedsService",
+        "TraderBook", "EatActionSystem", "MonsterSpawnerSystem", "WanderingMonsters", "MonsterPlacer", "EnhanceWork", "EnchantWork", "SocketWork", "EconomyService", "NeedsService",
         "CriticalRolls", "CharacterProgressionService", "GameplayEntropy", "MonsterHitStatuses",
         "BountyService", "StepLunarEvents",
     };

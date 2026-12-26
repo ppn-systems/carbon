@@ -32,7 +32,7 @@ public sealed class ConsumedSoundTests
         LiveHero hero = await LiveHero.EnterAsync(bag => bag.SetSlot(0, new ItemSlot(item!.Id, 1))).ConfigureAwait(true);
         await using (hero.ConfigureAwait(true))
         {
-            _ = hero.Client.TryTriggerPrimaryAction(hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f), out _);
+            _ = hero.Client.TryTriggerPrimaryAction(hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f));
             hero.Client.CurrentAction.EquippedItemId.Should().Be(item!.Id, "the use is played");
 
             WorldSoundFrame frame = new WorldSoundProbe().Read(hero.Client, new HudUiState(), Vector2.Zero, false, 0f);
