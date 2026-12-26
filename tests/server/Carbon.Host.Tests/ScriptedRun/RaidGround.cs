@@ -145,7 +145,7 @@ internal sealed class RaidGround(TranscriptSink text, ManualClock clock, GameEco
     public void Place(CharacterRecord owner, int x, int y, StructureKind kind, StructureRotation rotation = StructureRotation.North) =>
         this.World.PlaceOwnedStructure(owner.Id, x, y, kind, rotation).Should().Be(BuildOutcomeCode.Ok, $"{kind} fits at ({x},{y})");
 
-    public void Break(int x, int y) => text.Note("break", x, y, this.World.Building.DamageStructureFromMonster(x, y, 1_000_000f));
+    public void Break(int x, int y) => text.Note("break", x, y, this.World.DamageStructureFromMonster(x, y, 1_000_000f));
 
     public void SetFurnace(int x, int y, in FurnaceState furnace)
     {

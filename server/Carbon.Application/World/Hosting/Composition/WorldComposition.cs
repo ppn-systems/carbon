@@ -26,6 +26,7 @@ internal static class WorldComposition
         built.Settlement = new SettlementParts(built);
         built.Environment = new EnvironmentParts(built);
         built.Field = new FieldParts(built);
+        built.Building = new BuildingParts(built);
         built.Defence = new DefenceParts(built);
         built.Arena = new ArenaParts(built);
         built.Pet = new PetParts(built);

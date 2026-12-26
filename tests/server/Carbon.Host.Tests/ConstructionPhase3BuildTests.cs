@@ -128,13 +128,13 @@ public sealed class ConstructionPhase3BuildTests
 
         // Monster siege damages player wall, while faction-protected tiles are refused.
         world.Chunks.Buildings.TryGetStructure(ox + 2, oy, out StructureTile wallBefore).Should().BeTrue();
-        world.Building.DamageStructureFromMonster(ox + 2, oy, 30f).Should().Be(BuildOutcomeCode.Ok);
+        world.DamageStructureFromMonster(ox + 2, oy, 30f).Should().Be(BuildOutcomeCode.Ok);
         world.Chunks.Buildings.TryGetStructure(ox + 2, oy, out StructureTile wallAfter).Should().BeTrue();
         wallAfter.CurrentDurability.Should().BeLessThan(wallBefore.CurrentDurability);
 
         // Spike trap on tile reports positive trap damage and is consumed when hit.
         world.Chunks.Buildings.ForcePlaceStructure(ox, oy + 1, StructureKind.SpikeTrap);
-        world.Building.DamageStructureFromMonster(ox, oy + 1, 1_000f).Should().Be(BuildOutcomeCode.Ok);
+        world.DamageStructureFromMonster(ox, oy + 1, 1_000f).Should().Be(BuildOutcomeCode.Ok);
         world.Chunks.Buildings.TryGetStructure(ox, oy + 1, out _).Should().BeFalse("consumed spike trap is removed after triggering");
     }
 

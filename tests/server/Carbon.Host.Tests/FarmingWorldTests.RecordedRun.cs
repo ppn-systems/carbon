@@ -149,14 +149,14 @@ public sealed partial class FarmingWorldTests
 
         Note("a roof over the moonflower", [.. walls]);
         f.Clock.Advance(TimeSpan.FromSeconds(200));
-        _ = f.World.Building.DamageStructureFromMonster(rx, ry - 1, 1_000_000f);
-        _ = f.World.Building.DamageStructureFromMonster(rx, ry + 1, 1_000_000f);
+        _ = f.World.DamageStructureFromMonster(rx, ry - 1, 1_000_000f);
+        _ = f.World.DamageStructureFromMonster(rx, ry + 1, 1_000_000f);
         f.World.StepFixedTick();
         Note("the roof torn down");
 
         Note("a sprinkler", Place(plots[2].X, plots[2].Y + 1, StructureKind.Sprinkler), Act(FarmActionKind.Water, plots[2].X, plots[2].Y, Fixture.CanSlot));
         f.Clock.Advance(TimeSpan.FromHours(2));
-        _ = f.World.Building.DamageStructureFromMonster(plots[2].X, plots[2].Y + 1, 1_000_000f);
+        _ = f.World.DamageStructureFromMonster(plots[2].X, plots[2].Y + 1, 1_000_000f);
         f.World.StepFixedTick();
         Note("two hours later the sprinkler breaks");
         _ = f.World.TryUpdateBuildPermission(Owner, "Other", allow: true);
