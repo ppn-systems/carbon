@@ -8,7 +8,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -102,7 +101,7 @@ public sealed class MerchantRecordedRunTests
     private readonly List<string> _record = [];
     private readonly ItemSlot[] _bag = new ItemSlot[40];
     private readonly TradeBasket _basket = new(static item => item == 8);
-    private readonly TradeWindowController _window;
+    private readonly TradeGestures _window;
     private TraderView _trader = Stock(1L, [10, 500], [9, 2], [3, 4, 100]);
     private long _gold = 20L;
     private string _shown = string.Empty;
@@ -110,7 +109,7 @@ public sealed class MerchantRecordedRunTests
     public MerchantRecordedRunTests()
     {
         _traders = new FakeTraders(_calls);
-        _window = new TradeWindowController(_basket, _clock);
+        _window = new TradeGestures(_basket, _clock);
         _bag[10] = new ItemSlot(7, 20);
         _bag[11] = new ItemSlot(8, 5);
         _bag[12] = new ItemSlot(9, 1, UpgradeLevel: 2);

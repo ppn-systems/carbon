@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.Social;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -183,8 +181,8 @@ public sealed class WindowFocusControlsTests : IDisposable
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF rect = ForgeAnvilLayout.GetTabRect(ox, oy, tab);
         Vector2 at = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
-        HudPointer press = new(_world, Substitute.For<IGameplayController>(), Substitute.For<ITraderSession>(), Substitute.For<ISocialSession>(), at, Width, Height);
-        _hud.ForgeWindow.HandlePointer(in press).Should().BeTrue();
+        HudWindowInput press = new(at, Width, Height);
+        _hud.ForgeWindow.HandlePointer(_world, in press).Should().BeTrue();
     }
 
     private void OpenTrade(TraderView trader)

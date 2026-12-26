@@ -11,8 +11,8 @@ namespace Carbon.Desktop.VectorArt.Items;
 
 /// <summary>
 /// Forge enhancement drawn on the item itself (prompt #19): the item's metal takes the ramp of its level band
-/// (<see cref="EnhancementTierStyles"/>) while the outline stays as authored, from +7 a rim (<see cref="ForgeRim"/>) and
-/// a light sweep, and +10 adds three twinkling sparkle pixels along its blade or head. At Low quality only the ramp
+/// (<see cref="EnhancementTierStyles"/>) while the outline stays as authored, from +4 a rim (<see cref="ForgeRim"/>), from +7
+/// a light sweep too, and +10 adds three twinkling sparkle pixels along its blade or head. At Low quality only the ramp
 /// shows. Draws the item in place of
 /// <see cref="VectorRigRenderer.DrawItemIcon"/>; the same code draws held weapons. Nothing allocates.
 /// </summary>

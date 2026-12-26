@@ -66,7 +66,7 @@ public sealed class CharacterTab : HudPlayerTab
     /// <summary>Gets whether the question about a reset of the attributes is open.</summary>
     public bool IsCharacterRespecPopupOpen => _respec.IsOpen;
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
         if (p.Button != HudMouseButton.Left)
         {
@@ -75,17 +75,17 @@ public sealed class CharacterTab : HudPlayerTab
 
         if (_respec.IsOpen)
         {
-            if (_respec.Click(p.World, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
+            if (_respec.Click(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
             {
-                _ = p.Controller.TryRespecAttributes();
+                _ = session.TryRespecAttributes();
             }
         }
         else if (_attribute.Attribute is { } asked)
         {
-            ushort steps = _attribute.Click(p.World, p.Mouse, p.ViewportWidth, p.ViewportHeight, p.Shift, this.Now);
+            ushort steps = _attribute.Click(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, p.Shift, this.Now);
             if (steps > 0)
             {
-                _ = p.Controller.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)asked, steps);
+                _ = session.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)asked, steps);
             }
         }
         else if (!this.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
@@ -104,7 +104,7 @@ public sealed class CharacterTab : HudPlayerTab
         }
         else if (CharacterSheetModalWidget.TryHitTestRespecButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
-            if (AttributeRespec.HasAllocatedSteps(p.World))
+            if (AttributeRespec.HasAllocatedSteps(session))
             {
                 _attribute.Close();
                 _respec.Open(this.Now);
@@ -112,30 +112,30 @@ public sealed class CharacterTab : HudPlayerTab
         }
         else if (CharacterSheetModalWidget.TryHitTestStatPlusButton(p.Mouse, p.ViewportWidth, p.ViewportHeight, out PrimaryAttributeId attribute))
         {
-            this.RaiseAttribute(in p, attribute);
+            this.RaiseAttribute(session, attribute);
         }
 
         return true;
     }
 
     // More than one affordable step asks how many; exactly one is bought at once.
-    private void RaiseAttribute(in HudPointer p, PrimaryAttributeId attribute)
+    private void RaiseAttribute(IWorldSession session, PrimaryAttributeId attribute)
     {
-        if (p.World.Progression.Current is not { } progression)
+        if (session.Progression.Current is not { } progression)
         {
             return;
         }
 
         AttributeCostConfig cost = progression.AttributeSteps.GetAttributeCost(attribute);
-        uint steps = p.World.GetAttributePoints(attribute);
-        uint remaining = progression.AttributeSteps.GetRemainingSteps(attribute, steps, p.World.LocalPlayerPower);
-        if (remaining >= 2U && p.World.LocalPlayerPotential >= cost.ComputeBatchCost(steps, 2))
+        uint steps = session.GetAttributePoints(attribute);
+        uint remaining = progression.AttributeSteps.GetRemainingSteps(attribute, steps, session.LocalPlayerPower);
+        if (remaining >= 2U && session.LocalPlayerPotential >= cost.ComputeBatchCost(steps, 2))
         {
             this.OpenCharacterUpgradePopup(attribute);
         }
-        else if (remaining >= 1U && p.World.LocalPlayerPotential >= cost.ComputeStepCost(steps))
+        else if (remaining >= 1U && session.LocalPlayerPotential >= cost.ComputeStepCost(steps))
         {
-            _ = p.Controller.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)attribute, 1);
+            _ = session.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)attribute, 1);
         }
     }
 

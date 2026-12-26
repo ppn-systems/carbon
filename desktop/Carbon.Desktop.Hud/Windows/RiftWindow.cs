@@ -17,7 +17,27 @@ public sealed class RiftWindow : HudWindow
     private readonly HudSurface _surface;
     private readonly RiftModalWidget _widget = new();
 
+    private uint? _prompt;
+
     internal RiftWindow(HudSurface surface) => _surface = surface;
+
+    // ADR-106: an offer and a result bring the window up by themselves; a run or walking away from the keeper puts it away.
+    // What the session counted before the world was first shown is old news.
+    internal override void Sync(IWorldSession session, float dt)
+    {
+        RiftView rift = session.Rift.View;
+        _prompt ??= rift.Prompt;
+        if (rift.Prompt != _prompt)
+        {
+            _prompt = rift.Prompt;
+            this.Show(0UL);
+        }
+        else if (this.IsOpen &&
+                 (rift.Phase == RiftPhase.Run || (rift.Phase == RiftPhase.None && !StationNpcReach.IsWithin(session, this.NpcNetworkId))))
+        {
+            this.Registry.Close(this);
+        }
+    }
 
     internal override bool TakesPointerOnly => true;
 
@@ -35,10 +55,10 @@ public sealed class RiftWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => RiftWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
         RectangleF panel = RiftWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
-        RiftView view = p.World.Rift.View;
+        RiftView view = session.Rift.View;
         int tier = RiftModalWidget.ChosenTier(in view, this.Tier);
         switch (RiftModalWidget.HitTest(in view, in panel, p.Mouse, this.Tier))
         {
@@ -52,13 +72,13 @@ public sealed class RiftWindow : HudWindow
                 this.Tier = tier + 1;
                 break;
             case RiftWindowAction.Open:
-                _ = p.World.Rift.TrySend(RiftAction.Open, this.NpcNetworkId, (byte)tier);
+                _ = session.Rift.TrySend(RiftAction.Open, this.NpcNetworkId, (byte)tier);
                 break;
             case RiftWindowAction.Agree:
-                _ = p.World.Rift.TrySend(RiftAction.Agree, 0UL, 0);
+                _ = session.Rift.TrySend(RiftAction.Agree, 0UL, 0);
                 break;
             case RiftWindowAction.Decline:
-                _ = p.World.Rift.TrySend(RiftAction.Decline, 0UL, 0);
+                _ = session.Rift.TrySend(RiftAction.Decline, 0UL, 0);
                 break;
             case RiftWindowAction.None:
             default:

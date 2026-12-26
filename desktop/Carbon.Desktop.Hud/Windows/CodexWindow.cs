@@ -40,9 +40,9 @@ public sealed class CodexWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => CodexModalLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(in HudPointer p)
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
-        if (!_widget.HandleClick(p.Mouse, this.State, p.World, p.ViewportWidth, p.ViewportHeight))
+        if (!_widget.HandleClick(p.Mouse, this.State, session, p.ViewportWidth, p.ViewportHeight))
         {
             this.Registry.Close(this);
             return false;
@@ -51,9 +51,9 @@ public sealed class CodexWindow : HudWindow
         return true;
     }
 
-    internal override bool HandleWheel(in HudPointer p, int notches)
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
     {
-        _widget.HandleScroll(notches, p.Mouse, this.State, p.World, p.ViewportWidth, p.ViewportHeight);
+        _widget.HandleScroll(notches, p.Mouse, this.State, session, p.ViewportWidth, p.ViewportHeight);
         return true;
     }
 

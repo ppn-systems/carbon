@@ -3,20 +3,19 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Hud.Trade;
 using Carbon.Items.Containers;
 
-namespace Carbon.Desktop.Gameplay.Trade;
+namespace Carbon.Desktop.Hud.Trade;
 
 /// <summary>
 /// What the mouse does in the trader window (ADR-025 D18), apart from hit-testing: a click on a good adds a unit to the cart
 /// (Shift: 5); a click on a bag item moves a unit to the basket (Shift: the whole stack); dragging a bag item onto the
 /// "To sell" card moves the whole stack; −/+ adjust a line (Shift: by 10); Clear returns a side; only Buy and Sell send
-/// anything. Kept apart from <see cref="TradeInteraction"/> so it can be driven without a window.
+/// anything. Kept apart from <see cref="Windows.TradeWindow"/> so it can be driven without a window.
 /// </summary>
 /// <param name="basket">The staged basket and cart.</param>
 /// <param name="time">The clock a double click is told by.</param>
-internal sealed class TradeWindowController(TradeBasket basket, TimeProvider? time = null)
+internal sealed class TradeGestures(TradeBasket basket, TimeProvider? time = null)
 {
     /// <summary>UI: Shift+click on a stock row adds this many units.</summary>
     public const int BulkBuy = 5;
