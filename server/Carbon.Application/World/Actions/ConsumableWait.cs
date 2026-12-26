@@ -5,6 +5,7 @@ using Carbon.Application.World.Combat;
 using Carbon.Application.World.Hosting;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
+using Carbon.Primitives.Time;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Application.World.Actions;
@@ -26,7 +27,7 @@ internal sealed class ConsumableWait(AbilityCooldowns cooldowns, WorldTables tab
             float seconds = ConsumableCooldown.SecondsAfter(ConsumableRules.UseOf(item, entry));
             if (seconds > 0f)
             {
-                _cooldowns.Start(entity, AbilityIds.Consumable, (uint)Math.Max(15, (int)MathF.Round(tickRate * seconds)));
+                _cooldowns.Start(entity, AbilityIds.Consumable, (uint)Math.Max(15, (int)SimulationTicks.Nearest(seconds, tickRate)));
             }
         }
     }
