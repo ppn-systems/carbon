@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Testing;
 using FluentAssertions;
@@ -27,7 +25,7 @@ public sealed class TruncateToWidthTests
                 foreach (float scale in new[] { 1f, 1.25f })
                 {
                     UiText.TruncateToWidth(s_font, text, width, scale).Should().Be(
-                        Reference(s_font, text, width, scale),
+                        CutText.Of(s_font, text, width, scale),
                         $"'{text}' at width {width}, scale {scale} must truncate exactly as before");
                 }
             }
@@ -46,31 +44,5 @@ public sealed class TruncateToWidthTests
 
         long resultBytes = 22 + (2L * result.Length) + 8;
         window.Bytes.Should().BeLessThanOrEqualTo(resultBytes, $"only the returned string may be allocated (it was one string per step) ({window})");
-    }
-
-    // The implementation before PERF-9: one string.Concat per candidate length.
-    private static string Reference(BitmapFont font, string text, float maxWidth, float scale)
-    {
-        if (string.IsNullOrEmpty(text) || maxWidth <= 8f)
-        {
-            return string.Empty;
-        }
-
-        if (font.MeasureString(text, TextLayoutOptions.Default, scale).Width <= maxWidth)
-        {
-            return text;
-        }
-
-        const string ellipsis = "..";
-        for (int len = text.Length - 1; len > 0; len--)
-        {
-            string candidate = string.Concat(text.AsSpan(0, len), ellipsis);
-            if (font.MeasureString(candidate, TextLayoutOptions.Default, scale).Width <= maxWidth)
-            {
-                return candidate;
-            }
-        }
-
-        return ellipsis;
     }
 }

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Sources;
@@ -104,7 +103,7 @@ internal static class ItemCardDetails
             bool healthy = rules.Repair.GetDurabilityBand(item.Durability, max) == DurabilityBand.Healthy;
             content.Stat(
                 GameText.Get("tooltip.stat.durability"),
-                string.Create(CultureInfo.InvariantCulture, $"{MathF.Round(item.Durability)} / {MathF.Round(max)}"),
+                $"{GameText.Numbers.Quantity((long)MathF.Round(item.Durability))} / {GameText.Numbers.Quantity((long)MathF.Round(max))}",
                 healthy ? UiPalette.TextPrimary : DurabilityBarStyle.GetFill(rules.Repair, item.Durability, max));
         }
 

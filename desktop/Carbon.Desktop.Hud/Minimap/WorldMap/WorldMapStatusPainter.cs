@@ -113,11 +113,11 @@ internal sealed class WorldMapStatusPainter
                 return k.IsProc
                     ? GameText.Format(
                         "world_map.cursor_readout_zone",
-                        new TextArg("x", k.X),
-                        new TextArg("y", k.Y),
+                        TextArg.Ungrouped("x", k.X),
+                        TextArg.Ungrouped("y", k.Y),
                         new TextArg("biome", biomeText),
                         new TextArg("zone", GameText.Get(s_zoneKeys[k.Zone])))
-                    : GameText.Format("world_map.cursor_readout", new TextArg("x", k.X), new TextArg("y", k.Y), new TextArg("biome", biomeText));
+                    : GameText.Format("world_map.cursor_readout", TextArg.Ungrouped("x", k.X), TextArg.Ungrouped("y", k.Y), new TextArg("biome", biomeText));
             });
     }
 

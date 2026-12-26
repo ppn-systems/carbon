@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Graphics.Windowing.Configuration;
@@ -69,7 +68,7 @@ internal static class SettingsOptionLabels
         string[] text = new string[101];
         for (int i = 0; i <= 100; i++)
         {
-            text[i] = i.ToString(CultureInfo.InvariantCulture);
+            text[i] = NumberText.Ungrouped(i);
         }
 
         return text;

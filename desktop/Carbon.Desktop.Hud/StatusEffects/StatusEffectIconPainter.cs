@@ -170,8 +170,8 @@ internal sealed class StatusEffectIconPainter
         ColorRgba outline = UiPalette.TextOutline;
         if (effect.Stacks > 1)
         {
-            Span<char> stack = stackalloc char[4];
-            _ = effect.Stacks.TryFormat(stack, out int written, provider: System.Globalization.CultureInfo.InvariantCulture);
+            Span<char> stack = stackalloc char[NumberText.MaxLength];
+            int written = GameText.Numbers.Quantity(effect.Stacks, stack);
             ReadOnlySpan<char> stackSpan = stack[..written];
             float stackW = captionFont.MeasureString(stackSpan, TextLayoutOptions.Default, 1f).Width;
             spriteBatch.DrawOutlinedString(captionFont, stackSpan, new Vector2(MathF.Floor(rect.Right - stackW - 2f), rect.Y + 1f), UiPalette.TextPrimary, outline, 1, 1f);

@@ -1,16 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Maps;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Travel;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Windows;
@@ -114,7 +114,7 @@ public sealed class WaystoneWindow : HudWindow
                 int entry = WaystoneWindowModel.EntryAt(in view, Math.Min(state.WaystonePage, pages - 1), row);
                 if (entry >= 0 && entry != here && WaystoneWindowLayout.Row(in panel, row).Contains(p.Mouse))
                 {
-                    string target = WorldPortalTargets.WaystoneTravelPrefix + view.Entries[entry].Id.ToString(CultureInfo.InvariantCulture);
+                    string target = WorldPortalTargets.WaystoneTravelPrefix + NumberText.Ungrouped(view.Entries[entry].Id);
                     _ = p.Controller.RequestPortalInteractAsync(target, tileX, tileY);
                     state.ShowWaystoneModal = false;
                     break;

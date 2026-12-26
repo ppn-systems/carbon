@@ -2,10 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Social;
-using Carbon.Desktop.Abstractions.Formatting;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Ui.Controls;
@@ -30,7 +28,7 @@ internal sealed class SocialGuildDirectoryPage : ISocialPage
     private readonly CachedText _totalText = new();
     private readonly CachedText _detailRankText = new();
     private readonly CachedText _renownText = new();
-    private readonly CachedLabel<int>[] _ranks = CachedLabel<int>.Rows(CachedRows);
+    private readonly CachedLabel<(int Rank, int Version)>[] _ranks = CachedLabel<(int Rank, int Version)>.Rows(CachedRows);
     private readonly CachedLabel<(string Tag, string Name)>[] _titles = CachedLabel<(string Tag, string Name)>.Rows(CachedRows);
     private readonly CachedLabel<(string Leader, ulong Power, byte Online, int Version)>[] _subs =
         CachedLabel<(string Leader, ulong Power, byte Online, int Version)>.Rows(CachedRows);
@@ -234,7 +232,7 @@ internal sealed class SocialGuildDirectoryPage : ISocialPage
 
             // The guild's place in the ranking stands in the sign column.
             SocialControls.Line(
-                spriteBatch, fonts.Ui, _ranks[at].Get(entry.Rank, static k => k.ToString(CultureInfo.InvariantCulture)), row.X + SocialRow.SignInset,
+                spriteBatch, fonts.Ui, _ranks[at].Get((entry.Rank, GameText.Current.Version), static k => GameText.Numbers.Quantity(k.Rank)), row.X + SocialRow.SignInset,
                 row.Y + 15f, SocialRow.SignWidth, entry.Rank is >= 1 and <= 3 ? UiPalette.GoldText : UiPalette.TextMuted, UiMetrics.CaptionScale);
             SocialRow.DrawLines(
                 spriteBatch, fonts.Ui, in row, right, _titles[at].Get((entry.Tag, entry.Name), static k => $"[{k.Tag}] {k.Name}"), UiPalette.TextPrimary,
@@ -243,7 +241,7 @@ internal sealed class SocialGuildDirectoryPage : ISocialPage
                     static k => GameText.Format(
                         "social.directory.row_sub",
                         new TextArg("leader", k.Leader),
-                        new TextArg("power", PowerNumberFormatter.FormatCompact(k.Power)),
+                        TextArg.Compact("power", k.Power),
                         new TextArg("online", k.Online))),
                 frame.Pointer);
             float countX = row.Right - SocialRow.StatusWidth(fonts.Ui, count);
@@ -282,8 +280,8 @@ internal sealed class SocialGuildDirectoryPage : ISocialPage
                 new TextArg("members", k.Members),
                 new TextArg("max", k.Max),
                 new TextArg("online", k.Online),
-                new TextArg("power", PowerNumberFormatter.FormatCompact(k.Power)),
-                new TextArg("avg", PowerNumberFormatter.FormatCompact(k.Average)),
+                TextArg.Compact("power", k.Power),
+                TextArg.Compact("avg", k.Average),
                 new TextArg("founded", SocialTimeFormatter.FormatFoundedDate(k.Created))));
         SocialControls.Paragraph(spriteBatch, fonts.Ui, stats, new RectangleF(inner.X, inner.Y + 52f, inner.Width, 72f), UiPalette.TextPrimary);
 

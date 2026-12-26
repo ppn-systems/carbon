@@ -87,8 +87,8 @@ internal sealed class WorldBossWidget
                 if (boss.Phase == WorldBossPhase.Announced)
                 {
                     float tile = MathF.Max(1f, tileSize);
-                    TextArg x = new("x", (int)(boss.Position.X / tile));
-                    TextArg y = new("y", (int)(boss.Position.Y / tile));
+                    TextArg x = TextArg.Ungrouped("x", (int)(boss.Position.X / tile));
+                    TextArg y = TextArg.Ungrouped("y", (int)(boss.Position.Y / tile));
                     Draw(spriteBatch, font, _place.Format("world_boss.place", x, y), line, UiPalette.TextPrimary, 0.82f);
                     line.Y += LineHeight;
                     Draw(spriteBatch, font, _verdict.Format("world_boss.see_map"), line, UiPalette.TextMuted, 0.78f);

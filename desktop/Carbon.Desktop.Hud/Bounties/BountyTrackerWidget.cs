@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Items;
 using Carbon.Desktop.Abstractions.Localization;
@@ -215,7 +214,7 @@ internal sealed class BountyTrackerWidget
         string target = BountyTextFormatter.ResolveTargetName(world, c.ObjectiveKind, c.TargetId);
         string count = ready
             ? _readyLabel.Format("bounty.ready")
-            : string.Create(CultureInfo.InvariantCulture, $"{c.CurrentCount}/{c.RequiredCount}");
+            : $"{GameText.Numbers.Quantity(c.CurrentCount)}/{GameText.Numbers.Quantity(c.RequiredCount)}";
 
         _rowLangVersions[row] = langVersion;
         _rowItemCounts[row] = itemCount;

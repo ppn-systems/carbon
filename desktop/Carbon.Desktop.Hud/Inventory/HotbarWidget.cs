@@ -4,7 +4,6 @@ using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Abstractions.Localization;
 using System;
-using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
@@ -243,13 +242,13 @@ internal sealed class HotbarWidget
             ItemCell.DrawText(spriteBatch, skin, fonts, in slot, in state, GameText.CompactKeyName(GameAction.Hotbar1 + i), color);
         }
 
-        Span<char> qtyBuffer = stackalloc char[12];
+        Span<char> qtyBuffer = stackalloc char[NumberText.MaxLength + 1];
         for (int i = 0; _extras && i < SlotCount; i++)
         {
             if (_reactions.TryGain(i, _reduceMotion, out int amount, out float rise, out float alpha))
             {
                 qtyBuffer[0] = '+';
-                _ = amount.TryFormat(qtyBuffer[1..], out int length, provider: CultureInfo.CurrentCulture);
+                int length = GameText.Numbers.Quantity(amount, qtyBuffer[1..]);
                 ReadOnlySpan<char> label = qtyBuffer[..(length + 1)];
                 RectangleF slot = SlotRect(i, inventory.SelectedHotbarSlot, viewportWidth, viewportHeight);
                 float width = numericFont.MeasureString(label, TextLayoutOptions.Default, 1f).Width;
