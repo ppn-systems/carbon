@@ -158,14 +158,14 @@ public sealed class BountyContractWaitsTests
         s.WindToDay(5);
         s.Enter(s.Home);
         (byte slot, BountyContractEntry accepted) = await s.AcceptHuntAsync(s.Home, kills: 1).ConfigureAwait(true);
-        await s.Home.BountyCoordinator.FlushDirtyAsync().ConfigureAwait(true);
+        await s.Home.BountyBook.FlushDirtyAsync().ConfigureAwait(true);
         for (int i = 0; i < accepted.RequiredCount; i++)
         {
             s.Kill(s.Home, accepted.TargetId);
         }
 
         TaskCompletionSource write = store.HoldNextWrite();
-        Task completion = s.Home.BountyCoordinator.FlushDirtyAsync();
+        Task completion = s.Home.BountyBook.FlushDirtyAsync();
         s.WindToDay(7);
         Task<WorldBountyOutcome> claim = s.ActAsync(s.Home, BountyActionKind.Claim, slot);
         write.SetException(new IOException("the store is down"));
@@ -226,7 +226,7 @@ public sealed class BountyContractWaitsTests
         first.GetCharacterContracts(hero, 1).Should().NotEqual(second.GetCharacterContracts(hero, 1));
 
         static BountyService Service(ulong bootSalt) =>
-            new(new GameplayEntropy(TestGameplayEntropy.Key(1UL), bootSalt, TestWorld.TickRate), TestGameplayEntropy.Key(1UL), new InMemoryBountyStore());
+            new(new GameplayEntropy(TestGameplayEntropy.Key(1UL), bootSalt, TestWorld.TickRate), TestGameplayEntropy.Key(1UL));
     }
 
     // A store whose next write waits, and fails or succeeds as the test says.
@@ -314,7 +314,7 @@ public sealed class BountyContractWaitsTests
 
         public async Task SignOutAsync(AuthoritativeWorld world)
         {
-            await world.BountyCoordinator.FlushDirtyAsync().ConfigureAwait(true);
+            await world.BountyBook.FlushDirtyAsync().ConfigureAwait(true);
             _hero = this.Leave(world);
         }
 
@@ -322,13 +322,13 @@ public sealed class BountyContractWaitsTests
         {
             _hero = this.Leave(from);
             this.Enter(to);
-            await to.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+            await to.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
         }
 
         public void Kill(AuthoritativeWorld world, ushort archetypeId)
         {
             world.Players.TryGetByConnection(Connection, out PlayerState? hunter).Should().BeTrue();
-            world.BountyCoordinator.OnMonsterKilledLocked(hunter!, archetypeId);
+            world.BountyKills.OnMonsterKilledLocked(hunter!, archetypeId);
         }
 
         // Accepts the first hunt that takes at least so many kills.

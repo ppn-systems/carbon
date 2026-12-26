@@ -6,65 +6,345 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.Bounties;
 using Carbon.Application.World.Persistence;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
+using Carbon.Economy.Bounties;
+using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Bounties;
 
 /// <summary>
-/// The bounty progress in memory, one book for all worlds that share a bounty store: a character who travels keeps their
-/// progress, also while it is being written or could not be written. A character's entry is dropped once they are in no
-/// world and the store has everything. Members named <c>Locked</c> and the state they reach need <see cref="Gate"/>.
+/// The bounty progress of all worlds that share a bounty store, and the only class that loads and writes it: a character who
+/// travels keeps their progress, also while it is being written or could not be written. A character's day is dropped once
+/// they are in no world and the store has everything. Its lock is taken inside the world lock, never the other way round.
 /// </summary>
 internal sealed class BountyProgressBook
 {
+    private readonly IBountyStore _store;
+    private readonly IBountyDealer _dealer;
+    private readonly Lock _gate = new();
+    private readonly Dictionary<Guid, Entry> _entries = new();
+
+    // Rows of a day a board left, or whose write failed, still to be written.
+    private readonly Dictionary<(Guid CharacterId, int DayNumber, byte SlotIndex), BountyProgressRecord> _unwritten = new();
+    private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _hydrateLocks = new();
+    private readonly ConcurrentDictionary<Guid, Task> _pendingHydrations = new();
+    private readonly FlushTurns _flushes = new();
+
     // Only the one flush whose turn it is fills, writes and ends the batch.
-    private readonly List<Character> _writing = new();
+    private readonly List<BountyProgressRecord> _batch = new();
+    private readonly List<Entry> _writing = new();
 
-    public Lock Gate { get; } = new();
+    // Filled and emptied under the lock.
+    private readonly List<BountyRow> _rows = new();
 
-    public Dictionary<Guid, Character> States { get; } = new();
-
-    /// <summary>Rows of a day the board left, or whose write failed, still to be written.</summary>
-    public Dictionary<(Guid CharacterId, int DayNumber, byte SlotIndex), BountyProgressRecord> Dirty { get; } = new();
-
-    public ConcurrentDictionary<Guid, SemaphoreSlim> HydrateLocks { get; } = new();
-
-    public ConcurrentDictionary<Guid, Task> PendingHydrations { get; } = new();
-
-    public FlushTurns Flushes { get; } = new();
-
-    public List<BountyProgressRecord> Batch { get; } = new();
-
-    public bool HasDirtySlots { get; set; }
-
-    public Character GetOrCreateLocked(Guid characterId)
+    public BountyProgressBook(IBountyStore store, IBountyDealer dealer)
     {
-        if (!this.States.TryGetValue(characterId, out Character? state))
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(dealer);
+        _store = store;
+        _dealer = dealer;
+    }
+
+    /// <summary>
+    /// Forgets the boards of earlier runs (boot). The day counter starts again with each run (ADR-077), so their rows would
+    /// come back when its day numbers come round: none is kept but a board that holds a contract, which waits for its hunter.
+    /// </summary>
+    public Task ForgetEarlierRunsAsync(CancellationToken ct) => _store.DeleteBeforeDayAsync(int.MaxValue, ct);
+
+    /// <summary>Loads the day of a character who entered <paramref name="world"/>, off the tick, so that no kill loads it.</summary>
+    public void OnPlayerEntered(Guid characterId, object world, int today, ILogger logger)
+    {
+        lock (_gate)
         {
-            state = new Character();
-            this.States[characterId] = state;
+            Entry entry = this.GetOrCreateLocked(characterId);
+            entry.Holder = world;
+            if (entry.IsHydrating || entry.Day.IsLoaded)
+            {
+                return;
+            }
+
+            entry.IsHydrating = true;
         }
 
-        return state;
+        _pendingHydrations[characterId] = this.HydrateInBackgroundAsync(characterId, today, logger);
     }
 
-    public void StageDirtyLocked(BountyProgressRecord record)
+    /// <summary>
+    /// Lets go of a character who left <paramref name="world"/>. Progress that is not in the store yet stays here, where the
+    /// next world finds it, until a flush has written it.
+    /// </summary>
+    public void OnPlayerRemovedLocked(Guid characterId, object world)
     {
-        this.Dirty[(record.CharacterId, record.DayNumber, record.SlotIndex)] = record;
-        this.HasDirtySlots = true;
+        lock (_gate)
+        {
+            if (_entries.TryGetValue(characterId, out Entry? entry) && ReferenceEquals(entry.Holder, world))
+            {
+                entry.Holder = null;
+                this.DropIfSavedLocked(characterId);
+            }
+        }
     }
 
-    public void DropIfSavedLocked(Guid characterId)
+    /// <summary>Awaits the loads that entering players started.</summary>
+    public async Task WaitForPendingHydrationsAsync()
     {
-        if (!this.States.TryGetValue(characterId, out Character? state) ||
-            state.Holder is not null || state.IsHydrating || state.IsWriting || state.DirtySlotMask != 0 || state.MetaDirty)
+        foreach (KeyValuePair<Guid, Task> pending in _pendingHydrations)
+        {
+            await pending.Value.ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Loads the day of a character if it is not here, and starts the day it should stand on.</summary>
+    public async Task EnsureHydratedAsync(Guid characterId, int today, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            if (_entries.TryGetValue(characterId, out Entry? loaded) && !loaded.IsHydrating && loaded.Day.IsLoaded)
+            {
+                this.MoveLocked(characterId, loaded, today);
+                return;
+            }
+        }
+
+        SemaphoreSlim sem = _hydrateLocks.GetOrAdd(characterId, static _ => new SemaphoreSlim(1, 1));
+        await sem.WaitAsync(ct).ConfigureAwait(false);
+        bool filled = false;
+        try
+        {
+            lock (_gate)
+            {
+                Entry entry = this.GetOrCreateLocked(characterId);
+                if (!entry.IsHydrating && entry.Day.IsLoaded)
+                {
+                    filled = true;
+                    return;
+                }
+
+                entry.IsHydrating = true;
+            }
+
+            IReadOnlyList<BountyProgressRecord> records = await _store.LoadBoardAsync(characterId, today, ct).ConfigureAwait(false);
+            BountyRow[] rows = new BountyRow[records.Count];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                BountyProgressRecord record = records[i];
+                rows[i] = new BountyRow(record.DayNumber, record.SlotIndex, record.State, record.Progress);
+            }
+
+            lock (_gate)
+            {
+                Entry entry = this.GetOrCreateLocked(characterId);
+                entry.Day.Load(characterId, rows, today, _dealer);
+                entry.IsHydrating = false;
+                filled = true;
+
+                // The character may have left while the rows were read.
+                this.DropIfSavedLocked(characterId);
+            }
+        }
+        finally
+        {
+            // A load that failed or was cancelled must not leave the entry loading: no kill would count in any world.
+            if (!filled)
+            {
+                lock (_gate)
+                {
+                    if (_entries.TryGetValue(characterId, out Entry? unfilled))
+                    {
+                        unfilled.IsHydrating = false;
+                        this.DropIfSavedLocked(characterId);
+                    }
+                }
+            }
+
+            _ = sem.Release();
+        }
+    }
+
+    /// <summary>The board as a client of <paramref name="world"/> sees it, on the day it stands on.</summary>
+    public (int DayNumber, byte TurnsUsed, BountyContractEntry[] Entries) Show(Guid characterId, object world, int today, long goldCap)
+    {
+        lock (_gate)
+        {
+            Entry entry = this.GetOrCreateLocked(characterId);
+            entry.Holder = world;
+            BountyDay day = entry.Day;
+            if (day.IsLoaded && !entry.IsHydrating)
+            {
+                this.MoveLocked(characterId, entry, today);
+            }
+
+            return (day.IsLoaded ? day.Number : today, day.TurnsUsed, day.Offers(characterId, today, goldCap, _dealer));
+        }
+    }
+
+    /// <summary>Accepts a contract of the day the request of <paramref name="today"/> was made on.</summary>
+    public OpStatus Accept(Guid characterId, object world, int today, int slot)
+    {
+        lock (_gate)
+        {
+            return this.TryOpenLocked(characterId, world, today, out Entry? entry)
+                ? this.EndActionLocked(characterId, entry, today, entry.Day.Accept(characterId, slot, _dealer))
+                : OpStatus.Conflict;
+        }
+    }
+
+    /// <summary>Gives up a contract.</summary>
+    public OpStatus GiveUp(Guid characterId, object world, int today, int slot)
+    {
+        lock (_gate)
+        {
+            return this.TryOpenLocked(characterId, world, today, out Entry? entry)
+                ? this.EndActionLocked(characterId, entry, today, entry.Day.GiveUp(slot))
+                : OpStatus.Conflict;
+        }
+    }
+
+    /// <summary>
+    /// Claims a completed contract: <paramref name="pay"/> says whether it could be paid, and only then the slot opens. It
+    /// runs under the book's lock, so that no other request sees the contract between the two.
+    /// </summary>
+    public OpStatus Claim<TState>(
+        Guid characterId, object world, int today, int slot, TState state, Func<TState, BountyContractTemplate, OpStatus> pay)
+    {
+        lock (_gate)
+        {
+            if (!this.TryOpenLocked(characterId, world, today, out Entry? entry) || entry.Day.StateOf(slot) != BountySlotState.Completed)
+            {
+                return OpStatus.Conflict;
+            }
+
+            OpStatus paid = pay(state, entry.Day.Contract(slot));
+            return paid == OpStatus.Ok ? this.EndActionLocked(characterId, entry, today, entry.Day.Claim(slot)) : paid;
+        }
+    }
+
+    /// <summary>
+    /// Counts a kill, on whatever day the board stands: an accepted contract waits for its hunter. Allocates nothing.
+    /// </summary>
+    public BountyKill CountKill(Guid characterId, ushort archetypeId)
+    {
+        lock (_gate)
+        {
+            return _entries.TryGetValue(characterId, out Entry? entry) && !entry.IsHydrating
+                ? entry.Day.CountKill(archetypeId)
+                : BountyKill.None;
+        }
+    }
+
+    /// <summary>Writes what changed of every character.</summary>
+    public Task FlushDirtyAsync(CancellationToken ct = default) =>
+        _flushes.RunAsync(token => this.FlushAsync(only: null, token), ct);
+
+    /// <summary>Writes what changed of one character, before they move to another world (ADR-050).</summary>
+    public Task FlushCharacterDirtyAsync(Guid characterId, CancellationToken ct = default) =>
+        _flushes.RunAsync(token => this.FlushAsync(characterId, token), ct);
+
+    // A claim's flush, a transfer's and the periodic one of every world share a buffer, and an older row written after a
+    // claimed one would pay the bounty again: one at a time.
+    private async Task FlushAsync(Guid? only, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            this.DrainLocked(only);
+        }
+
+        int written = 0;
+        try
+        {
+            for (int i = 0; i < _batch.Count; i++)
+            {
+                await _store.UpsertAsync(_batch[i], ct).ConfigureAwait(false);
+                written++;
+            }
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                this.EndWriteLocked(written);
+            }
+        }
+    }
+
+    private async Task HydrateInBackgroundAsync(Guid characterId, int today, ILogger logger)
+    {
+        try
+        {
+            await this.EnsureHydratedAsync(characterId, today, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            logger.LogWarning(ex, "Background bounty hydration failed for character {CharacterId}.", characterId);
+        }
+        finally
+        {
+            _ = _pendingHydrations.TryRemove(characterId, out _);
+        }
+    }
+
+    // A day that changed since the request was made leaves nothing to act on.
+    private bool TryOpenLocked(Guid characterId, object world, int today, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Entry? entry)
+    {
+        if (!_entries.TryGetValue(characterId, out entry) || entry.IsHydrating || !entry.Day.StandsOn(today))
+        {
+            return false;
+        }
+
+        entry.Holder = world;
+        return true;
+    }
+
+    // A board whose contract has ended goes on to today at once.
+    private OpStatus EndActionLocked(Guid characterId, Entry entry, int today, bool done)
+    {
+        if (!done)
+        {
+            return OpStatus.Conflict;
+        }
+
+        this.MoveLocked(characterId, entry, today);
+        return OpStatus.Ok;
+    }
+
+    private Entry GetOrCreateLocked(Guid characterId)
+    {
+        if (!_entries.TryGetValue(characterId, out Entry? entry))
+        {
+            entry = new Entry();
+            _entries[characterId] = entry;
+        }
+
+        return entry;
+    }
+
+    // What the board leaves unsaved of the day it was on is staged, then it turns.
+    private void MoveLocked(Guid characterId, Entry entry, int today)
+    {
+        _rows.Clear();
+        if (!entry.Day.MoveTo(characterId, today, _dealer, _rows))
         {
             return;
         }
 
-        foreach ((Guid owner, _, _) in this.Dirty.Keys)
+        for (int i = 0; i < _rows.Count; i++)
+        {
+            BountyProgressRecord record = Record(characterId, _rows[i]);
+            _unwritten[(record.CharacterId, record.DayNumber, record.SlotIndex)] = record;
+        }
+    }
+
+    private void DropIfSavedLocked(Guid characterId)
+    {
+        if (!_entries.TryGetValue(characterId, out Entry? entry) ||
+            entry.Holder is not null || entry.IsHydrating || entry.IsWriting || entry.Day.HasChanges)
+        {
+            return;
+        }
+
+        foreach ((Guid owner, _, _) in _unwritten.Keys)
         {
             if (owner == characterId)
             {
@@ -72,67 +352,82 @@ internal sealed class BountyProgressBook
             }
         }
 
-        _ = this.States.Remove(characterId);
+        _ = _entries.Remove(characterId);
 
         // Not disposed: a board request may be waiting on it, and only a release wakes it.
-        _ = this.HydrateLocks.TryRemove(characterId, out _);
+        _ = _hydrateLocks.TryRemove(characterId, out _);
     }
 
-    /// <summary>Fills <see cref="Batch"/> with what is to be written, of one character or of all.</summary>
-    public void DrainDirtyLocked(Guid? only)
+    // Fills the batch with what is to be written, of one character or of all: staged rows first, then what the days list.
+    private void DrainLocked(Guid? only)
     {
-        this.Batch.Clear();
+        _batch.Clear();
         _writing.Clear();
-        if (!this.HasDirtySlots)
+        foreach (KeyValuePair<(Guid CharacterId, int DayNumber, byte SlotIndex), BountyProgressRecord> staged in _unwritten)
         {
-            return;
-        }
-
-        foreach (KeyValuePair<(Guid CharacterId, int DayNumber, byte SlotIndex), BountyProgressRecord> kvp in this.Dirty)
-        {
-            if (only is null || kvp.Key.CharacterId == only)
+            if (only is null || staged.Key.CharacterId == only)
             {
-                this.Batch.Add(kvp.Value);
+                _batch.Add(staged.Value);
             }
         }
 
-        for (int i = 0; i < this.Batch.Count; i++)
+        for (int i = 0; i < _batch.Count; i++)
         {
-            _ = this.Dirty.Remove((this.Batch[i].CharacterId, this.Batch[i].DayNumber, this.Batch[i].SlotIndex));
-            if (this.States.TryGetValue(this.Batch[i].CharacterId, out Character? staged))
+            _ = _unwritten.Remove((_batch[i].CharacterId, _batch[i].DayNumber, _batch[i].SlotIndex));
+            if (_entries.TryGetValue(_batch[i].CharacterId, out Entry? entry))
             {
-                this.MarkWritingLocked(staged);
+                this.MarkWritingLocked(entry);
             }
         }
 
         if (only is { } one)
         {
-            if (this.States.TryGetValue(one, out Character? state))
+            if (_entries.TryGetValue(one, out Entry? entry))
             {
-                this.DrainLocked(one, state);
+                this.TakeLocked(one, entry);
             }
 
             return;
         }
 
-        foreach (KeyValuePair<Guid, Character> kvp in this.States)
+        foreach (KeyValuePair<Guid, Entry> pair in _entries)
         {
-            this.DrainLocked(kvp.Key, kvp.Value);
+            this.TakeLocked(pair.Key, pair.Value);
         }
-
-        this.HasDirtySlots = false;
     }
 
-    /// <summary>Stages again what was not written, and drops the characters who are gone and saved.</summary>
-    public void EndWriteLocked(int written)
+    private void TakeLocked(Guid characterId, Entry entry)
+    {
+        if (!entry.Day.HasChanges)
+        {
+            return;
+        }
+
+        _rows.Clear();
+        entry.Day.TakeChanges(_rows);
+        for (int i = 0; i < _rows.Count; i++)
+        {
+            _batch.Add(Record(characterId, _rows[i]));
+        }
+
+        this.MarkWritingLocked(entry);
+    }
+
+    private void MarkWritingLocked(Entry entry)
+    {
+        entry.IsWriting = true;
+        _writing.Add(entry);
+    }
+
+    // Stages again what was not written, and drops the characters who are gone and saved.
+    private void EndWriteLocked(int written)
     {
         // Last first, and never over a row that is already staged: that one is newer. A claim staged while the write was
         // under way must not be covered by the "completed" row that failed.
-        for (int i = this.Batch.Count - 1; i >= written; i--)
+        for (int i = _batch.Count - 1; i >= written; i--)
         {
-            BountyProgressRecord unwritten = this.Batch[i];
-            _ = this.Dirty.TryAdd((unwritten.CharacterId, unwritten.DayNumber, unwritten.SlotIndex), unwritten);
-            this.HasDirtySlots = true;
+            BountyProgressRecord record = _batch[i];
+            _ = _unwritten.TryAdd((record.CharacterId, record.DayNumber, record.SlotIndex), record);
         }
 
         for (int i = 0; i < _writing.Count; i++)
@@ -140,127 +435,27 @@ internal sealed class BountyProgressBook
             _writing[i].IsWriting = false;
         }
 
-        for (int i = 0; i < this.Batch.Count; i++)
+        for (int i = 0; i < _batch.Count; i++)
         {
-            this.DropIfSavedLocked(this.Batch[i].CharacterId);
+            this.DropIfSavedLocked(_batch[i].CharacterId);
         }
 
         _writing.Clear();
-        this.Batch.Clear();
+        _batch.Clear();
     }
 
-    /// <summary>Stages what of the character's board is not saved, before the board turns to another day.</summary>
-    public void StageLocked(Guid characterId, Character state)
+    private static BountyProgressRecord Record(Guid characterId, in BountyRow row) =>
+        new(characterId, row.DayNumber, row.SlotIndex, row.State, row.Progress);
+
+    private sealed class Entry
     {
-        List<BountyProgressRecord> unsaved = new();
-        TakeUnsaved(characterId, state, unsaved);
-        for (int i = 0; i < unsaved.Count; i++)
-        {
-            this.StageDirtyLocked(unsaved[i]);
-        }
-    }
+        public BountyDay Day { get; } = new();
 
-    private void MarkWritingLocked(Character state)
-    {
-        state.IsWriting = true;
-        _writing.Add(state);
-    }
+        public bool IsHydrating { get; set; }
 
-    private void DrainLocked(Guid characterId, Character state)
-    {
-        if (state.DirtySlotMask == 0 && !state.MetaDirty)
-        {
-            return;
-        }
+        public bool IsWriting { get; set; }
 
-        TakeUnsaved(characterId, state, this.Batch);
-        this.MarkWritingLocked(state);
-    }
-
-    // The stamp goes before the contract it rolled, and the turn counter after its slots.
-    private static void TakeUnsaved(Guid characterId, Character state, List<BountyProgressRecord> into)
-    {
-        if (state.MetaDirty)
-        {
-            into.Add(BoardRow(characterId, state, BountyBoardRows.RollStamp, state.RollStamp));
-
-            // Before the slot that says the contract is accepted: a stop between them leaves it to be accepted again.
-            for (int i = 0; i < BountyService.DailySlotCount; i++)
-            {
-                if (BountySlotStates.Holds(state.Slots[i].State))
-                {
-                    into.Add(BoardRow(characterId, state, BountyBoardRows.HeldTarget, state.Templates[i].TargetId));
-                    into.Add(BoardRow(characterId, state, BountyBoardRows.HeldCount, state.Templates[i].RequiredCount));
-                }
-            }
-        }
-
-        for (byte i = 0; i < BountyService.DailySlotCount; i++)
-        {
-            if ((state.DirtySlotMask & (1 << i)) != 0)
-            {
-                into.Add(new BountyProgressRecord(characterId, state.BoardDay, i, state.Slots[i].State, state.Slots[i].Progress));
-            }
-        }
-
-        if (state.MetaDirty)
-        {
-            into.Add(BoardRow(characterId, state, BountyBoardRows.TurnsUsed, state.DailyTurnsUsed));
-            state.MetaDirty = false;
-        }
-
-        state.DirtySlotMask = 0;
-    }
-
-    private static BountyProgressRecord BoardRow(Guid characterId, Character state, byte row, ushort value) =>
-        new(characterId, state.BoardDay, row, BountySlotState.Available, value);
-
-    internal struct SlotState
-    {
-        public BountySlotState State;
-        public ushort Progress;
-    }
-
-    internal sealed class Character
-    {
-        public readonly SlotState[] Slots = new SlotState[BountyService.DailySlotCount];
-        public readonly BountyContractTemplate[] Templates = new BountyContractTemplate[BountyService.DailySlotCount];
-        /// <summary>The day the board shows, zero until it is loaded.</summary>
-        public int BoardDay;
-        public ushort RollStamp;
-        public byte DailyTurnsUsed;
-        public byte AcceptedSlotMask;
-        public byte DirtySlotMask;
-        public bool MetaDirty;
-        public bool IsHydrating;
-        public bool IsWriting;
-
-        /// <summary>The world's coordinator that has the character, or <see langword="null"/>.</summary>
-        public object? Holder;
-
-        public bool HoldsContract
-        {
-            get
-            {
-                for (int i = 0; i < this.Slots.Length; i++)
-                {
-                    if (BountySlotStates.Holds(this.Slots[i].State))
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
-            }
-        }
-
-        /// <summary>Empties the board for <paramref name="day"/>.</summary>
-        public void Clear(int day)
-        {
-            Array.Clear(this.Slots);
-            this.DailyTurnsUsed = 0;
-            this.AcceptedSlotMask = 0;
-            this.BoardDay = day;
-        }
+        /// <summary>The world that has the character, or <see langword="null"/>.</summary>
+        public object? Holder { get; set; }
     }
 }

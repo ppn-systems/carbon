@@ -41,7 +41,7 @@ internal sealed class MonsterRewardService
     private readonly GameplayEntropy _entropy;
     private readonly WorldTables _tables;
     private readonly PartyShare _partyShare;
-    private readonly WorldBountyCoordinator _worldBounties;
+    private readonly BountyKillCounter _bountyKills;
     private readonly CodexDiscoveries _codex;
     private readonly WorldLifecycleEventBuffer _lifecycleEvents;
     private readonly Func<bool> _isObserved;
@@ -70,7 +70,7 @@ internal sealed class MonsterRewardService
         GameplayEntropy entropy,
         WorldTables tables,
         PartyShare partyShare,
-        WorldBountyCoordinator worldBounties,
+        BountyKillCounter bountyKills,
         CodexDiscoveries codex,
         WorldLifecycleEventBuffer lifecycleEvents,
         Func<bool> isObserved,
@@ -97,7 +97,7 @@ internal sealed class MonsterRewardService
         _entropy = entropy;
         _tables = tables;
         _partyShare = partyShare;
-        _worldBounties = worldBounties;
+        _bountyKills = bountyKills;
         _codex = codex;
         _lifecycleEvents = lifecycleEvents;
         _isObserved = isObserved;
@@ -247,7 +247,7 @@ internal sealed class MonsterRewardService
                 MonsterId: monsterId));
         }
 
-        _worldBounties.OnMonsterKilledLocked(attacker, meta.ArchetypeId);
+        _bountyKills.OnMonsterKilledLocked(attacker, meta.ArchetypeId);
         _codex.RecordMonsterKillLocked(attacker, meta.ArchetypeId);
         _deeds.RecordDeed(attacker, AchievementDeed.MonsterKilled, meta.ArchetypeId);
         _deeds.RecordQuestDeed(attacker, PlayerDeed.Kill, meta.ArchetypeId);
@@ -259,7 +259,7 @@ internal sealed class MonsterRewardService
             PlayerState member = share[i];
             if (member != attacker)
             {
-                _worldBounties.OnMonsterKilledLocked(member, meta.ArchetypeId);
+                _bountyKills.OnMonsterKilledLocked(member, meta.ArchetypeId);
                 _codex.RecordMonsterKillLocked(member, meta.ArchetypeId);
                 _deeds.RecordDeed(member, AchievementDeed.MonsterKilled, meta.ArchetypeId);
                 _deeds.RecordQuestDeed(member, PlayerDeed.Kill, meta.ArchetypeId);

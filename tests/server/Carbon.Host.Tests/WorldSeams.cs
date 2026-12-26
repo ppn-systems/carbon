@@ -63,7 +63,9 @@ internal static class WorldSeams
 
         internal CreativeModes CreativeModes => world.Features.CreativeModes;
 
-        internal WorldBountyCoordinator BountyCoordinator => world.Features.WorldBounties;
+        internal BountyProgressBook BountyBook => world.Features.BountyBook!;
+
+        internal BountyKillCounter BountyKills => world.Features.BountyKills;
 
         internal TowerService Towers => world.Features.Tower;
 

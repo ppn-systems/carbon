@@ -158,7 +158,7 @@ public sealed class BountyDayStartTests
         public void Kill(ushort archetypeId)
         {
             this.World.Players.TryGetByConnection(Connection, out PlayerState? state).Should().BeTrue();
-            this.World.BountyCoordinator.OnMonsterKilledLocked(state!, archetypeId);
+            this.World.BountyKills.OnMonsterKilledLocked(state!, archetypeId);
         }
 
         // A write that fails is left dirty, which is what the test is about.
@@ -166,7 +166,7 @@ public sealed class BountyDayStartTests
         {
             try
             {
-                await this.World.BountyCoordinator.FlushDirtyAsync().ConfigureAwait(true);
+                await this.World.BountyBook.FlushDirtyAsync().ConfigureAwait(true);
             }
             catch (IOException)
             {
@@ -177,7 +177,7 @@ public sealed class BountyDayStartTests
         {
             this.World.TrySnapshotAndLeaveForTransfer(Connection, out CharacterRecord? snapshot, out _, out _).Should().BeTrue();
             this.World.TryEnterWorld(Connection, snapshot!).Status.Should().Be(OpStatus.Ok);
-            await this.World.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+            await this.World.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
         }
     }
 }

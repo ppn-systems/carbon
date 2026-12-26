@@ -29,7 +29,7 @@ internal sealed class WorldSaveService
     private readonly TreasureHuntLedger _treasureLedger;
     private readonly CharacterPersistenceService _persistence;
     private readonly WorldPersistenceFlusher _flusher;
-    private readonly WorldBountyCoordinator _worldBounties;
+    private readonly BountyProgressBook? _bounties;
     private readonly CodexSaver _codex;
     private readonly TowerBests _towerBests;
     private readonly RiftService _rift;
@@ -49,7 +49,7 @@ internal sealed class WorldSaveService
         TreasureHuntLedger treasureLedger,
         CharacterPersistenceService persistence,
         WorldPersistenceFlusher flusher,
-        WorldBountyCoordinator worldBounties,
+        BountyProgressBook? bounties,
         CodexSaver codex,
         TowerBests towerBests,
         RiftService rift,
@@ -65,7 +65,7 @@ internal sealed class WorldSaveService
         _treasureLedger = treasureLedger;
         _persistence = persistence;
         _flusher = flusher;
-        _worldBounties = worldBounties;
+        _bounties = bounties;
         _codex = codex;
         _towerBests = towerBests;
         _rift = rift;
@@ -309,7 +309,10 @@ internal sealed class WorldSaveService
 
         try
         {
-            await _worldBounties.FlushDirtyAsync(ct).ConfigureAwait(false);
+            if (_bounties is not null)
+            {
+                await _bounties.FlushDirtyAsync(ct).ConfigureAwait(false);
+            }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

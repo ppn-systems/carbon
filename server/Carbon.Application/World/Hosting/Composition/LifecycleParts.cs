@@ -11,7 +11,7 @@ internal sealed class LifecycleParts
     {
 
         this.Saves = new Persistence.WorldSaveService(
-            built.Gate, built.Ground.Players, built.Station.TraderSales, built.Station.TreasureLedger, built.Character.Persistence, built.Ground.Flusher, built.Settlement.WorldBounties, built.Character.CodexSaver, built.Character.TowerBests, built.Arena.Rift, built.Character.Owed, built.Ground.Clock, built.Ground.Time,
+            built.Gate, built.Ground.Players, built.Station.TraderSales, built.Station.TreasureLedger, built.Character.Persistence, built.Ground.Flusher, built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver, built.Character.TowerBests, built.Arena.Rift, built.Character.Owed, built.Ground.Clock, built.Ground.Time,
             built.Arena.Warfield,
             built.Ground.Logger);
         built.Character.LateSaves.Set(this.Saves);
@@ -27,7 +27,7 @@ internal sealed class LifecycleParts
         ConnectionRelease release = new(built.Station.FurnaceWatchers, built.Station.Chests, built.Settlement.Replication, built.Ground.ChunkWorld);
         this.Departure = new PlayerDepartureService(
             built.Ground.Players, built.Character.PlayerTrade, built.Defence.Duels, this.Record,
-            new DepartureCleanup(built.Arena.Warfield, built.Treasure.MapStudy, built.Treasure.Hunts, built.Treasure.Prize, built.Settlement.WorldBounties, built.Character.CodexSaver, built.Pet.PetSpawner), release, built.Ground.Simulation);
+            new DepartureCleanup(built.Arena.Warfield, built.Treasure.MapStudy, built.Treasure.Hunts, built.Treasure.Prize, built.Settlement.BountyArrivals, built.Character.CodexSaver, built.Pet.PetSpawner), release, built.Ground.Simulation);
         this.Linger = new LingerService(
             built.Ground.Players, new LingerDetach(built.Character.PlayerTrade, built.Defence.Duels, built.Environment.Survival, built.Ground.Simulation, release, built.Ground.ChunkWorld), this.Departure,
             !built.Ground.Traits.IsArena && !built.Ground.Traits.IsWar, built.Dependencies.TickRate, built.Ground.Clock);

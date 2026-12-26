@@ -92,7 +92,7 @@ internal sealed class BountyBoardFixture
 
     public void Step() => _world.StepFixedTick();
 
-    public void Kill(ushort archetypeId) => _world.BountyCoordinator.OnMonsterKilledLocked(this.Hero, archetypeId);
+    public void Kill(ushort archetypeId) => _world.BountyKills.OnMonsterKilledLocked(this.Hero, archetypeId);
 
     /// <summary>Kills the hero by the server's own death path.</summary>
     public void Die() => WorldProbe.Kill(_world, this.Hero);

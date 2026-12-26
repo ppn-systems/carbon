@@ -39,7 +39,7 @@ public sealed class BountyJourneyTests
 
         // A regular save is under way when the traveller leaves.
         j.Store.Hold();
-        Task save = j.Home.BountyCoordinator.FlushDirtyAsync();
+        Task save = j.Home.BountyBook.FlushDirtyAsync();
         Task flush = await j.TravelAsync(j.Home, j.Away).ConfigureAwait(true);
 
         (await j.EntryAsync(j.Away).ConfigureAwait(true)).CurrentCount.Should().Be(1);
@@ -66,7 +66,7 @@ public sealed class BountyJourneyTests
         j.Gold(j.Home).Should().Be(gold + paid);
 
         j.Store.Failing = false;
-        await j.Home.BountyCoordinator.FlushDirtyAsync().ConfigureAwait(true);
+        await j.Home.BountyBook.FlushDirtyAsync().ConfigureAwait(true);
         (await j.SavedSlotAsync().ConfigureAwait(true)).State.Should().Be(BountySlotState.Available);
     }
 
@@ -82,9 +82,9 @@ public sealed class BountyJourneyTests
 
         // The traveller is gone when the regular save runs, before the journey's own save.
         CharacterRecord snapshot = j.Leave(j.Home);
-        await j.Home.BountyCoordinator.FlushDirtyAsync().ConfigureAwait(true);
+        await j.Home.BountyBook.FlushDirtyAsync().ConfigureAwait(true);
         j.Enter(j.Away, snapshot);
-        await j.Away.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+        await j.Away.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
         (await j.ClaimAsync(j.Away).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         long gold = j.Gold(j.Away);
 
@@ -103,7 +103,7 @@ public sealed class BountyJourneyTests
         j.Kill(j.Home, accepted.TargetId);
 
         j.Store.Hold();
-        Task save = j.Home.BountyCoordinator.FlushDirtyAsync();
+        Task save = j.Home.BountyBook.FlushDirtyAsync();
         j.Enter(j.Home, j.Leave(j.Home));
 
         (await j.EntryAsync(j.Home).ConfigureAwait(true)).CurrentCount.Should().Be(1);
@@ -119,14 +119,14 @@ public sealed class BountyJourneyTests
         CharacterRecord snapshot = j.Leave(j.Home);
         j.Store.LoadFailing = true;
         j.Enter(j.Home, snapshot);
-        await j.Home.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+        await j.Home.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
         WorldBountyOutcome unread = await j.QueryAsync(j.Home).ConfigureAwait(true);
         unread.Status.Should().Be(OpStatus.NotFound);
         unread.Entries.Should().BeEmpty();
 
         j.Store.LoadFailing = false;
         j.Enter(j.Home, j.Leave(j.Home));
-        await j.Home.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+        await j.Home.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
         j.Kill(j.Home, accepted.TargetId);
 
         (await j.EntryAsync(j.Home).ConfigureAwait(true)).CurrentCount.Should().Be(1);
@@ -157,7 +157,7 @@ public sealed class BountyJourneyTests
         CharacterRecord snapshot = j.Leave(j.Home);
         j.Store.LoadFailing = true;
         j.Enter(j.Home, snapshot);
-        await j.Home.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+        await j.Home.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
 
         WorldBountyOutcome refused = await j.RequestAsync(j.Home, action).ConfigureAwait(true);
 
@@ -197,7 +197,7 @@ public sealed class BountyJourneyTests
                 j._heroId, Guid.NewGuid(), "Hunter", 1, default, spawn.X, spawn.Y, 100f, 100f, 0,
                 InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), DateTimeOffset.UnixEpoch,
                 WorldId: "overworld"));
-            await j.Home.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+            await j.Home.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
             return j;
         }
 
@@ -205,7 +205,7 @@ public sealed class BountyJourneyTests
         // secret until the claim, so the roll is read with the same key as the worlds'.
         public async Task<BountyContractEntry> AcceptAsync(AuthoritativeWorld world)
         {
-            BountyService rolls = new(TestGameplayEntropy.Create(1UL), TestGameplayEntropy.Create(1UL).BountyKey, new InMemoryBountyStore());
+            BountyService rolls = new(TestGameplayEntropy.Create(1UL), TestGameplayEntropy.Create(1UL).BountyKey);
             for (byte slot = 0; ; slot++)
             {
                 WorldBountyOutcome outcome = await this.ActAsync(world, BountyActionKind.Accept, slot).ConfigureAwait(true);
@@ -232,7 +232,7 @@ public sealed class BountyJourneyTests
         public Task<WorldBountyOutcome> ClaimAsync(AuthoritativeWorld world) => this.ActAsync(world, BountyActionKind.Claim, _slot);
 
         public void Kill(AuthoritativeWorld world, ushort archetypeId) =>
-            world.BountyCoordinator.OnMonsterKilledLocked(Player(world), archetypeId);
+            world.BountyKills.OnMonsterKilledLocked(Player(world), archetypeId);
 
         public long Gold(AuthoritativeWorld world) => Player(world).Wallet.Gold;
 
@@ -254,7 +254,7 @@ public sealed class BountyJourneyTests
         {
             CharacterRecord snapshot = this.Leave(from);
             this.Enter(to, snapshot);
-            await to.BountyCoordinator.WaitForPendingHydrationsAsync().ConfigureAwait(true);
+            await to.BountyBook.WaitForPendingHydrationsAsync().ConfigureAwait(true);
             return from.FlushTransferredPlayerAsync(snapshot);
         }
 

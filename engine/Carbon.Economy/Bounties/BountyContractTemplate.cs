@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Items;
 
-namespace Carbon.Application.Bounties;
+namespace Carbon.Economy.Bounties;
 
 /// <summary>
 /// Server-side definition of a generated daily bounty contract slot (ADR-077).

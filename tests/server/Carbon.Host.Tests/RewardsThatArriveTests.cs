@@ -6,7 +6,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.Bounties;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
@@ -16,6 +15,7 @@ using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
 using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
+using Carbon.Economy.Bounties;
 
 namespace Carbon.Host.Tests;
 

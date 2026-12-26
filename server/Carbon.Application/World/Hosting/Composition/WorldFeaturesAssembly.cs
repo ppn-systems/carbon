@@ -171,6 +171,8 @@ internal static class WorldFeaturesAssembly
         TreasureRequests = built.Treasure.TreasureRequests,
         Wallets = built.Command.Wallets,
         WarReadiness = built.Arena.WarReadiness,
+        BountyBook = built.Ground.Shared.Bounties?.Progress,
+        BountyKills = built.Settlement.BountyKills,
         WorldBounties = built.Settlement.WorldBounties,
         CreatureCatalog = built.Creature.CreatureCatalog,
         VillagerSpawner = built.Settlement.VillagerSpawner,
