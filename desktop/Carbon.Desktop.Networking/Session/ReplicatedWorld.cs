@@ -26,6 +26,12 @@ internal sealed class ReplicatedWorld
     /// <summary>Advances the world-generation counter so stale background chunk deltas are ignored.</summary>
     public int AdvanceGeneration() => Interlocked.Increment(ref _generation);
 
+    /// <summary>The name a world and its generator have when the server gives none.</summary>
+    public const string HomeName = "skyhaven";
+
+    /// <summary>Gets <paramref name="name"/>, or <see cref="HomeName"/> when there is none.</summary>
+    public static string Named(string? name) => string.IsNullOrWhiteSpace(name) ? HomeName : name;
+
     /// <summary>Gets the world lock. Every read or write of the members below holds it.</summary>
     public Lock Gate { get; } = new();
 
@@ -47,13 +53,13 @@ internal sealed class ReplicatedWorld
     public ulong Seed { get; set; }
 
     /// <summary>Gets or sets the world id.</summary>
-    public string Id { get; set; } = "skyhaven";
+    public string Id { get; set; } = HomeName;
 
     /// <summary>Gets or sets the world kind.</summary>
     public WorldKind Kind { get; set; } = WorldKind.TownHub;
 
     /// <summary>Gets or sets the terrain generator key (ADR-050).</summary>
-    public string GeneratorKind { get; set; } = "skyhaven";
+    public string GeneratorKind { get; set; } = HomeName;
 
     /// <summary>Queues a world change from any thread.</summary>
     public void Post(in WorldInboxEvent evt) => _inbox.Enqueue(evt);

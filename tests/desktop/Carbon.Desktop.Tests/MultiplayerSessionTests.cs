@@ -618,7 +618,7 @@ public sealed class MultiplayerSessionTests
                 WorldSeed = 50501UL,
                 Frequency = 0.02f,
             };
-            session.Feature<WorldEntrySession>().OnWorldZoneTransfer(home);
+            session.Feature<WorldJourney>().OnWorldZoneTransfer(home);
 
             session.Tower.View.IsRunning.Should().BeFalse();
         }
@@ -658,7 +658,7 @@ public sealed class MultiplayerSessionTests
                     PositionY = 100f,
                     ServerTick = 50UL,
                 };
-                session.Feature<WorldEntrySession>().OnWorldZoneTransfer(transfer);
+                session.Feature<WorldJourney>().OnWorldZoneTransfer(transfer);
 
                 using Contracts.Entities.S2C.EntitySpawn spawn = new()
                 {

@@ -86,8 +86,9 @@ internal sealed class MovementSession
     public void QueueJump(bool jump) => _pendingJumpThisTick |= jump;
 
     /// <summary>Forgets the ticks of the world just left and counts from zero, as on entering a world.</summary>
-    public void RestartLocked()
+    public void RestartLocked(float stamina)
     {
+        _locomotion.Stamina.Reset(stamina);
         this.Reconciler.Clear();
         _clientTick = 0U;
         _wasMovingLastTick = false;

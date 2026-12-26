@@ -153,7 +153,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     private readonly InventoryFilling _filling;
     private readonly InventoryRequests _bagRequests;
     private readonly MovementSession _movement;
-    private readonly WorldEntrySession _entry;
+    private readonly WorldEntry _entry;
+    private readonly WorldArrival _arrival;
+    private readonly WorldJourney _journey;
     private readonly CancellationTokenSource _disposeCts = new();
 
     internal ReplicatedWorld ReplicatedWorld => _world;
@@ -270,7 +272,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _signInAttempt = new SignInAttempt(_connection, this.ClearWorldState);
         _nameCheck = new ProfileNameCheck(_connection, this.ClearWorldState);
         _tokens = new RememberTokens(_connection, this.ClearWorldState);
-        _roster = new CharacterRoster(_connection, look => _local.Look = look);
+        _roster = new CharacterRoster(_connection, look => _local.Look = look, options.CharacterName);
         PacketOutbox outbox = new(() => _connection.Tcp, () => this.IsReady);
         _trading = new TraderSession(outbox, text => { _feedback.Notify(HudNotice.Info(text)); });
         TcpSession? Tcp() => _connection.Tcp;
@@ -364,9 +366,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         _travel = new TravelSession(() => outbox.Ready, () => _world.Id, _feedback.Notify, ActAtTile);
         StatusEffectSession statusEffects = new(_statusEffects, _movement, _world.Gate);
         _partings = new SessionPartings(_world.Gate);
-        _entry = new WorldEntrySession(
-            _world, _avatar, _local, _clock, _connection, _roster, _gameData, _zone, _movement, _bag, _filling, _locomotion,
-            _bounties, _partings, options.CharacterName);
+        _arrival = new WorldArrival(_world, _avatar, _local, _clock, _zone, _movement, _bag);
+        _journey = new WorldJourney(_world, _avatar, _clock, _zone, _partings);
+        _entry = new WorldEntry(_connection, _gameData, _partings, _arrival, _filling, _bounties, _roster);
         HeroRejoin hero = new(() => _avatar.IsReady && _avatar.CharacterId != Guid.Empty, _entry.RejoinAsync);
         _reconnect = () => _connection.Reconnect.RunAsync(hero);
         _lightning = new LightningSession(TimeProvider.System, _clock);
@@ -375,7 +377,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         // bounties and then the entry elsewhere all take SystemNotice. The config and mod assets come before everything.
         _features = new SessionFeatures(
             _gameData, _refusals, remotes, _remoteFrames, otherActs, blows, _inventory, _stats, statusEffects, _locomotion, _actions, _forge,
-            _luckyWheel, _zone, _construction, _entry, _sky,
+            _luckyWheel, _zone, _construction, _journey, _sky,
             _chat, _achievements, _bounties, new EnteredElsewhereSession(_connection), _social, _mail, _auction, _trading, _furnace, _chest, _codex, _playerTrade, _duels,
             _guildWars, _party, _pets, _death, _fishing, _farming, _quests, _treasure, _worldBoss, _season, _tower, _rift, _travel,
             _defence, _lightning);
@@ -462,6 +464,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Locked("hero", Partings.SignOut, _local.Reset)
             .Locked("earlierSky", Partings.Arrival, (in to) => _sky.DropOlderThan(to.ServerTick));
     }
+
+    /// <summary>Gets the way into a world (tests).</summary>
+    internal WorldEntry Entry => _entry;
 
     /// <summary>Gets who forgets when (tests).</summary>
     internal SessionPartings PartingList => _partings;
@@ -861,9 +866,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
         }
     }
 
-    void IWorldInboxSink.RebuildWorldForRejoin(in WorldInboxEvent evt) => _entry.RebuildWorldForRejoin(in evt);
+    void IWorldInboxSink.RebuildWorldForRejoin(in WorldInboxEvent evt) => _arrival.RebuildWorldForRejoin(in evt);
 
-    void IWorldInboxSink.ApplyZoneTransfer(in WorldInboxEvent evt) => _entry.ApplyZoneTransfer(in evt);
+    void IWorldInboxSink.ApplyZoneTransfer(in WorldInboxEvent evt) => _journey.ApplyZoneTransfer(in evt);
 
     /// <summary>Gets the class of one feature, for tests and the capture tool.</summary>
     internal T Feature<T>()

@@ -51,9 +51,9 @@ internal sealed class JoinRunFeatures(MultiplayerSession session) : IDisposable
 
     public void Take(CombatHit packet) => session.Feature<CombatHitSession>().OnCombatHit(packet);
 
-    public void Take(WorldZoneTransfer packet) => ((WorldEntrySession)Field(session, "_entry")).OnWorldZoneTransfer(packet);
+    public void Take(WorldZoneTransfer packet) => session.Feature<WorldJourney>().OnWorldZoneTransfer(packet);
 
-    public Task<bool> RejoinAsync(TcpSession tcp) => ((WorldEntrySession)Field(session, "_entry")).RejoinAsync(
+    public Task<bool> RejoinAsync(TcpSession tcp) => session.Entry.RejoinAsync(
         tcp, RequestOptions.Default.WithTimeout(10_000).WithEncrypt(false), CancellationToken.None);
 
     public void Dispose() => _subscriptions.Dispose();

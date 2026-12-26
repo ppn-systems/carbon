@@ -24,6 +24,7 @@ using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.World;
 using FluentAssertions;
 using Xunit;
 
@@ -260,7 +261,6 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ["CombatHitSession"] = "shows blows",
         ["RepairSession"] = "the last answer, read only when its serial moves",
         ["StationSession"] = "reads the world",
-        ["WorldEntrySession"] = "enters worlds",
         ["ZoneWorldSession"] = "the world itself",
     };
 
@@ -442,7 +442,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                     Frequency = 0.02f,
                 })
                 {
-                    Invoke(Get(client, "_entry")!, "OnWorldZoneTransfer", transfer);
+                    client.Feature<WorldJourney>().OnWorldZoneTransfer(transfer);
                 }
 
                 // The frame applies the move: the world of the next zone is built then.
