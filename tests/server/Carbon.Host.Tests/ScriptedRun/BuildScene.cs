@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Economy;
@@ -10,6 +11,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Testing;
+using FluentAssertions;
 
 namespace Carbon.Host.Tests.ScriptedRun;
 
@@ -279,8 +281,7 @@ internal sealed class BuildScene(TranscriptSink text, ManualClock clock, GameEco
 
         _yard.Stage.Step(2);
         StructureCatalog shipped = _yard.Catalog;
-        _yard.Catalog = StructureCatalog.Parse(ReadCatalog().Replace(
-            """{ "item": "stone_chunk", "qty": 4 }""", """{ "item": "wood_log", "qty": 2 }""", System.StringComparison.Ordinal));
+        _yard.Catalog = Repriced("roof_pillar", "wood_log", 2);
         await _yard.RestartAsync().ConfigureAwait(false);
         this.State("open frames after a restart");
         await _yard.EnterAsync(Mason, _mason).ConfigureAwait(false);
@@ -309,6 +310,21 @@ internal sealed class BuildScene(TranscriptSink text, ManualClock clock, GameEco
         _yard.Pass(1);
         _yard.Tiles("over four chunks packed", sx, top, 7, 3);
         _yard.Bags(Mason);
+    }
+
+    // The shipped catalog with one piece costing something else, checked so the scene cannot go back to proving a restart.
+    private static StructureCatalog Repriced(string id, string item, int quantity)
+    {
+        JsonNode config = JsonNode.Parse(ReadCatalog())!;
+        JsonNode piece = config["structures"]!.AsArray().Single(one => (string?)one!["id"] == id)!;
+        piece["cost"] = new JsonArray(new JsonObject { ["item"] = item, ["qty"] = quantity });
+        StructureCatalog repriced = StructureCatalog.Parse(config.ToJsonString());
+
+        StructureKind kind = System.Enum.Parse<StructureKind>((string)piece["type"]!);
+        repriced.TryGet(kind, out StructureDefinition changed).Should().BeTrue();
+        StructureCatalog.LoadEmbedded().TryGet(kind, out StructureDefinition shipped).Should().BeTrue();
+        changed.Cost.Should().NotEqual(shipped.Cost, "the frame must cost something else after the restart");
+        return repriced;
     }
 
     private static string ReadCatalog()
