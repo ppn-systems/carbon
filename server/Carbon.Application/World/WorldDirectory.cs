@@ -185,12 +185,14 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
     {
         if (_riftWorld is { } rift)
         {
+            RiftOffers offers = new();
+            RiftAttendance attendance = new(_transfers, this.DefaultWorld.Features.RiftDesk, _defaultWorldId, this.Shared.PartyRoster);
+            RiftTelling telling = new(rift.Features.Sinks.Rifts, this.Shared.Notices, rift.Features.RiftLedger, rift.Features.RiftDraw!.Time, rift.Features.RiftTicks!);
+            RiftSetOut setOut = new(
+                offers, attendance, rift.Features.RiftAdmission!, new ArenaEntry(_transfers, rift.WorldId, WorldTransferPurpose.Rift, _logger), telling, _logger);
             _riftOffers = new RiftOfferService(
-                new ArenaEntry(_transfers, rift.WorldId, WorldTransferPurpose.Rift, _logger),
-                new RiftAttendance(_transfers, this.DefaultWorld.Features.RiftDesk, _defaultWorldId, this.Shared.PartyRoster),
-                rift.Features.RiftAdmission!, this.DefaultWorld.Features.RiftDesk, rift.Features.RiftLedger, rift.Features.RiftDraw!,
-                new RiftTelling(rift.Features.Sinks.Rifts, this.Shared.Notices, rift.Features.RiftLedger, rift.Features.RiftDraw!.Time, rift.Features.RiftTicks!),
-                rift.Features.RiftTicks!, _shutdownDoors, _logger);
+                offers, setOut, attendance, rift.Features.RiftAdmission!, this.DefaultWorld.Features.RiftDesk, rift.Features.RiftLedger,
+                rift.Features.RiftDraw!, telling, rift.Features.RiftTicks!, _shutdownDoors, _logger);
         }
     }
 

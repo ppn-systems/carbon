@@ -19,7 +19,7 @@ internal sealed class RiftAdmission(
     RiftExits exits,
     PlayerRegistry players,
     WorldTables tables,
-    ArenaTicks ticks)
+    ArenaTicks ticks) : IRiftSeats
 {
     /// <summary>Whether the character has a place in a run, connected or not.</summary>
     public bool HasRiftMember(Guid characterId)
@@ -30,8 +30,7 @@ internal sealed class RiftAdmission(
         }
     }
 
-    /// <summary>Takes a free zone for a run whose members are still on the way.</summary>
-    /// <returns>The zone, or -1 when all are in use; <paramref name="entries"/> is where each member enters it.</returns>
+    /// <inheritdoc/>
     public int TryReserveRift(
         long partyId, int tier, RiftModifier first, RiftModifier second, IReadOnlyList<(Guid Id, string Name)> members,
         out Vector2[] entries)
@@ -49,7 +48,7 @@ internal sealed class RiftAdmission(
         }
     }
 
-    /// <summary>Starts the clock once the members have been brought in; fewer than two call the run off.</summary>
+    /// <inheritdoc/>
     public void BeginRift(int zone, long partyId, IReadOnlyList<Guid> arrived)
     {
         lock (gate)

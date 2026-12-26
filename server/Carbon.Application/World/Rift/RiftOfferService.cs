@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
@@ -23,8 +22,8 @@ namespace Carbon.Application.World.Rift;
 /// </summary>
 internal sealed class RiftOfferService
 {
-    private readonly RiftOffers _offers = new();
-    private readonly ArenaEntry _entry;
+    private readonly RiftOffers _offers;
+    private readonly RiftSetOut _setOut;
     private readonly RiftAdmission _rift;
     private readonly RiftKeeperDesk _hub;
     private readonly RiftLedger _ledger;
@@ -36,7 +35,8 @@ internal sealed class RiftOfferService
     private readonly RiftTelling _telling;
 
     /// <summary>Initializes the offers of one rift world.</summary>
-    /// <param name="entry">Takes the party into the rift.</param>
+    /// <param name="offers">The offers there are.</param>
+    /// <param name="setOut">Takes a party into the rift.</param>
     /// <param name="attendance">Who of a party stands in Skyhaven.</param>
     /// <param name="rift">The way into the runs of the rift world.</param>
     /// <param name="hub">Where offers are made: the Rift Keeper and the players of Skyhaven.</param>
@@ -47,7 +47,8 @@ internal sealed class RiftOfferService
     /// <param name="doors">A stopping server takes no new offer.</param>
     /// <param name="logger">The log.</param>
     public RiftOfferService(
-        ArenaEntry entry,
+        RiftOffers offers,
+        RiftSetOut setOut,
         RiftAttendance attendance,
         RiftAdmission rift,
         RiftKeeperDesk hub,
@@ -58,7 +59,8 @@ internal sealed class RiftOfferService
         ShutdownDoors doors,
         ILogger? logger)
     {
-        _entry = entry;
+        _offers = offers;
+        _setOut = setOut;
         _attendance = attendance;
         _rift = rift;
         _hub = hub;
@@ -282,7 +284,7 @@ internal sealed class RiftOfferService
 
         if (start is not null)
         {
-            _ = this.StartRiftAsync(start);
+            _ = _setOut.RunAsync(start);
         }
 
         return reply;
@@ -345,7 +347,7 @@ internal sealed class RiftOfferService
 
         for (int i = 0; starting is not null && i < starting.Count; i++)
         {
-            _ = this.StartRiftAsync(starting[i]);
+            _ = _setOut.RunAsync(starting[i]);
         }
     }
 
@@ -363,61 +365,6 @@ internal sealed class RiftOfferService
             }
 
             offer.Seen(member.CharacterId, connection);
-        }
-    }
-
-    private async Task StartRiftAsync(RiftOffer offer)
-    {
-        List<Guid> arrived = new(RiftRules.MaxMembers);
-        try
-        {
-            List<(Guid Id, string Name)> going = new(RiftRules.MaxMembers);
-            List<ulong> connections = new(RiftRules.MaxMembers);
-            for (int i = 0; i < offer.Count; i++)
-            {
-                RiftCandidate member = offer[i];
-                if (going.Count < RiftRules.MaxMembers && _attendance.CanBeTaken(member.CharacterId, offer.PartyId, member.AgreedOn))
-                {
-                    going.Add((member.CharacterId, member.Name));
-                    connections.Add(member.AgreedOn);
-                }
-            }
-
-            Vector2[] entries = [];
-            int zone = going.Count < RiftRules.MinMembers ? -1 : _rift.TryReserveRift(offer.PartyId, offer.Tier, offer.First, offer.Second, going, out entries);
-            if (zone < 0)
-            {
-                _telling.End(offer, going.Count < RiftRules.MinMembers ? RiftEndReason.Cancelled : RiftEndReason.Full);
-                return;
-            }
-
-            try
-            {
-                for (int i = 0; i < going.Count; i++)
-                {
-                    if (await _entry.TryEnterAsync(connections[i], entries[i]).ConfigureAwait(false))
-                    {
-                        arrived.Add(going[i].Id);
-                    }
-                }
-            }
-            finally
-            {
-                _rift.BeginRift(zone, offer.PartyId, arrived);
-            }
-
-            // Those offered who did not arrive see the offer closed.
-            _telling.End(offer, RiftEndReason.Cancelled, arrived);
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            // Nobody awaits a start: whoever is not in the rift learns here that the offer is over.
-            _logger?.LogError(ex, "Starting a rift for party {PartyId} failed.", offer.PartyId);
-            _telling.End(offer, RiftEndReason.Cancelled, arrived.Count == 0 ? null : arrived);
-        }
-        finally
-        {
-            _offers.SetOutDone(offer.PartyId);
         }
     }
 
