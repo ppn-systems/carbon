@@ -11,5 +11,6 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// <param name="IsTarget">Whether it is locked or under the pointer.</param>
 /// <param name="IsHurt">Whether it has lost health.</param>
 /// <param name="AttackedLately">Whether it attacked a moment ago.</param>
+/// <param name="IsGoal">Whether it is the villager the accepted quest goes to.</param>
 internal readonly record struct PlateSubject(
-    EntityKind Kind, MonsterRank Rank, float DistanceSq, bool IsTarget, bool IsHurt, bool AttackedLately);
+    EntityKind Kind, MonsterRank Rank, float DistanceSq, bool IsTarget, bool IsHurt, bool AttackedLately, bool IsGoal = false);

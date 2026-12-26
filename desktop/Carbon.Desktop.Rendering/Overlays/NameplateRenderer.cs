@@ -28,6 +28,11 @@ internal static class NameplateRenderer
                 DrawMarks(batch, in plate);
             }
 
+            if (plate.Shows.Goal)
+            {
+                DrawGoalSign(batch, in plate);
+            }
+
             float barTop = plate.Bottom - plate.Scale.Line(1f) - plate.BarHeight;
             if (plate.BarWidth > 0f)
             {
@@ -88,6 +93,15 @@ internal static class NameplateRenderer
         {
             NameplateStyle.DrawDiamond(batch, new Vector2(x - (i * step), y), plate.Scale.Round(6f), plate.Accent, plate.Alpha, plate.Scale);
         }
+    }
+
+    // The quest's diamond over the name, as the map marks the goal; it does not bob.
+    private static void DrawGoalSign(GeometryBatch batch, in NameplatePlate plate)
+    {
+        float rows = plate.Title is null ? 0f : plate.Bottom - plate.TextBottom + plate.LineHeight + plate.RealmHeight;
+        float radius = plate.Scale.Round(NameplatePlate.SignRadius);
+        Vector2 centre = new(plate.CentreX, plate.Bottom - rows - plate.Scale.Round(2f) - radius);
+        QuestGoalGlyph.Draw(batch, centre, radius, plate.Alpha);
     }
 
     private static void DrawBar(GeometryBatch batch, in NameplatePlate plate, float top)

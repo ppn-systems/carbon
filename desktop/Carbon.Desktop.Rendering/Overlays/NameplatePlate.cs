@@ -15,6 +15,9 @@ internal struct NameplatePlate
     public const float DiamondStep = 8f;
     public const float PipSize = 6f;
 
+    /// <summary>Units from the middle of the goal sign to its tips: 10 wide.</summary>
+    public const float SignRadius = 5f;
+
     public ulong Id;
     public OverlayScale Scale;
     public PlateContent Shows;

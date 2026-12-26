@@ -104,7 +104,8 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
         float distSq = Vector2.DistanceSquared(world.LocalPlayerInterpolatedPosition, r.Position);
         this.ShowFace(in r, in frame);
         bool attacking = r.Kind == EntityKind.Monster && _memories.Attacking(r.NetworkId, r.AttackAnimRemaining > 0f, dt);
-        PlateSubject subject = new(r.Kind, r.Rank, distSq, isTarget, PlateRule.IsHurt(in r), attacking);
+        bool goal = r.Kind == EntityKind.Npc && world.Quests.IsGoalNpc(r.ArchetypeId);
+        PlateSubject subject = new(r.Kind, r.Rank, distSq, isTarget, PlateRule.IsHurt(in r), attacking, goal);
         PlateContent shows = PlateRule.For(in subject);
         // A newcomer gets its plate once it is there (ADR-134).
         bool wanted = !shows.IsNothing && PlateNight.Shows(in r, distSq, frame.Darkness, frame.LightSpan) &&
@@ -236,6 +237,13 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
         {
             width = (diamonds * 0.5f) + scale.Round(4f);
             height = scale.Round(NameplatePlate.PipSize + 4f);
+        }
+
+        if (plate.Shows.Goal)
+        {
+            float sign = scale.Round((NameplatePlate.SignRadius * 2f) + 4f);
+            width = MathF.Max(width, sign);
+            height += sign;
         }
 
         float centre = plate.CentreX;

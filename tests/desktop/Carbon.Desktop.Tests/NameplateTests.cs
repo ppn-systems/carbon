@@ -158,10 +158,14 @@ public sealed class NameplateTests
     [InlineData(EntityKind.Npc, MonsterRank.Normal, 300f, false, false, false, "")]
     [InlineData(EntityKind.Npc, MonsterRank.Normal, 100f, false, false, false, "name")]
     [InlineData(EntityKind.Npc, MonsterRank.Normal, 300f, true, false, false, "name")]
+    [InlineData(EntityKind.Npc, MonsterRank.Normal, 300f, false, false, false, "goal", true)]
+    [InlineData(EntityKind.Npc, MonsterRank.Normal, 100f, false, false, false, "name goal", true)]
+    [InlineData(EntityKind.Npc, MonsterRank.Normal, 400f, false, false, false, "", true)]
     public void The_table_says_what_each_actor_shows(
-        EntityKind kind, MonsterRank rank, float distance, bool target, bool hurt, bool attacked, string shown)
+        EntityKind kind, MonsterRank rank, float distance, bool target, bool hurt, bool attacked, string shown,
+        bool goal = false)
     {
-        PlateSubject subject = new(kind, rank, distance * distance, target, hurt, attacked);
+        PlateSubject subject = new(kind, rank, distance * distance, target, hurt, attacked, goal);
 
         Words(PlateRule.For(in subject)).Should().Be(shown);
     }
@@ -202,6 +206,11 @@ public sealed class NameplateTests
         if (shows.Face != PlateFace.Ui)
         {
             words.Add(shows.Face.ToString());
+        }
+
+        if (shows.Goal)
+        {
+            words.Add("goal");
         }
 
         return string.Join(' ', words);

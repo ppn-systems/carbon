@@ -9,14 +9,16 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// <param name="TitleRow">Whether a player's title row stands over the name.</param>
 /// <param name="Diamonds">How many rank diamonds mark it.</param>
 /// <param name="Face">The face the name is written in.</param>
+/// <param name="Goal">Whether the quest's goal sign stands over it.</param>
 internal readonly record struct PlateContent(
     PlateBar Bar = PlateBar.None,
     bool Name = false,
     bool Level = false,
     bool TitleRow = false,
     int Diamonds = 0,
-    PlateFace Face = PlateFace.Ui)
+    PlateFace Face = PlateFace.Ui,
+    bool Goal = false)
 {
     /// <summary>Gets whether there is nothing to draw.</summary>
-    public bool IsNothing => this.Bar == PlateBar.None && !this.Name && this.Diamonds == 0;
+    public bool IsNothing => this.Bar == PlateBar.None && !this.Name && this.Diamonds == 0 && !this.Goal;
 }
