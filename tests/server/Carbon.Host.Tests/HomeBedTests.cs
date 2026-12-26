@@ -8,7 +8,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
@@ -324,7 +323,7 @@ public sealed class HomeBedTests
             delta!.Buildings.SetStructureRecord(
                 Chunk2D.ToLocalCoord(x),
                 Chunk2D.ToLocalCoord(y),
-                new StructureRecord(ConstructionService.OwnerIdOf(owner), 0, offsetY, StructureRotation.North, StructureKind.None));
+                new StructureRecord(StructureOwners.OwnerIdOf(owner), 0, offsetY, StructureRotation.North, StructureKind.None));
             this.World.Chunks.ImportDelta(delta).Should().BeTrue();
         }
     }

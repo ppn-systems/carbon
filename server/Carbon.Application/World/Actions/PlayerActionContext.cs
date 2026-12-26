@@ -30,7 +30,7 @@ internal sealed class PlayerActionContext(
     PlayerProtection protection,
     BoatService boats,
     MountService mounts,
-    BuildingService building,
+    HandPlacement hand,
     BoutService bouts,
     SkillStatusService skillStatuses) : IPlayerActionContext
 {
@@ -47,7 +47,7 @@ internal sealed class PlayerActionContext(
     public bool IsRiding(PlayerState state) => mounts.IsRidingLocked(state);
 
     public bool UsePlaceable(PlayerState state, Vector2 attackerPos, ItemSlot activeSlot, ItemArchetype archetype) =>
-        building.PlaceFromHand(state, attackerPos, activeSlot, archetype);
+        hand.Place(state, archetype);
 
     public bool StrikeOpponent(PlayerState state, PlayerState opponent, Vector2 origin, Vector2 aimDir, float damage, bool isCritical, float knockbackSpeed, bool weaponStrike, DamageKind kind) =>
         bouts.StrikeOpponentLocked(state, opponent, origin, aimDir, damage, isCritical, knockbackSpeed, weaponStrike, kind);

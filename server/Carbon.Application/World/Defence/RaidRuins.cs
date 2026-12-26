@@ -12,7 +12,7 @@ namespace Carbon.Application.World.Defence;
 /// Builds again what a raid broke (ADR-096 D4), with what a furnace held. A structure that no longer fits is given up.
 /// Call under the world lock.
 /// </summary>
-internal sealed class RaidRuins(DefenceGrounds grounds, ConstructionService construction, FurnaceRebuild furnaces, BuiltPlots? plots)
+internal sealed class RaidRuins(DefenceGrounds grounds, RuinRestoration restoration, FurnaceRebuild furnaces, BuiltPlots? plots)
 {
     /// <summary>Rebuilds the structure recorded on the tile and unlocks it; false when nothing came back.</summary>
     public bool Rebuild(int anchorX, int anchorY, bool followFootprint = true)
@@ -22,7 +22,7 @@ internal sealed class RaidRuins(DefenceGrounds grounds, ConstructionService cons
             return false;
         }
 
-        bool restored = construction.Restore(anchorX, anchorY, ruin, followFootprint);
+        bool restored = restoration.Restore(ruin, followFootprint);
         grounds.Release(anchorX, anchorY, ruin, restored);
         if (restored)
         {

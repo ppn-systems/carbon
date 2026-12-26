@@ -290,11 +290,11 @@ public sealed partial class WorldMessageStreamTests
             await this.QueuedAsync(Step, "queued batch", world.SubmitPlaceStructureBatchAsync(Smith, [(x + 2, y), (x + 2, y - 1)], StructureKind.WoodWall)).ConfigureAwait(true);
             Step(8 * TickRate);
             now("repair structure", world.TryRepairStructure(Smith, x, y));
-            this.Sink.Note("monster damage", world.Building.DamageStructureFromMonster(x, y, 40f));
+            this.Sink.Note("monster damage", world.DamageStructureFromMonster(x, y, 40f));
             Step(5);
             now("repair structure", world.TryRepairStructure(Smith, x, y));
             Step(3 * TickRate);
-            this.Sink.Note("monster damage", world.Building.DamageStructureFromMonster(x, y, 40f));
+            this.Sink.Note("monster damage", world.DamageStructureFromMonster(x, y, 40f));
             await this.QueuedAsync(Step, "queued repair structure", world.SubmitRepairStructureAsync(Smith, x, y)).ConfigureAwait(true);
             Step(3 * TickRate);
             now("no roof", world.TryToggleNoRoof(Smith, x, y + 1, noRoof: true));

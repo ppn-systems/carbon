@@ -13,7 +13,7 @@ using System.Collections.Frozen;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
-/// <summary>Makes the creatures of one world, what they drop, and what is built on its ground.</summary>
+/// <summary>Makes the creatures of one world, what they drop, and who may build there.</summary>
 internal sealed class CreatureParts
 {
     public CreatureParts(WorldBlueprint built)
@@ -44,25 +44,10 @@ internal sealed class CreatureParts
         this.LyingLoot = new GroundLootBook(built.Ground.Simulation, built.Ground.Clock, StackChanged);
         this.Walkover = new(this.LyingLoot, built.Ground.Clock);
         this.GroundLoot = new GroundLootService(built.Ground.Simulation, built.Ground.Tables, built.Ground.Ids, built.Ground.Clock, this.LyingLoot, this.Walkover);
-        this.Construction = new ConstructionService(
-            built.Ground.ChunkWorld,
-            built.Dependencies.StructureCatalog,
-            built.Ground.Occupancy.IsLivingEntityOnTile,
-            built.Ground.Simulation,
-            built.Dependencies.TileSize,
-            built.Ground.Tables,
-            built.Ground.Outbound,
-            built.Ground.Flusher.DirtyChunks,
-            built.Ground.Area.AppendTileRecipients,
-            (pos, item) => this.GroundLoot.Spawn(pos, in item),
-            built.Ground.BuildRights.Table);
         this.Permissions = new BuildPermissionBook(built.Ground.BuildRights);
-        this.Doors = new DoorService(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, this.Construction, this.LyingLoot, built.Ground.Flusher, built.Ground.Occupancy.IsFriendlyEntityOnTile, built.Ground.Occupancy.IsHostileNearDoor, built.Dependencies.TileSize);
     }
 
     internal MonsterAggro Aggro { get; }
-
-    internal ConstructionService Construction { get; }
 
     internal GroundLootBook LyingLoot { get; }
 
@@ -73,8 +58,6 @@ internal sealed class CreatureParts
     internal CreatureContent CreatureContent { get; }
 
     internal CreatureSystems Creatures { get; }
-
-    internal DoorService Doors { get; }
 
     internal GroundLootService GroundLoot { get; }
 
