@@ -14,6 +14,13 @@ namespace Carbon.Application.World.Props;
 /// <summary>The harvest key's swing of the held tool at the prop on a tile. Call under the world lock.</summary>
 internal sealed class HarvestSwing(TileReach reach, HarvestHand hand, ChunkWorld2D chunkWorld, PropBlow blow, PropChangeNotice notice)
 {
+    /// <summary>Swings at the prop on the tile; of two reasons to refuse, the earlier one below answers.</summary>
+    /// <returns>
+    /// <see cref="OpStatus.Forbidden"/> when not alive in the world; <see cref="OpStatus.OutOfRange"/> beyond reach or
+    /// sight; what <see cref="HarvestHand.MaySwing"/> says; <see cref="OpStatus.NotFound"/> without a standing prop;
+    /// <see cref="OpStatus.Forbidden"/> for one that cannot be destroyed; <see cref="OpStatus.RateLimited"/> without the
+    /// stamina; <see cref="OpStatus.Forbidden"/> when the prop resisted; else <see cref="OpStatus.Ok"/> with the revision.
+    /// </returns>
     public WorldMutationOutcome Swing(ulong connectionId, int tileX, int tileY)
     {
         // The "harvest nearby" key deliberately reaches the interact range (the client searches +/-2 tiles).
