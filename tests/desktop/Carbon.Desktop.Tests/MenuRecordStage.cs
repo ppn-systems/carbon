@@ -60,7 +60,7 @@ internal sealed partial class MenuRecordStage : IDisposable
     private MouseSnapshot _mouse = new(Vector2.Zero, Vector2.Zero, Vector2.Zero, new bool[8], new bool[8]);
     private string _changed = "-";
 
-    public MenuRecordStage(int width, int height, int servers, int worlds)
+    public MenuRecordStage(int width, int height, int servers, int worlds, bool autoLogin = false)
     {
         _ = Directory.CreateDirectory(_dir);
         this.Scale = width / 1280f;
@@ -91,7 +91,7 @@ internal sealed partial class MenuRecordStage : IDisposable
         this.Flow = new MenuFlowBuilder
         {
             Session = this.Session,
-            Options = new DesktopOptions { ModsDirectory = Path.Combine(_dir, "mods"), MenuMotion = false },
+            Options = new DesktopOptions { ModsDirectory = Path.Combine(_dir, "mods"), MenuMotion = false, AutoLogin = autoLogin },
             Camera = _context.Camera,
             Audio = _sounds.Audio,
             Accounts = Substitute.For<IRememberedAccountStore>(),

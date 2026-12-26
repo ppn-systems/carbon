@@ -1,0 +1,304 @@
+== title
+-- keys
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Language notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Options notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Quit notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Profile notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+STab focus=Profile notice=- closed=0 status='' sounds=- scene=-
+STab focus=Quit notice=- closed=0 status='' sounds=- scene=-
+Down focus=Profile notice=- closed=0 status='' sounds=- scene=-
+Right focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Up focus=Profile notice=- closed=0 status='' sounds=- scene=-
+Left focus=Quit notice=- closed=0 status='' sounds=- scene=-
+-- enter 0
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Enter focus=Singleplayer notice=- closed=0 status='' sounds=- scene=SingleplayerWorld
+-- space 0
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Space focus=Singleplayer notice=- closed=0 status='' sounds=- scene=SingleplayerWorld
+-- enter 1
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+Enter focus=Multiplayer notice=- closed=0 status='' sounds=- scene=ServerSelect
+-- space 1
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+Space focus=Multiplayer notice=- closed=0 status='' sounds=- scene=ServerSelect
+-- enter 2
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Language notice=- closed=0 status='' sounds=- scene=-
+Enter focus=Language notice=- closed=0 status='' sounds=- scene=Language
+-- space 2
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Language notice=- closed=0 status='' sounds=- scene=-
+Space focus=Language notice=- closed=0 status='' sounds=- scene=Language
+-- enter 3
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Language notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Options notice=- closed=0 status='' sounds=- scene=-
+Enter focus=Options notice=- closed=0 status='' sounds=- scene=MenuSettings
+-- space 3
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Language notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Options notice=- closed=0 status='' sounds=- scene=-
+Space focus=Options notice=- closed=0 status='' sounds=- scene=MenuSettings
+-- enter 4
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Language notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Options notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Quit notice=- closed=0 status='' sounds=- scene=-
+Enter focus=Quit notice=- closed=1 status='' sounds=- scene=-
+-- space 4
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Language notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Options notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Quit notice=- closed=0 status='' sounds=- scene=-
+Space focus=Quit notice=- closed=1 status='' sounds=- scene=-
+-- enter 5
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Language notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Options notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Quit notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Profile notice=- closed=0 status='' sounds=- scene=-
+Enter focus=Profile notice=- closed=0 status='' sounds=- scene=Profile
+-- space 5
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Language notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Options notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Quit notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Profile notice=- closed=0 status='' sounds=- scene=-
+Space focus=Profile notice=- closed=0 status='' sounds=- scene=Profile
+-- keypad
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+KpEnter focus=Multiplayer notice=- closed=0 status='' sounds=- scene=ServerSelect
+-- escape
+opened focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Esc focus=Singleplayer notice=- closed=1 status='' sounds=- scene=-
+-- click Singleplayer
+click:640,339 focus=Singleplayer notice=- closed=0 status='' sounds=hover;click scene=SingleplayerWorld
+-- click Multiplayer
+click:640,397 focus=Singleplayer notice=- closed=0 status='' sounds=hover;click scene=ServerSelect
+-- click Language
+click:388,466 focus=Singleplayer notice=- closed=0 status='' sounds=hover;click scene=Language
+-- click Options
+click:528,466 focus=Singleplayer notice=- closed=0 status='' sounds=hover;click scene=MenuSettings
+-- click Quit
+click:753,466 focus=Singleplayer notice=- closed=1 status='' sounds=hover;click scene=-
+-- click Profile
+click:892,466 focus=Singleplayer notice=- closed=0 status='' sounds=hover;click scene=Profile
+-- unsaved notice
+opened focus=Singleplayer notice=open closed=0 status='' sounds=- scene=-
+Tab focus=Singleplayer notice=open closed=0 status='' sounds=- scene=-
+Space focus=Singleplayer notice=open closed=0 status='' sounds=- scene=-
+Down focus=Singleplayer notice=open closed=0 status='' sounds=- scene=-
+Enter focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+-- unsaved notice escape
+opened focus=Singleplayer notice=open closed=0 status='' sounds=- scene=-
+Esc focus=Singleplayer notice=- closed=0 status='' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='' sounds=- scene=-
+-- sign-in waits and fails
+opened focus=Singleplayer notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+Enter focus=Singleplayer notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+click:528,466 focus=Singleplayer notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+Tab focus=Language notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+Tab focus=Options notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+Tab focus=Quit notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+Enter focus=Quit notice=- closed=1 status='Signing in automatically...' sounds=- scene=-
+STab focus=Options notice=- closed=1 status='Signing in automatically...' sounds=- scene=-
+ended focus=Options notice=- closed=1 status='Server unreachable. Please try again later.' sounds=hover scene=-
+Enter focus=Options notice=- closed=1 status='Server unreachable. Please try again later.' sounds=- scene=MenuSettings
+-- sign-in succeeds
+opened focus=Singleplayer notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+Enter focus=Singleplayer notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+click:528,466 focus=Singleplayer notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+Tab focus=Multiplayer notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+Tab focus=Language notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+Tab focus=Options notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+Tab focus=Quit notice=- closed=0 status='Signing in automatically...' sounds=- scene=-
+Enter focus=Quit notice=- closed=1 status='Signing in automatically...' sounds=- scene=-
+STab focus=Options notice=- closed=1 status='Signing in automatically...' sounds=- scene=-
+ended focus=Options notice=- closed=1 status='Signing in automatically...' sounds=- scene=WorldGameplay
+== language
+-- keys
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Down focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Down focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Up focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=done search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=done search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+STab focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+STab focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+STab focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+-- enter 0
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Enter focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+-- space 0
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Space focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+-- enter 1
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Enter focus=list:vi search='' listed=[en,vi] shown=vi saved='vi' status='' sounds=- scene=-
+-- space 1
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Space focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+-- enter 2
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=done search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Enter focus=done search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=Start
+-- space 2
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=done search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Space focus=done search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+-- enter 3
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=done search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Enter focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+-- space 3
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=done search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Space focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+-- keypad
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Down focus=list:vi search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+KpEnter focus=list:vi search='' listed=[en,vi] shown=vi saved='vi' status='' sounds=- scene=-
+-- escape
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Esc focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=Start
+-- click a row
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+click:640,194 focus=list:vi search='' listed=[en,vi] shown=vi saved='vi' status='' sounds=hover;click scene=-
+click:640,142 focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+-- done by click
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+click:640,644 focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=hover;click scene=Start
+-- search with one hit
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+click:640,73 focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+type:vi focus=search search='vi' listed=[vi] shown=en saved='en' status='' sounds=- scene=-
+Down focus=search search='vi' listed=[vi] shown=en saved='en' status='' sounds=- scene=-
+Enter focus=search search='vi' listed=[vi] shown=vi saved='vi' status='' sounds=- scene=-
+Enter focus=search search='vi' listed=[vi] shown=vi saved='vi' status='' sounds=- scene=-
+-- search with two hits
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+click:640,73 focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+type:i focus=search search='i' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Down focus=search search='i' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Enter focus=search search='i' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Enter focus=search search='i' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Back focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+-- search kept
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+click:640,73 focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+type:i focus=search search='i' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Enter focus=search search='i' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Enter focus=search search='i' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+Space focus=search search='i' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+-- search with no hit
+opened focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+click:640,73 focus=search search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=-
+type:zz focus=search search='zz' listed=[] shown=en saved='en' status='' sounds=- scene=-
+Enter focus=search search='zz' listed=[] shown=en saved='en' status='' sounds=- scene=-
+Down focus=search search='zz' listed=[] shown=en saved='en' status='' sounds=- scene=-
+Tab focus=done search='zz' listed=[] shown=en saved='en' status='' sounds=- scene=-
+Enter focus=done search='zz' listed=[] shown=en saved='en' status='' sounds=- scene=Start
+-- first start by escape
+opened focus=list:en search='' listed=[en,vi] shown=en saved='' status='' sounds=- scene=-
+Esc focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=Start
+-- first start by done
+opened focus=list:en search='' listed=[en,vi] shown=en saved='' status='' sounds=- scene=-
+click:640,644 focus=list:en search='' listed=[en,vi] shown=en saved='en' status='' sounds=hover;click scene=Start
+-- first start by key on done
+opened focus=list:en search='' listed=[en,vi] shown=en saved='' status='' sounds=- scene=-
+STab focus=search search='' listed=[en,vi] shown=en saved='' status='' sounds=- scene=-
+STab focus=done search='' listed=[en,vi] shown=en saved='' status='' sounds=- scene=-
+Enter focus=done search='' listed=[en,vi] shown=en saved='en' status='' sounds=- scene=Start
+-- first start picked then left
+opened focus=list:en search='' listed=[en,vi] shown=en saved='' status='' sounds=- scene=-
+Down focus=list:vi search='' listed=[en,vi] shown=en saved='' status='' sounds=- scene=-
+Enter focus=list:vi search='' listed=[en,vi] shown=vi saved='vi' status='' sounds=- scene=-
+Esc focus=list:vi search='' listed=[en,vi] shown=vi saved='vi' status='' sounds=- scene=Start
+== pictures en 1280
+title focus 0: draws=26 vertices=10305 4E3E8017658BF3A8
+title focus 1: draws=26 vertices=10305 6BDDCA202385B215
+title focus 2: draws=26 vertices=10305 C67225EE9D91E6FA
+title focus 3: draws=26 vertices=10305 CDDB95128A280CDA
+title focus 4: draws=26 vertices=10305 6B2AD8A367CB1139
+title focus 5: draws=26 vertices=10305 6A13F54B19C1E9AC
+language opened: draws=27 vertices=9715 CD6BB0B5C763178C
+language stop 1: draws=27 vertices=9715 2354F8749F49D599
+language stop 2: draws=27 vertices=9715 11C4E1DFDFAD5C76
+language stop 3: draws=27 vertices=9719 2353B88385A352F1
+language search box: draws=27 vertices=9719 3D51E1E770754790
+language search one: draws=27 vertices=9527 170CA1A41E9A3208
+language search two: draws=27 vertices=9591 93E0B2B52D7645A0
+language search none: draws=27 vertices=9451 F5BE049C3402EF91
+== pictures en 1920
+title focus 0: draws=26 vertices=10361 A60971A100504414
+title focus 1: draws=26 vertices=10361 EE138C66DCF74122
+title focus 2: draws=26 vertices=10361 C29DF13F329801EB
+title focus 3: draws=26 vertices=10361 E25414DE1CE364DC
+title focus 4: draws=26 vertices=10361 E5CDAD65FE95CD06
+title focus 5: draws=26 vertices=10361 562E04D37E851735
+language opened: draws=27 vertices=9771 67F407C569A24627
+language stop 1: draws=27 vertices=9771 991A3AD12988F641
+language stop 2: draws=27 vertices=9771 7B521CCFB8169B8E
+language stop 3: draws=27 vertices=9775 372DCDDCC09E0041
+language search box: draws=27 vertices=9775 EE14E01FA921E183
+language search one: draws=27 vertices=9583 D335C93A2426E6D3
+language search two: draws=27 vertices=9647 2843F9629CA47E3E
+language search none: draws=27 vertices=9507 EAAE2F7A13329897
+== pictures vi 1280
+title focus 0: draws=26 vertices=10289 5BDF9AD0F40B78B7
+title focus 1: draws=26 vertices=10289 572A30790F041E93
+title focus 2: draws=26 vertices=10289 C935ABE46AFDB408
+title focus 3: draws=26 vertices=10289 C1B56ED2E12998F9
+title focus 4: draws=26 vertices=10289 0728756830975F02
+title focus 5: draws=26 vertices=10289 6C135E51912E9590
+language opened: draws=27 vertices=9555 E9FFFB4CB8DDFFF5
+language stop 1: draws=27 vertices=9555 EA7FFAA68F35C6EC
+language stop 2: draws=27 vertices=9559 E0D0CB9F582860E9
+language stop 3: draws=27 vertices=9555 3919D134425CE665
+language search box: draws=27 vertices=9559 4DE16DA7D7562DE5
+language search one: draws=27 vertices=9411 E41F7BEBDB69EF90
+language search two: draws=27 vertices=9463 B3E3DA6D0A914646
+language search none: draws=27 vertices=9323 CBB3AFF376A0ECE1
+== pictures vi 1920
+title focus 0: draws=26 vertices=10345 BE231664E883AF8C
+title focus 1: draws=26 vertices=10345 397332CDE4103296
+title focus 2: draws=26 vertices=10345 9C1B43AEE0F604E1
+title focus 3: draws=26 vertices=10345 2E68B2CAF671E85E
+title focus 4: draws=26 vertices=10345 2597E8D714570B71
+title focus 5: draws=26 vertices=10345 A73A5A092AF6E5E8
+language opened: draws=27 vertices=9611 966AB2E3B73D15DE
+language stop 1: draws=27 vertices=9611 3CF3E9B84646C533
+language stop 2: draws=27 vertices=9615 6E22A071B36D6CCA
+language stop 3: draws=27 vertices=9611 6673A609D609966A
+language search box: draws=27 vertices=9615 3FD13E5059B2FA0F
+language search one: draws=27 vertices=9467 C35EF3D17DE6FAA6
+language search two: draws=27 vertices=9519 1AB1B9A1258153F6
+language search none: draws=27 vertices=9379 1BB5E59D6F75F149
