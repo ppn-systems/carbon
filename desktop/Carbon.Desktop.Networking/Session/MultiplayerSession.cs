@@ -20,6 +20,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Desktop.Abstractions.Auction;
@@ -460,6 +461,14 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Locked("correction", Partings.SignOut | Partings.Arrival | Partings.Entry | Partings.Return, _correction.Discard)
             .Locked("harvest", Partings.SignOut | Partings.Journey, _avatar.ForgetHarvest)
             .Locked("facing", Partings.Entry, () => _action.Facing = new Vector2(0f, 1f))
+            .Locked("townFacing", Partings.Arrival, (in to) =>
+            {
+                // ADR-187 D8: whoever comes up to the town looks at it, north of the dock.
+                if (string.Equals(to.WorldId, WorldPortalTargets.Skyhaven, StringComparison.OrdinalIgnoreCase))
+                {
+                    _action.Facing = new Vector2(0f, -1f);
+                }
+            })
             .Locked("waits", Partings.Entry | Partings.Return, _local.Waits.Forget)
             .Locked("stamina", Partings.SignOut, () => _locomotion.Stamina.Reset(100f))
             .Locked("hero", Partings.SignOut, _local.Reset)
