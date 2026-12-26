@@ -48,7 +48,6 @@ internal sealed class InventoryService
     private ulong _enchantAttempts;
     private ulong _gemCuts;
 
-    private readonly List<ReachedChest> _craftReach = new(32);
 
     /// <summary>Initializes a new instance of the <see cref="InventoryService"/> class.</summary>
     public InventoryService(
@@ -129,7 +128,7 @@ internal sealed class InventoryService
         ushort quantity,
         Vector2 playerPos,
         out int crafted,
-        ChestService? storage = null)
+        NearbyGoods? storage = null)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(recipe);
@@ -149,8 +148,7 @@ internal sealed class InventoryService
         ChestReach reach = default;
         if (storage is not null)
         {
-            (int anchorX, int anchorY) = storage.Nearby.StationAnchorLocked(state);
-            reach = storage.Nearby.FindLocked(state, anchorX, anchorY, _craftReach);
+            reach = storage.SearchFromStationLocked(state);
         }
 
         CraftOutcome firstFailure = CraftOutcome.Ok;
@@ -158,7 +156,7 @@ internal sealed class InventoryService
         for (int q = 0; q < quantity; q++)
         {
             // Outputs, the fee and all-or-nothing are the bag craft's: it only asks the bag for what the bag pays.
-            CraftingRecipe fromBag = storage is null ? recipe : SplitBetweenBagAndStorage(recipe, state.Inventory.Slots[..bagLimit], storage.Nearby, in reach, missing);
+            CraftingRecipe fromBag = storage is null ? recipe : SplitBetweenBagAndStorage(recipe, state.Inventory.Slots[..bagLimit], storage, in reach, missing);
             CraftOutcome result = economy is not null
                 ? economy.Checkout.TryCraft(state.Wallet, state.Inventory, recipe, context, _clock.CurrentTick, bagLimit, fromBag)
                 : RecipeMatcher.TryCraft(state.Inventory, fromBag, rules.ItemCatalog, context, bagLimit);
@@ -172,7 +170,7 @@ internal sealed class InventoryService
             {
                 if (missing[i] > 0)
                 {
-                    _ = storage!.Nearby.TakeLocked(in reach, recipe.Ingredients[i].ItemId, missing[i]);
+                    _ = storage!.TakeLocked(in reach, recipe.Ingredients[i].ItemId, missing[i]);
                 }
             }
 
@@ -188,12 +186,12 @@ internal sealed class InventoryService
     }
 
     private static CraftingRecipe SplitBetweenBagAndStorage(
-        CraftingRecipe recipe, ReadOnlySpan<ItemSlot> bag, NearbyChests nearby, in ChestReach reach, int[] missing)
+        CraftingRecipe recipe, ReadOnlySpan<ItemSlot> bag, NearbyGoods goods, in ChestReach reach, int[] missing)
     {
         Span<int> stored = stackalloc int[recipe.Ingredients.Count];
         for (int i = 0; i < stored.Length; i++)
         {
-            stored[i] = nearby.CountLocked(in reach, recipe.Ingredients[i].ItemId);
+            stored[i] = goods.CountLocked(in reach, recipe.Ingredients[i].ItemId);
         }
 
         return StorageSplit.ForBag(recipe, bag, stored, missing);

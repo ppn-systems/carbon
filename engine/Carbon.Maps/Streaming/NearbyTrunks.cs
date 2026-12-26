@@ -53,7 +53,7 @@ internal ref struct NearbyTrunks
 
             if (_world.TryGetChunk(cx, cy, out Chunk2D? chunk) && chunk is not null)
             {
-                trunks = chunk.SolidCircles;
+                trunks = chunk.Props.SolidCircles;
                 return true;
             }
         }

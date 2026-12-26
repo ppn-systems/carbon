@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Linq;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
@@ -31,33 +33,38 @@ public sealed class ChunkIndexTests
     {
         ProceduralWorldGenerator generator = new(1337UL);
         Chunk2D chunk = new(0, 0);
-        for (int cx = 0; chunk.SolidProps.Count < 3 && cx < 64; cx++)
+        for (int cx = 0; Solid(chunk).Length < 3 && cx < 64; cx++)
         {
             chunk.Reset(cx, 0);
             generator.PopulateChunk(chunk, cx, 0, generator.Settings.Frequency, generator.Settings.TileSize);
         }
 
-        chunk.SolidProps.Count.Should().BeGreaterThanOrEqualTo(3);
+        Solid(chunk).Length.Should().BeGreaterThanOrEqualTo(3);
         AssertInStep(chunk);
 
-        int index = chunk.FindPropIndexAt(chunk.SolidProps[0].LocalTileX, chunk.SolidProps[0].LocalTileY);
-        chunk.SetProp(index, chunk.Props[index] with { IsSolid = false });
+        MapProp first = Solid(chunk)[0];
+        int index = chunk.Props.FindIndexAt(first.LocalTileX, first.LocalTileY);
+        chunk.Props.Set(index, chunk.Props[index] with { IsSolid = false });
         AssertInStep(chunk);
 
-        chunk.RemoveProps(p => p.LocalTileX == chunk.SolidProps[0].LocalTileX).Should().BeGreaterThan(0);
+        int column = Solid(chunk)[0].LocalTileX;
+        chunk.Props.RemoveAll(p => p.LocalTileX == column).Should().BeGreaterThan(0);
         AssertInStep(chunk);
 
-        chunk.ClearProps();
-        chunk.SolidCircles.Length.Should().Be(0);
+        _ = chunk.Props.RemoveAll(static _ => true);
+        chunk.Props.SolidCircles.Length.Should().Be(0);
     }
+
+    private static MapProp[] Solid(Chunk2D chunk) => [.. chunk.Props.Where(static p => p.HasCollision)];
 
     private static void AssertInStep(Chunk2D chunk)
     {
-        chunk.SolidCircles.Length.Should().Be(chunk.SolidProps.Count);
-        for (int i = 0; i < chunk.SolidProps.Count; i++)
+        MapProp[] solid = Solid(chunk);
+        chunk.Props.SolidCircles.Length.Should().Be(solid.Length);
+        for (int i = 0; i < solid.Length; i++)
         {
-            chunk.SolidCircles[i].Center.Should().Be(chunk.SolidProps[i].CollisionCenter);
-            chunk.SolidCircles[i].Radius.Should().Be(chunk.SolidProps[i].CollisionRadius);
+            chunk.Props.SolidCircles[i].Center.Should().Be(solid[i].CollisionCenter);
+            chunk.Props.SolidCircles[i].Radius.Should().Be(solid[i].CollisionRadius);
         }
     }
 }

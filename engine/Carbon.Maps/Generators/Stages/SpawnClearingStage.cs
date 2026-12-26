@@ -59,7 +59,7 @@ public sealed class SpawnClearingStage : IChunkStage
     // Kept out of Populate: a lambda capturing its locals makes the compiler allocate the closure on entry to
     // Populate, for every chunk, not only the few around the spawn.
     private static void ClearAround(Chunk2D chunk, int offsetX, int offsetY) =>
-        _ = chunk.RemoveProps(p =>
+        _ = chunk.Props.RemoveAll(p =>
         {
             int dx = offsetX + p.LocalTileX;
             int dy = offsetY + p.LocalTileY;

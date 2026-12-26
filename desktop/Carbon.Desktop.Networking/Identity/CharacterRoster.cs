@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Linq;
@@ -25,14 +24,16 @@ namespace Carbon.Desktop.Networking.Identity;
 /// <summary>The account's characters: the list, their names, a new one, and the look of a starter.</summary>
 /// <param name="connection">The session's connection, signed in.</param>
 /// <param name="lookChosen">Told the look of a character just created.</param>
-internal sealed class CharacterRoster(ServerConnection connection, Action<CharacterLook> lookChosen)
+/// <param name="fallbackName">The name shown for a character the server has not listed.</param>
+internal sealed class CharacterRoster(ServerConnection connection, Action<CharacterLook> lookChosen, string fallbackName)
 {
     private readonly ServerConnection _connection = connection ?? throw new ArgumentNullException(nameof(connection));
     private readonly Action<CharacterLook> _lookChosen = lookChosen ?? throw new ArgumentNullException(nameof(lookChosen));
     private readonly ConcurrentDictionary<Guid, string> _characterNames = new();
+    private readonly string _fallbackName = fallbackName ?? throw new ArgumentNullException(nameof(fallbackName));
 
-    /// <summary>Gets the name a listed character has, when the roster has been read.</summary>
-    public bool TryGetCharacterName(Guid characterId, [NotNullWhen(true)] out string? name) => _characterNames.TryGetValue(characterId, out name);
+    /// <summary>Gets the name of a character the server listed, or the one the client was started with.</summary>
+    public string NameOf(Guid characterId) => _characterNames.TryGetValue(characterId, out string? name) ? name : _fallbackName;
 
     /// <inheritdoc cref="Abstractions.Identity.IAuthenticationGateway"/>
     public async Task<IReadOnlyList<CharacterRosterEntry>> ListCharactersAsync(CancellationToken ct = default)

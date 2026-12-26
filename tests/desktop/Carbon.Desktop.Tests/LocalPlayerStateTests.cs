@@ -40,23 +40,23 @@ public sealed class LocalPlayerStateTests
         _ = local.ApplyStatsSync(sync);
 
         using WalletSync wallet = new() { Sequence = 2, Gold = 500, Diamonds = 12 };
-        local.ApplyWalletSync(wallet).Should().BeTrue();
+        local.Purse.Take(wallet).Should().BeTrue();
 
         local.Reset();
 
-        local.Power.Should().Be(100UL);
-        local.Potential.Should().Be(0UL);
-        local.Health.Should().Be(100f);
-        local.MaxHealth.Should().Be(100f);
-        local.Mana.Should().Be(80f);
-        local.MaxMana.Should().Be(80f);
-        local.MaxStamina.Should().Be(100f);
-        local.Gold.Should().Be(0);
-        local.Diamonds.Should().Be(0);
-        local.Food.Should().Be(100f);
-        local.HungerState.Should().Be(0);
-        local.RestMode.Should().Be(RestMode.None);
-        local.SkillCooldowns.Should().BeEmpty();
+        local.Vitals.Power.Should().Be(100UL);
+        local.Vitals.Potential.Should().Be(0UL);
+        local.Vitals.Health.Should().Be(100f);
+        local.Vitals.MaxHealth.Should().Be(100f);
+        local.Vitals.Mana.Should().Be(80f);
+        local.Vitals.MaxMana.Should().Be(80f);
+        local.Vitals.MaxStamina.Should().Be(100f);
+        local.Purse.Gold.Should().Be(0);
+        local.Purse.Diamonds.Should().Be(0);
+        local.Needs.Food.Should().Be(100f);
+        local.Needs.HungerState.Should().Be(0);
+        local.Needs.RestMode.Should().Be(RestMode.None);
+        local.Waits.Cooldowns.Should().BeEmpty();
     }
 
     [Theory]
@@ -68,7 +68,7 @@ public sealed class LocalPlayerStateTests
         LocalPlayerState local = new();
         if (own > 0f)
         {
-            local.SkillCooldowns[ItemUseRules.PotionWaitId] = own;
+            local.Waits.Cooldowns[ItemUseRules.PotionWaitId] = own;
         }
 
         using PlayerStatsSync sync = new()
@@ -79,7 +79,7 @@ public sealed class LocalPlayerStateTests
 
         _ = local.ApplyStatsSync(sync);
 
-        local.SkillCooldowns[ItemUseRules.PotionWaitId].Should().Be(shown);
+        local.Waits.Cooldowns[ItemUseRules.PotionWaitId].Should().Be(shown);
     }
 
     [Fact]
@@ -89,10 +89,10 @@ public sealed class LocalPlayerStateTests
         using WalletSync newer = new() { Sequence = 5, Gold = 300, Diamonds = 8 };
         using WalletSync stale = new() { Sequence = 4, Gold = 100, Diamonds = 1 };
 
-        local.ApplyWalletSync(newer).Should().BeTrue();
-        local.ApplyWalletSync(stale).Should().BeFalse();
-        local.Gold.Should().Be(300);
-        local.Diamonds.Should().Be(8);
+        local.Purse.Take(newer).Should().BeTrue();
+        local.Purse.Take(stale).Should().BeFalse();
+        local.Purse.Gold.Should().Be(300);
+        local.Purse.Diamonds.Should().Be(8);
     }
 
     [Fact]
@@ -101,13 +101,14 @@ public sealed class LocalPlayerStateTests
         LocalPlayerState local = new();
         using WalletSync before = new() { Sequence = 9, Gold = 999, Diamonds = 3 };
         using WalletSync afresh = new() { Sequence = 1, Gold = 1_000, Diamonds = 3 };
-        _ = local.ApplyWalletSync(before);
+        _ = local.Purse.Take(before);
 
-        local.ForgetWalletNumberAndNeeds();
+        local.Purse.ForgetNumber();
+        local.Needs.Reset();
 
-        (local.Gold, local.Diamonds, local.HasWalletSync).Should().Be((999L, 3L, false));
-        local.ApplyWalletSync(afresh).Should().BeTrue("the new link counts afresh");
-        local.Gold.Should().Be(1_000);
+        (local.Purse.Gold, local.Purse.Diamonds, local.Purse.HasWalletSync).Should().Be((999L, 3L, false));
+        local.Purse.Take(afresh).Should().BeTrue("the new link counts afresh");
+        local.Purse.Gold.Should().Be(1_000);
     }
 
     [Theory]
@@ -120,38 +121,39 @@ public sealed class LocalPlayerStateTests
         using WalletSync wallet = new() { Sequence = 3, Gold = 321, Diamonds = 4 };
         using PlayerStatsSync needs = new() { Food = 25f, MaxFood = 100f, HungerState = 2 };
         using CharacterEnterWorld enter = new();
-        _ = local.ApplyWalletSync(before);
+        _ = local.Purse.Take(before);
 
-        local.ResetWalletAndNeeds();
+        local.Purse.Empty();
+        local.Needs.Reset();
         if (pushesArriveFirst)
         {
-            local.ApplyWalletSync(wallet).Should().BeTrue("the previous character's sequence was forgotten");
+            local.Purse.Take(wallet).Should().BeTrue("the previous character's sequence was forgotten");
             _ = local.ApplyStatsSync(needs);
             local.ApplyEnterWorld(enter);
         }
         else
         {
             local.ApplyEnterWorld(enter);
-            local.ApplyWalletSync(wallet).Should().BeTrue();
+            local.Purse.Take(wallet).Should().BeTrue();
             _ = local.ApplyStatsSync(needs);
         }
 
-        local.Gold.Should().Be(321);
-        local.Food.Should().Be(25f);
-        local.HungerState.Should().Be(2);
+        local.Purse.Gold.Should().Be(321);
+        local.Needs.Food.Should().Be(25f);
+        local.Needs.HungerState.Should().Be(2);
     }
 
     [Fact]
     public void TickCooldowns_DecrementsAndRemovesExpiredSkills()
     {
         LocalPlayerState local = new();
-        local.SkillCooldowns[1] = 1.5f;
-        local.SkillCooldowns[2] = 0.25f;
+        local.Waits.Cooldowns[1] = 1.5f;
+        local.Waits.Cooldowns[2] = 0.25f;
 
-        local.TickCooldowns(0.5f);
+        local.Waits.Tick(0.5f);
 
-        local.SkillCooldowns.Should().ContainKey(1).WhoseValue.Should().BeApproximately(1.0f, 0.001f);
-        local.SkillCooldowns.Should().NotContainKey(2);
+        local.Waits.Cooldowns.Should().ContainKey(1).WhoseValue.Should().BeApproximately(1.0f, 0.001f);
+        local.Waits.Cooldowns.Should().NotContainKey(2);
     }
 
     [Fact]
@@ -170,16 +172,16 @@ public sealed class LocalPlayerStateTests
         };
         _ = local.ApplyStatsSync(sync);
 
-        local.SkillActionLockRemaining.Should().BeApproximately(0.80f, 0.001f);
-        local.SkillActionLockDuration.Should().BeApproximately(0.80f, 0.001f);
-        local.SkillCooldowns.Should().NotContainKey(AbilityInputEncoding.ActionLockCooldownId);
-        local.SkillCooldowns[TestSkillIds.ThunderstrikeId].Should().BeApproximately(6.5f, 0.001f);
+        local.Waits.LockRemaining.Should().BeApproximately(0.80f, 0.001f);
+        local.Waits.LockDuration.Should().BeApproximately(0.80f, 0.001f);
+        local.Waits.Cooldowns.Should().NotContainKey(AbilityInputEncoding.ActionLockCooldownId);
+        local.Waits.Cooldowns[TestSkillIds.ThunderstrikeId].Should().BeApproximately(6.5f, 0.001f);
 
-        local.TickCooldowns(0.30f);
-        local.SkillActionLockRemaining.Should().BeApproximately(0.50f, 0.001f);
+        local.Waits.Tick(0.30f);
+        local.Waits.LockRemaining.Should().BeApproximately(0.50f, 0.001f);
 
-        local.TickCooldowns(0.60f);
-        local.SkillActionLockRemaining.Should().Be(0f);
-        local.SkillActionLockDuration.Should().Be(0f);
+        local.Waits.Tick(0.60f);
+        local.Waits.LockRemaining.Should().Be(0f);
+        local.Waits.LockDuration.Should().Be(0f);
     }
 }
