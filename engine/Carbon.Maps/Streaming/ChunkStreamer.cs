@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Threading;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -24,7 +25,7 @@ internal sealed class ChunkStreamer
     private readonly float _frequency;
     private readonly float _tileSize;
     private readonly ConcurrentDictionary<long, Chunk2D> _active = new(ChunkKeyComparer.Instance);
-    private readonly List<Chunk2D> _residentChunks = new(128);
+    private readonly List<Resident> _residents = new(128);
     private readonly ConcurrentQueue<Chunk2D> _pool = new();
     private readonly List<Chunk2D> _evictionBuffer = new();
 
@@ -124,11 +125,12 @@ internal sealed class ChunkStreamer
         Chunk2D replacement = _pool.TryDequeue(out Chunk2D? recycled) ? recycled : new Chunk2D(chunkX, chunkY);
         this.Build(replacement, chunkX, chunkY);
         _active[key] = replacement;
-        for (int i = 0; i < _residentChunks.Count; i++)
+        Span<Resident> residents = CollectionsMarshal.AsSpan(_residents);
+        for (int i = 0; i < residents.Length; i++)
         {
-            if (ReferenceEquals(_residentChunks[i], previous))
+            if (ReferenceEquals(residents[i].Chunk, previous))
             {
-                _residentChunks[i] = replacement;
+                residents[i].Chunk = replacement;
                 break;
             }
         }
@@ -153,7 +155,7 @@ internal sealed class ChunkStreamer
         int before;
         lock (_gate)
         {
-            before = _residentChunks.Count;
+            before = _residents.Count;
         }
 
         bool changed = false;
@@ -186,22 +188,24 @@ internal sealed class ChunkStreamer
             // One pass that closes the gaps left by evicted chunks; their order in this list means nothing.
             _evictionBuffer.Clear();
             int kept = 0;
-            for (int i = 0; i < _residentChunks.Count; i++)
+            Span<Resident> residents = CollectionsMarshal.AsSpan(_residents);
+            for (int i = 0; i < residents.Length; i++)
             {
-                Chunk2D chunk = _residentChunks[i];
+                ref Resident resident = ref residents[i];
+                Chunk2D chunk = resident.Chunk;
                 if (i < before &&
                     Math.Max(Math.Abs(chunk.ChunkX - centerChunkX), Math.Abs(chunk.ChunkY - centerChunkY)) > evictRadius &&
-                    !this.IsKeptLocked(chunk))
+                    !this.IsKeptLocked(chunk, ref resident.LastKeeper))
                 {
                     _evictionBuffer.Add(chunk);
                 }
                 else
                 {
-                    _residentChunks[kept++] = chunk;
+                    residents[kept++] = resident;
                 }
             }
 
-            _residentChunks.RemoveRange(kept, _residentChunks.Count - kept);
+            _residents.RemoveRange(kept, _residents.Count - kept);
 
             // Evicted (and pooled) row by row, the order of the resident snapshot.
             _evictionBuffer.Sort(s_rowMajor);
@@ -242,9 +246,9 @@ internal sealed class ChunkStreamer
 
     // Call under the lock. Whether a remembered stream still keeps the chunk. The stream that kept it last is asked first:
     // it is checked against its latest centre like any other, so a stale hint only costs the full search.
-    private bool IsKeptLocked(Chunk2D chunk)
+    private bool IsKeptLocked(Chunk2D chunk, ref ulong hint)
     {
-        if (_keepers.TryGetValue(chunk.KeeperHint, out (int X, int Y, int Radius) last) && Keeps(last, chunk))
+        if (_keepers.TryGetValue(hint, out (int X, int Y, int Radius) last) && Keeps(last, chunk))
         {
             return true;
         }
@@ -253,7 +257,7 @@ internal sealed class ChunkStreamer
         {
             if (Keeps(keeper, chunk))
             {
-                chunk.KeeperHint = stream;
+                hint = stream;
                 return true;
             }
         }
@@ -279,7 +283,7 @@ internal sealed class ChunkStreamer
 
         // Publish only once fully populated, so readers never see a half-built chunk.
         _active[key] = chunk;
-        _residentChunks.Add(chunk);
+        _residents.Add(new Resident { Chunk = chunk });
         created = true;
         return chunk;
     }
@@ -287,7 +291,12 @@ internal sealed class ChunkStreamer
     private void RebuildActiveSnapshotLocked()
     {
         this.SnapshotBuilds++;
-        Chunk2D[] next = [.. _residentChunks];
+        Chunk2D[] next = new Chunk2D[_residents.Count];
+        for (int i = 0; i < next.Length; i++)
+        {
+            next[i] = _residents[i].Chunk;
+        }
+
         Array.Sort(next, s_rowMajor);
         Volatile.Write(ref _activeSnapshot, next);
         Volatile.Write(ref _snapshotStale, false);
@@ -300,5 +309,12 @@ internal sealed class ChunkStreamer
         {
             delta.ApplyTo(chunk, _tileSize); // player-made changes on top of the deterministic baseline
         }
+    }
+
+    // A resident chunk and the stream last found keeping it: only a shortcut, always checked (0 = none).
+    private struct Resident
+    {
+        public Chunk2D Chunk;
+        public ulong LastKeeper;
     }
 }

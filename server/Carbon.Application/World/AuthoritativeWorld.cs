@@ -150,8 +150,8 @@ public sealed class AuthoritativeWorld :
         }
     }
 
-    /// <summary>Gets the chest service itself, for tests that seed and inspect chests.</summary>
-    internal ChestService Chests => _parts.Chests;
+    /// <summary>Gets what chests hold, for tests that seed and inspect chests.</summary>
+    internal ChestContents ChestContents => _parts.ChestContents;
 
     internal Task WaitForCodexHydrationAsync() => _parts.CodexLoader.WaitForPendingHydrationsAsync();
 
@@ -398,7 +398,7 @@ public sealed class AuthoritativeWorld :
 
             // ADR-053: furnaces that were smelting when the world was saved carry on.
             _parts.FurnaceRebuild.RebuildLocked();
-            _parts.Chests.RebuildLocked();
+            _parts.ChestContents.RebuildLocked();
             _parts.Doorways.CloseAutoOpenedLocked();
 
             // Last: who is watered takes the plots, the sprinklers built again and the rights, which WorldLoader loaded before this.

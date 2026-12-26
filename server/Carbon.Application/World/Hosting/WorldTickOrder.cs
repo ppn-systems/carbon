@@ -38,7 +38,7 @@ internal sealed class WorldTickOrder
             new("furnace-commands", world.Furnaces.DrainLocked),
             new("furnaces", () => world.FurnaceRound.TickLocked(Tick())),
             new("chest-commands", world.Chests.DrainLocked),
-            new("chests", () => world.Chests.TickLocked(Tick())),
+            new("chests", () => world.ChestRound.TickLocked(Tick())),
             new("guild-vault-commits", world.GuildVault.Commits.DrainLocked),
             new("auction-commits", world.Auction.Commits.DrainLocked),
             new("mail-commits", world.Mail.Commits.DrainLocked),

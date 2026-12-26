@@ -365,12 +365,12 @@ public sealed class WorldCollisionRecordedRunTests
             {
                 Vector2 site = sites[i];
                 if (!world.TryGetChunk(Chunk2D.ToChunkCoord((int)MathF.Floor(site.X / TileSize)), Chunk2D.ToChunkCoord((int)MathF.Floor(site.Y / TileSize)), out Chunk2D? chunk) ||
-                    chunk is null || chunk.SolidCircles.Length == 0)
+                    chunk is null || chunk.Props.SolidCircles.Length == 0)
                 {
                     continue;
                 }
 
-                PropCircle trunk = chunk.SolidCircles[i % chunk.SolidCircles.Length];
+                PropCircle trunk = chunk.Props.SolidCircles[i % chunk.Props.SolidCircles.Length];
                 foreach (Vector2 start in new[] { trunk.Center, trunk.Center + (this.Direction() * trunk.Radius) })
                 {
                     Vector2 position = start;
