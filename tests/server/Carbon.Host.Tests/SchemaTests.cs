@@ -45,11 +45,45 @@ public sealed class SchemaTests
         await stores.Schema.EnsureAsync().ConfigureAwait(true);
         await stores.Schema.EnsureAsync().ConfigureAwait(true);
 
-        string expected = Path.Combine(AppContext.BaseDirectory, "Schema", provider == DatabaseProvider.Sqlite ? "sqlite.txt" : "postgres.txt");
+        string expected = Recorded(provider == DatabaseProvider.Sqlite ? "sqlite.txt" : "postgres.txt");
         (await SchemaDescription.ReadAsync(database).ConfigureAwait(true))
             .Should().Equal(await File.ReadAllLinesAsync(expected).ConfigureAwait(true));
         (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version WHERE version = " + (provider == DatabaseProvider.Sqlite ? SqliteSchema.Version : PostgresSchema.Version) + ";").ConfigureAwait(true)).Should().Be(1);
         (await database.ScalarAsync("SELECT COUNT(*) FROM schema_version;").ConfigureAwait(true)).Should().Be(1);
+    }
+
+    /// <summary>What the two schema texts have grown apart in, beyond the words the databases need (ADR-167).</summary>
+    [Fact]
+    public async Task RecordedSchemas_DifferInTheGrownColumns()
+    {
+        SchemaDifferences.Between(
+                await File.ReadAllLinesAsync(Recorded("sqlite.txt")).ConfigureAwait(true),
+                await File.ReadAllLinesAsync(Recorded("postgres.txt")).ConfigureAwait(true))
+            .Should().Equal(
+                "accounts.created_at_utc: kind INTEGER / timestamptz",
+                "accounts.normalized_username: kind TEXT / varchar",
+                "accounts.role_id: kind TEXT / varchar",
+                "accounts.username: kind TEXT / varchar",
+                "build_permissions.updated_at_utc: kind INTEGER / timestamptz",
+                "character_bounties.slot_index: kind INTEGER / int2",
+                "character_bounties.state: kind INTEGER / int2",
+                "character_bounties.updated_at_utc: kind INTEGER / timestamptz",
+                "character_codex.updated_at_utc: kind INTEGER / timestamptz",
+                "characters.class_id: kind INTEGER / int2",
+                "characters.name: kind TEXT / varchar",
+                "characters.selected_hotbar_slot: kind INTEGER / int2",
+                "characters.updated_at_utc: kind INTEGER / timestamptz",
+                "gameplay_secret.created_at_utc: kind INTEGER / timestamptz",
+                "gameplay_secret.id: kind INTEGER / int2",
+                "guild_applications.character_name: kind TEXT / varchar",
+                "remember_tokens.created_at_utc: kind INTEGER / timestamptz",
+                "remember_tokens.expires_at_utc: kind INTEGER / timestamptz",
+                "trader_stock.updated_at_utc: kind INTEGER / timestamptz",
+                "world_chunk_deltas.updated_at_utc: kind INTEGER / timestamptz",
+                "world_settings.created_at_utc: kind INTEGER / timestamptz",
+                "world_settings.frequency: kind REAL / float8",
+                "world_settings.id: kind INTEGER / int2",
+                "world_settings.tile_size: kind REAL / float8");
     }
 
     [Theory]
@@ -145,6 +179,8 @@ public sealed class SchemaTests
             directory.Delete(recursive: true);
         }
     }
+
+    private static string Recorded(string file) => Path.Combine(AppContext.BaseDirectory, "Schema", file);
 
     private static void Configure(ProcessStartInfo start, string directory, string database)
     {
