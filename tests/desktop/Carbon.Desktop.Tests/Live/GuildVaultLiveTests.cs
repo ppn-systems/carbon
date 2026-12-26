@@ -3,7 +3,6 @@
 using Carbon.Economy.Vault;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Application.World.Storage;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.C2S;
 using Carbon.Desktop.Abstractions.World.Combat;
