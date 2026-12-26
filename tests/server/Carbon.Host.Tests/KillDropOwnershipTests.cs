@@ -33,7 +33,7 @@ public sealed class KillDropOwnershipTests
         NpcActorProfile meta = Monster(at, MonsterRank.Normal) with { WeaponId = sword };
         ulong monster = RarestRollAt(f);
 
-        f.World.Rewards.Pay(f.Hero, monster, in meta, at);
+        f.World.KillPay.Pay(f.Hero, monster, in meta, at);
 
         GroundDrop drop = f.World.LyingLoot.Entries.Should().ContainSingle(e => e.Item.ItemId == sword).Subject;
         drop.OwnerCharacterId.Should().Be(f.Hero.SourceCharacter.Id);

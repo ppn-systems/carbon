@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using Carbon.Abstractions.Commands;
 using Carbon.Application.Modding;
 using Carbon.Configuration.Modding.Scripting;
-using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
 using Carbon.Maps.Generators;
 using Carbon.Primitives.Random;
@@ -74,7 +73,7 @@ public sealed class ModScriptCommandExecutor
             tick = env.ServerTick;
             float hour = WorldProgression.ComputeTimeOfDayHours(env.ServerTick, env.TimeOffsetTicks, env.IsTimeFrozen, env.FrozenHour, _tickRate);
             isNight = WorldProgression.IsNightHour(hour);
-            isBloodMoon = env.ActiveNightEvent == NightEventKind.BloodMoon && env.NightEventPhase == NightEventPhase.Active;
+            isBloodMoon = env.IsBloodMoon;
         }
 
         string playerName = invocation.Caller.CharacterName;
