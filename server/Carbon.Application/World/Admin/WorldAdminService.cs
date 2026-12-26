@@ -32,7 +32,7 @@ internal sealed class WorldAdminService
     private readonly WorldEnvironmentState _environment;
     private readonly CharacterProgressionService _progression;
     private readonly IWorldClock _clock;
-    private readonly IAdminTargets _targets;
+    private readonly AdminTargets _targets;
     private readonly WorldAdminNavigationService _navigation;
     private readonly WorldAdminInventoryService _inventory;
     private readonly WorldAdminCombatService _combat;
@@ -49,7 +49,7 @@ internal sealed class WorldAdminService
         WorldEnvironmentState environment,
         CharacterProgressionService progression,
         IWorldClock clock,
-        IAdminTargets targets,
+        AdminTargets targets,
         WorldAdminNavigationService navigation,
         WorldAdminInventoryService inventory,
         WorldAdminCombatService combat,

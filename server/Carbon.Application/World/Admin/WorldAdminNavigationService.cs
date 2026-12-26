@@ -27,7 +27,7 @@ internal sealed class WorldAdminNavigationService
     private readonly float _tileSize;
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly IAdminTargets _targets;
+    private readonly AdminTargets _targets;
     private readonly WorldSelectorEvaluator _selectors;
     private readonly WorldPopulation _population;
     private readonly ICharacterChanges _characters;
@@ -38,7 +38,7 @@ internal sealed class WorldAdminNavigationService
         float tileSize,
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
-        IAdminTargets targets,
+        AdminTargets targets,
         WorldSelectorEvaluator selectors,
         WorldPopulation population,
         ICharacterChanges characters,

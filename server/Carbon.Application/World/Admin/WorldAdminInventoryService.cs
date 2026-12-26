@@ -29,7 +29,7 @@ internal sealed class WorldAdminInventoryService
     private readonly BagReplicator _replicator;
     private readonly WorldTables _tables;
     private readonly GroundLootService _groundLoot;
-    private readonly IAdminTargets _targets;
+    private readonly AdminTargets _targets;
     private readonly IWorldClock _clock;
     private readonly ICharacterChanges _characters;
     private readonly IWornGear _gear;
@@ -41,7 +41,7 @@ internal sealed class WorldAdminInventoryService
         BagReplicator replicator,
         WorldTables tables,
         GroundLootService groundLoot,
-        IAdminTargets targets,
+        AdminTargets targets,
         IWorldClock clock,
         ICharacterChanges characters,
         IWornGear gear,

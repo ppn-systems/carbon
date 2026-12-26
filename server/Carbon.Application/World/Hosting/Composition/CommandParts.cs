@@ -23,9 +23,9 @@ internal sealed class CommandParts
         this.CreativeFlight = new Creative.CreativeFlight(built.Gate, built.Ground.Players, creativeSwitch);
         this.CreativeHand = new Creative.CreativeHand(built.Gate, built.Ground.Players, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Character.ProgressionService, built.Hand.Gear);
 
-        Admin.AdminTargets adminTargets = new(built.Ground.Players, built.Ground.Simulation);
+        Admin.AdminTargets adminTargets = new(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld);
         Admin.WorldSelectorEvaluator selectors = new(
-            built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Players, built.Ground.ActorsByNetworkId, built.Creature.CreatureCatalog, adminTargets);
+            built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.Players, built.Ground.ActorsByNetworkId, built.Creature.CreatureCatalog, adminTargets);
         this.Admin = new Admin.WorldAdminService(
             built.Gate, built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Generator, built.Ground.Environment, built.Character.ProgressionService, built.Ground.Clock, adminTargets,
             new Admin.WorldAdminNavigationService(built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.ChunkWorld, adminTargets, selectors, built.Settlement.Population, built.Character.Changes, built.Defence.Duels),

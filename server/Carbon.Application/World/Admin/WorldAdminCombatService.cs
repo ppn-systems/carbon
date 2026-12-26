@@ -50,7 +50,7 @@ internal sealed class WorldAdminCombatService
     private readonly MonsterCatalog _creatureCatalog;
     private readonly CreatureSystems _creatures;
     private readonly StatusEffectService _statusEffects;
-    private readonly IAdminTargets _targets;
+    private readonly AdminTargets _targets;
     private readonly WorldSelectorEvaluator _selectors;
     private readonly CombatService _hits;
     private readonly BoutExits _bouts;
@@ -70,7 +70,7 @@ internal sealed class WorldAdminCombatService
         MonsterCatalog creatureCatalog,
         CreatureSystems creatures,
         StatusEffectService statusEffects,
-        IAdminTargets targets,
+        AdminTargets targets,
         WorldSelectorEvaluator selectors,
         CombatService hits,
         BoutExits bouts,
@@ -128,10 +128,7 @@ internal sealed class WorldAdminCombatService
         }
 
         int count = (int)Math.Clamp(req.IntArg0 <= 0L ? 1L : req.IntArg0, 1L, 20L);
-        PlayerState? anchor = _targets.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL);
-        Vector2 origin = anchor is not null
-            ? _simulation.Entities.GetTransform(anchor.Entity).Position
-            : _chunkWorld.SpawnWorldPosition;
+        Vector2 origin = _targets.OriginLocked(req.ActorConnectionId);
         Vector2 center = origin;
         if ((req.IntArg1 & 1L) != 0)
         {
@@ -227,15 +224,9 @@ internal sealed class WorldAdminCombatService
 
     public WorldAdminOutcome HealPlayerLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
-        if (target is null)
+        if (!_targets.TryFindOutOfWarLocked(req, out PlayerState? target, out WorldAdminOutcome refusal))
         {
-            return WorldAdminOutcome.Failed(OpStatus.NotFound);
-        }
-
-        if (RefuseWarFighter(target) is { } refused)
-        {
-            return refused;
+            return refusal;
         }
 
         _bouts.LeaveBout(target);
@@ -258,15 +249,9 @@ internal sealed class WorldAdminCombatService
 
     public WorldAdminOutcome FeedPlayerLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
-        if (target is null)
+        if (!_targets.TryFindOutOfWarLocked(req, out PlayerState? target, out WorldAdminOutcome refusal))
         {
-            return WorldAdminOutcome.Failed(OpStatus.NotFound);
-        }
-
-        if (RefuseWarFighter(target) is { } refused)
-        {
-            return refused;
+            return refusal;
         }
 
         if (_simulation.Entities.HasComponent<NeedsComponent>(target.Entity))
@@ -293,7 +278,7 @@ internal sealed class WorldAdminCombatService
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
-        if (RefuseWarFighter(target) is { } refused)
+        if (AdminTargets.RefuseWarFighter(target) is { } refused)
         {
             return refused;
         }
@@ -320,15 +305,9 @@ internal sealed class WorldAdminCombatService
 
     public WorldAdminOutcome ClearStatusEffectsLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
-        if (target is null)
+        if (!_targets.TryFindOutOfWarLocked(req, out PlayerState? target, out WorldAdminOutcome refusal))
         {
-            return WorldAdminOutcome.Failed(OpStatus.NotFound);
-        }
-
-        if (RefuseWarFighter(target) is { } refused)
-        {
-            return refused;
+            return refusal;
         }
 
         _bouts.LeaveBout(target);
@@ -340,15 +319,9 @@ internal sealed class WorldAdminCombatService
 
     public WorldAdminOutcome ToggleGodModeLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
-        if (target is null)
+        if (!_targets.TryFindOutOfWarLocked(req, out PlayerState? target, out WorldAdminOutcome refusal))
         {
-            return WorldAdminOutcome.Failed(OpStatus.NotFound);
-        }
-
-        if (RefuseWarFighter(target) is { } refused)
-        {
-            return refused;
+            return refusal;
         }
 
         _bouts.LeaveBout(target);
@@ -380,15 +353,9 @@ internal sealed class WorldAdminCombatService
 
     public WorldAdminOutcome SetGameModeLocked(WorldAdminRequest req)
     {
-        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
-        if (target is null)
+        if (!_targets.TryFindOutOfWarLocked(req, out PlayerState? target, out WorldAdminOutcome refusal))
         {
-            return WorldAdminOutcome.Failed(OpStatus.NotFound);
-        }
-
-        if (RefuseWarFighter(target) is { } refused)
-        {
-            return refused;
+            return refusal;
         }
 
         _bouts.LeaveBout(target);
@@ -396,10 +363,6 @@ internal sealed class WorldAdminCombatService
         _gameModes.SetCreativeLocked(target, creative);
         return new WorldAdminOutcome(OpStatus.Ok, target.SourceCharacter.Name, Flag: creative);
     }
-
-    // What a war fighter had before the war replaces these on the way home, so the command would only take them out (ADR-097 D5).
-    private static WorldAdminOutcome? RefuseWarFighter(PlayerState target) =>
-        target.Bout is War.WarFighter ? WorldAdminOutcome.Failed(OpStatus.Conflict) : null;
 
     private WorldAdminOutcome KillSelectorLocked(WorldAdminRequest req)
     {
@@ -427,15 +390,11 @@ internal sealed class WorldAdminCombatService
             return new WorldAdminOutcome(OpStatus.Ok, self.SourceCharacter.Name, "player");
         }
 
-        PlayerState? anchor = req.ActorConnectionId != 0UL ? _targets.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL) : null;
-        if (req.ActorConnectionId != 0UL && anchor is null)
+        if (!_targets.TrySelectorOriginLocked(req.ActorConnectionId, out Vector2 origin))
         {
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
-        Vector2 origin = anchor is not null
-            ? _simulation.Entities.GetTransform(anchor.Entity).Position
-            : _chunkWorld.SpawnWorldPosition;
         int limit = selector.EffectiveLimit;
         int totalKilled = 0;
         int killedPlayers = 0;
