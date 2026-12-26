@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Dtos;
 
 namespace Carbon.Desktop.VectorArt.Compilation;
@@ -74,14 +75,20 @@ internal static class PropArtCompiler
         return variants;
     }
 
-    // A light takes its colour from the last palette, which is the rare one.
-    private static CompiledPropLight? Light(CvgPropBlueprintDto dto) =>
-        dto.Light is not { } light
-            ? null
-            : new CompiledPropLight(
-                new Vector2(light.OffsetX, light.OffsetY),
-                light.Radius,
-                CvgGeometryParser.ParseColor(light.Color, dto.PaletteVariants.Count > 0 ? dto.PaletteVariants[^1] : null),
-                light.Intensity,
-                light.RareOnly);
+    // A light may name a colour of the palette, so that each variant gives its own.
+    private static CompiledPropLight? Light(CvgPropBlueprintDto dto)
+    {
+        if (dto.Light is not { } light)
+        {
+            return null;
+        }
+
+        ColorRgba[] colors = new ColorRgba[Math.Max(1, dto.PaletteVariants.Count)];
+        for (int v = 0; v < colors.Length; v++)
+        {
+            colors[v] = CvgGeometryParser.ParseColor(light.Color, dto.PaletteVariants.Count > 0 ? dto.PaletteVariants[v] : null);
+        }
+
+        return new CompiledPropLight(new Vector2(light.OffsetX, light.OffsetY), light.Radius, colors, light.Intensity, light.RareOnly);
+    }
 }
