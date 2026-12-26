@@ -143,7 +143,7 @@ internal sealed partial class GatheringRun
         if (stage != TreeGrowthStage.Mature)
         {
             PropRegrowthRules rules = RegrowthWorldFixture.Rules();
-            this.World.Chunks.Props.Trees.TrySetTreeStageAt(x, y, stage, rules.Trees.StateOf(kind, stage), 0UL, out _).Should().BeTrue();
+            this.World.Chunks.PropEdits.Trees.TrySetTreeStageAt(x, y, stage, rules.Trees.StateOf(kind, stage), 0UL, out _).Should().BeTrue();
         }
     }
 

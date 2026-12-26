@@ -13,14 +13,14 @@ internal readonly struct WayBarrier(RayTerrain terrain, uint terrainMask) : IRay
 {
     public bool Closes(int fromX, int fromY, int x, int y)
     {
-        if (terrain.Buildings.IsSolidAt(x, y))
+        if (terrain.Pieces.IsSolidAt(x, y))
         {
             return true;
         }
 
         MapTile tile = terrain.Ground.PeekTile(x, y);
         // Only solid ground has anything for a deck to carry a body over.
-        bool deck = tile.IsSolid && !TerrainMask.IsWaterBound(terrainMask) && terrain.Buildings.Bridges.IsBridgeAt(x, y);
+        bool deck = tile.IsSolid && !TerrainMask.IsWaterBound(terrainMask) && terrain.Decks.IsBridgeAt(x, y);
         return ClosedGround.Closes(tile, deck, terrainMask) ||
             ((x != fromX || y != fromY) && !terrain.Walkability.CanTraverse(fromX, fromY, x, y, terrainMask));
     }

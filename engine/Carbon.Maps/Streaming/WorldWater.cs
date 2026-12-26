@@ -12,14 +12,14 @@ namespace Carbon.Maps.Streaming;
 public sealed class WorldWater
 {
     private readonly TileGround _ground;
-    private readonly BuildingGrid _buildings;
+    private readonly BridgeDecks _decks;
     private readonly float _tileSize;
     private WaterRules _rules = WaterRules.Default;
 
-    internal WorldWater(TileGround ground, BuildingGrid buildings)
+    internal WorldWater(TileGround ground, BridgeDecks decks)
     {
         _ground = ground;
-        _buildings = buildings;
+        _decks = decks;
         _tileSize = ground.TileSize;
     }
 
@@ -43,7 +43,7 @@ public sealed class WorldWater
     {
         int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
-        if (!WaterWading.IsWater(_ground.PeekTile(tx, ty).Biome) || _buildings.Bridges.IsBridgeAt(tx, ty))
+        if (!WaterWading.IsWater(_ground.PeekTile(tx, ty).Biome) || _decks.IsBridgeAt(tx, ty))
         {
             return 0f;
         }
@@ -78,7 +78,7 @@ public sealed class WorldWater
     /// <param name="tileY">Tile row.</param>
     /// <returns>The tier.</returns>
     public WaterDepthTier GetWaterTierAt(int tileX, int tileY) =>
-        _buildings.Bridges.IsBridgeAt(tileX, tileY) ? WaterDepthTier.Dry : WaterDepth.TierOf(_ground.PeekTile(tileX, tileY));
+        _decks.IsBridgeAt(tileX, tileY) ? WaterDepthTier.Dry : WaterDepth.TierOf(_ground.PeekTile(tileX, tileY));
 
     /// <summary>Gets how a player moves at a position: walking, wading, swimming or diving (ADR-032 D10).</summary>
     /// <param name="worldPosition">Position in world units.</param>
@@ -96,7 +96,7 @@ public sealed class WorldWater
         int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
         int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
         if (_ground.PeekTile(tx, ty).Biome != BiomeKind.ShallowWater ||
-            _buildings.Bridges.IsBridgeAt(tx, ty))
+            _decks.IsBridgeAt(tx, ty))
         {
             return 0f;
         }

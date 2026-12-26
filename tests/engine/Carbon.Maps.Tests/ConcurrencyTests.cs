@@ -46,7 +46,7 @@ public sealed class ConcurrencyTests
             if (i % 8 == 0)
             {
                 (int x, int y) = props[i / 8];
-                _ = world.Props.Strikes.TryDamagePropAt(x, y, 1_000_000f, byte.MaxValue, respawnAtTick: 0UL, out _);
+                _ = world.PropEdits.Strikes.TryDamagePropAt(x, y, 1_000_000f, byte.MaxValue, respawnAtTick: 0UL, out _);
             }
 
             _ = world.Chunks.LoadTile(sx + i, sy + (i % 5));

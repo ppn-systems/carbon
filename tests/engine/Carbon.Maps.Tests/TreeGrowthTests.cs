@@ -134,7 +134,7 @@ public sealed class TreeGrowthTests
         (int x, int y, MapProp mature) = FindTree(world);
         FellToStump(world, x, y, mature, atTick: 0UL);
 
-        Assert.True(world.Props.Strikes.TryDamagePropAt(x, y, 5f, byte.MaxValue, respawnAtTick: 0UL, out MapProp hit));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, 5f, byte.MaxValue, respawnAtTick: 0UL, out MapProp hit));
         Assert.Equal(TreeGrowthStage.Stump, hit.GrowthStage);
         Assert.Equal(1, Grow(world, s_rules.Trees.StageTicks(TreeGrowthStage.Stump, TickRate)));
 
@@ -149,8 +149,8 @@ public sealed class TreeGrowthTests
         FellToStump(world, x, y, mature, atTick: 0UL);
         Assert.True(world.Props.HasGrowingTreeAt(x, y), "an undug stump blocks building");
 
-        Assert.True(world.Props.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out MapProp dug));
-        Assert.True(world.Props.Trees.TrySetTreeStageAt(x, y, TreeGrowthStage.Stump, dug.Destructibility, 0UL, out _));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out MapProp dug));
+        Assert.True(world.PropEdits.Trees.TrySetTreeStageAt(x, y, TreeGrowthStage.Stump, dug.Destructibility, 0UL, out _));
 
         Assert.Equal(0, Grow(world, ulong.MaxValue));
         Assert.True(world.Props.TryGetPropAt(x, y, out MapProp after));
@@ -169,10 +169,10 @@ public sealed class TreeGrowthTests
         ulong due = s_rules.Trees.StageTicks(TreeGrowthStage.Stump, TickRate);
         ulong retry = s_rules.BlockedRetryTicks(TickRate);
 
-        Assert.Equal(0, world.Props.Regrowth.ProcessPropRespawns(due, s_rules, TickRate, null, IsWatched, null));
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(due, s_rules, TickRate, null, IsWatched, null));
         watching = false;
-        Assert.Equal(0, world.Props.Regrowth.ProcessPropRespawns(due + retry - 1, s_rules, TickRate, null, IsWatched, null));
-        Assert.Equal(1, world.Props.Regrowth.ProcessPropRespawns(due + retry, s_rules, TickRate, null, IsWatched, null));
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(due + retry - 1, s_rules, TickRate, null, IsWatched, null));
+        Assert.Equal(1, world.PropEdits.Regrowth.ProcessPropRespawns(due + retry, s_rules, TickRate, null, IsWatched, null));
         Assert.Equal(TreeGrowthStage.Sapling, StageAt(world, x, y));
     }
 
@@ -204,12 +204,12 @@ public sealed class TreeGrowthTests
         Func<int, int, bool> nobody = Nobody;
         FellToStump(world, x, y, mature, atTick: 0UL);
         ulong stumpEnd = s_rules.Trees.StageTicks(TreeGrowthStage.Stump, TickRate);
-        Assert.Equal(1, world.Props.Regrowth.ProcessPropRespawns(stumpEnd, s_rules, TickRate, nobody, nobody, changed));
+        Assert.Equal(1, world.PropEdits.Regrowth.ProcessPropRespawns(stumpEnd, s_rules, TickRate, nobody, nobody, changed));
 
         ulong saplingEnd = stumpEnd + s_rules.Trees.StageTicks(TreeGrowthStage.Sapling, TickRate);
         changed.Clear();
         AllocationWindow open = AllocationProbe.Start();
-        int grown = world.Props.Regrowth.ProcessPropRespawns(saplingEnd, s_rules, TickRate, nobody, nobody, changed);
+        int grown = world.PropEdits.Regrowth.ProcessPropRespawns(saplingEnd, s_rules, TickRate, nobody, nobody, changed);
         AllocationResult window = open.Stop(1);
 
         Assert.Equal(1, grown);
@@ -217,7 +217,7 @@ public sealed class TreeGrowthTests
         Assert.True(window.Bytes == 0, window.ToString());
     }
 
-    private static int Grow(ChunkWorld2D world, ulong tick) => world.Props.Regrowth.ProcessPropRespawns(tick, s_rules, TickRate, null, null, null);
+    private static int Grow(ChunkWorld2D world, ulong tick) => world.PropEdits.Regrowth.ProcessPropRespawns(tick, s_rules, TickRate, null, null, null);
 
     private static TreeGrowthStage StageAt(ChunkWorld2D world, int x, int y) =>
         world.Props.TryGetPropAt(x, y, out MapProp prop) ? prop.GrowthStage : throw new InvalidOperationException("no prop");
@@ -225,7 +225,7 @@ public sealed class TreeGrowthTests
     private static void FellToStump(ChunkWorld2D world, int x, int y, MapProp mature, ulong atTick)
     {
         TreeGrowthRules trees = s_rules.Trees;
-        Assert.True(world.Props.Trees.TrySetTreeStageAt(
+        Assert.True(world.PropEdits.Trees.TrySetTreeStageAt(
             x,
             y,
             TreeGrowthStage.Stump,

@@ -150,14 +150,14 @@ public sealed class MmorpgWorldGenV12Tests
         Assert.True(hasProp, "Expected at least one harvestable natural prop near origin.");
 
         byte weakTier = (byte)(found.Destructibility.HarvestTier - 1);
-        Assert.False(world.Props.Strikes.TryDamagePropAt(targetWorldX, targetWorldY, 500f, weakTier, respawnAtTick: 0UL, out MapProp blocked));
+        Assert.False(world.PropEdits.Strikes.TryDamagePropAt(targetWorldX, targetWorldY, 500f, weakTier, respawnAtTick: 0UL, out MapProp blocked));
         Assert.False(blocked.Destructibility.IsDestroyed);
 
-        Assert.True(world.Props.Strikes.TryDamagePropAt(targetWorldX, targetWorldY, 10_000f, found.Destructibility.HarvestTier, respawnAtTick: 120UL, out MapProp destroyed));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(targetWorldX, targetWorldY, 10_000f, found.Destructibility.HarvestTier, respawnAtTick: 120UL, out MapProp destroyed));
         Assert.True(destroyed.Destructibility.IsDestroyed);
 
-        Assert.Equal(0, world.Props.Regrowth.ProcessPropRespawns(119UL, s_regrowth, 30, null, null, null));
-        Assert.Equal(1, world.Props.Regrowth.ProcessPropRespawns(120UL, s_regrowth, 30, null, null, null));
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(119UL, s_regrowth, 30, null, null, null));
+        Assert.Equal(1, world.PropEdits.Regrowth.ProcessPropRespawns(120UL, s_regrowth, 30, null, null, null));
 
         Chunk2D rebuilt = world.Chunks.GetOrCreate(targetChunkX, targetChunkY);
         int idx = rebuilt.Props.FindIndexAt(targetLocalX, targetLocalY);

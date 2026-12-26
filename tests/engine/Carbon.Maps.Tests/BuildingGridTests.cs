@@ -113,7 +113,7 @@ public sealed class BuildingGridTests
                     break;
                 default:
                     Vector2 position = new((x * 32) + _random.NextInt(0, 32), (y * 32) + _random.NextInt(0, 32));
-                    bool hit = new BuildingCollision(_grid, 32f).Push(ref position, 10f, out Vector2 normal);
+                    bool hit = new BuildingCollision(_grid.Pieces, 32f).Push(ref position, 10f, out Vector2 normal);
                     this.Write("push", hit, position.X, position.Y, normal.X, normal.Y);
                     break;
             }

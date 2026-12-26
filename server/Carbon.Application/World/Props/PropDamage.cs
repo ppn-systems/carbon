@@ -72,7 +72,7 @@ internal sealed class PropDamage
         }
 
         if (MapProp.IsTree(existing.Type) && existing.GrowthStage == TreeGrowthStage.Mature && updated.Destructibility.IsDestroyed &&
-            _chunkWorld.Props.Trees.TrySetTreeStageAt(tileX, tileY, TreeGrowthStage.Stump, updated.Destructibility, nextStageTick: 0UL, out MapProp cleared))
+            _chunkWorld.PropEdits.Trees.TrySetTreeStageAt(tileX, tileY, TreeGrowthStage.Stump, updated.Destructibility, nextStageTick: 0UL, out MapProp cleared))
         {
             updated = cleared;
         }
@@ -88,12 +88,12 @@ internal sealed class PropDamage
     {
         (TreeGrowthStage stage, PropDestructibility state, ulong growsAt) =
             _treeRules().AfterBreaking(existing.Type, existing.GrowthStage, broken.Destructibility, _clock.CurrentTick, _tickRate);
-        return _chunkWorld.Props.Trees.TrySetTreeStageAt(tileX, tileY, stage, state, growsAt, out MapProp after) ? after : broken;
+        return _chunkWorld.PropEdits.Trees.TrySetTreeStageAt(tileX, tileY, stage, state, growsAt, out MapProp after) ? after : broken;
     }
 
     private bool Damage(int tileX, int tileY, float damage, byte tier, ulong respawnAt, out MapProp updated)
     {
-        if (!_chunkWorld.Props.Strikes.TryDamagePropAt(tileX, tileY, damage, tier, respawnAt, out updated))
+        if (!_chunkWorld.PropEdits.Strikes.TryDamagePropAt(tileX, tileY, damage, tier, respawnAt, out updated))
         {
             return false;
         }

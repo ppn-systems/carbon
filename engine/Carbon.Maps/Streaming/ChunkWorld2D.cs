@@ -50,8 +50,11 @@ public sealed class ChunkWorld2D
     /// <summary>Gets which chunks the authority has told of (a replica's world).</summary>
     public ToldChunks Told { get; } = new();
 
-    /// <summary>Gets the natural props.</summary>
+    /// <summary>Gets the natural props: what stands on a tile.</summary>
     public WorldProps Props { get; }
+
+    /// <summary>Gets the changing of the natural props.</summary>
+    public PropEdits PropEdits { get; }
 
     /// <summary>
     /// Gets the spatial building grid managing constructed structures, connected walls, and doors.
@@ -119,10 +122,9 @@ public sealed class ChunkWorld2D
         _siteBook = new SiteBook(_deltaBridge.OnConstructionSiteChanged);
         _records = new RecordBook(_deltaBridge.OnStructureRecordChanged, _buildings.Bridges.NoteBeneath);
         _buildingImport = new ChunkBuildingImport(_buildings, _siteBook, _records);
-        TakenGround taken = new(_buildings, _siteBook);
-        this.Props = new WorldProps(
-            _gate,
-            this.Chunks,
+        TakenGround taken = new(_buildings.Pieces, _siteBook);
+        this.Props = new WorldProps(_gate, this.Chunks);
+        this.PropEdits = new PropEdits(
             new PropStrikes(_gate, _deltas, this.Chunks),
             new PropStateReceiver(_gate, _deltas, this.Chunks, _tileSize),
             new TreeTending(_gate, _deltas, this.Chunks, taken, _tileSize),
@@ -138,14 +140,14 @@ public sealed class ChunkWorld2D
 
         this.Ground = new TileGround(this.Chunks, generator, _frequency, _tileSize);
         this.Surface = new CliffSurface(this.Ground);
-        _navGrid = new TileWalkabilityGrid(this.Ground, _buildings, this.Props, this.Surface);
-        this.Water = new WorldWater(this.Ground, _buildings);
+        _navGrid = new TileWalkabilityGrid(this.Ground, _buildings.Pieces, _buildings.Bridges, this.Props, this.Surface);
+        this.Water = new WorldWater(this.Ground, _buildings.Bridges);
         this.Physics = new WorldPhysics(
-            new WorldCollision(this.Ground, _buildings, _navGrid, this.Surface, this.Chunks),
+            new WorldCollision(this.Ground, _buildings.Pieces, _buildings.Bridges, _navGrid, this.Surface, this.Chunks),
             new WorldRaycast(this.Chunks, _tileSize),
-            new TerrainSpeed(this.Ground, _buildings, this.Water),
+            new TerrainSpeed(this.Ground, _buildings.Pieces, this.Water),
             this.Water,
-            new RayTerrain(this.Ground, _buildings, this.Props, this.Surface, _navGrid));
+            new RayTerrain(this.Ground, _buildings.Pieces, _buildings.Bridges, this.Props, this.Surface, _navGrid));
     }
 
     /// <summary>

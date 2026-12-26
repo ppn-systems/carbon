@@ -19,12 +19,12 @@ internal sealed class WorldCollision
     private readonly BuildingCollision _buildings;
 
     /// <summary>Initializes a new instance of the <see cref="WorldCollision"/> class.</summary>
-    public WorldCollision(TileGround ground, BuildingGrid buildings, TileWalkabilityGrid walkability, CliffSurface surface, ChunkStreamer chunks)
+    public WorldCollision(TileGround ground, PieceStore pieces, BridgeDecks decks, TileWalkabilityGrid walkability, CliffSurface surface, ChunkStreamer chunks)
     {
-        _ground = new GroundCollision(ground, buildings.Bridges, walkability, surface, new CutCornerCollision(ground.TileSize));
-        _lips = new CliffLipCollision(ground, buildings.Bridges, walkability, surface);
+        _ground = new GroundCollision(ground, decks, walkability, surface, new CutCornerCollision(ground.TileSize));
+        _lips = new CliffLipCollision(ground, decks, walkability, surface);
         _trunks = new TrunkCollision(chunks, ground.TileSize);
-        _buildings = new BuildingCollision(buildings, ground.TileSize);
+        _buildings = new BuildingCollision(pieces, ground.TileSize);
     }
 
     /// <summary>

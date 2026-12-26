@@ -98,7 +98,7 @@ public sealed class WorldFeatureStageTests
         Assert.True(found, "seeded world has a non-solid prop on buildable ground");
         Assert.Equal(BuildOutcomeCode.BlockedByNaturalObstacle, service.Placement.Validate(propX, propY, StructureKind.WoodWall, StructureRotation.North));
 
-        Assert.True(world.Props.Strikes.TryDamagePropAt(propX, propY, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out MapProp cleared));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(propX, propY, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out MapProp cleared));
         Assert.True(cleared.Destructibility.IsDestroyed);
         Assert.Equal(BuildOutcomeCode.Ok, service.Placement.Validate(propX, propY, StructureKind.WoodWall, StructureRotation.North));
     }

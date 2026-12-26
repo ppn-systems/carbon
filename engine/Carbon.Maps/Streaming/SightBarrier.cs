@@ -33,12 +33,12 @@ internal readonly struct SightBarrier : IRayBarrier
 
     public bool Closes(int fromX, int fromY, int x, int y)
     {
-        if (_terrain.Buildings.IsSolidAt(x, y))
+        if (_terrain.Pieces.IsSolidAt(x, y))
         {
             return true;
         }
 
-        bool deck = _terrain.Buildings.Bridges.IsBridgeAt(x, y);
+        bool deck = _terrain.Decks.IsBridgeAt(x, y);
         MapTile tile = _terrain.Ground.PeekTile(x, y);
         if (!deck && tile.IsRock)
         {
@@ -53,7 +53,7 @@ internal readonly struct SightBarrier : IRayBarrier
 
         return _terrain.Props.HasSolidPropAt(x, y) ||
             (this.HeightOf(x, y, tile.HeightLevel) != this.HeightOf(fromX, fromY, _terrain.Ground.PeekTile(fromX, fromY).HeightLevel) &&
-                !DeckRule.CrossesADeck(_terrain.Buildings.Bridges, fromX, fromY, x, y));
+                !DeckRule.CrossesADeck(_terrain.Decks, fromX, fromY, x, y));
     }
 
     private static (int X, int Y) TileAt(Vector2 point, float tileSize) =>

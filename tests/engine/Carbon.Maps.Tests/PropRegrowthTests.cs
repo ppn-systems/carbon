@@ -110,10 +110,10 @@ public sealed class PropRegrowthTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int x, int y) = FindProp(world, p => p.Category == PropCategory.Mineral);
 
-        Assert.True(world.Props.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out MapProp destroyed));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out MapProp destroyed));
         Assert.True(destroyed.Destructibility.IsDestroyed);
 
-        Assert.Equal(0, world.Props.Regrowth.ProcessPropRespawns(ulong.MaxValue, s_regrowth, 30, null, null, null));
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(ulong.MaxValue, s_regrowth, 30, null, null, null));
         Assert.True(world.Props.TryGetPropAt(x, y, out MapProp after));
         Assert.True(after.Destructibility.IsDestroyed, "stone and ore are permanent");
     }
@@ -124,11 +124,11 @@ public sealed class PropRegrowthTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int x, int y) = FindProp(world, p => MapProp.IsTree(p.Type));
         Assert.True(world.Props.TryGetPropAt(x, y, out MapProp standing));
-        Assert.True(world.Props.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 600UL, out _));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 600UL, out _));
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> respawned = [];
 
-        Assert.Equal(0, world.Props.Regrowth.ProcessPropRespawns(599UL, s_regrowth, 30, null, null, respawned));
-        Assert.Equal(1, world.Props.Regrowth.ProcessPropRespawns(600UL, s_regrowth, 30, null, null, respawned));
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(599UL, s_regrowth, 30, null, null, respawned));
+        Assert.Equal(1, world.PropEdits.Regrowth.ProcessPropRespawns(600UL, s_regrowth, 30, null, null, respawned));
 
         Assert.True(world.Props.TryGetPropAt(x, y, out MapProp regrown));
         Assert.Equal(standing.Destructibility, regrown.Destructibility);
@@ -142,7 +142,7 @@ public sealed class PropRegrowthTests
         // Before the restart: felled at tick 1000, due at 1900; saved at tick 1300 (600 ticks left).
         ChunkWorld2D before = new(new ProceduralWorldGenerator(Seed));
         (int x, int y) = FindProp(before, p => MapProp.IsTree(p.Type));
-        Assert.True(before.Props.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 1900UL, out _));
+        Assert.True(before.PropEdits.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 1900UL, out _));
         Assert.True(before.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? saved));
         byte[] row = saved!.Serialize(currentTick: 1300UL);
 
@@ -152,8 +152,8 @@ public sealed class PropRegrowthTests
         Assert.True(after.Props.TryGetPropAt(x, y, out MapProp felled));
         Assert.True(felled.Destructibility.IsDestroyed, "the felled tree is still down after the restart");
 
-        Assert.Equal(0, after.Props.Regrowth.ProcessPropRespawns(599UL, s_regrowth, 30, null, null, null));
-        Assert.Equal(1, after.Props.Regrowth.ProcessPropRespawns(600UL, s_regrowth, 30, null, null, null));
+        Assert.Equal(0, after.PropEdits.Regrowth.ProcessPropRespawns(599UL, s_regrowth, 30, null, null, null));
+        Assert.Equal(1, after.PropEdits.Regrowth.ProcessPropRespawns(600UL, s_regrowth, 30, null, null, null));
         Assert.True(after.Props.TryGetPropAt(x, y, out MapProp regrown));
         Assert.False(regrown.Destructibility.IsDestroyed, "the regrowth timer survived the restart");
     }
@@ -180,7 +180,7 @@ public sealed class PropRegrowthTests
     {
         ChunkWorld2D source = new(new ProceduralWorldGenerator(Seed));
         ((int tx, int ty), _) = FindTreeAndStoneInOneChunk(source);
-        Assert.True(source.Props.Strikes.TryDamagePropAt(tx, ty, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out _));
+        Assert.True(source.PropEdits.Strikes.TryDamagePropAt(tx, ty, float.MaxValue, byte.MaxValue, respawnAtTick: 0UL, out _));
         Assert.True(source.TryGetDelta(Chunk2D.ToChunkCoord(tx), Chunk2D.ToChunkCoord(ty), out ChunkDelta? delta));
         byte[] oldRow = delta!.Serialize(currentTick: 0UL);
         oldRow[0] = format;
@@ -194,7 +194,7 @@ public sealed class PropRegrowthTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int x, int y) = FindProp(world, p => MapProp.IsTree(p.Type));
-        Assert.True(world.Props.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 100UL, out _));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 100UL, out _));
         bool playerOnTile = true;
         bool IsBlocked(int tileX, int tileY) => playerOnTile && tileX == x && tileY == y;
 
@@ -202,10 +202,10 @@ public sealed class PropRegrowthTests
             """{ "spawnForage": { "respawnSeconds": 45 }, "blockedRetrySeconds": 5, "regrowSeconds": {}, """ + TreesJson + "}");
 
         // 5 s at 10 ticks per second: a blocked prop tries again 50 ticks later.
-        Assert.Equal(0, world.Props.Regrowth.ProcessPropRespawns(100UL, rules, 10, IsBlocked, null, respawnedProps: null));
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(100UL, rules, 10, IsBlocked, null, respawnedProps: null));
         playerOnTile = false;
-        Assert.Equal(0, world.Props.Regrowth.ProcessPropRespawns(149UL, rules, 10, IsBlocked, null, respawnedProps: null));
-        Assert.Equal(1, world.Props.Regrowth.ProcessPropRespawns(150UL, rules, 10, IsBlocked, null, respawnedProps: null));
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(149UL, rules, 10, IsBlocked, null, respawnedProps: null));
+        Assert.Equal(1, world.PropEdits.Regrowth.ProcessPropRespawns(150UL, rules, 10, IsBlocked, null, respawnedProps: null));
     }
 
     [Fact]
@@ -213,10 +213,10 @@ public sealed class PropRegrowthTests
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed));
         (int x, int y) = FindProp(world, p => MapProp.IsTree(p.Type));
-        Assert.True(world.Props.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 100UL, out _));
+        Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 100UL, out _));
         world.Buildings.ForcePlaceStructure(x, y, StructureKind.WoodFloor);
 
-        Assert.Equal(0, world.Props.Regrowth.ProcessPropRespawns(10_000UL, s_regrowth, 30, null, null, null));
+        Assert.Equal(0, world.PropEdits.Regrowth.ProcessPropRespawns(10_000UL, s_regrowth, 30, null, null, null));
         Assert.True(world.Props.TryGetPropAt(x, y, out MapProp stump));
         Assert.True(stump.Destructibility.IsDestroyed);
     }
@@ -232,13 +232,13 @@ public sealed class PropRegrowthTests
 
         // Warm-up: one cycle grows the scratch lists to capacity.
         Fell(world, trees, respawnAt: 10UL);
-        Assert.Equal(trees.Count, world.Props.Regrowth.ProcessPropRespawns(10UL, s_regrowth, 30, blocked, null, respawned));
+        Assert.Equal(trees.Count, world.PropEdits.Regrowth.ProcessPropRespawns(10UL, s_regrowth, 30, blocked, null, respawned));
 
         Fell(world, trees, respawnAt: 20UL);
         respawned.Clear();
         AllocationWindow open = AllocationProbe.Start();
-        int pending = world.Props.Regrowth.ProcessPropRespawns(19UL, s_regrowth, 30, blocked, null, respawned);
-        int due = world.Props.Regrowth.ProcessPropRespawns(20UL, s_regrowth, 30, blocked, null, respawned);
+        int pending = world.PropEdits.Regrowth.ProcessPropRespawns(19UL, s_regrowth, 30, blocked, null, respawned);
+        int due = world.PropEdits.Regrowth.ProcessPropRespawns(20UL, s_regrowth, 30, blocked, null, respawned);
         AllocationResult window = open.Stop(2);
 
         Assert.Equal(0, pending);
@@ -250,7 +250,7 @@ public sealed class PropRegrowthTests
     {
         foreach ((int x, int y) in tiles)
         {
-            Assert.True(world.Props.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAt, out _));
+            Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAt, out _));
         }
     }
 

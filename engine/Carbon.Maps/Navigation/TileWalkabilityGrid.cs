@@ -21,17 +21,19 @@ namespace Carbon.Maps.Navigation;
 public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 {
     private readonly TileGround _ground;
-    private readonly BuildingGrid _buildings;
+    private readonly PieceStore _pieces;
+    private readonly BridgeDecks _decks;
     private readonly WorldProps _props;
     private readonly CliffSurface _surface;
     private readonly MaskedGrid?[] _waterGrids = new MaskedGrid?[32];
     private MaskedGrid? _landJumperGrid;
     private MaskedGrid? _swimmerJumperGrid;
 
-    internal TileWalkabilityGrid(TileGround ground, BuildingGrid buildings, WorldProps props, CliffSurface surface)
+    internal TileWalkabilityGrid(TileGround ground, PieceStore pieces, BridgeDecks decks, WorldProps props, CliffSurface surface)
     {
         _ground = ground;
-        _buildings = buildings;
+        _pieces = pieces;
+        _decks = decks;
         _props = props;
         _surface = surface;
     }
@@ -48,7 +50,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     public TileWalkability GetWalkability(int worldTileX, int worldTileY)
     {
         // 1. Check constructed buildings (highest priority)
-        if (_buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure))
+        if (_pieces.TryGet(worldTileX, worldTileY, out StructureTile structure))
         {
             if (structure.IsSolid)
             {
@@ -68,7 +70,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         }
 
         // 3. Player bridges over rivers
-        if (_buildings.Bridges.IsBridgeAt(worldTileX, worldTileY))
+        if (_decks.IsBridgeAt(worldTileX, worldTileY))
         {
             return TileWalkability.WalkableFast;
         }
@@ -98,11 +100,11 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 
     // A fire, a stall, a table: what a figure drawn just south of it would cover. A wall is meant to be stood before.
     private bool HoldsAThing(int worldTileX, int worldTileY) =>
-        _buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) &&
+        _pieces.TryGet(worldTileX, worldTileY, out StructureTile structure) &&
         structure.Category is StructureCategory.Station or StructureCategory.Furniture;
 
     private bool HoldsNothingButFloor(int worldTileX, int worldTileY) =>
-        !_buildings.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) ||
+        !_pieces.TryGet(worldTileX, worldTileY, out StructureTile structure) ||
         structure.Category == StructureCategory.Floor;
 
     /// <inheritdoc/>
@@ -230,7 +232,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
 
     // A water creature swims beneath a deck.
     private bool CrossesADeck(int fromX, int fromY, int toX, int toY, uint terrainMask) =>
-        !TerrainMask.IsWaterBound(terrainMask) && DeckRule.CrossesADeck(_buildings.Bridges, fromX, fromY, toX, toY);
+        !TerrainMask.IsWaterBound(terrainMask) && DeckRule.CrossesADeck(_decks, fromX, fromY, toX, toY);
 
     /// <summary>
     /// Gets whether a collider with <paramref name="terrainMask"/> may stand on a tile: walkable ground, deep water for
@@ -255,7 +257,7 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
             : TerrainMask.CanSwim(terrainMask) && WaterWading.IsWater(tile.Biome);
         return waterOpen &&
             !_props.HasSolidPropAt(x, y) &&
-            !_buildings.TryGetStructure(x, y, out _);
+            !_pieces.TryGet(x, y, out _);
     }
 
     /// <summary>The grid filtered to a specific collider mask (water tiers and/or jump traversal).</summary>

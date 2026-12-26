@@ -7,39 +7,17 @@ using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Maps.Streaming.PropEditing;
 
-/// <summary>The natural props of a world: what stands on a tile, and the parts that change them.</summary>
+/// <summary>What stands on a tile of the natural props of a world.</summary>
 public sealed class WorldProps
 {
     private readonly Lock _gate;
     private readonly ChunkStreamer _streamer;
 
-    internal WorldProps(
-        Lock gate,
-        ChunkStreamer streamer,
-        PropStrikes strikes,
-        PropStateReceiver received,
-        TreeTending trees,
-        PropRegrowth regrowth)
+    internal WorldProps(Lock gate, ChunkStreamer streamer)
     {
         _gate = gate;
         _streamer = streamer;
-        this.Strikes = strikes;
-        this.Received = received;
-        this.Trees = trees;
-        this.Regrowth = regrowth;
     }
-
-    /// <summary>Gets the striking of props.</summary>
-    public PropStrikes Strikes { get; }
-
-    /// <summary>Gets the taking over of prop states the server tells of.</summary>
-    public PropStateReceiver Received { get; }
-
-    /// <summary>Gets the planting and staging of trees.</summary>
-    public TreeTending Trees { get; }
-
-    /// <summary>Gets the coming back of felled and mined props.</summary>
-    public PropRegrowth Regrowth { get; }
 
     /// <summary>
     /// Reads the natural prop anchored on <paramref name="worldTileX"/>, <paramref name="worldTileY"/>, if present

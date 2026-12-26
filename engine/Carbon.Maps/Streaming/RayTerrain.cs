@@ -9,14 +9,17 @@ namespace Carbon.Maps.Streaming;
 /// <summary>What the barriers of a ray of sight and of a way read, gathered so that a barrier holds one reference.</summary>
 internal sealed class RayTerrain(
     TileGround ground,
-    BuildingGrid buildings,
+    PieceStore pieces,
+    BridgeDecks decks,
     WorldProps props,
     CliffSurface surface,
     TileWalkabilityGrid walkability)
 {
     public TileGround Ground => ground;
 
-    public BuildingGrid Buildings => buildings;
+    public PieceStore Pieces => pieces;
+
+    public BridgeDecks Decks => decks;
 
     public WorldProps Props => props;
 

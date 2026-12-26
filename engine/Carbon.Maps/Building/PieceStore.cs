@@ -36,6 +36,10 @@ internal sealed class PieceStore
         return _pieces.TryGetValue((worldTileX, worldTileY), out piece);
     }
 
+    /// <summary>Gets whether the piece on the tile bars the way.</summary>
+    public bool IsSolidAt(int worldTileX, int worldTileY) =>
+        this.TryGet(worldTileX, worldTileY, out StructureTile piece) && piece.IsSolid;
+
     /// <summary>Gets whether the piece on the tile is a wall or a door that still stands.</summary>
     public bool IsRoomBoundaryAt(int worldTileX, int worldTileY) =>
         this.TryGet(worldTileX, worldTileY, out StructureTile piece) && piece.ClosesRoom();
