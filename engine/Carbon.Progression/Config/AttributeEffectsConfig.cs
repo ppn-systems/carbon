@@ -10,39 +10,39 @@ namespace Carbon.Progression.Config;
 public sealed class AttributeEffectsConfig
 {
     /// <summary>Gets the effect of one MaxHealth step (+24 HP).</summary>
-    [JsonInclude]
+    [JsonRequired, JsonInclude]
     public StatBlock MaxHealth { get; internal set; } = new();
 
     /// <summary>Gets the effect of one MaxMana step (+20 MP).</summary>
-    [JsonInclude]
+    [JsonRequired, JsonInclude]
     public StatBlock MaxMana { get; internal set; } = new();
 
     /// <summary>Gets the effect of one Attack step (+3% Attack).</summary>
-    [JsonInclude]
+    [JsonRequired, JsonInclude]
     public StatBlock Attack { get; internal set; } = new();
 
     /// <summary>Gets the effect of one SpellPower step (+3% SpellPower).</summary>
-    [JsonInclude]
+    [JsonRequired, JsonInclude]
     public StatBlock SpellPower { get; internal set; } = new();
 
     /// <summary>Gets the effect of one Defense step (+2 Defense).</summary>
-    [JsonInclude]
+    [JsonRequired, JsonInclude]
     public StatBlock Defense { get; internal set; } = new();
 
     /// <summary>Gets the effect of one MagicResist step (+2 MagicResist).</summary>
-    [JsonInclude]
+    [JsonRequired, JsonInclude]
     public StatBlock MagicResist { get; internal set; } = new();
 
     /// <summary>Gets the effect of one MaxStamina step (+10 Stamina).</summary>
-    [JsonInclude]
+    [JsonRequired, JsonInclude]
     public StatBlock MaxStamina { get; internal set; } = new();
 
     /// <summary>Gets the effect of one Critical step (+1% CritChance, +3% CritDamage).</summary>
-    [JsonInclude]
+    [JsonRequired, JsonInclude]
     public StatBlock Critical { get; internal set; } = new();
 
     /// <summary>Gets the effect of one Agility step (+1% AttackSpeed, +0.75% MoveSpeed, +2 Evasion).</summary>
-    [JsonInclude]
+    [JsonRequired, JsonInclude]
     public StatBlock Agility { get; internal set; } = new();
 
     /// <summary>Gets the effect block of <paramref name="attribute"/>, or <see langword="null"/> when it has none.</summary>

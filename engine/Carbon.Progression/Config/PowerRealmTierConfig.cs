@@ -14,8 +14,8 @@ public sealed class PowerRealmTierConfig
     public byte Tier { get; internal set; } = 1;
 
     /// <summary>Stable lower_snake identifier used for localization (<c>power_realm.&lt;code&gt;.name</c>).</summary>
-    [JsonRequired, JsonInclude]
-    public string Code { get; internal set; } = "forsaken_stray";
+    [JsonInclude]
+    public string Code { get; internal set; } = string.Empty;
 
     /// <summary>Minimum cumulative Power (SM) required to enter this realm.</summary>
     public ulong MinPower { get; init; }

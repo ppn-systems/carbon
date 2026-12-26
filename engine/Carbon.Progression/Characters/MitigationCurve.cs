@@ -14,7 +14,7 @@ namespace Carbon.Progression.Characters;
 public sealed class MitigationCurve
 {
     /// <summary>Gets the rating at which a level-0 attacker is mitigated by 50% (before the cap).</summary>
-    [JsonInclude]
+    [JsonRequired, JsonInclude]
     public float K { get; internal set; } = 50f;
 
     /// <summary>Gets the extra rating needed for 50% per attacker level.</summary>
@@ -22,7 +22,7 @@ public sealed class MitigationCurve
     public float PerAttackerLevel { get; internal set; } = 5f;
 
     /// <summary>Gets the hard cap on the fraction (0..0.95).</summary>
-    [JsonInclude]
+    [JsonRequired, JsonInclude]
     public float Cap { get; internal set; } = 0.75f;
 
     /// <summary>Evaluates the fraction for <paramref name="rating"/> against an attacker of <paramref name="attackerLevel"/>.</summary>

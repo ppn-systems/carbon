@@ -18,45 +18,37 @@ public sealed class SurvivalLeftOutKeyTests
 {
     private const string Stamina = "stamina.json";
 
-    [Theory]
-    [InlineData("restingRegenMultiplier", "restingRegenMultiplier", 1)]
-    [InlineData("fatigueRegenScale.tired", "fatigueRegenScale.tired", 1)]
-    [InlineData("hungerRegenScale.hungry", "hungerRegenScale.hungry", 1)]
-    public void Stamina_KeyLeftOut_KeepsTheDeclaredDefault(string removed, string path, double expected)
-    {
-        ArgumentNullException.ThrowIfNull(path);
-        StaminaConfig config = StaminaConfig.LoadFromJson(LeftOutKey.Without(Stamina, removed));
+    [Fact]
+    public void Stamina_RestingRegenMultiplierLeftOut_KeepsTheDeclaredDefault() =>
+        StaminaConfig.LoadFromJson(LeftOutKey.Without(Stamina, "restingRegenMultiplier")).RestingRegenMultiplier.Should().Be(1f);
 
-        Number(LeftOutKey.At(config, path)).Should().Be(expected);
+    [Theory]
+    [InlineData("bareHand")]
+    [InlineData("melee")]
+    [InlineData("tool")]
+    [InlineData("ranged")]
+    [InlineData("spell")]
+    public void Stamina_SwingCostLeftOut_IsNothing(string key)
+    {
+        StaminaConfig config = StaminaConfig.LoadFromJson(LeftOutKey.Without(Stamina, "swingCosts." + key));
+
+        Number(LeftOutKey.At(config, "swingCosts." + key)).Should().Be(0d);
     }
 
     [Theory]
-    [InlineData("fatigueRegenScale", "tired", 1)]
-    [InlineData("fatigueRegenScale", "veryTired", 1)]
-    [InlineData("fatigueRegenScale", "exhausted", 1)]
-    [InlineData("hungerRegenScale", "hungry", 1)]
-    [InlineData("hungerRegenScale", "urgentlyHungry", 1)]
-    [InlineData("hungerRegenScale", "starving", 1)]
-    [InlineData("swingCosts", "bareHand", 0)]
-    [InlineData("swingCosts", "spell", 0)]
-    public void Stamina_EveryKeyOfASectionLeftOut_KeepsTheDeclaredDefaults(string section, string key, double expected)
-    {
-        StaminaConfig config = StaminaConfig.LoadFromJson(LeftOutKey.Emptied(Stamina, section));
-
-        Number(LeftOutKey.At(config, $"{section}.{key}")).Should().Be(expected);
-    }
-
-    // The declared default of 1 is above the shipped band before it, so the ordering rule answers, with the default.
-    [Theory]
+    [InlineData("fatigueRegenScale.tired")]
     [InlineData("fatigueRegenScale.veryTired")]
     [InlineData("fatigueRegenScale.exhausted")]
+    [InlineData("hungerRegenScale.hungry")]
     [InlineData("hungerRegenScale.urgentlyHungry")]
     [InlineData("hungerRegenScale.starving")]
-    public void Stamina_LaterBandLeftOut_IsRefusedWithTheDeclaredDefault(string path)
+    public void Stamina_BandLeftOut_IsRefusedByName(string path)
     {
+        ArgumentNullException.ThrowIfNull(path);
+
         Action load = () => StaminaConfig.LoadFromJson(LeftOutKey.Without(Stamina, path));
 
-        load.Should().Throw<InvalidDataException>().WithMessage($"stamina.json '{path}' = 1 is outside*");
+        load.Should().Throw<InvalidDataException>().WithMessage($"stamina.json*required*'{path.Split('.')[^1]}'*");
     }
 
     [Theory]

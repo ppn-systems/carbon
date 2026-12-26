@@ -56,6 +56,11 @@ internal static class DocumentTypes
             }
 
             found.Add(type);
+            if (type.BaseType is { } inherited)
+            {
+                pending.Push(inherited);
+            }
+
             foreach (PropertyInfo property in Members(type))
             {
                 pending.Push(property.PropertyType);

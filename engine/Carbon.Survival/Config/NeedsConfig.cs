@@ -286,11 +286,6 @@ public sealed class NeedsConfig
         ConfigRange.Require(this.PoisonMood, -100f, 0f, "needs.json", "poisonMood");
         ConfigRange.Require(this.PoisonSpeedScale, 0.1f, 1f, "needs.json", "poisonSpeedScale");
 
-        if (this.FoodActivity is null || this.RestActivity is null)
-        {
-            throw new InvalidDataException("needs.json must define foodActivity and restActivity.");
-        }
-
         this.FoodActivity.Validate("foodActivity");
         this.RestActivity.Validate("restActivity");
     }

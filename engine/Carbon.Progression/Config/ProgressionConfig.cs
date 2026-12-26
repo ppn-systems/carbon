@@ -123,28 +123,12 @@ public sealed class ProgressionConfig
             throw new InvalidDataException("progression.json maxLevel must be in [2, 999].");
         }
 
-        if (this.Experience is null || this.BaseStats is null || this.Attributes is null || this.AttributeCosts is null ||
-            this.Caps is null || this.Mitigation is null || this.Experience.Kill?.LevelDifference is null ||
-            this.Experience.XpToNext is null)
-        {
-            throw new InvalidDataException("progression.json is missing a section.");
-        }
-
         this.ValidateExperience();
         this.ValidateStats();
         this.Mitigation.Physical.Validate("physical");
         this.Mitigation.Magical.Validate("magical");
         this.Mitigation.Evasion.Validate("evasion");
-        if (this.PowerRealms is null)
-        {
-            throw new InvalidDataException("progression.json is missing powerRealms.");
-        }
-
         this.PowerRealms.Validate();
-        if (this.SkillTraining?.Ranks is null || this.SkillTraining.TierMultipliers is null)
-        {
-            throw new InvalidDataException("progression.json is missing skillTraining.");
-        }
     }
 
     private void ValidateExperience()

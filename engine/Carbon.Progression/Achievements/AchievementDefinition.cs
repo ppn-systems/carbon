@@ -9,7 +9,7 @@ public sealed record AchievementDefinition
 {
     /// <summary>Gets the stable id (locale key <c>achievement.&lt;id&gt;</c>).</summary>
     [JsonInclude]
-    public string Id { get; internal set => field = value ?? string.Empty; } = string.Empty;
+    public string Id { get; internal set; } = string.Empty;
 
     /// <summary>Gets the group it is listed under.</summary>
     public AchievementGroup Group { get; init; }
@@ -22,7 +22,7 @@ public sealed record AchievementDefinition
 
     /// <summary>Gets the id of the title it grants; empty when it grants none.</summary>
     [JsonInclude]
-    public string Title { get; internal set => field = value ?? string.Empty; } = string.Empty;
+    public string Title { get; internal set; } = string.Empty;
 
     /// <summary>Gets whether earning it is announced to the guild (ADR-108 D5).</summary>
     public bool Rare { get; init; }

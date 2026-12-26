@@ -77,7 +77,7 @@ public sealed class PowerRealmConfig
     /// <summary>Validates that <see cref="Tiers"/> is non-empty, starts at 0 SM, and has strictly ascending tiers and thresholds.</summary>
     internal void Validate()
     {
-        if (this.Tiers is null || this.Tiers.Count == 0)
+        if (this.Tiers.Count == 0)
         {
             throw new InvalidDataException("progression.json powerRealms.tiers must contain at least one tier.");
         }

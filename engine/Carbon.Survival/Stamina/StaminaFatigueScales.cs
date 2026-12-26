@@ -9,16 +9,16 @@ namespace Carbon.Survival.Stamina;
 public sealed class StaminaFatigueScales
 {
     /// <summary>Gets the multiplier while <see cref="RestState.Tired"/>.</summary>
-    [JsonInclude]
-    public float Tired { get; internal set; } = 1f;
+    [JsonRequired]
+    public float Tired { get; init; }
 
     /// <summary>Gets the multiplier while <see cref="RestState.VeryTired"/>.</summary>
-    [JsonInclude]
-    public float VeryTired { get; internal set; } = 1f;
+    [JsonRequired]
+    public float VeryTired { get; init; }
 
     /// <summary>Gets the multiplier while <see cref="RestState.Exhausted"/>.</summary>
-    [JsonInclude]
-    public float Exhausted { get; internal set; } = 1f;
+    [JsonRequired]
+    public float Exhausted { get; init; }
 
     /// <summary>Gets the multiplier for <paramref name="state"/> (1 when rested).</summary>
     /// <param name="state">Rest band.</param>

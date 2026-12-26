@@ -9,16 +9,16 @@ namespace Carbon.Survival.Stamina;
 public sealed class StaminaHungerScales
 {
     /// <summary>Gets the multiplier while <see cref="HungerState.Hungry"/>.</summary>
-    [JsonInclude]
-    public float Hungry { get; internal set; } = 1f;
+    [JsonRequired]
+    public float Hungry { get; init; }
 
     /// <summary>Gets the multiplier while <see cref="HungerState.UrgentlyHungry"/>.</summary>
-    [JsonInclude]
-    public float UrgentlyHungry { get; internal set; } = 1f;
+    [JsonRequired]
+    public float UrgentlyHungry { get; init; }
 
     /// <summary>Gets the multiplier while <see cref="HungerState.Starving"/>.</summary>
-    [JsonInclude]
-    public float Starving { get; internal set; } = 1f;
+    [JsonRequired]
+    public float Starving { get; init; }
 
     /// <summary>Gets the multiplier for <paramref name="state"/> (1 when fed).</summary>
     /// <param name="state">Hunger band.</param>

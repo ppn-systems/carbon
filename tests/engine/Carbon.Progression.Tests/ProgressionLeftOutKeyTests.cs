@@ -41,12 +41,8 @@ public sealed class ProgressionLeftOutKeyTests
     [InlineData("caps.critDamage", 2.5)]
     [InlineData("caps.attackSpeed", 1.5)]
     [InlineData("caps.moveSpeed", 1.25)]
-    [InlineData("mitigation.physical.k", 50)]
     [InlineData("mitigation.physical.perAttackerLevel", 5)]
-    [InlineData("mitigation.physical.cap", 0.75)]
-    [InlineData("mitigation.magical.k", 50)]
     [InlineData("mitigation.magical.perAttackerLevel", 5)]
-    [InlineData("mitigation.magical.cap", 0.75)]
     [InlineData("mitigation.evasion.perAttackerLevel", 5)]
     public void LoadFromJson_KeyLeftOut_KeepsTheDeclaredDefault(string path, double expected)
     {
@@ -54,23 +50,6 @@ public sealed class ProgressionLeftOutKeyTests
         ProgressionConfig config = ProgressionConfig.LoadFromJson(LeftOutKey.Without(Document, path));
 
         Number(LeftOutKey.At(config, path)).Should().BeApproximately(expected, 1e-6);
-    }
-
-    [Theory]
-    [InlineData("attributes.maxHealth", "maxHealth")]
-    [InlineData("attributes.maxMana", "maxMana")]
-    [InlineData("attributes.attack", "attack")]
-    [InlineData("attributes.spellPower", "spellPower")]
-    [InlineData("attributes.defense", "defense")]
-    [InlineData("attributes.magicResist", "magicResist")]
-    [InlineData("attributes.maxStamina", "maxStamina")]
-    [InlineData("attributes.critical", "critChance")]
-    [InlineData("attributes.agility", "evasion")]
-    public void LoadFromJson_AttributeLeftOut_GivesNoStats(string path, string stat)
-    {
-        ProgressionConfig config = ProgressionConfig.LoadFromJson(LeftOutKey.Without(Document, path));
-
-        Number(LeftOutKey.At(config, $"{path}.{stat}")).Should().Be(0d);
     }
 
     [Theory]
@@ -100,7 +79,21 @@ public sealed class ProgressionLeftOutKeyTests
     [InlineData("experience.kill.levelDifference")]
     [InlineData("skillTraining.ranks")]
     [InlineData("skillTraining.tierMultipliers")]
-    [InlineData("powerRealms.tiers.0.code")]
+    [InlineData("attributes.maxHealth")]
+    [InlineData("attributes.maxMana")]
+    [InlineData("attributes.attack")]
+    [InlineData("attributes.spellPower")]
+    [InlineData("attributes.defense")]
+    [InlineData("attributes.magicResist")]
+    [InlineData("attributes.maxStamina")]
+    [InlineData("attributes.critical")]
+    [InlineData("attributes.agility")]
+    [InlineData("mitigation.physical.k")]
+    [InlineData("mitigation.physical.cap")]
+    [InlineData("mitigation.magical.k")]
+    [InlineData("mitigation.magical.cap")]
+    [InlineData("mitigation.evasion.k")]
+    [InlineData("mitigation.evasion.cap")]
     public void LoadFromJson_RequiredKeyLeftOut_IsRefusedByName(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -110,8 +103,20 @@ public sealed class ProgressionLeftOutKeyTests
     }
 
     [Fact]
-    public void Achievements_ListLeftOut_IsEmpty() =>
-        AchievementCatalog.LoadFromJson(LeftOutKey.Without("achievements.json", "achievements")).IndexOf("kill_10").Should().Be(-1);
+    public void LoadFromJson_TierCodeLeftOut_IsRefusedWithTheTier()
+    {
+        Action load = () => ProgressionConfig.LoadFromJson(LeftOutKey.Without(Document, "powerRealms.tiers.3.code"));
+
+        load.Should().Throw<InvalidDataException>().WithMessage("progression.json powerRealms.tiers[3] must have a non-empty code.");
+    }
+
+    [Fact]
+    public void Achievements_ListLeftOut_IsRefusedByName()
+    {
+        Action load = () => AchievementCatalog.LoadFromJson(LeftOutKey.Without("achievements.json", "achievements"));
+
+        load.Should().Throw<InvalidDataException>().WithMessage("achievements.json*required*'achievements'*");
+    }
 
     [Fact]
     public void Achievements_IdLeftOut_IsRefused()

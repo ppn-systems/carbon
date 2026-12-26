@@ -11,6 +11,6 @@ public sealed record AchievementDocument
     public int Version { get; init; }
 
     /// <summary>Gets the achievements in display order.</summary>
-    [JsonInclude]
+    [JsonRequired, JsonInclude]
     public AchievementDefinition[] Achievements { get; internal set; } = [];
 }

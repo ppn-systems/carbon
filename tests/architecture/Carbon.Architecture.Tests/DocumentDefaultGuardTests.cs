@@ -59,6 +59,9 @@ public sealed class DocumentDefaultGuardTests
     [InlineData("private int _a = 5; public int A { get => _a; init => _a = value; }", true)]
     [InlineData("private int _a; public int A { get => _a; init => _a = value; }", false)]
     [InlineData("public int A { get => field; init => field = value; } = 5;", true)]
+    [InlineData("[JsonIgnore] public int A { get; init; } = 5;", false)]
+    [InlineData("[JsonIgnore(Condition = JsonIgnoreCondition.Always)] public int A { get; init; } = 5;", false)]
+    [InlineData("[JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public int A { get; init; } = 5;", true)]
     public void Defaulted_InitPropertyWithAnInitializer_IsFound(string members, bool found)
     {
         TypeDeclarationSyntax type = CSharpSyntaxTree.ParseText($"class T {{ {members} }}").GetRoot()
@@ -66,6 +69,10 @@ public sealed class DocumentDefaultGuardTests
 
         Defaulted(type).Should().HaveCount(found ? 1 : 0);
     }
+
+    [Fact]
+    public void Reachable_DocumentWithABaseClass_HasTheBaseClassToo() =>
+        DocumentTypes.Reachable([typeof(Derived)]).Should().BeEquivalentTo([typeof(Derived), typeof(Base)]);
 
     private static IEnumerable<string> Defaulted(TypeDeclarationSyntax type)
     {
@@ -78,6 +85,7 @@ public sealed class DocumentDefaultGuardTests
         {
             AccessorDeclarationSyntax? init = property.AccessorList?.Accessors.FirstOrDefault(a => a.IsKind(SyntaxKind.InitAccessorDeclaration));
             if (init is not null
+                && !IsIgnored(property)
                 && (property.Initializer is not null
                     || init.DescendantNodes().OfType<IdentifierNameSyntax>().Any(i => initializedFields.Contains(i.Identifier.Text))))
             {
@@ -85,6 +93,12 @@ public sealed class DocumentDefaultGuardTests
             }
         }
     }
+
+    // [JsonIgnore] without a condition, or with Always, keeps the property from the generator.
+    private static bool IsIgnored(PropertyDeclarationSyntax property) =>
+        property.AttributeLists.SelectMany(l => l.Attributes).Any(a =>
+            a.Name.ToString().Split('.')[^1] is "JsonIgnore" or "JsonIgnoreAttribute"
+            && (a.ArgumentList is null || a.ArgumentList.Arguments.All(x => x.ToString().EndsWith("Always", StringComparison.Ordinal))));
 
     // Both sides name a type as namespace, outer types and name, without type arguments.
     private static string SourceName(Type type) =>
@@ -105,4 +119,11 @@ public sealed class DocumentDefaultGuardTests
 
         return name;
     }
+
+    private abstract class Base
+    {
+        public int A { get; init; }
+    }
+
+    private sealed class Derived : Base;
 }

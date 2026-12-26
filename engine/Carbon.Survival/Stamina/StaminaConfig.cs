@@ -167,11 +167,6 @@ public sealed class StaminaConfig
         RequireRange(this.MinimumRegenScale, 0.01f, 1f, "minimumRegenScale");
         RequireRange(this.BuildWorkPerSecond, 0f, 1_000f, "buildWorkPerSecond");
         RequireRange(this.SwimDrainPerSecond, 0f, 1_000f, "swimDrainPerSecond");
-        if (this.FatigueRegenScale is null || this.HungerRegenScale is null || this.SwingCosts is null || this.ItemSwingCosts is null)
-        {
-            throw new InvalidDataException("stamina.json must define fatigueRegenScale, hungerRegenScale, swingCosts and itemSwingCosts.");
-        }
-
         this.FatigueRegenScale.Validate();
         this.HungerRegenScale.Validate();
         this.SwingCosts.Validate();
