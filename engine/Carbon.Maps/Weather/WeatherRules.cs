@@ -2,9 +2,9 @@
 
 using System;
 using System.IO;
-using System.Text.Json;
 using Carbon.Contracts.Maps;
 using Carbon.Primitives.Random;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Maps.Weather;
 
@@ -60,16 +60,7 @@ public sealed class WeatherRules
     public static WeatherRules LoadFromJson(string json)
     {
         ArgumentNullException.ThrowIfNull(json);
-        WeatherDocument document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, WeatherJsonContext.Default.WeatherDocument)
-                ?? throw new InvalidDataException($"{DocumentName}.json is empty.");
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"{DocumentName}.json is malformed: {ex.Message}", ex);
-        }
+        WeatherDocument document = RuleDocumentReader.Read(json, WeatherJsonContext.Default.WeatherDocument, $"{DocumentName}.json");
 
         Require(document.Version >= 1, "version must be >= 1");
         Require(document.PeriodSeconds is >= 10 and <= 86_400, "periodSeconds must be 10..86400");

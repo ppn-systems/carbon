@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Text.Json.Nodes;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -285,10 +286,25 @@ public sealed class FairFightWorldTests
     {
         private static readonly string s_configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
 
-        private readonly CreatureContent _creatures = TestCreatures.WithoutWanderers();
+        // Every attack that names a status applies it, so the fight does not turn on a roll.
+        private readonly CreatureContent _creatures = TestCreatures.WithoutWanderers() with { Catalog = CatalogWithSureProcs() };
         private readonly GameEconomy _economy;
         private readonly int _tileX;
         private readonly int _tileY;
+
+        private static MonsterCatalog CatalogWithSureProcs()
+        {
+            JsonNode document = JsonNode.Parse(File.ReadAllText(Path.Combine(s_configDir, CreatureContent.MonstersFileName)))!;
+            foreach (JsonNode? monster in document["monsters"]!.AsArray())
+            {
+                foreach (JsonNode? attack in monster!["attacks"]!.AsArray())
+                {
+                    attack!["procChance"] = 1f;
+                }
+            }
+
+            return MonsterCompiler.LoadFromJson(document.ToJsonString());
+        }
 
         public Arena()
         {
@@ -302,11 +318,6 @@ public sealed class FairFightWorldTests
                 Read("enhancement.json"),
                 Read("repair.json"),
                 treasureJson: Read("treasure.json"));
-            foreach (AttackProfileDefinition profile in Enumerable.SelectMany(_creatures.Catalog.Definitions.ToArray(), d => d.Attacks))
-            {
-                profile.ProcChance = 1f;
-            }
-
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 Economy = _economy,

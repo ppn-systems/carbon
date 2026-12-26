@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace Carbon.Creatures.Definitions;
 
@@ -10,8 +11,10 @@ namespace Carbon.Creatures.Definitions;
 public sealed class MonsterCatalogDocument
 {
     /// <summary>Gets the schema version.</summary>
-    public int SchemaVersion { get; set; } = 1;
+    [JsonInclude]
+    public int SchemaVersion { get; internal set; } = 1;
 
     /// <summary>Gets the monster definitions.</summary>
-    public IReadOnlyList<MonsterDefinition> Monsters { get; set; } = [];
+    [JsonInclude]
+    public IReadOnlyList<MonsterDefinition> Monsters { get; internal set; } = [];
 }

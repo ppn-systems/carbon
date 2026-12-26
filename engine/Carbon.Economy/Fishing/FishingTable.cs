@@ -4,13 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
-using System.Text.Json;
 using Carbon.Economy.Serialization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 using Carbon.Primitives.Random;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Economy.Fishing;
 
@@ -131,17 +131,9 @@ public sealed class FishingTable
     {
         ArgumentNullException.ThrowIfNull(json);
         ArgumentNullException.ThrowIfNull(items);
-        FishingDocument? document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, EconomyJsonContext.Default.FishingDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"{FileName} is malformed: {ex.Message}", ex);
-        }
+        FishingDocument document = RuleDocumentReader.Read(json, EconomyJsonContext.Default.FishingDocument, FileName);
 
-        return Compile(document ?? throw new InvalidDataException($"{FileName} is empty."), items);
+        return Compile(document, items);
     }
 
     /// <summary>Validates and compiles <paramref name="document"/>.</summary>

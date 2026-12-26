@@ -157,8 +157,8 @@ internal sealed class LiveServer : IAsyncDisposable
         ServerGameConfig data = ServerGameConfig.Load(config.Catalog);
         this.Economy = data.Economy;
         // No wandering monsters: a scenario is about what two players see, and one beside a hero takes their actions.
-        CreatureContent creatures = data.Creatures;
-        creatures.Spawning.PlayerBudget = 0;
+        CreatureContent loaded = data.Creatures;
+        CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { PlayerBudget = 0 } };
         WorldTemplateCatalog templates = WorldTemplateCatalogLoader.Load(config.Catalog);
         ChatRules chatRules = ChatRulesLoader.Load(config.Catalog);
         ChatProfanityMask nameMask = new(chatRules.MaskedWords);

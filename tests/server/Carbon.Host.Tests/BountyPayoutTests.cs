@@ -36,8 +36,8 @@ public sealed class BountyPayoutTests
     [Fact]
     public void MythrilTargets_WithNoBossInReach_AreTheElitesOfThatLevel()
     {
-        SpawningConfig noLairs = SpawningConfig.FromJson(File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, CreatureContent.SpawningFileName)));
-        noLairs.LandBossLairs = [];
+        SpawningConfig noLairs = SpawningCompiler.LoadFromJson(File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, CreatureContent.SpawningFileName)));
+        noLairs = noLairs with { LandBossLairs = [] };
 
         BountyBoardPolicy policy = BountyBoardPolicy.FromCatalogs(s_creatures.Catalog, items: null, noLairs);
 

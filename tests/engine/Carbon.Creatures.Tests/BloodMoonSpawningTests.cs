@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.IO;
 using System;
 using System.Numerics;
 using Carbon.Creatures.Definitions;
@@ -51,12 +52,12 @@ public sealed class BloodMoonSpawningTests
     }
 
     [Fact]
-    public void SpawningConfig_InvalidBloodMoonValues_ThrowOnValidate()
+    public void SpawningConfig_InvalidBloodMoonValues_AreRefused()
     {
         SpawningConfig config = CreatureTestData.LoadSpawning();
-        config.BloodMoon.StatMultiplier = 0.5f;
+        config = config with { BloodMoon = config.BloodMoon with { StatMultiplier = 0.5f } };
 
-        Action act = config.Validate;
-        act.Should().Throw<ArgumentException>();
+        Action act = () => _ = SpawningCompiler.Judge(config);
+        act.Should().Throw<InvalidDataException>();
     }
 }

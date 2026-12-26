@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Common;
+
 namespace Carbon.Items.Enhancement;
 
 /// <summary>A compiled protection scroll.</summary>
@@ -13,4 +15,16 @@ public readonly record struct EnhancementProtection(uint ItemId, bool PreventsDo
     /// <returns><see langword="true"/> when spending it on that step could matter.</returns>
     public bool AppliesTo(EnhancementStep step) =>
         step is not null && ((this.PreventsDowngrade && step.DowngradePermille > 0) || (this.PreventsDestroy && step.DestroyPermille > 0));
+
+    /// <summary>What the scroll turns a rolled outcome into: the one rule both the roll and the shown odds follow.</summary>
+    /// <param name="outcome">Rolled outcome.</param>
+    public EnhancementOutcome Apply(EnhancementOutcome outcome)
+    {
+        if (outcome == EnhancementOutcome.Destroyed && this.PreventsDestroy)
+        {
+            outcome = EnhancementOutcome.Downgrade;
+        }
+
+        return outcome == EnhancementOutcome.Downgrade && this.PreventsDowngrade ? EnhancementOutcome.NoChange : outcome;
+    }
 }

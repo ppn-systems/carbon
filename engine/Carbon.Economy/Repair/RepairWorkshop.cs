@@ -69,7 +69,7 @@ public static class RepairWorkshop
         }
 
         // Every check before any spend, so a refusal changes nothing.
-        if (!RepairTable.HasMaterials(in quote, inventory.Slots))
+        if (!quote.IsCoveredBy(inventory.Slots))
         {
             return RepairAttempt.Refused(RepairError.MissingMaterials);
         }

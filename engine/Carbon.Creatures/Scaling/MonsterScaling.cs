@@ -22,7 +22,6 @@ public sealed class MonsterScaling
     public MonsterScaling(SpawningConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
-        config.Validate();
         _config = config;
     }
 
