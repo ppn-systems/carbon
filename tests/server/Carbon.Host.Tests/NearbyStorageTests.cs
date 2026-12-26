@@ -8,7 +8,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
@@ -129,7 +128,7 @@ public sealed class NearbyStorageTests
         }
         else
         {
-            f.SetOwner(2, 0, kind == "village" ? StructureOwners.Village : ConstructionService.OwnerIdOf(Guid.NewGuid()));
+            f.SetOwner(2, 0, kind == "village" ? StructureOwners.Village : StructureOwners.OwnerIdOf(Guid.NewGuid()));
         }
 
         f.World.TryCraftRecipe(Owner, Plank, 1).Should().NotBe(OpStatus.Ok);
@@ -334,7 +333,7 @@ public sealed class NearbyStorageTests
         using Fixture f = await Fixture.CreateAsync().ConfigureAwait(true);
         await f.EnterAsync(Owner, "Owner", (BagSlot, f.Log, 3)).ConfigureAwait(true);
         f.PlaceChest(2, 0, (f.Log, 1));
-        f.SetOwner(2, 0, ConstructionService.OwnerIdOf(Guid.NewGuid()));
+        f.SetOwner(2, 0, StructureOwners.OwnerIdOf(Guid.NewGuid()));
 
         (await f.QuickStackAsync(Owner, 0UL).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
 

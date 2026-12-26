@@ -63,15 +63,10 @@ public sealed class ConstructionPhase2BuildTests
         world.Chunks.Buildings.TryGetStructure(doorTx, doorTy, out StructureTile held).Should().BeTrue();
         held.DoorState.Should().Be(DoorState.HoldOpen);
 
-        DoorAutomationService automation = new();
+        AutoDoors automation = new(world.Chunks.Buildings, world.Chunks.Construction, new BuildPermissionTable(), world.StructureCatalog, TileSize);
         for (int i = 0; i < 120; i++)
         {
             automation.StepTick(
-                world.Chunks.Buildings,
-                world.Chunks.Construction,
-                new BuildPermissionTable(),
-                world.StructureCatalog,
-                TileSize,
                 ReadOnlySpan<DoorActor>.Empty,
                 static (_, _) => false,
                 static (_, _) => { });
@@ -86,11 +81,6 @@ public sealed class ConstructionPhase2BuildTests
         world.Chunks.Buildings.PlaceStructure(autoDoorTx, autoDoorTy, in closedDoor);
         DoorActor[] nearby = [new DoorActor(123UL, autoDoorTx, autoDoorTy - 1, (autoDoorTx + 0.5f) * TileSize, (autoDoorTy - 0.5f) * TileSize)];
         automation.StepTick(
-            world.Chunks.Buildings,
-            world.Chunks.Construction,
-            new BuildPermissionTable(),
-            world.StructureCatalog,
-            TileSize,
             nearby,
             static (_, _) => false,
             static (_, _) => { });
@@ -100,11 +90,6 @@ public sealed class ConstructionPhase2BuildTests
         for (int i = 0; i < 100; i++)
         {
             automation.StepTick(
-                world.Chunks.Buildings,
-                world.Chunks.Construction,
-                new BuildPermissionTable(),
-                world.StructureCatalog,
-                TileSize,
                 ReadOnlySpan<DoorActor>.Empty,
                 static (_, _) => false,
                 static (_, _) => { });
@@ -115,11 +100,6 @@ public sealed class ConstructionPhase2BuildTests
 
         // 4. Closed doors never auto-open while a hostile monster is nearby.
         automation.StepTick(
-            world.Chunks.Buildings,
-            world.Chunks.Construction,
-            new BuildPermissionTable(),
-            world.StructureCatalog,
-            TileSize,
             nearby,
             static (_, _) => false,
             static (_, _) => { },
@@ -314,7 +294,7 @@ public sealed class ConstructionPhase2BuildTests
         sink.StructureDamageChanges.Should().Contain(x => x.TileX == wallX && x.TileY == wallY && !x.IsDamaged);
         sink.StructureDamageChanges.Clear();
 
-        world.Building.DamageStructureFromMonster(wallX, wallY, 25f).Should().Be(BuildOutcomeCode.Ok);
+        world.DamageStructureFromMonster(wallX, wallY, 25f).Should().Be(BuildOutcomeCode.Ok);
         world.StepFixedTick();
 
         sink.StructureDamageChanges.Should().ContainSingle(x => x.TileX == wallX && x.TileY == wallY && x.IsDamaged);

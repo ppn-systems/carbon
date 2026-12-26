@@ -10,7 +10,11 @@ using System.Threading.Tasks;
 namespace Carbon.Application.World.Construction;
 
 /// <summary>What a player asks of the structures of one world. Placing by packet needs the build tool in hand.</summary>
-internal sealed class BuildingRequests(BuildingService building, WorldCommandQueue commands) : IWorldBuildingService, IWorldCommandHandler
+internal sealed class BuildingRequests(
+    PlacementRequests placements,
+    StructureRequests structures,
+    DoorRequests doors,
+    WorldCommandQueue commands) : IWorldBuildingService, IWorldCommandHandler
 {
     /// <inheritdoc/>
     public ReadOnlySpan<WorldCommandKind> Kinds =>
@@ -56,16 +60,16 @@ internal sealed class BuildingRequests(BuildingService building, WorldCommandQue
         ulong player = command.ConnectionId;
         int x = command.TileX;
         int y = command.TileY;
-        return command.Kind == WorldCommandKind.PlaceStructure ? building.TryPlaceStructure(player, x, y, command.StructureType, command.Rotation, requireBuildTool: true)
+        return command.Kind == WorldCommandKind.PlaceStructure ? placements.TryPlace(player, x, y, command.StructureType, command.Rotation, requireBuildTool: true)
             : command.Kind == WorldCommandKind.PlaceStructureBatch ? this.PlaceBatch(in command)
-            : command.Kind == WorldCommandKind.DemolishStructure ? building.TryDemolishStructure(player, x, y)
-            : command.Kind == WorldCommandKind.RepairStructure ? building.TryRepairStructure(player, x, y)
-            : command.Kind == WorldCommandKind.UninstallStructure ? building.TryUninstallStructure(player, x, y)
-            : command.Kind == WorldCommandKind.ToggleDoor ? building.TryToggleDoor(player, x, y)
-            : building.TryToggleNoRoof(player, x, y, command.Arg0 != 0);
+            : command.Kind == WorldCommandKind.DemolishStructure ? structures.TryDemolish(player, x, y)
+            : command.Kind == WorldCommandKind.RepairStructure ? structures.TryRepair(player, x, y)
+            : command.Kind == WorldCommandKind.UninstallStructure ? structures.TryUninstall(player, x, y)
+            : command.Kind == WorldCommandKind.ToggleDoor ? doors.TryToggle(player, x, y)
+            : structures.TryToggleNoRoof(player, x, y, command.Arg0 != 0);
     }
 
     private WorldMutationOutcome PlaceBatch(in WorldCommand command) => command.Payload is (int X, int Y)[] tiles
-        ? building.TryPlaceStructureBatch(command.ConnectionId, tiles, command.StructureType, command.Rotation, requireBuildTool: true)
+        ? placements.TryPlaceBatch(command.ConnectionId, tiles, command.StructureType, command.Rotation, requireBuildTool: true)
         : new WorldMutationOutcome(OpStatus.Invalid, 0);
 }

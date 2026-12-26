@@ -21,7 +21,7 @@ namespace Carbon.Application.World.Construction;
 /// </summary>
 internal sealed class PlayerMaterialSource : IMaterialSource
 {
-    private readonly ConstructionService _construction;
+    private readonly WorldTables _tables;
     private readonly WorldSimulation _simulation;
     private readonly GroundLootService _groundLoot;
     private readonly BagReplicator _replicator;
@@ -34,7 +34,7 @@ internal sealed class PlayerMaterialSource : IMaterialSource
 
     /// <summary>Initializes a new instance of the <see cref="PlayerMaterialSource"/> class.</summary>
     public PlayerMaterialSource(
-        ConstructionService construction,
+        WorldTables tables,
         WorldSimulation simulation,
         GroundLootService groundLoot,
         BagReplicator replicator,
@@ -42,7 +42,7 @@ internal sealed class PlayerMaterialSource : IMaterialSource
         ChestService storage,
         BagLocks bags)
     {
-        _construction = construction;
+        _tables = tables;
         _simulation = simulation;
         _groundLoot = groundLoot;
         _replicator = replicator;
@@ -64,7 +64,7 @@ internal sealed class PlayerMaterialSource : IMaterialSource
     /// <inheritdoc/>
     public int CountOf(string itemId)
     {
-        if (_state is null || !_construction.TryResolveItemId(itemId, out uint id, out _))
+        if (_state is null || !MaterialItems.TryResolve(_tables, itemId, out uint id, out _))
         {
             return 0;
         }
@@ -82,7 +82,7 @@ internal sealed class PlayerMaterialSource : IMaterialSource
     /// <inheritdoc/>
     public int Take(string itemId, int quantity)
     {
-        if (_state is null || !_construction.TryResolveItemId(itemId, out uint id, out _) || _bags.IsBagLocked(_state.Session.ConnectionId))
+        if (_state is null || !MaterialItems.TryResolve(_tables, itemId, out uint id, out _) || _bags.IsBagLocked(_state.Session.ConnectionId))
         {
             return 0;
         }
@@ -110,7 +110,7 @@ internal sealed class PlayerMaterialSource : IMaterialSource
     /// <inheritdoc/>
     public void Add(string itemId, int quantity)
     {
-        if (quantity > 0 && _construction.TryResolveItemId(itemId, out uint id, out int maxStack))
+        if (quantity > 0 && MaterialItems.TryResolve(_tables, itemId, out uint id, out int maxStack))
         {
             this.TryGiveItem(id, quantity, maxStack);
         }

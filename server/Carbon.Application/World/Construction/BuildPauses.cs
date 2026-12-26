@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Replication;
-using Carbon.Contracts.Common;
 using Carbon.Maps.Building.Placement;
 
 namespace Carbon.Application.World.Construction;
@@ -25,12 +24,13 @@ internal sealed class BuildPauses(OutboundTickBuffer outbound)
         if (Lasts(code) &&
             job.Told.TryNote(job.TileX, job.TileY, code))
         {
-            this.Refuse(connectionId, BuildMutationOutcome.Fail(code).ToOpStatus());
+            this.Refuse(connectionId, code);
         }
     }
 
     /// <summary>Refuses a placement nobody waits for an answer to.</summary>
-    public void Refuse(ulong connectionId, OpStatus status) => outbound.Pending.BuildRefusals.Add((connectionId, status));
+    public void Refuse(ulong connectionId, BuildOutcomeCode code) =>
+        outbound.Pending.BuildRefusals.Add((connectionId, BuildMutationOutcome.Fail(code).ToOpStatus()));
 
     // What lasts until the builder does something about it is told.
     private static bool Lasts(BuildOutcomeCode code) => code is BuildOutcomeCode.MaterialsNotDelivered or BuildOutcomeCode.ToolTierTooLow;

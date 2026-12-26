@@ -9,7 +9,6 @@ using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Settlements;
-using System;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -18,13 +17,8 @@ internal sealed class SettlementParts
 {
     public SettlementParts(WorldBlueprint built)
     {
-        this.LateStructureCompletion = new();
-        Action<int, int> structureRemoved = built.Station.Chests.OnStructureRemovedLocked;
-        structureRemoved += built.Station.FurnaceSpill.OnStructureRemovedLocked;
-        built.Creature.Construction.SetStructureLifecycleCallbacks(structureRemoved, (tileX, tileY, kind) => this.LateStructureCompletion.Value.OnCompletedLocked(tileX, tileY, kind));
-        this.Defence = new DefenceGrounds(built.Ground.ChunkWorld, built.Creature.Construction.Permissions, built.Ground.Flusher.MarkTileDirty, built.Creature.Construction.Catalog.Rules.Defence);
-        built.Creature.Construction.Grounds = this.Defence;
-        VillageMaterializer villages = new(built.Ground.ChunkWorld, VillageBuildingCatalog.LoadEmbedded(built.Creature.Construction.Catalog), built.Creature.Construction.Catalog);
+        this.Defence = new DefenceGrounds(built.Ground.ChunkWorld, built.Ground.BuildRights.Table, built.Ground.Flusher.MarkTileDirty, built.Dependencies.StructureCatalog.Rules.Defence);
+        VillageMaterializer villages = new(built.Ground.ChunkWorld, VillageBuildingCatalog.LoadEmbedded(built.Dependencies.StructureCatalog), built.Dependencies.StructureCatalog);
         this.VillageSites = new VillageSiteBuilder(
             built.Ground.ChunkWorld, villages, built.Ground.Flusher.DirtyChunks, (tx, ty, role, sx, sy, seeded) => built.Station.Chests.SeedVillageChestLocked(tx, ty, role, sx, sy, seeded));
         this.VillagerRest = new VillagerRest(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize);
@@ -77,8 +71,6 @@ internal sealed class SettlementParts
     internal Carbon.Maps.Caverns.CavePortalStreamer CavePortals { get; }
 
     internal DefenceGrounds Defence { get; }
-
-    internal Late<Construction.StructureCompletion> LateStructureCompletion { get; }
 
     internal PetIdentities PetIdentities { get; }
 
