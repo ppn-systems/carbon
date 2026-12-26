@@ -1,0 +1,77 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Graphics.Batching;
+using Carbon.Contracts.Entities;
+using System;
+using System.Numerics;
+using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.States;
+
+namespace Carbon.ScreenshotTool.Sheets;
+
+/// <summary>
+/// The shipped impact sprite (visualVfxId) on the Active and Recovery columns of a timeline, placed where the client spawns it:
+/// at the locked target for Spell/Leap, just ahead of the attacker otherwise.
+/// </summary>
+internal static class AttackImpacts
+{
+    public static void Draw(SheetSurface surface, ReadOnlySpan<AttackRow> rows, in AttackTimeline timeline, bool additivePass)
+    {
+        if (!Shows(rows))
+        {
+            return;
+        }
+
+        surface.Sprites.Begin(DepthSortMode.Immediate, additivePass ? BlendState.Additive : BlendState.NonPremultiplied,
+            transformMatrix: surface.Screen);
+        for (int row = 0; row < rows.Length; row++)
+        {
+            AttackRow attack = rows[row];
+            if (attack.Impact is not VfxClipId id || !surface.Vfx.TryGet(id, out SpriteVfxLibrary.LoadedClip clip) ||
+                clip.DefaultAdditive != additivePass || !surface.Art.TryGetMonster(attack.ArchetypeId, out CompiledVectorRig? rig))
+            {
+                continue;
+            }
+
+            float radius = MathF.Min(40f * timeline.RowHeight / 68f, attack.Radius * (timeline.RigHeight / MathF.Max(1f, rig.WorldHeight)));
+            for (int col = 0; col < AttackTimeline.Samples.Length; col++)
+            {
+                (AttackPhase phase, float progress, _) = AttackTimeline.Samples[col];
+                if (phase is not (AttackPhase.Active or AttackPhase.Recovery))
+                {
+                    continue;
+                }
+
+                Vector2 foot = new(AttackTimeline.ColumnX(col), timeline.FootY(row));
+                Vector2 at = attack.Kind switch
+                {
+                    AttackKind.Spell or AttackKind.Leap => foot + new Vector2(MathF.Min(46f, radius + 10f), 0f),
+                    AttackKind.Projectile => foot + new Vector2(22f, -timeline.RigHeight * 0.5f),
+                    AttackKind.Melee or _ => foot + new Vector2(26f, -timeline.RigHeight * 0.35f),
+                };
+                float life = phase == AttackPhase.Recovery ? 0.75f : 0.15f + (progress * 0.35f);
+                RectangleF src = clip.Frames[Math.Clamp((int)(life * clip.Frames.Length), 0, clip.Frames.Length - 1)];
+                float size = Math.Clamp(radius * 2.2f, 36f, 74f);
+                float scale = size / MathF.Max(1f, src.Width);
+                surface.Sprites.Draw(clip.Texture, at, src, ColorRgba.White, 0f, clip.Origin, new Vector2(scale, scale), 0f);
+            }
+        }
+
+        surface.Sprites.End();
+    }
+
+    private static bool Shows(ReadOnlySpan<AttackRow> rows)
+    {
+        foreach (ref readonly AttackRow row in rows)
+        {
+            if (row.Impact is not null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
