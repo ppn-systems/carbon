@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building.Placement;
 using System;
 using System.Collections.Generic;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Defence;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Defence;
@@ -20,15 +20,15 @@ namespace Carbon.Application.World.Farming;
 internal sealed class SprinklerCoverage
 {
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly ConstructionService _construction;
+    private readonly BuildPermissionTable _permissions;
     private readonly DefenceGrounds _defence;
     private readonly FarmingRules _rules;
     private readonly SprinklerBook _sprinklers = new();
 
-    public SprinklerCoverage(ChunkWorld2D chunkWorld, ConstructionService construction, DefenceGrounds defence, FarmingRules rules)
+    public SprinklerCoverage(ChunkWorld2D chunkWorld, BuildPermissionTable permissions, DefenceGrounds defence, FarmingRules rules)
     {
         _chunkWorld = chunkWorld;
-        _construction = construction;
+        _permissions = permissions;
         _defence = defence;
         _rules = rules;
     }
@@ -92,7 +92,7 @@ internal sealed class SprinklerCoverage
                 (int x, int y) = (tileX + dx, tileY + dy);
                 if (_sprinklers.TryGet(x, y, out Sprinkler sprinkler) &&
                     Math.Max(Math.Abs(dx), Math.Abs(dy)) <= sprinkler.Radius && sprinkler.OwnerId != 0 &&
-                    _construction.Permissions.CanModify(ownerId, sprinkler.OwnerId) &&
+                    _permissions.CanModify(ownerId, sprinkler.OwnerId) &&
                     except?.Contains((x, y)) != true)
                 {
                     return true;

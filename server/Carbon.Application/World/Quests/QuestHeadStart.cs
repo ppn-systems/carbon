@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Building.Construction;
 using System.Collections.Generic;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -14,7 +14,7 @@ namespace Carbon.Application.World.Quests;
 /// What the character has done before a quest is taken and the world still shows: a structure of its own, a biome in its
 /// Codex. Call under the world lock.
 /// </summary>
-internal sealed class QuestHeadStart(ChunkWorld2D chunkWorld, ConstructionService construction)
+internal sealed class QuestHeadStart(ChunkWorld2D chunkWorld, ConstructionLedger ledger)
 {
     /// <summary>Whether the goal is done already.</summary>
     public bool IsDone(PlayerState state, QuestGoalKind kind, uint target) =>
@@ -27,7 +27,7 @@ internal sealed class QuestHeadStart(ChunkWorld2D chunkWorld, ConstructionServic
         ulong owner = StructureOwners.OwnerIdOf(state.SourceCharacter.Id);
         foreach (KeyValuePair<(int X, int Y), StructureTile> placed in chunkWorld.Buildings.PlacedStructures)
         {
-            if (placed.Value.Type == kind && construction.IsOwnedBy(placed.Key.X, placed.Key.Y, owner))
+            if (placed.Value.Type == kind && ledger.IsOwnedBy(placed.Key.X, placed.Key.Y, owner))
             {
                 return true;
             }
