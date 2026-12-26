@@ -171,16 +171,18 @@ internal static class VectorMeshBaker
     {
         float cos = MathF.Cos(radians);
         float sin = MathF.Sin(radians);
-        float rx = radii.X;
-        float ry = radii.Y;
         Vector2 centre = at.Map(c);
-        for (int i = 0; i < EllipseSegments; i++)
+
+        // The ellipse's two half axes in the world: a corner is one sum of them, and each is used twice.
+        Vector2 major = at.Turn(new Vector2(cos, sin) * radii.X);
+        Vector2 minor = at.Turn(new Vector2(-sin, cos) * radii.Y);
+        Vector2 previous = centre + major;
+        for (int i = 1; i <= EllipseSegments; i++)
         {
-            Vector2 u0 = s_unitCircle[i];
-            Vector2 u1 = s_unitCircle[(i + 1) % EllipseSegments];
-            Vector2 p0 = new(c.X + (u0.X * rx * cos) - (u0.Y * ry * sin), c.Y + (u0.X * rx * sin) + (u0.Y * ry * cos));
-            Vector2 p1 = new(c.X + (u1.X * rx * cos) - (u1.Y * ry * sin), c.Y + (u1.X * rx * sin) + (u1.Y * ry * cos));
-            builder.AddTriangle(centre, at.Map(p0), at.Map(p1), col);
+            Vector2 u = s_unitCircle[i % EllipseSegments];
+            Vector2 next = centre + (major * u.X) + (minor * u.Y);
+            builder.AddTriangle(centre, previous, next, col);
+            previous = next;
         }
     }
 

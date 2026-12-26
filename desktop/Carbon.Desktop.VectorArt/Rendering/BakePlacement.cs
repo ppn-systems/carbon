@@ -12,16 +12,19 @@ internal readonly struct BakePlacement
 {
     private const float TileUnits = 32f;
 
-    private readonly Vector2 _origin;
-    private readonly FootprintTurn _turn;
-    private readonly bool _mirrorX;
+    // The placement as one affine map, so a point costs no branch: offset + along X * x + along Y * y.
+    private readonly Vector2 _offset;
+    private readonly Vector2 _alongX;
+    private readonly Vector2 _alongY;
 
     private BakePlacement(Vector2 origin, float tileSize, FootprintTurn turn, bool mirrorX, bool bends)
     {
-        _origin = origin;
-        _turn = turn;
-        _mirrorX = mirrorX;
-        this.Scale = tileSize / TileUnits;
+        float scale = tileSize / TileUnits;
+        Vector2 zero = turn.Apply(new Vector2(mirrorX ? TileUnits : 0f, 0f));
+        _offset = origin + (zero * scale);
+        _alongX = (turn.Apply(new Vector2(mirrorX ? TileUnits - 1f : 1f, 0f)) - zero) * scale;
+        _alongY = (turn.Apply(new Vector2(mirrorX ? TileUnits : 0f, 1f)) - zero) * scale;
+        this.Scale = scale;
         this.Bends = bends;
     }
 
@@ -43,9 +46,8 @@ internal readonly struct BakePlacement
         new(new Vector2(x, y), tileSize, new FootprintTurn(tilesWide * TileUnits, tilesHigh * TileUnits, turns & 3), mirrorX: false, bends: false);
 
     /// <summary>Returns where the authored point <paramref name="authored"/> lies in the world.</summary>
-    public Vector2 Map(Vector2 authored)
-    {
-        Vector2 r = _turn.Apply(_mirrorX ? new Vector2(TileUnits - authored.X, authored.Y) : authored);
-        return new Vector2(_origin.X + (r.X * this.Scale), _origin.Y + (r.Y * this.Scale));
-    }
+    public Vector2 Map(Vector2 authored) => _offset + this.Turn(authored);
+
+    /// <summary>Returns how far in the world the authored offset <paramref name="authored"/> reaches.</summary>
+    public Vector2 Turn(Vector2 authored) => (_alongX * authored.X) + (_alongY * authored.Y);
 }

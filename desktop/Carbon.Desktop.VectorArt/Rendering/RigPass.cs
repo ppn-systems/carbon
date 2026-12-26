@@ -65,4 +65,16 @@ internal static class RigPass
             ShapePainter.Paint(batch, in shape, in at, in ink, jaw);
         }
     }
+
+    /// <summary>Draws the head and headgear of <paramref name="shapes"/> again, over what has covered them.</summary>
+    public static void DrawHead(GeometryBatch batch, in RigFigure figure, ReadOnlySpan<CompiledVectorShape> shapes)
+    {
+        for (int i = 0; i < shapes.Length; i++)
+        {
+            if (shapes[i].Bone is VectorBoneId.Head or VectorBoneId.Headgear)
+            {
+                Draw(batch, in figure, shapes.Slice(i, 1));
+            }
+        }
+    }
 }

@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Carbon.Desktop.VectorArt.Animation;
 
 namespace Carbon.Desktop.VectorArt.Rendering;
@@ -56,6 +57,7 @@ internal readonly struct ShapePlacement
     public float ScaleY { get; }
 
     /// <summary>Returns where a design point lands.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Vector2 Place(Vector2 local)
     {
         float lx = (local.X - _pivot.X) * _boneScaleX;
