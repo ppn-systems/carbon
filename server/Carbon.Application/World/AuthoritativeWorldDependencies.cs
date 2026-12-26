@@ -149,6 +149,9 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the farm plot store.</summary>
     public required IFarmPlotStore? FarmPlots { get; init; }
 
+    /// <summary>Writes the rows of a save that belong together.</summary>
+    public required IWorldRowsStore WorldRows { get; init; }
+
     /// <summary>Where rift progress is kept (ADR-106): the best tier of a character and the rewards of the day.</summary>
     public required IRiftStore RiftStore { get; init; }
 

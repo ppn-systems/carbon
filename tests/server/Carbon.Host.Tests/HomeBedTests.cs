@@ -195,6 +195,7 @@ public sealed class HomeBedTests
             {
                 ChunkDeltaStore = stores?.ChunkDeltas ?? NSubstitute.Substitute.For<IChunkDeltaStore>(),
                 CharacterStore = stores?.Characters ?? NSubstitute.Substitute.For<ICharacterStore>(),
+                WorldRows = new InMemoryWorldRowsStore(characters: stores?.Characters ?? NSubstitute.Substitute.For<ICharacterStore>(), chunks: stores?.ChunkDeltas ?? NSubstitute.Substitute.For<IChunkDeltaStore>()),
             });
             this.World = this.Directory.Worlds.Single(w => w.WorldId == "overworld");
             this.SpawnX = (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.X / Tile);

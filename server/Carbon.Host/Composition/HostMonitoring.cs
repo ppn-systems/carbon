@@ -5,7 +5,7 @@ using Carbon.Host.Lifecycle;
 
 namespace Carbon.Host.Composition;
 
-/// <summary>What watches over the run: the stop countdown, the statistics and their reports, and the backups.</summary>
+/// <summary>What watches over the run: the stop countdown, the statistics and their reports, the backups and the sweep.</summary>
 internal sealed record HostMonitoring
 {
     public required StopCountdown Countdown { get; init; }
@@ -17,4 +17,6 @@ internal sealed record HostMonitoring
     public required ServerStatusReporter Status { get; init; }
 
     public required DatabaseBackupService Backups { get; init; }
+
+    public required FinishedBusinessSweep Sweep { get; init; }
 }

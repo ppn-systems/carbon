@@ -117,6 +117,7 @@ public sealed class CommandExecutionTests
         {
             ChunkDeltaStore = NSubstitute.Substitute.For<IChunkDeltaStore>(),
             CharacterStore = NSubstitute.Substitute.For<ICharacterStore>(),
+            WorldRows = new InMemoryWorldRowsStore(characters: NSubstitute.Substitute.For<ICharacterStore>(), chunks: NSubstitute.Substitute.For<IChunkDeltaStore>()),
         });
 
         CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Traveler", 1, default, 0f, 0f, 100f, 100f, 0, [], ManualClock.DefaultStart);

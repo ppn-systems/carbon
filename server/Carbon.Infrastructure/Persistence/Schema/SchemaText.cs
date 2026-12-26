@@ -258,6 +258,7 @@ internal static class SchemaText
                 gold              {large} NOT NULL,
                 created_at_ms     {large} NOT NULL,
                 claimed_op        {id},
+                claimed_at_ms     {large},
                 item_id           INTEGER NOT NULL,
                 quantity          INTEGER NOT NULL,
                 instance_id       {large} NOT NULL,

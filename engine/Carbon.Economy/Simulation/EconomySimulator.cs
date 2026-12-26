@@ -154,18 +154,8 @@ public sealed class EconomySimulator
         return den == 0d ? 0d : num / den;
     }
 
-    private static PlayerStage StageFor(PlayerModel model, int level)
-    {
-        foreach (PlayerStage stage in model.Stages)
-        {
-            if (stage.MinLevel <= level && level <= stage.MaxLevel)
-            {
-                return stage;
-            }
-        }
-
-        throw new InvalidDataException($"economy.json playerModel has no stage covering level {level}.");
-    }
+    private static PlayerStage StageFor(PlayerModel model, int level) =>
+        model.StageFor(level) ?? throw new InvalidDataException($"economy.json playerModel has no stage covering level {level}.");
 
     private List<LootTable> TablesFor(int level)
     {

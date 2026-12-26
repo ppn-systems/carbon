@@ -170,6 +170,7 @@ internal sealed class LiveServer : IAsyncDisposable
             TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = _stores.ChunkDeltas,
             CharacterStore = _characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: _characters, chunks: _stores.ChunkDeltas),
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,
             Economy = data.Economy,

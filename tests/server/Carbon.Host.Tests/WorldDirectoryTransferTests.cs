@@ -73,6 +73,7 @@ public sealed class WorldDirectoryTransferTests
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
             });
 
             await directory.InitializeAllFromStoreAsync();
@@ -132,6 +133,7 @@ public sealed class WorldDirectoryTransferTests
                 WorldSeed = template.WorldId == "overworld" ? 42UL : template.SeedOn(1337UL),
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
                 CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
             });
 
             directory.TryGetWorld("overworld", out AuthoritativeWorld? overworld).Should().BeTrue();
@@ -192,6 +194,7 @@ public sealed class WorldDirectoryTransferTests
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
             });
 
             await directory.InitializeAllFromStoreAsync();
@@ -342,6 +345,7 @@ public sealed class WorldDirectoryTransferTests
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
+                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
             });
 
             await directory.InitializeAllFromStoreAsync();

@@ -4,19 +4,14 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
+using Carbon.Economy;
 using Carbon.Configuration.Catalog;
 using Carbon.Economy.Config;
 using Carbon.Economy.Vendor;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Items.Sets;
-using Carbon.Items.Sockets;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Enhancement;
-using Carbon.Items.LuckyWheel;
-using Carbon.Items.Repair;
 
 namespace Carbon.Desktop.Abstractions.Configuration.Synced;
 
@@ -73,43 +68,14 @@ public sealed class SyncedItemCatalog
     {
         ArgumentNullException.ThrowIfNull(config);
 
-        // Recipe ids must match the server's, so a sync without a valid recipes.json is rejected as a whole.
-        if (!config.TryGet(DocumentName, out ConfigCatalogEntry? entry)
-            || !config.TryGet(RecipesDocumentName, out ConfigCatalogEntry? recipesEntry)
-            || !config.TryGet(EnhancementDocumentName, out ConfigCatalogEntry? enhancementEntry)
-            || !config.TryGet(RepairDocumentName, out ConfigCatalogEntry? repairEntry))
-        {
-            return false;
-        }
-
         try
         {
-            ItemCatalog items = ItemCatalog.LoadFromJson(Encoding.UTF8.GetString(entry.Utf8.Span));
-            RecipeCatalog recipes = RecipeCatalog.LoadFromJson(Encoding.UTF8.GetString(recipesEntry.Utf8.Span), items);
-            EnhancementTable enhancement = EnhancementCompiler.LoadFromJson(Encoding.UTF8.GetString(enhancementEntry.Utf8.Span), items);
-            RepairTable repair = RepairCompiler.LoadFromJson(Encoding.UTF8.GetString(repairEntry.Utf8.Span), items, enhancement);
-            // enchantments.json (ADR-052) and lucky_wheel.json (ADR-082) are optional in a sync: without them the shipped copy is used.
-            string enchantmentsJson = config.TryGet(EnchantmentsDocumentName, out ConfigCatalogEntry? enchantmentsEntry)
-                ? Encoding.UTF8.GetString(enchantmentsEntry.Utf8.Span)
-                : ItemRules.ReadShippedDocument("enchantments.json");
-            EnchantmentCatalog enchantments = EnchantmentCompiler.LoadFromJson(enchantmentsJson, items);
-            string luckyWheelJson = config.TryGet(LuckyWheelDocumentName, out ConfigCatalogEntry? luckyWheelEntry)
-                ? Encoding.UTF8.GetString(luckyWheelEntry.Utf8.Span)
-                : ItemRules.ReadShippedDocument("lucky_wheel.json");
-            LuckyWheelTable luckyWheel = LuckyWheelTable.LoadFromJson(luckyWheelJson, items);
-            string itemSetsJson = config.TryGet(ItemSetsDocumentName, out ConfigCatalogEntry? itemSetsEntry)
-                ? Encoding.UTF8.GetString(itemSetsEntry.Utf8.Span)
-                : ItemRules.ReadShippedDocument("item_sets.json");
-            ItemSetCatalog itemSets = ItemSetCatalog.LoadFromJson(itemSetsJson, items);
-            string gemsJson = config.TryGet(GemsDocumentName, out ConfigCatalogEntry? gemsEntry)
-                ? Encoding.UTF8.GetString(gemsEntry.Utf8.Span)
-                : ItemRules.ReadShippedDocument("gems.json");
-            GemCatalog gems = GemCatalog.LoadFromJson(gemsJson, items);
+            ItemRules rules = ItemRulesCompiler.Compile(GameEconomy.DocumentsOf(config));
             // Fees are only shown (ADR-115); without a document the client shows none and the server still charges its own.
             _craftingFees = config.TryGet(CraftingFeeConfig.DocumentName, out ConfigCatalogEntry? feesEntry)
                 ? CraftingFeeConfig.LoadFromJson(Encoding.UTF8.GetString(feesEntry.Utf8.Span))
                 : null;
-            _synced = new ItemRules(items, recipes, enhancement, repair, enchantments, luckyWheel, itemSets, gems);
+            _synced = rules;
             return true;
         }
         catch (InvalidDataException)

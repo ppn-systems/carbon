@@ -157,7 +157,7 @@ public sealed class ForgeBalanceTests(ITestOutputHelper output)
         {
             int minLevel = GearGrindModel.TierLevels[tier - 1];
             int maxLevel = tier < Table.TierCount ? GearGrindModel.TierLevels[tier] - 1 : s_economy.Config.MaxLevel;
-            double goldPerHour = s_economy.EstimateBandKillGoldPerHour(minLevel, maxLevel);
+            double goldPerHour = s_economy.HunterIncome.GoldPerHour(minLevel, maxLevel);
             goldPerHour.Should().BePositive($"band {minLevel}..{maxLevel} drops kill gold");
             (double gold, string plan) = ExpectedGoldToPlusTen(tier);
             hours[tier - 1] = gold / goldPerHour;

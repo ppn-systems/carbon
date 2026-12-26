@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Primitives.Time;
+
 namespace Carbon.Items.Smelting;
 
 /// <summary>
@@ -28,5 +30,5 @@ public readonly record struct SmeltingRecipe(
     /// <summary>Gets the ticks one smelt takes at <paramref name="tickRate"/> ticks per second (at least one).</summary>
     /// <param name="tickRate">World ticks per second.</param>
     /// <returns>The smelt duration in ticks.</returns>
-    public ushort SmeltTicks(ushort tickRate) => (ushort)System.Math.Clamp((int)System.MathF.Round(this.SmeltSeconds * tickRate), 1, ushort.MaxValue);
+    public ushort SmeltTicks(ushort tickRate) => (ushort)System.Math.Clamp((int)SimulationTicks.Nearest(this.SmeltSeconds, tickRate), 1, ushort.MaxValue);
 }

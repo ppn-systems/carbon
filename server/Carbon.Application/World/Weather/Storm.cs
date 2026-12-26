@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Entropy;
@@ -9,6 +8,7 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Maps.Weather;
 using Carbon.Primitives.Random;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Weather;
 
@@ -74,8 +74,8 @@ internal sealed class Storm(
             DeterministicRandom random = entropy.KeyAt(clock.CurrentTick).CreateRandom(GameplayDomain.Weather, clock.CurrentTick, state.Session.PlayerNetworkId, 3UL);
             bool due = state.NextStrikeTick != 0UL;
             float seconds = rules!.StrikeIntervalSeconds(random.NextFloat());
-            state.NextStrikeTick = clock.CurrentTick + (ulong)MathF.Ceiling(seconds * tickRate);
-            ulong strikeTick = clock.CurrentTick + (ulong)MathF.Ceiling(LightningWarning.WarningSeconds * tickRate);
+            state.NextStrikeTick = clock.CurrentTick + (ulong)SimulationTicks.RoundedUp(seconds, tickRate);
+            ulong strikeTick = clock.CurrentTick + (ulong)SimulationTicks.RoundedUp(LightningWarning.WarningSeconds, tickRate);
             if (due && warning.TryWarnNearLocked(state, strikeTick, ref random, out Vector2 position))
             {
                 _pending.Add(new PendingStrike(position, strikeTick));

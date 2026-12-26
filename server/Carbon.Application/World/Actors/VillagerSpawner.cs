@@ -12,6 +12,7 @@ using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Actors;
 
@@ -100,7 +101,7 @@ internal sealed class VillagerSpawner
             meta.MoveSpeed,
             TargetLayerMask: 0U,
             PatrolRadius: meta.PatrolRadius,
-            Pause: new PatrolPause((uint)(ShortestRestSeconds * _body.TickRate), (uint)(LongestRestSeconds * _body.TickRate)));
+            Pause: new PatrolPause((uint)SimulationTicks.Whole(ShortestRestSeconds, (ulong)_body.TickRate), (uint)SimulationTicks.Whole(LongestRestSeconds, (ulong)_body.TickRate)));
         _simulation.Entities.SetComponent(entity, in brain);
 
         _rest.Add(entity);

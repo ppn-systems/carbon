@@ -261,6 +261,7 @@ internal sealed class GuildWarFixture : IDisposable
         ChunkDeltaStore = _stores.ChunkDeltas,
         Shared = new SharedWorldState(_stores.Tower),
         CharacterStore = this.Characters,
+        WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: _stores.ChunkDeltas),
         Economy = this.Economy,
         Entropy = TestGameplayEntropy.Create(1337UL),
         Time = this.Time,

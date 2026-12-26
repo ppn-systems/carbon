@@ -531,19 +531,7 @@ public sealed partial class FishingWorldTests
             return entered.PlayerNetworkId;
         }
 
-        private static GameEconomy LoadEconomy(string fishingJson, string? treasureJson)
-        {
-            static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
-            return GameEconomy.Load(
-                Read("items.json"),
-                Read("recipes.json"),
-                Read("economy.json"),
-                Read("crafting_fees.json"),
-                Read("loot.json"),
-                Read("enhancement.json"),
-                Read("repair.json"),
-                fishingJson: fishingJson,
-                treasureJson: treasureJson);
-        }
+        private static GameEconomy LoadEconomy(string fishingJson, string? treasureJson) =>
+            GameEconomy.Load(ShippedDocuments.With(("fishing.json", fishingJson), ("treasure.json", treasureJson)));
     }
 }

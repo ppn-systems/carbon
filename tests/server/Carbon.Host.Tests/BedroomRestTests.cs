@@ -53,6 +53,7 @@ public sealed class BedroomRestTests
         {
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = database.Characters,
+            WorldRows = new InMemoryWorldRowsStore(characters: database.Characters, chunks: stores.ChunkDeltas),
             Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
             NeedsConfig = Needs(),
             Entropy = TestGameplayEntropy.Create(1337UL),

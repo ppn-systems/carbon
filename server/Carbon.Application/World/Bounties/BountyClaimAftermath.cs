@@ -23,5 +23,8 @@ internal sealed class BountyClaimAftermath(WorldChatService chat, AchievementRec
         chat.QueueSystemNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.BountyClaimed, [paid, amount.ToString(CultureInfo.InvariantCulture)]);
         achievements.OnAchievementDeedLocked(state, AchievementDeed.BountyClaimed);
         changes.MarkDirty(state, true);
+
+        // ADR-175 D7: the wallet and the board are saved together, as a bag and the plot it was picked from are.
+        changes.MarkExchanged(state);
     }
 }

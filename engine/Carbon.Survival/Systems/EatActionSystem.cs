@@ -11,6 +11,7 @@ using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 using Carbon.Survival.Events;
 using Carbon.Survival.Food;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Survival.Systems;
 
@@ -106,7 +107,7 @@ public sealed class EatActionSystem : ISimulationSystem
         }
 
         FoodDefinition food = _catalog.Get(foodIndex);
-        int ticks = Math.Max(1, (int)MathF.Ceiling((food.EatSeconds * world.Clock.TickRate) - 0.001f));
+        int ticks = Math.Max(1, (int)MathF.Ceiling(SimulationTicks.Unrounded(food.EatSeconds, world.Clock.TickRate) - 0.001f));
         float health = hasHealth ? entities.GetHealth(eater).Current : 0f;
         entities.SetComponent(eater, new EatingComponent(foodIndex, ticks, ticks, health));
         return OpStatus.Ok;

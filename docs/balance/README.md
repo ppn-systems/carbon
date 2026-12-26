@@ -108,7 +108,7 @@ The values are those of `balance-report.md`; regenerate both together.
 - `ttk-outlier` (`bloom_moth`, `skeleton_archer`): frail species with low base health keep appearing at the high stages, next to species made for them.
 - `wheel-stake` below stage 35: see the rule above.
 
-The loot tables of the species that go on keep their old `maxLevel`: the server does not read it when it rolls loot, but `GameEconomy.EstimateBandKillGoldPerHour` does, so the estimate of kill gold at high levels leaves these species out (issue #568).
+The loot tables of the species that go on keep their old `maxLevel`: the server does not read it when it rolls loot, but `HunterIncome.GoldPerHour` does, so the estimate of kill gold at high levels leaves these species out (issue #568).
 
 ## Post-ADR-080 balance & ecosystem updates
 

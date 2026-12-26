@@ -21,6 +21,6 @@ public sealed class UpgradeIncomeTests
 
         IReadOnlyList<UpgradeCostRow> rows = new UpgradeCostModel(content, BalanceProfile.Fast).Measure(ladder);
 
-        rows[tier - 1].IncomePerHour.Should().Be(content.Economy.EstimateBandKillGoldPerHour(firstStage, lastStage));
+        rows[tier - 1].IncomePerHour.Should().Be(content.Economy.HunterIncome.GoldPerHour(firstStage, lastStage));
     }
 }

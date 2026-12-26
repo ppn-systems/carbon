@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Social;
+using Carbon.Primitives.Time;
 
 namespace Carbon.Combat.War;
 
@@ -246,5 +247,5 @@ public sealed class GuildWar
         return true;
     }
 
-    private ulong After(ulong now, int seconds) => now + ((ulong)seconds * _tickRate);
+    private ulong After(ulong now, int seconds) => now + SimulationTicks.Whole((ulong)seconds, _tickRate);
 }
