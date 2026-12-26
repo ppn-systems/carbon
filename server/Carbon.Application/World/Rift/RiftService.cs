@@ -11,7 +11,6 @@ using Carbon.Application.World.StatusEffects;
 using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Arenas;
-using Carbon.Application.World.Commerce;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
@@ -60,7 +59,7 @@ internal sealed class RiftService
     private readonly WorldTables _tables;
     private readonly GameplayEntropy _entropy;
     private readonly OutboundTickBuffer _outbound;
-    private readonly BagReplicator _replicator;
+    private readonly RewardDelivery _delivery;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly PartyShare _partyShare;
@@ -85,7 +84,7 @@ internal sealed class RiftService
         WorldTables tables,
         GameplayEntropy entropy,
         OutboundTickBuffer outbound,
-        BagReplicator replicator,
+        RewardDelivery delivery,
         TimeProvider time,
         ILogger logger,
         RiftLedger? ledger,
@@ -117,7 +116,7 @@ internal sealed class RiftService
         _tables = tables;
         _entropy = entropy;
         _outbound = outbound;
-        _replicator = replicator;
+        _delivery = delivery;
         _time = time;
         _logger = logger;
         _partyShare = partyShare;
@@ -852,17 +851,15 @@ internal sealed class RiftService
             {
                 _notices.QueueSystemNoticeLocked(member.ConnectionId, Carbon.Contracts.Social.SystemNoticeKind.RiftRewardSpent, []);
             }
-            else if (!WalletRoom.Fits(state, gold, 0L))
+            else if (!_delivery.TryPay(state, gold, 0L, CurrencyReason.Rift))
             {
                 // ADR-120: with no room the gold waits, like that of an absent member.
                 _payouts.Owe(member.CharacterId, gold);
             }
             else
             {
-                _ = state.Wallet.TryCredit(CurrencyKind.Gold, gold, CurrencyReason.Rift, _clock.CurrentTick);
                 paid = gold;
                 _characters.MarkDirty(state, inventoryChanged: true);
-                _replicator.StageWallet(state);
             }
 
             (int shards, int scrolls, bool mailed) = this.GiveItemsLocked(run, member, state, clear);
