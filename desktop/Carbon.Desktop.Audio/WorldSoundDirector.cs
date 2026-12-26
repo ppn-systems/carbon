@@ -47,6 +47,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     private readonly ArrowVoice _arrows;
     private readonly StatusVoice _statuses;
     private readonly HeroMovementVoice _movement;
+    private readonly ActVoice _act;
     private readonly ThunderQueue _thunder = new();
     private readonly CastVoice _cast = new();
     private BiomeBed _bed;
@@ -59,6 +60,7 @@ public sealed class WorldSoundDirector : IWorldSoundSink
     {
         _audio = audio ?? throw new ArgumentNullException(nameof(audio));
         _movement = new HeroMovementVoice(audio);
+        _act = new ActVoice(audio);
         _voices = new ActorVoices(audio);
         _bossVoice = new BossEntranceVoice(audio);
         _arrows = new ArrowVoice(audio);
@@ -219,9 +221,6 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         }
     }
 
-    private static bool IsNewAction(in ActionState now, in ActionState before) =>
-        now.IsActive && (!before.IsActive || now.Kind != before.Kind || now.ComboStep != before.ComboStep || now.RemainingSeconds > before.RemainingSeconds + 0.01f);
-
     private void ForgetSighted()
     {
         _voices.Forget();
@@ -229,27 +228,9 @@ public sealed class WorldSoundDirector : IWorldSoundSink
         _statuses.Forget();
     }
 
-    // A meal and a swing are heard as they start; the hammer when it lands (ADR-135).
-    private static bool IsHeard(in ActionState action, in ActionState before)
-    {
-        bool fresh = IsNewAction(in action, in before);
-        if (ActAnimations.ActOf(action.Kind) != PlayerAct.Hammer)
-        {
-            return fresh;
-        }
-
-        float contact = ActPicture.ContactFraction(action.Kind, action.Mends);
-        return action.IsActive && action.Progress >= contact && (fresh || before.Progress < contact);
-    }
-
     private void UpdateEdges(in WorldSoundFrame frame)
     {
-        ActionState action = frame.Stance.Action;
-        ActionState before = _previous.Stance.Action;
-        if (IsHeard(in action, in before) && WorldSoundCues.ActionCue(action.Kind, frame.Stance.Consumed, action.OnTile) is string actionCue)
-        {
-            _audio.Play(actionCue);
-        }
+        _act.Update(frame.Stance, _previous.Stance);
 
         if (frame.Health.Dead && !_previous.Health.Dead)
         {
