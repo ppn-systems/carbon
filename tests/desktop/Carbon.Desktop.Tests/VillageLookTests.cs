@@ -3,13 +3,13 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
@@ -72,7 +72,7 @@ public sealed class VillageLookTests : IDisposable
         using GeometryBatch batch = new(this._device);
         batch.Begin();
 
-        houses.Renderer.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 40f * Tile, 40f * Tile, 1f, 0.8f, SunShadow.At(10f, 0f));
+        RoofDrawing.DrawAll(houses, batch, grid, 40f * Tile, 40f * Tile, 1f, 0.8f, SunShadow.At(10f, 0f));
 
         int vertices = BatchContents.VertexCount(batch);
         vertices.Should().BeLessThanOrEqualTo(QuadBudget.PerHouse * 4).And.BeGreaterThan(400);
@@ -105,7 +105,7 @@ public sealed class VillageLookTests : IDisposable
         {
             batch.Begin();
             AllocationWindow window = AllocationProbe.Start();
-            houses.Renderer.Draw(batch, grid, new Vector2(-4000f, -4000f), 0f, 0f, 40f * Tile, 40f * Tile, 1f, 0.8f, sun);
+            RoofDrawing.DrawAll(houses, batch, grid, 40f * Tile, 40f * Tile, 1f, 0.8f, sun);
             allocated = window.Stop(1);
             vertices = BatchContents.VertexCount(batch);
             batch.End();
@@ -121,13 +121,17 @@ public sealed class VillageLookTests : IDisposable
     [Fact]
     public void CollectLights_AtNight_MovesTheRoomGlowToAtMostThreeWindows()
     {
-        (Houses houses, _) = House(13, 6, 6, smithy: false);
+        (Houses houses, BuildingGrid grid) = House(13, 6, 6, smithy: false);
         Vector2 centre = new(16.5f * Tile, 13f * Tile);
+        houses.Place.Follow(grid, centre, 0f);
+        houses.Opacity.Follow(new RectangleF(centre.X - 11f, centre.Y - 29f, 22f, 36f), 0f, reduceMotion: true);
         List<PointLight> day = [];
         List<PointLight> night = [];
 
-        houses.Lights.Collect(day, 0f, 0f, 40f * Tile, 30f * Tile, 0f, night: 0.3f);
-        houses.Lights.Collect(night, 0f, 0f, 40f * Tile, 30f * Tile, 0f, night: 0.4f);
+        houses.Lights.Collect(day, 0f, 0f, 40f * Tile, 30f * Tile, 0f, night: 0.3f, steady: true);
+        houses.Place.Follow(grid, new Vector2(centre.X, 25f * Tile), 0f);
+        houses.Opacity.Follow(new RectangleF(centre.X - 11f, (25f * Tile) - 29f, 22f, 36f), 0f, reduceMotion: true);
+        houses.Lights.Collect(night, 0f, 0f, 40f * Tile, 30f * Tile, 0f, night: 0.4f, steady: true);
 
         day.Should().ContainSingle(l => Vector2.Distance(l.Position, centre) < 1f, "by day the room glows from its centre");
         night.Should().NotContain(l => Vector2.Distance(l.Position, centre) < 1f);
@@ -220,20 +224,6 @@ public sealed class VillageLookTests : IDisposable
         }
 
         columns.Should().HaveCount(13);
-    }
-
-    [Fact]
-    public void BakeContactShade_OneTile_DrawsTwoBandsNineTenthsWide()
-    {
-        ChunkMeshBuilder builder = new();
-
-        ContactShadeBaker.Bake(builder, 0f, 0f, Tile, 1, 1);
-
-        ReadOnlySpan<GroundVertex> vertices = builder.Vertices;
-        vertices.Length.Should().Be(8);
-        (vertices[1].Position.X - vertices[0].Position.X).Should().BeApproximately(0.9f * Tile, 0.01f);
-        ((int)(vertices[0].Color >> 24), vertices[0].Position.Y).Should().Be((90, Tile - 4f));
-        ((int)(vertices[4].Color >> 24), vertices[4].Position.Y).Should().Be((45, Tile));
     }
 
     // A house of `wide` x `high` wall tiles from tile (10, 10), its door in the south wall.

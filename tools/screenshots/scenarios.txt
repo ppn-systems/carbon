@@ -191,10 +191,12 @@ rain_lake          | CARBON_DEBUG_SPAWN_BIOME=ShallowWater CARBON_DEBUG_START_HO
 # frame series (1/15 s apart): flames and lamps at night, and rain while the hero walks through it
 fire_film          | CARBON_DEBUG_START_HOUR=23                                                     | CARBON_WEATHER=clear CARBON_CAPTURE_FRAMES=8
 rain_film          | CARBON_DEBUG_SPAWN_BIOME=LushPlains CARBON_DEBUG_START_HOUR=11                  | CARBON_WEATHER=rain CARBON_AUTO_WALK=1,0 CARBON_CAPTURE_FRAMES=8
-# roofs (ADR-027 revision 3): faded from a house's front step, cut away over the whole building from inside
+# roofs (ADR-027 D15): whole from the street, 35 % over a hero who stands behind the house, cut away over the whole
+# building he stands in
 village_roof_near    | CARBON_DEBUG_SPAWN_POI=RiverVillage:House CARBON_DEBUG_START_HOUR=11         | CARBON_WEATHER=clear
 village_roof_in      | CARBON_DEBUG_SPAWN_POI=RiverVillage:House:inside CARBON_DEBUG_START_HOUR=11  | CARBON_WEATHER=clear
 village_forge_in     | CARBON_DEBUG_SPAWN_POI=SnowVillage:Smithy:inside CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
+roof_behind        | CARBON_DEBUG_SPAWN_POI=RiverVillage:OreExchange CARBON_DEBUG_SPAWN_OFFSET=3,-3 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
 # stone roofs outside the cold lands (prompt 183): a stone ore exchange stands in every village; stood back so the roof is opaque
 roof_stone           | CARBON_DEBUG_SPAWN_POI=RiverVillage:OreExchange CARBON_DEBUG_SPAWN_OFFSET=7,1 CARBON_DEBUG_START_HOUR=11 | CARBON_WEATHER=clear
 roof_stone_night     | CARBON_DEBUG_SPAWN_POI=RiverVillage:OreExchange CARBON_DEBUG_SPAWN_OFFSET=7,1 CARBON_DEBUG_START_HOUR=22 | CARBON_WEATHER=clear

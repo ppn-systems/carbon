@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Math;
 
@@ -17,7 +19,19 @@ internal static class PavingBaker
     // function of world cells, so tiles and chunks bake their own part of it and always agree.
     private const int BlockCells = 4;
 
-    private static readonly ColorRgba s_stone = new(142, 147, 156, 255); // #8E939C
+    // The ring of warm stone around a waystone, in cells of half a tile from its centre, and how far a tile looks for one.
+    private const float RingInner = 4f;
+    private const float RingOuter = 5.6f;
+    private const int RingScanTiles = 4;
+
+    private static readonly ColorRgba[] s_hues =
+    [
+        new(126, 132, 144, 255), // #7E8490
+        new(130, 130, 132, 255), // #828284, the warm one
+        new(121, 127, 141, 255), // #797F8D
+    ];
+
+    private static readonly ColorRgba s_ring = new(134, 131, 128, 255); // #868380
     private static readonly ColorRgba s_slabLight = new(255, 250, 235, 62);
     private static readonly ColorRgba s_slabShade = SunShadow.Shade(86);
     private static readonly ColorRgba s_crack = new(92, 97, 107, 255);
@@ -29,7 +43,52 @@ internal static class PavingBaker
     private static readonly ColorRgba s_tuftTip = new(123, 184, 92, 255);
 
     /// <summary>One paving slab, in world cells of half a tile.</summary>
-    internal readonly record struct Slab(int X, int Y, int Width, int Height, uint Hash);
+    /// <param name="X">Left cell of the slab.</param>
+    /// <param name="Y">Upper cell of the slab.</param>
+    /// <param name="Width">Cells it is wide.</param>
+    /// <param name="Height">Cells it is high.</param>
+    /// <param name="Hash">The hash of its upper left cell.</param>
+    /// <param name="Index">Which slab of its block this is, counted from the upper left.</param>
+    /// <param name="Count">How many slabs its block holds.</param>
+    internal readonly record struct Slab(int X, int Y, int Width, int Height, uint Hash, int Index, int Count)
+    {
+        /// <summary>
+        /// The hue of this stone, one of three: the plain one, or for one small stone in six a warm one and one in six a
+        /// cool one. A big stone stays plain, so that no patch of colour is as large as a block.
+        /// </summary>
+        public int Hue => this.Height > 1 ? 0 : (TileVariation.TileHash(this.X + 61, this.Y + 41) % 6u) switch
+        {
+            0u => 1,
+            1u => 2,
+            _ => 0,
+        };
+
+        /// <summary>Block row the slab lies in.</summary>
+        public int BlockY => DeterministicMath.FloorDiv(this.Y, BlockCells);
+
+        /// <summary>Block column the slab lies in; every other row of blocks is shifted by a tile.</summary>
+        public int BlockX => DeterministicMath.FloorDiv(this.X + ((this.BlockY & 1) * (BlockCells / 2)), BlockCells);
+
+        /// <summary>
+        /// Gets whether the slab is one of the worn ones: a group of 2 to 4 neighbours in one block of five, about one group
+        /// to forty slabs.
+        /// </summary>
+        public bool Worn
+        {
+            get
+            {
+                uint block = TileVariation.TileHash(this.BlockX + 17, (this.BlockY * 5) + 3);
+                if (block % 5u != 0u)
+                {
+                    return false;
+                }
+
+                int size = 2 + (int)((block >> 8) % 3u);
+                int first = (int)((block >> 16) % (uint)Math.Max(1, this.Count - size + 1));
+                return this.Index >= first && this.Index < first + size;
+            }
+        }
+    }
 
     /// <summary>Gets the slab that covers the world cell (<paramref name="cellX"/>, <paramref name="cellY"/>).</summary>
     internal static Slab SlabAt(int cellX, int cellY)
@@ -43,6 +102,8 @@ internal static class PavingBaker
         int localY = cellY - originY;
 
         int taken = 0; // one bit per cell of the block
+        int count = 0;
+        Slab found = default;
         for (int y = 0; y < BlockCells; y++)
         {
             for (int x = 0; x < BlockCells; x++)
@@ -67,12 +128,14 @@ internal static class PavingBaker
 
                 if (localX >= x && localX < x + width && localY >= y && localY < y + height)
                 {
-                    return new Slab(originX + x, originY + y, width, height, hash);
+                    found = new Slab(originX + x, originY + y, width, height, hash, count, 0);
                 }
+
+                count++;
             }
         }
 
-        throw new InvalidOperationException("every cell of a block belongs to a slab");
+        return found with { Count = count };
     }
 
     /// <summary>Bakes the part of the slabs that lies in one tile, their wear and the edge of the paving.</summary>
@@ -93,6 +156,7 @@ internal static class PavingBaker
         int firstX = wtx * 2;
         int firstY = wty * 2;
         float cell = s * 0.5f;
+        bool ringed = TryFindWaystone(world, wtx, wty, out Vector2 waystone);
         for (int cy = firstY; cy < firstY + 2; cy++)
         {
             for (int cx = firstX; cx < firstX + 2; cx++)
@@ -109,7 +173,9 @@ internal static class PavingBaker
                 float py = y + ((cy - firstY) * cell);
                 float w = (endX - cx) * cell;
                 float h = (endY - cy) * cell;
-                t.Rect(px, py, w, h, SlabColor(slab.Hash));
+                Vector2 centre = new(slab.X + (slab.Width * 0.5f), slab.Y + (slab.Height * 0.5f));
+                float from = ringed ? Vector2.Distance(centre, waystone) : 0f;
+                t.Rect(px, py, w, h, SlabColor(in slab, ringed && slab.Height == 1 && from >= RingInner && from < RingOuter));
                 if (slab.Y == cy)
                 {
                     t.Rect(px, py, w, u, s_slabLight);
@@ -130,7 +196,7 @@ internal static class PavingBaker
                     t.Rect(px + w - u, py, u, h, s_slabShade);
                 }
 
-                if (slab.X == cx && slab.Y == cy)
+                if (slab.X == cx && slab.Y == cy && slab.Worn)
                 {
                     BakeSlabWear(in t, px, py, u, slab, world.PeekTileAtWorld(wtx, wty).Biome);
                 }
@@ -140,28 +206,47 @@ internal static class PavingBaker
         BakePavingEdge(in t, wtx, wty, x, y, s, u, hasN, hasE, hasS, hasW, world);
     }
 
-    private static ColorRgba SlabColor(uint hash)
+    private static ColorRgba SlabColor(in Slab slab, bool ring)
     {
-        float value = ((hash >> 8) % 4u) switch
+        ColorRgba stone = ring ? s_ring : s_hues[slab.Hue];
+        float value = ((slab.Hash >> 8) % 3u) switch
         {
-            0u => 0.92f,
-            1u => 0.97f,
-            2u => 1.0f,
-            _ => 1.05f,
+            0u => 0.97f,
+            1u => 1.0f,
+            _ => 1.025f,
         };
         return new ColorRgba(
-            (byte)Math.Min(255f, s_stone.R * value),
-            (byte)Math.Min(255f, s_stone.G * value),
-            (byte)Math.Min(255f, s_stone.B * value),
+            (byte)Math.Min(255f, stone.R * value),
+            (byte)Math.Min(255f, stone.G * value),
+            (byte)Math.Min(255f, stone.B * value),
             255);
     }
 
-    // A crack on 6 % of the slabs, and moss where the ground is green (5 %) or wet (18 %), inside the slab's first cell.
+    // The waystone near this tile, as the centre of its tile in cells.
+    private static bool TryFindWaystone(ChunkWorld2D world, int wtx, int wty, out Vector2 centre)
+    {
+        for (int dy = -RingScanTiles; dy <= RingScanTiles; dy++)
+        {
+            for (int dx = -RingScanTiles; dx <= RingScanTiles; dx++)
+            {
+                if (world.Buildings.TryGetStructure(wtx + dx, wty + dy, out StructureTile structure)
+                    && structure.Type == StructureKind.Waystone)
+                {
+                    centre = new Vector2(((wtx + dx) * 2) + 1, ((wty + dy) * 2) + 1);
+                    return true;
+                }
+            }
+        }
+
+        centre = default;
+        return false;
+    }
+
+    // Moss on a worn slab where the ground is green, more often where it is wet, and a crack otherwise, in its first cell.
     private static void BakeSlabWear(in StructureSurface t, float px, float py, float u, in Slab slab, BiomeKind ground)
     {
-        uint moss = ground == BiomeKind.MistySwamp ? 18u : IsGreen(ground) ? 5u : 0u;
-        uint roll = (slab.Hash >> 12) % 100u;
-        if (roll < 6u)
+        uint moss = ground == BiomeKind.MistySwamp ? 70u : IsGreen(ground) ? 40u : 0u;
+        if ((slab.Hash >> 12) % 100u >= moss)
         {
             float lean = ((slab.Hash >> 25) & 1u) == 0 ? 2f * u : -2f * u;
             float cx = px + ((6f + ((slab.Hash >> 20) % 4u)) * u);
@@ -170,11 +255,11 @@ internal static class PavingBaker
             {
                 float sx = cx + (step * lean);
                 float sy = cy + (step * 3f * u);
-                t.Rect(sx, sy, 1.2f * u, 3.6f * u, s_crack);
-                t.Rect(sx + (lean > 0f ? u : -u), sy + (2.6f * u), 1.4f * u, u, s_crack);
+                t.Rect(sx, sy, 1.5f * u, 3.6f * u, s_crack);
+                t.Rect(sx + (lean > 0f ? u : -u), sy + (2.6f * u), 1.5f * u, 1.5f * u, s_crack);
             }
         }
-        else if (roll < 6u + moss)
+        else
         {
             float mx = px + (((slab.Hash >> 20) & 1u) == 0 ? 1f * u : 7f * u);
             float my = py + (((slab.Hash >> 21) & 1u) == 0 ? 1f * u : 9f * u);
