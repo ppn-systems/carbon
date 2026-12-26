@@ -75,16 +75,8 @@ public sealed class RecordedPostPassTests
 
     private static void Recording(string name, string actual)
     {
-        using Stream stream = typeof(RecordedPostPassTests).Assembly
-            .GetManifestResourceStream($"Carbon.Desktop.Tests.Recorded.{name}")
-            ?? throw new InvalidOperationException($"No recording {name}. The calls:\n{actual}");
+        using Stream stream = typeof(RecordedPostPassTests).Assembly.GetManifestResourceStream($"{typeof(RecordedPostPassTests).Namespace}.Recorded.{name}")!;
         using StreamReader reader = new(stream);
-        string expected = reader.ReadToEnd().Replace("\r\n", "\n", StringComparison.Ordinal);
-        if (Environment.GetEnvironmentVariable("CARBON_RECORD_OUT") is { Length: > 0 } folder)
-        {
-            File.WriteAllText(Path.Combine(folder, name), actual);
-        }
-
-        actual.Should().Be(expected, "the post pass must ask the driver for the same as before");
+        actual.Should().Be(reader.ReadToEnd(), "the post pass must ask the driver for the same as before");
     }
 }
