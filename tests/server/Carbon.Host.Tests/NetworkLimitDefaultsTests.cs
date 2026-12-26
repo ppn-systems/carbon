@@ -81,23 +81,25 @@ public sealed class NetworkLimitDefaultsTests
         return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"198.18.{bytes[0]}.{bytes[1]}");
     }
 
-    /// <summary>What a restarted server sees of each client: a resume it closes, then the connection that stays.</summary>
+    /// <summary>
+    /// Two attempts from each client, the first closed at once: a restart costs one, and this leaves room for a second try.
+    /// </summary>
     private static bool ReconnectAll(ConnectionGuard guard, string address)
     {
         bool accepted = true;
         for (int i = 0; i < Players; i++)
         {
-            IPEndPoint resume = new(IPAddress.Parse(address), 40_000 + (i * 2));
-            if (guard.TryAccept(resume))
+            IPEndPoint first = new(IPAddress.Parse(address), 40_000 + (i * 2));
+            if (guard.TryAccept(first))
             {
-                guard.Release(resume);
+                guard.Release(first);
             }
             else
             {
                 accepted = false;
             }
 
-            accepted &= guard.TryAccept(new IPEndPoint(resume.Address, resume.Port + 1));
+            accepted &= guard.TryAccept(new IPEndPoint(first.Address, first.Port + 1));
         }
 
         return accepted;

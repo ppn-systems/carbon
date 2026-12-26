@@ -72,7 +72,7 @@ public sealed class LinkCutLiveTests(ITestOutputHelper output)
                 }
 
                 hero.Notices.Count(IsReconnected).Should().Be(cuts, "the player is told once for every return");
-                hero.Client.TryMoveInventorySlot(3, 5).Should().BeTrue();
+                hero.Client.Bag.TryMoveInventorySlot(3, 5).Should().BeTrue();
                 await live.UntilAsync(() => live.Server.Sent.Contains(typeof(MoveInventorySlot)), "the act reaches the server").ConfigureAwait(true);
                 await live.UntilAsync(static () => true, "the tick that applies it").ConfigureAwait(true);
                 await live.Worlds.FlushDirtyPersistenceAsync().ConfigureAwait(true);
