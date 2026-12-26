@@ -569,7 +569,7 @@
  "Carbon.Host.Tests.ConstructionPhase1BuildTests": 0.5,
  "Carbon.Host.Tests.ConstructionPhase2BuildTests": 0.5,
  "Carbon.Host.Tests.ConstructionPhase3BuildTests": 0.7,
- "Carbon.Host.Tests.ConstructionServiceTests": 0.6,
+ "Carbon.Host.Tests.BuildingWorkTests": 0.6,
  "Carbon.Host.Tests.CooldownColumnPoolTests": 0.2,
  "Carbon.Host.Tests.CreativeModeServerTests": 2.8,
  "Carbon.Host.Tests.CreativeRulesWorldTests": 20.4,

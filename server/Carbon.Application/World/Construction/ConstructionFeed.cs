@@ -22,15 +22,14 @@ internal sealed class ConstructionFeed(
     ChunkWorld2D chunkWorld,
     OutboundTickBuffer outbound,
     HashSet<long> dirtyChunks,
-    Func<int, int, (int Offset, int Count)> appendTileRecipients,
-    Action<int, int, int, int> footprintChanged)
+    Func<int, int, (int Offset, int Count)> appendTileRecipients)
 {
     /// <summary>Marks the chunk of a tile for the next save.</summary>
     public void MarkTileDirty(int tileX, int tileY) =>
         _ = dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
 
-    /// <summary>Marks every chunk of a changed footprint for the next save and says that it changed.</summary>
-    public void MarkFootprintDirty(in BuildMutationOutcome result, bool follow = true)
+    /// <summary>Marks every chunk of a changed footprint for the next save.</summary>
+    public void MarkFootprintDirty(in BuildMutationOutcome result)
     {
         Footprint footprint = result.Footprint;
         int width = Math.Max(1, footprint.Width);
@@ -43,11 +42,6 @@ internal sealed class ConstructionFeed(
             {
                 _ = dirtyChunks.Add(Chunk2D.PackKey(chunkX, chunkY));
             }
-        }
-
-        if (follow)
-        {
-            footprintChanged(footprint.AnchorX, footprint.AnchorY, footprint.Width, footprint.Height);
         }
     }
 
