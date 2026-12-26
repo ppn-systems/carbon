@@ -2078,6 +2078,21 @@
       "loop": true
     },
     {
+      "id": "rain_roof_loop",
+      "files": [
+        "sfx/world/rain_loop.ogg"
+      ],
+      "bus": "ambience",
+      "volume": 0.2,
+      "pitchMin": 1,
+      "pitchMax": 1,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 0,
+      "priority": 35,
+      "loop": true
+    },
+    {
       "id": "forge_charge",
       "files": [
         "sfx/systems/forge_charge.ogg"

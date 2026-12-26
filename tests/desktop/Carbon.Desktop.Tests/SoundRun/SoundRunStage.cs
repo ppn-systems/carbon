@@ -150,6 +150,7 @@ internal sealed class SoundRunStage
             this.WorldKind,
             this.Night,
             this.Rain,
+            RainPlace.OpenSky,
             TileSize,
             new NearbyFires(this.Furnace, this.Campfire),
             this.Doors,

@@ -5,7 +5,7 @@ using Carbon.Contracts.Common;
 
 namespace Carbon.Desktop.Audio;
 
-/// <summary>The loops of the world around the hero: the nearest furnace and campfire, and rain where it can fall.</summary>
+/// <summary>The loops of the world around the hero: the nearest furnace and campfire, and rain where it can be heard.</summary>
 internal sealed class HearthVoice(GameAudio audio)
 {
     private const float AudibleRain = 0.15f;
@@ -13,12 +13,15 @@ internal sealed class HearthVoice(GameAudio audio)
     private readonly SoundLoop _furnace = new(AudioCueIds.Furnace);
     private readonly SoundLoop _campfire = new(AudioCueIds.Campfire);
     private readonly SoundLoop _rain = new(AudioCueIds.Rain);
+    private readonly SoundLoop _rainOnRoof = new(AudioCueIds.RainOnRoof);
 
     /// <summary>Keeps the loops that this frame asks for.</summary>
     public void Update(in Surroundings around, Vector2 hero)
     {
         audio.Keep(_furnace, around.Fires.Furnace is not null, around.Fires.Furnace ?? default);
         audio.Keep(_campfire, around.Fires.Campfire is not null, around.Fires.Campfire ?? default);
-        audio.Keep(_rain, around.Rain > AudibleRain && around.WorldKind != WorldKind.Dungeon, hero);
+        bool raining = around.Rain > AudibleRain && around.WorldKind != WorldKind.Dungeon;
+        audio.Keep(_rain, raining && around.RainPlace == RainPlace.OpenSky, hero);
+        audio.Keep(_rainOnRoof, raining && around.RainPlace == RainPlace.Roof, hero);
     }
 }

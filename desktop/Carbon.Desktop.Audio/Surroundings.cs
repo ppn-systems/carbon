@@ -11,6 +11,7 @@ namespace Carbon.Desktop.Audio;
 /// <param name="WorldKind">Zone kind.</param>
 /// <param name="Night">Whether it is night.</param>
 /// <param name="Rain">Rain intensity (0..1).</param>
+/// <param name="RainPlace">Whether the hero hears that rain under the sky, under a roof, or not at all.</param>
 /// <param name="TileSize">Size of a map tile in world pixels.</param>
 /// <param name="Fires">Fires within earshot.</param>
 /// <param name="DoorsMoved">Doors within earshot that opened or shut this frame (see <see cref="DoorSounds"/>).</param>
@@ -22,6 +23,7 @@ public readonly record struct Surroundings(
     WorldKind WorldKind,
     bool Night,
     float Rain,
+    RainPlace RainPlace,
     float TileSize,
     NearbyFires Fires,
     ReadOnlyMemory<DoorMove> DoorsMoved,

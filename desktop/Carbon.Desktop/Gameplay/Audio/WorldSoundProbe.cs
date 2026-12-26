@@ -12,9 +12,11 @@ using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
@@ -53,6 +55,7 @@ internal sealed class WorldSoundProbe
         HudWindow? window = hud.Windows.Current;
         FishingView line = session.Fishing.View;
         (uint strikes, Vector2 struck) = session.Lightning.Landed();
+        BiomeKind ground = world.GetTileAtWorld(ptx, pty).Biome;
         return new WorldSoundFrame
         {
             Listener = listener,
@@ -60,7 +63,7 @@ internal sealed class WorldSoundProbe
                 player,
                 session.LocalPlayerJumpHeight,
                 session.LocalWater.SwimState,
-                world.GetTileAtWorld(ptx, pty).Biome,
+                ground,
                 FloorAt(buildings, ptx, pty),
                 session.CurrentAction,
                 SoundOf(session, session.CurrentAction.EquippedItemId),
@@ -86,6 +89,7 @@ internal sealed class WorldSoundProbe
                 session.WorldKind,
                 night,
                 rain,
+                RainPlaceAt(buildings, ptx, pty, ground),
                 tileSize,
                 FireSearch.Around(buildings, ptx, pty, tileSize),
                 _doors.Look(buildings, ptx, pty, tileSize, session.WorldId),
@@ -100,6 +104,12 @@ internal sealed class WorldSoundProbe
                 CastStory.BreaksAfter(still)),
         };
     }
+
+    // A land of snow shows snow and no rain, roof or not.
+    private static RainPlace RainPlaceAt(BuildingGrid buildings, int tileX, int tileY, BiomeKind ground) =>
+        SnowLand.Is(ground) ? RainPlace.SnowLand
+        : buildings.Roofs.IsRoofedAt(tileX, tileY) ? RainPlace.Roof
+        : RainPlace.OpenSky;
 
     private static StructureKind FloorAt(BuildingGrid buildings, int tileX, int tileY) =>
         buildings.TryGetStructure(tileX, tileY, out StructureTile under) && under.Category == StructureCategory.Floor && !under.IsDestroyed
