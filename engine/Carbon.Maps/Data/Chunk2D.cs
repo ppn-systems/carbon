@@ -119,14 +119,12 @@ public sealed class Chunk2D
     /// <summary>
     /// Converts a continuous world tile coordinate to its corresponding chunk coordinate.
     /// </summary>
-    public static int ToChunkCoord(int tileCoord) =>
-        tileCoord >= 0 ? tileCoord >> SizeBits : (tileCoord - SizeMask) / Size;
+    public static int ToChunkCoord(int tileCoord) => tileCoord >> SizeBits;
 
     /// <summary>
     /// Converts a continuous world tile coordinate to its local chunk tile coordinate [0..31].
     /// </summary>
-    public static int ToLocalCoord(int tileCoord) =>
-        ((tileCoord % Size) + Size) % Size;
+    public static int ToLocalCoord(int tileCoord) => tileCoord & SizeMask;
 
     /// <summary>
     /// Re-initializes this chunk instance for a new chunk coordinate (object pooling reuse).

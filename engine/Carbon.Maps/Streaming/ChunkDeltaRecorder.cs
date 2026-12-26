@@ -26,10 +26,7 @@ internal sealed class ChunkDeltaRecorder
 
     public void OnStructureChanged(int worldTileX, int worldTileY, StructureTile structure)
     {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
 
         lock (_gate)
         {
@@ -55,10 +52,7 @@ internal sealed class ChunkDeltaRecorder
 
     public void OnConstructionSiteChanged(int anchorTileX, int anchorTileY, ConstructionSite? site)
     {
-        int cx = Chunk2D.ToChunkCoord(anchorTileX);
-        int cy = Chunk2D.ToChunkCoord(anchorTileY);
-        int lx = Chunk2D.ToLocalCoord(anchorTileX);
-        int ly = Chunk2D.ToLocalCoord(anchorTileY);
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(anchorTileX, anchorTileY);
 
         lock (_gate)
         {
@@ -76,10 +70,7 @@ internal sealed class ChunkDeltaRecorder
 
     public void OnStructureRecordChanged(int worldTileX, int worldTileY, StructureRecord? record)
     {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
 
         lock (_gate)
         {
@@ -97,10 +88,7 @@ internal sealed class ChunkDeltaRecorder
 
     public void OnStructureConnectivityUpdated(int worldTileX, int worldTileY, WallConnectivityMask connectivity)
     {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
 
         lock (_gate)
         {
@@ -113,10 +101,7 @@ internal sealed class ChunkDeltaRecorder
 
     public void OnNoRoofChanged(int worldTileX, int worldTileY, bool noRoof)
     {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
 
         lock (_gate)
         {

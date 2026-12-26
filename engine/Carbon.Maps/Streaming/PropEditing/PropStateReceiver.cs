@@ -37,10 +37,7 @@ internal sealed class PropStateReceiver
         out MapProp previous,
         out MapProp updated)
     {
-        int cx = Chunk2D.ToChunkCoord(worldTileX);
-        int cy = Chunk2D.ToChunkCoord(worldTileY);
-        int lx = Chunk2D.ToLocalCoord(worldTileX);
-        int ly = Chunk2D.ToLocalCoord(worldTileY);
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(worldTileX, worldTileY);
 
         lock (_gate)
         {
