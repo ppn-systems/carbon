@@ -1,13 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json;
+using System.Threading;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation;
@@ -37,7 +38,7 @@ public sealed class PetSettlingTests
         stage.Run(0.2f);
         stage.Pet.Repose.Posture.Act.Should().Be(PetAct.Sits);
 
-        stage.Pet.Velocity = new Vector2(40f, 0f);
+        stage.Pet.Walks(new Vector2(40f, 0f));
         stage.Run(Frame);
         stage.Pet.Repose.Posture.Act.Should().Be(PetAct.None, "it rises in the frame it moves");
     }
@@ -48,7 +49,7 @@ public sealed class PetSettlingTests
         Stage stage = new();
         stage.Run(5f);
 
-        stage.Pet.AttackAnimTimer = 0.3f;
+        stage.Pet.Swing(ActionAnimationKind.MonsterStrike);
         stage.Run(Frame);
 
         stage.Pet.Repose!.Posture.Act.Should().Be(PetAct.None);
@@ -91,9 +92,9 @@ public sealed class PetSettlingTests
         stage.Run(PetSettling.ShakeAfterStillSeconds + Frame);
         stage.Pet.Repose.Posture.Act.Should().Be(PetAct.Shakes);
 
-        stage.Pet.Velocity = new Vector2(40f, 0f);
+        stage.Pet.Walks(new Vector2(40f, 0f));
         stage.Run(Frame);
-        stage.Pet.Velocity = Vector2.Zero;
+        stage.Pet.Walks(Vector2.Zero);
         stage.Run(PetSettling.ShakeAfterStillSeconds + Frame);
 
         stage.Pet.Repose.Posture.Act.Should().Be(PetAct.Shakes);
@@ -104,9 +105,9 @@ public sealed class PetSettlingTests
     {
         Stage stage = new();
         stage.Pet.Repose!.IsWet = true;
-        stage.Pet.AttackAnimTimer = 0.2f;
+        stage.Pet.Swing(ActionAnimationKind.MonsterStrike);
         stage.Run(Frame);
-        stage.Pet.AttackAnimTimer = 0f;
+        stage.Pet.Action.Stop();
 
         stage.Run(PetSettling.ShakeAfterSwingSeconds - 0.2f);
         stage.Pet.Repose.Posture.Act.Should().Be(PetAct.None);
@@ -201,7 +202,7 @@ public sealed class PetSettlingTests
     {
         public Stage() => this.Pet = this.Add(1, s_home);
 
-        public Dictionary<ulong, RemoteEntityState> World { get; } = [];
+        public EntityRoster World { get; } = new(new Lock());
 
         public PetSettling Settling { get; } = new();
 
@@ -209,8 +210,8 @@ public sealed class PetSettlingTests
 
         public RemoteEntityState Add(ulong id, Vector2 at)
         {
-            RemoteEntityState pet = new() { NetworkId = id, Kind = EntityKind.Pet, Position = at, Repose = new PetRepose() };
-            this.World.Add(id, pet);
+            RemoteEntityState pet = FigureMoves.Figure(id, EntityKind.Pet, at);
+            this.World.Came(pet, serverTime: 0.0, player: at);
             return pet;
         }
 

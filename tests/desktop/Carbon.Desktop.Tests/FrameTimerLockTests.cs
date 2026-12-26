@@ -29,8 +29,8 @@ public sealed class FrameTimerLockTests
             LocalActionState action = Private<LocalActionState>(client, "_action");
             ForgeSession forge = Private<ForgeSession>(client, "_forge");
             typeof(ForgeSession).GetProperty(nameof(ForgeSession.FeedbackTimer))!.SetValue(forge, 1f);
-            float clock = action.Clock;
-            float clockWhileHeld;
+            action.HitFlashTimer = 1f;
+            float flashWhileHeld;
             float pulseWhileHeld;
             Thread frame = new(() => client.Update(0.1, Vector2.Zero, sprint: false));
 
@@ -39,14 +39,14 @@ public sealed class FrameTimerLockTests
                 frame.Start();
                 SpinWait.SpinUntil(() => (frame.ThreadState & ThreadState.WaitSleepJoin) != 0, TimeSpan.FromSeconds(10))
                     .Should().BeTrue("the frame waits for the lock");
-                clockWhileHeld = action.Clock;
+                flashWhileHeld = action.HitFlashTimer;
                 pulseWhileHeld = forge.FeedbackTimer;
             }
 
             frame.Join(TimeSpan.FromSeconds(10)).Should().BeTrue();
-            clockWhileHeld.Should().Be(clock);
+            flashWhileHeld.Should().Be(1f);
             pulseWhileHeld.Should().Be(1f);
-            action.Clock.Should().BeGreaterThan(clock);
+            action.HitFlashTimer.Should().BeLessThan(1f);
             forge.FeedbackTimer.Should().BeLessThan(1f);
         }
     }

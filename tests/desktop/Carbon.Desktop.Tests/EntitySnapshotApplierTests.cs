@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
+using System.Threading;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Networking.Player;
@@ -16,32 +16,32 @@ namespace Carbon.Desktop.Tests;
 public sealed class EntitySnapshotApplierTests
 {
     private const ulong LocalId = 1UL;
-    private readonly Dictionary<ulong, RemoteEntityState> _remotes = new();
+    private readonly EntityRoster _roster = new(new Lock());
     private readonly LocalPlayerState _local = new();
 
     [Fact]
-    public void ApplySpawn_NewEntity_AddsItWithAFirstSnapshotAtServerTime()
+    public void Came_NewEntity_AddsItWithAFirstSnapshotAtServerTime()
     {
         RemoteEntityState wolf = Spawned(42UL, new Vector2(10f, 20f));
 
-        EntitySnapshotApplier.ApplySpawn(wolf, latestServerTime: 3.0, _remotes, default);
+        _roster.Came(wolf, serverTime: 3.0, player: default);
 
-        _remotes.Should().ContainKey(42UL).WhoseValue.Should().BeSameAs(wolf);
+        this.Figure(42UL).Should().BeSameAs(wolf);
         wolf.Interpolation.Count.Should().Be(1);
         wolf.Interpolation.Sample(3.0).Position.Should().Be(new Vector2(10f, 20f));
     }
 
     [Fact]
-    public void ApplySpawn_ResentSpawn_ReplacesTheEntityButKeepsItsFadeInAge()
+    public void Came_ResentSpawn_ReplacesTheEntityButKeepsItsFadeInAge()
     {
         RemoteEntityState first = Spawned(42UL, Vector2.Zero);
-        EntitySnapshotApplier.ApplySpawn(first, 1.0, _remotes, default);
-        first.SpawnAgeSeconds = 0.8f;
+        _roster.Came(first, serverTime: 1.0, player: default);
+        first.Advance(0.8f);
         RemoteEntityState again = Spawned(42UL, new Vector2(5f, 5f));
 
-        EntitySnapshotApplier.ApplySpawn(again, 2.0, _remotes, default);
+        _roster.Came(again, serverTime: 2.0, player: default);
 
-        _remotes[42UL].Should().BeSameAs(again);
+        this.Figure(42UL).Should().BeSameAs(again);
         again.SpawnAgeSeconds.Should().Be(0.8f, "a re-sent spawn must not restart the fade-in");
     }
 
@@ -49,7 +49,7 @@ public sealed class EntitySnapshotApplierTests
     public void ApplyDeltaBatch_LocalRowSetsHealth_KnownRemoteMoves_UnknownIsSkipped()
     {
         RemoteEntityState wolf = Spawned(42UL, Vector2.Zero);
-        EntitySnapshotApplier.ApplySpawn(wolf, 0.0, _remotes, default);
+        _roster.Came(wolf, serverTime: 0.0, player: default);
         using EntityDeltaBatch batch = new()
         {
             NetworkIds = new ulong[] { LocalId, 42UL, 77UL },
@@ -60,12 +60,12 @@ public sealed class EntitySnapshotApplierTests
             CurrentHealths = new float[] { 55f, 12f, 9f },
         };
 
-        EntitySnapshotApplier.ApplyDeltaBatch(batch, snapshotTime: 4.0, LocalId, _local, _remotes);
+        EntitySnapshotApplier.ApplyDeltaBatch(batch, snapshotTime: 4.0, LocalId, _local, _roster);
 
         _local.Health.Should().Be(55f, "the local player's row carries its authoritative health");
         wolf.Position.Should().Be(new Vector2(30f, 40f));
         wolf.CurrentHealth.Should().Be(12f);
-        _remotes.Should().NotContainKey(77UL, "a delta never creates an entity; only a spawn does");
+        _roster.TryGet(77UL, out _).Should().BeFalse("a delta never creates an entity; only a spawn does");
     }
 
     // The server cuts a crowd's delta into several batches of one tick; the own row can be in any of them.
@@ -76,7 +76,7 @@ public sealed class EntitySnapshotApplierTests
         const int RowsPerSlice = 32;
         for (int i = 0; i < Rows; i++)
         {
-            EntitySnapshotApplier.ApplySpawn(Spawned((ulong)i + 2, Vector2.Zero), 0.0, _remotes, default);
+            _roster.Came(Spawned((ulong)i + 2, Vector2.Zero), serverTime: 0.0, player: default);
         }
 
         for (int start = 0; start <= Rows; start += RowsPerSlice)
@@ -106,16 +106,22 @@ public sealed class EntitySnapshotApplierTests
                 CurrentHealths = healths,
             };
 
-            EntitySnapshotApplier.ApplyDeltaBatch(slice, snapshotTime: 4.0, LocalId, _local, _remotes);
+            EntitySnapshotApplier.ApplyDeltaBatch(slice, snapshotTime: 4.0, LocalId, _local, _roster);
         }
 
         _local.Health.Should().Be(55f);
         for (int i = 0; i < Rows; i++)
         {
-            RemoteEntityState remote = _remotes[(ulong)i + 2];
+            RemoteEntityState remote = this.Figure((ulong)i + 2);
             remote.Position.Should().Be(new Vector2(i + 1, i + 1), "a later slice of the same tick does not replace an earlier one");
             remote.CurrentHealth.Should().Be(12f);
         }
+    }
+
+    private RemoteEntityState Figure(ulong networkId)
+    {
+        _roster.TryGet(networkId, out RemoteEntityState? figure).Should().BeTrue();
+        return figure!;
     }
 
     private static RemoteEntityState Spawned(ulong networkId, Vector2 position)

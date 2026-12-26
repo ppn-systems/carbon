@@ -216,7 +216,7 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         }
 
         ItemSlot item = bag[bagSlot];
-        if (targetChestSlot == byte.MaxValue && !ChestBulkTransfer.HasRoom(chest.Slots, in item, _session.Items.Rules))
+        if (targetChestSlot == byte.MaxValue && !StackTransfer.HasRoom(chest.Slots, in item, _session.Items.Rules.GetMaxStackSize(item.ItemId)))
         {
             _hud.PushNotification(GameText.Get("chest.error.full"), NoticeTone.Warning);
             return;
@@ -237,7 +237,7 @@ internal sealed class ChestInteraction(IWorldSession session, HudOverlayRenderer
         {
             Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
             _session.CopyInventorySlots(bag);
-            if (!ChestBulkTransfer.HasRoom(bag[..PlayerInventoryLayout.BagLimit], in item, _session.Items.Rules))
+            if (!StackTransfer.HasRoom(bag[..PlayerInventoryLayout.BagLimit], in item, _session.Items.Rules.GetMaxStackSize(item.ItemId)))
             {
                 _hud.PushNotification(GameText.Get("chest.error.bag_full"), NoticeTone.Warning);
                 return;

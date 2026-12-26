@@ -24,6 +24,7 @@ using Carbon.Desktop.Audio;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Scenes.Abstractions;
@@ -54,6 +55,11 @@ namespace Carbon.Desktop.Tests;
 /// </summary>
 public sealed partial class WorldGameplaySceneInputTests : IDisposable
 {
+    // Read-only, so one of each serves every case: the generator searches for the spawn and the art is compiled once,
+    // which together are most of the time of a rig. Every case still has its own world, scene and session.
+    private static readonly ProceduralWorldGenerator s_generator = new(1337UL);
+    private static readonly Lazy<IVectorArtLibrary?> s_art = new(static () => VectorArtLibrary.LoadOrDefault());
+
     private readonly SubstituteWorldSession _fake = new();
     private readonly GL? _gl;
     private readonly GraphicsDevice? _gpu;
@@ -74,7 +80,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     }
 
     // With a GPU the HUD can be laid out: its frames step only on one.
-    private WorldGameplaySceneInputTests(bool gpu)
+    internal WorldGameplaySceneInputTests(bool gpu)
     {
         if (gpu)
         {
@@ -83,7 +89,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         }
 
         _session = _fake.Inner;
-        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+        ChunkWorld2D world = new(s_generator);
         _world = world;
         _player = world.SpawnWorldPosition;
         _session.IsReady.Returns(true);
@@ -128,6 +134,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         Worlds = _worlds,
         LocalWorld = _localWorld,
         Audio = audio,
+        CompileArt = static overlays => overlays is { Count: > 0 } ? VectorArtLibrary.LoadOrDefault(overlayDirectories: overlays) : s_art.Value,
     }.Build();
 
     public void Dispose()

@@ -288,7 +288,7 @@ public sealed class RequestRejectionTests
             ushort tcpPort = FreeTcpPort();
             HostRuntimeOptions file = new();
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
-            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(sink, d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TileSize = file.TileSize,
@@ -297,8 +297,9 @@ public sealed class RequestRejectionTests
                 ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
                 CharacterStore = characters,
             });
+            AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
-            NetworkApplication app = Startup.Build(listeners, auth, world, registry, NullLogger.Instance);
+            NetworkApplication app = Startup.Build(listeners, auth, worlds, registry, NullLogger.Instance);
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(false);
             return new LiveHost(root, database, auth, app, world, tcpPort);
         }

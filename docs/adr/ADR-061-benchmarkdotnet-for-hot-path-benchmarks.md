@@ -25,6 +25,8 @@ framework comes in.
 - **D4 — CI builds, never runs.** `ci.yml` builds `Carbon.Benchmarks.slnx` so the benchmarks keep compiling with zero
   warnings. Results on shared CI runners are too noisy to gate on, so benchmarks run locally
   (`tools/benchmarks/README.md`).
+- **D4, note (2026-12-26, prompt 298):** `ci.yml` no longer builds `Carbon.Benchmarks.slnx` by itself; the job "Analyze"
+  builds the benchmarks as part of `Carbon.slnx`, still without running them.
 
 ## Alternatives Considered
 

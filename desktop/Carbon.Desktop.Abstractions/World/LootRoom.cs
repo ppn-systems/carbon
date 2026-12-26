@@ -22,17 +22,7 @@ public static class LootRoom
             return true;
         }
 
-        int bag = Math.Min(PlayerInventoryLayout.BagLimit, slots.Length);
-        for (int i = 0; i < bag; i++)
-        {
-            ItemSlot slot = slots[i];
-            if (slot.IsEmpty ||
-                (loot.WeaponUpgradeLevel == 0 && slot.ItemId == loot.ArchetypeId && slot.IsStackable && slot.Quantity < maxStack))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        ItemSlot unit = new(loot.ArchetypeId, 1, UpgradeLevel: loot.WeaponUpgradeLevel);
+        return StackTransfer.HasRoom(slots[..Math.Min(PlayerInventoryLayout.BagLimit, slots.Length)], in unit, maxStack);
     }
 }

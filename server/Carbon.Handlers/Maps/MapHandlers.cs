@@ -31,6 +31,7 @@ public sealed partial class MapHandlers
 {
     private readonly IWorldMapService _world;
     private readonly ISessionTransportRegistry _transports;
+    private readonly IConnectionPort<IWorldFarmingService> _farming;
     private readonly IWorldAdminService? _admin;
     private readonly IWorldVisibilityService? _visibility;
     private readonly TypedObjectPool<ChunkDeltaColumns> _chunkColumns;
@@ -38,16 +39,19 @@ public sealed partial class MapHandlers
     /// <summary>Initializes a new instance of the <see cref="MapHandlers"/> class.</summary>
     /// <param name="world">World map service.</param>
     /// <param name="transports">Session transport registry.</param>
+    /// <param name="farming">The plots of the world of a connection; they follow a chunk delta.</param>
     /// <param name="admin">Optional world admin service used to push destination environment state on portal transfer.</param>
     /// <param name="visibility">Optional visibility service used to re-emit nearby entity spawns after zone transfer.</param>
     public MapHandlers(
         IWorldMapService world,
         ISessionTransportRegistry transports,
+        IConnectionPort<IWorldFarmingService> farming,
         IWorldAdminService? admin = null,
         IWorldVisibilityService? visibility = null)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+        _farming = farming ?? throw new ArgumentNullException(nameof(farming));
         _admin = admin;
         _visibility = visibility;
         _chunkColumns = ObjectPool.Default.CreateTypedPool<ChunkDeltaColumns>();
@@ -96,7 +100,7 @@ public sealed partial class MapHandlers
         for (int start = 0; ; start += FarmPlotSync.MaxPlots)
         {
             using PacketScope<FarmPlotSync> plots = PacketFactory<FarmPlotSync>.Acquire();
-            if (!_world.TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, plots.Value))
+            if (!_farming.Resolve(connectionId).TryPopulateFarmPlotSync(connectionId, chunkX, chunkY, start, plots.Value))
             {
                 break;
             }
@@ -112,22 +116,6 @@ public sealed partial class MapHandlers
         terminator.ChunkY = chunkY;
         await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
     }
-
-    /// <summary>Opcode <c>0x110D</c>. Plants, waters, harvests or clears a farm plot (ADR-103).</summary>
-    [PacketOpcode(MapOpCode.FarmAction)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5)]
-    public ValueTask HandleFarmActionAsync(IPacketContext<FarmAction> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.FarmAction, (connId, req) =>
-            _world.SubmitFarmActionAsync(connId, req.Action, req.TileX, req.TileY));
-
-    /// <summary>Opcode <c>0x1103</c>. Applies tool-tiered harvesting damage to a natural prop within range.</summary>
-    [PacketOpcode(MapOpCode.PropHarvest)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5)]
-    public ValueTask HandlePropHarvestAsync(IPacketContext<MapPropHarvest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.PropHarvest, (connId, req) =>
-            _world.SubmitHarvestPropAsync(connId, req.TileX, req.TileY));
 
     /// <summary>Opcode <c>0x1104</c>. Places a player structure blueprint on a valid tile within range (requires owning a matching kit).</summary>
     [PacketOpcode(MapOpCode.StructurePlace)]
@@ -355,14 +343,6 @@ public sealed partial class MapHandlers
         Fill(lease.Value, outcome, tileX, tileY);
         await sender.ReplyAsync(lease.Value, ct).ConfigureAwait(false);
     }
-
-    /// <summary>Opcode <c>0x110F</c>. Starts a prayer at a shrine within reach (ADR-126).</summary>
-    [PacketOpcode(MapOpCode.ShrinePray)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(10, 5)]
-    public ValueTask HandleShrinePrayAsync(IPacketContext<ShrinePray> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.ShrinePray, (connId, req) =>
-            _world.SubmitShrinePrayAsync(connId, req.TileX, req.TileY));
 
     // A pooled packet keeps nothing from its last use: every field is set.
     private static void Fill(WaystoneList packet, in WaystoneListOutcome outcome, int tileX, int tileY)

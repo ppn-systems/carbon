@@ -1,0 +1,36 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
+using Carbon.Abstractions.World;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.C2S;
+using Carbon.Handlers.Internal;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Security;
+
+namespace Carbon.Handlers.Harvest;
+
+/// <summary>Prop harvesting packets.</summary>
+[PacketHandler("Carbon.Harvest")]
+public sealed class HarvestHandlers
+{
+    private readonly IConnectionPort<IWorldHarvestService> _harvest;
+    private readonly ISessionTransportRegistry _transports;
+
+    /// <summary>Initializes a new instance of the <see cref="HarvestHandlers"/> class.</summary>
+    public HarvestHandlers(IConnectionPort<IWorldHarvestService> harvest, ISessionTransportRegistry transports)
+    {
+        _harvest = harvest ?? throw new ArgumentNullException(nameof(harvest));
+        _transports = transports ?? throw new ArgumentNullException(nameof(transports));
+    }
+
+    /// <summary>Opcode <c>0x1103</c>. Applies tool-tiered harvesting damage to a natural prop within range.</summary>
+    [PacketOpcode(MapOpCode.PropHarvest)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 5)]
+    public ValueTask HandlePropHarvestAsync(IPacketContext<MapPropHarvest> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.PropHarvest, (connId, req) =>
+            _harvest.Resolve(connId).SubmitHarvestPropAsync(connId, req.TileX, req.TileY));
+}

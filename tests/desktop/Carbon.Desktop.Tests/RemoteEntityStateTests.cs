@@ -57,12 +57,12 @@ public sealed class RemoteEntityStateTests
     {
         using EntitySpawn spawn = new() { NetworkId = 3, Kind = EntityKind.Player, ChestUpgradeLevel = 5, ChestEnchantGlow = 0x23 };
         RemoteEntityState state = RemoteEntityState.FromSpawn(spawn, null);
-        state.ArmorFx.ChestLevel.Should().Be(5);
-        state.ArmorFx.ChestGlow.Should().Be(0x23);
+        state.Outfit.Armor.ChestLevel.Should().Be(5);
+        state.Outfit.Armor.ChestGlow.Should().Be(0x23);
 
         using EntityEquipmentChanged pkt = new() { NetworkId = 3, FeetUpgradeLevel = 9, FeetEnchantGlow = 0x14 };
         state.ApplyEquipment(pkt);
-        state.ArmorFx.Should().Be(new Carbon.Desktop.Abstractions.World.ArmorVfx(FeetLevel: 9, FeetGlow: 0x14));
+        state.Outfit.Armor.Should().Be(new Carbon.Desktop.Abstractions.World.ArmorVfx(FeetLevel: 9, FeetGlow: 0x14));
     }
 
     [Fact]
@@ -83,9 +83,9 @@ public sealed class RemoteEntityStateTests
 
         state.ApplyEquipment(pkt);
 
-        (state.EquippedHeadId, state.EquippedChestId, state.EquippedLegsId, state.EquippedFeetId, state.EquippedWeaponId)
+        (state.Outfit.HeadId, state.Outfit.ChestId, state.Outfit.LegsId, state.Outfit.FeetId, state.Outfit.WeaponId)
             .Should().Be((1, 2, 3, 4, 5));
-        state.WeaponUpgradeLevel.Should().Be(6);
+        state.Outfit.WeaponUpgradeLevel.Should().Be(6);
         state.Power.Should().Be(100UL);
         state.MaxHealth.Should().Be(1f, "a positive max health is floored at 1");
     }
@@ -106,7 +106,10 @@ public sealed class RemoteEntityStateTests
     public void ApplyAttackPhase_FiniteDirection_FacesItAndTimesThePhaseInServerTicks()
     {
         RemoteEntityState state = Spawned();
-        state.AttackPhaseElapsed = 0.7f;
+        using EntityAttackPhase earlier = Phase(AttackPhase.Windup, directionX: 1f, directionY: 0f);
+        earlier.PhaseDurationTicks = 30;
+        state.ApplyAttackPhase(earlier, tickRate: 30);
+        state.Advance(0.7f);
         using EntityAttackPhase pkt = Phase(AttackPhase.Windup, directionX: 3f, directionY: 4f);
         pkt.PhaseDurationTicks = 15;
         pkt.AttackKind = AttackKind.Spell;
@@ -115,13 +118,13 @@ public sealed class RemoteEntityStateTests
         state.ApplyAttackPhase(pkt, tickRate: 30);
 
         state.FacingDir.Should().Be(new Vector2(0.6f, 0.8f));
-        state.AttackDirection.Should().Be(new Vector2(0.6f, 0.8f));
-        state.AttackPhase.Should().Be(AttackPhase.Windup);
-        state.AttackKind.Should().Be(AttackKind.Spell);
-        state.AttackShape.Should().Be((AttackAreaShape)2);
-        state.AttackPhaseElapsed.Should().Be(0f, "every phase restarts the local clock");
-        state.AttackPhaseDuration.Should().BeApproximately(0.5f, Precision);
-        state.AttackTarget.Should().Be(new Vector2(100f, 200f));
+        state.Attack.Direction.Should().Be(new Vector2(0.6f, 0.8f));
+        state.Attack.Phase.Should().Be(AttackPhase.Windup);
+        state.Attack.Kind.Should().Be(AttackKind.Spell);
+        state.Attack.View().Shape.Should().Be((AttackAreaShape)2);
+        state.Attack.View().PhaseProgress.Should().Be(0f, "every phase restarts the local clock");
+        state.Attack.PhaseSeconds.Should().BeApproximately(0.5f, Precision);
+        state.Attack.Target.Should().Be(new Vector2(100f, 200f));
     }
 
     [Theory]
@@ -138,7 +141,7 @@ public sealed class RemoteEntityStateTests
 
         state.ApplyAttackPhase(pkt, tickRate: 30);
 
-        state.AttackPhaseElapsed.Should().BeApproximately(expectedElapsed, Precision, "Progress is the fraction of the 0.5 s phase already done");
+        (state.Attack.View().PhaseProgress * state.Attack.PhaseSeconds).Should().BeApproximately(expectedElapsed, Precision, "Progress is the fraction of the 0.5 s phase already done");
     }
 
     [Fact]
@@ -151,7 +154,7 @@ public sealed class RemoteEntityStateTests
         state.ApplyAttackPhase(pkt, tickRate: 30);
 
         state.FacingDir.Should().Be(facing);
-        state.AttackDirection.Should().Be(Vector2.UnitX);
+        state.Attack.Direction.Should().Be(Vector2.UnitX);
     }
 
     [Theory]
@@ -167,7 +170,7 @@ public sealed class RemoteEntityStateTests
         state.ApplyAttackPhase(pkt, tickRate: 30);
 
         state.FacingDir.Should().Be(facing);
-        state.AttackDirection.Should().Be(facing);
+        state.Attack.Direction.Should().Be(facing);
     }
 
     [Fact]
@@ -178,7 +181,7 @@ public sealed class RemoteEntityStateTests
 
         state.ApplyAttackPhase(pkt, tickRate: 30);
 
-        state.AttackPhase.Should().Be(AttackPhase.None);
+        state.Attack.Phase.Should().Be(AttackPhase.None);
     }
 
     [Fact]
@@ -189,7 +192,7 @@ public sealed class RemoteEntityStateTests
 
         state.ApplyAttackPhase(pkt, tickRate: 30);
 
-        state.AttackPhase.Should().Be(AttackPhase.Recovery);
+        state.Attack.Phase.Should().Be(AttackPhase.Recovery);
     }
 
     [Theory]
@@ -205,7 +208,7 @@ public sealed class RemoteEntityStateTests
 
         state.ApplyAttackPhase(pkt, tickRate: 30);
 
-        state.AttackAreaRadius.Should().Be(expected);
+        state.Attack.View().AreaRadius.Should().Be(expected);
     }
 
     [Theory]
@@ -221,7 +224,7 @@ public sealed class RemoteEntityStateTests
 
         state.ApplyAttackPhase(pkt, tickRate: 30);
 
-        state.AttackHalfAngle.Should().Be(expected);
+        state.Attack.View().HalfAngleRadians.Should().Be(expected);
     }
 
     [Fact]
@@ -233,7 +236,7 @@ public sealed class RemoteEntityStateTests
 
         state.ApplyAttackPhase(pkt, tickRate: 30);
 
-        state.AttackTarget.Should().Be(state.Position);
+        state.Attack.Target.Should().Be(state.Position);
     }
 
     [Fact]
@@ -245,7 +248,7 @@ public sealed class RemoteEntityStateTests
 
         state.ApplyAttackPhase(pkt, tickRate: 0);
 
-        state.AttackPhaseDuration.Should().Be(3f);
+        state.Attack.PhaseSeconds.Should().Be(3f);
     }
 
     [Fact]
@@ -327,12 +330,13 @@ public sealed class RemoteEntityStateTests
         pkt.PhaseDurationTicks = 10;
         state.ApplyAttackPhase(pkt, tickRate: 10);
 
-        state.AttackPhaseElapsed = 0.25f;
-        AttackPhaseView quarter = state.BuildAttackView();
-        state.AttackPhaseElapsed = 5f;
-        AttackPhaseView done = state.BuildAttackView();
-        state.AttackPhaseDuration = 0f;
-        AttackPhaseView instant = state.BuildAttackView();
+        state.Advance(0.25f);
+        AttackPhaseView quarter = state.Attack.View();
+        state.Advance(5f);
+        AttackPhaseView done = state.Attack.View();
+        pkt.PhaseDurationTicks = 0;
+        state.ApplyAttackPhase(pkt, tickRate: 10);
+        AttackPhaseView instant = state.Attack.View();
 
         quarter.PhaseProgress.Should().BeApproximately(0.25f, Precision);
         done.PhaseProgress.Should().Be(1f);
