@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json.Serialization;
 
 namespace Carbon.Progression.Config;
 
@@ -13,7 +14,8 @@ namespace Carbon.Progression.Config;
 public sealed class PowerRealmConfig
 {
     /// <summary>Ordered Dark Fantasy realm tiers from lowest to highest.</summary>
-    public IReadOnlyList<PowerRealmTierConfig> Tiers { get; init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<PowerRealmTierConfig> Tiers { get; internal set; } = [];
 
     /// <summary>Resolves the realm tier corresponding to <paramref name="power"/>.</summary>
     public PowerRealmTierConfig Resolve(ulong power)

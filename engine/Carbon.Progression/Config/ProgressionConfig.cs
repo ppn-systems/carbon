@@ -25,31 +25,39 @@ public sealed class ProgressionConfig
     public const int CurrentSchemaVersion = 1;
 
     /// <summary>Gets the schema version.</summary>
-    public int SchemaVersion { get; init; } = CurrentSchemaVersion;
+    [JsonInclude]
+    public int SchemaVersion { get; internal set; } = CurrentSchemaVersion;
 
     /// <summary>Gets the maximum character level.</summary>
-    public int MaxLevel { get; init; } = 99;
+    [JsonInclude]
+    public int MaxLevel { get; internal set; } = 99;
 
     /// <summary>Gets the experience curve and kill formula.</summary>
-    public ExperienceConfig Experience { get; init; } = new();
+    [JsonRequired, JsonInclude]
+    public ExperienceConfig Experience { get; internal set; } = new();
 
     /// <summary>Gets the level-1 stats of a character with no points and no gear.</summary>
-    public StatBlock BaseStats { get; init; } = new();
+    [JsonRequired, JsonInclude]
+    public StatBlock BaseStats { get; internal set; } = new();
 
     /// <summary>Gets the stats gained per step in each direct attribute.</summary>
-    public AttributeEffectsConfig Attributes { get; init; } = new();
+    [JsonRequired, JsonInclude]
+    public AttributeEffectsConfig Attributes { get; internal set; } = new();
 
     /// <summary>Gets the per-attribute Potential (TN) cost curves and step caps (ADR-080).</summary>
     public required AttributeCostsConfig AttributeCosts { get; init; }
 
     /// <summary>Gets the 7-rank timed skill training &amp; multi-scroll configuration (ADR-080).</summary>
-    public SkillTrainingConfig SkillTraining { get; init; } = new();
+    [JsonRequired, JsonInclude]
+    public SkillTrainingConfig SkillTraining { get; internal set; } = new();
 
     /// <summary>Gets the 12 Dark Fantasy power realm thresholds (ADR-080).</summary>
-    public PowerRealmConfig PowerRealms { get; init; } = new();
+    [JsonRequired, JsonInclude]
+    public PowerRealmConfig PowerRealms { get; internal set; } = new();
 
     /// <summary>Gets the stat caps.</summary>
-    public StatCapsConfig Caps { get; init; } = new();
+    [JsonRequired, JsonInclude]
+    public StatCapsConfig Caps { get; internal set; } = new();
 
     /// <summary>Gets the fraction of max health regenerated per second out of combat, on top of the flat regen.</summary>
     public float HealthRegenMaxHealthFraction { get; init; }
@@ -58,10 +66,12 @@ public sealed class ProgressionConfig
     public float ManaRegenMaxManaFraction { get; init; }
 
     /// <summary>Gets the fraction of equipped armor defense that also counts as magic resist.</summary>
-    public float ArmorMagicResistFraction { get; init; } = 0.5f;
+    [JsonInclude]
+    public float ArmorMagicResistFraction { get; internal set; } = 0.5f;
 
     /// <summary>Gets the mitigation and evasion curves.</summary>
-    public MitigationConfig Mitigation { get; init; } = new();
+    [JsonRequired, JsonInclude]
+    public MitigationConfig Mitigation { get; internal set; } = new();
 
     /// <summary>Gets the Power each monster stage stands for.</summary>
     [JsonIgnore]

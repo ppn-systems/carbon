@@ -24,5 +24,6 @@ public sealed record AppearanceChoiceDefinition
 
     /// <summary>Gets the parsed palette as <c>0xRRGGBB</c> values; filled by <see cref="RaceCompiler"/>.</summary>
     [JsonIgnore]
-    public IReadOnlyList<uint> Rgb { get; internal init; } = [];
+    [JsonInclude]
+    public IReadOnlyList<uint> Rgb { get; internal set; } = [];
 }

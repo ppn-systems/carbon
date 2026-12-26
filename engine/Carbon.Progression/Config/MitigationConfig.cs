@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Text.Json.Serialization;
 using Carbon.Progression.Characters;
 
 namespace Carbon.Progression.Config;
@@ -9,13 +10,16 @@ namespace Carbon.Progression.Config;
 public sealed class MitigationConfig
 {
     /// <summary>Gets the defense curve (physical hits).</summary>
-    public MitigationCurve Physical { get; init; } = new();
+    [JsonInclude]
+    public MitigationCurve Physical { get; internal set; } = new();
 
     /// <summary>Gets the magic resist curve (magical hits).</summary>
-    public MitigationCurve Magical { get; init; } = new();
+    [JsonInclude]
+    public MitigationCurve Magical { get; internal set; } = new();
 
     /// <summary>Gets the evasion curve (dodge chance against any hit).</summary>
-    public MitigationCurve Evasion { get; init; } = new() { K = 100f, PerAttackerLevel = 2f, Cap = 0.3f };
+    [JsonInclude]
+    public MitigationCurve Evasion { get; internal set; } = new() { K = 100f, PerAttackerLevel = 2f, Cap = 0.3f };
 
     /// <summary>
     /// Mitigates a hit of <paramref name="rawDamage"/> by the defender's defense or magic resist against an attacker of

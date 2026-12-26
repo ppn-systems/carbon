@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using System.Text.Json.Serialization;
 
 namespace Carbon.Progression.Characters;
 
@@ -13,13 +14,16 @@ namespace Carbon.Progression.Characters;
 public sealed class MitigationCurve
 {
     /// <summary>Gets the rating at which a level-0 attacker is mitigated by 50% (before the cap).</summary>
-    public float K { get; init; } = 50f;
+    [JsonInclude]
+    public float K { get; internal set; } = 50f;
 
     /// <summary>Gets the extra rating needed for 50% per attacker level.</summary>
-    public float PerAttackerLevel { get; init; } = 5f;
+    [JsonInclude]
+    public float PerAttackerLevel { get; internal set; } = 5f;
 
     /// <summary>Gets the hard cap on the fraction (0..0.95).</summary>
-    public float Cap { get; init; } = 0.75f;
+    [JsonInclude]
+    public float Cap { get; internal set; } = 0.75f;
 
     /// <summary>Evaluates the fraction for <paramref name="rating"/> against an attacker of <paramref name="attackerLevel"/>.</summary>
     /// <param name="rating">Defender rating (negative is treated as 0).</param>
