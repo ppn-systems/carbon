@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Tests.Fakes;
@@ -59,7 +60,7 @@ public sealed class BiomeParticlesTests
         foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
             bool snows = BiomeParticles.ShedBy(biome).ToArray().Any(s => s.Kind == AmbientParticleKind.Snow);
-            snows.Should().Be(Precipitation.IsSnowBiome(biome), $"of {biome}");
+            snows.Should().Be(SnowLand.Is(biome), $"of {biome}");
         }
     }
 

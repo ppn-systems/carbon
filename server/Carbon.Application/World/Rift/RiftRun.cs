@@ -27,7 +27,7 @@ internal sealed class RiftRun(long partyId, int zone, int tier, RiftModifier fir
     public RiftStage Stage { get; private set; }
 
     private ulong _stageDueTick;
-    private ushort _tickRate;
+    private ulong _ticksPerSecond;
 
     /// <summary>Set when the party lapsed with an absent member's seat: the run no longer depends on it (ADR-106 D7).</summary>
     public bool OutlivedParty { get; set; }
@@ -48,13 +48,13 @@ internal sealed class RiftRun(long partyId, int zone, int tier, RiftModifier fir
     public int BlastCount { get; set; }
 
     /// <summary>Starts the clock; the first room's monsters are due at once.</summary>
-    public void Begin(ulong tick, int runSeconds, ushort tickRate)
+    public void Begin(ulong tick, int runSeconds, ulong ticksPerSecond)
     {
         this.IsStarted = true;
-        _tickRate = tickRate;
+        _ticksPerSecond = ticksPerSecond;
         _stageDueTick = tick;
         this.Stage = RiftStage.Moving;
-        this.DeadlineTick = tick + ((ulong)runSeconds * tickRate);
+        this.DeadlineTick = tick + ((ulong)runSeconds * ticksPerSecond);
     }
 
     /// <summary>Gets the clock's time left, which stands still while the last blow or the farewell is watched.</summary>
@@ -91,7 +91,7 @@ internal sealed class RiftRun(long partyId, int zone, int tier, RiftModifier fir
             case RiftStage.LastBlow when tick >= _stageDueTick:
                 this.Room++;
                 this.Stage = RiftStage.Moving;
-                _stageDueTick = tick + ((ulong)RiftRules.BreakSeconds * _tickRate);
+                _stageDueTick = tick + (RiftRules.BreakSeconds * _ticksPerSecond);
                 return RiftDue.Nothing;
             case RiftStage.Farewell when tick >= _stageDueTick:
                 return RiftDue.SendHome;
@@ -107,7 +107,7 @@ internal sealed class RiftRun(long partyId, int zone, int tier, RiftModifier fir
     // The deadline moves with the pause, so the clock shows what it showed at the kill and no run gets shorter.
     private void Pause(RiftStage stage, ulong tick, int seconds)
     {
-        ulong length = (ulong)seconds * _tickRate;
+        ulong length = (ulong)seconds * _ticksPerSecond;
         this.Stage = stage;
         _stageDueTick = tick + length;
         this.DeadlineTick += length;

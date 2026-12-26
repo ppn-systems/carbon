@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.World.Terrain.Shores;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
@@ -170,7 +171,9 @@ internal static class StructureTileBaker
                 break;
         }
 
-        if (world.Buildings.Roofs.IsRoofedAt(wtx, wty))
+        // The shade of a roof; none round the foot of a post that holds none, where snow would show it as a square.
+        if (world.Buildings.Roofs.IsRoofedAt(wtx, wty)
+            && !(SnowLand.Is(world.PeekTileAtWorld(wtx, wty).Biome) && OpenPillar.At(world, wtx, wty)))
         {
             builder.AddRectangle(new RectangleF(x, y, s, s), new ColorRgba(20, 30, 45, 35));
         }

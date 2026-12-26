@@ -142,7 +142,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["LightningWarning"] = "LightningSession",
         ["MailNotice"] = "MailSession",
         ["MailPage"] = "MailSession",
-        ["MapConstructionChanged"] = "BuildingSession",
+        ["MapConstructionChanged"] = "ConstructionSession",
         ["MapPropChanged"] = "ZoneWorldSession",
         ["MapStructureChanged"] = "ZoneWorldSession",
         ["ModAssetManifest"] = "SessionModAssetSync",

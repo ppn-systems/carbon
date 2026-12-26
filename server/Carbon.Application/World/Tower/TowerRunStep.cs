@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Arenas;
 using Carbon.Contracts.Items;
 using Carbon.Economy.Tower;
 using Carbon.Items.Tower;
@@ -7,7 +8,7 @@ using Carbon.Items.Tower;
 namespace Carbon.Application.World.Tower;
 
 /// <summary>One tick of one run: its timers, its floor and its end. Call under the tower world's lock.</summary>
-internal sealed class TowerRunStep(TowerRunEnds ends, TowerWaves waves, TowerReports reports, TowerFloorClears clears, TowerTicks ticks)
+internal sealed class TowerRunStep(TowerRunEnds ends, TowerWaves waves, TowerReports reports, TowerFloorClears clears, ArenaTicks ticks)
 {
     public void Step(TowerRun run, TowerTable table)
     {

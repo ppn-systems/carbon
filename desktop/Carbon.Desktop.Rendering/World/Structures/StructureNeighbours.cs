@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
@@ -34,9 +35,7 @@ internal static class StructureNeighbours
         }
 
         return world.Construction.TryGetSiteAt(tx, ty, out _, out _, out ConstructionSite site) &&
-               site.Type is StructureKind.WoodWall or StructureKind.StoneWall or StructureKind.SandstoneWall or
-               StructureKind.MetalWall or StructureKind.WoodDoor or StructureKind.StoneDoor or
-               StructureKind.MetalDoor or StructureKind.RoofPillar;
+               WallLikeSites.Includes(site.Type);
     }
 
     /// <summary>Gets whether a floor goes on into the tile: floor, wall, or a floor beneath a building.</summary>

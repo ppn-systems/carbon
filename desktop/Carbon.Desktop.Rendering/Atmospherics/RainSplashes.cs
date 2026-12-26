@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Hydrology;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
@@ -58,7 +58,8 @@ internal sealed class RainSplashes
     /// <param name="view">The view in world units.</param>
     /// <param name="amount">How hard it rains, 0..1.</param>
     /// <param name="time">Animation time in seconds.</param>
-    public void Draw(GeometryBatch batch, ChunkWorld2D chunkWorld, in RectangleF view, float amount, float time)
+    /// <param name="puddles">The puddles, in which a drop makes a ring of its own.</param>
+    public void Draw(GeometryBatch batch, ChunkWorld2D chunkWorld, in RectangleF view, float amount, float time, PuddleLayer? puddles = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(chunkWorld);
@@ -80,15 +81,7 @@ internal sealed class RainSplashes
                 continue;
             }
 
-            Vector2 origin = WildPixels.Snap(at, cell);
-            if (WaterWading.IsWater(chunkWorld.PeekTileAtWorld(tx, ty).Biome) && !chunkWorld.IsBridgeAtWorld(tx, ty))
-            {
-                DrawRing(batch, origin, age / TurnSeconds, cell);
-            }
-            else if (age < LandSeconds)
-            {
-                DrawDrop(batch, origin, age / LandSeconds, cell);
-            }
+            DropLanding.Draw(batch, chunkWorld, puddles, at, cell, age / TurnSeconds, age / LandSeconds);
         }
     }
 
@@ -129,6 +122,44 @@ internal sealed class RainSplashes
         WildPixels.Block(batch, origin, 0, -high, 1, 1, color, cell);
         WildPixels.Block(batch, origin, -spread, -(high / 2), 1, 1, color, cell);
         WildPixels.Block(batch, origin, spread, -(high / 2), 1, 1, color, cell);
+    }
+
+    /// <summary>
+    /// Draws a ring in a puddle at <paramref name="age"/> of its life (0..1): it widens to 5 cells and is cut where the
+    /// water ends.
+    /// </summary>
+    public static void DrawPuddleRing(GeometryBatch batch, in PuddleSpot spot, PuddleShape water, Vector2 at, float age)
+    {
+        ArgumentNullException.ThrowIfNull(batch);
+        ArgumentNullException.ThrowIfNull(water);
+        int column = (int)MathF.Floor((at.X - spot.Corner.X) / PuddleSpot.Cell);
+        int row = (int)MathF.Floor((at.Y - spot.Corner.Y) / PuddleSpot.Cell);
+        int half = age < 0.34f ? 0 : age < 0.67f ? 1 : 2;
+        ColorRgba color = s_ring.WithAlphaFactor(1f - (age * age * 0.85f));
+        if (half == 0)
+        {
+            RingCell(batch, in spot, water, column, row, color);
+            return;
+        }
+
+        for (int x = -half + 1; x < half; x++)
+        {
+            RingCell(batch, in spot, water, column + x, row - 1, color);
+            RingCell(batch, in spot, water, column + x, row + 1, color);
+        }
+
+        RingCell(batch, in spot, water, column - half, row, color);
+        RingCell(batch, in spot, water, column + half, row, color);
+    }
+
+    private static void RingCell(
+        GeometryBatch batch, in PuddleSpot spot, PuddleShape water, int column, int row, ColorRgba color)
+    {
+        if (water.Holds(column, row))
+        {
+            Vector2 corner = spot.Corner + (new Vector2(column, row) * PuddleSpot.Cell);
+            batch.FillRectangle(new RectangleF(corner.X, corner.Y, PuddleSpot.Cell, PuddleSpot.Cell), color);
+        }
     }
 
     /// <summary>Draws a ring on water at <paramref name="age"/> of its life (0..1): four runs that widen from 4 to 12 units.</summary>

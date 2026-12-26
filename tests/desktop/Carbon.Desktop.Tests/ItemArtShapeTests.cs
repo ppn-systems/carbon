@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -23,51 +24,53 @@ public sealed class ItemArtShapeTests
 
     private const int MostShapes = 24;
 
-    // Items whose icons are still too alike, each line a group linked by such pairs. Part 2 of prompt 310 empties it.
-    private static readonly string[] s_stillAlike =
-    [
-        "amethyst_1 amethyst_2 amethyst_3",
-        "ancient_treasure_map old_treasure_map silver_treasure_map",
-        "beast_pelt boar_hide gnoll_hide lurker_hide shade_pelt",
-        "blood_amulet matriarch_venom_locket",
-        "boar_tusk harpy_talon",
-        "cactus_fiber plant_fiber",
-        "charcoal coal",
-        "chitin_plate reaver_shell siren_scale",
-        "cinder_gland slime_core",
-        "cleansing_scroll enchant_scroll_ancient enchant_scroll_greater enchant_scroll_minor forge_ward_scroll home_recall_scroll reroll_scroll scroll_arcane_nova scroll_earthshatter scroll_flame_burst scroll_iron_aegis scroll_shadow_dash scroll_thunderstrike scroll_venom_volley scroll_vital_surge",
-        "coconut heartwood pearl ruby_1 ruby_2 ruby_3 token_mid_autumn",
-        "cooked_meat raw_meat",
-        "copper_ore emberite_ore silverthorn_ore starfall_ore stone_core",
-        "crystal_rod iron_rod wood_rod",
-        "djinn_ember ember_shard",
-        "ember_tonic greater_health_potion",
-        "emberite_ingot silverthorn_ingot starfall_ingot",
-        "emerald_1 emerald_2 emerald_3",
-        "hound_fang wolf_fang",
-        "mud_carp sun_bass",
-        "pumpkin_soup tomato_soup",
-        "salamander_scale wyrm_scale",
-        "sapphire_1 sapphire_2 sapphire_3",
-        "topaz_1 topaz_2 topaz_3",
-        "wolf_pelt yeti_fur",
-    ];
-
     // Files drawn before the limit of shapes. This list may only get shorter.
     private static readonly string[] s_overTheLimit =
     [
-        "beast_pelt", "boar_hide", "brown_horse", "christmas_tree", "forest_stag", "gnoll_hide", "grey_wolf", "kumquat_tree",
-        "lion_head", "lurker_hide", "mooncake", "peach_blossom", "roc_galeforce_bow", "scroll_venom_volley", "scroll_whirlwind",
-        "shade_pelt", "star_lantern", "stormcaller_bow", "wolf_pelt", "yeti_fur", "yule_log",
+        "brown_horse", "christmas_tree", "forest_stag", "grey_wolf", "kumquat_tree", "lion_head", "mooncake", "peach_blossom",
+        "roc_galeforce_bow", "scroll_whirlwind", "star_lantern", "stormcaller_bow", "wolf_pelt", "yule_log",
     ];
 
-    // How far the far end of each weapon drawn again by prompt 310 lay from the grip before, in design units.
-    private static readonly (string Id, float Reach)[] s_reachBefore =
+    // The box of README rule 5: fill inside ten units of the middle, the long side at least 87 % of it, and an icon that is
+    // not held centred within half a unit.
+    private const float BoxHalf = 10f;
+    private const float ShortestSide = 17.4f;
+    private const float FarthestOffCentre = 0.5f;
+    private const float Rounding = 0.001f;
+
+    // Files that were off their box before prompt 310. This list may only get shorter.
+    private static readonly string[] s_offTheBox =
     [
-        ("wood_sword", 17.61f), ("copper_sword", 17.61f), ("ember_blade", 17.2f), ("wood_axe", 16.79f), ("stone_axe", 16.79f),
-        ("chitin_war_axe", 16.43f), ("wood_pickaxe", 14.74f), ("crystal_pickaxe", 14.93f), ("silverthorn_pickaxe", 14.93f),
-        ("emberite_pickaxe", 14.93f), ("iron_hammer", 15.31f), ("bone_bow", 11.46f), ("crystal_bow", 11.46f),
-        ("heartwood_longbow", 11.56f),
+        "abyss_angler", "antidote_tonic", "arcane_dust", "arcane_staff", "baked_potato", "banh_day", "carrot_seed",
+        "cavern_mushroom_stew", "crab_shell", "crystal_rod", "crystal_staff", "deep_grouper", "demon_cleaver", "demon_horn",
+        "farmhouse_stew", "gold_ingot", "gold_ore", "hand_torch", "hemostatic_salve", "hoe", "iron_axe", "iron_rod",
+        "matriarch_gland", "meat_pie", "minnow", "moon_eel", "moonflower", "moonflower_seed", "moth_dust", "mud_carp",
+        "night_vision_potion", "orc_tusk", "panther_claw", "potato_seed", "pumpkin", "pumpkin_cake", "pumpkin_seed",
+        "rift_shard", "river_perch", "sail_boat", "scroll_arcane_focus", "scroll_axe_mastery", "scroll_blade_mastery",
+        "scroll_bow_mastery", "scroll_pickaxe_mastery", "scroll_unarmed_mastery", "scroll_whirlwind", "shaman_staff",
+        "silk_thread", "silver_herring", "silverthorn_ingot", "spiced_hunter_roast", "stone_axe", "stone_pickaxe", "taming_bait",
+        "tempest_cleaver", "tempest_plume", "tomato", "war_horn", "watering_can", "wheat_seed", "wolf_pelt", "wood_axe",
+        "wood_rod", "yule_log",
+    ];
+
+    // Where the far end of each weapon drawn again by prompt 310 lay from the grip before: the distance in design units
+    // and the angle in degrees. Sparkles and the trail follow that point.
+    private static readonly (string Id, float Reach, float Angle)[] s_farEndBefore =
+    [
+        ("wood_sword", 17.61f, -45f),
+        ("copper_sword", 17.61f, -45f),
+        ("ember_blade", 17.2f, -45f),
+        ("wood_axe", 16.79f, -29.8f),
+        ("stone_axe", 16.79f, -29.8f),
+        ("chitin_war_axe", 16.43f, -31.6f),
+        ("wood_pickaxe", 14.74f, -52.8f),
+        ("crystal_pickaxe", 14.93f, -52.7f),
+        ("silverthorn_pickaxe", 14.93f, -52.7f),
+        ("emberite_pickaxe", 14.93f, -52.7f),
+        ("iron_hammer", 15.31f, -62.5f),
+        ("bone_bow", 11.46f, -99.5f),
+        ("crystal_bow", 11.46f, -99.5f),
+        ("heartwood_longbow", 11.56f, -99.6f),
     ];
 
     // Rings cut into wood: they lie inside the fill, which has its own outline.
@@ -88,7 +91,34 @@ public sealed class ItemArtShapeTests
             icons.Add((item.Code, ItemSilhouette.Of(capture, art!)));
         }
 
-        Groups(icons).Should().BeEquivalentTo(s_stillAlike, "a new twin needs its own shape; a removed one leaves the list");
+        string[] twins =
+        [
+            .. from i in Enumerable.Range(0, icons.Count)
+               from j in Enumerable.Range(i + 1, icons.Count - i - 1)
+               where ItemSilhouette.Likeness(icons[i].Cells, icons[j].Cells) >= TooAlike
+               select icons[i].Id + " " + icons[j].Id,
+        ];
+
+        twins.Should().BeEmpty("an item is told apart by its shape without its colour");
+    }
+
+    [Theory]
+    [InlineData("ruby")]
+    [InlineData("emerald")]
+    [InlineData("sapphire")]
+    [InlineData("topaz")]
+    [InlineData("amethyst")]
+    public void A_gem_shows_its_grade_in_black(string cut)
+    {
+        using GeometryCapture capture = new();
+        ItemRules rules = ItemRules.LoadShippedDefaults();
+        for (int grade = 1; grade <= 3; grade++)
+        {
+            string id = string.Create(CultureInfo.InvariantCulture, $"{cut}_{grade}");
+            s_art.TryGetItem(rules.ItemCatalog.ResolveId(id), out CompiledItemVectorArt? art).Should().BeTrue(id);
+
+            ItemSilhouette.Pieces(ItemSilhouette.Of(capture, art!)).Should().Be(grade, "{0} counts its grade in stones", id);
+        }
     }
 
     [Fact]
@@ -106,15 +136,25 @@ public sealed class ItemArtShapeTests
     }
 
     [Fact]
-    public void A_redrawn_weapon_keeps_its_reach()
+    public void A_redrawn_weapon_keeps_its_far_end()
     {
         ItemRules rules = ItemRules.LoadShippedDefaults();
-        foreach ((string id, float before) in s_reachBefore)
+        foreach ((string id, float reach, float angle) in s_farEndBefore)
         {
             s_art.TryGetItem(rules.ItemCatalog.ResolveId(id), out CompiledItemVectorArt? art).Should().BeTrue(id);
+            Vector2 end = art!.InHand.TipPoint - art.InHand.GripPoint;
 
-            Vector2.Distance(art!.InHand.TipPoint, art.InHand.GripPoint).Should().BeApproximately(before, 1.5f, id);
+            end.Length().Should().BeApproximately(reach, 1.5f, id);
+            float.RadiansToDegrees(MathF.Atan2(end.Y, end.X)).Should().BeApproximately(angle, 8f, id);
         }
+    }
+
+    [Fact]
+    public void An_icon_fills_its_box_and_sits_in_the_middle()
+    {
+        string[] off = [.. Directory.GetFiles(ItemDirectory(), "*.cvg.json").Where(IsOffTheBox).Select(Id).Order(StringComparer.Ordinal)];
+
+        off.Should().BeEquivalentTo(s_offTheBox, "a drawing keeps to its box; a file brought back into it leaves the list");
     }
 
     [Fact]
@@ -162,30 +202,25 @@ public sealed class ItemArtShapeTests
         }
     }
 
-    // The items linked by pairs that are too alike, one line a group.
-    private static List<string> Groups(List<(string Id, bool[] Cells)> icons)
+    // Measured over everything the icon shows: a rod's line and float are drawn on the icon only.
+    private static bool IsOffTheBox(string file)
     {
-        int[] group = [.. Enumerable.Range(0, icons.Count)];
-        for (int i = 0; i < icons.Count; i++)
+        using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(file));
+        ItemArtBounds bounds = ItemArtBounds.Measure(doc.RootElement.GetProperty("shapes"));
+        if (doc.RootElement.TryGetProperty("iconShapes", out JsonElement iconOnly))
         {
-            for (int j = i + 1; j < icons.Count; j++)
-            {
-                if (group[i] != group[j] && ItemSilhouette.Likeness(icons[i].Cells, icons[j].Cells) >= TooAlike)
-                {
-                    int gone = group[j];
-                    group = [.. group.Select(g => g == gone ? group[i] : g)];
-                }
-            }
+            ItemArtBounds icon = ItemArtBounds.Measure(iconOnly);
+            bounds = new ItemArtBounds(
+                MathF.Min(bounds.MinX, icon.MinX), MathF.Min(bounds.MinY, icon.MinY),
+                MathF.Max(bounds.MaxX, icon.MaxX), MathF.Max(bounds.MaxY, icon.MaxY));
         }
 
-        return
-        [
-            .. group.Select((g, i) => (Group: g, icons[i].Id))
-                .GroupBy(member => member.Group)
-                .Where(members => members.Count() > 1)
-                .Select(members => string.Join(' ', members.Select(m => m.Id).Order(StringComparer.Ordinal)))
-                .Order(StringComparer.Ordinal),
-        ];
+        bool held = doc.RootElement.TryGetProperty("heldVisible", out JsonElement visible) && visible.GetBoolean();
+        float offCentre = MathF.Max(MathF.Abs(bounds.MinX + bounds.MaxX), MathF.Abs(bounds.MinY + bounds.MaxY)) * 0.5f;
+        return MathF.Max(bounds.Width, bounds.Height) < ShortestSide - Rounding
+            || MathF.Min(bounds.MinX, bounds.MinY) < -BoxHalf - Rounding
+            || MathF.Max(bounds.MaxX, bounds.MaxY) > BoxHalf + Rounding
+            || (!held && offCentre > FarthestOffCentre + Rounding);
     }
 
     private static JsonElement[] Shapes(string file)
@@ -205,7 +240,9 @@ public sealed class ItemArtShapeTests
         return Number(edge, "x") == Number(band, "x") && Number(edge, "y") == Number(band, "y")
             && Number(edge, "rotDeg") == Number(band, "rotDeg")
             && Number(edge, "rx") + (Number(edge, "thickness") * 0.5f) >= Number(band, "rx") + (Number(band, "thickness") * 0.5f) + Show
-            && Number(edge, "rx") - (Number(edge, "thickness") * 0.5f) <= Number(band, "rx") - (Number(band, "thickness") * 0.5f) - Show;
+            && Number(edge, "rx") - (Number(edge, "thickness") * 0.5f) <= Number(band, "rx") - (Number(band, "thickness") * 0.5f) - Show
+            && Number(edge, "ry") + (Number(edge, "thickness") * 0.5f) >= Number(band, "ry") + (Number(band, "thickness") * 0.5f) + Show
+            && Number(edge, "ry") - (Number(edge, "thickness") * 0.5f) <= Number(band, "ry") - (Number(band, "thickness") * 0.5f) - Show;
     }
 
     private static float Number(JsonElement shape, string name) => shape.TryGetProperty(name, out JsonElement value) ? value.GetSingle() : 0f;
