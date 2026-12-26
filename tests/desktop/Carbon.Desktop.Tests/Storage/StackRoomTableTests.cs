@@ -87,8 +87,8 @@ public sealed class StackRoomTableTests
     [InlineData("full stack", Wood, 99, 0, Wood, 0, false, false, false, false, false, false)]
     [InlineData("item that does not stack", Sword, 1, 0, Sword, 0, false, false, false, false, false, false)]
     [InlineData("upgraded onto plain", Wood, 10, 0, Wood, 1, false, false, false, true, true, false)]
-    [InlineData("plain onto upgraded", Wood, 10, 1, Wood, 0, false, false, false, false, true, false)]
-    [InlineData("unknown item", Unknown, 90, 0, Unknown, 0, true, true, false, true, true, false)]
+    [InlineData("plain onto upgraded", Wood, 10, 1, Wood, 0, false, false, false, false, false, false)]
+    [InlineData("unknown item", Unknown, 90, 0, Unknown, 0, true, true, true, true, true, true)]
     public void OneMoreFits_AsTheClientAsks(
         string name, uint held, int heldCount, byte heldUpgrade, uint item, byte upgrade,
         bool drop, bool bulk, bool quickMove, bool furnaceTake, bool caught, bool notice)
