@@ -18,7 +18,6 @@ internal static class AnimationGrid
     public const float RowHeight = 104f;
     public const int Columns = 8;
     public const float FrameDt = 1f / 120f;
-    public const float HitWindowSeconds = 0.16f;
     public const int JumpSlots = 2; // a jump row is two rows tall so the apex stays inside its cell
     public const float TransitionDt = 1f / 30f;
 

@@ -65,29 +65,30 @@ cleanup() {
 }
 trap cleanup EXIT
 
-run_client() { # $1 = scenario name, $2 = client env words
-    local name="$1" env_words="$2"
-    # shellcheck disable=SC2086
-    (cd "$(dirname "$CLIENT_DLL")" && env LIBGL_ALWAYS_SOFTWARE=1 LD_LIBRARY_PATH="$CLIENT_LIBRARY_PATH" \
+# The one environment of both clients of a scenario; what follows the window size wins over it. Only for a subshell: it
+# becomes the client.
+client() { # $1 = account name, $2 = window size, then KEY=VALUE words
+    local account="$1" size="$2"
+    shift 2
+    cd "$(dirname "$CLIENT_DLL")" || return
+    exec env LIBGL_ALWAYS_SOFTWARE=1 LD_LIBRARY_PATH="$CLIENT_LIBRARY_PATH" \
         CARBON_SERVER_HOST=127.0.0.1 CARBON_TCP_PORT="$BASE_PORT" CARBON_SEED="$SEED" \
-        CARBON_LANG="$CLIENT_LANG" CARBON_AUTO_LOGIN=1 CARBON_AUTO_EXIT=1 CARBON_USERNAME="shots_$name" CARBON_PASSWORD=carbon123 \
-        CARBON_SCREENSHOT_PATH="$OUT_DIR/$name.bmp" CARBON_ACCOUNT_FILE="$WORK/$name.account.ini" XDG_DATA_HOME="$WORK/$name.data" CARBON_WINDOW_SIZE="${WIDTH}x${HEIGHT}" \
-        ${GRAPHICS_QUALITY:+CARBON_GRAPHICS_QUALITY=$GRAPHICS_QUALITY} $env_words \
-        timeout "$CLIENT_TIMEOUT" xvfb-run -a -s "-screen 0 ${WIDTH}x${HEIGHT}x24" dotnet "$CLIENT_DLL") \
-        >"$WORK/$name.client.log" 2>&1
+        CARBON_LANG="$CLIENT_LANG" CARBON_AUTO_LOGIN=1 CARBON_USERNAME="shots_$account" CARBON_PASSWORD=carbon123 \
+        CARBON_ACCOUNT_FILE="$WORK/$account.account.ini" XDG_DATA_HOME="$WORK/$account.data" CARBON_WINDOW_SIZE="$size" \
+        "$@" \
+        timeout "$CLIENT_TIMEOUT" xvfb-run -a -s "-screen 0 ${size}x24" dotnet "$CLIENT_DLL"
+}
+
+run_client() { # $1 = scenario name, $2 = client env words
+    # shellcheck disable=SC2086
+    (client "$1" "${WIDTH}x${HEIGHT}" CARBON_AUTO_EXIT=1 CARBON_SCREENSHOT_PATH="$OUT_DIR/$1.bmp" \
+        ${GRAPHICS_QUALITY:+CARBON_GRAPHICS_QUALITY=$GRAPHICS_QUALITY} $2) >"$WORK/$1.client.log" 2>&1
 }
 
 # The second client of a scenario (companion.sh): it stays until the observer's capture is done.
 run_companion() { # $1 = scenario name, $2 = companion env words
-    local name="$1" env_words="$2"
     # shellcheck disable=SC2086
-    (cd "$(dirname "$CLIENT_DLL")" && env LIBGL_ALWAYS_SOFTWARE=1 LD_LIBRARY_PATH="$CLIENT_LIBRARY_PATH" \
-        CARBON_SERVER_HOST=127.0.0.1 CARBON_TCP_PORT="$BASE_PORT" CARBON_SEED="$SEED" \
-        CARBON_LANG="$CLIENT_LANG" CARBON_AUTO_LOGIN=1 CARBON_USERNAME="shots_${name}_b" CARBON_PASSWORD=carbon123 \
-        CARBON_ACCOUNT_FILE="$WORK/${name}_b.account.ini" XDG_DATA_HOME="$WORK/${name}_b.data" CARBON_WINDOW_SIZE=640x360 \
-        $env_words \
-        timeout "$CLIENT_TIMEOUT" xvfb-run -a -s "-screen 0 640x360x24" dotnet "$CLIENT_DLL") \
-        >"$WORK/$name.companion.log" 2>&1 &
+    (client "${1}_b" 640x360 $2) >"$WORK/$1.companion.log" 2>&1 &
     COMPANION_PID=$!
 }
 
@@ -153,7 +154,7 @@ while IFS= read -r line <&3 || [[ -n "$line" ]]; do
 
     server_stop
     # Once nothing writes them any more.
-    if (( scenario_failed )); then
+    if (( scenario_failed )) || [[ "${KEEP_LOGS:-0}" == "1" ]]; then
         evidence_keep "$name"
     fi
 done 3<"$SCENARIOS"

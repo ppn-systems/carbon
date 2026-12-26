@@ -96,12 +96,11 @@ they are active.
 | `CARBON_AUTO_WALK=x,y[,seconds]` | Walk in a constant direction (actors in motion, wakes); with `seconds`, stand after that long. |
 | `CARBON_AUTO_ATTACK=s` | Hold hotbar slot 1 and swing the primary action due east every `s` seconds without moving (combat frame stats; the `combat_*` scenarios). It sends real swings, so the server stays authoritative. |
 | `CARBON_CAPTURE_FRAMES=n` | Also capture `n` consecutive frames after the main capture. |
-| `CARBON_OPEN_PANEL=character` | Open the Character tab of the player panel on entry. |
-| `CARBON_CAPTURE_MODAL=chest\|auction\|sale_warning` | Place or open the storage chest, the auction house or a staged sale with ordinary requests before the capture. |
+| `CARBON_CAPTURE_MODAL=<window>` | Open a window before the capture and wait until it has settled: `settings` or `controls` (the Settings window), `inventory`, `character`, `skills` or `crafting` (a player-window tab), `map` or `map_legend` (the World Map), `build` (the build palette), `quests` or `elder`; `chest`, `chest_double`, `auction`, `auction_search` or `sale_warning` are placed or staged with ordinary requests. A window that does not open fails the scenario. |
 | `CARBON_CAPTURE_MOUSE=x,y` | Pin the cursor at window pixel `x,y` so hover states (e.g. the stat preview) render. |
 | `CARBON_CAPTURE_VOYAGE=<plan>` | The boats: `rest:x,y` sails that way and lies still, `turn` sails east and captures the turn north, `board` walks from the land into the water. The capture waits for the moment (the `boat_*` and `rod_rest_*` scenarios). |
 | `CARBON_CAPTURE_FISHING=<moment>,<place>` | `cast`, `wait`, `nibble`, `bite`, `lift`, `catch`, `empty` or `gotaway`, from the `shore` or `shallow` water: the client walks to a stand clear of monsters, casts with the first hotbar item and holds the capture until that moment of the cast's story (the `fish_*` scenarios). `see_wait`, `see_catch`, `see_gotaway` or `see_late` casts nothing: the client stands two tiles inland of the water and waits for another's cast to reach that moment (the `others_fish_*` scenarios). `,again` after the place fishes over and over, for the client that is watched. |
-| `CARBON_CAPTURE_SUBJECT=monster\|boss\|windup\|petfight\|swim\|dive\|fallen\|companion\|arrival\|arrival_boss` | Hold the capture (up to 900 frames, 6000 for `fallen`) until a monster (`boss`: a boss) is in the middle of the screen, a pet fights one (`windup`: a monster far enough into its wind-up that its aim is locked, ADR-158), the player swims or dives, or has lain fallen in a rift for two seconds (`rift_fallen`), or another player is on screen (`companion`, with `CARBON_COMPANION=1`). `monster`, `windup` and `petfight` also walk the player toward the nearest monster, since monsters spawn at least 12 tiles away. `arrival` waits for a monster that is arriving, `arrival_boss` (up to 6000 frames) for a boss; each frame of the series moves its arrival by 1/15 s. A subject that never comes fails the scenario. |
+| `CARBON_CAPTURE_SUBJECT=monster\|monster:<ids>\|boss\|windup\|petfight\|swim\|dive\|fallen\|companion\|arrival\|arrival_boss` | Hold the capture (up to 900 frames, 6000 for `fallen`) until a monster (`boss`: a boss) is in the middle of the screen, a pet fights one (`windup`: a monster far enough into its wind-up that its aim is locked, ADR-158), the player swims or dives, or has lain fallen in a rift for two seconds (`rift_fallen`), or another player is on screen (`companion`, with `CARBON_COMPANION=1`). `monster`, `windup` and `petfight` also walk the player toward the nearest monster, since monsters spawn at least 12 tiles away. `arrival` waits for a monster that is arriving, `arrival_boss` (up to 6000 frames) for a boss; each frame of the series moves its arrival by 1/15 s. `monster:<ids>` (archetype ids, comma separated) waits for one of those species, up to 3000 frames, and walks to the nearest of them; the spawner chooses by weight and by level, which grows with the distance from spawn, so a run can still miss a species. A subject that never comes fails the scenario. |
 | `CARBON_CAPTURE_MODAL=settings\|controls\|inventory\|character\|skills\|crafting\|map\|build\|quests\|elder\|map_legend` | Open the Settings window (Display or Controls tab), a player-window tab, the World Map (`map`, or `map_legend` with its legend open) or the build palette (`build`) before the capture, to review localized UI. |
 | `CARBON_CRAFTING_SEARCH=<text>` | With `CARBON_CAPTURE_MODAL=crafting`: fill the recipe search, so the first match is selected. |
 | `CARBON_CAPTURE_SCENE=start\|language\|options\|profile\|singleplayer\|server\|login\|register` | Capture a menu screen instead of the world (ADR-074, ADR-075). Every value needs `CARBON_AUTO_LOGIN=0` in the scenario. `start` is the first screen and `language`, `options`, `profile` (hero name and skin; `CARBON_CHARACTER_BODY` picks the body), `singleplayer` and `server` open from it. `login` and `register` are the join gate of the capture server: `login` first registers the profile name and signs out again. The script gives each scenario its own `CARBON_ACCOUNT_FILE`, so captures never read or write your remembered account. Run with `BASE_PORT=57207` to see the shipped server name instead of "Custom server". |
@@ -136,7 +135,7 @@ they are active.
 `--lang <code>` (or `CARBON_LANG`) sets the client language for every scenario; the code must have a file in
 `resources/localization/` (`<code>.ini`, ADR-023). Capture `en` and `vi` into separate output directories to compare them.
 
-Script knobs: `SKIP_BUILD=1`, `SERVER_ARTIFACTS` (artifacts tree of the Debug host, default `artifacts/`), `COMPANION_HEAD_START` (seconds the companion gets before the captured client starts, default 6), `GRAPHICS_QUALITY` (adds `CARBON_GRAPHICS_QUALITY` to every scenario), `CARBON_SEED`, `BASE_PORT` (TCP; UDP is `BASE_PORT+1`; by default between 20000 and 27996, by the process id), `KEEP_DUMP=1` (keep the dump of a server that crashed), `WIDTH`/`HEIGHT`,
+Script knobs: `SKIP_BUILD=1`, `SERVER_ARTIFACTS` (artifacts tree of the Debug host, default `artifacts/`), `COMPANION_HEAD_START` (seconds the companion gets before the captured client starts, default 6), `GRAPHICS_QUALITY` (adds `CARBON_GRAPHICS_QUALITY` to every scenario), `CARBON_SEED`, `BASE_PORT` (TCP; UDP is `BASE_PORT+1`; by default between 20000 and 27996, by the process id), `KEEP_DUMP=1` (keep the dump of a server that crashed), `KEEP_LOGS=1` (keep the logs of a scenario that succeeds too), `WIDTH`/`HEIGHT`,
 `CLIENT_TIMEOUT`, `SERVER_BOOT_TIMEOUT`, `SCENARIOS` (alternative scenario file).
 
 ## HUD before/after
@@ -189,6 +188,22 @@ which lists every sheet in drawing order. It gets a `SheetSurface` (batches, fon
 - takes shared colours from `SheetColours`, and draws the animation pages over `Sheets/Animation/AnimationGrid`.
 
 The runner (`ArtShowcaseRunner`) only opens the window, loads and checks the art and walks the list.
+
+### Adding a preview
+
+A `CARBON_UI_PREVIEW` value is one class in `Carbon.ScreenshotTool/Previews/` that extends `UiPreview`, plus one line in
+`Previews/PreviewList.cs`; a name that ends with a colon takes an argument (`inventory-tooltip:N`). The class keeps its own
+state and overrides only what it has: `Apply` (what it shows each frame, and where the pointer goes), `Update`,
+`IsCaptureWaiting`, `PinInput` and `Failure`. Extend `OncePreview` for a state staged once, `SamplePreview` for one pushed
+into the session as the server would. A preview that shows nothing says so in `Failure`, and no picture is saved. A name the
+list does not know fails the scenario.
+
+### Adding a driver
+
+Something that plays the player or holds the capture is one class in `Carbon.ScreenshotTool/Drivers/` that extends
+`CaptureDriver`, plus one line in `Drivers/DriverList.cs`. It overrides only what it has: `Update`, `AfterRender`, `Steer`,
+`Mouse`, `IsCaptureWaiting` and `Failure`. Updates and steering run down the list and the wait is asked up it, so the order of
+the lines matters. A word only this tool reads is read in `ToolWords`; the client's own are `DesktopOptions`.
 
 ## Smoke test
 
