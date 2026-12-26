@@ -94,7 +94,7 @@ public sealed class PredictionModuleTests
     }
 
     [Fact]
-    public void ClientPredictionReconciler_AabbColliderReplaysViaSharedStepSingleAgainstObstacles()
+    public void ClientPredictionReconciler_ReplaysViaSharedStepSingleAgainstObstacles()
     {
         TileObstacleGrid grid = new(width: 8, height: 8, tileSize: 32f);
         grid.SetSolid(2, 1, true); // [64..96, 32..64]
@@ -105,14 +105,13 @@ public sealed class PredictionModuleTests
         };
 
         Entity player = sim.SpawnEntity(new Vector2(40f, 48f), radius: 8f);
-        sim.Entities.SetCollider(player, new Collider2D(ColliderKind.Aabb, Box: Aabb2D.FromCenterSize(Vector2.Zero, new Vector2(16f, 16f))));
         sim.Entities.SetVelocity(player, new Velocity2D(200f, 0f));
 
         PredictionReconciler reconciler = new();
         reconciler.RecordPredictedTick(new PredictedTickRecord(1, Vector2.UnitX, 200f, new Vector2(45f, 48f), new Vector2(200f, 0f)));
         reconciler.RecordPredictedTick(new PredictedTickRecord(2, Vector2.UnitX, 200f, new Vector2(55f, 48f), new Vector2(200f, 0f)));
 
-        // Reconcile from X=50 -> moves 10u in tick 2 against solid wall at X=64 (box half-width 8 => clamped <= 56)
+        // Reconcile from X=50 -> moves 10u in tick 2 against solid wall at X=64 (radius 8 => clamped <= 56)
         ReconciliationOutcome res = reconciler.Reconcile(1, new Vector2(50f, 48f), new Vector2(200f, 0f), sim, player);
 
         res.WasCorrected.Should().BeTrue();
@@ -176,9 +175,6 @@ public sealed class PredictionModuleTests
     {
         public float GetMoveSpeedMultiplier(Vector2 worldPosition) => 1f;
 
-        public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal) =>
-            this.ResolveCircleCollision(ref position, radius, uint.MaxValue, out pushNormal);
-
         public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal)
         {
             pushNormal = Vector2.Zero;
@@ -189,12 +185,6 @@ public sealed class PredictionModuleTests
                 return true;
             }
 
-            return false;
-        }
-
-        public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal)
-        {
-            pushNormal = Vector2.Zero;
             return false;
         }
 

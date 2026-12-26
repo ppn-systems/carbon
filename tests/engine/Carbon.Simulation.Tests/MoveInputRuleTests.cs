@@ -53,13 +53,7 @@ public sealed class MoveInputRuleTests
 
         public bool FloatsHull(Vector2 worldPosition) => true;
 
-        public bool ResolveCircleCollision(ref Vector2 position, float radius, out Vector2 pushNormal)
-        {
-            pushNormal = Vector2.Zero;
-            return false;
-        }
-
-        public bool ResolveAabbCollision(ref Vector2 position, in Aabb2D localBox, out Vector2 pushNormal)
+        public bool ResolveCircleCollision(ref Vector2 position, float radius, uint terrainMask, out Vector2 pushNormal)
         {
             pushNormal = Vector2.Zero;
             return false;

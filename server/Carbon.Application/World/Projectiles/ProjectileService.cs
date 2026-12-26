@@ -72,7 +72,7 @@ internal sealed class ProjectileService
     {
         ulong netId = _ids.Next();
         Entity proj = _simulation.SpawnNetworkEntity(netId, origin, 4f);
-        _simulation.Entities.SetCollider(proj, new Collider2D(ColliderKind.Circle, 4f, default, true, WorldLayers.Projectile, 0U));
+        _simulation.Entities.SetCollider(proj, new Collider2D(ColliderKind.Circle, 4f, true, WorldLayers.Projectile, 0U));
         _simulation.Entities.SetVelocity(proj, new Velocity2D(velocity.X, velocity.Y, 0f));
 
         _byNetworkId[netId] = new ProjectileState(
