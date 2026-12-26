@@ -90,9 +90,9 @@ internal sealed class ActorsLootFilmstrip : IShowcaseSheet
                 ActorFooting footing = new(foot, 7f, 7f, hero.WorldHeight, 0f, false, null, default, null, default);
                 ActorFeedbackRenderer.DrawContactShadow(geom, foot, footing.Radius);
                 GroundMarkerRenderer.DrawStatusRings(geom, in footing, effects, time, reduceFlashes: false);
-                ActorStatusPainter.DrawBehind(geom, foot, footing.Radius, footing.Height, effects, time, 3UL);
+                ActorStatusPainter.DrawBehind(geom, foot, footing.Radius, footing.Height, SignLevels.Whole(effects), time, 3UL);
                 VectorRigRenderer.DrawEntityRig(geom, hero, foot, Direction8.South, "idle", 0.3f, isNormalized: false);
-                ActorStatusPainter.Draw(geom, foot, footing.Radius, footing.Height, effects, time, 3UL);
+                ActorStatusPainter.Draw(geom, foot, footing.Radius, footing.Height, SignLevels.Whole(effects), time, 3UL);
             }
         }
 

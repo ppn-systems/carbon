@@ -88,7 +88,7 @@ internal sealed class SpriteVfxLibrary : IDisposable
         _tried[slot] = true;
 
         int halvings = pixelArt && spec.Frames.Length > 0
-            ? VfxPixelSnap.Halvings(clipId, (int)spec.Frames[0].Width, (int)spec.Frames[0].Height)
+            ? VfxPixelSnap.Halvings((int)spec.Frames[0].Width, (int)spec.Frames[0].Height)
             : 0;
         if (pixelArt && halvings == 0)
         {

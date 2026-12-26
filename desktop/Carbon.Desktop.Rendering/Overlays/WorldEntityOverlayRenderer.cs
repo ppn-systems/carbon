@@ -27,7 +27,7 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt
         in OverlayText text,
         List<PointLight> lights,
         (HousesInView? Houses, int ActiveBuilding) indoors,
-        RectangleF heroBadge) => new()
+        RectangleF catchPlate) => new()
         {
             World = frame.World,
             Art = art.Library,
@@ -46,7 +46,7 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt
             Buildings = frame.Chunks.Buildings,
             InteriorHouses = indoors.Houses,
             ActiveBuilding = indoors.ActiveBuilding,
-            HeroBadge = heroBadge,
+            CatchPlate = catchPlate,
             Feel = frame.Feel,
             Plain = frame.Plain,
         };

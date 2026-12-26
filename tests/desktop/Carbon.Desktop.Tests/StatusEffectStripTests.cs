@@ -156,7 +156,6 @@ public sealed class StatusEffectStripTests
 
         shipped.TryGetByKey("slimed", out StatusEffectDefinition slimedDef).Should().BeTrue();
         slimedDef.Root.Should().BeTrue("slimed roots the player in place");
-        StatusEffectTints.ForTelegraph("slimed").Should().Be(StatusEffectTints.Slimed);
         slimedDef.VisualMask.Should().Be(ActorVisualEffectMask.Slimed);
 
         shipped.TryGetByKey("war_haste", out StatusEffectDefinition hasteDef).Should().BeTrue();

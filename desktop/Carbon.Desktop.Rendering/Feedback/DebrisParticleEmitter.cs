@@ -283,8 +283,11 @@ internal sealed class DebrisParticleEmitter : IImpactParticleSink
                 continue;
             }
 
-            byte alpha = (byte)(Math.Clamp(p.RemainingLife / p.MaxLife, 0f, 1f) * 255f);
-            batch.FillRectangle(new RectangleF(p.Position.X - (p.Size * 0.5f), p.Position.Y - (p.Size * 0.5f), p.Size, p.Size), p.Color.WithAlpha(alpha));
+            // Whole art pixels that fade in three steps.
+            float left = p.RemainingLife / p.MaxLife;
+            byte alpha = left > 2f / 3f ? (byte)255 : left > 1f / 3f ? (byte)170 : (byte)85;
+            float cells = WildPixels.Length(p.Size, pixel);
+            WildPixels.Box(batch, p.Position, cells, cells, p.Color.WithAlpha(alpha), pixel);
         }
     }
 

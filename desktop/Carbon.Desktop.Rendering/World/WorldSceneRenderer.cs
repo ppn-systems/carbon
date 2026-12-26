@@ -363,7 +363,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _vfx.DrawOver(sprites, in frame);
         _houses.DrawMask(in frame, _geometryBatch);
         StrikePass.Draw(in frame, _geometryBatch);
-        _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights, _vfx.HeroBadgeBox);
+        _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights);
     }
 
     /// <inheritdoc/>

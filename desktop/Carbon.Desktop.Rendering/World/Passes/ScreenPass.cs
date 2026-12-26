@@ -30,7 +30,7 @@ internal sealed class ScreenPass(
     private readonly CatchPlateRenderer _catch = new();
 
     public void Draw(
-        in WorldFrame frame, GeometryBatch batch, SpriteBatch? sprites, in OverlayText text, List<PointLight> lights, RectangleF heroBadge)
+        in WorldFrame frame, GeometryBatch batch, SpriteBatch? sprites, in OverlayText text, List<PointLight> lights)
     {
         BitmapFont? font = text.Fonts?.Ui;
         if (sprites is null || font is null)
@@ -55,7 +55,7 @@ internal sealed class ScreenPass(
                 batch, in viewProj, frame.Width, frame.Height, HeroOutline.LocalBox(frame.World, art.Library), CollectionsMarshal.AsSpan(figures.Remotes));
         }
 
-        RectangleF kept = _catch.Layout(art.Actors.LocalCatch, frame.World, frame.Camera, font, scale, frame.Feel.ReduceMotion, heroBadge);
+        RectangleF kept = _catch.Layout(art.Actors.LocalCatch, frame.World, frame.Camera, font, scale, frame.Feel.ReduceMotion);
         OverlayFrame over = overlays.FrameOf(in frame, in text, lights, (maskHouses, activeBuilding), kept);
         overlays.DrawGeometry(batch, in over, props.Damaged);
         _catch.DrawGeometry(batch);

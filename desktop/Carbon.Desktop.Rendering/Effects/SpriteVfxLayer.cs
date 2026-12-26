@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Rendering.Effects;
 
 /// <summary>
 /// Pre-allocated fixed-capacity world-space runtime player for <see cref="SpriteVfxLibrary"/> animations (ADR-048).
-/// Supports delayed bursts, entity-following auras, dynamic point lights, and split NonPremultiplied/Additive batching.
+/// Supports delayed bursts, dynamic point lights, and split NonPremultiplied/Additive batching.
 /// </summary>
 internal sealed class SpriteVfxLayer
 {
@@ -68,8 +68,7 @@ internal sealed class SpriteVfxLayer
                 _instances[oldestIdx] = _instances[--_count];
             }
 
-            // A badge is a sign to read: added light would wash it to a white blot on bright ground.
-            bool additive = !VfxBadges.IsBadge(ev.ClipId) && (ev.Additive ?? clip.DefaultAdditive);
+            bool additive = ev.Additive ?? clip.DefaultAdditive;
             uint tint = ev.TintRgba;
             ColorRgba color = new((byte)(tint & 0xFF), (byte)((tint >> 8) & 0xFF), (byte)((tint >> 16) & 0xFF), (byte)((tint >> 24) & 0xFF));
 
@@ -85,20 +84,12 @@ internal sealed class SpriteVfxLayer
                 DelayRemaining = MathF.Max(0f, ev.DelaySeconds),
                 Elapsed = 0f,
                 Duration = MathF.Max(0.05f, duration),
-                FollowEntityId = ev.FollowEntityId,
-                FollowLocalPlayer = ev.FollowLocalPlayer,
                 CasterEntityId = ev.CasterEntityId,
             };
-            if (VfxBadges.IsBadge(ev.ClipId))
-            {
-                VfxBadges.Queue(ref added, _instances.AsSpan(0, _count));
-            }
-
             _instances[_count++] = added;
         }
 
         IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
-        Vector2 localPos = world.LocalPlayerInterpolatedPosition;
 
         for (int i = _count - 1; i >= 0; i--)
         {
@@ -123,22 +114,6 @@ internal sealed class SpriteVfxLayer
             else
             {
                 inst.Elapsed += frameDt;
-            }
-
-            if (inst.FollowLocalPlayer)
-            {
-                inst.Position = localPos;
-            }
-            else if (inst.FollowEntityId != 0UL)
-            {
-                for (int r = 0; r < remotes.Count; r++)
-                {
-                    if (remotes[r].NetworkId == inst.FollowEntityId)
-                    {
-                        inst.Position = remotes[r].Position;
-                        break;
-                    }
-                }
             }
 
             if (inst.Elapsed >= inst.Duration)
@@ -180,9 +155,6 @@ internal sealed class SpriteVfxLayer
     /// <summary>Gets the draw scale of a sheet that asks for <paramref name="scale"/> world units per pixel of its file.</summary>
     internal static float DrawScale(float scale, float shrink, float artPixel) =>
         artPixel > 0f ? VfxPixelSnap.SheetScale(scale * shrink, artPixel) : scale;
-
-    /// <summary>Gets the box in world units of the badges over the own character (<see cref="VfxBadges.HeroBox"/>).</summary>
-    internal RectangleF HeroBadgeBox => VfxBadges.HeroBox(_instances.AsSpan(0, _count));
 
     /// <summary>Gets the sheet effects in play, those still waiting to start included.</summary>
     internal int ActiveCount => _count;
@@ -255,27 +227,16 @@ internal sealed class SpriteVfxLayer
     private SheetDraw Place(in SheetInstance inst, SpriteVfxLibrary.LoadedClip clip)
     {
         float art = this.Presentation.ArtPixel;
-        bool badge = VfxBadges.IsBadge(inst.ClipId);
-        Vector2 position = inst.Position;
-        float scale = inst.Scale;
         float fadeFrom = inst.Duration * 0.8f;
         int frame = (int)(inst.Elapsed * clip.Fps) % clip.Frames.Length;
-
-        if (badge)
-        {
-            position += VfxBadges.Offset(inst.Slot);
-            scale = VfxBadges.Scale(art, clip.Shrink);
-            fadeFrom = VfxBadges.HoldSeconds;
-            frame = VfxBadges.Frame(inst.Elapsed, clip.Fps, clip.Frames.Length);
-        }
 
         float fade = inst.Elapsed > fadeFrom ? Math.Clamp(1f - ((inst.Elapsed - fadeFrom) / (inst.Duration - fadeFrom)), 0f, 1f) : 1f;
         byte alpha = (byte)(inst.Color.A * fade * this.Presentation.Opacity(inst.Additive));
 
         return new SheetDraw(
-            art > 0f ? VfxPixelSnap.Position(position, art) : position,
+            art > 0f ? VfxPixelSnap.Position(inst.Position, art) : inst.Position,
             art > 0f ? VfxPixelSnap.Rotation(inst.Rotation) : inst.Rotation,
-            DrawScale(scale, clip.Shrink, art),
+            DrawScale(inst.Scale, clip.Shrink, art),
             Math.Clamp(frame, 0, clip.Frames.Length - 1),
             alpha);
     }
