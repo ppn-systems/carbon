@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Testing;
 using Carbon.Abstractions.Persistence;
+using Carbon.Contracts.Common;
 using Carbon.Application.World;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Networking.Session;
@@ -34,6 +35,9 @@ internal sealed record HeroSeed
 
     /// <summary>Gets the health the hero is saved with; <see langword="null"/> keeps what a new one has.</summary>
     public float? Health { get; init; }
+
+    /// <summary>Gets what the stored character is besides what every new one is, such as a creative one.</summary>
+    public CharacterTraits Traits { get; init; }
 
     public Action<InventoryContainer>? Bag { get; init; }
 }
@@ -115,6 +119,7 @@ internal sealed class LiveWorld : IAsyncDisposable
             Power = 1_000_000_000UL,
             Gold = seed.Gold,
             CurrentHealth = seed.Health ?? record.CurrentHealth,
+            Flags = record.Flags | seed.Traits,
             WorldId = seed.WorldId,
             PositionX = (seed.Tile.X + 0.5f) * TileSize,
             PositionY = (seed.Tile.Y + 0.5f) * TileSize,
