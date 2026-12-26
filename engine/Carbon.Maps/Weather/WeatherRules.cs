@@ -102,6 +102,19 @@ public sealed class WeatherRules
         return key.Sample(GameplayDomain.Weather, unchecked((ulong)period), 2UL) < _rainRoll ? WeatherKind.Rain : WeatherKind.Clear;
     }
 
+    /// <summary>
+    /// Gets how long until the next strike near a player, in seconds: uniform in half to one and a half times the mean.
+    /// </summary>
+    /// <param name="draw">A uniform draw in [0, 1).</param>
+    public float StrikeIntervalSeconds(float draw) => this.LightningMeanSeconds * (0.5f + draw);
+
+    /// <summary>Gets how far from the player a strike lands, in tiles; every spot within the spread is as likely.</summary>
+    /// <param name="draw">A uniform draw in [0, 1).</param>
+    public float StrikeDistanceTiles(float draw) => MathF.Sqrt(draw) * this.LightningSpreadTiles;
+
+    /// <summary>Gets what one strike takes from a body with this maximum of health.</summary>
+    public float StrikeDamage(float maxHealth) => maxHealth * this.LightningDamageFraction;
+
     private bool RollsStorm(GameplayKey key, long period) =>
         key.Sample(GameplayDomain.Weather, unchecked((ulong)period), 1UL) < _stormRoll;
 

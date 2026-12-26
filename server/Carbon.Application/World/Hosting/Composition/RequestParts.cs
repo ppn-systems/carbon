@@ -10,13 +10,13 @@ internal sealed class RequestParts
     public RequestParts(WorldBlueprint built)
     {
         this.FishingRequests = new(built.Environment.Cast, built.Environment.Reel, built.Ground.Commands);
-        this.SeasonRequests = new(built.Settlement.Seasons, built.Ground.Commands);
+        this.SeasonRequests = new(built.Settlement.FestivalExchange, built.Settlement.SeasonNow, built.Gate, built.Ground.Commands);
         this.FarmRequests = new(built.Field.Fields, built.Ground.Commands);
         this.ShrineRequests = new(built.Gate, built.Command.Shrines, built.Ground.Commands);
         this.InventoryRequests = new(built.Command.Bag, built.Ground.Commands);
         this.ForgeRequests = new(built.Command.Enhancement, built.Command.Wallets, built.Command.Enchanting, built.Command.Sockets, built.Ground.Commands);
         this.CreativeRequests = new(built.Command.CreativeHand, built.Command.CreativeFlight, built.Ground.Commands);
-        this.InputRequests = new(built.Gate, built.Ground.Players, built.Ground.Traits, built.Settlement.Seasons, built.Lifecycle.MoveInputs);
+        this.InputRequests = new(built.Gate, built.Ground.Players, built.Ground.Traits, built.Action.HeldItemKinds, built.Lifecycle.MoveInputs);
         this.ProgressionRequests = new(
             new(
                 built.Gate,
