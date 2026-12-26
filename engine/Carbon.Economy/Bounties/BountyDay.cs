@@ -1,14 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using Carbon.Contracts.Items;
 
 namespace Carbon.Economy.Bounties;
 
 /// <summary>
-/// One day of one hero's bounty board (ADR-077): the contracts, the progress and the turns. It has no lock, no clock and no
-/// store; its owner tells it the day and writes the rows it lists as changed.
+/// One day of one hero's bounty board (ADR-077): the contracts, the turns and the one contract it can hold. It has no lock,
+/// no clock and no store; its owner tells it the day and saves the state it gives while it has changes.
 /// </summary>
 public sealed class BountyDay
 {
@@ -18,11 +17,11 @@ public sealed class BountyDay
     /// <summary>Most contracts a character may accept in one day.</summary>
     public const byte MaxTurns = BountyTierCatalog.MaxDailyTurns;
 
-    private readonly (BountySlotState State, ushort Progress)[] _slots = new (BountySlotState, ushort)[SlotCount];
+    private const int NoSlot = -1;
+
     private readonly BountyContractTemplate[] _contracts = new BountyContractTemplate[SlotCount];
-    private byte _acceptedSlots;
-    private byte _changedSlots;
-    private bool _boardChanged;
+    private int _held = NoSlot;
+    private ushort _progress;
 
     /// <summary>Gets the day the board shows, zero until it is loaded.</summary>
     public int Number { get; private set; }
@@ -36,129 +35,63 @@ public sealed class BountyDay
     /// <summary>Gets whether the board holds a day.</summary>
     public bool IsLoaded => this.Number > 0;
 
-    /// <summary>Gets whether something is not listed by <see cref="TakeChanges"/> yet.</summary>
-    public bool HasChanges => _changedSlots != 0 || _boardChanged;
+    /// <summary>Gets whether the board is not saved as it is.</summary>
+    public bool HasChanges { get; private set; }
 
     /// <summary>Gets whether a contract is accepted, or completed and not claimed.</summary>
-    public bool HoldsContract
-    {
-        get
-        {
-            for (int i = 0; i < SlotCount; i++)
-            {
-                if (BountySlotStates.Holds(_slots[i].State))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-    }
+    public bool HoldsContract => _held != NoSlot;
 
     /// <summary>
     /// Whether the board stands on the day it should on <paramref name="today"/>: the day its contract was taken, and without
     /// one today.
     /// </summary>
-    public bool StandsOn(int today) => this.HoldsContract || this.Number == today;
+    public bool StandsOn(int today) => Stands(this.HoldsContract, this.Number, today);
 
     /// <summary>The state of the contract in <paramref name="slot"/>.</summary>
-    public BountySlotState StateOf(int slot) => _slots[slot].State;
+    public BountySlotState StateOf(int slot) =>
+        slot != _held ? BountySlotState.Available
+        : this.Finished ? BountySlotState.Completed
+        : BountySlotState.Accepted;
 
     /// <summary>The contract dealt in <paramref name="slot"/>.</summary>
     public BountyContractTemplate Contract(int slot) => _contracts[slot];
 
-    /// <summary>Puts the stored rows of one day on the board; without rows it is a new board of <paramref name="today"/>.</summary>
-    public void Load(Guid characterId, IReadOnlyList<BountyRow> rows, int today, IBountyDealer dealer)
+    /// <summary>
+    /// Puts the stored board on, if it still stands on <paramref name="today"/>; else, or without one, it is a new board of
+    /// today.
+    /// </summary>
+    public void Load(Guid characterId, BountyBoardState? stored, int today, IBountyDealer dealer)
     {
-        ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(dealer);
-        this.Empty(rows.Count > 0 ? rows[0].DayNumber : today);
-        this.Stamp = 0;
-
-        // Slot rows and the turn counter row are written one at a time, the counter last: a stop between them leaves
-        // turns that only the slot rows show.
-        byte turnsInSlots = 0;
-        bool hasTurnsRow = false;
-        ushort heldTarget = 0;
-        ushort heldCount = 0;
-        for (int i = 0; i < rows.Count; i++)
-        {
-            BountyRow row = rows[i];
-            if (row.SlotIndex == BountyBoardRows.TurnsUsed)
-            {
-                this.TurnsUsed = (byte)Math.Min(byte.MaxValue, (int)row.Progress);
-                hasTurnsRow = true;
-            }
-            else if (row.SlotIndex == BountyBoardRows.RollStamp)
-            {
-                this.Stamp = row.Progress;
-            }
-            else if (row.SlotIndex == BountyBoardRows.HeldTarget)
-            {
-                heldTarget = row.Progress;
-            }
-            else if (row.SlotIndex == BountyBoardRows.HeldCount)
-            {
-                heldCount = row.Progress;
-            }
-            else if (row.SlotIndex < SlotCount)
-            {
-                if (row.State != BountySlotState.Available)
-                {
-                    turnsInSlots++;
-                }
-
-                _slots[row.SlotIndex] = (row.State, row.State == BountySlotState.Available ? (ushort)0 : row.Progress);
-                if (row.State == BountySlotState.Accepted)
-                {
-                    _acceptedSlots |= (byte)(1 << row.SlotIndex);
-                }
-            }
-        }
-
-        if (!hasTurnsRow && turnsInSlots > this.TurnsUsed)
-        {
-            this.TurnsUsed = turnsInSlots;
-        }
-
-        if (this.Stamp == 0)
-        {
-            this.Stamp = dealer.StampFor(this.Number);
-        }
-
+        BountyBoardState board = stored is { } kept && Stands(kept.Held is not null, kept.DayNumber, today)
+            ? kept
+            : new BountyBoardState(today, 0, 0, null);
+        this.Empty(board.DayNumber);
+        this.TurnsUsed = board.TurnsUsed;
+        this.Stamp = board.Stamp != 0 ? board.Stamp : dealer.StampFor(this.Number);
         dealer.FillCharacterContracts(characterId, this.Number, Math.Max(1, (int)this.TurnsUsed), this.Stamp, _contracts);
-        for (int i = 0; heldTarget != 0 && heldCount != 0 && i < SlotCount; i++)
+        if (board.Held is { } held && held.SlotIndex < SlotCount)
         {
-            if (BountySlotStates.Holds(_slots[i].State))
-            {
-                _contracts[i] = dealer.AsAccepted(i, _contracts[i], heldTarget, heldCount);
-            }
+            _held = held.SlotIndex;
+            _contracts[_held] = dealer.AsAccepted(_held, _contracts[_held], held.TargetId, held.RequiredCount);
+            _progress = Math.Min(held.Progress, held.RequiredCount);
         }
     }
 
     /// <summary>
-    /// Starts the day the board should show on <paramref name="today"/>, if it shows another. What is not saved of the day it
-    /// leaves goes to <paramref name="handedOver"/> first. Returns whether a new day began.
+    /// Starts the day the board should show on <paramref name="today"/>, if it shows another. Returns whether a new day
+    /// began.
     /// </summary>
-    public bool MoveTo(Guid characterId, int today, IBountyDealer dealer, List<BountyRow> handedOver)
+    public bool MoveTo(Guid characterId, int today, IBountyDealer dealer)
     {
         ArgumentNullException.ThrowIfNull(dealer);
-        ArgumentNullException.ThrowIfNull(handedOver);
         if (this.StandsOn(today))
         {
             return false;
         }
 
-        // A board ahead of today is left from an earlier run, whose day comes round again: leave nothing of it to load.
-        if (this.Number > today)
-        {
-            this.TurnsUsed = 0;
-            this.Stamp = 0;
-            _boardChanged = true;
-        }
-
-        this.TakeChanges(handedOver);
+        // A board ahead of today is left from an earlier run, whose day comes round again: it must not be loaded again.
+        this.HasChanges |= this.Number > today;
         this.Empty(today);
         this.Stamp = dealer.StampFor(today);
         dealer.FillCharacterContracts(characterId, today, 1, this.Stamp, _contracts);
@@ -169,34 +102,33 @@ public sealed class BountyDay
     public bool Accept(Guid characterId, int slot, IBountyDealer dealer)
     {
         ArgumentNullException.ThrowIfNull(dealer);
-        if (this.HoldsContract || this.TurnsUsed >= MaxTurns || _slots[slot].State != BountySlotState.Available)
+        if (this.HoldsContract || this.TurnsUsed >= MaxTurns)
         {
             return false;
         }
 
         this.TurnsUsed++;
-        _boardChanged = true;
         dealer.FillCharacterContracts(characterId, this.Number, this.TurnsUsed, this.Stamp, _contracts);
-        _slots[slot] = (BountySlotState.Accepted, 0);
-        _acceptedSlots |= (byte)(1 << slot);
-        _changedSlots |= (byte)(1 << slot);
+        _held = slot;
+        _progress = 0;
+        this.HasChanges = true;
         return true;
     }
 
     /// <summary>Gives up a held contract; the turn stays spent.</summary>
     public bool GiveUp(int slot)
     {
-        if (!BountySlotStates.Holds(_slots[slot].State))
+        if (!this.HoldsContract || slot != _held)
         {
             return false;
         }
 
-        this.Open(slot);
+        this.Open();
         return true;
     }
 
     /// <summary>Whether the contract of the slot is completed and waits to be paid.</summary>
-    public bool CanClaim(int slot) => _slots[slot].State == BountySlotState.Completed;
+    public bool CanClaim(int slot) => this.StateOf(slot) == BountySlotState.Completed;
 
     /// <summary>Opens the slot of a completed contract, once it is paid.</summary>
     public bool Claim(int slot)
@@ -206,77 +138,35 @@ public sealed class BountyDay
             return false;
         }
 
-        this.Open(slot);
+        this.Open();
         return true;
     }
 
-    /// <summary>Counts a kill for the accepted contracts that name <paramref name="archetypeId"/>. Allocates nothing.</summary>
+    /// <summary>Counts a kill for the accepted contract, if it names <paramref name="archetypeId"/>. Allocates nothing.</summary>
     public BountyKill CountKill(ushort archetypeId)
     {
-        BountyKill result = BountyKill.None;
-        for (int i = 0; _acceptedSlots != 0 && i < SlotCount; i++)
+        if (!this.HoldsContract || _contracts[_held].TargetId != archetypeId || this.Finished)
         {
-            byte bit = (byte)(1 << i);
-            if ((_acceptedSlots & bit) == 0 || _contracts[i].TargetId != archetypeId)
-            {
-                continue;
-            }
-
-            ushort required = _contracts[i].RequiredCount;
-            ushort progress = (ushort)Math.Min(required, _slots[i].Progress + 1);
-            _slots[i].Progress = progress;
-            _changedSlots |= bit;
-            if (progress >= required)
-            {
-                _slots[i].State = BountySlotState.Completed;
-                _acceptedSlots &= (byte)~bit;
-                result = BountyKill.Completed;
-            }
-            else if (result == BountyKill.None)
-            {
-                result = BountyKill.Counted;
-            }
+            return BountyKill.None;
         }
 
-        return result;
+        _progress++;
+        this.HasChanges = true;
+        return this.Finished ? BountyKill.Completed : BountyKill.Counted;
     }
 
-    /// <summary>Adds the rows that changed to <paramref name="into"/> and counts them as handed over.</summary>
-    public void TakeChanges(List<BountyRow> into)
+    /// <summary>The board as it is to be saved; it has no changes after.</summary>
+    public BountyBoardState TakeState()
     {
-        ArgumentNullException.ThrowIfNull(into);
-        // The stamp goes before the contract it rolled, and the turn counter after its slots.
-        if (_boardChanged)
-        {
-            into.Add(this.BoardRow(BountyBoardRows.RollStamp, this.Stamp));
-
-            // Before the slot that says the contract is accepted: a stop between them leaves it to be accepted again.
-            for (int i = 0; i < SlotCount; i++)
-            {
-                if (BountySlotStates.Holds(_slots[i].State))
-                {
-                    into.Add(this.BoardRow(BountyBoardRows.HeldTarget, _contracts[i].TargetId));
-                    into.Add(this.BoardRow(BountyBoardRows.HeldCount, _contracts[i].RequiredCount));
-                }
-            }
-        }
-
-        for (byte i = 0; i < SlotCount; i++)
-        {
-            if ((_changedSlots & (1 << i)) != 0)
-            {
-                into.Add(new BountyRow(this.Number, i, _slots[i].State, _slots[i].Progress));
-            }
-        }
-
-        if (_boardChanged)
-        {
-            into.Add(this.BoardRow(BountyBoardRows.TurnsUsed, this.TurnsUsed));
-            _boardChanged = false;
-        }
-
-        _changedSlots = 0;
+        this.HasChanges = false;
+        BountyHeldContract? held = this.HoldsContract
+            ? new BountyHeldContract((byte)_held, _contracts[_held].TargetId, _contracts[_held].RequiredCount, _progress)
+            : null;
+        return new BountyBoardState(this.Number, this.Stamp, this.TurnsUsed, held);
     }
+
+    /// <summary>A taken state could not be saved: the board, as it is by now, is still changed.</summary>
+    public void KeepUnsaved() => this.HasChanges = true;
 
     /// <summary>
     /// The board as a client sees it, paying at most <paramref name="goldCap"/> gold. An open slot shows the most it can pay
@@ -295,7 +185,7 @@ public sealed class BountyDay
         {
             BountyTierSpec spec = BountyTierCatalog.ForSlot(i);
             BountyContractTemplate contract = _contracts[i];
-            (BountySlotState state, ushort progress) = _slots[i];
+            BountySlotState state = this.StateOf(i);
             bool open = state == BountySlotState.Available;
             entries[i] = new BountyContractEntry(
                 i,
@@ -304,7 +194,7 @@ public sealed class BountyDay
                 state,
                 open ? (ushort)0 : contract.TargetId,
                 open ? (ushort)0 : contract.RequiredCount,
-                open ? (ushort)0 : Math.Min(progress, contract.RequiredCount),
+                open ? (ushort)0 : _progress,
                 (int)Math.Min(spec.MaxGold, goldCap),
                 RewardPotential: 0UL,
                 RewardItemId: 0,
@@ -315,19 +205,22 @@ public sealed class BountyDay
         return entries;
     }
 
-    private BountyRow BoardRow(byte row, ushort value) => new(this.Number, row, BountySlotState.Available, value);
+    // Of the held contract; ask only while one is held.
+    private bool Finished => _progress >= _contracts[_held].RequiredCount;
 
-    private void Open(int slot)
+    private static bool Stands(bool holds, int day, int today) => holds || day == today;
+
+    private void Open()
     {
-        _slots[slot] = (BountySlotState.Available, 0);
-        _acceptedSlots &= (byte)~(1 << slot);
-        _changedSlots |= (byte)(1 << slot);
+        _held = NoSlot;
+        _progress = 0;
+        this.HasChanges = true;
     }
 
     private void Empty(int day)
     {
-        Array.Clear(_slots);
-        _acceptedSlots = 0;
+        _held = NoSlot;
+        _progress = 0;
         this.TurnsUsed = 0;
         this.Number = day;
     }

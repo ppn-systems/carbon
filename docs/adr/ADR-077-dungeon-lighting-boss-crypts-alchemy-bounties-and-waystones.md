@@ -5,6 +5,7 @@
 - **Branch:** `feature/procedural-caverns`
 - **Update 2026-12-25:** `SqliteBountyStore` and `PostgresBountyStore` are one class, `SqlBountyStore`, on both databases.
 - **Update 2026-12-25:** `InMemoryBountyStore` is test code, in `tests/shared/Persistence`.
+- **Update 2026-12-26:** A hero's board is one row of `bounty_boards` ([ADR-167](ADR-167-one-schema-text-for-both-databases.md) D5); `character_bounties` and the board's own rows are gone.
 
 ## Context
 
@@ -51,7 +52,7 @@ Procedural subterranean caverns (ADR-076) introduced dark underground pockets, m
 - The day of a board is the server's: the worlds tick together and a world's clock offset (`/time`) does not move it. The day count still starts again with each run.
 - A rank means a strength. The pools follow the starting level alone, for cavern species as for all others: Wood up to 6, Bronze up to 12, Iron 6 to 20, Silver 12 to 30, Gold from 18, Platinum from 24. A hunt is a cavern contract exactly when its species lives there.
 - Rolls take the bounty key, derived from the persisted gameplay secret alone (`GameplayDomain.Bounty`), so an accepted contract is the same after a restart. So that a new run offers new contracts, each board has a stamp from the boot-salted key.
-- A board keeps rows of its own beside its slots (`BountyBoardRows`): the held contract's target and count, which a changed monster pool must not swap, the stamp and the turns used. No schema change.
+- A board keeps rows of its own beside its slots (`BountyBoardRows`): the held contract's target and count, which a changed monster pool must not swap, the stamp and the turns used. No schema change. (Replaced 2026-12-26 by ADR-167 D5: they are columns of the one row.)
 - An offered contract is sent with its slot's kind, never the kind of the hidden species.
 
 ## Consequences

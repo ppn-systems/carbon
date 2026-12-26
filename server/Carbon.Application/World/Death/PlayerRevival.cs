@@ -10,6 +10,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
+using Carbon.Survival.Events;
 
 namespace Carbon.Application.World.Death;
 
@@ -18,7 +19,9 @@ internal sealed class PlayerRevival(
     WorldSimulation simulation,
     ChunkWorld2D chunkWorld,
     WorldKind worldKind,
-    SurvivalService survival,
+    PlayerMeals meals,
+    PlayerRest rest,
+    NeedsService needs,
     ICharacterChanges characters)
 {
     /// <summary>Restores a dead player's health, mana, stamina and needs, optionally teleporting to the sanctuary spawn.</summary>
@@ -44,7 +47,9 @@ internal sealed class PlayerRevival(
 
         state.IsDead = false;
         OxygenService.RefillBreath(state); // a full breath at the sanctuary
-        survival.ResetNeedsAfterDeathLocked(state);
+        meals.StopLocked(state, MealInterruptReason.Died);
+        rest.WakeLocked(state);
+        needs.ResetAfterDeath(state.Entity);
         state.RefillVitals();
         state.IsStatsDirty = true;
         characters.MarkDirty(state, inventoryChanged: false);

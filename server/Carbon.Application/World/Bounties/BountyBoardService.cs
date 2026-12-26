@@ -52,7 +52,7 @@ internal sealed class BountyBoardService(
 
         try
         {
-            await book.EnsureHydratedAsync(characterId, dayNumber, ct).ConfigureAwait(false);
+            await book.Loader.EnsureAsync(characterId, dayNumber, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException && ex is not OperationCanceledException)
         {
@@ -73,7 +73,7 @@ internal sealed class BountyBoardService(
         {
             try
             {
-                await book.FlushDirtyAsync(ct).ConfigureAwait(false);
+                await book.Writer.FlushAsync(only: null, ct).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException && ex is not OperationCanceledException)
             {
