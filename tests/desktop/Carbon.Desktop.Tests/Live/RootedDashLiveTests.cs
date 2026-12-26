@@ -1,14 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Progression.Skills;
 using FluentAssertions;
 using Xunit;
@@ -27,8 +25,7 @@ public sealed class RootedDashLiveTests
         {
             LiveHeroClient alice = await live.JoinAsync("alice", new HeroSeed { WorldId = LiveWorld.Overworld, Tile = live.SpawnTile(LiveWorld.Overworld) })
                 .ConfigureAwait(true);
-            LocalPlayerState local = (LocalPlayerState)typeof(MultiplayerSession)
-                .GetField("_local", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(alice.Client)!;
+            LocalPlayerState local = alice.Client.Parts.Core.Local;
             SkillDefinition dash = SkillBookCatalog.Embedded.All.ToArray().First(static s => s.EffectKind == SkillEffectKind.DashStrike);
             local.Growth.Progression.SetSkillRank(dash.Id, 1);
             StatusEffectLoader.ShippedDefaults().TryGetByKey("slimed", out StatusEffectDefinition slimed).Should().BeTrue();

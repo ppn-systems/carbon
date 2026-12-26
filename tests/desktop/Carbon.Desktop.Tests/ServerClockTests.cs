@@ -2,10 +2,8 @@
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Maps.S2C;
-using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Xunit;
@@ -25,7 +23,7 @@ public sealed class ServerClockTests : IAsyncDisposable
         this.Sync(serverTick: 600UL);
         this.Sync(serverTick: 300UL);
 
-        this.Private<ServerClock>("_clock").Time.Should().Be(20.0);
+        this._client.Parts.Core.Clock.Time.Should().Be(20.0);
     }
 
     [Fact]
@@ -34,15 +32,13 @@ public sealed class ServerClockTests : IAsyncDisposable
         this.Sync(serverTick: 300UL);
         this.Sync(serverTick: 600UL);
 
-        this.Private<ServerClock>("_clock").Time.Should().Be(20.0);
+        this._client.Parts.Core.Clock.Time.Should().Be(20.0);
     }
 
     private void Sync(ulong serverTick)
     {
         using WorldEnvironmentSync packet = new() { ServerTick = serverTick };
-        this.Private<EnvironmentSession>("_sky").OnWorldEnvironmentSync(packet);
+        this._client.Parts.Scene.Sky.OnWorldEnvironmentSync(packet);
     }
 
-    private T Private<T>(string field) =>
-        (T)typeof(MultiplayerSession).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_client)!;
 }

@@ -339,9 +339,9 @@ public sealed class PropFallTests
             ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
             session.Inner.ChunkWorld.Returns(world);
             session.Inner.LocalPlayerInterpolatedPosition.Returns(new Vector2(80f, 144f));
-            session.Inner.CurrentAction.Returns(_ => this.Action);
+            session.Inner.Pose.Action.Returns(_ => this.Action);
             session.Inner.StructureDefinitions.Returns(structures);
-            session.Inner.When(x => x.DrainPropImpactEvents(Arg.Any<List<PropImpactEvent>>())).Do(call =>
+            session.Inner.Events.When(x => x.DrainPropImpactEvents(Arg.Any<List<PropImpactEvent>>())).Do(call =>
             {
                 call.Arg<List<PropImpactEvent>>().AddRange(_pending);
                 _pending.Clear();

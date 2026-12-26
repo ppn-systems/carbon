@@ -110,15 +110,15 @@ public sealed class TrainingWatchTests : IDisposable
 
     private void Training(byte rank, byte target)
     {
-        _world.LocalTrainingSkillId.Returns(SkillCatalog.WhirlwindId);
-        _world.LocalTrainingTargetRank.Returns(target);
-        _world.GetSkillRank(SkillCatalog.WhirlwindId).Returns(rank);
+        _world.Growth.TrainingSkillId.Returns(SkillCatalog.WhirlwindId);
+        _world.Growth.TrainingTargetRank.Returns(target);
+        _world.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns(rank);
     }
 
     private void Ended(byte rank)
     {
-        _world.LocalTrainingSkillId.Returns((ushort)0);
-        _world.LocalTrainingTargetRank.Returns((byte)0);
-        _world.GetSkillRank(SkillCatalog.WhirlwindId).Returns(rank);
+        _world.Growth.TrainingSkillId.Returns((ushort)0);
+        _world.Growth.TrainingTargetRank.Returns((byte)0);
+        _world.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns(rank);
     }
 }

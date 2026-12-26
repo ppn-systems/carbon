@@ -54,7 +54,7 @@ internal sealed class MovementSession
     public void RestartLocked(float stamina)
     {
         _forecast.RestartLocked(stamina);
-        _replay.Reconciler.Clear();
+        _replay.Clear();
         _clientTick = 0U;
         _input.Restart();
     }
@@ -62,7 +62,7 @@ internal sealed class MovementSession
     /// <summary>Forgets the predicted ticks and any pressed jump, as on leaving a world.</summary>
     public void ResetLocked()
     {
-        _replay.Reconciler.Clear();
+        _replay.Clear();
         _pendingJumpThisTick = false;
         _input.Halt();
     }
@@ -131,7 +131,7 @@ internal sealed class MovementSession
         for (int t = 0; t < ticks; t++)
         {
             _clientTick++;
-            _replay.Reconciler.RecordPredictedTick(new PredictedTickRecord(
+            _replay.Record(new PredictedTickRecord(
                 _clientTick,
                 moveDir,
                 pace.FootSpeed,

@@ -52,7 +52,7 @@ public sealed class ItemUseRulesTests
         _world.Skills.Returns(skills);
         _world.Items.Returns(items);
         _world.Progression.Returns(progression);
-        _world.LocalPlayerRaceId.Returns((ushort)1);
+        _world.Growth.RaceId.Returns((ushort)1);
         _world.LocalPlayerPower.Returns(ulong.MaxValue);
         _world.GetInventorySlot(Arg.Any<int>()).Returns(call => _bag[call.Arg<int>()]);
         _bag[0] = new ItemSlot(WhirlwindScroll, 100);
@@ -73,7 +73,7 @@ public sealed class ItemUseRulesTests
     [Fact]
     public void Scroll_OfALearnedSkillBelowTheLastRank_IsSent()
     {
-        _world.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)3);
+        _world.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)3);
 
         this.Refusal().Should().BeNull();
     }
@@ -87,15 +87,15 @@ public sealed class ItemUseRulesTests
         // Everything after the named requirement is unmet too: no power and no scrolls.
         _world.LocalPlayerPower.Returns(0UL);
         _bag[0] = new ItemSlot(WhirlwindScroll, 1);
-        _world.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)(unmet == "rank" ? 7 : 1));
+        _world.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)(unmet == "rank" ? 7 : 1));
         if (unmet == "training")
         {
-            _world.LocalTrainingSkillId.Returns(SkillCatalog.WhirlwindId);
+            _world.Growth.TrainingSkillId.Returns(SkillCatalog.WhirlwindId);
         }
 
         if (unmet == "race")
         {
-            _world.LocalPlayerRaceId.Returns((ushort)999);
+            _world.Growth.RaceId.Returns((ushort)999);
         }
 
         this.Refusal().Should().Be(HudNotice.Warning(GameText.Get(key)));
@@ -106,7 +106,7 @@ public sealed class ItemUseRulesTests
     {
         _world.LocalPlayerPower.Returns(0UL);
         _bag[0] = new ItemSlot(WhirlwindScroll, 1);
-        _world.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
+        _world.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
 
         this.Refusal()!.Value.Text.Should().Be(GameText.Format("hud.skills.scroll_need_power", new TextArg("power", this.PowerFor(rank: 2))));
     }
@@ -115,7 +115,7 @@ public sealed class ItemUseRulesTests
     public void Scroll_WithTooFewScrolls_SaysHowManyItTakes()
     {
         _bag[0] = new ItemSlot(WhirlwindScroll, 2);
-        _world.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
+        _world.Growth.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
 
         this.Refusal().Should().Be(HudNotice.Warning(GameText.Format("hud.skills.scroll_need_count", new TextArg("count", 3), new TextArg("held", 2))));
     }

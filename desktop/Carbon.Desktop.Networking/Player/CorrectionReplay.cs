@@ -22,6 +22,7 @@ internal sealed class CorrectionReplay
     private readonly PendingCorrection _correction;
     private readonly StatusEffectState _statusEffects;
     private readonly LocomotionSession _locomotion;
+    private readonly PredictionReconciler _reconciler = new(128);
 
     /// <summary>Initializes the replay with nothing recorded.</summary>
     public CorrectionReplay(
@@ -40,8 +41,14 @@ internal sealed class CorrectionReplay
         _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
     }
 
-    /// <summary>Gets the predicted ticks the server has not acknowledged yet.</summary>
-    public PredictionReconciler Reconciler { get; } = new(128);
+    /// <summary>Gets how many predicted ticks the server has not acknowledged yet.</summary>
+    public int BufferedTickCount => _reconciler.BufferedTickCount;
+
+    /// <summary>Drops every predicted tick.</summary>
+    public void Clear() => _reconciler.Clear();
+
+    /// <summary>Keeps a predicted tick until the server acknowledges it.</summary>
+    public void Record(in PredictedTickRecord record) => _reconciler.RecordPredictedTick(in record);
 
     /// <summary>Takes the server's new effect list; a change of saddle replays the unacknowledged ticks at the new speed.</summary>
     public void ApplyStatusEffects(LocalStatusEffect[] effects)
@@ -51,7 +58,7 @@ internal sealed class CorrectionReplay
             bool unsaddled = _statusEffects.HasUnsaddled(effects);
             if (unsaddled != _statusEffects.IsUnsaddled)
             {
-                this.Reconciler.SetUnsaddled(unsaddled); // ADR-105 D4: replay the unacknowledged ticks at the new speed
+                _reconciler.SetUnsaddled(unsaddled); // ADR-105 D4: replay the unacknowledged ticks at the new speed
             }
 
             _statusEffects.Effects = effects;
@@ -71,7 +78,7 @@ internal sealed class CorrectionReplay
             return;
         }
 
-        ReconciliationOutcome result = this.Reconciler.Reconcile(
+        ReconciliationOutcome result = _reconciler.Reconcile(
             _correction.AckTick,
             _correction.Position,
             _correction.Velocity,

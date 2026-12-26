@@ -44,7 +44,7 @@ internal sealed class LiveHeroClient(string name, MultiplayerSession client) : I
 
     public void Drain()
     {
-        this.Client.DrainHudNotifications(this.Notices);
+        this.Client.Events.DrainHudNotifications(this.Notices);
         this.Client.Chat.DrainIncoming(this.Lines);
     }
 

@@ -81,7 +81,7 @@ public sealed class OwnPlaceMarkTests : IDisposable
     private void Answer(int chunkX, int chunkY)
     {
         _world.ReplicatedWorld.Post(WorldInboxEvent.ForChunkAnswered(chunkX, chunkY));
-        _world.ReplicatedWorld.Drain(_world);
+        _world.ReplicatedWorld.Drain(_world.Parts.Scene.Inbox);
     }
 
     private void Tell(WaystoneDestinationKind kind, string worldId, int tileX, int tileY)

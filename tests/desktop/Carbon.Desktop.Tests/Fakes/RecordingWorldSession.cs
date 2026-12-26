@@ -43,6 +43,10 @@ namespace Carbon.Desktop.Tests.Fakes;
 internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbon.Desktop.Abstractions.World.IBuildingRequests, IFarmingSession, Carbon.Desktop.Abstractions.World.IDeathSession
 {
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+    private global::Carbon.Desktop.Abstractions.World.IHeroGrowth? _growth;
+    private global::Carbon.Desktop.Abstractions.World.IHeroPose? _pose;
+    private global::Carbon.Desktop.Abstractions.World.ICombatEventFeed? _feed;
+    private global::Carbon.Desktop.Abstractions.World.IChunkChanges? _chunkChanges;
 
     /// <summary>Gets the inventory commands sent so far, formatted as <c>Name(args)</c>.</summary>
     public List<string> Commands { get; } = [];
@@ -219,16 +223,9 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public float LocalPlayerStaminaFlash => Unused<float>();
     public long LocalPlayerGold { get; set; }
     public long LocalPlayerDiamonds { get; set; }
-    public HeroArchetypeClass LocalPlayerClass => Unused<HeroArchetypeClass>();
     public CharacterTraits LocalCharacterTraits => Unused<CharacterTraits>();
-    public CharacterSkillMask LocalUnlockedSkillMask => Unused<CharacterSkillMask>();
     public byte SelectedHotbarSlot => 0;
     public InventoryContainer Inventory => Unused<InventoryContainer>();
-    public Vector2 LastAttackDirection => Unused<Vector2>();
-    public float AttackSwingTimer => Unused<float>();
-    public Vector2 LocalFacingDirection => Unused<Vector2>();
-    public float LocalHitFlashTimer => Unused<float>();
-    public ActionState CurrentAction => this.World is null ? Unused<ActionState>() : default;
     public ulong WorldSeed => Unused<ulong>();
     public ulong LockedTargetNetworkId => Unused<ulong>();
     public bool LastForgeSucceeded => Unused<bool>();
@@ -237,8 +234,6 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public Carbon.Desktop.Abstractions.World.INeedsView Needs => Unused<Carbon.Desktop.Abstractions.World.INeedsView>();
 
     public Carbon.Desktop.Abstractions.World.ISkillWaitsView Waits => new UnusedWaits();
-    public uint GetAttributePoints(PrimaryAttributeId attribute) => Unused<uint>();
-    public byte GetSkillRank(ushort skillId) => Unused<byte>();
     public global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession Forge => new RecordingForge(this);
 
     public global::Carbon.Desktop.Abstractions.World.Crafting.ILuckyWheelSession LuckyWheel => QuietFeatures.Instance;
@@ -254,19 +249,13 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public bool TryDemolishStructure(Vector2 aimWorldPosition) => false;
 
-    public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
 
-    public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.SkillTrainingOp operation) => false;
 
     public string GetGuildTag(string playerName) => string.Empty;
 
     public global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress ModAssetSyncProgress => global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress.Idle;
 
     public bool IsNearForgeStation(float maxDistance = StationReach.NpcPx) => Unused<bool>();
-    public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => Unused<bool>();
-    public void DrainPropImpactEvents(List<PropImpactEvent> destination) => Unused<bool>();
-    public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination) => Unused<bool>();
-    public void DrainHudNotifications(List<HudNotice> destination) => Unused<bool>();
     public void CopyConstructionMarkers(List<ConstructionMarker> destination) => Unused<bool>();
     public BuildOutcomeCode PreviewPlacement(int tileX, int tileY, StructureKind type, StructureRotation rotation, out int width, out int height) => throw NotUsed();
     public Task<ProfileStatusOutcome> CheckProfileStatusAsync(string host, ushort tcpPort, string profileName, CancellationToken ct = default) => Unused<Task<ProfileStatusOutcome>>();
@@ -331,14 +320,77 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition) => Unused<bool>();
     public void SetLockedTarget(ulong networkId) => Unused<bool>();
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();
-    public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1) => Unused<bool>();
-    public bool TryRespecAttributes() => Unused<bool>();
     public bool IsLocalPlayerCreative => false;
     public bool IsLocalPlayerCreativeFlying => false;
     public bool TryCreativeSpawnItem(ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation) => this.Record($"Creative({operation})");
     public bool TrySetCreativeFlight(bool isFlying) => Unused<bool>();
-    public bool TryToggleRest() => Unused<bool>();
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    public global::Carbon.Desktop.Abstractions.World.IHeroGrowth Growth => _growth ??= new RecordingGrowth();
+
+    public global::Carbon.Desktop.Abstractions.World.IHeroPose Pose => _pose ??= new RecordingPose(this);
+
+    public global::Carbon.Desktop.Abstractions.World.ICombatEventFeed Events => _feed ??= new RecordingFeed();
+
+    public global::Carbon.Desktop.Abstractions.World.IChunkChanges ChunkChanges => _chunkChanges ??= new RecordingChunkChanges();
+
+    private sealed class RecordingGrowth : global::Carbon.Desktop.Abstractions.World.IHeroGrowth
+    {
+        public HeroArchetypeClass HeroClass => Unused<HeroArchetypeClass>();
+
+        public ushort RaceId => 1;
+
+        public CharacterSkillMask UnlockedSkillMask => Unused<CharacterSkillMask>();
+
+        public ushort TrainingSkillId => 0;
+
+        public byte TrainingTargetRank => 0;
+
+        public long TrainingFinishUtcMs => 0L;
+
+        public uint GetAttributePoints(PrimaryAttributeId attribute) => Unused<uint>();
+
+        public byte GetSkillRank(ushort skillId) => Unused<byte>();
+
+        public void CopyEquippedSkillSlots(Span<ushort> destination) => destination.Clear();
+
+        public bool TryAllocateCharacterPoint(PointAllocationKind kind, ushort targetId, ushort amount = 1) => Unused<bool>();
+
+        public bool TryRespecAttributes() => Unused<bool>();
+
+        public bool TrySkillTraining(ulong npcNetworkId, ushort skillId, global::Carbon.Contracts.Entities.SkillTrainingOp operation) => false;
+
+        public bool TryEquipSkillSlot(byte slotIndex, ushort skillId) => false;
+
+        public bool TryToggleRest() => Unused<bool>();
+    }
+
+    private sealed class RecordingPose(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.IHeroPose
+    {
+        public Vector2 Facing => Unused<Vector2>();
+
+        public Vector2 AimDirection => Unused<Vector2>();
+
+        public ActionState Action => owner.World is null ? Unused<ActionState>() : default;
+
+        public float SwingTimer => Unused<float>();
+
+        public float HitFlashTimer => Unused<float>();
+    }
+
+    private sealed class RecordingFeed : global::Carbon.Desktop.Abstractions.World.ICombatEventFeed
+    {
+        public void DrainCombatEvents(List<CombatFeedbackEvent> destination) => Unused<bool>();
+
+        public void DrainPropImpactEvents(List<PropImpactEvent> destination) => Unused<bool>();
+
+        public void DrainHudNotifications(List<HudNotice> destination) => Unused<bool>();
+    }
+
+    private sealed class RecordingChunkChanges : global::Carbon.Desktop.Abstractions.World.IChunkChanges
+    {
+        public void DrainDirtyChunks(List<(int ChunkX, int ChunkY)> destination) => Unused<bool>();
+    }
 
     private sealed class RecordingSky(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.ISkyView
     {

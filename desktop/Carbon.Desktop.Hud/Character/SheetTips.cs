@@ -85,7 +85,7 @@ internal sealed class SheetTips
             return string.Empty;
         }
 
-        uint points = target.Kind == SheetTipKind.Attribute ? world.GetAttributePoints(CharacterStatsPreview.Attributes[target.Index]) : 0U;
+        uint points = target.Kind == SheetTipKind.Attribute ? world.Growth.GetAttributePoints(CharacterStatsPreview.Attributes[target.Index]) : 0U;
         Key key = new(
             target.Kind, target.Index, preview.Current, preview.Level, config, points, world.LocalPlayerPotential, world.LocalPlayerPower, GameText.Current.Version);
         return _text.Get(key, _write);
