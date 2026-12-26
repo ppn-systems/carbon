@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.World.Towers;
+using Carbon.Maps.Generators;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -113,6 +114,15 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
         lock (_gate)
         {
             _view = _view with { Phase = TowerPhase.None, Floor = 0, MonstersLeft = 0, SecondsLeft = 0 };
+        }
+    }
+
+    /// <summary>Leaves the arena on a journey, unless it leads to the tower.</summary>
+    public void LeaveArenaUnlessTo(string? worldId)
+    {
+        if (!string.Equals(worldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal))
+        {
+            this.LeaveArena();
         }
     }
 

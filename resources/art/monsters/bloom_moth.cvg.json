@@ -1509,35 +1509,35 @@
           "t": 0.45,
           "bones": {
             "body": {
-              "dy": -2.6,
-              "dx": -1.0
+              "dy": 1,
+              "scaleX": 0.78,
+              "scaleY": 1.08
             },
             "head": {
-              "dy": -2.6,
-              "dx": -1.0
+              "dy": 3,
+              "rotDeg": 14
             },
             "headgear": {
-              "dy": -2.6,
-              "dx": -1.0,
-              "rotDeg": -8.0
+              "dy": 3,
+              "rotDeg": 14
             },
             "tail": {
-              "dy": -2.6,
-              "dx": -1.0
+              "dy": 1,
+              "scaleX": 0.8
             },
             "armBack": {
-              "dy": -2.6,
-              "dx": -1.0,
-              "rotDeg": -34.0
+              "dx": 3.5,
+              "dy": 1,
+              "rotDeg": 46
             },
             "armFront": {
-              "dy": -2.6,
-              "dx": -1.0,
-              "rotDeg": 34.0
+              "dx": -3.5,
+              "dy": 1,
+              "rotDeg": -46
             },
             "aura": {
-              "dy": -2.6,
-              "dx": -1.0
+              "scaleX": 0.5,
+              "scaleY": 0.5
             }
           }
         },

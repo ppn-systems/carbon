@@ -12,12 +12,12 @@ namespace Carbon.Desktop.Networking.Social;
 internal static class GuildBook
 {
     /// <summary>Gets the snapshot with the player's own guild as told, members online first and then by rank.</summary>
-    public static SocialSnapshot With(SocialSnapshot snapshot, GuildInfo pkt) => snapshot with
+    public static SocialSnapshot With(SocialSnapshot snapshot, GuildInfo pkt, GuildMemberEntry[] members) => snapshot with
     {
         GuildName = pkt.Name ?? string.Empty,
         GuildTag = pkt.Tag ?? string.Empty,
         MyRank = pkt.MyRank,
-        Members = Members(pkt),
+        Members = members,
         CreateCostGold = pkt.CreateCostGold,
         GuildCreatedUnixSeconds = pkt.CreatedUnixSeconds,
         GuildNotice = pkt.Notice ?? string.Empty,
@@ -75,7 +75,8 @@ internal static class GuildBook
         return entries;
     }
 
-    private static GuildMemberEntry[] Members(GuildInfo pkt)
+    /// <summary>Gets the members of a pushed guild, those online first and then by rank.</summary>
+    public static GuildMemberEntry[] Members(GuildInfo pkt)
     {
         string[] names = pkt.MemberNames ?? [];
         GuildMemberEntry[] members = new GuildMemberEntry[names.Length];

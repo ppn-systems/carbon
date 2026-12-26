@@ -70,7 +70,7 @@ internal sealed class WorldEntry(
             return false;
         }
 
-        _arrival.Return(enter);
+        _arrival.Return(enter, _partings);
         // Outside the reconnect's deadline and gate: it asks again until the bag is complete.
         _ = _filling.RefillAsync(tcp, reqOpts, _connection.LinkToken);
 
@@ -148,7 +148,7 @@ internal sealed class WorldEntry(
                 : new EntryFailure(EntryFailureKind.Refused, enter.Status);
         }
 
-        _arrival.Arrive(enter, characterId, _roster.NameOf(characterId));
+        _arrival.Arrive(enter, characterId, _roster.NameOf(characterId), _partings);
         await _filling.FetchAsync(tcp, reqOpts, answered).ConfigureAwait(false);
         _arrival.AskForSurroundings(enter);
         _ = _bounties.TryQuery();

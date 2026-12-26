@@ -63,4 +63,15 @@ public sealed class SkillWaitsJoinTests
         waits.LockRemaining.Should().Be(remaining);
         waits.LockDuration.Should().Be(full);
     }
+
+    [Fact]
+    public void Forget_AfterAPredictedCast_EndsItsGrace()
+    {
+        LocalPlayerState hero = new();
+        hero.Waits.Predict(Cast, 5f, 0.5f);
+
+        hero.Waits.Forget();
+
+        hero.Waits.InGrace.Should().BeFalse("a way into a world forgets the cast of the one before");
+    }
 }

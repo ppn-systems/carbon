@@ -71,6 +71,7 @@ internal sealed class SkillWaits(Lock gate) : ISkillWaitsView
         this.Cooldowns.Clear();
         this.LockRemaining = 0f;
         this.LockDuration = 0f;
+        _graceSeconds = 0f;
     }
 
     /// <summary>Starts the wait and the lock of a cast the server has not told yet, with a short round-trip grace.</summary>

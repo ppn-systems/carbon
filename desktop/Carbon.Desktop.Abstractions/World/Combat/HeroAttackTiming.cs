@@ -84,9 +84,6 @@ public readonly record struct HeroAttackTiming(float Anticipation, float Active,
             or ActionAnimationKind.SpinSlash
             or ActionAnimationKind.ArcaneWave
             or ActionAnimationKind.SelfAura
-            or ActionAnimationKind.MonsterBowShot
-            or ActionAnimationKind.MonsterSpellCast
-            or ActionAnimationKind.MonsterHeavySlam
             or ActionAnimationKind.EarthSlam
             or ActionAnimationKind.ShadowDash
             or ActionAnimationKind.VolleyShot

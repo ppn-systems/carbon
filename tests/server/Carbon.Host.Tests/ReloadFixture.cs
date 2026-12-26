@@ -8,6 +8,7 @@ using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Economy;
+using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Infrastructure.Config;
 using Carbon.Testing;
@@ -40,7 +41,7 @@ internal sealed class ReloadFixture : IDisposable
         this.WriteScript("""{"version":1,"rules":[]}""");
 
         this.Config = GameConfigStore.Load(
-            _configDir, Program.ServerOnlyDocuments, Path.Combine(_root, "mods"), operatorDocuments: Program.OperatorDocuments);
+            _configDir, ContentStep.ServerOnlyDocuments, Path.Combine(_root, "mods"), operatorDocuments: ContentStep.OperatorDocuments);
         ServerGameConfig data = ServerGameConfig.Load(this.Config.Catalog);
         this.World = TestWorld.Create(new TestSinks(), d => d with
         {

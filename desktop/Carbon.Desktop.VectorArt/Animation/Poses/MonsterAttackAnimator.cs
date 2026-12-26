@@ -8,9 +8,9 @@ using Carbon.Desktop.Abstractions.World.Combat;
 namespace Carbon.Desktop.VectorArt.Animation.Poses;
 
 /// <summary>
-/// Maps server attack phases onto monster rig clips: picks a distinct clip per attack kind
-/// (the rig's <c>meleeClip</c> or <c>attack</c> melee, <c>attack_bow</c> / <c>attack_cast</c> shot, <c>attack_spell</c> spell,
-/// <c>attack_leap</c> leap) and converts (phase, phase progress) into normalized clip time using the clip's
+/// Maps server attack phases onto monster rig clips: picks a clip for each way of striking
+/// (the rig's <c>meleeClip</c> or <c>attack</c> swing, <c>attack_slam</c> slam, <c>attack_bow</c> / <c>attack_cast</c> shot,
+/// <c>attack_spell</c> spell, <c>attack_leap</c> leap) and converts (phase, phase progress) into normalized clip time using the clip's
 /// <see cref="AttackPhaseMarks"/>, so animation beats line up with the server timeline for any profile duration.
 /// </summary>
 public static class MonsterAttackAnimator
@@ -30,25 +30,35 @@ public static class MonsterAttackAnimator
         attack.IsActive && attack.Direction.LengthSquared() > 1e-4f ? Vector2.Normalize(attack.Direction) : movementFacing;
 
     /// <summary>
-    /// Resolves the clip a monster plays for <paramref name="attackKind"/>, falling back to <see cref="FallbackClip"/>.
+    /// Resolves the clip a monster plays for <paramref name="way"/>. Every shipped rig has a clip of its own for each way
+    /// it strikes; a mod's rig that lacks one plays <see cref="FallbackClip"/>.
     /// </summary>
-    /// <param name="rig">Monster rig (its <see cref="CompiledVectorRig.MeleeClip"/> picks the melee clip).</param>
-    /// <param name="attackKind">Attack kind.</param>
+    /// <param name="rig">Monster rig (its <see cref="CompiledVectorRig.MeleeClip"/> picks the swing's clip).</param>
+    /// <param name="way">How the attack strikes.</param>
     /// <returns>A clip name the rig provides (or <see cref="FallbackClip"/>).</returns>
-    public static string ResolveClip(CompiledVectorRig rig, AttackKind attackKind)
+    public static string ResolveClip(CompiledVectorRig rig, BlowWay way)
     {
         ArgumentNullException.ThrowIfNull(rig);
 
-        string preferred = attackKind switch
+        string preferred = way switch
         {
-            AttackKind.Melee => rig.MeleeClip ?? FallbackClip,
-            AttackKind.Projectile => rig.TryGetAnimation("attack_bow", out _) ? "attack_bow" : "attack_cast",
-            AttackKind.Spell => rig.TryGetAnimation("attack_spell", out _) ? "attack_spell" : "attack_cast",
-            AttackKind.Leap => "attack_leap",
+            BlowWay.Swing => rig.MeleeClip ?? FallbackClip,
+            BlowWay.Slam => "attack_slam",
+            BlowWay.Shot => DrawsBow(rig) ? "attack_bow" : "attack_cast",
+            BlowWay.Spell => rig.TryGetAnimation("attack_spell", out _) ? "attack_spell" : "attack_cast",
+            BlowWay.Leap => "attack_leap",
             _ => FallbackClip,
         };
 
         return rig.TryGetAnimation(preferred, out _) ? preferred : FallbackClip;
+    }
+
+    /// <summary>Gets whether <paramref name="rig"/> shoots with a bow: it has a clip for drawing one.</summary>
+    /// <param name="rig">Monster rig.</param>
+    public static bool DrawsBow(CompiledVectorRig rig)
+    {
+        ArgumentNullException.ThrowIfNull(rig);
+        return rig.TryGetAnimation("attack_bow", out _);
     }
 
     /// <summary>Share of the wind-up after which a rig with <see cref="CompiledVectorRig.WindupTremble"/> trembles.</summary>

@@ -22,22 +22,22 @@ internal static class LaunchCheck
             (string.IsNullOrWhiteSpace(database.ConnectionString) ||
              string.Equals(database.ConnectionString, HostRuntimeOptions.DefaultSqliteConnectionString, StringComparison.Ordinal)))
         {
-            throw new InvalidOperationException(
+            throw new RefusedSettingException(
                 "CARBON_DB_PROVIDER=postgres needs CARBON_DB_CONNECTION (an Npgsql connection string); there is no default. Leave CARBON_DB_PROVIDER unset for the local SQLite file.");
         }
 
         if (launch.Listeners.UdpPort == 0)
         {
-            throw new InvalidOperationException("HostRuntime.UdpPort must be between 1 and 65535.");
+            throw new RefusedSettingException("HostRuntime.UdpPort must be between 1 and 65535.");
         }
 
         if (launch.Entropy.EpochSeconds <= 0)
         {
-            throw new InvalidOperationException("HostRuntime.GameplayEpochSeconds must be greater than 0.");
+            throw new RefusedSettingException("HostRuntime.GameplayEpochSeconds must be greater than 0.");
         }
 
         return launch.Accounts.MaxRegistrationsPerAddress < 0
-            ? throw new InvalidOperationException("HostRuntime.MaxRegistrationsPerAddress must be 0 (no limit) or greater.")
+            ? throw new RefusedSettingException("HostRuntime.MaxRegistrationsPerAddress must be 0 (no limit) or greater.")
             : launch with { Database = database };
     }
 }

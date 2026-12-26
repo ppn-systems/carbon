@@ -69,7 +69,6 @@ using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
@@ -432,13 +431,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Free(nameof(Bosses.WorldBossSession), Zone, _worldBoss.Reset)
             .Free(nameof(SeasonSession), Zone, _season.Reset)
             .Free(nameof(TowerSession), Gone, _tower.Reset)
-            .Free(nameof(TowerSession), Partings.Journey, (in to) =>
-            {
-                if (!string.Equals(to.WorldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal))
-                {
-                    _tower.LeaveArena();
-                }
-            })
+            .Free(nameof(TowerSession), Partings.Journey, (in to) => _tower.LeaveArenaUnlessTo(to.WorldId))
             .Free(nameof(RiftSession), Gone, _rift.Reset)
             .Free(nameof(TravelSession), Gone, _travel.Reset)
             .Free(nameof(DefenceSession), Zone, _defence.Reset)
@@ -452,8 +445,8 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Locked("zone", Partings.SignOut, _zone.ResetLocked)
             .Locked("drawn", Partings.SignOut | Partings.Entry | Partings.Journey, _feedback.ForgetDrawnLocked)
             .Locked("notices", Partings.SignOut | Partings.Entry, _feedback.ForgetNoticesLocked)
-            .Locked("changedChunks", Partings.SignOut | Partings.Arrival, _world.Changed.Clear)
-            .Locked("chunkRequests", Partings.Arrival, _zone.ResetRequests)
+            .Locked("changedChunks", Partings.SignOut | Partings.Arrival | Partings.Answer, _world.Changed.Clear)
+            .Locked("chunkRequests", Partings.Arrival | Partings.Answer, _zone.ResetRequests)
             .Locked("bag", Partings.SignOut | Partings.Entry, _filling.ForgetLocked)
             .Locked("prediction", Partings.SignOut, _movement.ResetLocked)
             .Locked("world", Partings.SignOut, _world.LeaveLocked)
@@ -572,13 +565,40 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
     public ISkillWaitsView Waits => _local.Waits;
 
     /// <inheritdoc/>
-    public ushort LocalTrainingSkillId => _local.Growth.TrainingSkillId;
+    public ushort LocalTrainingSkillId
+    {
+        get
+        {
+            lock (_world.Gate)
+            {
+                return _local.Growth.TrainingSkillId;
+            }
+        }
+    }
 
     /// <inheritdoc/>
-    public byte LocalTrainingTargetRank => _local.Growth.TrainingTargetRank;
+    public byte LocalTrainingTargetRank
+    {
+        get
+        {
+            lock (_world.Gate)
+            {
+                return _local.Growth.TrainingTargetRank;
+            }
+        }
+    }
 
     /// <inheritdoc/>
-    public long LocalTrainingFinishUtcMs => _local.Growth.TrainingFinishUtcMs;
+    public long LocalTrainingFinishUtcMs
+    {
+        get
+        {
+            lock (_world.Gate)
+            {
+                return _local.Growth.TrainingFinishUtcMs;
+            }
+        }
+    }
 
     /// <inheritdoc/>
     public uint GetAttributePoints(PrimaryAttributeId attribute)

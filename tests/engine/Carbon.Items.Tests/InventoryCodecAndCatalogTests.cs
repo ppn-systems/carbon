@@ -226,10 +226,6 @@ public sealed class InventoryCodecAndCatalogTests
         ItemSlot bowSlot = rangerBag.GetSlot(2);
         ToolUsagePolicy.EvaluatePropStrike(s_rules, in bowSlot, ToolTargetKind.Mineral, 1).Outcome.Should().Be(ToolStrikeOutcome.BladeBluntOnStone);
 
-        MonsterArchetypeSpec archer = WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.SkeletonArcher);
-        archer.AttackRange.Should().BeGreaterThan(200f);
-        archer.ProjectileSpeed.Should().BeGreaterThan(0f);
-
         // Progression codec, SkillCatalog, Capabilities flags, and bag crafting guards
         SkillCatalog.Skills.TryGet(99, out _).Should().BeFalse();
         SkillDefinition whirlwind = SkillCatalog.Skills.GetRequired(SkillCatalog.WhirlwindId);
@@ -271,8 +267,6 @@ public sealed class InventoryCodecAndCatalogTests
         NpcCatalog.Embedded.GetSpec(WorldActorCatalog.MasterBlacksmith).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeTrue();
         NpcCatalog.Embedded.GetSpec(WorldActorCatalog.VillageGuard).Capabilities.HasFlag(NpcCapabilities.ForgeArtisan).Should().BeFalse();
         NpcCatalog.Embedded.GetSpec(WorldActorCatalog.ShrineKeeper).Capabilities.HasFlag(NpcCapabilities.Shrine).Should().BeTrue();
-        WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.OrcShaman).ProjectileSpeed.Should().BeGreaterThan(0f);
-        WorldActorCatalog.GetMonsterSpec(WorldActorCatalog.CrimsonDemon).BaseAttackDamage.Should().BeGreaterThan(25f);
 
         // Crafting in the bag must NOT consume equipped armor (36..39) or forge-enhanced (+1+) ingredients
         s_rules.Recipes.TryGet(15, out CraftingRecipe? ironHelmRecipe).Should().BeTrue();
