@@ -18,7 +18,7 @@ internal sealed class PetParts
             built.Creature.CreatureContent.Pets,
             new Pets.TameSearch(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Arena.LivingMonsters, built.Treasure.TreasureGuards, built.Character.Combat, built.Ground.PartyShare, built.Dependencies.TileSize, WorldLayers.Monster),
             petBag, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Entropy, built.Ground.Clock, built.Character.PlayerDeeds, built.Character.Changes, built.Ground.Traits.IsArena);
-        Pets.PetDistraction petDistraction = new(built.Ground.Simulation, built.Arena.LivingMonsters, built.Environment.WorldBoss, built.Ground.Clock, built.Dependencies.TickRate);
+        Pets.PetDistraction petDistraction = new(built.Ground.Simulation, built.Arena.LivingMonsters, built.Environment.BossFight, built.Ground.Clock, built.Dependencies.TickRate);
         Pets.PetTraits petTraits = new(
             new Pets.PetFetch(built.Creature.LyingLoot, built.Arena.LootPickup, built.Ground.Clock, built.Dependencies.TileSize, AuthoritativeWorld.DefaultEntityRadius),
             new Pets.PetLookout(built.Ground.Simulation, built.Arena.LivingMonsters, built.Ground.ChunkWorld, built.Dependencies.TileSize, WorldLayers.Monster),
@@ -29,8 +29,8 @@ internal sealed class PetParts
             built.Ground.Simulation,
             new Pets.PetPursuit(built.Ground.Simulation, built.Arena.LivingMonsters, built.Character.Combat, built.Ground.Clock, built.Dependencies.TileSize),
             new Pets.PetMovement(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TickRate),
-            new Pets.PetWounds(built.Ground.Simulation, built.Environment.WorldBoss, petVitals, this.PetSpawner, built.Ground.Time, built.Ground.Clock, built.Dependencies.TickRate),
-            new Pets.PetBite(built.Character.Combat, built.Ground.Tables, new Pets.PetSlow(built.Character.StatusEffects, built.Arena.LivingMonsters, built.Environment.WorldBoss), built.Ground.Clock, built.Dependencies.TickRate),
+            new Pets.PetWounds(built.Ground.Simulation, built.Environment.BossFight, petVitals, this.PetSpawner, built.Ground.Time, built.Ground.Clock, built.Dependencies.TickRate),
+            new Pets.PetBite(built.Character.Combat, built.Ground.Tables, new Pets.PetSlow(built.Character.StatusEffects, built.Arena.LivingMonsters, built.Environment.BossFight), built.Ground.Clock, built.Dependencies.TickRate),
             built.Ground.Clock, built.Dependencies.TickRate);
         this.PetStep = new Pets.PetStep(
             built.Creature.CreatureContent.Pets, built.Ground.Players, built.Ground.Simulation,

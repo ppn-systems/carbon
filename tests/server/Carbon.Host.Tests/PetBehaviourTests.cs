@@ -78,7 +78,7 @@ public sealed class PetBehaviourTests
         hero.Pets.TryAdd(103).Should().BeTrue("the frost wolf slows");
         hero.Pets.TryChoose(0).Should().BeTrue();
         f.Step(1);
-        Entity target = boss ? f.World.WorldBoss.WorldBossEntity : Golem(f.World, f.World.Simulation.Entities.GetTransform(hero.Entity).Position + new Vector2(32f, 0f));
+        Entity target = boss ? f.World.BossFight.Entity : Golem(f.World, f.World.Simulation.Entities.GetTransform(hero.Entity).Position + new Vector2(32f, 0f));
         hero.Companion.Aim.NoteStruck(target, ulong.MaxValue);
         float before = f.World.Simulation.Entities.GetHealth(target).Current;
 
@@ -170,12 +170,12 @@ public sealed class PetBehaviourTests
         f.Step(1);
         foreach (PlayerState hero in heroes)
         {
-            hero.Companion.Aim.NoteStruck(f.World.WorldBoss.WorldBossEntity, ulong.MaxValue);
+            hero.Companion.Aim.NoteStruck(f.World.BossFight.Entity, ulong.MaxValue);
         }
 
         f.Step(5 * TickRate);
 
-        float[] damage = [.. heroes.Select(hero => f.World.WorldBoss.WorldBossShareOf(hero.SourceCharacter.Id).Damage)];
+        float[] damage = [.. heroes.Select(hero => f.World.BossFight.ShareOf(hero.SourceCharacter.Id).Damage)];
         damage.Should().OnlyContain(d => d > 0f);
         damage.Sum().Should().BeApproximately(before - f.BossHealth, 0.5f);
     }

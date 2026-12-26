@@ -16,7 +16,7 @@ namespace Carbon.Application.World.Pets;
 internal sealed class PetWounds
 {
     private readonly WorldSimulation _simulation;
-    private readonly WorldBossService _boss;
+    private readonly WorldBossFight _boss;
     private readonly PetVitals _vitals;
     private readonly PetSpawner _spawner;
     private readonly TimeProvider _time;
@@ -25,7 +25,7 @@ internal sealed class PetWounds
 
     public PetWounds(
         WorldSimulation simulation,
-        WorldBossService boss,
+        WorldBossFight boss,
         PetVitals vitals,
         PetSpawner spawner,
         TimeProvider time,
