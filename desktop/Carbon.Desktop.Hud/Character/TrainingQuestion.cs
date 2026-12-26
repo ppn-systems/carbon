@@ -4,6 +4,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
@@ -98,7 +99,7 @@ internal sealed class TrainingQuestion
         TextArg name = new("name", _skillNames.Text(skill.Code, skill.DisplayName));
         TextArg rank = new("rank", world.Growth.TrainingTargetRank);
         string body = skipping
-            ? _body.Format("skill_master.skip_confirm_body", name, rank, new TextArg("diamonds", SkillMasterModalWidget.SkipCost(world)))
+            ? _body.Format("skill_master.skip_confirm_body", name, rank, new TextArg("diamonds", SkillDrill.Of(world).Diamonds))
             : _body.Format("skill_master.cancel_confirm_body", name, rank, TextArg.Compact("tn", SpentPotential(world, skill)));
         return new UiDialogContent(
             GameText.Get(skipping ? "skill_master.skip_confirm_title" : "skill_master.cancel_confirm_title"),
@@ -112,5 +113,5 @@ internal sealed class TrainingQuestion
     }
 
     private bool CanConfirm(IWorldReadModel world) =>
-        this.Operation != SkillTrainingOp.SkipWithDiamonds || SkillMasterModalWidget.CanPaySkip(world);
+        this.Operation != SkillTrainingOp.SkipWithDiamonds || SkillDrill.Of(world).CanPay;
 }

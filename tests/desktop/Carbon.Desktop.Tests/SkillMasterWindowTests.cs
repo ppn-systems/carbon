@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Windows;
 using System;
 using Carbon.Desktop.Abstractions.Session;
@@ -49,9 +50,9 @@ public sealed class SkillMasterWindowTests
     public void Finish_IsClickableOnlyWhenTheDiamondsCoverIt(long diamonds, string expected)
     {
         _world.LocalPlayerDiamonds.Returns(diamonds);
-        SkillMasterModalWidget.SkipCost(_world).Should().BePositive();
+        SkillDrill.Of(_world).Diamonds.Should().BePositive();
 
-        this.Click(SkillMasterModalWidget.GetSkipButtonRect).ToString().Should().Be(expected);
+        this.Click(static l => l.SkipButton).ToString().Should().Be(expected);
     }
 
     [Theory]
@@ -84,8 +85,7 @@ public sealed class SkillMasterWindowTests
         hud.SkillMasterWindow.Open(9UL);
         ManualClock clock = new();
         hud.SkillMasterWindow.Time = clock;
-        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
-        RectangleF cancel = SkillMasterModalWidget.GetCancelButtonRect(in layout);
+        RectangleF cancel = SkillWindowLayout.For(Width, Height, strip: false).CancelButton;
         RectangleF confirm = UiDialogLayout.For(Width, Height, hasCell: false, hasStepper: false).Confirm;
 
         void Press(RectangleF button)
@@ -109,8 +109,7 @@ public sealed class SkillMasterWindowTests
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), state);
         hud.SkillMasterWindow.Open(9UL);
-        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
-        RectangleF cancel = SkillMasterModalWidget.GetCancelButtonRect(in layout);
+        RectangleF cancel = SkillWindowLayout.For(Width, Height, strip: false).CancelButton;
         HudWindowInput press = new(new Vector2(cancel.X + 1f, cancel.Y + 1f), Width, Height, LeftPressed: true);
         hud.Input.DeliverInput(_world, in press);
         IWorldSession session = QuietWorld.For<IWorldSession>();
@@ -136,12 +135,9 @@ public sealed class SkillMasterWindowTests
         question.Click(_world, new Vector2(confirm.X + 1f, confirm.Y + 1f), Width, Height, now: 2.0).Should().BeFalse();
     }
 
-    private SkillMasterModalWidget.ActionKind Click(LayoutRect button)
+    private SkillMasterModalWidget.ActionKind Click(Func<SkillWindowLayout, RectangleF> button)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
-        RectangleF rect = button(in layout);
+        RectangleF rect = button(SkillWindowLayout.For(Width, Height, strip: false));
         return new SkillMasterModalWidget().TryHandleClick(_world, new Vector2(rect.X + 1f, rect.Y + 1f), Width, Height, out _);
     }
-
-    private delegate RectangleF LayoutRect(in PlayerModalLayout layout);
 }

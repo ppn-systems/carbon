@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Character.Skills;
 using System.Numerics;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Ui.Skin;
@@ -38,18 +39,24 @@ public sealed class CharacterSkillNightGlassTests
         PlayerModalTabs.GetBackToInventoryButtonRect(in skills).Right.Should().BeLessThanOrEqualTo(Close(in skills).X);
     }
 
-    [Fact]
-    public void SkillMasterTrainButtons_SitBesideTheNameAndTheCardsClearTheStrip()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SkillWindows_TheWallThePageAndTheStripStandApart(bool strip)
     {
-        PlayerModalLayout layout = PlayerModalTabs.ComputeSkillsLayout(Width, Height);
-        RectangleF card = ClassSkillsLayout.GetCardRect(in layout, 0);
-        RectangleF button = ClassSkillsLayout.GetTrainButtonRect(in layout, 0);
+        SkillWindowLayout layout = SkillWindowLayout.For(Width, Height, strip);
+        RectangleF wall = layout.Wall;
+        RectangleF page = layout.Page;
 
-        button.Y.Should().BeGreaterThanOrEqualTo(card.Y);
-        button.Bottom.Should().BeLessThanOrEqualTo(card.Y + 28f, "the summary and requirement rows below use the card's whole width");
-        button.Right.Should().BeLessThanOrEqualTo(card.Right);
-        ClassSkillsLayout.GetCardRect(in layout, ClassSkillsLayout.MaxRenderedCards - 1).Bottom
-            .Should().BeLessThanOrEqualTo(ClassSkillsLayout.GetBarStripRect(in layout).Y);
+        wall.Right.Should().BeLessThan(page.X);
+        layout.SkillCell(passive: false, 9).Bottom.Should().BeLessThanOrEqualTo(layout.SectionTitle(passive: true).Y);
+        layout.SkillCell(passive: true, 5).Bottom.Should().BeLessThanOrEqualTo(wall.Bottom);
+        layout.SkillCell(passive: false, 4).Right.Should().BeLessThanOrEqualTo(wall.Right);
+        layout.Need(3).Bottom.Should().BeLessThanOrEqualTo(strip ? page.Bottom : layout.TrainButton.Y);
+        if (strip)
+        {
+            wall.Bottom.Should().BeLessThan(layout.Strip.Y);
+        }
     }
 
     private static RectangleF Close(in PlayerModalLayout layout) =>

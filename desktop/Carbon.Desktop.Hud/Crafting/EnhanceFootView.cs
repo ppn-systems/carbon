@@ -9,13 +9,13 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Enhancement;
 using static Carbon.Desktop.Hud.Crafting.EnhanceLayout;
 using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
@@ -106,7 +106,7 @@ internal sealed class EnhanceFootView
             if (art.TryGetItem(table.Protections[i].ItemId, out CompiledItemVectorArt? scroll))
             {
                 Vector2 at = new(chip.X + MathF.Floor(chip.Width * 0.5f) - 14f, chip.Y + (chip.Height * 0.5f));
-                GearIcon.Draw(frame.Window.Geometry, scroll, at, 18f, 0, default, frame.Window.AnimTime, frame.Sheen);
+                InterfaceArt.Gear(frame.Window.Geometry, scroll, at, 18f, 0, default, frame.Window.AnimTime, frame.Sheen);
             }
         }
     }

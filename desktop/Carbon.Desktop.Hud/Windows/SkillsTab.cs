@@ -3,6 +3,7 @@
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Elements;
 
 namespace Carbon.Desktop.Hud.Windows;
@@ -21,7 +22,13 @@ public sealed class SkillsTab : HudPlayerTab
 
     internal override PlayerModalTab Tab => PlayerModalTab.Skills;
 
-    internal override void Render(in HudWindowFrame f) => _widget.Render(in f, _surface.State.PointerDown);
+    internal override void Render(in HudWindowFrame f)
+    {
+        SkillMomentStyle style = SkillMomentStyle.Of(_surface, f.ReduceMotion);
+        _widget.Render(in f, _surface.State.PointerDown, in style);
+    }
+
+    internal override void OnActivated() => _widget.Open();
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => ClassSkillsModalWidget.TryHitTestCloseButton(mouse, width, height);
 
@@ -47,8 +54,7 @@ public sealed class SkillsTab : HudPlayerTab
             this.Window!.ReturnToInventoryOnClose = false;
             this.Window!.ActiveTab = PlayerModalTab.Inventory;
         }
-        else if ((right || !_widget.TrySwitchTab(p.Mouse, p.ViewportWidth, p.ViewportHeight)) &&
-                 _widget.TryHandleBarAssignmentClick(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, right, out byte slot, out ushort skill))
+        else if (_widget.TryHandleClick(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, right, out byte slot, out ushort skill))
         {
             _ = session.Growth.TryEquipSkillSlot(slot, skill);
         }
@@ -57,5 +63,5 @@ public sealed class SkillsTab : HudPlayerTab
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
-        ClassSkillsModalWidget.CollectFocus(targets, width, height);
+        _widget.CollectFocus(targets, world, width, height);
 }

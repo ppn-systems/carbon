@@ -13,13 +13,12 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Rendering;
-using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Config;
+using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Character;
 
@@ -32,7 +31,8 @@ internal sealed class SheetHeroCard
     private readonly PortraitBust _bust = new();
     private readonly CachedLabel<(string TitleId, string RealmCode, int Version)> _title = new();
     private readonly CachedLabel<(int Level, int Version)> _level = new();
-    private readonly CachedLabel<(ulong Power, int Version)> _power = new();
+    private readonly FittedAmount _power = new("character.power_exact", "power");
+    private readonly PowerWayTip _way = new();
 
     /// <summary>Gets the level line of the sheet, formatted again only when it changes.</summary>
     public string LevelText(int level) => _level.Get(
@@ -59,7 +59,7 @@ internal sealed class SheetHeroCard
         float scale = layout.Window.Scale;
         if (art is not null && CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out CompiledVectorRig? rig, out CharacterPalette palette) && rig is not null)
         {
-            VectorRigRenderer.DrawPortraitRig(batch, _bust.Of(rig), well.Center + new Vector2(0f, 3f * scale), 60f * scale, Direction8.South, "idle", animTime, palette: palette, art: art);
+            InterfaceArt.Portrait(batch, _bust.Of(rig), well.Center + new Vector2(0f, 3f * scale), 60f * scale, art, animTime, palette: palette);
         }
 
         byte tier = world.Progression?.Current?.PowerRealms.ResolveTier(world.LocalPlayerPower) ?? 1;
@@ -78,9 +78,7 @@ internal sealed class SheetHeroCard
         string title = _title.Get(
             (world.Achievements.View.TitleId, realm?.Code ?? "forsaken_stray", GameText.Current.Version),
             static k => k.TitleId.Length > 0 ? AchievementText.Title(k.TitleId) : GameText.PowerRealmName(k.RealmCode));
-        string power = _power.Get(
-            (world.LocalPlayerPower, GameText.Current.Version),
-            static k => GameText.Format("character.power_exact", TextArg.Compact("power", k.Power)));
+        string power = _power.Get(world.LocalPlayerPower, layout.Beside(2).Width, font, UiMetrics.CaptionScale);
 
         RectangleF line = layout.Name;
         SheetText.Draw(spriteBatch, font, name, line.X, line.Y, line.Width, UiPalette.TextWarm, NameScale(font, name, line.Width));
@@ -90,5 +88,10 @@ internal sealed class SheetHeroCard
         SheetText.Draw(spriteBatch, font, this.LevelText(level), line.X, line.Y, line.Width, UiPalette.TextMuted, UiMetrics.CaptionScale);
         line = layout.Beside(2);
         SheetText.Draw(spriteBatch, font, power, line.X, line.Y, line.Width, UiPalette.TextPrimary, UiMetrics.CaptionScale);
+        if (_way.Missing(world.LocalPlayerPower, world.Progression?.Current) is { Length: > 0 } missing)
+        {
+            line = layout.Way;
+            SheetText.Draw(spriteBatch, font, missing, line.X, line.Y, line.Width, UiPalette.TextMuted, UiMetrics.CaptionScale);
+        }
     }
 }

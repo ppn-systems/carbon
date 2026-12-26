@@ -20,8 +20,14 @@ internal sealed class SheetTips
 {
     private readonly PotentialHeader _potential;
     private readonly CachedLabel<Key> _text = new();
+    private readonly Func<Key, string> _write;
+    private readonly PowerWayTip _way = new();
 
-    public SheetTips(PotentialHeader potential) => _potential = potential;
+    public SheetTips(PotentialHeader potential)
+    {
+        _potential = potential;
+        _write = key => Write(in key, _way);
+    }
 
     /// <summary>Gets what <paramref name="mouse"/> rests on.</summary>
     public SheetTipTarget At(BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout, Vector2? mouse)
@@ -82,28 +88,17 @@ internal sealed class SheetTips
         uint points = target.Kind == SheetTipKind.Attribute ? world.Growth.GetAttributePoints(CharacterStatsPreview.Attributes[target.Index]) : 0U;
         Key key = new(
             target.Kind, target.Index, preview.Current, preview.Level, config, points, world.LocalPlayerPotential, world.LocalPlayerPower, GameText.Current.Version);
-        return _text.Get(key, static k => Write(in k));
+        return _text.Get(key, _write);
     }
 
-    private static string Write(in Key k) => k.Kind switch
+    private static string Write(in Key k, PowerWayTip way) => k.Kind switch
     {
         SheetTipKind.Value => SheetValues.All[k.Index].Tip(new SheetReading(k.Stats, k.Config, k.Level)),
         SheetTipKind.Attribute => Attribute(in k),
         SheetTipKind.Potential => GameText.Format("character.potential_exact", new TextArg("tn", k.Potential)),
-        SheetTipKind.Power => Way(in k),
+        SheetTipKind.Power => way.Text(k.Power, k.Config),
         SheetTipKind.None or _ => string.Empty,
     };
-
-    private static string Way(in Key k)
-    {
-        string power = GameText.Format("character.power_exact", new TextArg("power", k.Power));
-        return k.Config.PowerRealms.ProgressOf(k.Power).Next is not { } next
-            ? power
-            : power + "\n" + GameText.Format(
-                "character.attr_need_realm",
-                new TextArg("realm", GameText.PowerRealmName(next.Code)),
-                new TextArg("sm", next.MinPower));
-    }
 
     // What one point gives, what the spent ones gave, and the realm that lets the attribute go further.
     private static string Attribute(in Key k)

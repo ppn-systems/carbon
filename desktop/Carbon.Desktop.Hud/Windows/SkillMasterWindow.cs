@@ -5,6 +5,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Elements;
 
 namespace Carbon.Desktop.Hud.Windows;
@@ -31,6 +32,7 @@ public sealed class SkillMasterWindow : HudWindow
     public void Open(ulong npcNetworkId)
     {
         this.NpcNetworkId = npcNetworkId;
+        _widget.Open();
         this.Registry.Open(this);
     }
 
@@ -48,7 +50,8 @@ public sealed class SkillMasterWindow : HudWindow
         f.DrawScrim(138);
         Vector2? mouse = _confirm.IsOpen ? null : f.Mouse;
         HudWindowFrame behind = f with { Mouse = mouse };
-        _widget.Render(in behind, _surface.State.PointerDown);
+        SkillMomentStyle style = SkillMomentStyle.Of(_surface, f.ReduceMotion);
+        _widget.Render(in behind, _surface.State.PointerDown, in style);
         _confirm.Draw(in f, _surface.State.PointerDown);
     }
 
@@ -122,6 +125,6 @@ public sealed class SkillMasterWindow : HudWindow
             return;
         }
 
-        SkillMasterModalWidget.CollectFocus(targets, width, height);
+        _widget.CollectFocus(targets, world, width, height);
     }
 }

@@ -1,35 +1,29 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Hud.Inventory;
 
 /// <summary>
-/// The buttons of the inventory window: which a page offers and where, their words, whether they are lit and enabled. The
-/// close cross is drawn by the window's frame; the others exist on the bag page only.
+/// The buttons of the inventory window: which a page offers and where, and the drawing of the signs of its title row. The
+/// close cross is drawn by the window's frame; the signs exist on the bag page only.
 /// </summary>
 internal sealed class InventoryButtons
 {
-    // The order they are drawn in.
-    private static readonly InventoryButton[] s_drawn =
-        [InventoryButton.Potentials, InventoryButton.Sort, InventoryButton.QuickStack, InventoryButton.Skills];
-
-    // The order the keyboard walks them in.
+    // The order the keyboard walks them in is the order the title row is read in.
     private static readonly InventoryButton[] s_focused =
-        [InventoryButton.Potentials, InventoryButton.Skills, InventoryButton.Sort, InventoryButton.QuickStack, InventoryButton.Close];
+        [InventoryButton.Potentials, InventoryButton.Skills, InventoryButton.QuickStack, InventoryButton.Sort, InventoryButton.Close];
 
-    private readonly List<SkillDefinition> _skillScratch = new(8);
+    private const float DotSide = 5f;
+    private const int SignGrow = 2;
 
     public static bool Offers(in InventoryPage page, InventoryButton button) => button == InventoryButton.Close || page.ShowsBag;
 
@@ -63,10 +57,11 @@ internal sealed class InventoryButtons
         }
     }
 
-    public void DrawSkin(
-        SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldReadModel world, in InventoryPage page, Vector2? mouse, bool pointerDown)
+    public static void DrawSkin(
+        SpriteBatch spriteBatch, NineSliceUiSkin skin, BagSigns signs, IWorldReadModel world, in InventoryPage page, Vector2? mouse, bool pointerDown)
     {
-        foreach (InventoryButton button in s_drawn)
+        ArgumentNullException.ThrowIfNull(signs);
+        for (InventoryButton button = InventoryButton.Potentials; button < InventoryButton.Close; button++)
         {
             if (!Offers(in page, button))
             {
@@ -74,55 +69,26 @@ internal sealed class InventoryButtons
             }
 
             RectangleF rect = Rect(in page, button);
-            (_, bool lit, bool enabled) = this.Describe(world, button);
-            UiButton.Draw(
-                spriteBatch, skin, in rect, lit ? UiButtonKind.Primary : UiButtonKind.Secondary,
-                UiButton.Resolve(in rect, mouse, pointerDown, enabled));
-        }
-    }
-
-    public void DrawText(
-        SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in InventoryPage page, Vector2? mouse, bool pointerDown)
-    {
-        ArgumentNullException.ThrowIfNull(font);
-        foreach (InventoryButton button in s_drawn)
-        {
-            if (!Offers(in page, button))
+            BagSignState state = signs.Of(world, button);
+            UiButtonState pressed = UiButton.Resolve(in rect, mouse, pointerDown, state.Enabled);
+            UiButton.Draw(spriteBatch, skin, in rect, UiButtonKind.Secondary, pressed);
+            RectangleF face = UiButton.LabelRect(in rect, pressed);
+            UiPixelGlyphs.Draw(spriteBatch, skin, Glyph(button), face.Center, UiButton.TextColor(pressed), SignGrow);
+            if (state.Lit)
             {
-                continue;
+                // A shape, not a colour alone: the dot says that something waits, and the tip says what.
+                RectangleF dot = new(face.Right - DotSide - 1f, face.Y + 1f, DotSide, DotSide);
+                skin.DrawFill(spriteBatch, new RectangleF(dot.X - 1f, dot.Y - 1f, dot.Width + 2f, dot.Height + 2f), UiPalette.TextOutline);
+                skin.DrawFill(spriteBatch, in dot, button == InventoryButton.Potentials ? UiPalette.SuccessText : UiPalette.Ember);
             }
-
-            RectangleF rect = Rect(in page, button);
-            (string word, _, bool enabled) = this.Describe(world, button);
-            UiButtonState state = UiButton.Resolve(in rect, mouse, pointerDown, enabled);
-            RectangleF at = UiButton.LabelRect(in rect, state);
-            UiText.DrawCenteredText(
-                spriteBatch,
-                font,
-                UiText.TruncateToWidth(font, GameText.Get(word), rect.Width - 8f, UiMetrics.BodyScale),
-                in at,
-                UiButton.TextColor(state),
-                UiPalette.TextOutline,
-                UiMetrics.BodyScale);
         }
     }
 
-    private (string Word, bool Lit, bool Enabled) Describe(IWorldReadModel world, InventoryButton button)
+    private static UiPixelGlyph Glyph(InventoryButton button) => button switch
     {
-        switch (button)
-        {
-            case InventoryButton.Potentials:
-                return ("inventory.potentials_btn", world.LocalPlayerPotential >= 100UL, true);
-            case InventoryButton.Sort:
-                return ("inventory.sort", false, true);
-            case InventoryButton.QuickStack:
-                return ("inventory.quick_stack", false, true);
-            case InventoryButton.Skills:
-            case InventoryButton.Close:
-            default:
-                bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _skillScratch);
-                bool training = hasClassSkills && world.Growth.TrainingSkillId != 0;
-                return (training ? "inventory.skills_btn_training" : "inventory.skills_btn", training, hasClassSkills);
-        }
-    }
+        InventoryButton.Potentials => UiPixelGlyph.Potential,
+        InventoryButton.Skills => UiPixelGlyph.OpenBook,
+        InventoryButton.QuickStack => UiPixelGlyph.IntoChest,
+        InventoryButton.Sort or InventoryButton.Close or _ => UiPixelGlyph.SortBars,
+    };
 }

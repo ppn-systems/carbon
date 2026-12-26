@@ -73,15 +73,15 @@ public sealed class WrittenNumberTests : IDisposable
     }
 
     [Theory]
-    [InlineData("en", 8.0, "Cooldown: 8 s")]
-    [InlineData("en", 7.5, "Cooldown: 7.5 s")]
-    [InlineData("vi", 8.0, "Hồi chiêu 8 giây")]
-    [InlineData("vi", 7.5, "Hồi chiêu 7,5 giây")]
+    [InlineData("en", 8.0, "8 s")]
+    [InlineData("en", 7.5, "7.5 s")]
+    [InlineData("vi", 8.0, "8 giây")]
+    [InlineData("vi", 7.5, "7,5 giây")]
     public void Cooldown_HasNoDecimalTail(string language, double seconds, string expected)
     {
         Speak(language);
 
-        GameText.Format("hud.skills.tip_cooldown", new TextArg("cd", seconds, decimals: 1)).Should().Be(expected);
+        GameText.Format("hud.skills.val_seconds", new TextArg("n", seconds, decimals: 1)).Should().Be(expected);
     }
 
     [Theory]

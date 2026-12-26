@@ -86,7 +86,7 @@ public sealed class InventoryHitRecordTests : BagRecordTestBase
 
     private static readonly Dictionary<string, string> s_answers = new(StringComparer.Ordinal)
     {
-        ["survival 1280"] = "0327693B2B6B7113",
+        ["survival 1280"] = "D9EF8C2CB7AB314E",
         ["creative BuildingAndStations 1280"] = "2429CBC462CA89B8",
         ["creative WeaponsAndTools 1280"] = "4A8D5E3D5B4AC15D",
         ["creative ArmorAndAccessories 1280"] = "221F9027A29E0101",
@@ -94,10 +94,10 @@ public sealed class InventoryHitRecordTests : BagRecordTestBase
         ["creative FoodAndAlchemy 1280"] = "C03F02883817F072",
         ["creative TomesAndSpecial 1280"] = "BE23DE62BCED9620",
         ["creative All 1280"] = "252E16B0F465BED5",
-        ["creative SurvivalInventory 1280"] = "B795CC7E77010BA4",
+        ["creative SurvivalInventory 1280"] = "5716873C1CEBB91A",
         ["scrolled 1280"] = "0F3E6AED899FA292",
         ["searched 1280"] = "BAB0F56E940942F5",
-        ["survival 1920"] = "4AAE38D9D3516C7B",
+        ["survival 1920"] = "8E8500ACD044DCAF",
         ["creative BuildingAndStations 1920"] = "98011F8A5B22CDCD",
         ["creative WeaponsAndTools 1920"] = "EF902DFD2D0DBC6A",
         ["creative ArmorAndAccessories 1920"] = "2703B4A9AC4B3296",
@@ -105,9 +105,9 @@ public sealed class InventoryHitRecordTests : BagRecordTestBase
         ["creative FoodAndAlchemy 1920"] = "383353DC5D188ABB",
         ["creative TomesAndSpecial 1920"] = "53855BEB116FE2EB",
         ["creative All 1920"] = "D58E62F717CB88D8",
-        ["creative SurvivalInventory 1920"] = "B7D3D86802290C4A",
+        ["creative SurvivalInventory 1920"] = "74F0501E3831D547",
         ["scrolled 1920"] = "1B6974AC600956E8",
         ["searched 1920"] = "0DEF18EB7D2988C4",
-        ["split dialog"] = "0D2F63D21F0D1399",
+        ["split dialog"] = "623321802377C8ED",
     };
 }
