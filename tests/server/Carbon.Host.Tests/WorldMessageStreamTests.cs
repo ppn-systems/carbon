@@ -491,7 +491,7 @@ public sealed partial class WorldMessageStreamTests
             Step(TickRate);
             this.Sink.Note($"switch {town.TrySeasonSwitch((ushort)Carbon.Contracts.Common.SeasonKind.None)}");
             Step(2 * TickRate);
-            ValueTask<WorldMutationOutcome> back = town.SubmitSeasonSwitchAsync(Hero, null);
+            ValueTask<WorldMutationOutcome> back = town.Features.SeasonRequests.SubmitSeasonSwitchAsync(Hero, null);
             Step(1);
             this.Sink.Note("queued switch", await back.ConfigureAwait(true));
             Step(2 * TickRate);

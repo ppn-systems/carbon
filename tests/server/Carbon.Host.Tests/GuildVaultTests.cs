@@ -671,10 +671,10 @@ public sealed class GuildVaultTests
     private static (int Slot, ItemSlot Item)[] Stacks(GuildVaultFixture f, int count) =>
         [.. Enumerable.Range(0, count).Select(i => (i, new ItemSlot(f.Sword, 1, (ulong)(1000 + i), 10f)))];
 
-    private sealed class TwoWorlds(WorldDirectory first, WorldDirectory second) : IGuildVaultWorld
+    private sealed class TwoWorlds(WorldDirectory first, WorldDirectory second) : IPreparedStepWorld<GuildVaultTicket>
     {
-        public ValueTask PrepareVaultAsync(GuildVaultTicket ticket) => (ticket.ConnectionId == 3UL ? second : first).PrepareVaultAsync(ticket);
+        public ValueTask PrepareAsync(GuildVaultTicket ticket) => (ticket.ConnectionId == 3UL ? second : first).VaultSteps.PrepareAsync(ticket);
 
-        public ValueTask CompleteVaultAsync(GuildVaultTicket ticket, bool committed) => first.CompleteVaultAsync(ticket, committed);
+        public ValueTask CompleteAsync(GuildVaultTicket ticket, bool committed) => first.VaultSteps.CompleteAsync(ticket, committed);
     }
 }

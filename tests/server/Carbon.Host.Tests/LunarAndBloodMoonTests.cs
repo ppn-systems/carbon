@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Testing;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -18,7 +19,6 @@ using Carbon.Contracts.Social;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Generators;
 using Carbon.Primitives.Random;
-using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -148,9 +148,9 @@ public sealed class LunarAndBloodMoonTests
         CommandCaller owner = new(connId, accountId, pState!.SourceCharacter.Name, ownerRole);
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = world,
-            Loop = world,
-            Sessions = world,
+            World = harness.Directory.Operator,
+            Loop = harness.Directory,
+            Sessions = harness.Directory,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,
@@ -190,8 +190,8 @@ public sealed class LunarAndBloodMoonTests
         startBlood.Code.Should().Be(CommandFeedbackCode.NightEventUpdated);
         startBlood.Args[0].Should().Be(CommandFeedbackTokens.BloodMoon);
         startBlood.Args[1].Should().Be(CommandFeedbackTokens.Active);
-        world.GetEnvironmentSnapshot().ActiveNightEvent.Should().Be(NightEventKind.BloodMoon);
-        world.GetEnvironmentSnapshot().NightEventPhase.Should().Be(NightEventPhase.Active);
+        world.Features.AdminReads.GetEnvironmentSnapshot().ActiveNightEvent.Should().Be(NightEventKind.BloodMoon);
+        world.Features.AdminReads.GetEnvironmentSnapshot().NightEventPhase.Should().Be(NightEventPhase.Active);
         sink.EnvironmentSyncs.Should().Contain(e =>
             e.ConnectionId == connId &&
             e.Environment.ActiveNightEvent == NightEventKind.BloodMoon &&
@@ -199,11 +199,11 @@ public sealed class LunarAndBloodMoonTests
 
         CommandOutcome clearBlood = await RunCommandAsync("/event clear").ConfigureAwait(true);
         clearBlood.IsError.Should().BeFalse();
-        world.GetEnvironmentSnapshot().ActiveNightEvent.Should().Be(NightEventKind.None);
+        world.Features.AdminReads.GetEnvironmentSnapshot().ActiveNightEvent.Should().Be(NightEventKind.None);
 
         CommandOutcome autoMoon = await RunCommandAsync("/moon auto").ConfigureAwait(true);
         autoMoon.IsError.Should().BeFalse();
         autoMoon.Args[1].Should().Be(CommandFeedbackTokens.Auto);
-        world.GetEnvironmentSnapshot().MoonPhaseOverride.Should().Be(WorldEnvironmentSync.AutoMoonPhase);
+        world.Features.AdminReads.GetEnvironmentSnapshot().MoonPhaseOverride.Should().Be(WorldEnvironmentSync.AutoMoonPhase);
     }
 }

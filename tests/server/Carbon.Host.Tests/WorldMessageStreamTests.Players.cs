@@ -152,7 +152,7 @@ public sealed partial class WorldMessageStreamTests
             async Task AdminAsync(WorldAdminActionKind kind, ulong actor, ulong target = 0UL, string s0 = "", float f0 = 0f, float f1 = 0f,
                 long i0 = 0L, long i1 = 0L, bool flag = false)
             {
-                ValueTask<WorldAdminOutcome> pending = world.SubmitAdminActionAsync(
+                ValueTask<WorldAdminOutcome> pending = world.Features.Admin.SubmitAdminActionAsync(
                     new WorldAdminRequest(kind, actor, target, s0, f0, f1, i0, i1, flag));
                 Step(1);
                 this.Sink.Note($"admin {kind}", await pending.ConfigureAwait(true));
@@ -253,18 +253,18 @@ public sealed partial class WorldMessageStreamTests
 
             // ---- chat: nearby, fees, notices ----
             List<ulong> near = [];
-            ValueTask<bool> nearby = world.CollectNearbyPlayersAsync(Ada, 100f, near);
-            ValueTask<bool> missing = world.CollectNearbyPlayersAsync(999UL, 100f, []);
-            ValueTask<bool> broke = world.TryChargeDiamondsAsync(Ada, 5);
+            ValueTask<bool> nearby = world.Features.Chat.CollectNearbyPlayersAsync(Ada, 100f, near);
+            ValueTask<bool> missing = world.Features.Chat.CollectNearbyPlayersAsync(999UL, 100f, []);
+            ValueTask<bool> broke = world.Features.Chat.TryChargeDiamondsAsync(Ada, 5);
             Step(1);
             this.Sink.Note($"nearby {await nearby.ConfigureAwait(true)}", near.OrderBy(c => c).ToArray(), await missing.ConfigureAwait(true));
             this.Sink.Note($"fee {await broke.ConfigureAwait(true)}");
             await AdminAsync(WorldAdminActionKind.ModifyDiamond, Ada, i0: 20).ConfigureAwait(true);
             await AdminAsync(WorldAdminActionKind.ModifyGold, Ada, i0: 5000).ConfigureAwait(true);
-            ValueTask<bool> paid = world.TryChargeDiamondsAsync(Ada, 5);
-            ValueTask<bool> gold = world.TryChargeGoldAsync(Ada, 100);
+            ValueTask<bool> paid = world.Features.Chat.TryChargeDiamondsAsync(Ada, 5);
+            ValueTask<bool> gold = world.Features.Chat.TryChargeGoldAsync(Ada, 100);
             Step(1);
-            this.Sink.Note($"fee {await paid.ConfigureAwait(true)}", await gold.ConfigureAwait(true), world.GuildCreateGold, world.GuildConfig.CreateGold);
+            this.Sink.Note($"fee {await paid.ConfigureAwait(true)}", await gold.ConfigureAwait(true), world.Features.Tables.Guild.CreateGold, world.Features.Tables.Guild.CreateGold);
 
             // ---- survival: meals, rest, rooms, spoilage, starvation ----
             world.Chunks.Buildings.ForcePlaceStructure(standX - 5, standY + 6, StructureKind.WoodBed);
@@ -518,19 +518,19 @@ public sealed partial class WorldMessageStreamTests
             Walk(Cat, new Vector2(1f, 0f), 30, sprint: true);
             this.Sink.Note($"flight {world.TrySetCreativeFlight(Cat, false)}", world.TrySetCreativeFlight(Cat, true));
             Step(TickRate);
-            this.Sink.Note("policy", world.EnforceSingleplayerGameModePolicy(allowCheats: false, GameMode.Survival, GameMode.Creative));
-            this.Sink.Note("policy", world.EnforceSingleplayerGameModePolicy(allowCheats: true, GameMode.Survival, GameMode.Creative));
+            this.Sink.Note("policy", world.Features.CreativeModes.EnforceSingleplayerPolicy(allowCheats: false, GameMode.Survival, GameMode.Creative));
+            this.Sink.Note("policy", world.Features.CreativeModes.EnforceSingleplayerPolicy(allowCheats: true, GameMode.Survival, GameMode.Creative));
             Step(2);
-            this.Sink.Note("policy", world.EnforceSingleplayerGameModePolicy(allowCheats: false, GameMode.Survival));
+            this.Sink.Note("policy", world.Features.CreativeModes.EnforceSingleplayerPolicy(allowCheats: false, GameMode.Survival, null));
             Step(2 * TickRate);
 
             // ---- admin commands ----
             Place(Ada, stand);
             Place(Ben, stand + new Vector2(64f, 0f));
-            this.Sink.Note("context", world.TryGetPlayerContext(Ada, out string context, out int level), context, level);
-            this.Sink.Note("context", world.TryGetPlayerContext(0UL, out _, out _), world.TryGetPlayerContext(999UL, out _, out _));
-            this.Sink.Note("ids", world.WorldIds.ToArray(), world.GetWorldSeed(), world.GetEnvironmentSnapshot());
-            this.Sink.Note("elsewhere", await world.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.QueryTime, Ada), "nowhere").ConfigureAwait(true));
+            this.Sink.Note("context", world.Features.AdminReads.TryGetPlayerContext(Ada, out string context, out int level), context, level);
+            this.Sink.Note("context", world.Features.AdminReads.TryGetPlayerContext(0UL, out _, out _), world.Features.AdminReads.TryGetPlayerContext(999UL, out _, out _));
+            this.Sink.Note("ids", new[] { world.WorldId }, world.WorldSeed, world.Features.AdminReads.GetEnvironmentSnapshot());
+            this.Sink.Note("elsewhere", await world.Features.Admin.SubmitAdminActionAsync(new WorldAdminRequest(WorldAdminActionKind.QueryTime, Ada), "nowhere").ConfigureAwait(true));
             await AdminAsync(WorldAdminActionKind.QueryPosition, Ada).ConfigureAwait(true);
             await AdminAsync(WorldAdminActionKind.TeleportToCoords, Ada, f0: standX + 3, f1: standY + 3).ConfigureAwait(true);
             await AdminAsync(WorldAdminActionKind.TeleportToPlayer, Ada, i0: (long)Ben).ConfigureAwait(true);

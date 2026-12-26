@@ -147,14 +147,7 @@ internal static class StatusEffectValidator
 
     private static void RequireName(string value, string what)
     {
-        bool valid = !string.IsNullOrEmpty(value) && value.Length <= 48;
-        for (int i = 0; valid && i < value.Length; i++)
-        {
-            char c = value[i];
-            valid = c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_';
-        }
-
-        if (!valid)
+        if (!LowerSnakeCode.Matches(value, 1, 48, startsWithLetter: false))
         {
             throw new InvalidDataException($"{FileName} {what} '{value}' must be 1-48 characters of [a-z0-9_].");
         }

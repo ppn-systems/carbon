@@ -204,18 +204,19 @@ public sealed class SlimeAndVillageSpawnTests
     private static SpawningConfig BuildSlimeSpawnConfig()
     {
         SpawningConfig src = CreatureTestData.LoadSpawning();
-        SpawningConfig cfg = src.WithSafeZoneRadius(100f);
-        cfg.ScanIntervalTicks = 1;
-        cfg.DayEliteChance = 0f;
-        cfg.SpawnTables =
-        [
-            new SpawnTable
-            {
-                Biome = BiomeKind.LushPlains,
-                Entries = [new SpawnTableEntry { Monster = "wild_slime", Weight = 100f }],
-            },
-        ];
-        return cfg;
+        return src.WithSafeZoneRadius(100f) with
+        {
+            ScanIntervalTicks = 1,
+            DayEliteChance = 0f,
+            SpawnTables =
+            [
+                new SpawnTable
+                {
+                    Biome = BiomeKind.LushPlains,
+                    Entries = [new SpawnTableEntry { Monster = "wild_slime", Weight = 100f }],
+                },
+            ],
+        };
     }
 
     private sealed class OpenGrassSurface : ISpawnSurface

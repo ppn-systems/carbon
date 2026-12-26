@@ -198,7 +198,7 @@ internal sealed class BodyScene(TranscriptSink text, ManualClock clock, GameEcon
             bool flag = false)
         {
             text.Note($"admin {kind}", await stage.AnswerAsync(
-                world.SubmitAdminActionAsync(new WorldAdminRequest(kind, actor, target, s0, f0, f1, i0, i1, flag))).ConfigureAwait(false));
+                world.Features.Admin.SubmitAdminActionAsync(new WorldAdminRequest(kind, actor, target, s0, f0, f1, i0, i1, flag))).ConfigureAwait(false));
         }
 
         // Starving in a duel is losing it; outside, it is dying.

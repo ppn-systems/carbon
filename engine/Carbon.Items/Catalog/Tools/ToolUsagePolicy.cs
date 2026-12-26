@@ -39,7 +39,7 @@ public static class ToolUsagePolicy
         }
 
         int tier = rules.ItemCatalog.TryGet(slot.ItemId, out ItemCatalogEntry? entry) ? entry.Tier : 1;
-        float loss = rules.Repair.GetCombatStrikeWear(def.Category, tier);
+        float loss = rules.Repair.Wear.Of(def.Category, tier);
         return new CombatStrikeEvaluation(baseDamage, loss, ToolStrikeOutcome.Optimal);
     }
 

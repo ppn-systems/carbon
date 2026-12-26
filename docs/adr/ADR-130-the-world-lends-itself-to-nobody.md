@@ -29,6 +29,8 @@ ADR-111 D2 keeps its list of what stays in the world: the lock, the tick order, 
 
 2026-12-26 (prompt 302, part 2): the report of a finished structure is a constructor argument now, so it closes no cycle. The count of D4 is 7.
 
+2026-12-26 (prompt 323, part 2): `WorldSessions` also answers a world by its id, asked by the operator's desk (`WorldOperatorDesk`) for an action or a look at the environment that names a world. The directory is split into the classes that build, tie, save and administer the worlds; the world implements no interface, so the count of D4 is 0; a test that needs one takes a directory of one world.
+
 ## Alternatives considered
 
 - **Keep one interface per need.** Rejected: the world stays the implementation of all of them.

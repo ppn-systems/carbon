@@ -259,8 +259,8 @@ public sealed class OperatorCommandTests
         (await op.RunAsync("/event bloodmoon").ConfigureAwait(true)).IsError.Should().BeFalse();
         op.Step(2);
 
-        overworld.GetEnvironmentSnapshot().Weather.Should().Be(WeatherKind.Thunder);
-        overworld.GetEnvironmentSnapshot().IsTimeFrozen.Should().BeTrue();
+        overworld.Features.AdminReads.GetEnvironmentSnapshot().Weather.Should().Be(WeatherKind.Thunder);
+        overworld.Features.AdminReads.GetEnvironmentSnapshot().IsTimeFrozen.Should().BeTrue();
         WorldAdminEnvironment.Of(op.Fixture.Town).Should().Be(town);
         (await op.RunAsync("/time query").ConfigureAwait(true)).Args[2].Should().Be("frozen");
     }
@@ -330,7 +330,7 @@ public sealed class OperatorCommandTests
     private readonly record struct WorldAdminEnvironment(WeatherKind Weather, bool Frozen)
     {
         public static WorldAdminEnvironment Of(AuthoritativeWorld world) =>
-            new(world.GetEnvironmentSnapshot().Weather, world.GetEnvironmentSnapshot().IsTimeFrozen);
+            new(world.Features.AdminReads.GetEnvironmentSnapshot().Weather, world.Features.AdminReads.GetEnvironmentSnapshot().IsTimeFrozen);
     }
 
     /// <summary>The console, or a player with a role, running commands against the shipped worlds.</summary>
@@ -448,10 +448,10 @@ public sealed class OperatorCommandTests
 
         private CommandDispatcher Build(KickedAccounts? kicked) => BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
-            World = this.Fixture.Directory,
+            World = this.Fixture.Directory.Operator,
             Loop = this.Fixture.Directory,
             Sessions = this.Fixture.Directory,
-            ZoneTransfer = this.Fixture.Directory,
+            ZoneTransfer = this.Fixture.Directory.Operator,
             Roster = _chat.Roster,
             ChatModeration = _chat.Moderator,
             OutboundSink = Substitute.For<ICommandOutboundSink>(),

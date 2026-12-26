@@ -100,7 +100,7 @@ public sealed class BagSaveMarkTests
         PlayerState player = ScriptStage.State(world, ConnectionId);
         player.IsInventoryDirty = false;
 
-        ValueTask<WorldAdminOutcome> pending = world.SubmitAdminActionAsync(
+        ValueTask<WorldAdminOutcome> pending = world.Features.Admin.SubmitAdminActionAsync(
             new WorldAdminRequest(WorldAdminActionKind.GiveItem, ConnectionId, StringArg0: "wood_plank", IntArg0: 3));
         world.StepFixedTick();
 

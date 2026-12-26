@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Application.Achievements;
 using Carbon.Application.Auction;
 using Carbon.Application.Chat;
 using Carbon.Application.Mail;
@@ -19,6 +20,8 @@ internal sealed record HostCommunity : IDisposable
     public required ChatRouter Router { get; init; }
 
     public required SocialParts Social { get; init; }
+
+    public required AchievementLedger Achievements { get; init; }
 
     public required PartyParts Party { get; init; }
 

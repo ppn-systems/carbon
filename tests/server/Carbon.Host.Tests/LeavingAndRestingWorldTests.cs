@@ -81,7 +81,7 @@ public sealed class LeavingAndRestingWorldTests
         AuthoritativeWorld from = directory.ResolveForConnection(Conn);
         StartEvery(from, Hero(from));
 
-        (await directory.SubmitAdminWorldTransferAsync(Conn, "caverns")).Status.Should().Be(OpStatus.Ok);
+        (await directory.Operator.SubmitAdminWorldTransferAsync(Conn, "caverns")).Status.Should().Be(OpStatus.Ok);
 
         AuthoritativeWorld to = directory.ResolveForConnection(Conn);
         to.Should().NotBeSameAs(from);

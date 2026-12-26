@@ -1,12 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Config;
-using Carbon.Abstractions.Auction;
-using Carbon.Abstractions.Mail;
-using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World.Admin;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
@@ -57,10 +50,7 @@ namespace Carbon.Application.World;
 /// AI monsters/NPCs, melee &amp; skill combat, inventory/crafting persistence, procedural chunk deltas,
 /// Spatial AoI replication, and zero-allocation tick dispatches.
 /// </summary>
-public sealed class AuthoritativeWorld :
-    IWorldSessionGateway, IWorldVisibilityService, IWorldAdminService, IWorldSimulationLoop,
-    INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector,
-    IAuctionWorld, IMailWorld, IGuildVaultWorld
+public sealed class AuthoritativeWorld
 {
     /// <summary>Chunks streamed around each player, on each axis (the client requests the same ring).</summary>
     internal const int StreamChunkRadius = 2;
@@ -221,7 +211,7 @@ public sealed class AuthoritativeWorld :
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the world generation seed.</summary>
     public ulong WorldSeed { get; }
 
     /// <summary>Gets the world generator version.</summary>
@@ -281,16 +271,16 @@ public sealed class AuthoritativeWorld :
     /// <summary>Test seam: what monsters forget when a player falls.</summary>
     internal MonsterAggro Aggro => _parts.Aggro;
 
-    /// <inheritdoc/>
+    /// <summary>Gets the tile size in world units.</summary>
     public float TileSize { get; }
 
     /// <summary>Gets the macro terrain noise frequency.</summary>
     public float Frequency { get; }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the fixed simulation tick rate in Hertz.</summary>
     public ushort TickRate { get; }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the current authoritative server tick.</summary>
     public ulong CurrentTick
     {
         get
@@ -313,7 +303,7 @@ public sealed class AuthoritativeWorld :
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the default safe starter spawn position.</summary>
     public Vector2 DefaultSpawnWorldPosition => _parts.ChunkWorld.SpawnWorldPosition;
 
     /// <summary>The store this world's chunk rows come from.</summary>
@@ -406,7 +396,7 @@ public sealed class AuthoritativeWorld :
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Computes the progression zone tier at the given world-unit coordinates.</summary>
     public byte GetZoneTier(float positionX, float positionY) =>
         WorldProgression.GetZoneTier(
             this.WorldSeed,
@@ -431,7 +421,7 @@ public sealed class AuthoritativeWorld :
     /// <summary>Test seam: the order of this world's tick.</summary>
     internal Hosting.WorldTickOrder TickOrder => _tick;
 
-    /// <inheritdoc/>
+    /// <summary>Advances the simulation by one fixed tick and sends what each player sees.</summary>
     public void StepFixedTick()
     {
         lock (_gate)
@@ -442,11 +432,11 @@ public sealed class AuthoritativeWorld :
         _tick.RunUnlocked();
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets a mark to take before reading a character's row.</summary>
     public long GetCharacterSaveStamp(Guid characterId) => _parts.CharacterWrites.FinishedCount(characterId);
 
-    /// <inheritdoc/>
-    public EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character, CharacterLook? look = null, long? saveStamp = null)
+    /// <summary>Puts the character into this world and binds it to the connection (the entry rule of ADR-124 D6).</summary>
+    public EnterWorldOutcome TryEnterWorld(ulong connectionId, CharacterRecord character, CharacterLook? look = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         return ResumeOrRefuse([this], connectionId, character, look, out _)
@@ -554,7 +544,7 @@ public sealed class AuthoritativeWorld :
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Removes the player of the connection; one in combat stays for a while first (ADR-124 D5).</summary>
     public bool LeaveWorld(ulong connectionId)
     {
         lock (_gate)
@@ -563,7 +553,7 @@ public sealed class AuthoritativeWorld :
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Whether any player of the account is in this world (ADR-075).</summary>
     public bool IsAccountOnline(Guid accountId)
     {
         if (accountId == Guid.Empty)
@@ -602,7 +592,7 @@ public sealed class AuthoritativeWorld :
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Makes every entity in view spawn again for the connection on the next tick.</summary>
     public void RefreshPlayerVisibility(ulong connectionId)
     {
         lock (_gate)
@@ -621,7 +611,7 @@ public sealed class AuthoritativeWorld :
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Gets the newest record of a character that no save has written yet.</summary>
     public bool TryGetPendingCharacterSnapshot(Guid characterId, out CharacterRecord? character)
     {
         lock (_gate)
@@ -730,7 +720,7 @@ public sealed class AuthoritativeWorld :
         }
     }
 
-    /// <inheritdoc/>
+    /// <summary>Completes every queued command with a failure (host shutdown, ADR-017 D4).</summary>
     public void FailPendingCommands()
     {
         _parts.Commands.FailAll(OpStatus.Conflict);
@@ -762,7 +752,7 @@ public sealed class AuthoritativeWorld :
         _parts.Admin.FailPending();
     }
 
-    /// <inheritdoc/>
+    /// <summary>Stops the generator's background builds once no tick runs again (ADR-045 D10).</summary>
     public bool StopBackgroundBuilds(TimeSpan timeout) =>
         (_parts.Generator as ProceduralWorldGenerator)?.StopBackgroundBuilds(timeout) ?? true;
 
@@ -890,17 +880,11 @@ public sealed class AuthoritativeWorld :
     /// <summary>Gets the lock the world's state changes under.</summary>
     internal Lock Gate => _gate;
 
-    private string[]? _worldIds;
-
     /// <summary>Gets whether this world is the challenge tower.</summary>
     public bool IsTowerWorld => _parts.Traits.IsTower;
 
     /// <summary>Gets whether this world holds the party rifts.</summary>
     public bool IsRiftWorld => _parts.Traits.IsRift;
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, SeasonKind? season) =>
-        _parts.SeasonRequests.SubmitSeasonSwitchAsync(connectionId, season);
 
     /// <summary>Gets the world spawn tile coordinate.</summary>
     public (int TileX, int TileY) SpawnTile => (
@@ -921,43 +905,10 @@ public sealed class AuthoritativeWorld :
     /// <inheritdoc cref="Construction.BuildRightsRequests.Load"/>
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _parts.BuildRightsRequests.Load(grants);
 
-    /// <inheritdoc/>
-    public ValueTask PrepareAuctionAsync(AuctionTicket ticket)
-    {
-        ArgumentNullException.ThrowIfNull(ticket);
-        ticket.Origin = this;
-        return _parts.Auction.PrepareAsync(ticket);
-    }
-
-    /// <inheritdoc/>
-    public ValueTask CompleteAuctionAsync(AuctionTicket ticket, bool committed) => _parts.Auction.Commits.CompleteAsync(ticket, committed);
-
-    /// <inheritdoc/>
-    public ValueTask PrepareMailAsync(MailTicket ticket)
-    {
-        ArgumentNullException.ThrowIfNull(ticket);
-        ticket.Origin = this;
-        return _parts.Mail.PrepareAsync(ticket);
-    }
-
-    /// <inheritdoc/>
-    public ValueTask CompleteMailAsync(MailTicket ticket, bool committed) => _parts.Mail.Commits.CompleteAsync(ticket, committed);
-
-    /// <inheritdoc/>
-    public ValueTask PrepareVaultAsync(GuildVaultTicket ticket)
-    {
-        System.ArgumentNullException.ThrowIfNull(ticket);
-        ticket.Origin = this;
-        return _parts.GuildVault.PrepareAsync(ticket);
-    }
-
-    /// <inheritdoc/>
-    public ValueTask CompleteVaultAsync(GuildVaultTicket ticket, bool committed) => _parts.GuildVault.Commits.CompleteAsync(ticket, committed);
-
-    /// <inheritdoc/>
+    /// <summary>Writes dirty chunk changes and player state to the stores.</summary>
     public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _parts.Saves.FlushAsync(ct);
 
-    /// <inheritdoc/>
+    /// <summary>Counts what a flush still has to write, one running now included.</summary>
     public UnsavedWorldRows CountUnsaved()
     {
         HashSet<Guid> characters = [];
@@ -1005,60 +956,6 @@ public sealed class AuthoritativeWorld :
         }
     }
 
-    /// <summary>Gets the gold it costs to found a guild (<c>economy.json → guild.createGold</c>, ADR-060).</summary>
-    public long GuildCreateGold => _parts.Tables.Economy?.Config.Guild.CreateGold ?? new Carbon.Economy.Config.GuildConfig().CreateGold;
-
-    /// <summary>Gets the guild tunables (<c>economy.json → guild</c>).</summary>
-    public Carbon.Economy.Config.GuildConfig GuildConfig => _parts.Tables.Economy?.Config.Guild ?? new Carbon.Economy.Config.GuildConfig();
-
-    /// <inheritdoc/>
-    public ValueTask<bool> CollectNearbyPlayersAsync(ulong connectionId, float radius, List<ulong> output) =>
-        _parts.Chat.CollectNearbyPlayersAsync(connectionId, radius, output);
-
-    /// <inheritdoc/>
-    public ValueTask<bool> TryChargeDiamondsAsync(ulong connectionId, long diamonds) => _parts.Chat.TryChargeDiamondsAsync(connectionId, diamonds);
-
-    /// <inheritdoc/>
-    public ValueTask<bool> TryChargeGoldAsync(ulong connectionId, long gold) => _parts.Chat.TryChargeGoldAsync(connectionId, gold);
-
     /// <inheritdoc cref="PlayerDeathService.IsPlayerDead"/>
     public bool IsPlayerDead(ulong connectionId) => _parts.Death.IsPlayerDead(connectionId);
-
-    /// <inheritdoc/>
-    public OpStatus EnforceSingleplayerGameModePolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode = null) =>
-        _parts.CreativeModes.EnforceSingleplayerPolicy(allowCheats, defaultMode, requestedMode);
-
-    internal bool IsInCreativeOrGodMode(ulong connectionId)
-    {
-        lock (_gate)
-        {
-            return _parts.Players.TryGetByConnection(connectionId, out PlayerState? state) && (state.IsCreative || state.IsGodMode);
-        }
-    }
-
-    /// <inheritdoc/>
-    public IReadOnlyList<string> WorldIds => _worldIds ??= [this.WorldId];
-
-    /// <inheritdoc/>
-    public ulong GetWorldSeed(ulong connectionId = 0UL) => this.WorldSeed;
-
-    /// <inheritdoc/>
-    public WorldEnvironmentSnapshot GetEnvironmentSnapshot(string? worldId = null) => _parts.AdminReads.GetEnvironmentSnapshot();
-
-    /// <inheritdoc/>
-    public bool TryGetPlayerContext(ulong connectionId, out string worldId, out int playerLevel) =>
-        _parts.AdminReads.TryGetPlayerContext(connectionId, out worldId, out playerLevel);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldAdminOutcome> SubmitAdminActionAsync(
-        WorldAdminRequest request,
-        string? worldId = null,
-        CancellationToken ct = default) =>
-        _parts.Admin.SubmitAdminActionAsync(request, worldId, ct);
-
-    /// <summary>Gets the auction house terms of the active economy.</summary>
-    public AuctionConfig AuctionTerms => _parts.Tables.Economy?.Config.Auction ?? new AuctionConfig();
-
-    /// <summary>Gets the mail terms of the active economy.</summary>
-    public MailConfig MailTerms => _parts.Tables.Economy?.Config.Mail ?? new MailConfig();
 }

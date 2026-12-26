@@ -83,7 +83,7 @@ public sealed class AdminWarFighterWorldTests
     private static async Task<WorldAdminOutcome> ActAsync(F f, WorldAdminActionKind kind, ulong fighter, string? selector = null)
     {
         string text = kind == WorldAdminActionKind.ApplyStatusEffect ? "bleeding" : selector ?? string.Empty;
-        Task<WorldAdminOutcome> pending = f.Field.SubmitAdminActionAsync(
+        Task<WorldAdminOutcome> pending = f.Field.Features.Admin.SubmitAdminActionAsync(
             new WorldAdminRequest(kind, 0UL, string.IsNullOrEmpty(selector) ? fighter : 0UL, text, IntArg0: 1L)).AsTask();
         f.Step(1);
         return await pending.ConfigureAwait(true);

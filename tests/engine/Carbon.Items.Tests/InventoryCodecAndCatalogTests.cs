@@ -131,7 +131,7 @@ public sealed class InventoryCodecAndCatalogTests
         ItemEnhancementPolicy.TryGetStep(s_rules, in upgraded, out EnhancementStep? step).Should().BeTrue();
         step!.FromLevel.Should().Be(5);
         step.MaterialSpan.ToArray().Should().Contain(m => m.ItemId == TestItemIds.IronIngot && m.Quantity > 0, "a tier-2 item spends iron ingots");
-        step.SuccessPermille.Should().BeInRange(1, EnhancementTable.WeightTotal);
+        step.SuccessPermille.Should().BeInRange(1, EnhancementStep.WeightTotal);
     }
 
     [Fact]

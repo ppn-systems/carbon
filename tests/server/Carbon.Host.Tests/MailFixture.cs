@@ -102,7 +102,7 @@ internal sealed class MailFixture : IDisposable
         f.Moderation = new HeldModerationStore(f.Stores.ChatModeration);
         f.Chat = new ChatParts(new ChatRules(), new SocialDesk.Recorder(), f.Moderation, () => 1UL, f.Time);
         f.Mail = new MailService(
-            f.Store, f.World, f.Sink, f.Chat.Moderation, ["darn"], () => f.Economy.Config.Mail,
+            f.Store, f.World.MailSteps, f.Sink, f.Chat.Moderation, ["darn"], () => f.Economy.Config.Mail,
             name => f._online.GetValueOrDefault(name), f.Log, f.Time);
         return f;
     }

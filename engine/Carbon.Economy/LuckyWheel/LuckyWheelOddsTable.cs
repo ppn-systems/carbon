@@ -3,10 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text.Json;
 using Carbon.Economy.Serialization;
 using Carbon.Items.LuckyWheel;
 using Carbon.Primitives.Random;
+using Carbon.Primitives.Validation;
 
 namespace Carbon.Economy.LuckyWheel;
 
@@ -78,17 +78,9 @@ public sealed class LuckyWheelOddsTable
     {
         ArgumentNullException.ThrowIfNull(json);
         ArgumentNullException.ThrowIfNull(wheel);
-        LuckyWheelOddsDocument? document;
-        try
-        {
-            document = JsonSerializer.Deserialize(json, EconomyJsonContext.Default.LuckyWheelOddsDocument);
-        }
-        catch (JsonException ex)
-        {
-            throw new InvalidDataException($"{FileName} is malformed: {ex.Message}", ex);
-        }
+        LuckyWheelOddsDocument document = RuleDocumentReader.Read(json, EconomyJsonContext.Default.LuckyWheelOddsDocument, FileName);
 
-        return Compile(document ?? throw new InvalidDataException($"{FileName} is empty."), wheel);
+        return Compile(document, wheel);
     }
 
     /// <summary>Validates and compiles <paramref name="document"/> against <paramref name="wheel"/>.</summary>

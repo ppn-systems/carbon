@@ -44,12 +44,12 @@ internal sealed class CraftingVenueQuery
     public int GetRepairStationTier(Vector2 worldPos, RepairVenue venue, RepairTable table)
     {
         ArgumentNullException.ThrowIfNull(table);
-        float reach = table.BlacksmithReach;
+        float reach = table.Stations.BlacksmithReach;
         return venue switch
         {
-            RepairVenue.Blacksmith => _hasNearbyNpc(worldPos, reach * reach, NpcCapabilities.ForgeArtisan) ? table.BlacksmithTier : 0,
-            RepairVenue.Station when this.IsNearStructure(worldPos, StructureKind.ForgeAnvil, table.StationReachTiles) => table.ForgeAnvilTier,
-            RepairVenue.Station when this.IsNearStructure(worldPos, StructureKind.Workbench, table.StationReachTiles) => table.WorkbenchTier,
+            RepairVenue.Blacksmith => _hasNearbyNpc(worldPos, reach * reach, NpcCapabilities.ForgeArtisan) ? table.Stations.Blacksmith : 0,
+            RepairVenue.Station when this.IsNearStructure(worldPos, StructureKind.ForgeAnvil, table.Stations.StationReachTiles) => table.Stations.ForgeAnvil,
+            RepairVenue.Station when this.IsNearStructure(worldPos, StructureKind.Workbench, table.Stations.StationReachTiles) => table.Stations.Workbench,
             RepairVenue.None or RepairVenue.Station or RepairVenue.Blacksmith => 0,
             _ => 0,
         };

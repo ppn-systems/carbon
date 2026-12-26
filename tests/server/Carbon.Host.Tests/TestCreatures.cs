@@ -18,8 +18,8 @@ internal static class TestCreatures
     /// </summary>
     public static CreatureContent WithoutWanderers()
     {
-        CreatureContent content = CreatureContent.LoadDefault();
-        content.Spawning.PlayerBudget = 0;
+        CreatureContent loaded = CreatureContent.LoadDefault();
+        CreatureContent content = loaded with { Spawning = loaded.Spawning with { PlayerBudget = 0 } };
         return content;
     }
 

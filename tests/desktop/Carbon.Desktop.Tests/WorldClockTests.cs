@@ -55,7 +55,7 @@ public sealed class WorldClockTests
     {
         // MultiplayerSession.Sky.IsNight uses WorldProgression.IsNightHour; the server empowers monsters by
         // spawning.json "night". The HUD hint is only honest while the two agree.
-        SpawningConfig shipped = SpawningConfig.FromJson(File.ReadAllText(RepositoryPaths.ConfigFile("spawning.json")));
+        SpawningConfig shipped = SpawningCompiler.LoadFromJson(File.ReadAllText(RepositoryPaths.ConfigFile("spawning.json")));
         for (float hour = 0f; hour < 24f; hour += 0.25f)
         {
             WorldProgression.IsNightHour(hour).Should().Be(shipped.Night.IsNight(hour), $"the night hint must match the server at {hour}h");

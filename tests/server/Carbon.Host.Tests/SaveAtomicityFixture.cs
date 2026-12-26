@@ -130,7 +130,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
     public AuctionService NewAuction() =>
         new(
             new CrashingAuction(_stores.Auction, this.Power),
-            this.World,
+            this.World.AuctionSteps,
             this.AuctionSink,
             () => this.Economy.Config.Auction,
             NullLogger.Instance,
