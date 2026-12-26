@@ -22,7 +22,7 @@ internal sealed class HandParts
 {
     public HandParts(WorldBlueprint built)
     {
-        this.Reach = new Construction.TileReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.Construction, built.Character.Combat, built.Dependencies.TileSize);
+        this.Reach = new Construction.TileReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Character.Combat, built.Dependencies.TileSize);
         this.PropNotice = new(built.Ground.Outbound, built.Ground.Area.AppendTileRecipients);
         this.PropRegrowth = new PropRegrowthService(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.PropRegrowth, built.Dependencies.TileSize, built.Dependencies.TickRate,

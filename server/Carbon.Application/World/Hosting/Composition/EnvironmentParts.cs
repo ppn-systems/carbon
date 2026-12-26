@@ -22,7 +22,7 @@ internal sealed class EnvironmentParts
             new LuckyWheel.LuckyWheelAward(built.Ground.BagReplicator, built.Character.Changes, built.Ground.Clock)));
         this.WorldBoss = new WorldBoss.WorldBossService(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.ActorsByNetworkId, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Character.StatusEffects,
-            built.Character.ProgressionService, built.Creature.Construction.Catalog, built.Ground.Tables, built.Ground.Entropy, built.Creature.GroundLoot, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Time, built.Ground.Logger,
+            built.Character.ProgressionService, built.Dependencies.StructureCatalog, built.Ground.Tables, built.Ground.Entropy, built.Creature.GroundLoot, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Time, built.Ground.Logger,
             built.Dependencies.WorldKind, built.Ground.Traits.IsArena, built.Ground.Traits.IsWar, built.Dependencies.TileSize, built.Dependencies.TickRate, WorldLayers.Monster, WorldLayers.Player, built.Ground.Clock, built.Character.Changes, built.Character.BagLocks,
             built.Character.PlayerDeeds, built.Character.Power, built.Ground.Notices, built.Character.Chat, built.Ground.Area, new WorldBoss.BossKindCredit(built.Character.Codex, built.Settlement.WorldBounties), built.Ground.Shared.BossClaims, built.Ground.Shared.EveryWorld);
         this.Weather = new Weather.WeatherService(
@@ -43,7 +43,7 @@ internal sealed class EnvironmentParts
         this.HomeBeds = new(built.Ground.ChunkWorld.Buildings, built.Ground.ChunkWorld.Construction, built.Ground.BuildRights.Table);
         this.Survival = new Needs.SurvivalService(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.Needs, built.Ground.Tables, built.Character.StatusEffects, built.Ground.BagReplicator, built.Character.Codex, built.Hand.Consumables,
-            new Needs.RoomComfort(built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.Construction, built.Character.Needs, built.Dependencies.TileSize), built.Dependencies.TileSize, built.Dependencies.TickRate,
+            new Needs.RoomComfort(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Character.Needs, built.Dependencies.TileSize), built.Dependencies.TileSize, built.Dependencies.TickRate,
             built.Ground.Traits.IsArena, built.Ground.Clock, built.Character.Changes, built.Character.PlayerDeeds, built.Character.Combat, this.FishingLines, built.Hand.Vehicles,
             new Needs.HomeClaim(this.HomeBeds, built.Character.Changes, built.Character.Chat, built.Dependencies.WorldId));
 

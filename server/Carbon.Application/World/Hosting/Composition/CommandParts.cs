@@ -55,7 +55,7 @@ internal sealed class CommandParts
         if (built.Dependencies.ClosedArrivalGround)
         {
             arrivalGround = new Hosting.ArrivalGround(
-                built.Dependencies.WorldKind == WorldKind.Overworld ? WorldTerrain.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, built.Dependencies.TileSize) : null, built.Ground.Generator.Caves, built.Creature.Construction.Catalog);
+                built.Dependencies.WorldKind == WorldKind.Overworld ? WorldTerrain.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, built.Dependencies.TileSize) : null, built.Ground.Generator.Caves, built.Dependencies.StructureCatalog);
         }
 
         Construction.ReservedGround reserved = new(built.Environment.WorldBoss, arrivalGround);

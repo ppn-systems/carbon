@@ -21,7 +21,7 @@ internal sealed class FieldParts
         if (built.Dependencies.WorldKind == WorldKind.Overworld && built.Dependencies.Farming is { } farmRules && built.Dependencies.FarmingOdds is { } farmOdds)
         {
             Farming.FieldClimate climate = new(farmRules, built.Hand.WeatherRules, built.Ground.Entropy, built.Ground.Time);
-            Farming.SprinklerCoverage sprinklers = new(built.Ground.ChunkWorld, built.Creature.Construction, built.Settlement.Defence, farmRules);
+            Farming.SprinklerCoverage sprinklers = new(built.Ground.ChunkWorld, built.Ground.BuildRights.Table, built.Settlement.Defence, farmRules);
             Farming.PlotNews plotNews = new(climate, built.Ground.Outbound, built.Ground.Area.AppendTileRecipients);
             Farming.PlotFootings footings = new(built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, built.Settlement.Defence, climate, plotNews);
             Farming.PlotShelter shelter = new(built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, climate, plotNews);
@@ -29,12 +29,12 @@ internal sealed class FieldParts
             Farming.HandBag handBag = new(built.Ground.BagReplicator, built.Character.Changes);
             Farming.HarvestSavePace? pace = built.Dependencies.FarmPlots is null ? null : new(built.Gate, built.Station.TreasureLedger, built.Character.LateSaves, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Logger);
             Farming.PlotReaping reaping = new(
-                climate, new Farming.HarvestRoll(farmOdds, built.Ground.Entropy, built.Ground.Clock), built.Ground.Tables, built.Character.Codex, built.Character.PlayerDeeds, built.Creature.Construction);
+                climate, new Farming.HarvestRoll(farmOdds, built.Ground.Entropy, built.Ground.Clock), built.Ground.Tables, built.Character.Codex, built.Character.PlayerDeeds, built.Ground.ChunkWorld.Construction);
             Farming.PlotWork work = new(
-                built.Creature.Construction, new Farming.PlotTending(climate), reaping, new Farming.WorkedPlot(built.Ground.FarmBook, plotNews, handBag, built.Character.Persistence, pace));
+                built.Ground.BuildRights.Table, new Farming.PlotTending(climate), reaping, new Farming.WorkedPlot(built.Ground.FarmBook, plotNews, handBag, built.Character.Persistence, pace));
             Farming.FarmHand hand = new(
                 built.Gate,
-                new Farming.HandReach(built.Ground.Players, built.Ground.Simulation, built.Character.BagLocks, built.Hand.Vehicles, built.Creature.Construction, built.Dependencies.TileSize),
+                new Farming.HandReach(built.Ground.Players, built.Ground.Simulation, built.Character.BagLocks, built.Hand.Vehicles, built.Dependencies.StructureCatalog, built.Dependencies.TileSize),
                 new Farming.HeldItems(built.Ground.Tables),
                 new Farming.FieldPlots(built.Ground.ChunkWorld, builtPlots, built.Ground.FarmBook),
                 work,

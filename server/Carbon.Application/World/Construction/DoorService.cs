@@ -138,7 +138,7 @@ internal sealed class DoorService
 
             Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
             _actorsScratch.Add(new DoorActor(
-                ConstructionService.OwnerIdOf(state.SourceCharacter.Id),
+                StructureOwners.OwnerIdOf(state.SourceCharacter.Id),
                 (int)MathF.Floor(pos.X * invTile),
                 (int)MathF.Floor(pos.Y * invTile),
                 pos.X,

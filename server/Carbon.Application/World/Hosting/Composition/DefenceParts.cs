@@ -23,8 +23,8 @@ internal sealed class DefenceParts
         {
             Doors = built.Ground.ShutdownDoors,
         };
-        DefenceRules raidRules = built.Creature.Construction.Catalog.Rules.Defence;
-        this.RaidDefenders = new(built.Ground.Players, built.Ground.Simulation, built.Settlement.Defence, built.Creature.Construction.Permissions, raidRules, built.Dependencies.TileSize);
+        DefenceRules raidRules = built.Dependencies.StructureCatalog.Rules.Defence;
+        this.RaidDefenders = new(built.Ground.Players, built.Ground.Simulation, built.Settlement.Defence, built.Ground.BuildRights.Table, raidRules, built.Dependencies.TileSize);
         Defence.GuardPosts posts = new(built.Ground.ChunkWorld);
         Defence.RaidMarks raidMarks = new(built.Ground.ChunkWorld, built.Ground.Flusher, built.Settlement.Defence, raidRules, built.Ground.Clock, built.Dependencies.TickRate);
         Defence.RaidStatus raidStatus = new(built.Ground.Outbound, built.Ground.Players, this.RaidDefenders, posts);
@@ -37,7 +37,7 @@ internal sealed class DefenceParts
         Defence.RaidEnd raidEnd = new(raidMonsters, built.Settlement.Defence, raidRuins, raidMarks, raidStatus, raidReward);
         this.RaidRecovery = new Defence.RaidRecovery(built.Ground.ChunkWorld, built.Settlement.Defence, raidRuins, raidMarks, owedHorns);
         Defence.HornGround hornGround = new(
-            built.Ground.Simulation, built.Ground.ChunkWorld, posts, built.Creature.Construction, built.Dependencies.WorldKind, built.Creature.CreatureContent.Spawning.VillageSafeMarginTiles, built.Dependencies.TileSize);
+            built.Ground.Simulation, built.Ground.ChunkWorld, posts, built.Dependencies.StructureCatalog, built.Dependencies.WorldKind, built.Creature.CreatureContent.Spawning.VillageSafeMarginTiles, built.Dependencies.TileSize);
         Defence.PlotClaims plotClaims = new(built.Settlement.Defence, raidMarks, raidRules);
         Defence.RaidMuster raidMuster = new(built.Settlement.Defence, raidMarks, built.Character.Changes, this.RaidDefenders, built.Character.ProgressionService, raidWaves, raidStatus);
         this.WarHorn = new Defence.WarHorn(hornGround, plotClaims, built.Character.BagLocks, owedHorns, raidMuster, raidStatus)

@@ -147,7 +147,7 @@ internal sealed class ConstructionService
         byte toolTier = isCreative ? byte.MaxValue : _tables.ItemRules.GetBestBuildToolTier(inventory);
 
         actor = new BuildActor(
-            OwnerIdOf(characterId),
+            StructureOwners.OwnerIdOf(characterId),
             (int)MathF.Floor(pos.X / _tileSize),
             (int)MathF.Floor(pos.Y / _tileSize),
             toolTier,
@@ -579,8 +579,6 @@ internal sealed class ConstructionService
         _chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) && delta is not null
             ? delta.Revision
             : 0U;
-
-    internal static ulong OwnerIdOf(Guid characterId) => StructureOwners.OwnerIdOf(characterId);
 
     // A kit goes up by hand: a frame that costs nothing but its own kit asks for no tool.
     private BuildActor Equipped(in BuildActor actor, ConstructionSite site) =>
