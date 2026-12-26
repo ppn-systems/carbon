@@ -18,7 +18,6 @@ internal sealed class WorldInteractionInput
 {
     private readonly IWorldSession _session;
     private readonly HudOverlayRenderer _hud;
-    private readonly InventoryInputController _inventoryInput;
     private readonly InteractionKeys _keys;
     private readonly PointerOverHud _pointer;
     private readonly BuildGesture _building;
@@ -33,15 +32,13 @@ internal sealed class WorldInteractionInput
     /// <summary>Initializes a new instance of the <see cref="WorldInteractionInput"/> class.</summary>
     /// <param name="session">World session.</param>
     /// <param name="hud">HUD renderer (hit tests).</param>
-    /// <param name="inventoryInput">Inventory input, whose drag ends outside the inventory.</param>
     /// <param name="interaction">Interact and door keys.</param>
     /// <param name="traders">Trader clicks.</param>
     /// <param name="windows">Opens the window an NPC or a structure offers.</param>
-    public WorldInteractionInput(IWorldSession session, HudOverlayRenderer hud, InventoryInputController inventoryInput, InteractionController interaction, TraderSearch traders, IWindowOpener windows)
+    public WorldInteractionInput(IWorldSession session, HudOverlayRenderer hud, InteractionController interaction, TraderSearch traders, IWindowOpener windows)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));
-        _inventoryInput = inventoryInput ?? throw new ArgumentNullException(nameof(inventoryInput));
         ArgumentNullException.ThrowIfNull(interaction);
         ArgumentNullException.ThrowIfNull(traders);
         ArgumentNullException.ThrowIfNull(windows);
@@ -84,7 +81,7 @@ internal sealed class WorldInteractionInput
     public void Handle(in DesktopInputFrame input, Vector2 cursor, int width, int height)
     {
         _hadTheFrame = true;
-        _inventoryInput.ResetDragState();
+        _hud.PlayerWindow.PutDown();
         float tileSize = _session.ChunkWorld.TileSize;
         WorldPress press = new(input, cursor, (int)MathF.Floor(cursor.X / tileSize), (int)MathF.Floor(cursor.Y / tileSize), width, height, _hud.State.IsVisible);
 

@@ -163,7 +163,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 return s_ground;
             case PressedOn.WindowCross:
                 this.Press(Key.E);
-                return this.FindPoint(p => _scene.HudRenderer!.Input.TryHitTestModalCloseButton(p, 1280, 720));
+                return this.FindPoint(p => _scene.HudRenderer!.State.Windows.Current!.HitCloseButton(p, 1280, 720));
             case PressedOn.HudButton:
                 return this.FindPoint(p => _scene.HudRenderer!.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
             case PressedOn.ChatTab:

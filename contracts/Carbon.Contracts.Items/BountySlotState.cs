@@ -16,6 +16,5 @@ public enum BountySlotState : byte
     /// <summary>Objective satisfied and ready to claim at the bounty board.</summary>
     Completed = 2,
 
-    /// <summary>Reward already claimed for this day's slot.</summary>
-    Claimed = 3,
+    // 3 was a claimed slot, which nothing ever wrote; it is not used again.
 }

@@ -49,6 +49,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
     public Action<WorldCommand>? Succeeded { get; init; }
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
     private readonly PlayerRegistry _players;
+    private readonly LivingPlayers _living;
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly IBuildPermissions _permissions;
@@ -76,7 +77,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
 
     /// <summary>Initializes a new instance of the <see cref="ChestService"/> class.</summary>
     public ChestService(
-        PlayerRegistry players,
+        PlayerRegistry players, LivingPlayers living,
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         IBuildPermissions permissions,
@@ -95,6 +96,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         string worldId = "")
     {
         _players = players ?? throw new ArgumentNullException(nameof(players));
+        _living = living;
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
@@ -112,7 +114,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         _worldId = worldId ?? throw new ArgumentNullException(nameof(worldId));
         _ownerOf = this.OwnerOf;
         _execute = this.Execute;
-        this.Nearby = new NearbyChests(this, players, simulation, chunkWorld, tileSize, tables, replicator, markInventoryDirty, _isBagFrozen);
+        this.Nearby = new NearbyChests(this, living, simulation, chunkWorld, tileSize, tables, replicator, markInventoryDirty, _isBagFrozen);
         _watchers = new StorageWatchers(this.Nearby, players, simulation, tileSize, tickRate, outbound, _clock);
     }
 
@@ -477,7 +479,7 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
         primaryChest = null;
         secondaryDelta = null;
         secondaryChest = null;
-        if (!_players.TryGetByConnection(connectionId, out state) || state.IsDead || !_simulation.Entities.HasTransform(state.Entity))
+        if (!_living.TryGet(connectionId, out state, out Vector2 position))
         {
             return OpStatus.Forbidden;
         }
@@ -489,7 +491,6 @@ internal sealed class ChestService : IWorldStorageService, IChestAccess
             return OpStatus.NotFound;
         }
 
-        Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
         if (!StationReach.CanReachTile(_chunkWorld.Buildings, position, _tileSize, tileX, tileY, StationReach.StructureTiles))
         {
             return OpStatus.OutOfRange;

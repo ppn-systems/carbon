@@ -35,6 +35,8 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
     /// <summary>Gets the trade or request the server holds, as of the last frame; a trade the window gave up is not held.</summary>
     public PlayerTradeView? Held { get; private set; }
 
+    internal override bool ServesSoloWorld => false;
+
     // A window the HUD closed (Escape, another window) cancels the trade; an open trade takes the place of any window.
     internal override void Sync(IWorldSession session, float dt)
     {

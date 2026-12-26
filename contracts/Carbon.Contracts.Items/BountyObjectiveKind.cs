@@ -16,8 +16,7 @@ public enum BountyObjectiveKind : byte
     /// <summary>Defeat subterranean/cavern monsters of <c>TargetId</c>.</summary>
     KillCavernMonster = 2,
 
-    /// <summary>Deliver ore or crafting materials of item id <c>TargetId</c>.</summary>
-    DeliverMaterial = 3,
+    // 3 was delivering material, which no contract ever asked for; it is not used again.
 
     /// <summary>Defeat a boss or elite monster of <c>TargetId</c>.</summary>
     KillBossOrElite = 4,
