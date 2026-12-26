@@ -320,6 +320,7 @@ internal sealed class WorldEntrySession : SessionFeature
         _world.DirtyChunks.Clear();
         _world.ChangedMapChunks.Clear();
         _world.ChangedMeshChunks.Clear();
+        _world.ChangedTileChunks.Clear();
         _movement.RestartLocked();
         _clock.Time = enter.TickRate > 0 ? enter.ServerTick / (double)enter.TickRate : 0.0;
         _correction.Consume();
@@ -429,6 +430,7 @@ internal sealed class WorldEntrySession : SessionFeature
             _world.DirtyChunks.Clear();
             _world.ChangedMapChunks.Clear();
             _world.ChangedMeshChunks.Clear();
+            _world.ChangedTileChunks.Clear();
             _correction.Discard();
             if (evt.ServerTick > 0UL && _clock.TickRate > 0)
             {

@@ -48,6 +48,9 @@ internal sealed class ReplicatedWorld
     /// <summary>Gets the chunks whose terrain mesh, and no other, a live change altered.</summary>
     public List<(int ChunkX, int ChunkY)> ChangedMeshChunks { get; } = new(16);
 
+    /// <summary>Gets those of <see cref="ChangedMeshChunks"/> in which a drawn tile itself changed.</summary>
+    public List<(int ChunkX, int ChunkY)> ChangedTileChunks { get; } = new(4);
+
     /// <summary>Gets or sets the streamed chunk world, or <see langword="null"/> outside a world.</summary>
     public ChunkWorld2D? ChunkWorld { get; set; }
 

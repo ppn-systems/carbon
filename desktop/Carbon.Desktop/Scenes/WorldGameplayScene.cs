@@ -77,6 +77,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
     private readonly List<(int ChunkX, int ChunkY)> _dirtyChunksScratch = new(16);
     private readonly List<(int ChunkX, int ChunkY)> _meshChunksScratch = new(16);
+    private readonly List<(int ChunkX, int ChunkY)> _tileChunksScratch = new(4);
     private readonly List<HudNotice> _notificationsScratch = new(16);
 
     private CameraRig2D? _cameraRig;
@@ -745,7 +746,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         _dirtyChunksScratch.Clear();
         _meshChunksScratch.Clear();
-        _session.DrainChangedChunks(_dirtyChunksScratch, _meshChunksScratch);
+        _tileChunksScratch.Clear();
+        _session.DrainChangedChunks(_dirtyChunksScratch, _meshChunksScratch, _tileChunksScratch);
         for (int i = 0; i < _dirtyChunksScratch.Count; i++)
         {
             (int cx, int cy) = _dirtyChunksScratch[i];
@@ -756,6 +758,12 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         {
             (int cx, int cy) = _meshChunksScratch[i];
             _worldRenderer!.InvalidateMesh(cx, cy);
+        }
+
+        for (int i = 0; i < _tileChunksScratch.Count; i++)
+        {
+            (int cx, int cy) = _tileChunksScratch[i];
+            _worldRenderer!.InvalidateMesh(cx, cy, ownTile: true);
         }
 
         while (_screenshots.TryTakeNotice(out HudNotice picture))

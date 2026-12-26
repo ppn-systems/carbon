@@ -1,0 +1,80 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Graphics.OpenGL.States;
+using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;
+
+namespace Carbon.Desktop.Rendering.World.Terrain;
+
+/// <summary>The shader state of the terrain pass: its program, the camera and the wind.</summary>
+internal sealed class TerrainPass : IDisposable
+{
+    private const float DefaultArtPixel = 1.5f;
+
+    private readonly GlStateCache _stateCache;
+    private readonly GlShader _shader;
+    private readonly int _uViewProjLocation;
+    private readonly int _uWindLocation;
+    private Vector3 _wind = new(0f, 0f, DefaultArtPixel);
+    private Matrix4x4 _lastViewProj;
+    private bool _hasViewProj;
+    private bool _hasBegun;
+
+    /// <summary>Initializes a new instance of the <see cref="TerrainPass"/> class.</summary>
+    public TerrainPass(IGraphicsDevice device)
+    {
+        ArgumentNullException.ThrowIfNull(device);
+        _stateCache = device.StateCache;
+        _shader = TerrainShader.Create(device.Gl, _stateCache);
+        _uViewProjLocation = _shader.GetUniformLocation("uViewProjection");
+        _uWindLocation = _shader.GetUniformLocation(TerrainShader.WindUniform);
+    }
+
+    /// <summary>Gets whether <see cref="Begin"/> has run and <see cref="End"/> has not.</summary>
+    public bool HasBegun => _hasBegun;
+
+    /// <summary>Sets the wind that bends the baked plants from the next <see cref="Begin"/> on.</summary>
+    public void SetWind(float time, float strength, float artPixel) =>
+        _wind = new Vector3(time, strength, artPixel > 0f ? artPixel : DefaultArtPixel);
+
+    /// <summary>Binds the shader and the camera.</summary>
+    public void Begin(in Matrix4x4 viewProjection)
+    {
+        if (_hasBegun)
+        {
+            throw new InvalidOperationException("The terrain pass cannot begin again before it ends.");
+        }
+
+        _shader.Bind();
+        if (_uViewProjLocation != -1 && (!_hasViewProj || _lastViewProj != viewProjection))
+        {
+            _shader.SetUniform(_uViewProjLocation, in viewProjection);
+            _lastViewProj = viewProjection;
+            _hasViewProj = true;
+        }
+
+        if (_uWindLocation != -1)
+        {
+            _shader.SetUniform(_uWindLocation, in _wind);
+        }
+
+        _stateCache.SetBlendState(BlendState.NonPremultiplied);
+        _hasBegun = true;
+    }
+
+    /// <summary>Ends the pass.</summary>
+    public void End()
+    {
+        if (!_hasBegun)
+        {
+            throw new InvalidOperationException("The terrain pass ended without beginning.");
+        }
+
+        _hasBegun = false;
+    }
+
+    /// <inheritdoc/>
+    public void Dispose() => _shader.Dispose();
+}

@@ -328,7 +328,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         return false;
     }
 
-    /// <summary>Invalidates cached GPU terrain meshes around a modified chunk (nothing is cached before the first draw).</summary>
+    /// <summary>Marks the terrain meshes around a modified chunk to be baked again (nothing is cached before the first draw).</summary>
     public void InvalidateChunk(int chunkX, int chunkY)
     {
         _townSky.Invalidate(chunkX, chunkY);
@@ -338,13 +338,13 @@ public sealed partial class WorldSceneRenderer : IDisposable
         }
     }
 
-    /// <summary>Invalidates the cached GPU terrain mesh of one chunk (nothing is cached before the first draw).</summary>
-    public void InvalidateMesh(int chunkX, int chunkY)
+    /// <summary>Marks the terrain mesh of one chunk to be baked again (nothing is cached before the first draw).</summary>
+    public void InvalidateMesh(int chunkX, int chunkY, bool ownTile = false)
     {
         _townSky.Invalidate(chunkX, chunkY);
         if (_gpuReady)
         {
-            _terrainRenderer.InvalidateMesh(chunkX, chunkY);
+            _terrainRenderer.InvalidateMesh(chunkX, chunkY, ownTile);
         }
     }
 
@@ -468,7 +468,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         Matrix4x4 viewProj = Matrix4x4.CreateTranslation(viewShift.X, viewShift.Y, 0f) * cameraRig.Camera.ViewProjectionMatrix;
         float tileSize = chunkWorld.TileSize;
 
-        this.DrawTerrainPass(chunkWorld, in viewProj, tileSize, minX, maxX, minY, maxY);
+        this.DrawTerrainPass(chunkWorld, in viewProj, minX, maxX, minY, maxY);
 
         bool isDungeon = world.WorldKind == Contracts.Common.WorldKind.Dungeon;
         if (!isDungeon)
@@ -515,11 +515,11 @@ public sealed partial class WorldSceneRenderer : IDisposable
                 continue;
             }
 
-            AmbientAnimator.DrawShoreFoam(_geometryBatch, _terrainRenderer.GetShoreSpots(chunk.Key), _animTime, tileSize, this.Quality == GraphicsQuality.Low || this.Feel.ReduceMotion, minX, maxX, minY, maxY);
+            AmbientAnimator.DrawShoreFoam(_geometryBatch, _terrainRenderer.Meshes.GetShoreSpots(chunk.Key), _animTime, tileSize, this.Quality == GraphicsQuality.Low || this.Feel.ReduceMotion, minX, maxX, minY, maxY);
             // A town in the sky draws its own falls.
             if (world.WorldKind != Contracts.Common.WorldKind.TownHub)
             {
-                AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
+                AmbientAnimator.DrawWaterfalls(_geometryBatch, _terrainRenderer.Meshes.GetWaterfalls(chunk.Key), _animTime, minX, maxX, minY, maxY);
             }
         }
 
@@ -729,21 +729,16 @@ public sealed partial class WorldSceneRenderer : IDisposable
         _geometryBatch.End();
     }
 
-    private void DrawTerrainPass(ChunkWorld2D chunkWorld, in Matrix4x4 viewProj, float tileSize, float minX, float maxX, float minY, float maxY)
+    private void DrawTerrainPass(ChunkWorld2D chunkWorld, in Matrix4x4 viewProj, float minX, float maxX, float minY, float maxY)
     {
         // Pass 1: Static cached terrain VBO chunks
         _terrainRenderer.DrawsSeamDetail = this.Quality != GraphicsQuality.Low;
         _terrainRenderer.SetWind(_animTime, this.Quality == GraphicsQuality.Low ? 0f : WindField.Strength(_animTime, _sky.Scene.Light.Rain), _geometryBatch.MinLineThickness);
+        _terrainRenderer.Prepare(chunkWorld, new RectangleF(minX, minY, maxX - minX, maxY - minY));
         _terrainRenderer.Begin(in viewProj);
         foreach (Chunk2D chunk in chunkWorld.ActiveChunks)
         {
-            chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out float cMaxX, out float cMaxY);
-            if (cMaxX < minX || cMinX > maxX || cMaxY < minY || cMinY > maxY)
-            {
-                continue;
-            }
-
-            _terrainRenderer.RenderChunk(chunk, chunkWorld);
+            _terrainRenderer.RenderChunk(chunk);
         }
 
         _terrainRenderer.End();

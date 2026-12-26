@@ -841,6 +841,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             _world.DirtyChunks.Clear();
             _world.ChangedMapChunks.Clear();
             _world.ChangedMeshChunks.Clear();
+            _world.ChangedTileChunks.Clear();
             _inventory.ResetLocked();
             _movement.ResetLocked();
             _world.ChunkWorld = null;
