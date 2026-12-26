@@ -6,6 +6,7 @@ using System.IO;
 using System.Reflection;
 using System.Text.Json;
 using Carbon.Contracts.Common;
+using Carbon.Maps.Travel;
 
 namespace Carbon.Maps.Worlds;
 
@@ -126,10 +127,20 @@ public sealed class WorldTemplateCatalog
         }
     }
 
+    private static JourneyTimings ParseJourneys(JsonElement root) =>
+        root.TryGetProperty("journeys", out JsonElement j)
+            ? new JourneyTimings(
+                j.GetProperty("waystoneSeconds").GetSingle(),
+                j.GetProperty("recallSeconds").GetSingle(),
+                j.GetProperty("balloonSeconds").GetSingle(),
+                j.GetProperty("breakDistance").GetSingle()).Validated()
+            : JourneyTimings.Shipped;
+
     private static WorldTemplateCatalog ParseDocument(JsonDocument doc)
     {
         JsonElement worldsArray = doc.RootElement.GetProperty("worlds");
         List<WorldTemplate> templates = new(worldsArray.GetArrayLength());
+        JourneyTimings journeys = ParseJourneys(doc.RootElement);
 
         foreach (JsonElement w in worldsArray.EnumerateArray())
         {
@@ -170,7 +181,10 @@ public sealed class WorldTemplateCatalog
                 isStarterDefault,
                 spawnX,
                 spawnY,
-                portals));
+                portals)
+            {
+                Journeys = journeys,
+            });
         }
 
         return new WorldTemplateCatalog(templates);

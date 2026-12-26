@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Contracts.Common;
+using Carbon.Maps.Travel;
 
 namespace Carbon.Maps.Worlds;
 
@@ -18,4 +19,8 @@ public sealed record WorldTemplate(
     bool IsStarterDefault,
     int SpawnX,
     int SpawnY,
-    IReadOnlyList<WorldPortalLink> Portals);
+    IReadOnlyList<WorldPortalLink> Portals)
+{
+    /// <summary>Gets the times of the journeys by hand, the same for every world of a catalog (ADR-187).</summary>
+    public JourneyTimings Journeys { get; init; } = JourneyTimings.Shipped;
+}

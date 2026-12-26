@@ -1,5 +1,11 @@
 {
   "schemaVersion": 1,
+  "journeys": {
+    "waystoneSeconds": 5,
+    "recallSeconds": 5,
+    "balloonSeconds": 2,
+    "breakDistance": 4
+  },
   "worlds": [
     {
       "worldId": "skyhaven",

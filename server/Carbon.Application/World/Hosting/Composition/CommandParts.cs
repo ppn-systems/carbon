@@ -60,7 +60,7 @@ internal sealed class CommandParts
             built.Gate, built.Ground.Players, built.Ground.LivingPlayers, built.Character.Inventory, built.Character.Updates, built.Ground.Outbound, built.Ground.BagReplicator, built.Ground.Tables, built.Character.ProgressionService, built.Character.Changes,
             built.Character.Power, built.Character.PlayerDeeds);
         this.Shrines = new Shrines.ShrineService(
-            built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Hand.Mounts.IsRidingLocked, built.Dependencies.TickRate);
+            built.Ground.Players, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Field.Stillness, built.Dependencies.TickRate);
         this.Harvest = new Props.PropHarvestCommandService(
             built.Gate, built.Ground.ChunkWorld, built.Hand.PropStrikes, built.Hand.PropNotice, built.Hand.Reach, built.Hand.Stamina, built.Hand.Cadence, built.Ground.BagReplicator,
             built.Ground.Tables, built.Hand.Vehicles, built.Ground.Traits.IsBuildingForbidden, built.Ground.Commands);

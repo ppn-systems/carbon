@@ -7,6 +7,8 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.S2C;
 using Carbon.Contracts.Items.S2C;
+using Carbon.Contracts.Maps;
+using Carbon.Contracts.Maps.S2C;
 using Carbon.Host.Networking.Columns;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
@@ -57,6 +59,38 @@ internal sealed class PlayerStateSink : IPlayerStateSink
 
         _ = DispatchPlayerStatsSyncAsync(conn, snapshot, columns, _cooldownColumns, _sender);
     }
+
+    /// <inheritdoc/>
+    public void SendJourneyStatus(ulong connectionId, JourneyPhase phase, JourneyKind kind, JourneyStop reason, JourneyGoal goal, ulong goalId, uint milliseconds)
+    {
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchJourneyStatusAsync(conn, new JourneyNewsColumns(phase, kind, reason, goal, goalId, milliseconds), _sender);
+        }
+    }
+
+    private static async Task DispatchJourneyStatusAsync(IConnection connection, JourneyNewsColumns news, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<JourneyStatus> lease = PacketFactory<JourneyStatus>.Acquire();
+            JourneyStatus packet = lease.Value;
+            packet.Phase = news.Phase;
+            packet.Kind = news.Kind;
+            packet.Stop = news.Stop;
+            packet.Goal = news.Goal;
+            packet.GoalId = news.GoalId;
+            packet.Milliseconds = news.Milliseconds;
+            await StreamSender.WriteAsync(connection, packet).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(JourneyStatus), ex);
+        }
+    }
+
+    private readonly record struct JourneyNewsColumns(
+        JourneyPhase Phase, JourneyKind Kind, JourneyStop Stop, JourneyGoal Goal, ulong GoalId, uint Milliseconds);
 
     /// <inheritdoc/>
     public void SendItemDurabilityAlert(ulong connectionId, DurabilityAlertKind kind, uint itemId, byte upgradeLevel)

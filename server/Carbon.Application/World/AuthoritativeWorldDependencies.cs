@@ -23,6 +23,7 @@ using Carbon.Progression.Config;
 using Carbon.Progression.Races;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
+using Carbon.Maps.Travel;
 
 namespace Carbon.Application.World;
 
@@ -51,6 +52,9 @@ public sealed record AuthoritativeWorldDependencies
 
     /// <summary>Gets the fixed simulation tick rate in Hz.</summary>
     public required ushort TickRate { get; init; }
+
+    /// <summary>Gets the times of the journeys by hand (ADR-187).</summary>
+    public JourneyTimings Journeys { get; init; } = JourneyTimings.Shipped;
 
     /// <summary>Gets the chunk delta persistence store.</summary>
     public required IChunkDeltaStore ChunkDeltaStore { get; init; }
