@@ -98,7 +98,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
         }
 
         _defaultWorldId = catalog.StarterDefault.WorldId;
-        this.Shared = firstDeps?.Shared ?? new SharedWorldState();
+        this.Shared = firstDeps?.Shared ?? throw new ArgumentException("A directory needs at least one world.", nameof(catalog));
 
         AuthoritativeWorld?[] orderedWorlds = new AuthoritativeWorld?[catalog.All.Count];
 
@@ -171,7 +171,7 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
             if (world.IsTowerWorld)
             {
                 _towerWorld = world;
-                this.AttachWayBack(world, WorldTransferPurpose.Tower, world.Features.Tower.HasTowerRun, ways);
+                this.AttachWayBack(world, WorldTransferPurpose.Tower, world.Features.TowerAdmission!.HasTowerRun, ways);
             }
             else if (world.IsRiftWorld)
             {
@@ -197,9 +197,9 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
         {
             _towerEntry = new TowerEntryService(
                 _transfers,
-                this.ByWorldId(static world => true, static world => world.Features.Tower),
+                this.ByWorldId(static world => true, static world => world.Features.TowerKeeper),
                 tower.WorldId,
-                tower.Features.TowerBests,
+                tower.Features.TowerAdmission!,
                 _shutdownDoors);
         }
     }
