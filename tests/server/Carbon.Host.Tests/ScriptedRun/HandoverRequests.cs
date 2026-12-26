@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Social;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items;
@@ -258,6 +259,14 @@ internal sealed class HandoverRequests
         return await this.ClosedAsync([request], from, label, before).ConfigureAwait(false);
     }
 
+    private static void Empty(PlayerState actor)
+    {
+        for (int slot = 0; slot < PlayerInventoryLayout.BagLimit; slot++)
+        {
+            actor.Inventory.SetSlot(slot, default);
+        }
+    }
+
     private static void Gold(PlayerState actor, long gold) => actor.Wallet.Restore(gold, 0L, actor.Wallet.Sequence);
 
     private async Task<(Request[] Requests, SortedDictionary<uint, long> Before)> ThreeAsync(string label)
@@ -461,9 +470,14 @@ internal sealed class HandoverRequests
         ulong who = _warden;
         ushort log = (ushort)_world.Id("wood_log");
         PlayerState actor = _world.State(who);
-        for (int slot = 0; slot < PlayerInventoryLayout.BagLimit; slot++)
+        Empty(actor);
+
+        // Deposits pile up in the first slot of the vault; a full one would refuse the next before it reaches the store.
+        GuildVaultRecord vault = await _world.Stores.GuildVault.LoadAsync(_world.Goods.Guild).ConfigureAwait(false);
+        if (vault.Slots.Any(s => s.Slot == 0 && s.Item.Quantity >= 90))
         {
-            actor.Inventory.SetSlot(slot, default);
+            await _world.VaultAsync(who, GuildVaultAction.Withdraw, 0, ushort.MaxValue, 0, 0L, log).ConfigureAwait(false);
+            Empty(actor);
         }
 
         actor.Inventory.SetSlot(0, _world.Item("wood_log", 20));

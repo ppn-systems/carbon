@@ -17,7 +17,6 @@ using Carbon.Application.Mail;
 using Carbon.Application.Social;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Items;
 using Carbon.Contracts.Social;
 using Carbon.Economy;
 using Carbon.Economy.Auction;
@@ -198,11 +197,9 @@ internal sealed class HandoverWorld : IDisposable
     {
         ItemSlot item = this.State(connection).Inventory.GetSlot(slot);
         await this.ServeAsync(this.Auction.CreateAsync(connection, slot, (ushort)item.ItemId, item.Quantity, price).AsTask()).ConfigureAwait(false);
-        AuctionSearchResult found = await this.Stores.Auction
-            .SearchAsync(new AuctionFilter(0, AuctionLimits.Any, AuctionLimits.Any, AuctionSort.EndingSoon, []), this.Clock.Now.ToUnixTimeMilliseconds())
-            .ConfigureAwait(false);
         Guid seller = this.State(connection).SourceCharacter.Id;
-        return found.Listings.Single(l => l.SellerId == seller).ListingId;
+        IReadOnlyList<AuctionListingRecord> listed = await this.Stores.Auction.ListBySellerAsync(seller).ConfigureAwait(false);
+        return listed.Single().ListingId;
     }
 
     public async Task<long> DeliverAsync(CharacterRecord to, long gold, params ItemSlot[] items)
