@@ -29,6 +29,9 @@ using Carbon.Handlers.Configuration;
 using Carbon.Handlers.Entities;
 using Carbon.Handlers.Identity;
 using Carbon.Handlers.Items;
+using Carbon.Handlers.Creative;
+using Carbon.Handlers.Rift;
+using Carbon.Handlers.Tower;
 using Carbon.Handlers.Maps;
 using Carbon.Handlers.Social;
 using Carbon.Host.Networking;
@@ -78,7 +81,11 @@ internal static class HostStartupBindings
             .MapHandlers(() => new ConfigHandlers(configStore))
             .MapHandlers(() => new MapHandlers(world, transportRegistry, ports.Farming, world, visibility: world))
             .MapHandlers(() => new EntityHandlers(world, transportRegistry))
-            .MapHandlers(() => new ItemHandlers(world, transportRegistry))
+            .MapHandlers(() => new InventoryHandlers(ports.Inventory, transportRegistry))
+            .MapHandlers(() => new ForgeHandlers(ports.Forge, transportRegistry))
+            .MapHandlers(() => new CreativeHandlers(ports.Creative, transportRegistry))
+            .MapHandlers(() => new RiftHandlers(ports.Rift, transportRegistry))
+            .MapHandlers(() => new TowerHandlers(ports.Tower, transportRegistry))
             .MapHandlers(() => new FishingHandlers(ports.Fishing, transportRegistry))
             .MapHandlers(() => new DuelHandlers(ports.Duels, transportRegistry))
             .MapHandlers(() => new BountyHandlers(ports.Bounties, transportRegistry))

@@ -73,19 +73,6 @@ public sealed partial class EntityHandlers
             : ValueTask.CompletedTask;
     }
 
-    /// <summary>Opcode <c>0x1203</c>. Queues a ground loot pickup attempt.</summary>
-    [PacketOpcode(EntityOpCode.PickupLoot)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5)]
-    public ValueTask HandlePickupLootAsync(IPacketContext<EntityPickupLoot> context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-
-        ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        OpStatus status = _world.EnqueuePickupLoot(connectionId, context.Packet.LootNetworkId);
-        return PacketReplies.SendMutationAsync(context, status, EntityOpCode.PickupLoot);
-    }
-
     /// <summary>Opcode <c>0x1204</c>. Allocates an unspent attribute or skill mastery point.</summary>
     [PacketOpcode(EntityOpCode.AllocateCharacterPoint)]
     [PacketPermission(PermissionLevel.USER)]
@@ -125,14 +112,6 @@ public sealed partial class EntityHandlers
     public ValueTask HandleRespawnRequestAsync(IPacketContext<RespawnRequest> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.RespawnRequest, (connId, req) =>
             _world.SubmitRespawnAsync(connId, req.Mode));
-
-    /// <summary>Opcode <c>0x1208</c>. Toggles Creative Mode flight / no-clip locomotion (ADR-078).</summary>
-    [PacketOpcode(EntityOpCode.CreativeFlightRequest)]
-    [PacketPermission(PermissionLevel.USER)]
-    [PacketRateLimit(20, 5)]
-    public ValueTask HandleCreativeFlightRequestAsync(IPacketContext<CreativeFlightRequest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.CreativeFlightRequest, (connId, req) =>
-            _world.SubmitCreativeFlightAsync(connId, req.IsFlying));
 
     /// <summary>Opcode <c>0x120A</c>. Consumes one attribute-reset elixir from the backpack and refunds 100% of spent Potential (ADR-081).</summary>
     [PacketOpcode(EntityOpCode.CharacterRespecRequest)]

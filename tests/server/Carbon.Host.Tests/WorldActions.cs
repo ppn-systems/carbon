@@ -1,6 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
+using Carbon.Items.Containers;
+using System.Collections.Generic;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
@@ -103,6 +106,102 @@ internal static class WorldActions
 
     public static ValueTask<LuckyWheelSpinReceipt> SubmitLuckyWheelSpinAsync(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId, byte spinCount) =>
         world.Features.LuckyWheel.SubmitLuckyWheelSpinAsync(connectionId, npcNetworkId, spinCount);
+
+    public static bool TryGetInventorySnapshot(this AuthoritativeWorld world, ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output) =>
+        world.Features.InventoryRequests.TryGetInventorySnapshot(connectionId, output);
+
+    public static OpStatus EnqueuePickupLoot(this AuthoritativeWorld world, ulong connectionId, ulong lootNetworkId) =>
+        world.Features.InventoryRequests.EnqueuePickupLoot(connectionId, lootNetworkId);
+
+    public static ValueTask<WorldMutationOutcome> SubmitSelectHotbarSlotAsync(this AuthoritativeWorld world, ulong connectionId, byte slotIndex) =>
+        world.Features.InventoryRequests.SubmitSelectHotbarSlotAsync(connectionId, slotIndex);
+
+    public static ValueTask<WorldMutationOutcome> SubmitCraftRecipeAsync(this AuthoritativeWorld world, ulong connectionId, ushort recipeId, ushort quantity) =>
+        world.Features.InventoryRequests.SubmitCraftRecipeAsync(connectionId, recipeId, quantity);
+
+    public static ValueTask<WorldMutationOutcome> SubmitMoveInventorySlotAsync(this AuthoritativeWorld world, ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId) =>
+        world.Features.InventoryRequests.SubmitMoveInventorySlotAsync(connectionId, fromSlot, toSlot, expectedItemId);
+
+    public static ValueTask<WorldMutationOutcome> SubmitSplitInventorySlotAsync(this AuthoritativeWorld world, ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId) =>
+        world.Features.InventoryRequests.SubmitSplitInventorySlotAsync(connectionId, fromSlot, toSlot, quantity, expectedItemId);
+
+    public static ValueTask<WorldMutationOutcome> SubmitSortInventoryAsync(this AuthoritativeWorld world, ulong connectionId) =>
+        world.Features.InventoryRequests.SubmitSortInventoryAsync(connectionId);
+
+    public static ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
+        world.Features.InventoryRequests.SubmitDestroyInventoryItemAsync(connectionId, slotIndex, quantity, expectedItemId);
+
+    public static ValueTask<WorldMutationOutcome> SubmitDropInventoryItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
+        world.Features.InventoryRequests.SubmitDropInventoryItemAsync(connectionId, slotIndex, quantity, expectedItemId);
+
+    public static OpStatus TrySelectHotbarSlot(this AuthoritativeWorld world, ulong connectionId, byte slotIndex) =>
+        world.Features.Bag.TrySelectHotbarSlot(connectionId, slotIndex);
+
+    public static OpStatus TryCraftRecipe(this AuthoritativeWorld world, ulong connectionId, ushort recipeId, ushort quantity) =>
+        world.Features.Bag.TryCraftRecipe(connectionId, recipeId, quantity);
+
+    public static OpStatus TryMoveInventorySlot(this AuthoritativeWorld world, ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId = 0) =>
+        world.Features.Bag.TryMoveInventorySlot(connectionId, fromSlot, toSlot, expectedItemId);
+
+    public static OpStatus TrySplitInventorySlot(this AuthoritativeWorld world, ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId = 0) =>
+        world.Features.Bag.TrySplitInventorySlot(connectionId, fromSlot, toSlot, quantity, expectedItemId);
+
+    public static OpStatus TrySortInventory(this AuthoritativeWorld world, ulong connectionId) =>
+        world.Features.Bag.TrySortInventory(connectionId);
+
+    public static OpStatus TryDestroyInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
+        world.Features.Bag.TryDestroyInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
+
+    public static OpStatus TryDropInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
+        world.Features.Bag.TryDropInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
+
+    public static ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
+        world.Features.ForgeRequests.SubmitUpgradeInventoryItemAsync(connectionId, slotIndex, protectionItemId);
+
+    public static ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
+        world.Features.ForgeRequests.SubmitRepairItemAsync(connectionId, slotIndex, expectedItemId, steps, venue);
+
+    public static ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
+        world.Features.ForgeRequests.SubmitEnchantItemAsync(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
+
+    public static ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(this AuthoritativeWorld world, ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
+        world.Features.ForgeRequests.SubmitSocketItemAsync(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
+
+    public static WorldMutationOutcome TryEnhanceInventoryItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort protectionItemId, uint deterministicRollSeed = 0U) =>
+        world.Features.Enhancement.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId, deterministicRollSeed);
+
+    public static WorldMutationOutcome TryRepairItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
+        world.Features.Wallets.TryRepairItem(connectionId, slotIndex, expectedItemId, steps, venue);
+
+    public static WorldMutationOutcome TryEnchantItem(this AuthoritativeWorld world, ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
+        world.Features.Enchanting.TryEnchantItem(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
+
+    public static WorldMutationOutcome TrySocketItem(this AuthoritativeWorld world, ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
+        world.Features.Sockets.TrySocketItem(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
+
+    public static ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(this AuthoritativeWorld world, ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation) =>
+        world.Features.CreativeRequests.SubmitCreativeSpawnItemAsync(connectionId, itemId, quantity, targetSlot, operation);
+
+    public static ValueTask<WorldMutationOutcome> SubmitCreativeFlightAsync(this AuthoritativeWorld world, ulong connectionId, bool isFlying) =>
+        world.Features.CreativeRequests.SubmitCreativeFlightAsync(connectionId, isFlying);
+
+    public static OpStatus TryCreativeSpawnItem(this AuthoritativeWorld world, ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation) =>
+        world.Features.CreativeHand.TryDo(connectionId, itemId, quantity, targetSlot, operation);
+
+    public static OpStatus TrySetCreativeFlight(this AuthoritativeWorld world, ulong connectionId, bool isFlying) =>
+        world.Features.CreativeFlight.TrySet(connectionId, isFlying);
+
+    public static bool TryGetInventorySnapshot(this WorldDirectory worlds, ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output) =>
+        worlds.ResolveForConnection(connectionId).TryGetInventorySnapshot(connectionId, output);
+
+    public static ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(this WorldDirectory worlds, ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
+        worlds.ResolveForConnection(connectionId).SubmitDestroyInventoryItemAsync(connectionId, slotIndex, quantity, expectedItemId);
+
+    public static ValueTask<RiftStatusSnapshot> SubmitRiftCommandAsync(this WorldDirectory worlds, ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier) =>
+        worlds.RiftRequests.SubmitRiftCommandAsync(connectionId, action, npcNetworkId, tier);
+
+    public static ValueTask<TowerStatusSnapshot> SubmitTowerCommandAsync(this WorldDirectory worlds, ulong connectionId, TowerAction action, ulong npcNetworkId, byte floor) =>
+        worlds.TowerRequests.SubmitTowerCommandAsync(connectionId, action, npcNetworkId, floor);
 
     extension(AuthoritativeWorld world)
     {

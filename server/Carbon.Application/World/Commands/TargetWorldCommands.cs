@@ -30,23 +30,10 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
         WorldCommandKind.ToggleNoRoof,
         WorldCommandKind.UpdateBuildPermission,
         WorldCommandKind.SetResting,
-        WorldCommandKind.SelectHotbarSlot,
-        WorldCommandKind.CraftRecipe,
-        WorldCommandKind.MoveInventorySlot,
-        WorldCommandKind.UpgradeInventoryItem,
-        WorldCommandKind.DropInventoryItem,
-        WorldCommandKind.SplitInventorySlot,
-        WorldCommandKind.SortInventory,
-        WorldCommandKind.DestroyInventoryItem,
-        WorldCommandKind.RepairItem,
-        WorldCommandKind.EnchantItem,
-        WorldCommandKind.SocketItem,
         WorldCommandKind.AllocateCharacterPoint,
         WorldCommandKind.SkillTraining,
         WorldCommandKind.EquipSkillSlot,
         WorldCommandKind.Respawn,
-        WorldCommandKind.CreativeSpawnItem,
-        WorldCommandKind.CreativeFlight,
         WorldCommandKind.CharacterRespec,
     ];
 
@@ -72,21 +59,6 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
             ? new WorldMutationOutcome(target.TryUpdateBuildPermission(command.ConnectionId, targetCharacterName, command.Arg0 != 0), 0)
             : new WorldMutationOutcome(OpStatus.Invalid, 0),
         WorldCommandKind.SetResting => new(target.TrySetResting(command.ConnectionId, command.Arg0 != 0), 0),
-        WorldCommandKind.SelectHotbarSlot => new(target.TrySelectHotbarSlot(command.ConnectionId, (byte)command.Arg0), 0),
-        WorldCommandKind.CraftRecipe => new(target.TryCraftRecipe(command.ConnectionId, command.Arg0, command.Arg1), 0),
-        WorldCommandKind.MoveInventorySlot => new(target.TryMoveInventorySlot(command.ConnectionId, command.Arg0, command.Arg1, command.Arg3), 0),
-        WorldCommandKind.UpgradeInventoryItem => target.TryEnhanceInventoryItem(command.ConnectionId, command.Arg0, command.Arg1),
-        WorldCommandKind.DropInventoryItem => new(target.TryDropInventoryItem(command.ConnectionId, command.Arg0, command.Arg2, command.Arg3), 0),
-        WorldCommandKind.SplitInventorySlot => new(
-            target.TrySplitInventorySlot(command.ConnectionId, command.Arg0, command.Arg1, (ushort)Math.Clamp(command.Arg2, 0, ushort.MaxValue), command.Arg3),
-            0),
-        WorldCommandKind.SortInventory => new(target.TrySortInventory(command.ConnectionId), 0),
-        WorldCommandKind.DestroyInventoryItem => new(target.TryDestroyInventoryItem(command.ConnectionId, command.Arg0, command.Arg2, command.Arg3), 0),
-        WorldCommandKind.RepairItem => target.TryRepairItem(command.ConnectionId, command.Arg0, command.Arg1, (byte)command.Arg2, (RepairVenue)command.Arg3),
-        WorldCommandKind.EnchantItem => target.TryEnchantItem(
-            command.ConnectionId, command.Arg0, command.Arg1, (EnchantAction)(command.Arg2 & 0xFF), command.Arg3, (byte)((command.Arg2 >> 8) & 0xFF)),
-        WorldCommandKind.SocketItem => target.TrySocketItem(
-            command.ConnectionId, (SocketAction)(command.Arg2 & 0xFF), command.Arg0, (byte)((command.Arg2 >> 8) & 0xFF), command.Arg1),
         WorldCommandKind.AllocateCharacterPoint => new(
             target.TryAllocateCharacterPoint(command.ConnectionId, (PointAllocationKind)command.Arg0, command.Arg1, (ushort)Math.Clamp(command.Arg2, 1, ushort.MaxValue)),
             0),
@@ -101,12 +73,14 @@ internal sealed class TargetWorldCommands(IWorldCommandTarget target) : IWorldCo
             target.TryEquipSkillSlot(command.ConnectionId, (byte)command.Arg0, command.Arg1),
             0),
         WorldCommandKind.Respawn => new(target.TryRespawn(command.ConnectionId, (Carbon.Contracts.Entities.RespawnMode)command.Arg0), 0),
-        WorldCommandKind.CreativeSpawnItem => new(target.TryCreativeSpawnItem(command.ConnectionId, command.Arg0, (ushort)command.Arg2, command.Arg1, (Carbon.Contracts.Items.CreativeInventoryOp)command.Arg3), 0),
-        WorldCommandKind.CreativeFlight => new(target.TrySetCreativeFlight(command.ConnectionId, command.Arg0 != 0), 0),
         WorldCommandKind.CharacterRespec => new(target.TryCharacterRespec(command.ConnectionId), 0),
 
 
         // Run by the request class of their feature, or queued on a feature's own queue.
+        WorldCommandKind.SelectHotbarSlot or WorldCommandKind.CraftRecipe or WorldCommandKind.MoveInventorySlot or WorldCommandKind.SplitInventorySlot or
+        WorldCommandKind.SortInventory or WorldCommandKind.DestroyInventoryItem or WorldCommandKind.DropInventoryItem or WorldCommandKind.UpgradeInventoryItem or
+        WorldCommandKind.RepairItem or WorldCommandKind.EnchantItem or WorldCommandKind.SocketItem or WorldCommandKind.CreativeSpawnItem or
+        WorldCommandKind.CreativeFlight or
         WorldCommandKind.HarvestProp or
         WorldCommandKind.ShrinePray or
         WorldCommandKind.FarmPlant or WorldCommandKind.FarmWater or WorldCommandKind.FarmHarvest or WorldCommandKind.FarmClear or

@@ -23,10 +23,8 @@ using Microsoft.Extensions.Logging;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Entities;
-using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Social;
-using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Networking;
@@ -510,10 +508,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
         this.ResolveForConnection(connectionId).EnqueueAttackInput(connectionId, targetNetworkId, aimWorldPosition, abilitySlot);
 
     /// <inheritdoc/>
-    public OpStatus EnqueuePickupLoot(ulong connectionId, ulong lootNetworkId) =>
-        this.ResolveForConnection(connectionId).EnqueuePickupLoot(connectionId, lootNetworkId);
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitAllocateCharacterPointAsync(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount = 1) =>
         this.ResolveForConnection(connectionId).SubmitAllocateCharacterPointAsync(connectionId, kind, targetId, amount);
 
@@ -554,20 +548,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     }
 
     /// <inheritdoc/>
-    public bool TryGetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output) =>
-        this.ResolveForConnection(connectionId).TryGetInventorySnapshot(connectionId, output);
-
-    /// <inheritdoc/>
-    public ValueTask<RiftStatusSnapshot> SubmitRiftCommandAsync(ulong connectionId, RiftAction action, ulong npcNetworkId, byte tier) =>
-        _riftOffers?.SubmitAsync(connectionId, action, npcNetworkId, tier)
-            ?? ValueTask.FromResult(RiftStatusSnapshot.Refused(OpStatus.NotFound, RiftError.Unavailable));
-
-    /// <inheritdoc/>
-    public ValueTask<TowerStatusSnapshot> SubmitTowerCommandAsync(ulong connectionId, TowerAction action, ulong npcNetworkId, byte floor) =>
-        _towerEntry?.SubmitAsync(connectionId, action, npcNetworkId, floor)
-            ?? ValueTask.FromResult(TowerStatusSnapshot.Refused(OpStatus.NotFound, TowerError.Unavailable));
-
-    /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitGuildWarCommandAsync(ulong connectionId, GuildWarAction action, string targetTag) =>
         _warWorld?.War is { } war
             ? war.Inbox.SubmitAsync(connectionId, action, targetTag)
@@ -576,58 +556,6 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitSeasonSwitchAsync(ulong connectionId, Carbon.Contracts.Common.SeasonKind? season) =>
         this.ResolveForConnection(connectionId).SubmitSeasonSwitchAsync(connectionId, season);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSelectHotbarSlotAsync(ulong connectionId, byte slotIndex) =>
-        this.ResolveForConnection(connectionId).SubmitSelectHotbarSlotAsync(connectionId, slotIndex);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitCraftRecipeAsync(ulong connectionId, ushort recipeId, ushort quantity) =>
-        this.ResolveForConnection(connectionId).SubmitCraftRecipeAsync(connectionId, recipeId, quantity);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitMoveInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId) =>
-        this.ResolveForConnection(connectionId).SubmitMoveInventorySlotAsync(connectionId, fromSlot, toSlot, expectedItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSplitInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId) =>
-        this.ResolveForConnection(connectionId).SubmitSplitInventorySlotAsync(connectionId, fromSlot, toSlot, quantity, expectedItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSortInventoryAsync(ulong connectionId) =>
-        this.ResolveForConnection(connectionId).SubmitSortInventoryAsync(connectionId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
-        this.ResolveForConnection(connectionId).SubmitDestroyInventoryItemAsync(connectionId, slotIndex, quantity, expectedItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, CreativeInventoryOp operation) =>
-        this.ResolveForConnection(connectionId).SubmitCreativeSpawnItemAsync(connectionId, itemId, quantity, targetSlot, operation);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitCreativeFlightAsync(ulong connectionId, bool isFlying) =>
-        this.ResolveForConnection(connectionId).SubmitCreativeFlightAsync(connectionId, isFlying);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
-        this.ResolveForConnection(connectionId).SubmitUpgradeInventoryItemAsync(connectionId, slotIndex, protectionItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitDropInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
-        this.ResolveForConnection(connectionId).SubmitDropInventoryItemAsync(connectionId, slotIndex, quantity, expectedItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
-        this.ResolveForConnection(connectionId).SubmitRepairItemAsync(connectionId, slotIndex, expectedItemId, steps, venue);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
-        this.ResolveForConnection(connectionId).SubmitEnchantItemAsync(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
-        this.ResolveForConnection(connectionId).SubmitSocketItemAsync(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
 
     /// <inheritdoc/>
     public bool TryPopulateChunkDeltaPacket(ulong connectionId, int chunkX, int chunkY, uint knownRevision, MapChunkDelta target, bool isEndOfStream = true, ChunkDeltaColumns? columns = null) =>
@@ -741,6 +669,12 @@ public sealed partial class WorldDirectory : IAuthoritativeWorld, IWorldGuildWar
 
     /// <summary>Gets who plays in which world, for the ports of the worlds.</summary>
     internal WorldSessions Sessions => _sessions;
+
+    /// <summary>Gets what players ask of the party rift.</summary>
+    internal Rift.RiftRequests RiftRequests => new(_riftOffers);
+
+    /// <summary>Gets what players ask of the challenge tower.</summary>
+    internal Tower.TowerRequests TowerRequests => new(_towerEntry);
 
     /// <summary>Gets the doors a stopping server closes.</summary>
     internal ShutdownDoors Doors => _shutdownDoors;

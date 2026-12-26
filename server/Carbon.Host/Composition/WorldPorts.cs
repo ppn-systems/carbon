@@ -41,6 +41,18 @@ internal sealed class WorldPorts(WorldDirectory worlds)
 
     public IConnectionPort<IWorldDuelService> Duels { get; } = Port<IWorldDuelService>(worlds, static world => world.Duels);
 
+    public IConnectionPort<IWorldInventoryService> Inventory { get; } = Port<IWorldInventoryService>(worlds, static world => world.InventoryRequests);
+
+    public IConnectionPort<IWorldForgeService> Forge { get; } = Port<IWorldForgeService>(worlds, static world => world.ForgeRequests);
+
+    public IConnectionPort<IWorldCreativeService> Creative { get; } = Port<IWorldCreativeService>(worlds, static world => world.CreativeRequests);
+
+    /// <summary>Gets the party rift, which is one for the server.</summary>
+    public IWorldRiftService Rift { get; } = worlds.RiftRequests;
+
+    /// <summary>Gets the challenge tower, which is one for the server.</summary>
+    public IWorldTowerService Tower { get; } = worlds.TowerRequests;
+
     private static ConnectionPort<TPort> Port<TPort>(WorldDirectory worlds, Func<WorldFeatures, TPort> select)
         where TPort : class => new(worlds.Sessions, select);
 }

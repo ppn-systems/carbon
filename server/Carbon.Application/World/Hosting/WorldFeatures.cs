@@ -173,6 +173,12 @@ internal sealed class WorldFeatures
     public required ShrineRequests ShrineRequests { get; init; }
 
     public required FishingRequests FishingRequests { get; init; }
+
+    public required Inventory.InventoryRequests InventoryRequests { get; init; }
+
+    public required Inventory.ForgeRequests ForgeRequests { get; init; }
+
+    public required Creative.CreativeRequests CreativeRequests { get; init; }
     public required Persistence.CharacterChanges Changes { get; init; }
     public required CharacterWriteLedger CharacterWrites { get; init; }
     public required IChunkDeltaStore ChunkDeltaStore { get; init; }

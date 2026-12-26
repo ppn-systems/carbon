@@ -29,30 +29,6 @@ internal interface IWorldCommandTarget
 
     OpStatus TrySetResting(ulong connectionId, bool rest);
 
-    OpStatus TrySelectHotbarSlot(ulong connectionId, byte slotIndex);
-
-    OpStatus TryCraftRecipe(ulong connectionId, ushort recipeId, ushort quantity);
-
-    OpStatus TryMoveInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId);
-
-    WorldMutationOutcome TryEnhanceInventoryItem(ulong connectionId, ushort slotIndex, ushort protectionItemId, uint deterministicRollSeed = 0U);
-
-    OpStatus TryDropInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId);
-
-    OpStatus TrySplitInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId);
-
-    OpStatus TrySortInventory(ulong connectionId);
-
-    OpStatus TryDestroyInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId);
-
-    WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue);
-
-    /// <summary>Runs one Enchanting panel action (ADR-052).</summary>
-    WorldMutationOutcome TryEnchantItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex);
-
-    /// <summary>Runs one socket action at a forge (ADR-093, ADR-099).</summary>
-    WorldMutationOutcome TrySocketItem(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex);
-
     OpStatus TryAllocateCharacterPoint(ulong connectionId, PointAllocationKind kind, ushort targetId, ushort amount);
 
     OpStatus TrySkillTraining(ulong connectionId, ulong npcNetworkId, ushort skillId, Carbon.Contracts.Entities.SkillTrainingOp operation);
@@ -60,12 +36,6 @@ internal interface IWorldCommandTarget
     OpStatus TryEquipSkillSlot(ulong connectionId, byte slotIndex, ushort skillId);
 
     OpStatus TryRespawn(ulong connectionId, Carbon.Contracts.Entities.RespawnMode mode = Carbon.Contracts.Entities.RespawnMode.Sanctuary);
-
-    /// <summary>Spawns, sets, or clears inventory slots for a Creative Mode player (ADR-078).</summary>
-    OpStatus TryCreativeSpawnItem(ulong connectionId, ushort itemId, ushort quantity, ushort targetSlot, Carbon.Contracts.Items.CreativeInventoryOp operation);
-
-    /// <summary>Toggles flight / no-clip locomotion for a Creative Mode player (ADR-078).</summary>
-    OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying);
 
     /// <summary>Consumes one attribute-reset consumable from the backpack and refunds 100% of spent Potential (ADR-081).</summary>
     OpStatus TryCharacterRespec(ulong connectionId);

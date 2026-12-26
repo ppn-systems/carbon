@@ -17,9 +17,6 @@ public interface IWorldEntityCommandService
     /// <summary>Enqueues a client combat swing, skill activation, or consumable action onto the next fixed tick.</summary>
     OpStatus EnqueueAttackInput(ulong connectionId, ulong targetNetworkId, Vector2 aimWorldPosition, byte abilitySlot);
 
-    /// <summary>Enqueues an explicit pickup attempt for a nearby ground loot entity.</summary>
-    OpStatus EnqueuePickupLoot(ulong connectionId, ulong lootNetworkId);
-
     /// <summary>
     /// Queues allocating unspent attribute points or skill mastery points for <paramref name="connectionId"/>; completes
     /// after the next tick (ADR-017).
@@ -59,13 +56,6 @@ public interface IWorldEntityCommandService
     /// Queues a dead player's respawn request (ADR-031) at either the sanctuary or in-place with a diamond.
     /// </summary>
     ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, Carbon.Contracts.Entities.RespawnMode mode = Carbon.Contracts.Entities.RespawnMode.Sanctuary);
-
-    /// <summary>
-    /// Queues toggling Creative Mode flight and no-clip locomotion (ADR-078); rejected with
-    /// <see cref="OpStatus.Forbidden"/> unless the player is in Creative Mode.
-    /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitCreativeFlightAsync(ulong connectionId, bool isFlying) =>
-        ValueTask.FromResult(new WorldMutationOutcome(OpStatus.Forbidden, 0));
 
     /// <summary>
     /// Queues resetting all allocated primary attributes to <c>0</c> and refunding 100% of spent Potential (<c>TN</c>)

@@ -38,7 +38,6 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps.S2C;
 using Carbon.Contracts.Maps;
 using Carbon.Economy.Config;
-using Carbon.Items.Containers;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
@@ -267,103 +266,11 @@ public sealed partial class AuthoritativeWorld :
 
     // Enchanting (ADR-052).
 
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitEnchantItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.EnchantItem, connectionId, slotIndex, expectedItemId, (byte)action | (lineIndex << 8), scrollItemId);
-
-    /// <inheritdoc cref="Enchanting.EnchantingService.TryEnchantItem"/>
-    public WorldMutationOutcome TryEnchantItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, EnchantAction action, ushort scrollItemId, byte lineIndex) =>
-        _parts.Enchanting.TryEnchantItem(connectionId, slotIndex, expectedItemId, action, scrollItemId, lineIndex);
-
     // Sockets (ADR-093).
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSocketItemAsync(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.SocketItem, connectionId, slotIndex, gemSlotIndex, (byte)action | (socketIndex << 8));
-
-    /// <inheritdoc cref="Sockets.SocketService.TrySocketItem"/>
-    public WorldMutationOutcome TrySocketItem(ulong connectionId, SocketAction action, ushort slotIndex, byte socketIndex, ushort gemSlotIndex) =>
-        _parts.Sockets.TrySocketItem(connectionId, action, slotIndex, socketIndex, gemSlotIndex);
 
     // Economy.
 
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitRepairItemAsync(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.RepairItem, connectionId, slotIndex, expectedItemId, steps, (ushort)venue);
-
-    /// <inheritdoc cref="Commerce.PlayerWalletService.TryRepairItem"/>
-    public WorldMutationOutcome TryRepairItem(ulong connectionId, ushort slotIndex, ushort expectedItemId, byte steps, RepairVenue venue) =>
-        _parts.Wallets.TryRepairItem(connectionId, slotIndex, expectedItemId, steps, venue);
-
     // Inventory and loot.
-
-    /// <inheritdoc cref="Inventory.InventoryCommandService.TryGetInventorySnapshot"/>
-    public bool TryGetInventorySnapshot(ulong connectionId, List<(ushort SlotIndex, ItemSlot Slot)> output) =>
-        _parts.Bag.TryGetInventorySnapshot(connectionId, output);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSelectHotbarSlotAsync(ulong connectionId, byte slotIndex) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.SelectHotbarSlot, connectionId, slotIndex);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitCraftRecipeAsync(ulong connectionId, ushort recipeId, ushort quantity) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.CraftRecipe, connectionId, recipeId, quantity);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitMoveInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.MoveInventorySlot, connectionId, fromSlot, toSlot, arg3: expectedItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSplitInventorySlotAsync(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.SplitInventorySlot, connectionId, fromSlot, toSlot, quantity, expectedItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitSortInventoryAsync(ulong connectionId) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.SortInventory, connectionId, arg0: 0);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitDestroyInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.DestroyInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitUpgradeInventoryItemAsync(ulong connectionId, ushort slotIndex, ushort protectionItemId = 0) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.UpgradeInventoryItem, connectionId, slotIndex, protectionItemId);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitDropInventoryItemAsync(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId) =>
-        _parts.Commands.SubmitAsync(WorldCommandKind.DropInventoryItem, connectionId, slotIndex, arg2: quantity, arg3: expectedItemId);
-
-    /// <inheritdoc cref="Inventory.InventoryCommandService.TrySelectHotbarSlot"/>
-    public OpStatus TrySelectHotbarSlot(ulong connectionId, byte slotIndex) => _parts.Bag.TrySelectHotbarSlot(connectionId, slotIndex);
-
-    /// <inheritdoc cref="Inventory.InventoryCommandService.TryCraftRecipe"/>
-    public OpStatus TryCraftRecipe(ulong connectionId, ushort recipeId, ushort quantity) => _parts.Bag.TryCraftRecipe(connectionId, recipeId, quantity);
-
-    /// <inheritdoc cref="Inventory.InventoryCommandService.TryMoveInventorySlot"/>
-    public OpStatus TryMoveInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort expectedItemId = 0) =>
-        _parts.Bag.TryMoveInventorySlot(connectionId, fromSlot, toSlot, expectedItemId);
-
-    /// <inheritdoc cref="Inventory.InventoryCommandService.TrySplitInventorySlot"/>
-    public OpStatus TrySplitInventorySlot(ulong connectionId, ushort fromSlot, ushort toSlot, ushort quantity, ushort expectedItemId = 0) =>
-        _parts.Bag.TrySplitInventorySlot(connectionId, fromSlot, toSlot, quantity, expectedItemId);
-
-    /// <inheritdoc cref="Inventory.InventoryCommandService.TrySortInventory"/>
-    public OpStatus TrySortInventory(ulong connectionId) => _parts.Bag.TrySortInventory(connectionId);
-
-    /// <inheritdoc cref="Inventory.InventoryCommandService.TryDestroyInventoryItem"/>
-    public OpStatus TryDestroyInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
-        _parts.Bag.TryDestroyInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
-
-    /// <inheritdoc cref="Inventory.InventoryCommandService.TryDropInventoryItem"/>
-    public OpStatus TryDropInventoryItem(ulong connectionId, ushort slotIndex, int quantity, ushort expectedItemId = 0) =>
-        _parts.Bag.TryDropInventoryItem(connectionId, slotIndex, quantity, expectedItemId);
-
-    /// <inheritdoc cref="Inventory.InventoryCommandService.EnqueuePickupLoot"/>
-    public OpStatus EnqueuePickupLoot(ulong connectionId, ulong lootNetworkId) => _parts.Bag.EnqueuePickupLoot(connectionId, lootNetworkId);
-
-    /// <inheritdoc cref="Inventory.ForgeEnhancementService.TryEnhanceInventoryItem"/>
-    public WorldMutationOutcome TryEnhanceInventoryItem(ulong connectionId, ushort slotIndex, ushort protectionItemId, uint deterministicRollSeed = 0U) =>
-        _parts.Enhancement.TryEnhanceInventoryItem(connectionId, slotIndex, protectionItemId, deterministicRollSeed);
 
     // A reward the bag had no room for stays its owner's while it lies there.
     // Building, harvesting and chunk changes.
@@ -821,45 +728,8 @@ public sealed partial class AuthoritativeWorld :
     // Creative mode.
 
     /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitCreativeSpawnItemAsync(
-        ulong connectionId,
-        ushort itemId,
-        ushort quantity,
-        ushort targetSlot,
-        CreativeInventoryOp operation) =>
-        _parts.Commands.SubmitAsync(
-            WorldCommandKind.CreativeSpawnItem,
-            connectionId,
-            arg0: itemId,
-            arg1: targetSlot,
-            arg2: quantity,
-            arg3: (ushort)operation);
-
-    /// <inheritdoc/>
-    public ValueTask<WorldMutationOutcome> SubmitCreativeFlightAsync(ulong connectionId, bool isFlying) =>
-        _parts.Commands.SubmitAsync(
-            WorldCommandKind.CreativeFlight,
-            connectionId,
-            arg0: isFlying ? (ushort)1 : (ushort)0,
-            arg1: 0,
-            arg2: 0,
-            arg3: 0);
-
-    /// <inheritdoc/>
     public OpStatus EnforceSingleplayerGameModePolicy(bool allowCheats, GameMode defaultMode, GameMode? requestedMode = null) =>
         _parts.CreativeModes.EnforceSingleplayerPolicy(allowCheats, defaultMode, requestedMode);
-
-    /// <inheritdoc cref="CreativeHand.TryDo"/>
-    public OpStatus TryCreativeSpawnItem(
-        ulong connectionId,
-        ushort itemId,
-        ushort quantity,
-        ushort targetSlot,
-        CreativeInventoryOp operation) =>
-        _parts.CreativeHand.TryDo(connectionId, itemId, quantity, targetSlot, operation);
-
-    /// <inheritdoc cref="CreativeFlight.TrySet"/>
-    public OpStatus TrySetCreativeFlight(ulong connectionId, bool isFlying) => _parts.CreativeFlight.TrySet(connectionId, isFlying);
 
     internal bool IsInCreativeOrGodMode(ulong connectionId)
     {
