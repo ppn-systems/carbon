@@ -17,11 +17,11 @@ internal readonly record struct PartColours(ColorRgba Main, ColorRgba Trim, Colo
 
     /// <summary>Gets the same colours for the limb on the far side of a profile, which sits back in shadow.</summary>
     public PartColours FarSide() => new(
-        RigShapePainter.FarSide(this.Main),
-        RigShapePainter.FarSide(this.Trim),
-        RigShapePainter.FarSide(this.Second),
-        RigShapePainter.FarSide(this.Light),
-        RigShapePainter.FarSide(this.Shade));
+        ShapeColouring.FarSide(this.Main),
+        ShapeColouring.FarSide(this.Trim),
+        ShapeColouring.FarSide(this.Second),
+        ShapeColouring.FarSide(this.Light),
+        ShapeColouring.FarSide(this.Shade));
 
     public ColorRgba Of(PartTone tone) => tone switch
     {

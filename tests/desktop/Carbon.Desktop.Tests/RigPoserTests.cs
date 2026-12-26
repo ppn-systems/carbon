@@ -29,8 +29,8 @@ public sealed class RigPoserTests
 
         _ = RigPoser.Pose(rig, bones, RigView.Side, clip, null, ActionState.None, 0f);
 
-        Vector2 onArm = RigSpace.Transform(RigPoser.ProfileNearShoulder, rig.GetBonePivot(VectorBoneId.ArmFront), in bones[(int)VectorBoneId.ArmFront], Vector2.Zero, 1f, 1f);
-        Vector2 onBody = RigSpace.Transform(RigPoser.ProfileNearShoulder, rig.GetBonePivot(VectorBoneId.Body), in bones[(int)VectorBoneId.Body], Vector2.Zero, 1f, 1f);
+        Vector2 onArm = new ShapePlacement(rig.GetBonePivot(VectorBoneId.ArmFront), in bones[(int)VectorBoneId.ArmFront], Vector2.Zero, 1f, 1f).Place(RigPoser.ProfileNearShoulder);
+        Vector2 onBody = new ShapePlacement(rig.GetBonePivot(VectorBoneId.Body), in bones[(int)VectorBoneId.Body], Vector2.Zero, 1f, 1f).Place(RigPoser.ProfileNearShoulder);
         Vector2.Distance(onArm, onBody).Should().BeLessThan(3.5f, "the clip itself parts them by up to 3.3; turned about the shoulder they part by more than 5");
     }
 

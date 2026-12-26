@@ -132,9 +132,10 @@ internal static class CapeRenderer
 
     private static void ToScreen(Span<Vector2> points, Vector2 pivot, in BonePose pose, Vector2 origin, float sx, float sy)
     {
+        ShapePlacement at = new(pivot, in pose, origin, sx, sy);
         for (int i = 0; i < points.Length; i++)
         {
-            points[i] = RigSpace.Transform(points[i], pivot, in pose, origin, sx, sy);
+            points[i] = at.Place(points[i]);
         }
     }
 

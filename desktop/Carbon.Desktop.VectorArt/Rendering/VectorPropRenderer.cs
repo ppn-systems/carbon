@@ -117,10 +117,9 @@ internal static class VectorPropRenderer
 
         // A tree standing on its canopy shade needs no oval of its own under the trunk.
         int first = prop.HasCanopy && IsContactShadow(shapes) ? 1 : 0;
-        for (int i = first; i < shapes.Length; i++)
-        {
-            RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, sx, sy, hitFlash, alpha);
-        }
+        ShapePlacement at = new(Vector2.Zero, in pose, origin, sx, sy);
+        ShapeColouring colouring = new(hitFlash, alpha);
+        ShapeListPainter.Draw(batch, shapes.AsSpan(first), in at, in colouring);
 
         DamageMarks marks = new(origin, 0f, SnappedCell(batch.MinLineThickness, scale), alpha);
         DrawDamage(batch, in prop, propArt, in marks, scale, (leanRad + DamageLean(in prop)) * 26f);
@@ -193,17 +192,12 @@ internal static class VectorPropRenderer
 
         // The shadow under it does not turn with it.
         int first = IsContactShadow(ground) ? 1 : 0;
-        if (first == 1)
-        {
-            BonePose flat = BonePose.Identity;
-            RigShapePainter.DrawShapeAt(batch, in ground[0], in flat, prop.WorldPosition, mirror ? -scale : scale, scale, 0f, alpha);
-        }
+        ShapeListPainter.Draw(batch, ground.AsSpan(0, first), prop.WorldPosition, mirror ? -scale : scale, scale, alpha: alpha);
 
         Vector2 body = AboutFoot(foot, prop.WorldPosition, radians, scaleY);
-        for (int i = first; i < ground.Length; i++)
-        {
-            RigShapePainter.DrawShapeAt(batch, in ground[i], in pose, body, mirror ? -scale : scale, scale * scaleY, hitFlash, alpha);
-        }
+        ShapePlacement at = new(Vector2.Zero, in pose, body, mirror ? -scale : scale, scale * scaleY);
+        ShapeColouring colouring = new(hitFlash, alpha);
+        ShapeListPainter.Draw(batch, ground.AsSpan(first), in at, in colouring);
 
         DamageMarks marks = new(body, radians, SnappedCell(batch.MinLineThickness, scale), alpha);
         DrawDamage(batch, in prop, propArt, in marks, scale, 0f);
@@ -216,12 +210,9 @@ internal static class VectorPropRenderer
         CompiledVectorShape[] crown = propArt.CanopyCrowns[propArt.SelectCrownIndex(h)][variant];
         float crownScale = scale * CanopyScale(in prop);
         Vector2 origin = AboutFoot(foot, prop.WorldPosition + CrownOffset(in prop, propArt, scale, crownScale, mirror), radians, scaleY);
-        float tint = CanopyTint(in prop);
-        for (int i = 0; i < crown.Length; i++)
-        {
-            CompiledVectorShape tinted = Tinted(in crown[i], tint);
-            RigShapePainter.DrawShapeAt(batch, in tinted, in pose, origin, mirror ? -crownScale : crownScale, crownScale * scaleY, 0f, alpha);
-        }
+        ShapePlacement crownAt = new(Vector2.Zero, in pose, origin, mirror ? -crownScale : crownScale, crownScale * scaleY);
+        ShapeColouring leaves = new(0f, alpha) { Brightness = CanopyTint(in prop) };
+        ShapeListPainter.Draw(batch, crown, in crownAt, in leaves);
     }
 
     public static void DrawCanopy(
@@ -236,15 +227,12 @@ internal static class VectorPropRenderer
             return;
         }
 
-        float tint = CanopyTint(in prop);
         BonePose pose = BonePose.Identity;
         pose.TiltRadians = DamageLean(in prop);
         Vector2 origin = SnapToArtPixel(hung + new Vector2(swayX, 0f), batch.MinLineThickness);
-        for (int i = 0; i < shapes.Length; i++)
-        {
-            CompiledVectorShape tinted = Tinted(in shapes[i], tint);
-            RigShapePainter.DrawShapeAt(batch, in tinted, in pose, origin, size.X, size.Y, hitFlash: 0f, alpha: alpha);
-        }
+        ShapePlacement at = new(Vector2.Zero, in pose, origin, size.X, size.Y);
+        ShapeColouring leaves = new(0f, alpha) { Brightness = CanopyTint(in prop) };
+        ShapeListPainter.Draw(batch, shapes, in at, in leaves);
     }
 
     /// <summary>
@@ -399,30 +387,6 @@ internal static class VectorPropRenderer
     private static Vector2 SnapToArtPixel(Vector2 position, float pixel) =>
         pixel > 0f ? new Vector2(MathF.Round(position.X / pixel) * pixel, MathF.Round(position.Y / pixel) * pixel) : position;
 
-    private static CompiledVectorShape Tinted(in CompiledVectorShape s, float tint) =>
-        new(
-            s.Kind,
-            s.Bone,
-            s.Facing,
-            s.P0,
-            s.P1,
-            s.RotRad,
-            s.Thickness,
-            Scale(s.Color, tint),
-            s.HasOutline,
-            Scale(s.OutlineColor, tint),
-            s.OutlineThickness,
-            s.PolygonPoints,
-            s.Role,
-            s.Shade);
-
-    private static ColorRgba Scale(ColorRgba c, float k) =>
-        new(
-            (byte)Math.Clamp(c.R * k, 0f, 255f),
-            (byte)Math.Clamp(c.G * k, 0f, 255f),
-            (byte)Math.Clamp(c.B * k, 0f, 255f),
-            c.A);
-
     public static void DrawDestroyedRemnant(
         GeometryBatch batch,
         in MapProp prop,
@@ -448,7 +412,7 @@ internal static class VectorPropRenderer
     {
         if (TryGetRemnantDrawing(in prop, art, out CompiledVectorShape[] shapes, out Vector2 origin, out Vector2 scale))
         {
-            Stamp(batch, shapes, origin + shakeOffset, scale, hitFlash);
+            ShapeListPainter.Draw(batch, shapes, origin + shakeOffset, scale.X, scale.Y, hitFlash);
         }
     }
 
@@ -465,16 +429,7 @@ internal static class VectorPropRenderer
         }
 
         float sx = propArt.AllowMirror && ((h >> 5) & 1u) != 0 ? -1f : 1f;
-        Stamp(batch, variants[variantIdx], prop.WorldPosition + shakeOffset, new Vector2(sx, 1f), hitFlash);
-    }
-
-    private static void Stamp(GeometryBatch batch, CompiledVectorShape[] shapes, Vector2 origin, Vector2 scale, float hitFlash)
-    {
-        BonePose pose = BonePose.Identity;
-        for (int i = 0; i < shapes.Length; i++)
-        {
-            RigShapePainter.DrawShapeAt(batch, in shapes[i], in pose, origin, scale.X, scale.Y, hitFlash);
-        }
+        ShapeListPainter.Draw(batch, variants[variantIdx], prop.WorldPosition + shakeOffset, sx, 1f, hitFlash);
     }
 
     public static bool TryGetLight(

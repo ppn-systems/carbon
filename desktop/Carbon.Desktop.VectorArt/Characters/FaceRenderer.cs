@@ -38,7 +38,7 @@ internal static class FaceRenderer
         float hitFlash,
         FaceExpression expression = default)
     {
-        Vector2 headPivot = rig.GetBonePivot(VectorBoneId.Head);
+        ShapePlacement head = new(rig.GetBonePivot(VectorBoneId.Head), in headPose, origin, sx, sy);
         float absS = MathF.Abs(sx);
         int faceStyle = palette.EyeStyle;
         ColorRgba hairMain = palette.Hair;
@@ -51,13 +51,13 @@ internal static class FaceRenderer
         ColorRgba browCol = HitFlash.Apply(Mix(hairMain, RigSpace.Outline, 0.55f), hitFlash);
         if (isSouth)
         {
-            Vector2 leftEye = RigSpace.Transform(new Vector2(-2.5f, -26.0f), headPivot, headPose, origin, sx, sy);
-            Vector2 rightEye = RigSpace.Transform(new Vector2(2.5f, -26.0f), headPivot, headPose, origin, sx, sy);
+            Vector2 leftEye = head.Place(new Vector2(-2.5f, -26.0f));
+            Vector2 rightEye = head.Place(new Vector2(2.5f, -26.0f));
             float rx = 1.3f * absS;
             float ry = eyeH * absS;
             DrawLidded(batch, leftEye, rx, ry, 1f, irisColor, hitFlash, pixel, expression.Eyes);
             DrawLidded(batch, rightEye, rx, ry, -1f, irisColor, hitFlash, pixel, expression.Eyes);
-            DrawMouth(batch, RigSpace.Transform(s_frontMouth, headPivot, headPose, origin, sx, sy), expression.Mouth, hitFlash, pixel);
+            DrawMouth(batch, head.Place(s_frontMouth), expression.Mouth, hitFlash, pixel);
 
             if (IsSmallEye(rx, ry, pixel))
             {
@@ -66,21 +66,21 @@ internal static class FaceRenderer
             }
             else
             {
-                Vector2 bl0 = RigSpace.Transform(new Vector2(-3.8f, -28.0f - browTilt), headPivot, headPose, origin, sx, sy);
-                Vector2 bl1 = RigSpace.Transform(new Vector2(-1.2f, -27.8f + browTilt), headPivot, headPose, origin, sx, sy);
-                Vector2 br0 = RigSpace.Transform(new Vector2(1.2f, -27.8f + browTilt), headPivot, headPose, origin, sx, sy);
-                Vector2 br1 = RigSpace.Transform(new Vector2(3.8f, -28.0f - browTilt), headPivot, headPose, origin, sx, sy);
+                Vector2 bl0 = head.Place(new Vector2(-3.8f, -28.0f - browTilt));
+                Vector2 bl1 = head.Place(new Vector2(-1.2f, -27.8f + browTilt));
+                Vector2 br0 = head.Place(new Vector2(1.2f, -27.8f + browTilt));
+                Vector2 br1 = head.Place(new Vector2(3.8f, -28.0f - browTilt));
                 batch.DrawLine(bl0, bl1, browCol, MathF.Max(1f, 0.95f * absS));
                 batch.DrawLine(br0, br1, browCol, MathF.Max(1f, 0.95f * absS));
             }
         }
         else if (isSide)
         {
-            Vector2 eye = RigSpace.Transform(new Vector2(3.5f, -26.0f), headPivot, headPose, origin, sx, sy);
+            Vector2 eye = head.Place(new Vector2(3.5f, -26.0f));
             float rx = 1.15f * absS;
             float ry = eyeH * absS;
             DrawLidded(batch, eye, rx, ry, MathF.Sign(sx), irisColor, hitFlash, pixel, expression.Eyes);
-            DrawMouth(batch, RigSpace.Transform(s_profileMouth, headPivot, headPose, origin, sx, sy), expression.Mouth, hitFlash, pixel);
+            DrawMouth(batch, head.Place(s_profileMouth), expression.Mouth, hitFlash, pixel);
             if (IsSmallEye(rx, ry, pixel))
             {
                 DrawSmallBrow(batch, eye, rx, ry, browCol, pixel);

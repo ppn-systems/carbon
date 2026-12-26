@@ -17,7 +17,7 @@ internal static class VectorMeshBaker
 
     // Vertices this close (in tile units) to the lowest point of a bending shape are its foot.
     private const float FootTolerance = 0.5f;
-    private static readonly Vector2[] s_unitCircle = RigShapePainter.BuildUnitCircle(EllipseSegments);
+    private static readonly Vector2[] s_unitCircle = UnitCircle.Of(EllipseSegments);
 
     public static void StampTileShapes(
         ChunkMeshBuilder builder,

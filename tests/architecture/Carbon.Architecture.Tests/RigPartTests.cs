@@ -28,9 +28,14 @@ public sealed class RigPartTests
         "Items/EffectDetail.cs",
         "Rendering/HeldItemRenderer.cs",
         "Rendering/HitFlash.cs",
+        "Rendering/ItemShapePainter.cs",
         "Rendering/RigOverlayPainter.cs",
         "Rendering/RigShapePainter.cs",
         "Rendering/RigSpace.cs",
+        "Rendering/ShapeColouring.cs",
+        "Rendering/ShapeListPainter.cs",
+        "Rendering/ShapePainter.cs",
+        "Rendering/ShapePlacement.cs",
     ];
 
     [Fact]

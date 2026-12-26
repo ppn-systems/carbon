@@ -133,7 +133,7 @@ internal static class RigOverlayPainter
     private static void DrawNightAura(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time, byte alpha, ColorRgba glow)
     {
         Vector2 pivot = rig.GetBonePivot(VectorBoneId.Body);
-        Vector2 center = RigSpace.Transform(pivot, pivot, in body, origin, sx, sy, 1f, 0f);
+        Vector2 center = new ShapePlacement(pivot, in body, origin, sx, sy).Place(pivot);
         float unit = MathF.Abs(sy);
         float pulse = 0.85f + (0.15f * MathF.Sin(time * 2.4f));
         batch.FillCircle(center, rig.DesignHeight * 0.36f * unit * pulse, Fade(new ColorRgba(glow.R, glow.G, glow.B, 22), alpha), 20);
@@ -149,12 +149,11 @@ internal static class RigOverlayPainter
         }
 
         Vector2 pivot = rig.GetBonePivot(VectorBoneId.Head);
-        float cos = MathF.Cos(head.RotRad);
-        float sin = MathF.Sin(head.RotRad);
+        ShapePlacement at = new(pivot, in head, origin, sx, sy);
         float unit = MathF.Abs(sy);
         for (int i = 0; i < eyes.Length; i++)
         {
-            Vector2 p = RigSpace.Transform(eyes[i], pivot, in head, origin, sx, sy, cos, sin);
+            Vector2 p = at.Place(eyes[i]);
             float flicker = 0.8f + (0.2f * MathF.Sin((time * 7f) + (i * 1.7f)));
             batch.FillCircle(p, MathF.Max(2f, 2.1f * unit) * flicker, Fade(new ColorRgba(glow.R, glow.G, glow.B, (byte)(85 * flicker)), alpha), 12);
             batch.FillCircle(p, MathF.Max(1.1f, 0.85f * unit), Fade(new ColorRgba(glow.R, glow.G, glow.B, 245), alpha), 10);
@@ -164,11 +163,8 @@ internal static class RigOverlayPainter
 
     private static void DrawHorns(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 anchor, Vector2 origin, float sx, float sy, byte alpha)
     {
-        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Head);
-        BonePose pose = head;
-        float cos = MathF.Cos(head.RotRad);
-        float sin = MathF.Sin(head.RotRad);
-        Vector2 P(float dx, float dy) => RigSpace.Transform(anchor + new Vector2(dx, dy), pivot, in pose, origin, sx, sy, cos, sin);
+        ShapePlacement at = new(rig.GetBonePivot(VectorBoneId.Head), in head, origin, sx, sy);
+        Vector2 P(float dx, float dy) => at.Place(anchor + new Vector2(dx, dy));
 
         ColorRgba fill = Fade(s_horn, alpha);
         ColorRgba ink = Fade(RigSpace.Outline, alpha);
@@ -190,11 +186,8 @@ internal static class RigOverlayPainter
 
     private static void DrawShards(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 anchor, Vector2 origin, float sx, float sy, byte alpha)
     {
-        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Head);
-        BonePose pose = head;
-        float cos = MathF.Cos(head.RotRad);
-        float sin = MathF.Sin(head.RotRad);
-        Vector2 P(float dx, float dy) => RigSpace.Transform(anchor + new Vector2(dx, dy), pivot, in pose, origin, sx, sy, cos, sin);
+        ShapePlacement at = new(rig.GetBonePivot(VectorBoneId.Head), in head, origin, sx, sy);
+        Vector2 P(float dx, float dy) => at.Place(anchor + new Vector2(dx, dy));
 
         ColorRgba fill = Fade(RigRankLook.MythicInk, alpha);
         ColorRgba light = Fade(s_shardLight, alpha);
@@ -220,16 +213,13 @@ internal static class RigOverlayPainter
 
     private static void DrawEliteCrown(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 anchor, Vector2 origin, float sx, float sy, float bob, byte alpha)
     {
-        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Head);
-        float cos = MathF.Cos(head.RotRad);
-        float sin = MathF.Sin(head.RotRad);
+        ShapePlacement at = new(rig.GetBonePivot(VectorBoneId.Head), in head, origin, sx, sy);
         Vector2 a = anchor + new Vector2(0f, -1.6f + bob);
         ColorRgba gold = Fade(new ColorRgba(250, 204, 21, 255), alpha);
         ColorRgba goldDark = Fade(new ColorRgba(161, 98, 7, 255), alpha);
         ColorRgba outline = Fade(new ColorRgba(66, 32, 6, 255), alpha);
 
-        BonePose headPose = head;
-        Vector2 P(float dx, float dy) => RigSpace.Transform(a + new Vector2(dx, dy), pivot, in headPose, origin, sx, sy, cos, sin);
+        Vector2 P(float dx, float dy) => at.Place(a + new Vector2(dx, dy));
 
         Span<Vector2> band = [P(-3.2f, 0f), P(3.2f, 0f), P(3.2f, -1.4f), P(-3.2f, -1.4f)];
         batch.FillConvexPolygon(band, goldDark);

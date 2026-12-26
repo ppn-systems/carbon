@@ -346,8 +346,13 @@ public static class VectorRigRenderer
         Vector2 center,
         float targetSize,
         float rotationRad = 0f,
-        byte alpha = 255) =>
-        RigShapePainter.DrawItemIcon(batch, item, center, targetSize, rotationRad, alpha);
+        byte alpha = 255)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+
+        // Item shapes span roughly [-10..10], so 20 design units across.
+        ItemShapePainter.Draw(batch, item, center, targetSize / 20f, rotationRad, ItemArtTint.None, alpha: alpha);
+    }
 
     // The face (none on a head turned north) and, over it, the hair cut at the hair line.
     private static void DrawFaceAndHair(
