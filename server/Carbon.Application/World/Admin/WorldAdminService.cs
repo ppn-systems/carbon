@@ -37,6 +37,7 @@ internal sealed class WorldAdminService
     private readonly WorldAdminInventoryService _inventory;
     private readonly WorldAdminCombatService _combat;
     private readonly AdminSummons _summons;
+    private readonly AdminKills _kills;
     private readonly WorldAdminEnvironmentService _environmentAdmin;
 
     public WorldAdminService(
@@ -55,6 +56,7 @@ internal sealed class WorldAdminService
         WorldAdminInventoryService inventory,
         WorldAdminCombatService combat,
         AdminSummons summons,
+        AdminKills kills,
         WorldAdminEnvironmentService environmentAdmin)
     {
         _gate = gate;
@@ -72,6 +74,7 @@ internal sealed class WorldAdminService
         _inventory = inventory;
         _combat = combat;
         _summons = summons;
+        _kills = kills;
         _environmentAdmin = environmentAdmin;
     }
 
@@ -176,7 +179,7 @@ internal sealed class WorldAdminService
             WorldAdminActionKind.AddExperience => _inventory.AddXpLocked(req),
             WorldAdminActionKind.SetLevel => _inventory.SetLevelLocked(req),
             WorldAdminActionKind.SummonCreature => _summons.SummonCreatureLocked(req),
-            WorldAdminActionKind.KillTarget => _combat.KillTargetLocked(req),
+            WorldAdminActionKind.KillTarget => _kills.KillTargetLocked(req),
             WorldAdminActionKind.HealPlayer => _combat.HealPlayerLocked(req),
             WorldAdminActionKind.FeedPlayer => _combat.FeedPlayerLocked(req),
             WorldAdminActionKind.ApplyStatusEffect => _combat.ApplyStatusEffectLocked(req),
