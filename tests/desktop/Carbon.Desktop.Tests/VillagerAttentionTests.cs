@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Entities;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Maps.Building;
 using Carbon.Testing;
@@ -102,8 +103,7 @@ public sealed class VillagerAttentionTests
         Stage stage = new();
         RemoteEntityState villager = stage.Add(7, s_home);
         stage.Run(0.5f, s_near);
-        villager.Velocity = new Vector2(14f, 0f);
-        villager.FacingDir = s_east;
+        villager.Walks(new Vector2(14f, 0f));
 
         for (int i = 0; i < 6; i++)
         {
@@ -118,8 +118,7 @@ public sealed class VillagerAttentionTests
         Stage stage = new();
         RemoteEntityState smith = stage.Add(7, s_home);
         stage.Run(0.5f, s_near);
-        smith.Velocity = new Vector2(14f, 0f);
-        smith.FacingDir = s_east;
+        smith.Walks(new Vector2(14f, 0f));
 
         stage.Run(0.8f, s_near);
 
@@ -132,8 +131,7 @@ public sealed class VillagerAttentionTests
         Stage stage = new();
         RemoteEntityState villager = stage.Add(7, s_home);
         stage.Run(0.5f, s_near);
-        villager.Velocity = new Vector2(20f, 0f);
-        villager.FacingDir = s_east;
+        villager.Walks(new Vector2(20f, 0f));
         stage.Run(VillagerAttention.WatchingStepSeconds + Frame, s_near);
 
         for (int i = 0; i < 60; i++)
@@ -148,10 +146,9 @@ public sealed class VillagerAttentionTests
     {
         Stage stage = new();
         RemoteEntityState villager = stage.Add(7, s_home);
-        villager.Velocity = new Vector2(20f, 0f);
-        villager.FacingDir = s_east;
+        villager.Walks(new Vector2(20f, 0f));
         stage.Run(1f, s_nowhere);
-        villager.Velocity = Vector2.Zero;
+        villager.Walks(Vector2.Zero);
 
         stage.Run(VillagerAttention.SettleSeconds - (2f * Frame), s_nowhere);
         Facing(villager).Should().Be(s_east, "it has only just stopped");
@@ -221,8 +218,7 @@ public sealed class VillagerAttentionTests
         RemoteEntityState right = stage.Add(8, s_home + new Vector2(64f, 0f));
         stage.Until(() => Facing(left) == s_east, 8f);
 
-        right.Velocity = new Vector2(14f, 0f);
-        right.FacingDir = s_east;
+        right.Walks(new Vector2(14f, 0f));
         stage.Run(6f * Frame, s_nowhere);
         Facing(left).Should().Be(s_east);
         Facing(right).Should().Be(s_west);
@@ -270,7 +266,7 @@ public sealed class VillagerAttentionTests
 
         public RemoteEntityState Add(ulong id, Vector2 at)
         {
-            RemoteEntityState villager = new() { NetworkId = id, Position = at, Regard = new VillagerRegard(id) };
+            RemoteEntityState villager = FigureMoves.Figure(id, EntityKind.Npc, at);
             this.World.Add(id, villager);
             return villager;
         }

@@ -36,7 +36,7 @@ public sealed class EntitySnapshotApplierTests
     {
         RemoteEntityState first = Spawned(42UL, Vector2.Zero);
         EntitySnapshotApplier.ApplySpawn(first, 1.0, _remotes, default);
-        first.SpawnAgeSeconds = 0.8f;
+        first.Advance(0.8f);
         RemoteEntityState again = Spawned(42UL, new Vector2(5f, 5f));
 
         EntitySnapshotApplier.ApplySpawn(again, 2.0, _remotes, default);

@@ -171,12 +171,7 @@ internal sealed class RemoteEntitySession : SessionFeature
         {
             foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
             {
-                RemoteEntityState rs = kvp.Value;
-                if (float.IsFinite(rs.ArrivalSeconds))
-                {
-                    rs.HeldArrivalSeconds = rs.HeldArrivalSeconds < 0f ? 0f : rs.HeldArrivalSeconds + step;
-                    rs.ArrivalSeconds = rs.HeldArrivalSeconds;
-                }
+                kvp.Value.Arrival.Hold(step);
             }
         }
     }
@@ -190,31 +185,7 @@ internal sealed class RemoteEntitySession : SessionFeature
 
         foreach (KeyValuePair<ulong, RemoteEntityState> kvp in _world.RemoteEntities)
         {
-            RemoteEntityState rs = kvp.Value;
-            rs.SpawnAgeSeconds += fdt;
-            rs.ArrivalSeconds += fdt;
-            rs.Action.Advance(fdt, ActorGait.IsDrawnWalking(rs.Velocity));
-
-            if (rs.HitFlashTimer > 0f)
-            {
-                rs.HitFlashTimer = MathF.Max(0f, rs.HitFlashTimer - fdt);
-            }
-
-            if (rs.LootProtectionRemaining > 0f)
-            {
-                rs.LootProtectionRemaining = MathF.Max(0f, rs.LootProtectionRemaining - fdt);
-            }
-
-            if (rs.AttackStrikeSeconds is float sinceStrike)
-            {
-                rs.AttackStrikeSeconds = sinceStrike + fdt;
-            }
-
-            if (rs.AttackPhase != AttackPhase.None)
-            {
-                // Advance the announced phase locally; hold the last pose until the next phase packet arrives.
-                rs.AttackPhaseElapsed = MathF.Min(rs.AttackPhaseDuration, rs.AttackPhaseElapsed + fdt);
-            }
+            kvp.Value.Advance(fdt);
         }
 
         if (_world.RemoteEntities.Count > 0 || _cachedRemoteViews.Count > 0)
@@ -379,11 +350,8 @@ internal sealed class RemoteEntitySession : SessionFeature
             if (pkt.CasterNetworkId != _avatar.NetworkId &&
                 _world.RemoteEntities.TryGetValue(pkt.CasterNetworkId, out RemoteEntityState? caster))
             {
-                Vector2 delta = new(pkt.AimX - caster.Position.X, pkt.AimY - caster.Position.Y);
-                if (delta.LengthSquared() > 1e-4f)
-                {
-                    caster.FacingDir = Vector2.Normalize(delta);
-                }
+                Vector2 aim = new(pkt.AimX, pkt.AimY);
+                caster.TurnTowards(aim);
 
                 float impactDistance = 0f;
                 ActionAnimationKind kind = ActionAnimationKind.SwordSlash;
@@ -394,22 +362,20 @@ internal sealed class RemoteEntitySession : SessionFeature
                 else if (_skills.Current.TryGet(pkt.AbilitySlot, out SkillDefinition? skillDef) && skillDef is not null)
                 {
                     kind = ActionAnimationRules.MapSkillAnimKind(skillDef.AnimArchetype);
-                    Vector2 aimDir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : caster.FacingDir;
                     SkillSpec remoteSpec = skillDef.EvaluateRank(Math.Max((byte)1, pkt.SkillRank));
-                    impactDistance = SkillVfx.ImpactDistance(caster.Position, new Vector2(pkt.AimX, pkt.AimY), skillDef, in remoteSpec);
+                    impactDistance = SkillVfx.ImpactDistance(caster.Position, aim, skillDef, in remoteSpec);
                     SkillVfx.Emit(
                         _feedback.Vfx,
                         caster.Position,
-                        new Vector2(pkt.AimX, pkt.AimY),
-                        aimDir,
+                        aim,
+                        caster.FacingDir,
                         skillDef,
                         in remoteSpec,
                         caster.NetworkId,
                         followLocal: false);
                 }
 
-                caster.StartSwing(kind);
-                caster.ImpactDistance = impactDistance;
+                caster.Swing(kind, impactDistance);
                 _remoteViewsDirty = true;
             }
         }
@@ -433,14 +399,8 @@ internal sealed class RemoteEntitySession : SessionFeature
                 return;
             }
 
-            Vector2 delta = new(pkt.AimX - actor.Position.X, pkt.AimY - actor.Position.Y);
-            if (float.IsFinite(delta.X) && float.IsFinite(delta.Y) && delta.LengthSquared() > 1e-4f)
-            {
-                actor.FacingDir = Vector2.Normalize(delta);
-            }
-
-            actor.StartSwing(kind);
-            actor.ActItemId = pkt.ItemId;
+            actor.TurnTowards(new Vector2(pkt.AimX, pkt.AimY));
+            actor.Swing(kind, itemId: pkt.ItemId);
             _remoteViewsDirty = true;
         }
     }
@@ -458,9 +418,9 @@ internal sealed class RemoteEntitySession : SessionFeature
             if (pkt.Phase == AttackPhase.Active && pkt.VisualVfxId != 0 && Enum.IsDefined((VfxClipId)pkt.VisualVfxId))
             {
                 Vector2 vfxPos = pkt.AttackKind is AttackKind.Spell or AttackKind.Leap
-                    ? attacker.AttackTarget
-                    : attacker.Position + (attacker.AttackDirection * 22f);
-                float rotation = MathF.Atan2(attacker.AttackDirection.Y, attacker.AttackDirection.X);
+                    ? attacker.Attack.Target
+                    : attacker.Position + (attacker.Attack.Direction * 22f);
+                float rotation = MathF.Atan2(attacker.Attack.Direction.Y, attacker.Attack.Direction.X);
                 float vfxScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 46f, 0.85f, 2.5f) : 1.0f;
                 _feedback.Vfx.Add(new WorldVfxEvent((VfxClipId)pkt.VisualVfxId, vfxPos, rotation, vfxScale));
             }
@@ -481,7 +441,7 @@ internal sealed class RemoteEntitySession : SessionFeature
                 float ringScale = pkt.AreaRadius > 1f ? Math.Clamp(pkt.AreaRadius / 48f, 0.75f, 2.0f) : 1.0f;
                 _feedback.Vfx.Add(new WorldVfxEvent(
                     VfxClipId.ChargeUpSmall,
-                    attacker.AttackTarget,
+                    attacker.Attack.Target,
                     0f,
                     ringScale,
                     DurationOverrideSeconds: sheetSecs,
@@ -536,18 +496,17 @@ internal sealed class RemoteEntitySession : SessionFeature
             }
             else if (_world.RemoteEntities.TryGetValue(pkt.DefenderNetworkId, out RemoteEntityState? defenderState))
             {
-                defenderState.CurrentHealth = pkt.RemainingHealth;
+                defenderState.Wound(pkt.RemainingHealth);
                 defenderMax = defenderState.MaxHealth;
                 worldPos = defenderState.Position;
                 if (pkt.Damage > 0f && CombatPacketViews.FlashesDefenderOnArrival(pkt.AttackerNetworkId, _avatar.NetworkId))
                 {
-                    defenderState.HitFlashTimer = HitFlash.Seconds;
+                    defenderState.Flash();
                 }
 
                 if (pkt.IsKilled)
                 {
-                    defenderState.IsKilled = true;
-                    defenderState.CurrentHealth = 0f;
+                    defenderState.Die();
                     if (pkt.DefenderNetworkId == this.LockedTargetNetworkId)
                     {
                         this.LockedTargetNetworkId = 0UL;
@@ -583,13 +542,8 @@ internal sealed class RemoteEntitySession : SessionFeature
             if (_world.RemoteEntities.TryGetValue(pkt.AttackerNetworkId, out RemoteEntityState? attackerState) &&
                 PetSwingRules.StartsSwing(pkt.AttackerNetworkId, pkt.DefenderNetworkId, pkt.StatusEffectId, pkt.Damage, pkt.IsKilled, attackerState.Kind))
             {
-                Vector2 aimDelta = worldPos - attackerState.Position;
-                if (aimDelta.LengthSquared() > 1e-4f)
-                {
-                    attackerState.FacingDir = Vector2.Normalize(aimDelta);
-                }
-
-                attackerState.StartSwing(ActionAnimationKind.MonsterStrike);
+                attackerState.TurnTowards(worldPos);
+                attackerState.Swing(ActionAnimationKind.MonsterStrike);
             }
 
             if (CombatPacketViews.ToStrikeImpact(pkt.AttackerNetworkId, pkt.DefenderNetworkId, _avatar.NetworkId, worldPos, pkt.Damage, defenderMax, pkt.IsCritical, pkt.IsKilled) is StrikeImpactEvent strike)
@@ -654,16 +608,16 @@ internal sealed class RemoteEntitySession : SessionFeature
             s.Action.RemainingSeconds,
             s.Action.DurationSeconds > 0f ? s.Action.DurationSeconds : IdleSwingSeconds,
             s.HitFlashTimer,
-            s.EquippedHeadId,
-            s.EquippedChestId,
-            s.EquippedLegsId,
-            s.EquippedFeetId,
-            s.EquippedWeaponId,
+            s.Outfit.HeadId,
+            s.Outfit.ChestId,
+            s.Outfit.LegsId,
+            s.Outfit.FeetId,
+            s.Outfit.WeaponId,
             s.Level,
             s.LootCount,
-            s.WeaponUpgradeLevel,
+            s.Outfit.WeaponUpgradeLevel,
             s.Action.Kind,
-            s.BuildAttackView(),
+            s.Attack.View(),
             s.LootCurrency,
             this.IsLootLockedForLocalPlayer(s),
             s.Action.ComboStep,
@@ -671,12 +625,12 @@ internal sealed class RemoteEntitySession : SessionFeature
             s.Rank,
             viewJumpHeight,
             s.SpawnAgeSeconds,
-            s.WeaponEnchantLines,
-            s.ArmorFx,
+            s.Outfit.WeaponEnchantLines,
+            s.Outfit.Armor,
             s.VisualEffects,
             s.Power,
             s.ImpactDistance,
-            s.ArrivalSeconds,
+            s.Arrival.Seconds,
             s.ActItemId,
             s.Repose?.Posture ?? default);
     }

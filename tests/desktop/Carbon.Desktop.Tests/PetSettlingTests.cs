@@ -38,7 +38,7 @@ public sealed class PetSettlingTests
         stage.Run(0.2f);
         stage.Pet.Repose.Posture.Act.Should().Be(PetAct.Sits);
 
-        stage.Pet.Velocity = new Vector2(40f, 0f);
+        stage.Pet.Walks(new Vector2(40f, 0f));
         stage.Run(Frame);
         stage.Pet.Repose.Posture.Act.Should().Be(PetAct.None, "it rises in the frame it moves");
     }
@@ -49,7 +49,7 @@ public sealed class PetSettlingTests
         Stage stage = new();
         stage.Run(5f);
 
-        stage.Pet.StartSwing(ActionAnimationKind.MonsterStrike);
+        stage.Pet.Swing(ActionAnimationKind.MonsterStrike);
         stage.Run(Frame);
 
         stage.Pet.Repose!.Posture.Act.Should().Be(PetAct.None);
@@ -92,9 +92,9 @@ public sealed class PetSettlingTests
         stage.Run(PetSettling.ShakeAfterStillSeconds + Frame);
         stage.Pet.Repose.Posture.Act.Should().Be(PetAct.Shakes);
 
-        stage.Pet.Velocity = new Vector2(40f, 0f);
+        stage.Pet.Walks(new Vector2(40f, 0f));
         stage.Run(Frame);
-        stage.Pet.Velocity = Vector2.Zero;
+        stage.Pet.Walks(Vector2.Zero);
         stage.Run(PetSettling.ShakeAfterStillSeconds + Frame);
 
         stage.Pet.Repose.Posture.Act.Should().Be(PetAct.Shakes);
@@ -105,7 +105,7 @@ public sealed class PetSettlingTests
     {
         Stage stage = new();
         stage.Pet.Repose!.IsWet = true;
-        stage.Pet.StartSwing(ActionAnimationKind.MonsterStrike);
+        stage.Pet.Swing(ActionAnimationKind.MonsterStrike);
         stage.Run(Frame);
         stage.Pet.Action.Stop();
 
@@ -210,7 +210,7 @@ public sealed class PetSettlingTests
 
         public RemoteEntityState Add(ulong id, Vector2 at)
         {
-            RemoteEntityState pet = new() { NetworkId = id, Kind = EntityKind.Pet, Position = at, Repose = new PetRepose() };
+            RemoteEntityState pet = FigureMoves.Figure(id, EntityKind.Pet, at);
             this.World.Add(id, pet);
             return pet;
         }

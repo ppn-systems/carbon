@@ -64,7 +64,7 @@ internal sealed class PetSettling
     private void Settle(float seconds, RemoteEntityState pet, PetRepose repose, ChunkWorld2D? chunks)
     {
         bool wading = chunks is not null && chunks.GetWaterTierAt(pet.Position) != Maps.Hydrology.WaterDepthTier.Dry;
-        bool swings = pet.Action.IsRunning || pet.AttackPhase != AttackPhase.None;
+        bool swings = pet.Action.IsRunning || pet.Attack.Phase != AttackPhase.None;
         bool busy = swings || ActorGait.IsDrawnWalking(pet.Velocity);
         repose.SinceSwing = swings ? 0f : repose.SinceSwing + seconds;
         repose.IsWet |= wading;

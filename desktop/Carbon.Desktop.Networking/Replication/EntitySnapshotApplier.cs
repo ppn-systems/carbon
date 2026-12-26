@@ -32,15 +32,12 @@ internal static class EntitySnapshotApplier
             state.Velocity));
         if (remotes.TryGetValue(state.NetworkId, out RemoteEntityState? existing))
         {
-            state.SpawnAgeSeconds = existing.SpawnAgeSeconds;
-            state.FacingDir = existing.FacingDir;
-            // A spawn that is sent again restarts nothing.
-            state.ArrivalSeconds = ArrivalClock.Told(existing.ArrivalSeconds, state.Rank, state.VisualEffects);
+            state.TakeOver(existing);
         }
-        else if (state.Kind == EntityKind.Monster && float.IsFinite(state.ArrivalSeconds) && Vector2.DistanceSquared(player, state.Position) > 1f)
+        else if (state.Kind == EntityKind.Monster && float.IsFinite(state.Arrival.Seconds) && Vector2.DistanceSquared(player, state.Position) > 1f)
         {
             // The server turns it to its target and sends no facing for one that stands.
-            state.FacingDir = Vector2.Normalize(player - state.Position);
+            state.TurnTowards(player);
         }
 
         remotes[state.NetworkId] = state;

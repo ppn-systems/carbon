@@ -12,97 +12,64 @@ using Carbon.Prediction.Remote;
 namespace Carbon.Desktop.Networking.Replication;
 
 /// <summary>
-/// Client-side state of one replicated entity (another player, a monster, an NPC or ground loot): what it looks like,
-/// where it is, and the attack it is playing. It applies the server's broadcasts for itself and sanitises their input;
-/// the session routes packets to it and owns the collection (audit round 2, SRP-1 / OOP).
+/// One replicated figure (another player, a monster, a villager, a pet or ground loot): who it is, what it wears, where it
+/// stands and its health. What it does it keeps in parts of its own, and it takes a frame by itself.
 /// </summary>
 internal sealed class RemoteEntityState
 {
-    public ulong NetworkId { get; init; }
-    public EntityKind Kind { get; init; }
-    public ushort ArchetypeId { get; init; }
-    public MonsterRank Rank { get; init; }
-    public CharacterLook Look { get; init; }
-    public string Name { get; init; } = string.Empty;
-    public string? NameKey { get; init; }
-    public Vector2 Position { get; set; }
-    public Vector2 Velocity { get; set; }
-    public Vector2 FacingDir { get; set; } = new(0f, 1f);
-    public float JumpHeight { get; set; }
+    public ulong NetworkId { get; private init; }
+    public EntityKind Kind { get; private init; }
+    public ushort ArchetypeId { get; private init; }
+    public MonsterRank Rank { get; private init; }
+    public CharacterLook Look { get; private init; }
+    public string Name { get; private init; } = string.Empty;
+    public string? NameKey { get; private init; }
+    public float Radius { get; private init; }
+    public int LootCount { get; private init; }
+    public LootCurrency LootCurrency { get; private init; }
+    public ulong LootOwnerNetworkId { get; private init; }
+    public ushort Level { get; private init; }
 
-    /// <summary>Gets what a villager's eyes are on; <see langword="null"/> for every other entity.</summary>
-    public VillagerRegard? Regard { get; init; }
+    public Vector2 Position { get; private set; }
+    public Vector2 Velocity { get; private set; }
+    public Vector2 FacingDir { get; private set; } = new(0f, 1f);
+    public float JumpHeight { get; private set; }
+    public float CurrentHealth { get; private set; }
+    public float MaxHealth { get; private set; }
 
-    /// <summary>Gets how a pet has been standing; <see langword="null"/> for every other entity.</summary>
-    public PetRepose? Repose { get; init; }
+    /// <summary>Gets whether a lethal hit has arrived: deltas still on their way do not give the health back.</summary>
+    public bool IsKilled { get; private set; }
+
+    public ulong Power { get; private set; }
+    public FigureOutfit Outfit { get; private set; }
+
+    /// <summary>Gets the replicated status effects and rare spawn traits (ADR-067).</summary>
+    public ActorVisualEffectMask VisualEffects { get; private set; }
+
+    public float LootProtectionRemaining { get; private set; }
+    public float HitFlashTimer { get; private set; }
+
+    /// <summary>Gets the seconds since the figure first came into view.</summary>
+    public float SpawnAgeSeconds { get; private set; }
+
     /// <summary>Gets what it is drawn doing with its body.</summary>
     public RunningAction Action { get; } = new();
 
-    public float HitFlashTimer { get; set; }
-    /// <summary>Seconds since this entity first entered the Area of Interest (preserved across re-entry updates).</summary>
-    public float SpawnAgeSeconds { get; set; }
+    /// <summary>Gets how far along the facing the running ground skill lands; 0 for any other swing.</summary>
+    public float ImpactDistance { get; private set; }
 
-    /// <summary>The age of the arrival being played (see <see cref="ArrivalClock"/>).</summary>
-    public float ArrivalSeconds { get; set; } = float.PositiveInfinity;
+    /// <summary>Gets the item of the running act; 0 for any other swing.</summary>
+    public ushort ActItemId { get; private set; }
 
-    /// <summary>The frames' own age of the arrival while a capture holds it; negative until it does.</summary>
-    public float HeldArrivalSeconds { get; set; } = -1f;
-    public float Radius { get; init; }
-    public float CurrentHealth { get; set; }
-    public float MaxHealth { get; set; }
-    /// <summary>Latched once a lethal hit arrives so stale in-flight deltas cannot restore health before despawn.</summary>
-    public bool IsKilled { get; set; }
-    public ushort EquippedHeadId { get; set; }
-    public ushort EquippedChestId { get; set; }
-    public ushort EquippedLegsId { get; set; }
-    public ushort EquippedFeetId { get; set; }
-    public ushort EquippedWeaponId { get; set; }
-    public ushort Level { get; set; } = 1;
-    public ulong Power { get; set; } = 100UL;
-    public int LootCount { get; init; }
-    public byte WeaponUpgradeLevel { get; set; }
-
-    /// <summary>Gets or sets the enchant line count of the equipped weapon or loot drop (ADR-052).</summary>
-    public byte WeaponEnchantLines { get; set; }
-
-    /// <summary>Gets or sets the forge level and enchant glow of each worn armour piece (ADR-055).</summary>
-    public ArmorVfx ArmorFx { get; set; }
-
-    /// <summary>Gets or sets the replicated status effects and rare spawn traits (ADR-067).</summary>
-    public ActorVisualEffectMask VisualEffects { get; set; }
-    public LootCurrency LootCurrency { get; init; }
-    public ulong LootOwnerNetworkId { get; init; }
-    public float LootProtectionRemaining { get; set; }
-    public AttackKind AttackKind { get; set; }
-    public AttackPhase AttackPhase { get; set; }
-    public float AttackPhaseElapsed { get; set; }
-    public float AttackPhaseDuration { get; set; }
-
-    /// <summary>Gets or sets how long ago the running attack struck; <see langword="null"/> before it has.</summary>
-    public float? AttackStrikeSeconds { get; set; }
-    public Vector2 AttackTarget { get; set; }
-    public Vector2 AttackDirection { get; set; }
-    public float AttackAreaRadius { get; set; }
-    public float AttackHalfAngle { get; set; }
-    public AttackAreaShape AttackShape { get; set; }
-    public byte AttackVisualVfxId { get; set; }
-    /// <summary>Gets or sets how far along the facing the running ground skill lands; 0 for any other swing.</summary>
-    public float ImpactDistance { get; set; }
-
-    /// <summary>Gets or sets the item of the running act; 0 for any other swing.</summary>
-    public ushort ActItemId { get; set; }
+    public AnnouncedAttack Attack { get; } = new();
+    public FigureArrival Arrival { get; private init; } = new(float.PositiveInfinity);
     public SnapshotInterpolationBuffer Interpolation { get; } = new(16);
 
-    /// <summary>Starts a swing or act animation of <paramref name="kind"/>.</summary>
-    public void StartSwing(ActionAnimationKind kind)
-    {
-        this.Action.Start(kind);
-        this.ImpactDistance = 0f;
-        this.ActItemId = 0;
-    }
+    /// <summary>Gets what a villager's eyes are on; <see langword="null"/> for every other figure.</summary>
+    public VillagerRegard? Regard { get; private init; }
 
-    private static ArmorVfx ArmorFxOf(byte headLevel, byte headGlow, byte chestLevel, byte chestGlow, byte legsLevel, byte legsGlow, byte feetLevel, byte feetGlow) =>
-        new(headLevel, headGlow, chestLevel, chestGlow, legsLevel, legsGlow, feetLevel, feetGlow);
+    /// <summary>Gets how a pet has been standing; <see langword="null"/> for every other figure.</summary>
+    public PetRepose? Repose { get; private init; }
 
     public static RemoteEntityState FromSpawn(EntitySpawn pkt, string? nameKey) => new()
     {
@@ -120,36 +87,29 @@ internal sealed class RemoteEntityState
         Radius = pkt.Radius > 0f ? pkt.Radius : 7f,
         CurrentHealth = pkt.CurrentHealth,
         MaxHealth = pkt.MaxHealth,
-        EquippedHeadId = pkt.EquippedHeadId,
-        EquippedChestId = pkt.EquippedChestId,
-        EquippedLegsId = pkt.EquippedLegsId,
-        EquippedFeetId = pkt.EquippedFeetId,
-        EquippedWeaponId = pkt.EquippedWeaponId,
+        Outfit = FigureOutfit.Of(pkt),
         Level = Math.Max((ushort)1, pkt.Level),
         Power = Math.Max(100UL, pkt.Power),
         LootCount = pkt.LootCount,
-        WeaponUpgradeLevel = pkt.WeaponUpgradeLevel,
-        WeaponEnchantLines = pkt.WeaponEnchantLines,
-        ArmorFx = ArmorFxOf(pkt.HeadUpgradeLevel, pkt.HeadEnchantGlow, pkt.ChestUpgradeLevel, pkt.ChestEnchantGlow, pkt.LegsUpgradeLevel, pkt.LegsEnchantGlow, pkt.FeetUpgradeLevel, pkt.FeetEnchantGlow),
         VisualEffects = (ActorVisualEffectMask)pkt.VisualEffects,
-        ArrivalSeconds = ArrivalClock.Start((ActorVisualEffectMask)pkt.VisualEffects),
+        Arrival = new FigureArrival(ArrivalClock.Start((ActorVisualEffectMask)pkt.VisualEffects)),
         LootCurrency = pkt.LootCurrency,
         LootOwnerNetworkId = pkt.LootOwnerNetworkId,
         LootProtectionRemaining = pkt.LootProtectionMs / 1000f,
     };
 
-    /// <summary>Applies an equipment broadcast: visible gear, weapon upgrade, level (at least 1) and a positive max health.</summary>
-    /// <param name="pkt">The broadcast for this entity.</param>
+    /// <summary>Takes the place of <paramref name="earlier"/>, the same figure told again: its age and facing stay.</summary>
+    public void TakeOver(RemoteEntityState earlier)
+    {
+        this.SpawnAgeSeconds = earlier.SpawnAgeSeconds;
+        this.FacingDir = earlier.FacingDir;
+        this.Arrival.GoOnFrom(earlier.Arrival, this.Rank, this.VisualEffects);
+    }
+
+    /// <summary>Applies an equipment broadcast: visible gear, power and a positive max health.</summary>
     public void ApplyEquipment(EntityEquipmentChanged pkt)
     {
-        this.EquippedHeadId = pkt.EquippedHeadId;
-        this.EquippedChestId = pkt.EquippedChestId;
-        this.EquippedLegsId = pkt.EquippedLegsId;
-        this.EquippedFeetId = pkt.EquippedFeetId;
-        this.EquippedWeaponId = pkt.EquippedWeaponId;
-        this.WeaponUpgradeLevel = pkt.WeaponUpgradeLevel;
-        this.WeaponEnchantLines = pkt.WeaponEnchantLines;
-        this.ArmorFx = ArmorFxOf(pkt.HeadUpgradeLevel, pkt.HeadEnchantGlow, pkt.ChestUpgradeLevel, pkt.ChestEnchantGlow, pkt.LegsUpgradeLevel, pkt.LegsEnchantGlow, pkt.FeetUpgradeLevel, pkt.FeetEnchantGlow);
+        this.Outfit = FigureOutfit.Of(pkt);
         this.Power = Math.Max(100UL, pkt.Power);
         if (pkt.MaxHealth > 0f)
         {
@@ -157,55 +117,25 @@ internal sealed class RemoteEntityState
         }
     }
 
-    /// <summary>
-    /// Starts an attack phase from the server: faces a finite, non-zero direction, clamps the phase, area and arc, and falls
-    /// back to the entity's position and facing for non-finite input.
-    /// </summary>
-    /// <param name="pkt">The attack phase for this entity.</param>
-    /// <param name="tickRate">Server ticks per second (0 is treated as 1).</param>
+    /// <summary>Takes an announced attack phase and faces where it is aimed.</summary>
+    /// <param name="pkt">The attack phase for this figure.</param>
+    /// <param name="tickRate">Server ticks per second.</param>
     public void ApplyAttackPhase(EntityAttackPhase pkt, ushort tickRate)
     {
-        Vector2 dir = new(pkt.DirectionX, pkt.DirectionY);
-        bool finiteDir = float.IsFinite(dir.X) && float.IsFinite(dir.Y) && dir.LengthSquared() > 1e-4f;
-        if (finiteDir && pkt.Phase != AttackPhase.None)
+        if (pkt.Phase != AttackPhase.None && AnnouncedAttack.DirectionOf(pkt) is Vector2 direction)
         {
-            this.FacingDir = Vector2.Normalize(dir);
+            this.FacingDir = direction;
         }
 
-        // A phase that follows one already shown starts from its beginning: Progress counts through the whole attack.
-        bool followsOn = this.AttackPhase != AttackPhase.None && pkt.Phase > this.AttackPhase;
-
-        this.AttackKind = pkt.AttackKind;
-        this.AttackPhase = pkt.Phase > AttackPhase.Recovery ? AttackPhase.None : pkt.Phase;
-        this.AttackPhaseDuration = pkt.PhaseDurationTicks / (float)Math.Max((ushort)1, tickRate);
-
-        // A phase that was already under way when it was sent starts the local clock there, so the telegraph lines up
-        // with the server's (ADR-013 D2).
-        this.AttackPhaseElapsed = !followsOn && float.IsFinite(pkt.Progress) ? Math.Clamp(pkt.Progress, 0f, 1f) * this.AttackPhaseDuration : 0f;
-
-        // The strike is timed from here on by itself: its phase may be over after a single tick.
-        this.AttackStrikeSeconds = this.AttackPhase switch
-        {
-            AttackPhase.Active => this.AttackPhaseElapsed,
-            AttackPhase.Windup or AttackPhase.Travel => null,
-            AttackPhase.None or AttackPhase.Recovery or _ => this.AttackStrikeSeconds,
-        };
-        this.AttackTarget = float.IsFinite(pkt.TargetX) && float.IsFinite(pkt.TargetY)
-            ? new Vector2(pkt.TargetX, pkt.TargetY)
-            : this.Position;
-        this.AttackDirection = finiteDir ? Vector2.Normalize(dir) : this.FacingDir;
-        this.AttackAreaRadius = float.IsFinite(pkt.AreaRadius) ? Math.Clamp(pkt.AreaRadius, 0f, 512f) : 0f;
-        this.AttackHalfAngle = float.IsFinite(pkt.HalfAngleRadians) ? Math.Clamp(pkt.HalfAngleRadians, 0f, MathF.PI) : 0f;
-        this.AttackShape = pkt.Shape;
-        this.AttackVisualVfxId = pkt.VisualVfxId;
+        this.Attack.Announce(pkt, tickRate, this.Position, this.FacingDir);
     }
 
     /// <summary>
-    /// Applies this entity's row of a delta batch (columns shorter than <paramref name="index"/> are skipped), turns to face
+    /// Applies this figure's row of a delta batch (columns shorter than <paramref name="index"/> are skipped), turns to face
     /// a fast enough velocity, and records an interpolation snapshot at <paramref name="snapshotTime"/>.
     /// </summary>
     /// <param name="pkt">The delta batch.</param>
-    /// <param name="index">This entity's row in the batch columns.</param>
+    /// <param name="index">This figure's row in the batch columns.</param>
     /// <param name="snapshotTime">Server time of the batch, in seconds.</param>
     public void ApplyDelta(EntityDeltaBatch pkt, int index, double snapshotTime)
     {
@@ -243,7 +173,7 @@ internal sealed class RemoteEntityState
         if (index < visualEffects.Length)
         {
             this.VisualEffects = (ActorVisualEffectMask)visualEffects[index];
-            this.ArrivalSeconds = ArrivalClock.Told(this.ArrivalSeconds, this.Rank, this.VisualEffects);
+            this.Arrival.Told(this.Rank, this.VisualEffects);
         }
 
         _ = this.Interpolation.PushSnapshot(new TransformSnapshot(
@@ -254,16 +184,53 @@ internal sealed class RemoteEntityState
             JumpHeight: this.JumpHeight));
     }
 
-    public AttackPhaseView BuildAttackView() => new(
-        this.AttackKind,
-        this.AttackPhase,
-        this.AttackPhaseDuration > 0f ? Math.Clamp(this.AttackPhaseElapsed / this.AttackPhaseDuration, 0f, 1f) : 1f,
-        this.AttackTarget,
-        this.AttackDirection,
-        this.AttackAreaRadius,
-        this.AttackHalfAngle,
-        this.AttackShape,
-        this.AttackVisualVfxId,
-        this.AttackPhaseDuration,
-        this.AttackStrikeSeconds);
+    /// <summary>Faces <paramref name="point"/>, unless it is no place or where the figure stands.</summary>
+    public void TurnTowards(Vector2 point)
+    {
+        Vector2 toward = point - this.Position;
+        if (float.IsFinite(toward.X) && float.IsFinite(toward.Y) && toward.LengthSquared() > 1e-4f)
+        {
+            this.FacingDir = Vector2.Normalize(toward);
+        }
+    }
+
+    /// <summary>Starts a swing or an act.</summary>
+    /// <param name="kind">Action kind.</param>
+    /// <param name="impactDistance">How far along the facing a ground skill lands.</param>
+    /// <param name="itemId">The item of an act.</param>
+    public void Swing(ActionAnimationKind kind, float impactDistance = 0f, ushort itemId = 0)
+    {
+        this.Action.Start(kind);
+        this.ImpactDistance = impactDistance;
+        this.ActItemId = itemId;
+    }
+
+    /// <summary>Takes the health a hit left.</summary>
+    public void Wound(float remainingHealth) => this.CurrentHealth = remainingHealth;
+
+    public void Flash() => this.HitFlashTimer = HitFlash.Seconds;
+
+    public void Die()
+    {
+        this.IsKilled = true;
+        this.CurrentHealth = 0f;
+    }
+
+    /// <summary>Takes one frame.</summary>
+    public void Advance(float seconds)
+    {
+        this.SpawnAgeSeconds += seconds;
+        this.Arrival.Advance(seconds);
+        this.Action.Advance(seconds, ActorGait.IsDrawnWalking(this.Velocity));
+        this.Attack.Advance(seconds);
+        if (this.HitFlashTimer > 0f)
+        {
+            this.HitFlashTimer = MathF.Max(0f, this.HitFlashTimer - seconds);
+        }
+
+        if (this.LootProtectionRemaining > 0f)
+        {
+            this.LootProtectionRemaining = MathF.Max(0f, this.LootProtectionRemaining - seconds);
+        }
+    }
 }
