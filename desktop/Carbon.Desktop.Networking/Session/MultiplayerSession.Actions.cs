@@ -12,16 +12,14 @@ namespace Carbon.Desktop.Networking.Session;
 public sealed partial class MultiplayerSession
 {
     /// <inheritdoc/>
-    public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition, out (int ChunkX, int ChunkY) invalidatedChunk) =>
-        _actions.TryTriggerPrimaryAction(aimWorldPosition, out invalidatedChunk);
+    public bool TryTriggerPrimaryAction(Vector2 aimWorldPosition) => _hand.TryAct(aimWorldPosition);
 
     /// <inheritdoc/>
     public bool TryCastSkill(ushort skillId, Vector2 aimWorldPosition) =>
-        _actions.TryCastSkill(skillId, aimWorldPosition);
+        _skillCast.TryCast(skillId, aimWorldPosition);
 
     /// <inheritdoc/>
-    public bool TryHarvestNearbyProp(out (int ChunkX, int ChunkY) modifiedChunk) =>
-        _actions.TryHarvestNearbyProp(out modifiedChunk);
+    public bool TryHarvestNearbyProp() => _gathering.TryHarvest();
 
     /// <inheritdoc/>
     public bool TryPickupLoot(ulong lootNetworkId)
@@ -31,7 +29,7 @@ public sealed partial class MultiplayerSession
             _refusals.CheckPickup(_pictures.Views, lootNetworkId, _bag.Container, _gameData.Items);
         }
 
-        return _actions.TryPickupLoot(lootNetworkId);
+        return _gathering.TryPickup(lootNetworkId);
     }
 
     /// <inheritdoc/>

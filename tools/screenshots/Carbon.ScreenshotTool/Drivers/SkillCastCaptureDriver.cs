@@ -48,7 +48,7 @@ internal sealed class SkillCastCaptureDriver(IWorldSession session, string? requ
         if (session.GetSkillRank(_skillId) == 0)
         {
             session.Bag.SelectHotbarSlot(0);
-            _ = session.TryTriggerPrimaryAction(aim, out _);
+            _ = session.TryTriggerPrimaryAction(aim);
         }
         else
         {

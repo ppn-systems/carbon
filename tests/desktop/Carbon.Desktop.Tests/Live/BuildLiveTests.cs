@@ -65,7 +65,7 @@ public sealed class BuildLiveTests
             HudNotice notYourBuilding = HudNotice.Warning(GameText.Get("build.result.permission_denied"));
             for (int blow = 0; blow < 3; blow++)
             {
-                _ = bob.Client.TryTriggerPrimaryAction(aim, out _);
+                _ = bob.Client.TryTriggerPrimaryAction(aim);
                 int frames = 0;
                 await live.UntilAsync(() => ++frames > 30 && bob.Client.AttackSwingTimer <= 0f, "the swing is over").ConfigureAwait(true);
             }
