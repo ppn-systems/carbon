@@ -74,6 +74,19 @@ public abstract class HudWindow
     {
     }
 
+    /// <summary>Gets whether the window takes input in a solo world: one only a server fills has none there.</summary>
+    internal virtual bool ServesSoloWorld => true;
+
+    /// <summary>
+    /// Takes Escape for a field or a question that goes before anything of the HUD closes; returns whether it used it.
+    /// </summary>
+    internal virtual bool TryEscapeBeforeDetails() => false;
+
+    /// <summary>
+    /// Takes Escape for what closes after the HUD's open details and before the window itself; returns whether it used it.
+    /// </summary>
+    internal virtual bool HandleEscape(IWorldSession session) => false;
+
     /// <summary>Gets a number that changes when another tab, page or dialog of the window is on top, so focus does not carry over.</summary>
     internal virtual int FocusPage => 0;
 

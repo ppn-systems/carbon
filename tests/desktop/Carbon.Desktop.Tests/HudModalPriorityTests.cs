@@ -212,10 +212,9 @@ public sealed class HudModalPriorityTests : IDisposable
 
         Open(_hud, name);
         _session.Inner.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32));
-        OpenWindowInput input = new(_session, _hud.Input, _hud.State);
-        DesktopInputFrame frame = default;
+        HudWindowInput frame = new(Vector2.Zero, Width, Height);
 
-        input.Handle(in frame, Width, Height, 0f).Should().BeTrue();
+        _hud.Input.DeliverInput(_session, in frame).Should().BeTrue();
     }
 
     [Theory]

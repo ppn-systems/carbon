@@ -223,13 +223,23 @@ public sealed class HudInput
         return window is not null && window.Contains(mousePos, viewportWidth, viewportHeight);
     }
 
-    /// <summary>Gives a frame's input, its pointer in window pixels, to the window on top.</summary>
-    internal void DeliverInput(IWorldSession session, in HudWindowInput input)
+    /// <summary>
+    /// Gives a frame's input, its pointer in window pixels, to the window on top. Returns <see langword="false"/> when none
+    /// takes it, so the input is the world's: no window, a hidden HUD, or a server's window in a solo world.
+    /// </summary>
+    internal bool DeliverInput(IWorldSession session, in HudWindowInput input)
     {
-        if (this.Top is { } window && this.TryToCanvas(in input, out HudWindowInput canvas))
+        if (this.Top is not { } window || (!window.ServesSoloWorld && _surface.State.IsSingleplayer))
+        {
+            return false;
+        }
+
+        if (this.TryToCanvas(in input, out HudWindowInput canvas))
         {
             window.HandleInput(session, in canvas);
         }
+
+        return true;
     }
 
     /// <summary>Gives a wheel turn to the window on top; returns whether it used it.</summary>

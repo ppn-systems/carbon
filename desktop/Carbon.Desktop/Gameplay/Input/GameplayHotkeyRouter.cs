@@ -51,62 +51,17 @@ internal sealed class GameplayHotkeyRouter
             {
                 _state.Chat.Menu.Close();
             }
-            else if (top == _hud.SocialWindow)
+            else if (top?.TryEscapeBeforeDetails() == true)
             {
-                // ADR-066: Esc closes active confirm dialog / blurs focused input before closing the Social modal.
-                if (!_hud.SocialWindow.HandleSocialEscape())
-                {
-                    _state.Windows.Close(_hud.SocialWindow);
-                }
-            }
-            else if (top == _hud.PlayerWindow && _hud.InventoryDialog.IsOpen)
-            {
-                _hud.InventoryDialog.Close();
-            }
-            else if (top == _hud.PlayerWindow && _hud.CraftingTab.IsCapturingText)
-            {
-                _hud.CraftingTab.Search.IsFocused = false;
-            }
-            else if (top == _hud.PlayerWindow && _hud.InventoryTab.IsCapturingText)
-            {
-                _hud.InventoryTab.Creative.SearchInput.IsFocused = false;
+                // A field or a question of the window on top.
             }
             else if (_hud.StatusStrip.CloseStatusEffectDetails())
             {
                 // ADR-029: Esc closes the status effect details first.
             }
-            else if (top == _hud.SettingsWindow)
+            else if (top?.HandleEscape(_session) == true)
             {
-                if (!_hud.SettingsWindow.HandleSettingsEscape())
-                {
-                    _state.Windows.Close(_hud.SettingsWindow);
-                }
-            }
-            else if (top == _hud.WorldMapWindow && _hud.WorldMapWindow.IsCapturingText)
-            {
-                _hud.WorldMapWindow.ConfirmWorldMapPinName();
-            }
-            else if (top == _hud.PlayerWindow &&
-                     _hud.PlayerWindow.ActiveTab == PlayerModalTab.Character &&
-                     (_hud.CharacterTab.IsCharacterRespecPopupOpen || _hud.CharacterTab.IsCharacterUpgradePopupOpen))
-            {
-                _hud.CharacterTab.CloseCharacterRespecPopup();
-                _hud.CharacterTab.CloseCharacterUpgradePopup();
-            }
-            else if (top == _hud.PlayerWindow &&
-                     (_hud.PlayerWindow.ActiveTab is PlayerModalTab.Character or PlayerModalTab.Skills) &&
-                     _hud.PlayerWindow.ReturnToInventoryOnClose)
-            {
-                _hud.PlayerWindow.ReturnToInventoryOnClose = false;
-                _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
-            }
-            else if (top == _hud.LuckyWheelWindow && _hud.LuckyWheelWindow.HandleLuckyWheelEscape(_session))
-            {
-                // ADR-082: Esc skips the active wheel spin animation (or dismisses the reward showcase) first.
-            }
-            else if (top == _hud.SkillMasterWindow && _hud.SkillMasterWindow.HandleSkillMasterEscape())
-            {
-                // The question on top closes before its window.
+                // Something inside the window on top closed.
             }
             else if (top is not null)
             {

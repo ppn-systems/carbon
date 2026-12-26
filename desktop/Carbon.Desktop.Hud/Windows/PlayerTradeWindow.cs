@@ -36,6 +36,8 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
     public PlayerTradeView? Held { get; private set; }
 
     // A window the HUD closed (Escape, another window) cancels the trade; an open trade takes the place of any window.
+    internal override bool ServesSoloWorld => false;
+
     internal override void Sync(IWorldSession session, float dt)
     {
         IPlayerTradeSession trade = session.PlayerTrade;
