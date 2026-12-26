@@ -74,7 +74,7 @@ public sealed class OneWayRateLimitTests
                     await tcp.SendAsync(command, encrypt: true, CancellationToken.None).ConfigureAwait(true);
                 }
 
-                (ProtocolReason reason, uint opCode) = await refused.Task.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
+                (ProtocolReason reason, uint opCode) = await Eventually.CompletesAsync(refused.Task, "the refusal reaches the client").ConfigureAwait(true);
                 reason.Should().BeOneOf(ProtocolReason.RATE_LIMITED, ProtocolReason.THROTTLED);
                 opCode.Should().Be(PartyCommand.StaticOpCode, "the client tells one-way requests apart by the opcode");
             }

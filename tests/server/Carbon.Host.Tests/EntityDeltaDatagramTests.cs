@@ -51,7 +51,6 @@ public sealed class EntityDeltaDatagramTests
     private const float SelfX = 12.5f;
     private const float SelfY = -8f;
 
-    private static readonly TimeSpan s_timeout = TimeSpan.FromSeconds(20);
 
     [Theory]
     [InlineData(1)]
@@ -139,7 +138,7 @@ public sealed class EntityDeltaDatagramTests
         WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
         sink.Entities.SendEntityDeltaBatch(sessionId, Tick, Ack, SelfX, SelfY, entries);
 
-        _ = await Task.WhenAny(complete.Task, Task.Delay(s_timeout)).ConfigureAwait(true);
+        _ = await Task.WhenAny(complete.Task, Task.Delay(Eventually.Limit)).ConfigureAwait(true);
         lock (gate)
         {
             received.Should().Equal(entries.Select(e => e.NetworkId), "every changed row of the tick reaches the client, in order");
@@ -150,7 +149,7 @@ public sealed class EntityDeltaDatagramTests
     /// <summary>The server learns a datagram session from its first packet, which is a move input here as in the client.</summary>
     private static async Task<ulong> BindDatagramAsync(DatagramSession udp, SessionTransportRegistry registry)
     {
-        using CancellationTokenSource deadline = new(s_timeout);
+        using CancellationTokenSource deadline = new(Eventually.Limit);
         IConnectionHub hub = InstanceManager.Instance.GetExistingInstance<IConnectionHub>()!;
         for (uint clientTick = 1; ; clientTick++)
         {
@@ -170,7 +169,7 @@ public sealed class EntityDeltaDatagramTests
 
     private static async Task SignInAsync(TcpSession tcp, ushort port)
     {
-        using CancellationTokenSource deadline = new(s_timeout);
+        using CancellationTokenSource deadline = new(Eventually.Limit);
         _ = await tcp.ConnectWithResumeAsync("127.0.0.1", port, deadline.Token).ConfigureAwait(true);
         RequestOptions request = RequestOptions.Default.WithTimeout(15_000).WithEncrypt(true).WithFailOnDirective(true);
         using AuthRegister register = new() { Username = "crowdwatcher", Password = "crowd-test-password", ClientProtocolVersion = WireProtocol.Version };

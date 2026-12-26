@@ -2,6 +2,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 
@@ -47,6 +48,35 @@ internal static class Eventually
     public static async Task UntilAsync(Func<bool> condition, string because, Func<Task> step, int pauseMilliseconds = 10, TimeSpan? limit = null) =>
         (await HoldsAsync(condition, step, pauseMilliseconds, limit ?? Limit).ConfigureAwait(true))
             .Should().BeTrue("{0}, within {1} seconds", because, (limit ?? Limit).TotalSeconds);
+
+    /// <summary>
+    /// Waits for a task that another thread brings to an end and fails with <paramref name="because"/> if it is still
+    /// running after <see cref="Limit"/>. What the task itself throws is passed on.
+    /// </summary>
+    /// <param name="task">What is waited for.</param>
+    /// <param name="because">What it means that it did not end.</param>
+    /// <param name="ct">Ends the wait early, for a double that the code under test cancels.</param>
+    public static async Task CompletesAsync(Task task, string because, CancellationToken ct = default)
+    {
+        try
+        {
+            await task.WaitAsync(Limit, ct).ConfigureAwait(false);
+        }
+        catch (TimeoutException) when (!task.IsCompleted)
+        {
+            false.Should().BeTrue("{0}, within {1} seconds", because, Limit.TotalSeconds);
+        }
+    }
+
+    /// <summary>The same for a task with a result.</summary>
+    /// <param name="task">What is waited for.</param>
+    /// <param name="because">What it means that it did not end.</param>
+    /// <param name="ct">Ends the wait early, for a double that the code under test cancels.</param>
+    public static async Task<T> CompletesAsync<T>(Task<T> task, string because, CancellationToken ct = default)
+    {
+        await CompletesAsync((Task)task, because, ct).ConfigureAwait(false);
+        return await task.ConfigureAwait(false);
+    }
 
     private static async Task<bool> HoldsAsync(Func<bool> condition, Func<Task> step, int pauseMilliseconds, TimeSpan limit)
     {

@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.Spatial;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -13,8 +14,6 @@ namespace Carbon.Simulation.Tests;
 /// <summary>A position the grid cannot represent must not turn a cell walk into an endless one.</summary>
 public sealed class SpatialHashGridExtremePositionTests
 {
-    private static readonly TimeSpan s_limit = TimeSpan.FromSeconds(10);
-
     [Theory]
     [InlineData(7e10f)]
     [InlineData(-7e10f)]
@@ -40,7 +39,7 @@ public sealed class SpatialHashGridExtremePositionTests
             return (count, grid.EntityCount);
         });
 
-        (int found, int left) = await walk.WaitAsync(s_limit);
+        (int found, int left) = await Eventually.CompletesAsync(walk, "the walk over the grid returns");
 
         found.Should().Be(2);
         left.Should().Be(0);

@@ -13,6 +13,7 @@ using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Launching;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -24,7 +25,6 @@ namespace Carbon.Desktop.Tests;
 public sealed class LocalWorldStartTests
 {
     private static readonly LocalWorldEntry s_world = new("w", "World", 7UL, default, default, "w", "w.db");
-    private static readonly TimeSpan s_patience = TimeSpan.FromSeconds(30);
 
     private readonly ILocalWorld _host = Substitute.For<ILocalWorld>();
     private readonly ILocalWorldStore _worlds = Substitute.For<ILocalWorldStore>();
@@ -52,7 +52,7 @@ public sealed class LocalWorldStartTests
         start.Phase.Should().Be(LocalStartPhase.StartingHost);
 
         start.Begin(s_world);
-        await start.Running.WaitAsync(s_patience).ConfigureAwait(true);
+        await Eventually.CompletesAsync(start.Running, "the start of the local world ends").ConfigureAwait(true);
         start.Phase.Should().Be(LocalStartPhase.EnteringWorld, "the outcome is not taken yet");
 
         start.Take().Should().BeTrue();
@@ -116,10 +116,10 @@ public sealed class LocalWorldStartTests
         });
         using LocalWorldStart start = this.Start();
         start.Begin(s_world);
-        await asked.Task.WaitAsync(s_patience).ConfigureAwait(true);
+        await Eventually.CompletesAsync(asked.Task, "the question is asked").ConfigureAwait(true);
 
         start.Cancel();
-        await start.Running.WaitAsync(s_patience).ConfigureAwait(true);
+        await Eventually.CompletesAsync(start.Running, "the start of the local world ends").ConfigureAwait(true);
 
         await _session.Received(1).LogoutAsync(Arg.Any<CancellationToken>()).ConfigureAwait(true);
         _ = await _host.Received(1).StopAsync().ConfigureAwait(true);
@@ -163,7 +163,7 @@ public sealed class LocalWorldStartTests
         start.Begin(s_world);
 
         start.Cancel();
-        await start.Running.WaitAsync(s_patience).ConfigureAwait(true);
+        await Eventually.CompletesAsync(start.Running, "the start of the local world ends").ConfigureAwait(true);
 
         start.Take().Should().BeFalse("a cancelled start has no outcome");
         start.Phase.Should().Be(LocalStartPhase.StartingHost);
@@ -217,7 +217,7 @@ public sealed class LocalWorldStartTests
         try
         {
             start.Begin(s_world);
-            await start.Running.WaitAsync(s_patience).ConfigureAwait(true);
+            await Eventually.CompletesAsync(start.Running, "the start of the local world ends").ConfigureAwait(true);
             _ = start.Take();
             LocalWorldStart ended = start;
             start = null;

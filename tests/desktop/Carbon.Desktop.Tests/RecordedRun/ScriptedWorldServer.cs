@@ -8,6 +8,7 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
+using Carbon.Testing;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.C2S;
@@ -27,7 +28,6 @@ namespace Carbon.Desktop.Tests.RecordedRun;
 /// </summary>
 internal sealed class ScriptedWorldServer : IAsyncDisposable
 {
-    private static readonly TimeSpan s_limit = TimeSpan.FromSeconds(30);
 
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly Channel<IPacket> _asked = Channel.CreateUnbounded<IPacket>();
@@ -66,7 +66,7 @@ internal sealed class ScriptedWorldServer : IAsyncDisposable
     public async Task<T> ExpectAsync<T>()
         where T : class, IPacket
     {
-        using CancellationTokenSource limit = new(s_limit);
+        using CancellationTokenSource limit = new(Eventually.Limit);
         while (true)
         {
             IPacket asked = await _asked.Reader.ReadAsync(limit.Token).ConfigureAwait(false);

@@ -74,7 +74,7 @@ public sealed class OneHeroOneConnectionTests
         };
 
         _ = server.Enter(First, server.Hero("Aria"));
-        await entry!.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(true);
+        await Eventually.CompletesAsync(entry!, "the second world entry ends").ConfigureAwait(true);
 
         otherPlayerGotIn.Should().BeTrue("an observer may take its time, and another player still enters the world");
     }
