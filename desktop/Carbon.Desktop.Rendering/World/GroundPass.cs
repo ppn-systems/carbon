@@ -64,13 +64,14 @@ internal sealed class GroundPass(LootDropTracker loot)
         bool plain,
         float animTime,
         float dt,
-        MonsterSpectacle spectacle)
+        MonsterSpectacle spectacle,
+        MountChoreography mounts)
     {
         for (int i = 0; i < entities.Count; i++)
         {
             if (ActorFooting.TryLocal(world, entities[i], art, previewDowned, animTime, out ActorFooting footing))
             {
-                this.DrawLocal(batch, world, in footing, in sun, feel, animTime);
+                this.DrawLocal(batch, world, in footing, in sun, mounts, feel, animTime);
             }
         }
 
@@ -97,7 +98,7 @@ internal sealed class GroundPass(LootDropTracker loot)
                 : (Vector2.Zero, 1f);
             if (footing.IsGrounded && size > 0f)
             {
-                ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footing.Foot + shift, footing.Radius * size, footing.Height * size, footing.Jump);
+                ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footing.Foot + shift, footing.Radius * size * (footing.IsRiding ? mounts.ShadowScale(remote.NetworkId) : 1f), footing.Height * size, footing.Jump);
             }
 
             if (remote.Kind == EntityKind.Npc)
@@ -128,7 +129,7 @@ internal sealed class GroundPass(LootDropTracker loot)
         }
     }
 
-    private void DrawLocal(GeometryBatch batch, IWorldReadModel world, in ActorFooting footing, in SunShadow.State sun, ImpactFeelOptions feel, float animTime)
+    private void DrawLocal(GeometryBatch batch, IWorldReadModel world, in ActorFooting footing, in SunShadow.State sun, MountChoreography mounts, ImpactFeelOptions feel, float animTime)
     {
         (bool slowed, ActorVisualEffectMask effects) = WorldActorRenderer.ResolveLocalStatusVisuals(world);
         _slowTrail.Update(footing.Foot, animTime - _trailTime, slowed);
@@ -136,7 +137,8 @@ internal sealed class GroundPass(LootDropTracker loot)
         _slowTrail.Draw(batch, footing.Radius * 1.1f);
         if (footing.IsGrounded)
         {
-            ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footing.Foot, footing.Radius, footing.Height, footing.Jump);
+            float size = footing.IsRiding ? mounts.ShadowScale(LocalActorPresenter.LocalActorTrackKey) : 1f;
+            ActorFeedbackRenderer.DrawActorShadow(batch, in sun, footing.Foot, footing.Radius * size, footing.Height, footing.Jump);
             GroundMarkerRenderer.DrawSelf(batch, in footing, animTime, feel.ReduceFlashes);
         }
 

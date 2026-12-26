@@ -604,7 +604,7 @@ public sealed partial class WorldSceneRenderer : IDisposable
         this.DrawFestivalDecorations(world, tileSize);
         _omen.Draw(_geometryBatch, world, _art, _impact, this.Feel, _lights, this.Quality == GraphicsQuality.Low, DateTimeOffset.UtcNow);
         _actors.Spectacle.Collect(world, _groundRemotes, _impact, this.Feel, this.Quality == GraphicsQuality.Low, frameDt);
-        _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt, _actors.Spectacle);
+        _ground.DrawActors(_geometryBatch, world, _groundEntities, _groundRemotes, _art, in _sun, this.Feel, this.PreviewDowned, this.Quality == GraphicsQuality.Low, _animTime, frameDt, _actors.Spectacle, _actors.Mounts);
         _actors.Dying.DrawShadows(_geometryBatch, _dyingCount, in _sun);
         _sight.BeginFrame(frameDt, HeroOutline.LocalBox(world, _art));
         this.DrawYSortedPass(world, chunkWorld, trample);

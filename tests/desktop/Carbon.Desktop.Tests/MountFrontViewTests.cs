@@ -2,7 +2,9 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Animation.Directions;
 using FluentAssertions;
 using Xunit;
@@ -18,6 +20,9 @@ public sealed class MountFrontViewTests
 
     // Half the width of the rider's chest.
     private const float HalfChest = 3.5f;
+
+    // Three art pixels: how high the lowest hoof may leave the line the animal stands on.
+    private const float HoofRoom = 3f * MountStage.ArtPixel;
 
     [Theory]
     [InlineData(440U)]
@@ -35,5 +40,30 @@ public sealed class MountFrontViewTests
             .Where(c => c.Y >= (int)(-Crown * 2) && c.Y < (int)(-Chest * 2))];
 
         covered.Should().BeEmpty("the animal's head stays under the rider's chest");
+    }
+
+    [Theory]
+    [InlineData(440U, Direction8.South)]
+    [InlineData(440U, Direction8.North)]
+    [InlineData(441U, Direction8.South)]
+    [InlineData(441U, Direction8.North)]
+    [InlineData(442U, Direction8.South)]
+    [InlineData(442U, Direction8.North)]
+    public void A_galloping_hoof_stays_near_its_shadow(uint item, Direction8 direction)
+    {
+        CompiledRideArt mount = MountStage.Mount(item);
+        MountStage stage = new();
+        Vector2 velocity = new(0f, (direction == Direction8.South ? 1f : -1f) * MountStage.GallopSpeed(1.8f));
+        float highest = 0f;
+
+        for (int frame = 0; frame < 180; frame++)
+        {
+            MountScene scene = stage.Frame(mount, 10f + (frame / 120f), direction, velocity);
+            using HeadlessGeometry drawn = stage.Draw(in scene);
+            float lowest = MountStage.Cells(drawn, scene.Origin).Max(c => c.Y + 1) * 0.5f;
+            highest = float.Max(highest, -lowest);
+        }
+
+        highest.Should().BeLessThanOrEqualTo(HoofRoom);
     }
 }

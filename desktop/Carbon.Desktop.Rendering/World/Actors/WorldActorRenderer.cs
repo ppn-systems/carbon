@@ -44,7 +44,8 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     private MonsterSpectacle? _spectacle;
     private RemoteActorPresenter? _remote;
 
-    private MountChoreography Mounts => _mounts ??= new MountChoreography(art, _animStates);
+    /// <summary>How the animals under riders stand.</summary>
+    public MountChoreography Mounts => _mounts ??= new MountChoreography(art, _animStates);
 
     private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _animStates, _jumpMotion, _jumpDust, this.Mounts, _boats, _acts);
 

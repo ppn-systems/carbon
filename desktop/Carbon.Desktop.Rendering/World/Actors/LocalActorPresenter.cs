@@ -33,7 +33,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, ActorAnimation
 {
     private const string DownedClip = "downed";
     private const string WalkClip = "walk";
-    private const ulong LocalActorTrackKey = ulong.MaxValue;
+    internal const ulong LocalActorTrackKey = ulong.MaxValue;
 
     private readonly FishingChoreography _fishing = new();
     private readonly HeldTip _rodTip = new();
