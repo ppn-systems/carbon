@@ -16,7 +16,7 @@ internal static class PlateNight
 
     /// <summary>
     /// Gets whether the plate of <paramref name="actor"/> may show: a passive monster is named only within a radius that
-    /// shrinks with the dark, unless a fire or a spell lights it.
+    /// shrinks with the dark, unless a fire or a spell lights it. A light that names nothing does not.
     /// </summary>
     public static bool Shows(in RemoteEntityView actor, float distanceSq, float darkness, ReadOnlySpan<PointLight> lights)
     {
@@ -35,7 +35,7 @@ internal static class PlateNight
         {
             ref readonly PointLight light = ref lights[i];
             float lit = light.Radius * 0.9f;
-            if (light.Intensity > 0.05f && light.Radius > 1f && Vector2.DistanceSquared(actor.Position, light.Position) <= lit * lit)
+            if (!light.Unnaming && light.Intensity > 0.05f && light.Radius > 1f && Vector2.DistanceSquared(actor.Position, light.Position) <= lit * lit)
             {
                 return true;
             }

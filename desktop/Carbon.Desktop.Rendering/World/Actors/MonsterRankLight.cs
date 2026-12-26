@@ -11,10 +11,24 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>
 /// The light a figure gives by what it is: violet for an elite, pulsing crimson for a boss, so that they read as threats in
-/// the dark, and the warm glow of a glowing pet (ADR-104 D4).
+/// the dark, and the warm glow of a glowing pet (ADR-104 D4). Under the ground a normal monster has a faint light at its
+/// feet, so that its shape reads, which names nothing.
 /// </summary>
 internal static class MonsterRankLight
 {
+    /// <summary>Gets the faint light at the feet of a normal monster under the ground, if it gives one.</summary>
+    public static bool TryGetFootLight(in RemoteEntityView remote, float share, out PointLight light)
+    {
+        if (remote.Kind != EntityKind.Monster || remote.Rank != MonsterRank.Normal || share <= 0f)
+        {
+            light = default;
+            return false;
+        }
+
+        light = new PointLight(remote.Position, 44f, new ColorRgba(0x9F, 0xB4, 0xD6), 0.22f * share, Coreless: true, Unnaming: true);
+        return true;
+    }
+
     /// <summary>Gets the light of a figure, if it gives one.</summary>
     /// <param name="remote">The figure. A pet's trait travels as its weapon upgrade level.</param>
     /// <param name="share">How much of the light a monster still gives, 0..1: a falling one gives less.</param>
