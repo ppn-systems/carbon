@@ -174,13 +174,13 @@ internal sealed class StatusEffectIconPainter
             int written = GameText.Numbers.Quantity(effect.Stacks, stack);
             ReadOnlySpan<char> stackSpan = stack[..written];
             float stackW = captionFont.MeasureString(stackSpan, TextLayoutOptions.Default, 1f).Width;
-            spriteBatch.DrawOutlinedString(captionFont, stackSpan, new Vector2(MathF.Floor(rect.Right - stackW - 2f), rect.Y + 1f), UiPalette.TextPrimary, outline, 1, 1f);
+            spriteBatch.DrawOutlinedString(captionFont, stackSpan, new Vector2(MathF.Floor(rect.Right - stackW - 2f), rect.Y + 1f), UiPalette.TextPrimary, outline, 1f);
         }
 
         if (numeral is not null)
         {
             // Top left: the stack count keeps the top right and the countdown the middle.
-            spriteBatch.DrawOutlinedString(captionFont, numeral, new Vector2(rect.X + 2f, rect.Y + 2f), s_numeral, outline, 1, 1f);
+            spriteBatch.DrawOutlinedString(captionFont, numeral, new Vector2(rect.X + 2f, rect.Y + 2f), s_numeral, outline, 1f);
         }
 
         if (ShowsCountdown(in effect))
@@ -188,7 +188,7 @@ internal sealed class StatusEffectIconPainter
             string countdown = DurationTextFormatter.FormatShort(_countdowns[index], effect.RemainingSeconds);
             float countdownW = captionFont.MeasureString(countdown, TextLayoutOptions.Default, 1f).Width;
             Vector2 at = new(rect.X + ((rect.Width - countdownW) * 0.5f), rect.Y + ((rect.Height - captionFont.LineHeight) * 0.5f));
-            spriteBatch.DrawOutlinedString(captionFont, countdown, new Vector2(MathF.Floor(at.X), MathF.Floor(at.Y)), UiPalette.TextPrimary, outline, 1, 1f);
+            spriteBatch.DrawOutlinedString(captionFont, countdown, new Vector2(MathF.Floor(at.X), MathF.Floor(at.Y)), UiPalette.TextPrimary, outline, 1f);
         }
     }
 }

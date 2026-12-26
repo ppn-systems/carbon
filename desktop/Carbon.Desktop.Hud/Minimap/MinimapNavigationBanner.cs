@@ -115,7 +115,7 @@ internal sealed class MinimapNavigationBanner
         ColorRgba outline = UiPalette.TextOutline;
         RectangleF banner = GetRect(viewportWidth, showMinimap, minTop);
         ReadOnlySpan<char> label = target.Label.AsSpan(0, Math.Min(15, target.Label.Length));
-        spriteBatch.DrawOutlinedString(fonts.Ui, label, new Vector2(banner.X + 30f, banner.Y + 4f), UiPalette.TextPrimary, outline, 1, 0.78f);
+        spriteBatch.DrawOutlinedString(fonts.Ui, label, new Vector2(banner.X + 30f, banner.Y + 4f), UiPalette.TextPrimary, outline, 0.78f);
 
         float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
         int distTiles = Math.Max(0, (int)MathF.Round(Vector2.Distance(world.LocalPlayerInterpolatedPosition / tileSize, new Vector2(target.TileX, target.TileY))));
@@ -123,7 +123,7 @@ internal sealed class MinimapNavigationBanner
         ReadOnlySpan<char> distText = this.DescribeRoute(in target, distTiles, distBuf);
         if (!distText.IsEmpty)
         {
-            spriteBatch.DrawOutlinedString(fonts.NumericCaption, distText, new Vector2(banner.X + 30f, banner.Y + 18f), MapPinGlyphs.GetPinColor(target.Icon), outline, 1, 1f);
+            spriteBatch.DrawOutlinedString(fonts.NumericCaption, distText, new Vector2(banner.X + 30f, banner.Y + 18f), MapPinGlyphs.GetPinColor(target.Icon), outline, 1f);
         }
     }
 

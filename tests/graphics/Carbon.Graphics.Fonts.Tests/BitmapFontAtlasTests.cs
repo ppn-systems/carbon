@@ -100,7 +100,7 @@ public sealed class BitmapFontAtlasTests
         // Assert
         font.Texture.Width.Should().BeGreaterThan(0);
         font.Texture.Height.Should().BeGreaterThan(0);
-        pixels.Length.Should().Be((int)(font.Texture.Width * font.Texture.Height * 4));
+        pixels.Length.Should().Be((int)(font.Texture.Width * font.Texture.Height));
         font.Metrics.LineHeight.Should().BeGreaterThan(0f);
         Enumerable.Range(0, char.MaxValue + 1).Count(code => TestFonts.TryGetOwnGlyph(font, code, out _)).Should().Be(95);
 
@@ -121,7 +121,7 @@ public sealed class BitmapFontAtlasTests
             {
                 for (int x = startX; x < startX + width; x++)
                 {
-                    int alpha = pixels[(((y * (int)font.Texture.Width) + x) * 4) + 3];
+                    int alpha = pixels[(y * (int)font.Texture.Width) + x];
                     if (alpha > 0)
                     {
                         hasOpaquePixel = true;

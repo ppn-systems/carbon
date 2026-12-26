@@ -289,7 +289,6 @@ internal sealed class SkillBarWidget
                     new Vector2(sx + 3f, rect.Y + 2f),
                     UiPalette.TextWarm,
                     black,
-                    1,
                     0.72f);
             }
         }
@@ -314,7 +313,6 @@ internal sealed class SkillBarWidget
                 new Vector2(rect.X + SlotSize - mpW - 2.5f, rect.Y + SlotSize - 15f),
                 UiPalette.ManaText,
                 black,
-                1,
                 1f);
         }
 

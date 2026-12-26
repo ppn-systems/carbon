@@ -287,7 +287,7 @@ internal sealed class ClassSkillsModalWidget
             float noteWidth = note.Length > 0 ? font.MeasureString(note, scale: UiMetrics.CaptionScale).Width : 0f;
             if (note.Length > 0)
             {
-                spriteBatch.DrawOutlinedString(font, note, new Vector2(text.Right - noteWidth, text.Y + 8f), noteColor, black, 1, UiMetrics.CaptionScale);
+                spriteBatch.DrawOutlinedString(font, note, new Vector2(text.Right - noteWidth, text.Y + 8f), noteColor, black, UiMetrics.CaptionScale);
             }
 
             UiText.DrawTruncatedOutlinedString(
@@ -374,7 +374,6 @@ internal sealed class ClassSkillsModalWidget
                 new Vector2(slot.X + 4f, slot.Y + 2f),
                 _equippedSlots[b] != 0 ? UiPalette.TextWarm : UiPalette.TextMuted,
                 black,
-                1,
                 UiMetrics.CaptionScale);
         }
     }

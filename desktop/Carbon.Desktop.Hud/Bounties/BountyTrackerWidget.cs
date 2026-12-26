@@ -154,7 +154,7 @@ internal sealed class BountyTrackerWidget
             BountyTierStyle style = BountyTierPalette.For(c.Tier);
             float ry = fit.BountyRowTop(row);
             string header = _header.Format("bounty.tracker_header", new TextArg("tier", BountyTextFormatter.GetTierName(c.Tier)));
-            spriteBatch.DrawOutlinedString(font, header, new Vector2(x + Padding, ry + 6f), style.Accent, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+            spriteBatch.DrawOutlinedString(font, header, new Vector2(x + Padding, ry + 6f), style.Accent, UiPalette.TextOutline, UiMetrics.CaptionScale);
 
             string countText = _rowCountsText[row];
             HudTwoLineText name = _rowNameLines[row];
@@ -166,7 +166,7 @@ internal sealed class BountyTrackerWidget
             }
 
             ColorRgba countCol = c.IsReadyToClaim ? HudCardColors.Good : HudCardColors.Brass;
-            spriteBatch.DrawOutlinedString(font, countText, new Vector2(MathF.Floor(x + Width - Padding - countWidth), ry + NameTop), countCol, UiPalette.TextOutline, 1, UiMetrics.BodyScale);
+            spriteBatch.DrawOutlinedString(font, countText, new Vector2(MathF.Floor(x + Width - Padding - countWidth), ry + NameTop), countCol, UiPalette.TextOutline, UiMetrics.BodyScale);
             row++;
         }
 
@@ -174,7 +174,7 @@ internal sealed class BountyTrackerWidget
         {
             float top = fit.WaitsTop;
             _waitsLines.Fit(font, GameText.Get("bounty.waits"), Width - (Padding * 2f), UiMetrics.CaptionScale);
-            spriteBatch.DrawOutlinedString(font, _waitsLines.First, new Vector2(x + Padding, top + 5f), UiPalette.TextMuted, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+            spriteBatch.DrawOutlinedString(font, _waitsLines.First, new Vector2(x + Padding, top + 5f), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
             UiText.DrawTruncatedOutlinedString(spriteBatch, font, _waitsLines.Second, new Vector2(x + Padding, top + 5f + NoteLineHeight), Width - (Padding * 2f), UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }

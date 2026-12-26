@@ -168,19 +168,19 @@ internal static class BossShowcaseSheet
         ColorRgba gold = new(250, 204, 21, 255);
         ColorRgba white = new(241, 245, 249, 255);
         ColorRgba cyan = new(125, 211, 252, 255);
-        sprites.DrawOutlinedString(font, title, new Vector2(20f, 14f), gold, black, 1, 1.25f);
+        sprites.DrawOutlinedString(font, title, new Vector2(20f, 14f), gold, black, 1.25f);
         for (int col = 0; col < s_columns.Length; col++)
         {
             float width = font.MeasureString(s_columns[col], scale: 0.85f).Width;
-            sprites.DrawOutlinedString(font, s_columns[col], new Vector2(FirstColX + (col * ColWidth) - (width * 0.5f), 44f), cyan, black, 1, 0.85f);
+            sprites.DrawOutlinedString(font, s_columns[col], new Vector2(FirstColX + (col * ColWidth) - (width * 0.5f), 44f), cyan, black, 0.85f);
         }
 
         for (int row = 0; row < bosses.Length; row++)
         {
             (_, string name, string lair, string drop, _, _, _, _, _) = bosses[row];
             float top = 66f + (row * rowHeight);
-            sprites.DrawOutlinedString(font, name, new Vector2(18f, top + 6f), white, black, 1, 0.95f);
-            sprites.DrawOutlinedString(font, $"Lair: {lair}   Drop: {drop}", new Vector2(220f, top + 8f), gold, black, 1, 0.8f);
+            sprites.DrawOutlinedString(font, name, new Vector2(18f, top + 6f), white, black, 0.95f);
+            sprites.DrawOutlinedString(font, $"Lair: {lair}   Drop: {drop}", new Vector2(220f, top + 8f), gold, black, 0.8f);
         }
 
         sprites.End();

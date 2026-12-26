@@ -60,6 +60,6 @@ internal sealed class MailIconWidget
         RectangleF rect = Rect(in clock);
         TextMeasureOutcome size = font.MeasureString(_label, TextLayoutOptions.Default);
         spriteBatch.DrawOutlinedString(
-            font, _label, new System.Numerics.Vector2(rect.Right - size.Width - 2f, rect.Bottom - size.Height), UiPalette.TextWarm, UiPalette.TextOutline, 1, 1f);
+            font, _label, new System.Numerics.Vector2(rect.Right - size.Width - 2f, rect.Bottom - size.Height), UiPalette.TextWarm, UiPalette.TextOutline, 1f);
     }
 }

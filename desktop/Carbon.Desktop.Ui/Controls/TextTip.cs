@@ -34,6 +34,6 @@ internal static class TextTip
         HudPlate.Draw(spriteBatch, skin, in box);
         skin.DrawFill(spriteBatch, in box, UiPalette.CardSolid);
         TextLayoutOptions wrap = new(box.Width - (SidePad * 2f), wordWrap: true);
-        spriteBatch.DrawOutlinedString(font, text, new Vector2(box.X + SidePad, box.Y + TopPad), in wrap, UiPalette.TextPrimary, UiPalette.TextOutline, 1, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(font, text, new Vector2(box.X + SidePad, box.Y + TopPad), in wrap, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
     }
 }

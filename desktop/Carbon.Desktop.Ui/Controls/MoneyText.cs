@@ -71,6 +71,6 @@ internal static class MoneyText
         Vector2 at = new(
             MathF.Floor(leftMiddle.X + UiPixelGlyphs.Side(skin.PixelScale) + SignGap),
             MathF.Floor(leftMiddle.Y - (font.LineHeight * scale * 0.5f)));
-        spriteBatch.DrawOutlinedString(font, price, at, Color(diamond, affordable), UiPalette.TextOutline, 1, scale);
+        spriteBatch.DrawOutlinedString(font, price, at, Color(diamond, affordable), UiPalette.TextOutline, scale);
     }
 }

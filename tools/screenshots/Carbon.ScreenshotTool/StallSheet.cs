@@ -61,10 +61,10 @@ internal static class StallSheet
         for (int i = 0; i < s_facings.Length; i++)
         {
             Vector2 at = new((1 + (i * 3)) * Tile * Zoom, 24f);
-            sprites.DrawOutlinedString(font, "front " + s_facings[i].Name, at, ColorRgba.White, ColorRgba.Black, 1, 1f);
+            sprites.DrawOutlinedString(font, "front " + s_facings[i].Name, at, ColorRgba.White, ColorRgba.Black, 1f);
         }
 
-        sprites.DrawOutlinedString(font, "placed above, ghost below", new Vector2(8f, window.Height - 32f), ColorRgba.White, ColorRgba.Black, 1, 1f);
+        sprites.DrawOutlinedString(font, "placed above, ghost below", new Vector2(8f, window.Height - 32f), ColorRgba.White, ColorRgba.Black, 1f);
         sprites.End();
         ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, Path.Combine(outputDir, "stall_facings.bmp"));
     }

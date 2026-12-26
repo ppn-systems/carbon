@@ -269,7 +269,7 @@ internal sealed class MenuTextField
         ArgumentNullException.ThrowIfNull(font);
         ColorRgba black = UiPalette.TextOutline;
         RectangleF b = this.Bounds;
-        spriteBatch.DrawOutlinedString(font, this.Label, new Vector2(b.X, b.Y - 23f), this.IsFocused ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1, 1f);
+        spriteBatch.DrawOutlinedString(font, this.Label, new Vector2(b.X, b.Y - 23f), this.IsFocused ? UiPalette.TextWarm : UiPalette.TextMuted, black, 1f);
 
         bool empty = _buffer.Length == 0;
         ColorRgba textColor = empty ? MenuPalette.Placeholder : UiPalette.TextPrimary;
@@ -280,7 +280,7 @@ internal sealed class MenuTextField
         }
         else
         {
-            spriteBatch.DrawOutlinedString(font, this.ClippedDisplay(font), new Vector2(this.TextLeft(), ty), textColor, black, 1, 1f);
+            spriteBatch.DrawOutlinedString(font, this.ClippedDisplay(font), new Vector2(this.TextLeft(), ty), textColor, black, 1f);
         }
 
         (string line, ColorRgba color) = this.ShowsCapsLockWarning
