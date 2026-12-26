@@ -1,0 +1,562 @@
+## enter
+  music music_temperate_day
+  ambience amb_plains_day
+## walk
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+## sprint
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+## held, the key down
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+## exhausted, the sprint key down
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+## on an animal
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+## jump and land
+  play move_jump 0.15 0.00
+  play move_land 0.16 0.00
+## wade
+  play step_water 0.10 0.00
+  play step_water 0.10 0.00
+  play step_water 0.10 0.00
+## swim, dive and out
+  play move_splash 0.20 0.00
+  play move_swim 0.13 0.00
+  play move_swim 0.13 0.00
+  play move_swim 0.13 0.00
+  play move_swim 0.13 0.00
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+## jump into water
+  play move_jump 0.15 0.00
+  play move_splash 0.20 0.00
+## aboard a boat at sea
+  play step_water 0.10 0.00
+  play step_water 0.10 0.00
+  play step_water 0.10 0.00
+## floor WoodFloor
+  play step_wood 0.10 0.00
+  play step_wood 0.10 0.00
+## floor PlankDeck
+  play step_wood 0.10 0.00
+  play step_wood 0.10 0.00
+## floor WoodBridge
+  play step_wood 0.10 0.00
+  play step_wood 0.10 0.00
+## floor StoneFloor
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+## biome DeepOcean
+  play step_water 0.10 0.00
+  play step_water 0.10 0.00
+  ambience amb_beach
+  music music_temperate_night
+  music music_temperate_day
+## biome ShallowWater
+  play step_water 0.10 0.00
+  play step_water 0.10 0.00
+  music music_temperate_night
+  music music_temperate_day
+## biome BeachSand
+  play step_sand 0.10 0.00
+  play step_sand 0.10 0.00
+  music music_arid_day
+  music music_arid_night
+  music music_arid_day
+## biome LushPlains
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  music music_temperate_day
+  ambience amb_plains_day
+  music music_temperate_night
+  ambience amb_plains_night
+  music music_temperate_day
+  ambience amb_plains_day
+## biome AncientForest
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  ambience amb_forest_day
+  music music_temperate_night
+  ambience amb_forest_night
+  music music_temperate_day
+  ambience amb_forest_day
+## biome MistySwamp
+  play step_water 0.10 0.00
+  play step_water 0.10 0.00
+  ambience amb_swamp
+  music music_temperate_night
+  music music_temperate_day
+## biome DuneDesert
+  play step_sand 0.10 0.00
+  play step_sand 0.10 0.00
+  music music_arid_day
+  ambience amb_desert
+  music music_arid_night
+  music music_arid_day
+## biome RedMesa
+  play step_sand 0.10 0.00
+  play step_sand 0.10 0.00
+  music music_arid_night
+  music music_arid_day
+## biome TropicalJungle
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  music music_temperate_day
+  ambience amb_jungle
+  music music_temperate_night
+  music music_temperate_day
+## biome FrozenTundra
+  play step_snow 0.10 0.00
+  play step_snow 0.10 0.00
+  music music_cold_day
+  ambience amb_snow
+  music music_cold_night
+  music music_cold_day
+## biome VolcanicAshland
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+  music music_volcanic
+  ambience amb_volcanic
+## biome AlpinePeaks
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+  music music_cold_day
+  ambience amb_snow
+  music music_cold_night
+  music music_cold_day
+## biome Savanna
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  music music_temperate_day
+  ambience amb_plains_day
+  music music_temperate_night
+  ambience amb_plains_night
+  music music_temperate_day
+  ambience amb_plains_day
+## biome BlossomWoods
+  play step_grass 0.10 0.00
+  play step_grass 0.10 0.00
+  ambience amb_forest_day
+  music music_temperate_night
+  ambience amb_forest_night
+  music music_temperate_day
+  ambience amb_forest_day
+## biome SkyAbyss
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+  music music_volcanic
+  ambience amb_sky
+## biome Cavern
+  play step_stone 0.10 0.00
+  play step_stone 0.10 0.00
+  ambience amb_volcanic
+  music music_temperate_day
+  ambience amb_plains_day
+## act None
+## act SwordSlash
+  play combat_swing_sword 0.23 0.00
+## act AxeChop
+  play combat_swing_axe 0.25 0.00
+## act PickaxeMine
+  play combat_swing_pickaxe 0.23 0.00
+## act MonsterStrike
+## act ConsumeItem
+## act Hammer
+  play build_place 0.21 0.00
+## act SpinSlash
+  play combat_swing_sword 0.23 0.00
+## act ArcaneWave
+  play combat_skill_arcane 0.23 0.00
+## act SelfAura
+  play combat_skill_nature 0.23 0.00
+## act BowShot
+  play combat_bow_shot 0.23 0.00
+## act StaffCast
+  play combat_staff_cast 0.16 0.00
+## act MonsterBowShot
+## act MonsterSpellCast
+## act MonsterHeavySlam
+## act Punch
+  play combat_swing_punch 0.20 0.00
+## act EarthSlam
+  play combat_skill_earth 0.23 0.00
+## act ShadowDash
+  play combat_skill_shadow 0.23 0.00
+## act VolleyShot
+  play combat_bow_shot 0.23 0.00
+## act FlameBurst
+  play combat_skill_fire 0.23 0.00
+## act LightningStrike
+  play combat_skill_lightning 0.23 0.00
+## act GuardAegis
+  play combat_skill_guard 0.23 0.00
+## act Drink
+## act Reach
+## act Fell
+## act Till
+## act Sow
+## act Pour
+## act Pluck
+## act Dig
+## act Kneel
+## act Hammer off a tile
+## consume Silent
+## consume Meal
+  play eat 0.20 0.00
+## consume Drink
+  play drink 0.20 0.00
+## own whirlwind tier 1
+  play combat_swing_sword 0.23 0.00
+## another's whirlwind tier 1
+  play combat_swing_sword_other 0.16 +0.47
+## own whirlwind tier 2
+  play combat_swing_sword 0.23 0.00
+## another's whirlwind tier 2
+  play combat_swing_sword_other 0.16 +0.47
+## own whirlwind tier 3
+  play combat_skill_arcane 0.23 0.00
+  play combat_swing_sword 0.23 0.00
+## another's whirlwind tier 3
+  play combat_skill_arcane 0.16 +0.47
+  play combat_swing_sword_other 0.16 +0.47
+## own arcane_nova tier 1
+  play combat_boss_telegraph 0.20 0.00
+  play combat_skill_arcane 0.23 0.00
+## another's arcane_nova tier 1
+  play combat_boss_telegraph 0.16 +0.28
+## own arcane_nova tier 2
+  play combat_skill_shadow 0.23 0.00
+  play combat_boss_telegraph 0.20 0.00
+  play combat_skill_arcane 0.23 0.00
+## another's arcane_nova tier 2
+  play combat_skill_shadow 0.16 +0.47
+  play combat_boss_telegraph 0.16 +0.28
+## own arcane_nova tier 3
+  play combat_skill_shadow 0.23 0.00
+  play combat_boss_telegraph 0.20 0.00
+  play combat_skill_arcane 0.23 0.00
+## another's arcane_nova tier 3
+  play combat_skill_shadow 0.16 +0.47
+  play combat_boss_telegraph 0.16 +0.28
+  play combat_skill_arcane 0.16 +0.47
+## own vital_surge tier 1
+  play combat_skill_nature 0.23 0.00
+## another's vital_surge tier 1
+  play combat_skill_nature 0.16 +0.47
+## own vital_surge tier 2
+  play combat_skill_nature 0.23 0.00
+## another's vital_surge tier 2
+  play combat_skill_nature 0.16 +0.47
+## own vital_surge tier 3
+  play combat_skill_nature 0.23 0.00
+## another's vital_surge tier 3
+  play combat_skill_nature 0.16 +0.47
+## own earthshatter_slam tier 1
+  play combat_skill_arcane 0.23 0.00
+  play combat_skill_earth 0.23 +0.13
+## another's earthshatter_slam tier 1
+  play combat_skill_arcane 0.16 +0.47
+  play combat_skill_earth 0.20 +0.34
+## own earthshatter_slam tier 2
+  play combat_skill_arcane 0.23 0.00
+  play combat_skill_earth 0.23 0.00
+## another's earthshatter_slam tier 2
+  play combat_skill_arcane 0.16 +0.47
+## own earthshatter_slam tier 3
+  play combat_skill_arcane 0.23 0.00
+  play combat_skill_earth 0.23 +0.20
+## another's earthshatter_slam tier 3
+  play combat_skill_arcane 0.16 +0.47
+  play combat_skill_earth 0.22 +0.27
+## own shadow_dash tier 1
+  play combat_skill_arcane 0.23 0.00
+  play combat_skill_shadow 0.23 0.00
+## another's shadow_dash tier 1
+  play combat_skill_arcane 0.16 +0.47
+## own shadow_dash tier 2
+  play combat_skill_arcane 0.23 0.00
+  play combat_skill_shadow 0.23 0.00
+## another's shadow_dash tier 2
+  play combat_skill_arcane 0.16 +0.47
+## own shadow_dash tier 3
+  play combat_skill_arcane 0.23 0.00
+  play combat_skill_shadow 0.20 +0.33
+## another's shadow_dash tier 3
+  play combat_skill_arcane 0.16 +0.47
+  play combat_skill_shadow 0.23 +0.15
+## own venom_volley tier 1
+  play combat_bow_shot 0.23 0.00
+## another's venom_volley tier 1
+  play combat_bow_shot_other 0.16 +0.47
+## own venom_volley tier 2
+  play combat_skill_shadow 0.23 0.00
+  play combat_bow_shot 0.23 0.00
+## another's venom_volley tier 2
+  play combat_skill_shadow 0.16 +0.47
+  play combat_bow_shot_other 0.16 +0.47
+## own venom_volley tier 3
+  play combat_skill_shadow 0.23 0.00
+  play combat_bow_shot 0.23 0.00
+## another's venom_volley tier 3
+  play combat_skill_shadow 0.16 +0.47
+  play combat_bow_shot_other 0.16 +0.47
+## own flame_burst tier 1
+  play combat_skill_fire 0.21 +0.28
+## another's flame_burst tier 1
+  play combat_skill_fire 0.23 0.00
+## own flame_burst tier 2
+  play combat_skill_earth 0.21 +0.28
+  play combat_boss_telegraph 0.20 0.00
+  play combat_skill_fire 0.23 0.00
+## another's flame_burst tier 2
+  play combat_skill_earth 0.23 0.00
+  play combat_boss_telegraph 0.16 +0.28
+## own flame_burst tier 3
+  play combat_skill_arcane 0.21 +0.28
+  play combat_boss_telegraph 0.20 0.00
+  play combat_skill_fire 0.21 +0.28
+## another's flame_burst tier 3
+  play combat_skill_arcane 0.23 0.00
+  play combat_boss_telegraph 0.16 +0.28
+  play combat_skill_fire 0.23 0.00
+## own thunderstrike tier 1
+  play combat_skill_lightning 0.21 +0.28
+## another's thunderstrike tier 1
+  play combat_skill_lightning 0.23 0.00
+## own thunderstrike tier 2
+  play combat_skill_lightning 0.21 +0.28
+  play combat_boss_telegraph 0.20 0.00
+## another's thunderstrike tier 2
+  play combat_skill_lightning 0.23 0.00
+  play combat_boss_telegraph 0.16 +0.28
+## own thunderstrike tier 3
+  play combat_skill_lightning 0.21 +0.28
+  play combat_boss_telegraph 0.20 0.00
+## another's thunderstrike tier 3
+  play combat_skill_lightning 0.23 0.00
+  play combat_boss_telegraph 0.16 +0.28
+## own iron_aegis tier 1
+  play combat_skill_guard 0.23 0.00
+## another's iron_aegis tier 1
+  play combat_skill_guard 0.16 +0.47
+## own iron_aegis tier 2
+  play combat_skill_guard 0.23 0.00
+## another's iron_aegis tier 2
+  play combat_skill_guard 0.16 +0.47
+## own iron_aegis tier 3
+  play combat_skill_nature 0.23 0.00
+  play combat_skill_arcane 0.23 0.00
+  play combat_skill_guard 0.23 0.00
+## another's iron_aegis tier 3
+  play combat_skill_nature 0.16 +0.47
+  play combat_skill_arcane 0.16 +0.47
+## hit
+  play combat_hit 0.25 +0.23
+  music music_combat
+## critical hit
+  play combat_crit 0.29 +0.23
+## hurt
+  play combat_player_hurt 0.23 0.00
+## another player hurt, then killed
+  play combat_player_hurt_other 0.20 +0.23
+  play combat_player_hurt_other 0.20 +0.23
+## an unknown monster hurt and killed
+  play combat_monster_hurt 0.18 +0.23
+  play combat_monster_hurt 0.18 +0.23
+  play combat_monster_death 0.20 +0.23
+## a slime killed before and after it is gone
+  play creature_slime_hurt 0.18 +0.23
+  play combat_hit 0.25 +0.23
+  play creature_slime_death 0.21 +0.23
+  play creature_slime_death 0.21 +0.23
+## prop None
+  play harvest_chop 0.23 +0.23
+## prop Flora
+  play harvest_chop 0.23 +0.23
+## prop Mineral
+  play harvest_mine 0.20 +0.23
+## prop Structure
+  play harvest_chop 0.23 +0.23
+## bush broken
+  play harvest_pick 0.20 +0.23
+  play harvest_break 0.23 +0.23
+## structure destroyed and besieged
+  play build_break 0.21 +0.23
+  play structure_siege_hit 0.25 +0.23
+## tier blocked
+  play ui_error 0.11 0.00
+## tree down, item broken
+  play harvest_break 0.23 +0.23
+  play forge_crack 0.26 0.00
+  music music_temperate_day
+## a wolf winds up and strikes
+  play creature_beast_windup 0.18 +0.23
+  play creature_beast_strike 0.21 +0.23
+## it leaves and returns mid-attack
+  play creature_beast_strike 0.21 +0.23
+## eight wolves, six voices
+  play creature_beast_windup 0.13 +0.47
+  play creature_beast_windup 0.12 +0.52
+  play creature_beast_windup 0.11 +0.57
+  play creature_beast_windup 0.10 +0.61
+  play creature_beast_windup 0.09 +0.66
+  play creature_beast_windup 0.08 +0.71
+  stop creature_beast_windup
+  play creature_beast_windup 0.18 +0.14
+## another player swings
+  play combat_swing_sword_other 0.23 +0.23
+  play combat_swing_axe_other 0.25 +0.23
+  play combat_bow_shot_other 0.23 +0.23
+  play build_place_other 0.13 +0.23
+## a boss arrives
+  play combat_boss_roar 0.27 +0.15
+## its first wound
+  music music_boss
+## it falls into its next phase
+  play combat_boss_enrage 0.27 +0.15
+  music music_temperate_day
+## one there all along is wounded
+  play combat_boss_roar 0.27 +0.15
+  music music_boss
+## it leaves and returns
+  music music_temperate_day
+  play combat_boss_roar 0.27 +0.15
+  music music_boss
+## two wounded bosses, the nearer changes
+  play combat_boss_roar 0.20 +0.36
+  play combat_boss_roar 0.27 +0.15
+## it dies after it is gone
+  music music_temperate_day
+  play combat_hit 0.23 +0.28
+  play creature_slime_death_boss 0.26 +0.28
+  play combat_boss_death 0.28 +0.15
+  music music_combat
+  music music_temperate_day
+## an arrow appears and vanishes
+  play combat_projectile_launch 0.15 +0.23
+  play combat_projectile_launch 0.12 +0.34
+  play combat_projectile_impact 0.16 +0.23
+## a slime slimed, leaving and returning
+  play status_slimed 0.26 +0.26
+  play status_war_haste 0.20 +0.23
+  play status_slimed 0.26 +0.26
+## the hero slimed and hasted
+  play status_slimed 0.26 0.00
+  play status_war_haste 0.20 0.00
+## doors
+  play door_open 0.20 +0.23
+  play door_close 0.20 -0.15
+## fires
+  loop furnace_loop 0.16 -0.23
+  loop campfire_crackle 0.11 +0.34
+  stop furnace_loop
+  stop campfire_crackle
+## rain
+  loop rain_loop 0.10 0.00
+  stop rain_loop
+## thunder near and far
+  play thunder_crack 0.27 +0.14
+  play thunder_roll 0.20 +0.34
+## a bite that is caught
+  play fishing_land 0.10 0.00
+  play move_splash 0.20 0.00
+  play fishing_lift 0.18 0.00
+## a bite that is missed
+  play fishing_land 0.10 0.00
+  play move_splash 0.20 0.00
+  play fishing_snap 0.15 0.00
+## gold
+  play loot_gold 0.15 0.00
+## diamonds
+  play loot_diamond 0.23 0.00
+## bag
+  play loot_item 0.20 0.00
+## level
+  play combat_level_up 0.28 0.00
+## trading
+  play ui_open 0.10 0.00
+  play trade_buy 0.21 0.00
+  play trade_sell 0.21 0.00
+  play ui_close 0.09 0.00
+## ping
+  play ui_notify 0.08 0.00
+## enchant
+  play enchant_roll 0.20 0.00
+  play enchant_success 0.25 0.00
+  play enchant_roll 0.20 0.00
+  play enchant_fail 0.23 0.00
+## repair
+  play repair 0.23 0.00
+  play ui_error 0.11 0.00
+## forge ChargeStart
+  play forge_charge 0.20 0.00
+## forge HammerStrike
+  play forge_hammer 0.26 0.00
+## forge SuccessChime
+  play forge_success 0.26 0.00
+## forge DullClank
+  play forge_no_change 0.23 0.00
+## forge Crack
+  play forge_crack 0.26 0.00
+## forge Shatter
+  play forge_shatter 0.28 0.00
+## trade Invite
+  play ui_notify 0.08 0.00
+## trade Button
+  play ui_click 0.11 0.00
+## trade Completed
+  play trade_sell 0.21 0.00
+## trade Ended
+  play ui_error 0.11 0.00
+## toast and refusal
+  play ui_notify 0.08 0.00
+  play ui_error 0.11 0.00
+## low health
+  play heartbeat 0.26 0.00
+  play heartbeat 0.26 0.00
+  play heartbeat 0.26 0.00
+  play heartbeat 0.26 0.00
+  play heartbeat 0.26 0.00
+  play heartbeat 0.26 0.00
+## death and return
+  play combat_player_death 0.26 0.00
+  play music_death_sting 0.17 0.00
+  music none
+  music music_temperate_day
+## fight, then flee to the town
+  play combat_hit 0.25 0.00
+  music music_combat
+  play airship_travel 0.25 0.00
+## 2 s in the town
+  music music_town
+## into a cave with a wounded boss
+  play airship_travel 0.25 0.00
+  music music_calm_night
+  play combat_projectile_launch 0.15 +0.15
+  play combat_boss_roar 0.27 +0.15
+  music music_boss
+## to the warfield
+  play portal_travel 0.25 0.00
+  music music_town
+## back to the overworld, an arrow in the air and a slimed slime in sight
+  play portal_travel 0.25 0.00
+  play combat_projectile_launch 0.15 +0.15
+  music music_temperate_day
+## another arrow
+  play combat_projectile_launch 0.15 +0.15
