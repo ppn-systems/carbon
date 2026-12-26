@@ -15,12 +15,16 @@ using Carbon.Application.World.Needs;
 using Carbon.Application.World.Stamina;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using System;
+using System.Threading.Tasks;
+using Carbon.Application.World.Commands;
 
 namespace Carbon.Application.World.Props;
 
 /// <summary>The harvest key: one swing of the held tool at the prop on a tile.</summary>
-internal sealed class PropHarvestCommandService
+internal sealed class PropHarvestCommandService : IWorldHarvestService, IWorldCommandHandler
 {
+    private readonly WorldCommandQueue _commands;
     private const uint AttackAbilityId = PlayerActionService.AttackAbilityId;
     private readonly List<(ushort SlotIndex, ItemSlot Slot)> _slotScratch = new(8);
 
@@ -52,8 +56,10 @@ internal sealed class PropHarvestCommandService
         WorldTables tables,
         PlayerVehicles riders,
         ushort tickRate,
-        bool isForbidden)
+        bool isForbidden,
+        WorldCommandQueue commands)
     {
+        _commands = commands;
         _gate = gate;
         _chunkWorld = chunkWorld;
         _strikes = strikes;
@@ -71,7 +77,7 @@ internal sealed class PropHarvestCommandService
 
     /// <summary>
     /// Harvests or damages the natural prop on the tile. Runs synchronously; packet handlers go through
-    /// <see cref="AuthoritativeWorld.SubmitHarvestPropAsync"/> so it executes inside the tick (ADR-017).
+    /// <see cref="SubmitHarvestPropAsync"/> so it executes inside the tick (ADR-017).
     /// </summary>
     public WorldMutationOutcome TryHarvestProp(ulong connectionId, int tileX, int tileY)
     {
@@ -151,4 +157,15 @@ internal sealed class PropHarvestCommandService
             return new WorldMutationOutcome(OpStatus.Forbidden, 0);
         }
     }
+
+
+    /// <inheritdoc/>
+    public ReadOnlySpan<WorldCommandKind> Kinds => [WorldCommandKind.HarvestProp];
+
+    /// <inheritdoc/>
+    public ValueTask<WorldMutationOutcome> SubmitHarvestPropAsync(ulong connectionId, int tileX, int tileY) =>
+        _commands.SubmitAsync(WorldCommandKind.HarvestProp, connectionId, tileX, tileY);
+
+    /// <inheritdoc/>
+    public WorldMutationOutcome Run(in WorldCommand command) => this.TryHarvestProp(command.ConnectionId, command.TileX, command.TileY);
 }

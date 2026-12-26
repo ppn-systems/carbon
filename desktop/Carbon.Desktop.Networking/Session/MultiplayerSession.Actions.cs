@@ -27,7 +27,7 @@ public sealed partial class MultiplayerSession
     {
         lock (_world.Gate)
         {
-            _refusals.CheckPickup(_remotes.Views, lootNetworkId, _inventory.Container, _gameData.Items);
+            _refusals.CheckPickup(_pictures.Views, lootNetworkId, _inventory.Container, _gameData.Items);
         }
 
         return _actions.TryPickupLoot(lootNetworkId);
@@ -104,16 +104,19 @@ public sealed partial class MultiplayerSession
     }
 
     /// <inheritdoc/>
-    public void DrainChangedChunks(List<(int ChunkX, int ChunkY)> maps, List<(int ChunkX, int ChunkY)> meshes)
+    public void DrainChangedChunks(List<(int ChunkX, int ChunkY)> maps, List<(int ChunkX, int ChunkY)> meshes, List<(int ChunkX, int ChunkY)> tiles)
     {
         ArgumentNullException.ThrowIfNull(maps);
         ArgumentNullException.ThrowIfNull(meshes);
+        ArgumentNullException.ThrowIfNull(tiles);
         lock (_world.Gate)
         {
             maps.AddRange(_world.ChangedMapChunks);
             meshes.AddRange(_world.ChangedMeshChunks);
+            tiles.AddRange(_world.ChangedTileChunks);
             _world.ChangedMapChunks.Clear();
             _world.ChangedMeshChunks.Clear();
+            _world.ChangedTileChunks.Clear();
         }
     }
 

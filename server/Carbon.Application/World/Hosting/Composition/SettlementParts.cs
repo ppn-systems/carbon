@@ -18,9 +18,10 @@ internal sealed class SettlementParts
 {
     public SettlementParts(WorldBlueprint built)
     {
+        this.LateStructureCompletion = new();
         Action<int, int> structureRemoved = built.Station.Chests.OnStructureRemovedLocked;
         structureRemoved += built.Station.FurnaceSpill.OnStructureRemovedLocked;
-        built.Creature.Construction.SetStructureLifecycleCallbacks(structureRemoved, (tileX, tileY, kind) => built.Command.StructureCompletion.OnCompletedLocked(tileX, tileY, kind));
+        built.Creature.Construction.SetStructureLifecycleCallbacks(structureRemoved, (tileX, tileY, kind) => this.LateStructureCompletion.Value.OnCompletedLocked(tileX, tileY, kind));
         this.Defence = new DefenceGrounds(built.Ground.ChunkWorld, built.Creature.Construction.Permissions, built.Ground.Flusher.MarkTileDirty, built.Creature.Construction.Catalog.Rules.Defence);
         built.Creature.Construction.Grounds = this.Defence;
         VillageMaterializer villages = new(built.Ground.ChunkWorld, VillageBuildingCatalog.LoadEmbedded(built.Creature.Construction.Catalog), built.Creature.Construction.Catalog);
@@ -31,13 +32,13 @@ internal sealed class SettlementParts
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Ids, built.Ground.Npcs, this.VillagerRest, built.Dependencies.TileSize, new VillagerBody(AuthoritativeWorld.DefaultEntityRadius, WorldLayers.Npc, built.Dependencies.TickRate));
         VillagerPlacer villagerPlacer = new(built.Ground.ChunkWorld, built.Ground.ActorsByNetworkId, built.Dependencies.TileSize);
         VillagerStaffing villagerStaffing = new(villagerPlacer, this.VillagerSpawner);
-        this.VillagePopulation = new VillagePopulation(built.Ground.ChunkWorld, this.VillageSites, villagerPlacer, this.VillagerSpawner, built.Dependencies.TileSize);
-        this.Skyhaven = new SkyhavenPopulation(villagerStaffing);
+        VillagePopulation villagePopulation = new(built.Ground.ChunkWorld, this.VillageSites, villagerPlacer, this.VillagerSpawner, built.Dependencies.TileSize);
+        SkyhavenPopulation skyhaven = new(villagerStaffing);
         this.Wanderer = new WanderingTraderService(built.Ground.Entropy.WanderingTraderKey, built.Ground.Players, built.Ground.Simulation, this.VillageSites, villagerStaffing, built.Dependencies.WorldKind == WorldKind.Overworld ? built.Ground.Generator.Landmarks : null, built.Ground.Tables, built.Ground.Outbound, built.Ground.Time, built.Dependencies.TileSize);
         this.Seasons = new Seasons.SeasonService(built.Ground.Players, built.Ground.Simulation, villagerStaffing, built.Ground.Traits.IsTown && !built.Ground.Traits.IsWar, built.Ground.Tables, built.Ground.Outbound, built.Ground.Time, built.Ground.Shared.SeasonSwitch,
             built.Gate, built.Ground.Entropy, built.Creature.GroundLoot, built.Character.Codex, built.Dependencies.TickRate, built.Ground.Clock, built.Character.Changes);
         this.CavePortals = new Carbon.Maps.Caverns.CavePortalStreamer(built.Ground.ChunkWorld, built.Treasure.Crypts.SeedCavernChestLocked);
-        this.Population = new WorldPopulation(this.VillagePopulation, this.CavePortals, built.Ground.Flusher, built.Dependencies.TileSize);
+        this.Population = new WorldPopulation(villagePopulation, this.CavePortals, built.Ground.Flusher, built.Dependencies.TileSize);
         this.WorldBounties = new WorldBountyCoordinator(
             built.Gate,
             built.Ground.Players,
@@ -63,7 +64,7 @@ internal sealed class SettlementParts
         };
         if (built.Ground.Traits.IsTown && !built.Ground.Traits.IsWar)
         {
-            this.Skyhaven.Populate();
+            skyhaven.Populate();
         }
         this.PetIdentities = new Pets.PetIdentities(built.Creature.MonsterIdByArchetype, built.Creature.CreatureCatalog, built.Creature.CreatureContent.Pets);
         this.Replication = new AoiReplicator(built.Ground.Simulation, built.Ground.Outbound, built.Dependencies.TileSize * 24f, AuthoritativeWorld.DefaultEntityRadius, new SpawnIdentityLookup(built.Ground.Players, built.Ground.ActorsByNetworkId, new LootSpawnIdentity(built.Creature.LyingLoot, built.Ground.Tables, built.Ground.Clock, built.Ground.Players.GetNetworkIdOfCharacter, built.Dependencies.TickRate), built.Hand.Projectiles, built.Ground.Tables, this.PetIdentities.TryResolve).Resolve);
@@ -75,6 +76,8 @@ internal sealed class SettlementParts
 
     internal DefenceGrounds Defence { get; }
 
+    internal Late<Construction.StructureCompletion> LateStructureCompletion { get; }
+
     internal PetIdentities PetIdentities { get; }
 
     internal WorldPopulation Population { get; }
@@ -82,10 +85,6 @@ internal sealed class SettlementParts
     internal AoiReplicator Replication { get; }
 
     internal Seasons.SeasonService Seasons { get; }
-
-    internal SkyhavenPopulation Skyhaven { get; }
-
-    internal VillagePopulation VillagePopulation { get; }
 
     internal VillageSiteBuilder VillageSites { get; }
 

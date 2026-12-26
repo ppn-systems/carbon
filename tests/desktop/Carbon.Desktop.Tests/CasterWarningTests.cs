@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.S2C;
@@ -28,14 +27,11 @@ public sealed class CasterWarningTests : IAsyncDisposable
     private readonly SpriteVfxLibrary _library;
     private readonly SpriteVfxLayer _layer = new();
     private readonly MultiplayerSession _session = new(new DesktopOptions());
-    private readonly RemoteEntitySession _remotes;
 
     public CasterWarningTests()
     {
         _library = SpriteVfxLibrary.Load(_device);
         _session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: TickRate);
-        _remotes = (RemoteEntitySession)typeof(MultiplayerSession)
-            .GetField("_remotes", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_session)!;
 
         using EntitySpawn spawn = new()
         {
@@ -61,7 +57,7 @@ public sealed class CasterWarningTests : IAsyncDisposable
             AreaRadius = 48f,
             PhaseDurationTicks = (ushort)(WindupSeconds * TickRate),
         };
-        _remotes.OnEntityAttackPhase(windup);
+        _session.Feature<OtherActsSession>().OnEntityAttackPhase(windup);
         this.Frame(0.1f);
         _layer.ActiveCount.Should().Be(2, "the warning sign and the charge ring");
     }
@@ -77,7 +73,7 @@ public sealed class CasterWarningTests : IAsyncDisposable
     public void Caster_ThatLeaves_TakesBothSheetsWithIt()
     {
         using EntityDespawn gone = new() { NetworkId = Caster };
-        _remotes.OnEntityDespawn(gone);
+        _session.Feature<RemoteEntitySession>().OnEntityDespawn(gone);
         this.Frame(0.016f);
 
         _layer.ActiveCount.Should().Be(0);
@@ -87,7 +83,7 @@ public sealed class CasterWarningTests : IAsyncDisposable
     public void Caster_ThatDies_TakesBothSheetsWithIt()
     {
         using CombatHit kill = new() { AttackerNetworkId = 9UL, DefenderNetworkId = Caster, Damage = 50f, RemainingHealth = 0f, IsKilled = true };
-        _remotes.OnCombatHit(kill);
+        _session.Feature<CombatHitSession>().OnCombatHit(kill);
         this.Frame(0.016f);
 
         _layer.ActiveCount.Should().Be(0);

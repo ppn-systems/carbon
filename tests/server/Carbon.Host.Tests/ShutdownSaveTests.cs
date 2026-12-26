@@ -121,7 +121,7 @@ public sealed class ShutdownSaveTests
         await socialHangs.Task.WaitAsync(s_limit).ConfigureAwait(true);
 
         // Changed after the periodic flush saved the world and stuck: only the final save can write it.
-        WorldMutationOutcome move = await f.World.Storage
+        WorldMutationOutcome move = await f.World.StorageOf(9912UL)
             .SubmitChestTransferAsync(9912UL, f.ChestX, f.ChestY, 0, false, 0, 4, (ushort)f.Log)
             .AsTask().WaitAsync(s_limit).ConfigureAwait(true);
         move.Status.Should().Be(OpStatus.Ok);

@@ -148,7 +148,7 @@ internal sealed class ChestGestures(ChestWindow window, ToastFeedWidget toasts, 
         }
 
         ItemSlot item = bag[bagSlot];
-        if (targetChestSlot == byte.MaxValue && !ChestBulkTransfer.HasRoom(chest.Slots, in item, session.Items.Rules))
+        if (targetChestSlot == byte.MaxValue && !StackTransfer.HasRoom(chest.Slots, in item, session.Items.Rules.GetMaxStackSize(item.ItemId)))
         {
             toasts.Push(GameText.Get("chest.error.full"), NoticeTone.Warning);
             return;
@@ -169,7 +169,7 @@ internal sealed class ChestGestures(ChestWindow window, ToastFeedWidget toasts, 
         {
             Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
             session.CopyInventorySlots(bag);
-            if (!ChestBulkTransfer.HasRoom(bag[..PlayerInventoryLayout.BagLimit], in item, session.Items.Rules))
+            if (!StackTransfer.HasRoom(bag[..PlayerInventoryLayout.BagLimit], in item, session.Items.Rules.GetMaxStackSize(item.ItemId)))
             {
                 toasts.Push(GameText.Get("chest.error.bag_full"), NoticeTone.Warning);
                 return;

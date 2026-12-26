@@ -1,0 +1,46 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Application.World;
+using Carbon.Application.World.Hosting;
+
+namespace Carbon.Host.Composition;
+
+/// <summary>The feature ports of the worlds, one each: what a handler class takes instead of the worlds.</summary>
+internal sealed class WorldPorts(WorldDirectory worlds)
+{
+    public IConnectionPort<IWorldFishingService> Fishing { get; } = Port<IWorldFishingService>(worlds, static world => world.FishingRequests);
+
+    public IConnectionPort<IWorldTreasureService> Treasure { get; } = Port<IWorldTreasureService>(worlds, static world => world.TreasureRequests);
+
+    public IConnectionPort<IWorldQuestService> Quests { get; } = Port<IWorldQuestService>(worlds, static world => world.QuestRequests);
+
+    public IConnectionPort<IWorldSeasonService> Seasons { get; } = Port<IWorldSeasonService>(worlds, static world => world.SeasonRequests);
+
+    public IConnectionPort<IWorldPetService> Pets { get; } = Port<IWorldPetService>(worlds, static world => world.PetStable);
+
+    public IConnectionPort<IWorldFarmingService> Farming { get; } = Port<IWorldFarmingService>(worlds, static world => world.FarmRequests);
+
+    public IConnectionPort<IWorldShrineService> Shrines { get; } = Port<IWorldShrineService>(worlds, static world => world.ShrineRequests);
+
+    public IConnectionPort<IWorldHarvestService> Harvest { get; } = Port<IWorldHarvestService>(worlds, static world => world.Harvest);
+
+    public IConnectionPort<IWorldLuckyWheelService> LuckyWheel { get; } = Port<IWorldLuckyWheelService>(worlds, static world => world.LuckyWheel);
+
+    public IConnectionPort<IWorldTradeService> Trade { get; } = Port<IWorldTradeService>(worlds, static world => world.Trade);
+
+    public IConnectionPort<IWorldSmeltingService> Smelting { get; } = Port<IWorldSmeltingService>(worlds, static world => world.Furnaces);
+
+    public IConnectionPort<IWorldStorageService> Storage { get; } = Port<IWorldStorageService>(worlds, static world => world.Chests);
+
+    public IConnectionPort<IWorldPlayerTradeService> PlayerTrade { get; } = Port<IWorldPlayerTradeService>(worlds, static world => world.PlayerTrade);
+
+    public IConnectionPort<IWorldBountyService> Bounties { get; } = Port<IWorldBountyService>(worlds, static world => world.WorldBounties);
+
+    public IConnectionPort<IWorldDuelService> Duels { get; } = Port<IWorldDuelService>(worlds, static world => world.Duels);
+
+    private static ConnectionPort<TPort> Port<TPort>(WorldDirectory worlds, Func<WorldFeatures, TPort> select)
+        where TPort : class => new(worlds.Sessions, select);
+}
