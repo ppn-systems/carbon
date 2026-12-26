@@ -314,7 +314,7 @@ public sealed class BiomeParticlesTests
         BiomeParticleField.IsParticleHidden(0f, null, Vector2.Zero, 32f).Should().BeTrue();
         BiomeParticleField.IsParticleHidden(1f, null, new Vector2(16f, 16f), 32f).Should().BeFalse();
 
-        BuildingGrid grid = new(TestStructures.Shipped);
+        BuildingGrid grid = new(TestStructures.Shipped, PieceListeners.None);
         StructureCatalog catalog = StructureCatalog.LoadEmbedded();
         catalog.TryGet(StructureKind.WoodWall, out StructureDefinition wallDef).Should().BeTrue();
         StructureTile wall = wallDef.CreateTile();

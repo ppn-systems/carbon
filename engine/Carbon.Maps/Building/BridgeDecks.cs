@@ -12,12 +12,12 @@ namespace Carbon.Maps.Building;
 public sealed class BridgeDecks
 {
     private readonly ConcurrentDictionary<(int X, int Y), byte> _beneath = new();
-    private readonly BuildingGrid _grid;
+    private readonly PieceStore _pieces;
     private readonly StructureCatalog _catalog;
 
-    internal BridgeDecks(BuildingGrid grid, StructureCatalog catalog)
+    internal BridgeDecks(PieceStore pieces, StructureCatalog catalog)
     {
-        _grid = grid;
+        _pieces = pieces;
         _catalog = catalog;
     }
 
@@ -26,7 +26,7 @@ public sealed class BridgeDecks
     /// <param name="worldTileY">World tile Y.</param>
     /// <returns><c>true</c> on a bridge.</returns>
     public bool IsBridgeAt(int worldTileX, int worldTileY) =>
-        (_grid.TryGetStructure(worldTileX, worldTileY, out StructureTile structure) &&
+        (_pieces.TryGet(worldTileX, worldTileY, out StructureTile structure) &&
             !structure.IsDestroyed &&
             this.IsBridge(structure.Type)) ||
         _beneath.ContainsKey((worldTileX, worldTileY));

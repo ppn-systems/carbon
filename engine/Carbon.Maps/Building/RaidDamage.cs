@@ -15,20 +15,20 @@ namespace Carbon.Maps.Building;
 public sealed class RaidDamage
 {
     private readonly BuildingGrid _grid;
-    private readonly ConstructionLedger _ledger;
+    private readonly RecordBook _records;
     private readonly StructureCatalog _catalog;
     private readonly StructureRights _rights;
     private readonly PlacedPieces _pieces;
 
     internal RaidDamage(
         BuildingGrid grid,
-        ConstructionLedger ledger,
+        RecordBook records,
         StructureCatalog catalog,
         StructureRights rights,
         PlacedPieces pieces)
     {
         _grid = grid;
-        _ledger = ledger;
+        _records = records;
         _catalog = catalog;
         _rights = rights;
         _pieces = pieces;
@@ -100,7 +100,7 @@ public sealed class RaidDamage
         int at = 0;
         foreach ((int x, int y) in resolved.Footprint)
         {
-            floors[at++] = _ledger.TryGetRecord(x, y, out StructureRecord below)
+            floors[at++] = _records.TryGetRecord(x, y, out StructureRecord below)
                 ? new CoveredFloor(below.FloorBeneath, below.FloorOwnerId)
                 : default;
         }

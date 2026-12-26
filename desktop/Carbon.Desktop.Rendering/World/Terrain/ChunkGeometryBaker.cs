@@ -85,14 +85,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
         chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out _, out _);
         _ground.Fill(chunk, world);
 
-        int baseCellX = chunk.ChunkX << 1;
-        int baseCellY = chunk.ChunkY << 1;
-        bool allSolidCavern =
-            !world.Buildings.HasStructuresInCell(baseCellX, baseCellY) &&
-            !world.Buildings.HasStructuresInCell(baseCellX + 1, baseCellY) &&
-            !world.Buildings.HasStructuresInCell(baseCellX, baseCellY + 1) &&
-            !world.Buildings.HasStructuresInCell(baseCellX + 1, baseCellY + 1);
-        allSolidCavern = allSolidCavern && this.IsAllRock();
+        bool allSolidCavern = !world.Buildings.HasStructuresInChunk(chunk.ChunkX, chunk.ChunkY) && this.IsAllRock();
 
         if (allSolidCavern)
         {

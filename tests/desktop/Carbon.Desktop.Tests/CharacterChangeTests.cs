@@ -49,14 +49,6 @@ public sealed class CharacterChangeTests : IAsyncDisposable
                 using SystemNotice notice = new() { Kind = SystemNoticeKind.AchievementEarned, Args = ["first"] };
                 Feed(c, "_achievements", "OnNotice", notice);
             }),
-        ["ActionSession"] = new(
-            static c => (c.CurrentAction, c.LocalHitFlashTimer, c.LocalDamageVignetteTimer, Get(c, "_action._running._combo._started")),
-            static c =>
-            {
-                Invoke(Get(c, "_action")!, "Begin", ActionAnimationKind.SwordSlash, Vector2.UnitX, 0U, 0f, false, false);
-                Set(c, "_action.HitFlashTimer", 0.16f);
-                Set(c, "_action.VignetteTimer", 0.5f);
-            }),
         ["AuctionSession"] = new(static c => Get(c, "_auction._active"), static c => Fill(c, "_auction._active")),
         ["BountySession"] = new(
             static c => c.Bounties.Board.DayNumber,
@@ -147,6 +139,14 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             {
                 using LightningWarning warning = new() { X = 3f, Y = 4f };
                 Invoke(Get(c, "_lightning")!, "OnWarning", warning, 0.0, 30);
+            }),
+        ["LocalActionState"] = new(
+            static c => (c.CurrentAction, c.LocalHitFlashTimer, c.LocalDamageVignetteTimer, Get(c, "_action._running._combo._started")),
+            static c =>
+            {
+                Invoke(Get(c, "_action")!, "Begin", ActionAnimationKind.SwordSlash, Vector2.UnitX, 0U, 0f, false, false);
+                Set(c, "_action.HitFlashTimer", 0.16f);
+                Set(c, "_action.VignetteTimer", 0.5f);
             }),
         ["LuckyWheelSession"] = new(static c => c.LuckyWheel.IsPending, static c => Set(c, "_luckyWheel._pendingFlag", 1)),
         ["MailSession"] = new(static c => (c.Mail.Unread, c.Mail.Active), static c => Set(c, "_mail._unread", 3)),
@@ -273,7 +273,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ("GameConfigSession", Partings.SignOut),
         ("StatusEffectSession", Partings.LinkLost | Partings.SignOut | Partings.Entry),
         ("LocomotionSession", Partings.LinkLost | Partings.SignOut),
-        ("ActionSession", Partings.LinkLost | Partings.SignOut | Partings.Entry),
+        ("LocalActionState", Partings.LinkLost | Partings.SignOut | Partings.Entry),
         ("ForgeSession", Partings.LinkLost | Partings.SignOut | Partings.Entry),
         ("LuckyWheelSession", Partings.LinkLost | Partings.SignOut | Partings.Entry),
         ("EnvironmentSession", Partings.LinkLost | Partings.SignOut),
@@ -369,7 +369,8 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             .Where(static t => t.IsClass && !t.IsNested && t.Name.EndsWith("Session", StringComparison.Ordinal))
             .Select(static t => t.Name);
 
-        sessions.Should().BeEquivalentTo(s_holdings.Keys.Concat(s_holdsNothingOfACharacter.Keys));
+        // The pose is kept by no session: it is named above all the same.
+        sessions.Append(nameof(LocalActionState)).Should().BeEquivalentTo(s_holdings.Keys.Concat(s_holdsNothingOfACharacter.Keys));
     }
 
     [Fact]

@@ -34,7 +34,7 @@ internal static class StructureNeighbours
             return true;
         }
 
-        return world.Construction.TryGetSiteAt(tx, ty, out _, out _, out ConstructionSite site) &&
+        return world.SiteBook.TryGetSiteAt(tx, ty, out _, out _, out ConstructionSite site) &&
                WallLikeSites.Includes(site.Type);
     }
 
@@ -49,7 +49,7 @@ internal static class StructureNeighbours
             }
         }
 
-        return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) && rec.FloorBeneath != StructureKind.None;
+        return world.Records.TryGetRecord(tx, ty, out StructureRecord rec) && rec.FloorBeneath != StructureKind.None;
     }
 
     /// <summary>Gets whether a bridge tile can be walked off onto the tile.</summary>
@@ -62,7 +62,7 @@ internal static class StructureNeighbours
             return true;
         }
 
-        return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) &&
+        return world.Records.TryGetRecord(tx, ty, out StructureRecord rec) &&
                rec.FloorBeneath != StructureKind.None;
     }
 
@@ -76,7 +76,7 @@ internal static class StructureNeighbours
             return true;
         }
 
-        return world.Construction.TryGetRecord(tx, ty, out StructureRecord rec) &&
+        return world.Records.TryGetRecord(tx, ty, out StructureRecord rec) &&
                rec.FloorBeneath == StructureKind.WoodBridge;
     }
 

@@ -68,7 +68,7 @@ public static class CavePortalMaterializer
             return false;
         }
 
-        if (world.Construction.IsReserved(tileX, tileY))
+        if (world.SiteBook.IsReserved(tileX, tileY))
         {
             return false;
         }
@@ -85,7 +85,7 @@ public static class CavePortalMaterializer
         }
 
         world.Buildings.PlaceStructure(tileX, tileY, in tile);
-        world.Construction.SetRecord(tileX, tileY, new StructureRecord(
+        world.Records.SetRecord(tileX, tileY, new StructureRecord(
             StructureOwners.World,
             0,
             0,

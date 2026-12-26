@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Maps.Building;
-using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
@@ -17,7 +16,7 @@ namespace Carbon.Maps.Settlements;
 /// <summary>
 /// Puts the buildings and paved streets of a village's plan on the world's building grid as real structures owned by
 /// <see cref="StructureOwners.Village"/> (ADR-025). Every placement goes through <see cref="BuildingGrid.PlaceStructure"/>
-/// and <see cref="ConstructionLedger"/>, so the structures are written to chunk deltas, persisted and replicated exactly
+/// and <see cref="Building.Construction.RecordBook"/>, so the structures are written to chunk deltas, persisted and replicated exactly
 /// like player builds. Idempotent: tiles that already hold a structure or a construction site are left alone, so running
 /// it again (after a restart, or for every chunk of the village) changes nothing. Server only; not thread-safe (world lock).
 /// </summary>
@@ -176,7 +175,7 @@ public sealed class VillageMaterializer
             return false;
         }
 
-        if (_world.Construction.IsReserved(p.X, p.Y))
+        if (_world.SiteBook.IsReserved(p.X, p.Y))
         {
             return false;
         }
@@ -193,7 +192,7 @@ public sealed class VillageMaterializer
         }
 
         _world.Buildings.PlaceStructure(p.X, p.Y, in tile);
-        _world.Construction.SetRecord(p.X, p.Y, new StructureRecord(
+        _world.Records.SetRecord(p.X, p.Y, new StructureRecord(
             StructureOwners.Village,
             (byte)(p.X - p.AnchorX),
             (byte)(p.Y - p.AnchorY),
