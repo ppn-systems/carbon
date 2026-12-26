@@ -115,7 +115,7 @@ public sealed class ConstructionServiceTests
         }
 
         placed.IsSuccess.Should().BeTrue("some chunk corner near the origin takes a rug");
-        (placed.Width, placed.Height).Should().Be((2, 2));
+        (placed.Footprint.Width, placed.Footprint.Height).Should().Be((2, 2));
     }
 
     [Fact]

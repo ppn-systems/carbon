@@ -22,7 +22,7 @@ public sealed class ConstructionUpkeepTests
 
     public ConstructionUpkeepTests()
     {
-        _ledger = new ConstructionLedger((_, _, _) => { }, (_, _, _) => { }, _grid.NoteFloorBeneath);
+        _ledger = new ConstructionLedger((_, _, _) => { }, (_, _, _) => { }, _grid.Bridges.NoteBeneath);
         _engine = new ConstructionEngine(_grid, _ledger, ConstructionFixtures.Catalog, _environment, new BuildPermissionTable());
     }
 
@@ -50,7 +50,7 @@ public sealed class ConstructionUpkeepTests
         this.Build(1, 0, StructureKind.WoodBridge);
         this.Build(1, 0, StructureKind.StandingTorch);
 
-        _grid.IsBridgeAt(1, 0).Should().BeTrue();
+        _grid.Bridges.IsBridgeAt(1, 0).Should().BeTrue();
     }
 
     [Fact]
@@ -59,20 +59,20 @@ public sealed class ConstructionUpkeepTests
         _environment.SetBiome(1, 0, BiomeKind.ShallowWater);
         this.Build(1, 0, StructureKind.WoodBridge);
 
-        _engine.PlaceBlueprint(Actor(), 1, 0, StructureKind.WoodFloor, StructureRotation.North).Code
+        _engine.Sites.PlaceBlueprint(Actor(), 1, 0, StructureKind.WoodFloor, StructureRotation.North).Code
             .Should().Be(BuildOutcomeCode.BlockedByWater);
     }
 
     [Fact]
     public void SettleSite_ADeliveryTheCostNoLongerNames_IsLaidBesideAndTheRestCounts()
     {
-        _engine.PlaceBlueprint(Actor(), 1, 0, StructureKind.WoodWall, StructureRotation.North).IsSuccess.Should().BeTrue();
+        _engine.Sites.PlaceBlueprint(Actor(), 1, 0, StructureKind.WoodWall, StructureRotation.North).IsSuccess.Should().BeTrue();
         _ledger.TryGetSiteAt(1, 0, out _, out _, out ConstructionSite site).Should().BeTrue();
         site.SetDelivered("coal", 4);
         site.SetDelivered("wood_log", 3);
         FakeInventory ground = new();
 
-        _engine.SettleSite(Actor(), 1, 0, ground);
+        _engine.Sites.SettleSite(Actor(), 1, 0, ground);
 
         ground.CountOf("coal").Should().Be(4);
         site.GetDelivered("coal").Should().Be(0);
@@ -85,8 +85,8 @@ public sealed class ConstructionUpkeepTests
     private void Build(int x, int y, StructureKind type)
     {
         FakeInventory stock = new FakeInventory().With("wood_log", 20).With("coal", 5);
-        _engine.PlaceBlueprint(Actor(), x, y, type, StructureRotation.North).IsSuccess.Should().BeTrue();
-        _engine.DeliverMaterials(Actor(), stock, x, y).IsSuccess.Should().BeTrue();
-        _engine.ApplyConstructionWork(Actor(), x, y, 1_000f, stock).Stage.Should().Be(ConstructionStage.Complete);
+        _engine.Sites.PlaceBlueprint(Actor(), x, y, type, StructureRotation.North).IsSuccess.Should().BeTrue();
+        _engine.Sites.DeliverMaterials(Actor(), stock, x, y).IsSuccess.Should().BeTrue();
+        _engine.Sites.ApplyConstructionWork(Actor(), x, y, 1_000f, stock).Stage.Should().Be(ConstructionStage.Complete);
     }
 }

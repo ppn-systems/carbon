@@ -24,7 +24,10 @@ internal static unsafe class HeadlessGl
 
     public static GL Create() => new(s_context);
 
-    /// <summary>Runs <paramref name="upload"/> and returns the last RGBA8 pixels it handed to a texture on this thread.</summary>
+    /// <summary>
+    /// Runs <paramref name="upload"/> and returns the last pixels it handed to a texture on this thread: RGBA8, or one byte a
+    /// texel for a coverage texture.
+    /// </summary>
     public static byte[] CapturePixels(Action upload)
     {
         s_capturing = true;
@@ -32,7 +35,7 @@ internal static unsafe class HeadlessGl
         try
         {
             upload();
-            return s_upload ?? throw new InvalidOperationException("No RGBA8 texture upload was made.");
+            return s_upload ?? throw new InvalidOperationException("No texture upload was made.");
         }
         finally
         {
@@ -92,9 +95,10 @@ internal static unsafe class HeadlessGl
     private static void Upload(uint target, int level, int x, int y, uint width, uint height, uint format, uint type, byte* pixels)
     {
         _ = (target, level, x, y);
-        if (s_capturing && format == (uint)PixelFormat.Rgba && type == (uint)PixelType.UnsignedByte)
+        uint channels = format == (uint)PixelFormat.Rgba ? 4u : format == (uint)PixelFormat.Red ? 1u : 0u;
+        if (s_capturing && channels != 0u && type == (uint)PixelType.UnsignedByte)
         {
-            s_upload = new ReadOnlySpan<byte>(pixels, checked((int)(width * height * 4))).ToArray();
+            s_upload = new ReadOnlySpan<byte>(pixels, checked((int)(width * height * channels))).ToArray();
         }
     }
 

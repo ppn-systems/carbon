@@ -271,14 +271,14 @@ internal sealed class EnhanceView
 
     private void DrawArrowed(SpriteBatch spriteBatch, UiGlyphQueue signs, NineSliceUiSkin skin, BitmapFont font, string from, string to, float x, float y, float scale, ColorRgba color)
     {
-        spriteBatch.DrawOutlinedString(font, from, new Vector2(x, y), color, UiPalette.TextOutline, 1, scale);
+        spriteBatch.DrawOutlinedString(font, from, new Vector2(x, y), color, UiPalette.TextOutline, scale);
         float side = UiPixelGlyphs.Side(skin.PixelScale);
         float arrow = x + font.MeasureString(from, TextLayoutOptions.Default, scale).Width + UiMetrics.Space1;
         signs.Add(
             UiPixelGlyph.ArrowRight,
             new Vector2(MathF.Floor(arrow + (side * 0.5f)), MathF.Floor(y + (font.LineHeight * scale * 0.5f))),
             UiPalette.TextMuted);
-        spriteBatch.DrawOutlinedString(font, to, new Vector2(MathF.Floor(arrow + side + UiMetrics.Space1), y), color, UiPalette.TextOutline, 1, scale);
+        spriteBatch.DrawOutlinedString(font, to, new Vector2(MathF.Floor(arrow + side + UiMetrics.Space1), y), color, UiPalette.TextOutline, scale);
     }
 
     private void DrawMaterials(SpriteBatch spriteBatch, UiGlyphQueue signs, NineSliceUiSkin skin, BitmapFont font, IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, EnhancementStep step, float ox, float oy)
@@ -391,6 +391,6 @@ internal sealed class EnhanceView
         string text = _stageLevel.Get(level, static l => $"+{l}");
         float width = font.MeasureString(text, TextLayoutOptions.Default, UiMetrics.TitleScale).Width;
         Vector2 at = new(MathF.Floor(stage.X + ((stage.Width - width) * 0.5f)), stage.Y + UiMetrics.Space2);
-        spriteBatch.DrawOutlinedString(font, text, at, ForgeOutcomeStyle.OutcomeTextColor(EnhancementOutcome.Success), UiPalette.TextOutline, 1, UiMetrics.TitleScale);
+        spriteBatch.DrawOutlinedString(font, text, at, ForgeOutcomeStyle.OutcomeTextColor(EnhancementOutcome.Success), UiPalette.TextOutline, UiMetrics.TitleScale);
     }
 }

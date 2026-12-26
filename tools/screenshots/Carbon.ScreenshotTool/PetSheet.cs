@@ -113,7 +113,7 @@ internal static class PetSheet
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
         for (int row = 0; row < s_species.Length; row++)
         {
-            sprites.DrawOutlinedString(font, s_species[row].Name, new Vector2(8f, (row * RowHeight) + 4f), ColorRgba.White, ColorRgba.Black, 1, 0.75f);
+            sprites.DrawOutlinedString(font, s_species[row].Name, new Vector2(8f, (row * RowHeight) + 4f), ColorRgba.White, ColorRgba.Black, 0.75f);
         }
 
         sprites.End();

@@ -78,7 +78,7 @@ internal sealed class BountyCardPainter
             string status = GameText.Get(c.State == BountySlotState.Completed ? "bounty.status.ready" : "bounty.status.active");
             float width = font.MeasureString(status, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
             spriteBatch.DrawOutlinedString(
-                font, status, new Vector2(rank.Right - width, rank.Y), c.IsReadyToClaim ? UiPalette.SuccessText : UiPalette.TextWarm, outline, 1, UiMetrics.CaptionScale);
+                font, status, new Vector2(rank.Right - width, rank.Y), c.IsReadyToClaim ? UiPalette.SuccessText : UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
         }
 
         RectangleF text = BountyBoardLayout.TextRect(card);
@@ -123,8 +123,8 @@ internal sealed class BountyCardPainter
         string tickets = _tickets.Format("bounty.reward_ticket", new TextArg("count", spec.MaxTickets));
         float y = MathF.Floor(reward.Y + ((reward.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f));
         ColorRgba outline = UiPalette.TextOutline;
-        spriteBatch.DrawOutlinedString(font, gold, new Vector2(reward.X + Glyph, y), MoneyText.Color(diamond: false, !dimmed), outline, 1, UiMetrics.CaptionScale);
-        spriteBatch.DrawOutlinedString(font, diamonds, new Vector2(reward.X + DiamondAt + Glyph, y), MoneyText.Color(diamond: true, !dimmed), outline, 1, UiMetrics.CaptionScale);
-        spriteBatch.DrawOutlinedString(font, tickets, new Vector2(reward.X + TicketAt + Glyph + 2f, y), dimmed ? UiPalette.TextMuted : UiPalette.TextWarm, outline, 1, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(font, gold, new Vector2(reward.X + Glyph, y), MoneyText.Color(diamond: false, !dimmed), outline, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(font, diamonds, new Vector2(reward.X + DiamondAt + Glyph, y), MoneyText.Color(diamond: true, !dimmed), outline, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(font, tickets, new Vector2(reward.X + TicketAt + Glyph + 2f, y), dimmed ? UiPalette.TextMuted : UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
     }
 }

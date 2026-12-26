@@ -27,7 +27,7 @@ public static class CraftingVenueRule
     /// <param name="hasNearbyNpc">Whether an NPC with the capability stands within the squared radius of the position.</param>
     public static bool IsAvailable(
         CraftingStation station,
-        IReadOnlyBuildingGrid buildings,
+        BuildingGrid buildings,
         Vector2 worldPos,
         float tileSize,
         Func<Vector2, float, NpcCapabilities, bool> hasNearbyNpc)
@@ -58,6 +58,6 @@ public static class CraftingVenueRule
         : kind is StructureKind.AlchemyBench ? CraftingStation.Alchemy
         : CraftingStation.None;
 
-    private static bool IsBuilt(StructureKind first, StructureKind second, IReadOnlyBuildingGrid buildings, Vector2 worldPos, float tileSize) =>
+    private static bool IsBuilt(StructureKind first, StructureKind second, BuildingGrid buildings, Vector2 worldPos, float tileSize) =>
         StationReach.IsNearStructure(buildings, worldPos, tileSize, first, second, StationReach.StructureTiles);
 }

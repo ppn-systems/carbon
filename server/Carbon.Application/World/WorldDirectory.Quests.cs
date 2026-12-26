@@ -12,7 +12,7 @@ public sealed partial class WorldDirectory : IStoredBests
 {
     Task<int> IStoredBests.ReadBestAsync(QuestGoalKind kind, Guid characterId)
     {
-        IStoredBests? owner = (kind == QuestGoalKind.TowerFloor ? _towerWorld : _riftWorld)?.OwnBests;
+        StoredBests? owner = (kind == QuestGoalKind.TowerFloor ? _towerWorld : _riftWorld)?.Features.StoredBests;
         return owner?.ReadBestAsync(kind, characterId) ?? Task.FromResult(0);
     }
 }

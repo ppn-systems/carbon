@@ -106,21 +106,21 @@ internal static class ActorsLootFilmstrip
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
         ColorRgba black = new(0, 0, 0, 255);
         ColorRgba white = new(241, 245, 249, 255);
-        sprites.DrawOutlinedString(font, "DROP FROM 0 TO 520 MS, AND STATUS GLYPHS (TWO FRAMES)", new Vector2(16f, 12f), white, black, 1, 1.0f);
+        sprites.DrawOutlinedString(font, "DROP FROM 0 TO 520 MS, AND STATUS GLYPHS (TWO FRAMES)", new Vector2(16f, 12f), white, black, 1.0f);
         for (int row = 0; row < s_drops.Length; row++)
         {
-            sprites.DrawOutlinedString(font, s_drops[row].Label, new Vector2(12f, FirstRowY + (row * RowHeight) + 80f), white, black, 1, 0.8f);
+            sprites.DrawOutlinedString(font, s_drops[row].Label, new Vector2(12f, FirstRowY + (row * RowHeight) + 80f), white, black, 0.8f);
         }
 
         for (int col = 0; col < s_ages.Length; col++)
         {
             string text = string.Create(CultureInfo.InvariantCulture, $"{s_ages[col] * 1000f:0} ms");
-            sprites.DrawOutlinedString(font, text, new Vector2(LabelWidth + (col * FilmColumn) + 28f, FirstRowY + 4f), white, black, 1, 0.7f);
+            sprites.DrawOutlinedString(font, text, new Vector2(LabelWidth + (col * FilmColumn) + 28f, FirstRowY + 4f), white, black, 0.7f);
         }
 
         for (int col = 0; col < s_statuses.Length; col++)
         {
-            sprites.DrawOutlinedString(font, s_statuses[col].Label, new Vector2(LabelWidth + (col * StatusColumn) + 8f, StatusY - 16f), white, black, 1, 0.7f);
+            sprites.DrawOutlinedString(font, s_statuses[col].Label, new Vector2(LabelWidth + (col * StatusColumn) + 8f, StatusY - 16f), white, black, 0.7f);
         }
 
         sprites.End();

@@ -128,10 +128,10 @@ internal static class FishingFilmstrip
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: ortho);
         ColorRgba ink = new(0, 0, 0, 255);
         ColorRgba white = new(241, 245, 249, 255);
-        sprites.DrawOutlinedString(font, title, new Vector2(12f, 8f), white, ink, 1, 0.9f);
+        sprites.DrawOutlinedString(font, title, new Vector2(12f, 8f), white, ink, 0.9f);
         for (int col = 0; col < shots.Length; col++)
         {
-            sprites.DrawOutlinedString(font, shots[col].Label, new Vector2((col * Column) + 60f, 30f), white, ink, 1, 0.65f);
+            sprites.DrawOutlinedString(font, shots[col].Label, new Vector2((col * Column) + 60f, 30f), white, ink, 0.65f);
         }
 
         sprites.End();

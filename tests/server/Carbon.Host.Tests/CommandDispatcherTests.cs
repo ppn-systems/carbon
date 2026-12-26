@@ -9,7 +9,6 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
-using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
 using Carbon.Application.Permissions;
@@ -167,7 +166,7 @@ public sealed class CommandDispatcherTests
         public RoleCommandAuthorization Authorization { get; }
         public ConnectionRoleTracker RoleTracker { get; }
         public InMemoryAccountStore Accounts { get; }
-        public IAuthoritativeWorld World { get; private init; } = null!;
+        public ICommandWorld World { get; private init; } = null!;
         public InMemoryRememberTokenStore RememberTokens { get; }
         public RecordingCommandSink OutboundSink { get; }
         public CommandCaller PlayerCaller { get; }
@@ -188,7 +187,7 @@ public sealed class CommandDispatcherTests
             InMemoryRememberTokenStore tokens = new();
             RecordingCommandSink sink = new();
 
-            IAuthoritativeWorld world = Substitute.For<IAuthoritativeWorld>();
+            ICommandWorld world = Substitute.For<ICommandWorld>();
             world.WorldSeed.Returns(424242UL);
             world.GetWorldSeed(Arg.Any<ulong>()).Returns(424242UL);
             world.TileSize.Returns(32f);
@@ -216,6 +215,8 @@ public sealed class CommandDispatcherTests
             CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
             {
                 World = world,
+                Loop = world,
+                Sessions = world,
                 Roster = chat.Roster,
                 ChatModeration = chat.Moderator,
                 OutboundSink = sink,

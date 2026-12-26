@@ -54,7 +54,7 @@ internal sealed class QuestLogPainter
             (completed, total, GameText.Current.Version),
             static k => GameText.Format("quest.list_count", new TextArg("done", k.Done), new TextArg("total", k.Total)));
         float width = font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width;
-        spriteBatch.DrawOutlinedString(font, count, new Vector2(caption.Right - width, caption.Y + 3f), UiPalette.TextMuted, outline, 1, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(font, count, new Vector2(caption.Right - width, caption.Y + 3f), UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
         UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, GameText.Get("quest.list_title"), new Vector2(caption.X, caption.Y + 3f), caption.Width - width - UiMetrics.Space2,
             UiPalette.TextWarm, outline, UiMetrics.CaptionScale);

@@ -36,9 +36,9 @@ public sealed class ConfinementTests
     {
         this.WallIn(size: 3);
 
-        _engine.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.Ok);
-        _engine.JudgeBlow(Inside, 0, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "a corner holds nobody in");
-        _engine.JudgeStructure(Inside, 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "only a blow is allowed");
+        _engine.Rights.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.Ok);
+        _engine.Rights.JudgeBlow(Inside, 0, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "a corner holds nobody in");
+        _engine.Rights.JudgeStructure(Inside, 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "only a blow is allowed");
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class ConfinementTests
     {
         this.WallIn(size: 3);
 
-        _engine.JudgeBlow(new BuildActor(Prisoner, 2, -1, 0), 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied);
+        _engine.Rights.JudgeBlow(new BuildActor(Prisoner, 2, -1, 0), 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class ConfinementTests
             _environment.SetCliff(x, 4);
         }
 
-        _engine.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.Ok);
+        _engine.Rights.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.Ok);
     }
 
     [Fact]
@@ -69,7 +69,7 @@ public sealed class ConfinementTests
         this.Clear(2, 4);
         _environment.SetProp(2, 4);
 
-        _engine.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "a tree can be felled");
+        _engine.Rights.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "a tree can be felled");
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public sealed class ConfinementTests
         this.Clear(2, 4);
         this.Put(2, 4, StructureKind.WoodDoor);
 
-        _engine.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied);
+        _engine.Rights.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied);
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class ConfinementTests
         this.Clear(2, 4);
         this.Put(2, 4, StructureKind.CaveExit);
 
-        _engine.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied);
+        _engine.Rights.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied);
     }
 
     [Theory]
@@ -99,7 +99,7 @@ public sealed class ConfinementTests
     {
         this.WallIn(size);
 
-        _engine.JudgeBlow(Inside, 2, 0).Should().Be(expected, "{0} tiles", size * size);
+        _engine.Rights.JudgeBlow(Inside, 2, 0).Should().Be(expected, "{0} tiles", size * size);
     }
 
     [Fact]
@@ -109,8 +109,8 @@ public sealed class ConfinementTests
         this.Clear(2, 0);
         this.Put(2, 0, StructureKind.WoodChest);
 
-        _engine.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "it stores goods");
-        _engine.JudgeBlow(Inside, 1, 0).Should().Be(BuildOutcomeCode.Ok, "the chest still closes the room");
+        _engine.Rights.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "it stores goods");
+        _engine.Rights.JudgeBlow(Inside, 1, 0).Should().Be(BuildOutcomeCode.Ok, "the chest still closes the room");
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public sealed class ConfinementTests
         this.WallIn(size: 17);
         BuildOutcomeCode code = default;
 
-        AllocationResult window = AllocationProbe.Measure(1, warmupIterations: 100, _ => code = _engine.JudgeBlow(Inside, 2, 0));
+        AllocationResult window = AllocationProbe.Measure(1, warmupIterations: 100, _ => code = _engine.Rights.JudgeBlow(Inside, 2, 0));
 
         window.Bytes.Should().Be(0L, window.ToString());
         code.Should().Be(BuildOutcomeCode.Ok);
@@ -131,7 +131,7 @@ public sealed class ConfinementTests
         this.Flood(from: -20, to: 20);
         this.Put(2, 0, StructureKind.WoodWall);
 
-        _engine.JudgeBlow(new BuildActor(Prisoner, 2, 1, 0), 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "every hero swims");
+        _engine.Rights.JudgeBlow(new BuildActor(Prisoner, 2, 1, 0), 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "every hero swims");
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class ConfinementTests
 
         this.Put(2, 1, StructureKind.WoodWall);
 
-        _engine.JudgeBlow(Inside, 2, 1).Should().Be(BuildOutcomeCode.PermissionDenied, "one swims away");
+        _engine.Rights.JudgeBlow(Inside, 2, 1).Should().Be(BuildOutcomeCode.PermissionDenied, "one swims away");
     }
 
     [Theory]
@@ -166,7 +166,7 @@ public sealed class ConfinementTests
             this.Own(4, i, owner);
         }
 
-        _engine.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "only what others built holds somebody");
+        _engine.Rights.JudgeBlow(Inside, 2, 0).Should().Be(BuildOutcomeCode.PermissionDenied, "only what others built holds somebody");
     }
 
     [Theory]
@@ -182,7 +182,7 @@ public sealed class ConfinementTests
             this.Put(x, 4, laid);
         }
 
-        _engine.JudgeBlow(Inside, 2, 0).Should().Be(expected);
+        _engine.Rights.JudgeBlow(Inside, 2, 0).Should().Be(expected);
     }
 
     private void Flood(int from, int to)

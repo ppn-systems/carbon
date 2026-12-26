@@ -84,6 +84,8 @@ public sealed class CreativeModeServerTests
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = world,
+            Loop = world,
+            Sessions = world,
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,

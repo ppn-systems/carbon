@@ -41,6 +41,6 @@ internal static class UiKeyCap
         Vector2 at = new(
             MathF.Floor(bounds.X + ((bounds.Width - width) * 0.5f)),
             MathF.Floor(bounds.Y + ((bounds.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f)));
-        spriteBatch.DrawOutlinedString(font, key, at, UiPalette.TextWarm.WithAlphaFactor(alpha), UiPalette.TextOutline.WithAlphaFactor(alpha), 1, UiMetrics.CaptionScale);
+        spriteBatch.DrawOutlinedString(font, key, at, UiPalette.TextWarm.WithAlphaFactor(alpha), UiPalette.TextOutline.WithAlphaFactor(alpha), UiMetrics.CaptionScale);
     }
 }

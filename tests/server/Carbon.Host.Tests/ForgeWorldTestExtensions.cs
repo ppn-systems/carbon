@@ -7,7 +7,7 @@ using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>Test shorthand over <see cref="AuthoritativeWorld.TryEnhanceInventoryItem"/> (ADR-024).</summary>
+/// <summary>Test shorthand over <see cref="WorldActions.TryEnhanceInventoryItem"/> (ADR-024).</summary>
 internal static class ForgeWorldTestExtensions
 {
     /// <summary>Runs one unprotected attempt: <see cref="OpStatus.Ok"/> on a success, <see cref="OpStatus.EnhancementFailed"/> on a failed roll.</summary>

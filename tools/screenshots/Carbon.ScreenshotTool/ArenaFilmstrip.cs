@@ -66,11 +66,11 @@ internal static class ArenaFilmstrip
         ColorRgba black = new(0, 0, 0, 255);
         for (int i = 0; i < s_ring.Length; i++)
         {
-            sprites.DrawOutlinedString(font, s_ring[i].Label, new Vector2((i % 4 * PanelWidth) + 10f, (i / 4 * PanelHeight) + 8f), white, black, 1, 1f);
+            sprites.DrawOutlinedString(font, s_ring[i].Label, new Vector2((i % 4 * PanelWidth) + 10f, (i / 4 * PanelHeight) + 8f), white, black, 1f);
         }
 
         sprites.DrawOutlinedString(
-            font, "war flag changing hands: ours lowered, theirs raised", new Vector2(10f, (2f * PanelHeight) + 8f), white, black, 1, 1f);
+            font, "war flag changing hands: ours lowered, theirs raised", new Vector2(10f, (2f * PanelHeight) + 8f), white, black, 1f);
         sprites.End();
         ScreenshotCapture.Capture(window.Device.Gl, window.Width, window.Height, Path.Combine(outputDir, "duel_ring_film.bmp"));
     }

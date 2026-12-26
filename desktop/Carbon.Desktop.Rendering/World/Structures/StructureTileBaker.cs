@@ -55,7 +55,7 @@ internal static class StructureTileBaker
         {
             int tx = wtx + dx;
             int ty = wty + dy;
-            if (!world.Buildings.TryGetStructure(tx, ty, out StructureTile beside) || !world.Buildings.IsRoofedAt(tx, ty))
+            if (!world.Buildings.TryGetStructure(tx, ty, out StructureTile beside) || !world.Buildings.Roofs.IsRoofedAt(tx, ty))
             {
                 continue;
             }
@@ -127,14 +127,9 @@ internal static class StructureTileBaker
                 bool isAnchor = !hasRecord || (record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0);
                 CompiledStructureArt? structArt = null;
                 _ = art?.TryGetStructure((byte)structure.Type, out structArt);
-                ReadOnlySpan<CompiledVectorShape> shapes = structArt is null
-                    ? []
-                    : structure.DoorState == DoorState.Open && structArt.OpenShapes.Length > 0 ? structArt.OpenShapes : structArt.Shapes;
-
-                // Multi-tile art turns with its record, and so does furniture.
-                bool turns = hasRecord && structArt is not null
-                    && (structArt.IsMultiTile || (record.Rotation != StructureRotation.North && structure.Category == StructureCategory.Furniture));
-                int quarter = turns ? (int)record.Rotation : 0;
+                StructureDrawing drawing = structArt is null
+                    ? new StructureDrawing([], 1, 1, 0)
+                    : StructureDrawing.Of(structArt, hasRecord ? record.Rotation : StructureRotation.North, structure.Category, structure.DoorState == DoorState.Open);
                 ChestPair pair = structure.Type == StructureKind.WoodChest && !structure.IsDestroyed
                     ? ChestPairing.Resolve(world.Buildings, wtx, wty)
                     : default;
@@ -143,7 +138,7 @@ internal static class StructureTileBaker
                 {
                     ContactShadeBaker.Foot foot = structArt is null
                         ? ContactShadeBaker.Whole(x, y, s, 1, 1)
-                        : ContactShadeBaker.FootOf(shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, quarter);
+                        : ContactShadeBaker.FootOf(drawing.Shapes, x, y, s, drawing.TilesWide, drawing.TilesHigh, drawing.Turns);
                     if (pair.IsDouble)
                     {
                         foot = JoinedToTwin(in foot, pair.RequestedHalf, x, s);
@@ -158,31 +153,24 @@ internal static class StructureTileBaker
                     break;
                 }
 
-                if (structArt is null)
+                if (structArt is null || (!isAnchor && structArt.IsMultiTile))
                 {
                     break;
                 }
 
-                if (!turns)
+                if (drawing.ByFootprint)
                 {
-                    if (!structArt.IsMultiTile)
-                    {
-                        VectorMeshBaker.StampTileShapes(builder, shapes, x, y, s);
-                    }
-                    else if (isAnchor)
-                    {
-                        VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, 0);
-                    }
+                    VectorMeshBaker.StampFootprintShapes(builder, drawing.Shapes, x, y, s, drawing.TilesWide, drawing.TilesHigh, drawing.Turns);
                 }
-                else if (!structArt.IsMultiTile || isAnchor)
+                else
                 {
-                    VectorMeshBaker.StampFootprintShapes(builder, shapes, x, y, s, structArt.FootprintWidth, structArt.FootprintHeight, quarter);
+                    VectorMeshBaker.StampTileShapes(builder, drawing.Shapes, x, y, s);
                 }
 
                 break;
         }
 
-        if (world.Buildings.IsRoofedAt(wtx, wty))
+        if (world.Buildings.Roofs.IsRoofedAt(wtx, wty))
         {
             builder.AddRectangle(new RectangleF(x, y, s, s), new ColorRgba(20, 30, 45, 35));
         }

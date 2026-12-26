@@ -123,7 +123,7 @@ internal sealed class WorldTransfers : IWorldJourneys
             if (target.IsWarWorld)
             {
                 saved = snapshot;
-                target.ExpectWarFighter(snapshot, journey.WarMatchId);
+                target.Features.Warfield.ExpectWarFighter(snapshot, journey.WarMatchId);
                 nextRecord = nextRecord with { CurrentHealth = snapshot.MaxHealth, CurrentMana = snapshot.MaxMana, CurrentStamina = snapshot.MaxStamina, StatusEffects = string.Empty };
             }
 
@@ -183,8 +183,8 @@ internal sealed class WorldTransfers : IWorldJourneys
             entered.ServerTick);
         if (notifyOutbound)
         {
-            target.Sinks.Environment.SendWorldZoneTransfer(connectionId, in transfer);
-            target.Sinks.Environment.SendWorldEnvironment(connectionId, target.GetEnvironmentSnapshot());
+            target.Features.Sinks.Environment.SendWorldZoneTransfer(connectionId, in transfer);
+            target.Features.Sinks.Environment.SendWorldEnvironment(connectionId, target.GetEnvironmentSnapshot());
             target.RefreshPlayerVisibility(connectionId);
         }
 

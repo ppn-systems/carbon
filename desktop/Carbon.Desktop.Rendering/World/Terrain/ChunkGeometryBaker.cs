@@ -250,21 +250,15 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
     // The cliff code shades the ground it uncovers with the same corner colours.
     private ColorRgba CornerColor(int cx, int cy, in MapTile self, IVectorArtLibrary? art) => _ground.CornerColor(cx, cy, in self, art);
 
-    // The blueprint's fixed micro details (one stamp at the drawn position on some tiles).
+    // The blueprint's micro details, grown in patches.
     private static void BakeTileMicroDetails(
         ChunkMeshBuilder builder, CompiledBiomeArt biomeArt, int wtx, int wty, float x, float y, float tileSize)
     {
-        if (biomeArt.DetailVariants.Length == 0)
+        if (GroundMarks.TryGet(wtx, wty, biomeArt.DetailVariants.Length, biomeArt.DetailChancePercent, out GroundMark mark))
         {
-            return;
-        }
-
-        uint hash = (uint)((wtx * 374761393) ^ (wty * 668265263));
-        if ((hash % 100u) < (uint)biomeArt.DetailChancePercent)
-        {
-            int variantIdx = (int)((hash >> 8) % (uint)biomeArt.DetailVariants.Length);
-            bool mirrorX = ((hash >> 16) & 1u) != 0;
-            VectorMeshBaker.StampTileShapes(builder, biomeArt.DetailVariants[variantIdx], x, y, tileSize, mirrorX);
+            CompiledVectorShape[] shapes = biomeArt.DetailVariants[mark.Variant];
+            Vector2 drift = GroundMarks.Drift(shapes, in mark) * (tileSize / 32f);
+            VectorMeshBaker.StampTileShapes(builder, shapes, x + drift.X, y + drift.Y, tileSize, mark.Mirrored);
         }
     }
 }

@@ -43,7 +43,7 @@ public sealed class BuildingOrderGateTests
 
         world.Chunks.Buildings.TryGetStructure(x, y, out StructureTile tile).Should().BeTrue("the way to the town stays");
         tile.CurrentDurability.Should().Be(tile.MaxDurability);
-        world.Chunks.Buildings.IsNoRoofAt(x, y).Should().BeFalse();
+        world.Chunks.Buildings.Roofs.IsNoRoofAt(x, y).Should().BeFalse();
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class BuildingOrderGateTests
         world.TryPlaceStructure(Conn, x, y, StructureKind.WoodWall).Status.Should().Be(OpStatus.Forbidden);
 
         world.Chunks.Buildings.TryGetStructure(x, y, out _).Should().BeTrue();
-        world.Chunks.Buildings.IsNoRoofAt(x, y).Should().BeFalse();
+        world.Chunks.Buildings.Roofs.IsNoRoofAt(x, y).Should().BeFalse();
     }
 
     [Fact]
