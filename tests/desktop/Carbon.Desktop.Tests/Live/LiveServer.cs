@@ -163,7 +163,7 @@ internal sealed class LiveServer : IAsyncDisposable
         WorldTemplateCatalog templates = WorldTemplateCatalogLoader.Load(config.Catalog);
         ChatRules chatRules = ChatRulesLoader.Load(config.Catalog);
         ChatProfanityMask nameMask = new(chatRules.MaskedWords);
-        SharedWorldState shared = new(new SharedBounties(
+        SharedWorldState shared = new(_stores.Tower, new SharedBounties(
             _stores.Bounties, GameplayEntropy.CreateEphemeral(FixedTickClock.WorldTickRate), creatures, data.Economy.Items));
         this.Worlds = new WorldDirectory(templates, template => TestWorld.Dependencies(template, sinks) with
         {

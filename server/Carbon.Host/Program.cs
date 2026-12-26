@@ -209,7 +209,7 @@ public static class Program
         ShutdownDoors doors = new();
 
         // What the worlds share is made before the first of them.
-        SharedWorldState shared = new(new SharedBounties(stores.Bounties, entropy, creatureContent, gameData.Economy.Items));
+        SharedWorldState shared = new(stores.Tower, new SharedBounties(stores.Bounties, entropy, creatureContent, gameData.Economy.Items));
 
         // Built before the worlds, which are born with the Creative Mode policy (ADR-078).
         RoleCatalog roleCatalog = RoleCatalogLoader.Load(config.Catalog);
@@ -259,7 +259,6 @@ public static class Program
             FarmPlots = stores.FarmPlots,
             Farming = gameData.Farming,
             FarmingOdds = gameData.FarmingOdds,
-            TowerStore = stores.Tower,
             RiftStore = stores.Rift,
             Skills = gameData.Skills,
             Npcs = gameData.Npcs,

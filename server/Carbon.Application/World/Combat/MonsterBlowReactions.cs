@@ -13,7 +13,7 @@ namespace Carbon.Application.World.Combat;
 
 /// <summary>What else in the world answers a blow on a player. Call under the world lock.</summary>
 internal sealed class MonsterBlowReactions(
-    TowerService tower,
+    TowerFates? tower,
     BoatService boats,
     MountService mounts,
     SurvivalService survival,
@@ -21,7 +21,7 @@ internal sealed class MonsterBlowReactions(
     ChunkWorld2D chunkWorld)
 {
     /// <summary>Gets whether the player is past harming, such as on the way out of the tower.</summary>
-    public bool Spares(PlayerState victim) => tower.IsLeavingTowerLocked(victim);
+    public bool Spares(PlayerState victim) => tower is not null && tower.IsLeavingTowerLocked(victim);
 
     /// <summary>A monster's blow got through: what the player rides, sails or was doing suffers for it.</summary>
     public void Lands(PlayerState victim)
