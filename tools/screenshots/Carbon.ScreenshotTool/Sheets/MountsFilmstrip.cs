@@ -105,7 +105,8 @@ internal sealed class MountsFilmstrip : IShowcaseSheet
             for (int side = 0; side < s_rows.Length; side++)
             {
                 Draw(geom, new Model(shadows, null, silhouette, stride), new Shot(Pose.Stand, 0f, false), s_rows[side].Direction, FootAt(side, 3));
-                Draw(geom, new Model(shadows, null, silhouette, stride), new Shot(Pose.Gallop, 0.7f, false), s_rows[side].Direction, FootAt(3 + side, 3));
+                Draw(geom, new Model(shadows, null, silhouette, stride), new Shot(Pose.Gallop, 0.7f, false), s_rows[side].Direction, FootAt(3 + side,
+                    3));
             }
 
             Draw(geom, new Model(art, hero, mount, stride), new Shot(Pose.Graze, 0f, false), Direction8.East, FootAt(6, 3));
@@ -118,7 +119,8 @@ internal sealed class MountsFilmstrip : IShowcaseSheet
             geom.MinLineThickness = 0f;
 
             sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
-            surface.Label($"{mount.Title.ToUpperInvariant()}: SIDE, FRONT, BACK; BLACK, GRAZING, REDUCE MOTION, THROWN", new Vector2(12f, 8f), SheetColours.White, 0.9f);
+            surface.Label($"{mount.Title.ToUpperInvariant()}: SIDE, FRONT, BACK; BLACK, GRAZING, REDUCE MOTION, THROWN", new Vector2(12f, 8f),
+                SheetColours.White, 0.9f);
             for (int col = 0; col < s_columns.Length; col++)
             {
                 surface.Label(s_columns[col].Label, new Vector2(FirstX + (col * Column) - 26f, 30f), SheetColours.White, 0.65f);
@@ -146,7 +148,8 @@ internal sealed class MountsFilmstrip : IShowcaseSheet
         {
             Direction8.South => Vector2.UnitY,
             Direction8.North => -Vector2.UnitY,
-            Direction8.East or Direction8.West or Direction8.NorthEast or Direction8.NorthWest or Direction8.SouthEast or Direction8.SouthWest or _ => Vector2.UnitX,
+            Direction8.East or Direction8.West or Direction8.NorthEast or Direction8.NorthWest
+                or Direction8.SouthEast or Direction8.SouthWest or _ => Vector2.UnitX,
         };
         float speed = pose == Pose.Walk ? 120f : 340f;
         Vector2 velocity = pose is Pose.Walk or Pose.Gallop ? heading * speed : Vector2.Zero;
@@ -223,7 +226,8 @@ internal sealed class MountsFilmstrip : IShowcaseSheet
             JsonNode node = JsonNode.Parse(File.ReadAllText(file))!;
             if (node["palette"] is JsonObject palette)
             {
-                foreach (string name in new System.Collections.Generic.List<string>(((System.Collections.Generic.IDictionary<string, JsonNode?>)palette).Keys))
+                foreach (string name in new System.Collections.Generic.List<string>(((System.Collections.Generic.IDictionary<string,
+                    JsonNode?>)palette).Keys))
                 {
                     palette[name] = "#000000";
                 }

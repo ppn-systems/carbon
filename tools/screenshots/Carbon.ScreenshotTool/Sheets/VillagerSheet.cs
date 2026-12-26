@@ -87,9 +87,12 @@ internal sealed class VillagerSheet : IShowcaseSheet
             Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x, rowHeight * 3f), Direction8.North, "idle", 0f));
             if (s_villagers[i].Id == WorldActorCatalog.VillageGuard)
             {
-                Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x + (colWidth * 5f), rowHeight), Direction8.South, "idle", 0f), overlays: RigOverlay.AfterDark);
-                Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x + (colWidth * 5f), rowHeight * 2f), Direction8.East, "idle", 0f), overlays: RigOverlay.AfterDark);
-                Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x + (colWidth * 5f), rowHeight * 3f), Direction8.West, "idle", 0f), overlays: RigOverlay.AfterDark);
+                Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x + (colWidth * 5f), rowHeight), Direction8.South, "idle", 0f),
+                    overlays: RigOverlay.AfterDark);
+                Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x + (colWidth * 5f), rowHeight * 2f), Direction8.East, "idle", 0f),
+                    overlays: RigOverlay.AfterDark);
+                Draw(surface, new Stance(s_villagers[i].Id, new Vector2(x + (colWidth * 5f), rowHeight * 3f), Direction8.West, "idle", 0f),
+                    overlays: RigOverlay.AfterDark);
             }
         }
 
@@ -97,7 +100,8 @@ internal sealed class VillagerSheet : IShowcaseSheet
         geom.End();
 
         // Ink only: whatever is drawn now leaves black where it covers the paper.
-        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen, new BlendState(BlendingFactor.Zero, BlendingFactor.OneMinusSrcAlpha, BlendingFactor.Zero, BlendingFactor.One));
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen, new BlendState(BlendingFactor.Zero, BlendingFactor.OneMinusSrcAlpha,
+            BlendingFactor.Zero, BlendingFactor.One));
         for (int i = 0; i < s_villagers.Length; i++)
         {
             float x = (i % perRow * colWidth) + 82f;

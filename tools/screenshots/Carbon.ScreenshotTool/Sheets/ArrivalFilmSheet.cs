@@ -68,13 +68,15 @@ internal sealed class ArrivalFilmSheet : IShowcaseSheet
 
         geom.End();
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
-        surface.Label(black ? "ARRIVALS - SOLID BLACK" : "ARRIVALS - RISE, LEAP, GATHER, BURN, AND A BOSS", new Vector2(14f, 8f), SheetColours.White, 1.1f);
+        surface.Label(black ? "ARRIVALS - SOLID BLACK" : "ARRIVALS - RISE, LEAP, GATHER, BURN, AND A BOSS", new Vector2(14f, 8f), SheetColours.White,
+            1.1f);
         for (int row = 0; row < s_shown.Length; row++)
         {
             float duration = s_shown[row] == "glacial_titan" ? 2f : 0.6f;
             for (int col = 0; col < moments; col++)
             {
-                surface.Label(FormattableString.Invariant($"{duration * (col + 0.5f) / moments:0.00}s"), new Vector2(14f + (col * width), Top + (row * height) + 4f), SheetColours.White, 0.75f);
+                surface.Label(FormattableString.Invariant($"{duration * (col + 0.5f) / moments:0.00}s"), new Vector2(14f + (col * width),
+                    Top + (row * height) + 4f), SheetColours.White, 0.75f);
             }
 
             surface.Label(s_shown[row], new Vector2(14f, Top + ((row + 1) * height) - 18f), SheetColours.White, 0.8f);
@@ -182,7 +184,8 @@ internal sealed class ArrivalFilmSheet : IShowcaseSheet
             if (cell.Layer == layer)
             {
                 Vector2 centre = foot + cell.Offset;
-                geom.FillRectangle(new RectangleF(centre.X - (cell.Width * 0.5f), centre.Y - (cell.Height * 0.5f), cell.Width, cell.Height), cell.Colour);
+                geom.FillRectangle(new RectangleF(centre.X - (cell.Width * 0.5f), centre.Y - (cell.Height * 0.5f), cell.Width, cell.Height),
+                    cell.Colour);
             }
         }
     }

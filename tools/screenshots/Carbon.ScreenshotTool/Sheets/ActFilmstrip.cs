@@ -58,7 +58,8 @@ internal sealed class ActFilmstrip : IShowcaseSheet
                 continue;
             }
 
-            foreach ((string view, Direction8 facing) in (ReadOnlySpan<(string, Direction8)>)[("side", Direction8.East), ("west", Direction8.West), ("front", Direction8.South), ("back", Direction8.North)])
+            foreach ((string view, Direction8 facing) in (ReadOnlySpan<(string, Direction8)>)[("side", Direction8.East), ("west", Direction8.West),
+                ("front", Direction8.South), ("back", Direction8.North)])
             {
                 Pages(surface, new Film(rig, facing, 3f, false, $"acts_{body}_{view}", $"{body} {view} x3"));
             }
@@ -96,7 +97,8 @@ internal sealed class ActFilmstrip : IShowcaseSheet
             for (int col = 0; col < Moments; col++)
             {
                 float progress = Math.Max(0.001f, col / (float)(Moments - 1) * 0.985f);
-                Vector2 foot = new((LabelWidth + (col * ColWidth) + (ColWidth * 0.45f)) / zoom, (FirstRowY + (row * RowHeight) + (RowHeight * 0.86f)) / zoom);
+                Vector2 foot = new((LabelWidth + (col * ColWidth) + (ColWidth * 0.45f)) / zoom,
+                    (FirstRowY + (row * RowHeight) + (RowHeight * 0.86f)) / zoom);
                 ActionState action = new(kind, 1f, 1f - progress, facing.ToVector(), itemId, 0, Mends: quick);
                 VectorRigRenderer.DrawEntityRig(
                     geom,
@@ -121,7 +123,8 @@ internal sealed class ActFilmstrip : IShowcaseSheet
         sprites.DrawString(font, title, new Vector2(8f, 6f), ink);
         for (int col = 0; col < Moments; col++)
         {
-            sprites.DrawString(font, string.Create(CultureInfo.InvariantCulture, $"{col / (float)(Moments - 1):0.00}"), new Vector2(LabelWidth + (col * ColWidth) + 50f, 16f), ink);
+            sprites.DrawString(font, string.Create(CultureInfo.InvariantCulture, $"{col / (float)(Moments - 1):0.00}"),
+                new Vector2(LabelWidth + (col * ColWidth) + 50f, 16f), ink);
         }
 
         for (int row = 0; row < Math.Min(RowsPerPage, s_rows.Length - first); row++)

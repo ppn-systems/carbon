@@ -42,11 +42,13 @@ internal sealed class TransitionSheet : IShowcaseSheet
                 float t = col * AnimationGrid.TransitionDt;
                 bool switched = col >= SwitchColumn;
                 string clip = switched ? to : from;
-                (float time, bool norm) = TransitionClipTime(hero, clip, switched ? t - (SwitchColumn * AnimationGrid.TransitionDt) : t, ending: !switched);
+                (float time, bool norm) = TransitionClipTime(hero, clip, switched ? t - (SwitchColumn * AnimationGrid.TransitionDt) : t,
+                    ending: !switched);
                 RigPoseLayers layers = tracker.Update(1UL, hero, clip, time, norm, t);
                 Vector2 foot = AnimationGrid.CellFoot(row, col);
                 surface.Geometry.FillCircle(foot + new Vector2(1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);
-                VectorRigRenderer.DrawEntityRig(surface.Geometry, hero, foot, Direction8.East, clip, time, norm, targetHeightOverride: AnimationGrid.RigHeight,
+                VectorRigRenderer.DrawEntityRig(surface.Geometry, hero, foot, Direction8.East, clip, time, norm,
+                    targetHeightOverride: AnimationGrid.RigHeight,
                     layers: blended ? layers : default);
             }
         }

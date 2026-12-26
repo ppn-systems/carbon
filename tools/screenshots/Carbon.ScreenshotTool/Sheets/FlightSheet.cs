@@ -120,7 +120,8 @@ internal sealed class FlightSheet : IShowcaseSheet
         (float hour, float night, float rain, bool ascending) = weather;
         FlightSettings settings = new(ReduceMotion: false, ReduceFlashes: false, Low: false);
         FlightMoment moment = FlightTimeline.At(FlightTimeline.Duration - elapsed, ascending, in settings);
-        FlightView view = new(CellGrid.For(surface.Width, surface.Height), new FlightLight(SkyPalette.For(hour, night, rain), hour, MoonPhase.WaxingGibbous, LampRule.Lit(night)));
+        FlightView view = new(CellGrid.For(surface.Width, surface.Height), new FlightLight(SkyPalette.For(hour, night, rain), hour,
+            MoonPhase.WaxingGibbous, LampRule.Lit(night)));
         stage.BeginFrame(in view, surface.Width, surface.Height);
         scene.Compose(stage, in view, in moment, ascending, in settings, elapsed);
         stage.EndFrame();

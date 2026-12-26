@@ -48,7 +48,8 @@ internal sealed class JumpSheet : IShowcaseSheet
                 float height = t < JumpSystem.DefaultDurationSeconds
                     ? JumpSystem.EvaluateArcHeight(t / JumpSystem.DefaultDurationSeconds, JumpSystem.DefaultPeakHeight)
                     : 0f;
-                Vector2 foot = AnimationGrid.CellFoot(row * AnimationGrid.JumpSlots, col) + new Vector2(0f, (AnimationGrid.JumpSlots - 1) * AnimationGrid.RowHeight / AnimationGrid.Zoom);
+                Vector2 foot = AnimationGrid.CellFoot(row * AnimationGrid.JumpSlots, col) + new Vector2(0f,
+                    (AnimationGrid.JumpSlots - 1) * AnimationGrid.RowHeight / AnimationGrid.Zoom);
                 JumpVisualState pose = tracker.Sample(1UL, height, t, foot, 7f, isWater: false, suppressArmPose: false, dust);
                 if (t + (AnimationGrid.FrameDt * 0.5f) < Age(col))
                 {
@@ -57,7 +58,8 @@ internal sealed class JumpSheet : IShowcaseSheet
 
                 // Rigs are drawn at sheet scale, so the world jump height is scaled the same way.
                 float lift = height * AnimationGrid.RigHeight / MathF.Max(1f, rig.WorldHeight);
-                surface.Geometry.FillCircle(foot + new Vector2(1f, 1f), 9f * (1f - (0.4f * height / JumpSystem.DefaultPeakHeight)), new ColorRgba(0, 0, 0, 80), 12);
+                surface.Geometry.FillCircle(foot + new Vector2(1f, 1f), 9f * (1f - (0.4f * height / JumpSystem.DefaultPeakHeight)), new ColorRgba(0,
+                    0, 0, 80), 12);
                 VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot - new Vector2(0f, lift), facing, "idle", 0.3f, isNormalized: false,
                     targetHeightOverride: AnimationGrid.RigHeight, jumpPose: pose);
                 col++;

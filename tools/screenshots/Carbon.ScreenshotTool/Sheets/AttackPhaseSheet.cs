@@ -40,7 +40,8 @@ internal sealed class AttackPhaseSheet(AttackRow[] rows, AttackTimeline timeline
         {
             for (int col = 0; col < AttackTimeline.Samples.Length; col++)
             {
-                RectangleF cell = new(AttackTimeline.ColumnX(col) - 70f, timeline.FootY(row) - timeline.RowHeight + 12f, 140f, timeline.RowHeight - 4f);
+                RectangleF cell = new(AttackTimeline.ColumnX(col) - 70f, timeline.FootY(row) - timeline.RowHeight + 12f, 140f,
+                    timeline.RowHeight - 4f);
                 surface.Geometry.FillRectangle(cell, SheetColours.Cell);
             }
         }

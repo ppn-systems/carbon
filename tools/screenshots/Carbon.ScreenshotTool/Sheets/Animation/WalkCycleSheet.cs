@@ -41,7 +41,8 @@ internal sealed class WalkCycleSheet : IShowcaseSheet
             surface.Geometry.Begin(surface.Screen);
             for (int row = 0; row < rows; row++)
             {
-                if (!surface.Art.TryGetMonster(ids[first + row], out CompiledVectorRig? rig) || !rig.TryGetAnimation("walk", out CompiledVectorAnimation? walk))
+                if (!surface.Art.TryGetMonster(ids[first + row], out CompiledVectorRig? rig) || !rig.TryGetAnimation("walk",
+                    out CompiledVectorAnimation? walk))
                 {
                     continue;
                 }
@@ -53,17 +54,20 @@ internal sealed class WalkCycleSheet : IShowcaseSheet
                     surface.Geometry.FillRectangle(new RectangleF(x + 2f, y + 2f, WalkColWidth - 4f, WalkRowHeight - 4f), SheetColours.Cell);
                     Vector2 foot = new(x + (WalkColWidth * 0.5f), y + WalkRowHeight - 6f);
                     surface.Geometry.DrawLine(foot - new Vector2(30f, 0f), foot + new Vector2(30f, 0f), new ColorRgba(71, 85, 105, 255), 1f);
-                    VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot, Direction8.East, "walk", col * walk.Duration / AnimationGrid.Columns, isNormalized: false,
+                    VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot, Direction8.East, "walk",
+                        col * walk.Duration / AnimationGrid.Columns, isNormalized: false,
                         targetHeightOverride: WalkRowHeight - 10f);
                 }
             }
 
             surface.Geometry.End();
             surface.Sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
-            surface.Label($"MONSTER WALK CYCLES, 8 PHASES PER LOOP ({page + 1}/{(ids.Length + WalkRowsPerPage - 1) / WalkRowsPerPage})", new Vector2(16f, 14f), SheetColours.Gold, 1.1f);
+            surface.Label($"MONSTER WALK CYCLES, 8 PHASES PER LOOP ({page + 1}/{(ids.Length + WalkRowsPerPage - 1) / WalkRowsPerPage})",
+                new Vector2(16f, 14f), SheetColours.Gold, 1.1f);
             for (int col = 0; col < AnimationGrid.Columns; col++)
             {
-                surface.Label($"{col}/8", new Vector2(AnimationGrid.LabelWidth + (col * WalkColWidth) + 8f, AnimationGrid.FirstRowY - 18f), SheetColours.Cyan, 0.8f);
+                surface.Label($"{col}/8", new Vector2(AnimationGrid.LabelWidth + (col * WalkColWidth) + 8f, AnimationGrid.FirstRowY - 18f),
+                    SheetColours.Cyan, 0.8f);
             }
 
             for (int row = 0; row < rows; row++)

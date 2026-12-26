@@ -37,7 +37,8 @@ internal sealed class SecondaryMotionSheet : IShowcaseSheet
         for (int row = 0; row < s_secondaryRows.Length; row++)
         {
             (ushort rigId, bool springs, _) = s_secondaryRows[row];
-            if (!AnimationGrid.TryRig(surface.Art, rigId, out CompiledVectorRig? rig) || !rig.TryGetAnimation("walk", out CompiledVectorAnimation? walk))
+            if (!AnimationGrid.TryRig(surface.Art, rigId, out CompiledVectorRig? rig) || !rig.TryGetAnimation("walk",
+                out CompiledVectorAnimation? walk))
             {
                 continue;
             }
@@ -62,7 +63,8 @@ internal sealed class SecondaryMotionSheet : IShowcaseSheet
                 surface.Geometry.FillCircle(foot + new Vector2(1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);
                 // The hero wears the iron chestplate, whose cape hangs from the Cape bone.
                 VisualEquipmentLoadout gear = rigId == 0 ? new VisualEquipmentLoadout(0, ShippedItems.IronChestplate, 0, 0, 0, 0) : default;
-                VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot, Direction8.East, moving ? stride.Clip : "idle", moving ? stride.Time : t, isNormalized: false,
+                VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot, Direction8.East, moving ? stride.Clip : "idle", moving ? stride.Time
+                    : t, isNormalized: false,
                     targetHeightOverride: AnimationGrid.RigHeight, equipment: gear, art: surface.Art, layers: springs ? spring : default);
                 col++;
             }

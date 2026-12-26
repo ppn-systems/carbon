@@ -58,7 +58,8 @@ internal sealed class PetSheet : IShowcaseSheet
 
         geom.FillRectangle(new RectangleF(490f / Zoom, 0f, 800f / Zoom, surface.Height / Zoom), s_paper);
         geom.End();
-        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen, new BlendState(BlendingFactor.Zero, BlendingFactor.OneMinusSrcAlpha, BlendingFactor.Zero, BlendingFactor.One));
+        geom.Begin(Matrix4x4.CreateScale(Zoom, Zoom, 1f) * surface.Screen, new BlendState(BlendingFactor.Zero, BlendingFactor.OneMinusSrcAlpha,
+            BlendingFactor.Zero, BlendingFactor.One));
         for (int row = 0; row < s_species.Length; row++)
         {
             for (int i = 0; i < ways.Length; i++)

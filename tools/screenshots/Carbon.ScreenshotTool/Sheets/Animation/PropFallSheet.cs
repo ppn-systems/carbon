@@ -54,7 +54,8 @@ internal sealed class PropFallSheet : IShowcaseSheet
         {
             for (int col = 0; col < s_ages.Length; col++)
             {
-                geom.FillRectangle(new RectangleF((LabelWidth + (col * ColWidth) + 2f) / Zoom, (FirstRowY + (row * RowHeight) + 2f) / Zoom, (ColWidth - 4f) / Zoom, (RowHeight - 4f) / Zoom), new ColorRgba(74, 120, 62, 255));
+                geom.FillRectangle(new RectangleF((LabelWidth + (col * ColWidth) + 2f) / Zoom, (FirstRowY + (row * RowHeight) + 2f) / Zoom,
+                    (ColWidth - 4f) / Zoom, (RowHeight - 4f) / Zoom), new ColorRgba(74, 120, 62, 255));
             }
         }
 
@@ -65,7 +66,8 @@ internal sealed class PropFallSheet : IShowcaseSheet
         {
             for (int col = 0; col < s_ages.Length; col++)
             {
-                Vector2 at = new((LabelWidth + (col * ColWidth) + (ColWidth * 0.36f)) / Zoom, (FirstRowY + (row * RowHeight) + (RowHeight * 0.82f)) / Zoom);
+                Vector2 at = new((LabelWidth + (col * ColWidth) + (ColWidth * 0.36f)) / Zoom,
+                    (FirstRowY + (row * RowHeight) + (RowHeight * 0.82f)) / Zoom);
                 Vector2 shift = at - s_spot;
                 geom.Begin(Matrix4x4.CreateTranslation(shift.X, shift.Y, 0f) * sheet);
                 Cell(geom, art, colors, s_rows[row], s_ages[col]);

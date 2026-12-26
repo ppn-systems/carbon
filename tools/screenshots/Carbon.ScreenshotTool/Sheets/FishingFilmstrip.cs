@@ -35,7 +35,8 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
     private const uint Minnow = 374U;
 
     private static readonly uint[] s_rods = [371U, IronRod, 373U];
-    private static readonly (uint Fish, ItemRarity Rarity)[] s_fish = [(Minnow, ItemRarity.Common), (379U, ItemRarity.Uncommon), (380U, ItemRarity.Rare)];
+    private static readonly (uint Fish, ItemRarity Rarity)[] s_fish = [(Minnow, ItemRarity.Common), (379U, ItemRarity.Uncommon), (380U,
+        ItemRarity.Rare)];
     private static readonly Direction8[] s_rows = [Direction8.East, Direction8.West, Direction8.North, Direction8.South];
 
     private static readonly Shot[] s_first =

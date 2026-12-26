@@ -29,7 +29,8 @@ internal static class AttackLineups
     public static readonly AttackRow[] Bosses =
     [
         new(LandBosses.ElderRootwarden, AttackKind.Spell, AttackAreaShape.Circle, 86f, 0f, "Rootwarden - Root Eruption", VfxClipId.SmokeSlamLarge),
-        new(LandBosses.ElderRootwarden, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Rootwarden - Thorn Volley", VfxClipId.SpellPoisonLarge),
+        new(LandBosses.ElderRootwarden, AttackKind.Projectile, AttackAreaShape.Circle, 0f, 0f, "Rootwarden - Thorn Volley",
+            VfxClipId.SpellPoisonLarge),
         new(LandBosses.ElderRootwarden, AttackKind.Leap, AttackAreaShape.Circle, 56f, 0f, "Rootwarden - Stomp", VfxClipId.ShockwaveCircle),
         new(LandBosses.ElderRootwarden, AttackKind.Melee, AttackAreaShape.Cone, 62f, 120f, "Rootwarden - Bough Sweep", VfxClipId.ImpactHeavyLarge),
         new(LandBosses.MireMatriarch, AttackKind.Spell, AttackAreaShape.Circle, 90f, 0f, "Matriarch - Bile Geyser", VfxClipId.PoisonGasRing),

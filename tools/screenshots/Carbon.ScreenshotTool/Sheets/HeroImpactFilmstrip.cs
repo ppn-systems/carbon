@@ -89,7 +89,8 @@ internal sealed class HeroImpactFilmstrip : IShowcaseSheet
             {
                 float cellX = LabelWidth + (col * ColWidth);
                 float cellY = FirstRowY + (row * RowHeight);
-                geom.FillRectangle(new RectangleF((cellX + 3f) / Zoom, (cellY + 3f) / Zoom, (ColWidth - 6f) / Zoom, (RowHeight - 6f) / Zoom), SheetColours.Cell);
+                geom.FillRectangle(new RectangleF((cellX + 3f) / Zoom, (cellY + 3f) / Zoom, (ColWidth - 6f) / Zoom, (RowHeight - 6f) / Zoom),
+                    SheetColours.Cell);
 
                 Vector2 heroFoot = new((cellX + (ColWidth * 0.30f)) / Zoom, (cellY + (RowHeight * 0.82f)) / Zoom);
                 Vector2 slimeFoot = heroFoot + new Vector2(21f, 0f);
@@ -116,7 +117,8 @@ internal sealed class HeroImpactFilmstrip : IShowcaseSheet
                 WeaponTrailRenderer.Draw(geom, hero, item, heroFoot, Direction8.East, in shown, 0);
                 if (frozenAt[col])
                 {
-                    geom.DrawRectangle(new RectangleF((cellX + 3f) / Zoom, (cellY + 3f) / Zoom, (ColWidth - 6f) / Zoom, (RowHeight - 6f) / Zoom), new ColorRgba(251, 113, 133, 255), 0.8f);
+                    geom.DrawRectangle(new RectangleF((cellX + 3f) / Zoom, (cellY + 3f) / Zoom, (ColWidth - 6f) / Zoom, (RowHeight - 6f) / Zoom),
+                        new ColorRgba(251, 113, 133, 255), 0.8f);
                 }
             }
         }
@@ -125,7 +127,8 @@ internal sealed class HeroImpactFilmstrip : IShowcaseSheet
         geom.MinLineThickness = 0f;
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
-        surface.Label("HERO IMPACT: HIT CONFIRMED DURING WIND-UP, PRESENTED AT CONTACT (RED = HIT-STOP)", new Vector2(16f, 14f), SheetColours.Gold, 1.0f);
+        surface.Label("HERO IMPACT: HIT CONFIRMED DURING WIND-UP, PRESENTED AT CONTACT (RED = HIT-STOP)", new Vector2(16f, 14f), SheetColours.Gold,
+            1.0f);
         for (int row = 0; row < s_rows.Length; row++)
         {
             (string label, ActionAnimationKind kind, _, bool hit, bool crit) = s_rows[row];
@@ -148,7 +151,8 @@ internal sealed class HeroImpactFilmstrip : IShowcaseSheet
 
     // Steps the real presenter at 120 Hz through one swing and records, at each column's real time, the displayed clip
     // time, the slime's flash and whether the hit-stop holds the pose.
-    private static void Simulate(ActionAnimationKind kind, bool hit, bool crit, Span<float> shownAt, Span<float> flashAt, Span<bool> frozenAt, Span<float> recoilAt)
+    private static void Simulate(ActionAnimationKind kind, bool hit, bool crit, Span<float> shownAt, Span<float> flashAt, Span<bool> frozenAt,
+        Span<float> recoilAt)
     {
         HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(kind, 0));
         ImpactPresenter presenter = new();

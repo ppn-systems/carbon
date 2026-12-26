@@ -97,7 +97,8 @@ internal sealed class HeroAttackFilmstrip : IShowcaseSheet
             {
                 float cellX = LabelWidth + (col * ColWidth);
                 float cellY = FirstRowY + (row * RowHeight);
-                geom.FillRectangle(new RectangleF((cellX + 3f) / Zoom, (cellY + 3f) / Zoom, (ColWidth - 6f) / Zoom, (RowHeight - 6f) / Zoom), SheetColours.Cell);
+                geom.FillRectangle(new RectangleF((cellX + 3f) / Zoom, (cellY + 3f) / Zoom, (ColWidth - 6f) / Zoom, (RowHeight - 6f) / Zoom),
+                    SheetColours.Cell);
 
                 Vector2 entityPos = new((cellX + (ColWidth * 0.42f)) / Zoom, ((cellY + (RowHeight * 0.80f)) / Zoom) - FootRadius);
                 Vector2 footPos = entityPos + new Vector2(0f, FootRadius);
@@ -113,7 +114,8 @@ internal sealed class HeroAttackFilmstrip : IShowcaseSheet
                 geom.FillCircle(new Vector2(footPos.X + 1.5f, footPos.Y + 1.5f), FootRadius * 1.18f, new ColorRgba(0, 0, 0, 88), 12);
                 if (WorldSceneRenderer.ReleaseVfxProgress(action.Kind, action.ComboStep, action.Progress) is float vfx)
                 {
-                    ActionVfxRenderer.DrawActionTrail(geom, entityPos, action.Kind, action.AimDirection, vfx, action.ComboStep, action.EquippedItemId);
+                    ActionVfxRenderer.DrawActionTrail(geom, entityPos, action.Kind, action.AimDirection, vfx, action.ComboStep,
+                        action.EquippedItemId);
                 }
 
                 VectorRigRenderer.DrawEntityRig(
@@ -148,7 +150,8 @@ internal sealed class HeroAttackFilmstrip : IShowcaseSheet
             float y = FirstRowY + (row * RowHeight) + 18f;
             ActionState probe = new(kind, 1f, 0.5f, Vector2.UnitX, itemId, combo);
             surface.Label(label, new Vector2(12f, y), SheetColours.White, 0.9f);
-            surface.Label("clip: " + WorldSceneRenderer.ResolveCharacterClip(rig, probe, 0f, moving: false), new Vector2(12f, y + 20f), SheetColours.Gold, 0.8f);
+            surface.Label("clip: " + WorldSceneRenderer.ResolveCharacterClip(rig, probe, 0f, moving: false), new Vector2(12f, y + 20f),
+                SheetColours.Gold, 0.8f);
 
             // Phase of each sample from the attack's timing: anticipation, active (strike live) or recovery.
             HeroAttackTiming timing = HeroAttackTiming.For(HeroAttackTiming.StyleOf(kind, combo));

@@ -101,7 +101,8 @@ internal sealed class HeroBodySheet : IShowcaseSheet
                 (_, string? clip, ActionAnimationKind kind, uint itemId, Direction8 dir, float t) = s_columns[col];
                 float cellX = LabelWidth + (col * ColWidth);
                 float cellY = FirstRowY + (row * RowHeight);
-                geom.FillRectangle(new RectangleF((cellX + 3f) / Zoom, (cellY + 3f) / Zoom, (ColWidth - 6f) / Zoom, (RowHeight - 6f) / Zoom), SheetColours.Cell);
+                geom.FillRectangle(new RectangleF((cellX + 3f) / Zoom, (cellY + 3f) / Zoom, (ColWidth - 6f) / Zoom, (RowHeight - 6f) / Zoom),
+                    SheetColours.Cell);
                 Vector2 foot = new((cellX + (ColWidth * 0.45f)) / Zoom, (cellY + (RowHeight * 0.82f)) / Zoom);
                 geom.FillCircle(new Vector2(foot.X + 1.5f, foot.Y + 1.5f), FootRadius * 1.18f, new ColorRgba(0, 0, 0, 88), 12);
 

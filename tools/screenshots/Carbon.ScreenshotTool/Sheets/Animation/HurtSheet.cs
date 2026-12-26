@@ -42,7 +42,8 @@ internal sealed class HurtSheet : IShowcaseSheet
             for (int col = 0; col < AnimationGrid.Columns; col++)
             {
                 float age = Age(col);
-                float flash = age < AnimationGrid.HitWindowSeconds ? Math.Clamp((AnimationGrid.HitWindowSeconds - age) / AnimationGrid.HitWindowSeconds, 0f, 0.8f) : 0f;
+                float flash = age < AnimationGrid.HitWindowSeconds
+                    ? Math.Clamp((AnimationGrid.HitWindowSeconds - age) / AnimationGrid.HitWindowSeconds, 0f, 0.8f) : 0f;
                 Vector2 foot = AnimationGrid.CellFoot(row, col);
                 Vector2 facing = -Vector2.UnitX;
                 Vector2 offset = Vector2.Zero;
@@ -58,8 +59,10 @@ internal sealed class HurtSheet : IShowcaseSheet
                 surface.Geometry.FillCircle(foot + new Vector2(1f, 1f), 9f, new ColorRgba(0, 0, 0, 80), 12);
                 // The additive hurt layer, as WorldActorRenderer composes it for monsters and players.
                 float hurtWeight = MonsterHurtPose.Weight(age) * (boss ? 0.4f : 1f);
+                float hitRemaining = age < 0f ? 0f : MathF.Max(0f, AnimationGrid.HitWindowSeconds - age);
+                RigPoseLayers layers = new() { HurtWeight = hurtWeight, HitRemaining = hitRemaining };
                 VectorRigRenderer.DrawEntityRig(surface.Geometry, rig, foot + offset, Direction8.West, "idle", 0.3f, isNormalized: false,
-                    targetHeightOverride: AnimationGrid.RigHeight, hitFlash: flash, extraStretch: squash, layers: new RigPoseLayers { HurtWeight = hurtWeight, HitRemaining = age < 0f ? 0f : MathF.Max(0f, AnimationGrid.HitWindowSeconds - age) });
+                    targetHeightOverride: AnimationGrid.RigHeight, hitFlash: flash, extraStretch: squash, layers: layers);
             }
         }
 

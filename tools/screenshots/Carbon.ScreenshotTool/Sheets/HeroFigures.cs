@@ -86,7 +86,8 @@ internal sealed class HeroFigures
     {
         float width = 1280f / columns;
         ColorRgba back = light ? new ColorRgba(203, 213, 225, 255) : new ColorRgba(74, 96, 72, 255);
-        _surface.Geometry.FillRectangle(new RectangleF(((column * width) + 2f) / Zoom, (top + 2f) / Zoom, (width - 4f) / Zoom, (height - 4f) / Zoom), back);
+        _surface.Geometry.FillRectangle(new RectangleF(((column * width) + 2f) / Zoom, (top + 2f) / Zoom, (width - 4f) / Zoom, (height - 4f) / Zoom),
+            back);
         return Foot(column, columns, top, height);
     }
 

@@ -87,13 +87,15 @@ internal sealed class DeathSheet : IShowcaseSheet
                 cells.BeginFrame();
                 if (frame.Opacity > 0f)
                 {
-                    DyingMonsterPresenter.DrawBody(surface.Geometry, rig, surface.Art, foot, Vector2.UnitX, Vector2.UnitX, AnimationGrid.RigHeight, new FallenPose("idle", 0.3f, false), in frame,
+                    DyingMonsterPresenter.DrawBody(surface.Geometry, rig, surface.Art, foot, Vector2.UnitX, Vector2.UnitX, AnimationGrid.RigHeight,
+                        new FallenPose("idle", 0.3f, false), in frame,
                         t < timeline.LandSeconds ? RigOverlay.HostileEyes : RigOverlay.Still);
                 }
 
                 if (!reduceMotion)
                 {
-                    cells.Draw(surface.Geometry, in timeline, t, foot + new Vector2(frame.Push, 0f), 9f, AnimationGrid.RigHeight, false, rig.ImpactMaterial, rigId);
+                    cells.Draw(surface.Geometry, in timeline, t, foot + new Vector2(frame.Push, 0f), 9f, AnimationGrid.RigHeight, false,
+                        rig.ImpactMaterial, rigId);
                     if (rig.DeathStyle != MonsterDeathStyle.Dissolve && t >= timeline.LandSeconds && t < timeline.LandSeconds + 0.25f)
                     {
                         dust.Update(1f);
