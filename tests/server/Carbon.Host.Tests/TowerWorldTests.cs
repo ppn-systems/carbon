@@ -575,7 +575,7 @@ public sealed class TowerWorldTests
             Action = GuildVaultAction.Donate,
             Gold = 10L,
         };
-        Task prepare = f.Town.PrepareVaultAsync(ticket).AsTask();
+        Task prepare = f.Town.Features.GuildVault.PrepareAsync(ticket).AsTask();
         f.Town.StepFixedTick();
         await prepare.ConfigureAwait(true);
         ticket.Result.Should().Be(GuildVaultResult.Ok);
@@ -589,7 +589,7 @@ public sealed class TowerWorldTests
         f.WorldOf(hero).Should().BeSameAs(f.Town);
         (await f.Store.LoadAsync(hero.Record.Id)).ClaimedMask.Should().Be(0);
 
-        Task complete = f.Town.CompleteVaultAsync(ticket, committed: true).AsTask();
+        Task complete = f.Town.Features.GuildVault.CompleteAsync(ticket, committed: true).AsTask();
         f.Town.StepFixedTick();
         await complete.ConfigureAwait(true);
         (await f.ClaimAsync(hero, 5)).Error.Should().Be(TowerError.None);

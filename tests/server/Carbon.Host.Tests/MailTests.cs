@@ -171,11 +171,11 @@ public sealed class MailTests
         CharacterRecord ann = await f.CreateCharacterAsync("Ann", Start).ConfigureAwait(true) with { WorldId = "overworld" };
         f.Enter(Ann, ann);
         MailTicket ticket = new() { ConnectionId = Ann, Kind = MailRequestKind.Send, Gold = 100L };
-        await f.PumpAsync(f.World.PrepareMailAsync(ticket).AsTask()).ConfigureAwait(true);
+        await f.PumpAsync(f.World.MailSteps.PrepareAsync(ticket).AsTask()).ConfigureAwait(true);
         ticket.Result.Should().Be(Ok);
         f.World.LeaveWorld(Ann).Should().BeTrue();
 
-        await f.PumpAsync(f.World.CompleteMailAsync(ticket, committed: false).AsTask()).ConfigureAwait(true);
+        await f.PumpAsync(f.World.MailSteps.CompleteAsync(ticket, committed: false).AsTask()).ConfigureAwait(true);
         f.Step(8);
         await f.PumpAsync(f.World.FlushDirtyPersistenceAsync()).ConfigureAwait(true);
 

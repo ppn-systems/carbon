@@ -205,15 +205,15 @@ internal sealed class LiveServer : IAsyncDisposable
             blocks: chat.BlockLists,
             gold: this.Worlds,
             vault: _stores.GuildVault,
-            vaultWorld: this.Worlds,
+            vaultWorld: this.Worlds.VaultSteps,
             vaultConfig: () => this.Worlds.DefaultWorld.GuildConfig);
         PartyParts party = new(
             new PartyRules(), new PartyOutboundSink(sender), chat.Notices, connectionId => this.Worlds.ResolveForConnection(connectionId).WorldId, chat.BlockLists);
         this.Worlds.Shared.JoinParties(party.Roster, party.Heartbeat);
-        AuctionService auction = new(_stores.Auction, this.Worlds, new AuctionOutboundSink(sender), () => this.Worlds.DefaultWorld.AuctionTerms, NullLogger.Instance);
+        AuctionService auction = new(_stores.Auction, this.Worlds.AuctionSteps, new AuctionOutboundSink(sender), () => this.Worlds.DefaultWorld.AuctionTerms, NullLogger.Instance);
         MailService mail = new(
             _stores.Mail,
-            this.Worlds,
+            this.Worlds.MailSteps,
             new MailOutboundSink(sender),
             chat.Moderation,
             chatRules.MaskedWords,

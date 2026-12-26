@@ -8,6 +8,8 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Achievements;
+using Carbon.Abstractions.Auction;
+using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
@@ -492,6 +494,18 @@ public sealed partial class WorldDirectory : IWorldSessionGateway, IWorldVisibil
 
     /// <summary>Gets who plays in which world, for the ports of the worlds.</summary>
     internal WorldSessions Sessions => _sessions;
+
+    /// <summary>Gets the world half of an auction step.</summary>
+    internal IPreparedStepWorld<AuctionTicket> AuctionSteps => new PreparedSteps<AuctionTicket>(
+        connectionId => _sessions.WorldOf(connectionId).Features.Auction);
+
+    /// <summary>Gets the world half of a mail step.</summary>
+    internal IPreparedStepWorld<MailTicket> MailSteps => new PreparedSteps<MailTicket>(
+        connectionId => _sessions.WorldOf(connectionId).Features.Mail);
+
+    /// <summary>Gets the world half of a guild vault operation.</summary>
+    internal IPreparedStepWorld<GuildVaultTicket> VaultSteps => new PreparedSteps<GuildVaultTicket>(
+        connectionId => _sessions.WorldOf(connectionId).Features.GuildVault);
 
     /// <summary>Gets what players ask of the party rift.</summary>
     internal Rift.RiftRequests RiftRequests => new(_riftOffers);

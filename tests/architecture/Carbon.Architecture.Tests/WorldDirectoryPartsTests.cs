@@ -19,9 +19,6 @@ public sealed class WorldDirectoryPartsTests
     /// <summary>Remove a name when its file goes. A new feature is a class in its folder, not a new name here.</summary>
     private static readonly string[] s_partialFiles =
     [
-        "WorldDirectory.Auction.cs",
-        "WorldDirectory.GuildVault.cs",
-        "WorldDirectory.Mail.cs",
         "WorldDirectory.Quests.cs",
         "WorldDirectory.cs",
     ];

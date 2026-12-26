@@ -30,7 +30,7 @@ internal static class SocialStep
             gold: world,
             logger: logger,
             vault: stores.Stores.GuildVault,
-            vaultWorld: world,
+            vaultWorld: world.VaultSteps,
             vaultConfig: () => world.DefaultWorld.GuildConfig,
             characters: stores.Stores.Characters);
         bool ready = false;

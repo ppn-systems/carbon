@@ -195,7 +195,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         await this.JoinAsync(directory, stores, stage, Seller, "Seller", "skyhaven", house, 1_000L, (0, _cast.Item("wood_sword")), (1, _cast.Item("wood_log", 20)))
             .ConfigureAwait(false);
         await this.JoinAsync(directory, stores, stage, Buyer, "Buyer", "skyhaven", house + new Vector2(32f, 0f), 5_000L).ConfigureAwait(false);
-        AuctionService auction = new(stores.Auction, directory, _services, () => economy.Config.Auction, NullLogger.Instance, clock);
+        AuctionService auction = new(stores.Auction, directory.AuctionSteps, _services, () => economy.Config.Auction, NullLogger.Instance, clock);
         AuctionFilter everything = new(0, AuctionLimits.Any, AuctionLimits.Any, AuctionSort.EndingSoon, []);
 
         async Task<long> ListingOfAsync(string item)
@@ -232,7 +232,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         await this.JoinAsync(directory, stores, stage, Reader, "Reader", "skyhaven", box + new Vector2(32f, 0f), 100L).ConfigureAwait(false);
         Dictionary<string, ulong> online = new(StringComparer.OrdinalIgnoreCase) { ["Sender"] = Sender, ["Reader"] = Reader };
         MailService mail = new(
-            stores.Mail, directory, _services,
+            stores.Mail, directory.MailSteps, _services,
             new ChatParts(new ChatRules(), new SocialDesk.Recorder(), stores.ChatModeration, () => 0UL, clock).Moderation, ["darn"], () => economy.Config.Mail,
             name => online.GetValueOrDefault(name), NullLogger.Instance, clock);
 
@@ -266,7 +266,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         ScriptNotices notices = _notices!;
         using SocialParts social = new(
             new SocialRules(), _services, notices, new ChatProfanityMask([]), stores.Social, () => 100L, time: clock,
-            vault: stores.GuildVault, vaultWorld: directory, vaultConfig: () => economy.Config.Guild, gold: directory);
+            vault: stores.GuildVault, vaultWorld: directory.VaultSteps, vaultConfig: () => economy.Config.Guild, gold: directory);
         social.Load(await stores.Social.LoadGuildsAsync().ConfigureAwait(false));
         foreach ((ulong connection, CharacterRecord record) in new[] { (Leader, leader), (Member, member) })
         {

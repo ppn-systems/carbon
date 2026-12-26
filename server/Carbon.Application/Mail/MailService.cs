@@ -25,7 +25,7 @@ public sealed partial class MailService : IMailService
     private const long DayMs = 86_400_000L;
 
     private readonly IMailStore _store;
-    private readonly IMailWorld _world;
+    private readonly IPreparedStepWorld<MailTicket> _world;
     private readonly IMailOutboundSink _sink;
     private readonly ChatModerationReader _moderation;
     private readonly ChatProfanityMask _mask;
@@ -46,7 +46,7 @@ public sealed partial class MailService : IMailService
     /// <param name="time">Clock.</param>
     public MailService(
         IMailStore store,
-        IMailWorld world,
+        IPreparedStepWorld<MailTicket> world,
         IMailOutboundSink sink,
         ChatModerationReader moderation,
         IReadOnlyList<string> maskedWords,
@@ -257,7 +257,7 @@ public sealed partial class MailService : IMailService
     private async Task<MailTicket> IdentifyAsync(ulong connectionId, bool atMailbox)
     {
         MailTicket who = new() { ConnectionId = connectionId, Kind = MailRequestKind.Query, AtMailbox = atMailbox };
-        await _world.PrepareMailAsync(who).ConfigureAwait(false);
+        await _world.PrepareAsync(who).ConfigureAwait(false);
         return who;
     }
 
@@ -294,7 +294,7 @@ public sealed partial class MailService : IMailService
 
     private async Task<MailResultCode> RunAsync(MailTicket ticket, Func<long, MailRecord> mail, MailConfig config, int inboxSize)
     {
-        await _world.PrepareMailAsync(ticket).ConfigureAwait(false);
+        await _world.PrepareAsync(ticket).ConfigureAwait(false);
         if (ticket.Result != MailResultCode.Ok)
         {
             return ticket.Result;
@@ -311,7 +311,7 @@ public sealed partial class MailService : IMailService
         }
         finally
         {
-            await _world.CompleteMailAsync(ticket, result == MailResultCode.Ok).ConfigureAwait(false);
+            await _world.CompleteAsync(ticket, result == MailResultCode.Ok).ConfigureAwait(false);
         }
 
         return result;

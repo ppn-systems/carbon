@@ -21,7 +21,7 @@ namespace Carbon.Application.Auction;
 public sealed partial class AuctionService : IAuctionService
 {
     private readonly IAuctionStore _store;
-    private readonly IAuctionWorld _world;
+    private readonly IPreparedStepWorld<AuctionTicket> _world;
     private readonly IAuctionOutboundSink _sink;
     private readonly Func<AuctionConfig> _config;
     private readonly TimeProvider _time;
@@ -30,7 +30,7 @@ public sealed partial class AuctionService : IAuctionService
     /// <summary>Initializes a new instance of the <see cref="AuctionService"/> class.</summary>
     public AuctionService(
         IAuctionStore store,
-        IAuctionWorld world,
+        IPreparedStepWorld<AuctionTicket> world,
         IAuctionOutboundSink sink,
         Func<AuctionConfig> config,
         ILogger logger,
@@ -56,7 +56,7 @@ public sealed partial class AuctionService : IAuctionService
             }
 
             AuctionTicket who = new() { ConnectionId = connectionId, Kind = AuctionRequestKind.Query };
-            await _world.PrepareAuctionAsync(who).ConfigureAwait(false);
+            await _world.PrepareAsync(who).ConfigureAwait(false);
             if (who.Result != AuctionResultCode.Ok)
             {
                 this.Reply(connectionId, AuctionRequestKind.Query, who.Result);
@@ -142,7 +142,7 @@ public sealed partial class AuctionService : IAuctionService
             {
                 // The claim is looked up by its owner, so the sender has to be known first.
                 AuctionTicket who = new() { ConnectionId = connectionId, Kind = AuctionRequestKind.Query };
-                await _world.PrepareAuctionAsync(who).ConfigureAwait(false);
+                await _world.PrepareAsync(who).ConfigureAwait(false);
                 claim = who.Result == AuctionResultCode.Ok ? await _store.FindClaimAsync(who.CharacterId, id).ConfigureAwait(false) : null;
                 if (claim is null)
                 {
@@ -194,7 +194,7 @@ public sealed partial class AuctionService : IAuctionService
 
     private async Task RunAsync(AuctionTicket ticket, long id, Func<long, AuctionListingRecord> listing, long proceeds, int maxListings)
     {
-        await _world.PrepareAuctionAsync(ticket).ConfigureAwait(false);
+        await _world.PrepareAsync(ticket).ConfigureAwait(false);
         if (ticket.Result != AuctionResultCode.Ok)
         {
             this.Reply(ticket.ConnectionId, ticket.Kind, ticket.Result, id);
@@ -214,7 +214,7 @@ public sealed partial class AuctionService : IAuctionService
         }
         finally
         {
-            await _world.CompleteAuctionAsync(ticket, result == AuctionResultCode.Ok).ConfigureAwait(false);
+            await _world.CompleteAsync(ticket, result == AuctionResultCode.Ok).ConfigureAwait(false);
         }
 
         if (result == AuctionResultCode.Ok)

@@ -1,9 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Economy.Config;
-using Carbon.Abstractions.Auction;
-using Carbon.Abstractions.Mail;
-using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Snapshots;
@@ -60,8 +57,7 @@ namespace Carbon.Application.World;
 /// </summary>
 public sealed class AuthoritativeWorld :
     IWorldSessionGateway, IWorldVisibilityService, IWorldAdminService, IWorldSimulationLoop,
-    IWaystoneWorldEndpoint, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector,
-    IAuctionWorld, IMailWorld, IGuildVaultWorld
+    IWaystoneWorldEndpoint, INearbyPlayerQuery, IDiamondFeeCollector, IGoldFeeCollector
 {
     /// <summary>Chunks streamed around each player, on each axis (the client requests the same ring).</summary>
     internal const int StreamChunkRadius = 2;
@@ -955,39 +951,6 @@ public sealed class AuthoritativeWorld :
 
     /// <inheritdoc cref="Construction.BuildRightsRequests.Load"/>
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _parts.BuildRightsRequests.Load(grants);
-
-    /// <inheritdoc/>
-    public ValueTask PrepareAuctionAsync(AuctionTicket ticket)
-    {
-        ArgumentNullException.ThrowIfNull(ticket);
-        ticket.Origin = this;
-        return _parts.Auction.PrepareAsync(ticket);
-    }
-
-    /// <inheritdoc/>
-    public ValueTask CompleteAuctionAsync(AuctionTicket ticket, bool committed) => _parts.Auction.Commits.CompleteAsync(ticket, committed);
-
-    /// <inheritdoc/>
-    public ValueTask PrepareMailAsync(MailTicket ticket)
-    {
-        ArgumentNullException.ThrowIfNull(ticket);
-        ticket.Origin = this;
-        return _parts.Mail.PrepareAsync(ticket);
-    }
-
-    /// <inheritdoc/>
-    public ValueTask CompleteMailAsync(MailTicket ticket, bool committed) => _parts.Mail.Commits.CompleteAsync(ticket, committed);
-
-    /// <inheritdoc/>
-    public ValueTask PrepareVaultAsync(GuildVaultTicket ticket)
-    {
-        System.ArgumentNullException.ThrowIfNull(ticket);
-        ticket.Origin = this;
-        return _parts.GuildVault.PrepareAsync(ticket);
-    }
-
-    /// <inheritdoc/>
-    public ValueTask CompleteVaultAsync(GuildVaultTicket ticket, bool committed) => _parts.GuildVault.Commits.CompleteAsync(ticket, committed);
 
     /// <inheritdoc/>
     public Task FlushDirtyPersistenceAsync(CancellationToken ct = default) => _parts.Saves.FlushAsync(ct);

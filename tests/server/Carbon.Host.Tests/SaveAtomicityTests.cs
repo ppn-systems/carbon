@@ -464,7 +464,7 @@ public sealed class SaveAtomicityTests
             Kind = MailRequestKind.Claim,
             Mail = new MailRecord(1L, Guid.NewGuid(), "Sender", owner, "Grower", string.Empty, 5L, [], long.MaxValue),
         };
-        Task answered = f.World.PrepareMailAsync(claim).AsTask();
+        Task answered = f.World.Features.Mail.PrepareAsync(claim).AsTask();
         await Eventually.UntilAsync(() => answered.IsCompleted, "the ticked world must answer", f.World.StepFixedTick, pauseMilliseconds: 2).ConfigureAwait(true);
 
         await answered.ConfigureAwait(true);

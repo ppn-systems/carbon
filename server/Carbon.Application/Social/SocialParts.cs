@@ -61,7 +61,7 @@ public sealed class SocialParts : IDisposable
         TimeProvider? time = null,
         ILogger? logger = null,
         IGuildVaultStore? vault = null,
-        IGuildVaultWorld? vaultWorld = null,
+        IPreparedStepWorld<GuildVaultTicket>? vaultWorld = null,
         Func<GuildConfig>? vaultConfig = null,
         ICharacterStore? characters = null)
     {

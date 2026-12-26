@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Abstractions.World;
 using Carbon.Application.World.Hosting;
 using System;
 using System.Numerics;
@@ -24,7 +25,7 @@ namespace Carbon.Application.World.Auction;
 /// listed stack and its fee, a price), holds their saves and builds the record the auction transaction writes; what they
 /// receive is in that record only. Complete (tick) gives it, or returns what did not move.
 /// </summary>
-internal sealed class AuctionWorldService
+internal sealed class AuctionWorldService : IPreparedStepWorld<AuctionTicket>
 {
     private readonly HeldCommitQueue<AuctionTicket> _queue;
     private readonly HeldCharacterSettlement _settlement;
@@ -66,8 +67,13 @@ internal sealed class AuctionWorldService
     /// <summary>Gets the tick queue; the world completes, drains and closes it.</summary>
     public HeldCommitQueue<AuctionTicket> Commits => _queue;
 
+    /// <inheritdoc/>
+    public ValueTask CompleteAsync(AuctionTicket ticket, bool committed) => _queue.CompleteAsync(ticket, committed);
+
     public async ValueTask PrepareAsync(AuctionTicket ticket)
     {
+        System.ArgumentNullException.ThrowIfNull(ticket);
+        ticket.Origin = this;
         ArgumentNullException.ThrowIfNull(ticket);
         WorldCommandKind kind = ticket.Kind switch
         {

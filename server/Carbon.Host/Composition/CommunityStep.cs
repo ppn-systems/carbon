@@ -65,7 +65,7 @@ internal static class CommunityStep
         WorldDirectory world = worlds.Directory;
         return new AuctionService(
             stores.Stores.Auction,
-            world,
+            world.AuctionSteps,
             new AuctionOutboundSink(worlds.Wire.Sender),
             () => world.DefaultWorld.AuctionTerms,
             logger);
@@ -77,7 +77,7 @@ internal static class CommunityStep
         WorldDirectory world = worlds.Directory;
         MailService mail = new(
             stores.Stores.Mail,
-            world,
+            world.MailSteps,
             new MailOutboundSink(worlds.Wire.Sender),
             chat.Moderation,
             content.ChatRules.MaskedWords,

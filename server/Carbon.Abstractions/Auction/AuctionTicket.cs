@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items;
 using Carbon.Items.Containers;
+using Carbon.Abstractions.World;
 
 namespace Carbon.Abstractions.Auction;
 
@@ -12,7 +13,7 @@ namespace Carbon.Abstractions.Auction;
 /// One auction step between the auction side and the world (ADR-086 D7): the request, filled in by the world tick with who
 /// asks, what moves and the character record to save with it.
 /// </summary>
-public sealed class AuctionTicket
+public sealed class AuctionTicket : IPreparedTicket<AuctionTicket>
 {
     /// <summary>Gets the sender's connection.</summary>
     public required ulong ConnectionId { get; init; }
@@ -75,5 +76,5 @@ public sealed class AuctionTicket
     public bool Held { get; set; }
 
     /// <summary>Gets or sets the world that prepared the step.</summary>
-    public object? Origin { get; set; }
+    public IPreparedStepWorld<AuctionTicket>? Origin { get; set; }
 }
