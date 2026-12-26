@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 
 namespace Carbon.Desktop.Networking.Session;
@@ -20,7 +19,24 @@ internal sealed class SessionPartings(Lock worldGate)
     private readonly List<Line> _locked = [];
 
     /// <summary>Gets the lines, the ones without the lock first, as they run.</summary>
-    public IEnumerable<(string Who, Partings At)> Lines => _free.Concat(_locked).Select(static line => (line.Who, line.At));
+    public IReadOnlyList<(string Who, Partings At)> Lines
+    {
+        get
+        {
+            List<(string Who, Partings At)> lines = [];
+            foreach (Line line in _free)
+            {
+                lines.Add((line.Who, line.At));
+            }
+
+            foreach (Line line in _locked)
+            {
+                lines.Add((line.Who, line.At));
+            }
+
+            return lines;
+        }
+    }
 
     /// <summary>Lists what forgets without the world's lock, taking its own where it needs one.</summary>
     public SessionPartings Free(string who, Partings at, Action forget)

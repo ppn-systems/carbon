@@ -401,7 +401,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Free(nameof(AchievementSession), Gone | Partings.Entry | Partings.Return, _achievements.Reset)
             .Free(nameof(BountySession), Gone, _bounties.Reset)
             .Free(nameof(SocialSession), Gone, _social.Reset)
-            .Free("open mail", Partings.LinkLost, _mail.Close) // the unread count is polled again
+            .Free("openMail", Partings.LinkLost, _mail.Close) // the unread count is polled again
             .Free(nameof(MailSession), Partings.SignOut, _mail.Reset)
             .Free(nameof(AuctionSession), Gone, _auction.Close)
             .Free(nameof(TraderSession), Gone, _trading.Reset)
@@ -414,7 +414,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Free(nameof(DuelSession), Gone, _duels.Reset)
             .Free(nameof(GuildWarSession), Gone, _guildWars.Reset)
             .Free(nameof(PartySession), Gone, _party.Reset)
-            .Free("party pings", Partings.Journey, _party.ClearPings)
+            .Free("partyPings", Partings.Journey, _party.ClearPings)
             .Free(nameof(PetSession), Gone, _pets.Reset)
             .Free(nameof(DeathSession), Zone, _death.Reset)
             .Free(nameof(FishingSession), Zone, _fishing.Reset)
@@ -435,21 +435,21 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Free(nameof(TravelSession), Gone, _travel.Reset)
             .Free(nameof(DefenceSession), Zone, _defence.Reset)
             .Free(nameof(LightningSession), Zone, _lightning.Reset)
-            .Locked("queued world events", Partings.SignOut, _world.DiscardPending)
+            .Locked("queuedEvents", Partings.SignOut, _world.DiscardPending)
             .Locked("generation", Partings.SignOut, () => _ = _world.AdvanceGeneration())
             .Locked("figures", Gone | Partings.Entry | Partings.Return | Partings.Journey, _world.Entities.ForgetEverybody)
             .Locked("purse", Partings.Entry, _local.ResetWalletAndNeeds)
             .Locked("needs", Partings.Return, _local.ForgetWalletNumberAndNeeds)
             .Locked("zone", Partings.SignOut, _zone.ResetLocked)
-            .Locked("events to draw and notices", Partings.SignOut, _feedback.ClearLocked)
-            .Locked("changed chunks", Partings.SignOut | Partings.Arrival, _world.Changed.Clear)
-            .Locked("chunk requests", Partings.Arrival, _zone.ResetRequests)
+            .Locked("feedback", Partings.SignOut, _feedback.ClearLocked)
+            .Locked("changedChunks", Partings.SignOut | Partings.Arrival, _world.Changed.Clear)
+            .Locked("chunkRequests", Partings.Arrival, _zone.ResetRequests)
             .Locked("bag", Partings.SignOut, _filling.ForgetLocked)
             .Locked("prediction", Partings.SignOut, _movement.ResetLocked)
             .Locked("world", Partings.SignOut, _world.LeaveLocked)
             .Locked("construction", Partings.SignOut, _construction.ClearLocked)
             .Locked("comfort", Partings.SignOut, _comfort.ForgetLocked)
-            .Locked("own figure", Partings.SignOut, () =>
+            .Locked("ownFigure", Partings.SignOut, () =>
             {
                 _avatar.LeaveWorldLocked();
                 _avatar.VisualOffset = Vector2.Zero;
@@ -457,7 +457,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IWorldInboxSink
             .Locked("correction", Partings.SignOut | Partings.Arrival, _correction.Discard)
             .Locked("stamina", Partings.SignOut, () => _locomotion.Stamina.Reset(100f))
             .Locked("hero", Partings.SignOut, _local.Reset)
-            .Locked("sky of an earlier tick", Partings.Arrival, (in to) => _sky.DropOlderThan(to.ServerTick));
+            .Locked("earlierSky", Partings.Arrival, (in to) => _sky.DropOlderThan(to.ServerTick));
     }
 
     /// <summary>Gets who forgets when (tests).</summary>
