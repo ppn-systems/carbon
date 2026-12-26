@@ -251,7 +251,7 @@ public sealed class RiftOfferRecordingTests
     private static async Task ZonesAsync(StringBuilder text)
     {
         Script s = new(text, "every zone taken, at the last agree and at time up", 2);
-        s.FillZones();
+        s.Fixture.FillZones();
         await s.OpenAsync().ConfigureAwait(true);
         await s.SendAsync(s.Party[1], RiftAction.Agree).ConfigureAwait(true);
         s.Ticks(2);
@@ -259,7 +259,7 @@ public sealed class RiftOfferRecordingTests
         s = new Script(text, "every zone taken at time up", 3);
         await s.OpenAsync().ConfigureAwait(true);
         await s.SendAsync(s.Party[1], RiftAction.Agree).ConfigureAwait(true);
-        s.FillZones();
+        s.Fixture.FillZones();
         s.TimeUp();
     }
 
@@ -387,15 +387,6 @@ public sealed class RiftOfferRecordingTests
             }
 
             return hero;
-        }
-
-        public void FillZones()
-        {
-            for (int zone = 0; zone < 8; zone++)
-            {
-                _ = this.Fixture.Rift.Features.RiftAdmission!.TryReserveRift(
-                    1000L + zone, 1, RiftModifier.None, RiftModifier.None, [(Guid.NewGuid(), "Held"), (Guid.NewGuid(), "Held")]);
-            }
         }
 
         public void Ticks(int count)

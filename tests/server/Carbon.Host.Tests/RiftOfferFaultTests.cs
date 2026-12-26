@@ -1,0 +1,44 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Threading.Tasks;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Items;
+using FluentAssertions;
+using Xunit;
+using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
+
+namespace Carbon.Host.Tests;
+
+/// <summary>Offers that were left on a screen, hid another one or started when they must not.</summary>
+public sealed class RiftOfferFaultTests
+{
+    // The reply goes out after the pushes, so it is what the client's window keeps.
+    [Theory]
+    [InlineData(2, false, RiftPhase.Ended, RiftEndReason.Cancelled)]
+    [InlineData(3, false, RiftPhase.None, RiftEndReason.None)]
+    [InlineData(2, true, RiftPhase.None, RiftEndReason.None)]
+    public async Task Offer_TheAnswerThatClosesIt_DoesNotShowItAgain(int members, bool agreeWithZonesTaken, RiftPhase phase, RiftEndReason reason)
+    {
+        using RiftWorldFixture f = new();
+        Hero[] party = f.Party(members == 2 ? ["An", "Binh"] : ["An", "Binh", "Chi"]);
+        await f.SendAsync(party[0], RiftAction.Open, 1);
+        if (agreeWithZonesTaken)
+        {
+            f.FillZones();
+        }
+
+        RiftStatusSnapshot reply = default;
+        if (members == 3)
+        {
+            await f.SendAsync(party[1], RiftAction.Agree);
+            reply = await f.SendAsync(party[2], RiftAction.Decline);
+        }
+        else
+        {
+            reply = await f.SendAsync(party[1], agreeWithZonesTaken ? RiftAction.Agree : RiftAction.Decline);
+        }
+
+        reply.Status.Should().Be(Carbon.Contracts.Common.OpStatus.Ok);
+        (reply.Phase, reply.EndReason).Should().Be((phase, reason));
+    }
+}

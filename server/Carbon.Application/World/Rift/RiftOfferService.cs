@@ -365,7 +365,7 @@ internal sealed class RiftOfferService
             else if (characterId == offer.LeaderId)
             {
                 this.CancelRiftOfferLocked(offer, RiftEndReason.Cancelled);
-                return new RiftStatusSnapshot { Status = OpStatus.Ok, IsReply = true, Phase = RiftPhase.Ended, EndReason = RiftEndReason.Cancelled };
+                return Cancelled;
             }
             else
             {
@@ -373,21 +373,24 @@ internal sealed class RiftOfferService
                 member.HasDeclined = true;
             }
 
-            reply = this.RiftOfferStatusLocked(offer, self) with { IsReply = true };
             int agreed = offer.AgreedCount;
             bool allAnswered = offer.Members.TrueForAll(m => m.AgreedOn != 0UL || m.HasDeclined);
+            // The reply goes out last, so it must not show an offer this answer has closed.
             if (agreed >= RiftRules.MaxMembers || (allAnswered && agreed >= RiftRules.MinMembers))
             {
                 start = offer;
                 _ = _riftOffers.Remove(offer);
                 _ = _riftStarting.Add(offer.PartyId);
+                reply = new RiftStatusSnapshot { Status = OpStatus.Ok, IsReply = true };
             }
             else if (allAnswered)
             {
                 this.CancelRiftOfferLocked(offer, RiftEndReason.Cancelled);
+                reply = Cancelled;
             }
             else
             {
+                reply = this.RiftOfferStatusLocked(offer, self) with { IsReply = true };
                 this.PushRiftOfferLocked(offer);
             }
         }
@@ -399,6 +402,9 @@ internal sealed class RiftOfferService
 
         return reply;
     }
+
+    private static RiftStatusSnapshot Cancelled =>
+        new() { Status = OpStatus.Ok, IsReply = true, Phase = RiftPhase.Ended, EndReason = RiftEndReason.Cancelled };
 
     /// <summary>Counts the offers down, one world tick at a time.</summary>
     public void Step()

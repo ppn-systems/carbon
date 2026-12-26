@@ -74,7 +74,7 @@ Binh: Decline 0
   .. An RiftCancelled 
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. Binh RiftCancelled 
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh
+  <- reply: Status=Ok, IsReply=True, Phase=Ended, EndReason=Cancelled
      at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Solo=skyhaven
 An: Open 1
   .. Binh RiftOffered An
@@ -83,7 +83,7 @@ An: Open 1
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
      at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Solo=skyhaven
 Binh: Agree 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=3, Member0=An, Member1=Binh
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Fortified+Bodyguards] Binh=rift[Fortified+Bodyguards] Solo=skyhaven
 tick 1
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Binh
@@ -110,7 +110,7 @@ Binh: Query 0
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
      at An=skyhaven[ToxicFloor+Bodyguards] Binh=skyhaven[ToxicFloor+Bodyguards]
 Binh: Agree 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=3, Member0=An, Member1=Binh
+  <- reply: Status=Ok, IsReply=True
      at An=rift[ToxicFloor+Bodyguards] Binh=rift[ToxicFloor+Bodyguards]
 tick 1
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Binh
@@ -127,7 +127,7 @@ Binh: Decline 0
   .. An RiftCancelled 
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. Binh RiftCancelled 
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh
+  <- reply: Status=Ok, IsReply=True, Phase=Ended, EndReason=Cancelled
      at An=skyhaven[ToxicFloor+Bodyguards] Binh=skyhaven[ToxicFloor+Bodyguards]
 Binh: Query 0
   <- reply: Status=Ok, IsReply=True, MaxTier=1
@@ -144,7 +144,7 @@ Binh: Decline 0
   .. An RiftCancelled 
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. Binh RiftCancelled 
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=1, AwayMask=2, Member0=An, Member1=Binh
+  <- reply: Status=Ok, IsReply=True, Phase=Ended, EndReason=Cancelled
      at An=skyhaven[ToxicFloor+Bodyguards] Binh=skyhaven[ToxicFloor+Bodyguards]
 == 2: the leader declines
 An: Open 1
@@ -154,7 +154,7 @@ An: Open 1
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
      at An=skyhaven[ToxicFloor+Bodyguards] Binh=skyhaven[ToxicFloor+Bodyguards]
 Binh: Agree 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=3, Member0=An, Member1=Binh
+  <- reply: Status=Ok, IsReply=True
      at An=rift[ToxicFloor+Bodyguards] Binh=rift[ToxicFloor+Bodyguards]
 An: Decline 0
   <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
@@ -241,7 +241,7 @@ tick 1
   -> An Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
   -> #703 Status=Ok, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=1, Member0=An, Member1=Binh
 Binh: Agree 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=3, Member0=An, Member1=Binh
+  <- reply: Status=Ok, IsReply=True
      at An=rift[ToxicFloor+Bodyguards] Binh=rift[ToxicFloor+Bodyguards]
 tick 4
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Binh
@@ -440,7 +440,7 @@ Chi: Query 0
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=3, Member0=An, Member1=Binh, Member2=Chi
      at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
 Chi: Agree 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=7, Member0=An, Member1=Binh, Member2=Chi
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Fortified+Bodyguards] Binh=rift[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
 tick 2
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=3, Member0=An, Member1=Binh, Member2=Chi
@@ -475,7 +475,7 @@ Binh: Agree 0
      at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
 Chi: Decline 0
   -> Chi Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=3, AwayMask=4, Member0=An, Member1=Binh, Member2=Chi
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Fortified+Bodyguards] Binh=rift[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
 tick 2
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Binh
@@ -505,7 +505,7 @@ Chi: Decline 0
   .. Binh RiftCancelled 
   -> Chi Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. Chi RiftCancelled 
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=1, AwayMask=6, Member0=An, Member1=Binh, Member2=Chi
+  <- reply: Status=Ok, IsReply=True, Phase=Ended, EndReason=Cancelled
      at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
 == 3: the leader declines
 An: Open 1
@@ -552,7 +552,7 @@ Binh: Agree 0
      at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
 Chi: Agree 0
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=7, Member0=An, Member1=Binh, Member2=Chi
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards]
 tick 4
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Chi
@@ -626,7 +626,7 @@ Chi: Agree 0
   .. Binh RiftCancelled 
   -> Chi Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. Chi RiftCancelled 
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=7, Member0=An, Member1=Binh, Member2=Chi
+  <- reply: Status=Ok, IsReply=True
      at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
      at An=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards]
 == 3: the second member trades, before agreeing
@@ -758,7 +758,7 @@ Binh: Agree 0
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=3, AgreedMask=3, Member0=An, Member1=Binh, Member2=Chi
      at An=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards]
 Chi: Agree 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=7, Member0=An, Member1=Binh, Member2=Chi
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards] Binh=rift[Fortified+Bodyguards]
 tick 5
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=3, Member0=An, Member1=Binh, Member2=Chi
@@ -801,7 +801,7 @@ Binh: Agree 0
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=3, AgreedMask=3, Member0=An, Member1=Binh, Member2=Chi
      at An=skyhaven[Fortified+Bodyguards] Chi=skyhaven[Fortified+Bodyguards] Binh=skyhaven[Fortified+Bodyguards]
 Chi: Agree 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=2, MemberCount=3, AgreedMask=7, Member0=An, Member1=Binh, Member2=Chi
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Fortified+Bodyguards] Chi=rift[Fortified+Bodyguards] Binh=rift[Fortified+Bodyguards]
 tick 5
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Fortified, SecondModifier=Bodyguards, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=3, Member0=An, Member1=Binh, Member2=Chi
@@ -1224,7 +1224,7 @@ Dung: Query 0
      at An=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 Dung: Agree 0
   -> Em Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=15, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Regenerating+ToxicFloor] Binh=rift[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 tick 3
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=4, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung
@@ -1294,7 +1294,7 @@ Em: Decline 0
   -> Chi Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   -> Dung Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   -> Em Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=4, MemberCount=5, AgreedMask=3, AwayMask=28, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Regenerating+ToxicFloor] Binh=rift[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 tick 4
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=2, Member0=An, Member1=Binh
@@ -1350,7 +1350,7 @@ Em: Decline 0
   .. Dung RiftCancelled 
   -> Em Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   .. Em RiftCancelled 
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=4, MemberCount=5, AgreedMask=1, AwayMask=30, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True, Phase=Ended, EndReason=Cancelled
      at An=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 == 5: the leader declines
 An: Open 1
@@ -1422,7 +1422,7 @@ Chi: Agree 0
 Dung: Agree 0
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   -> Em Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=15, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 Em: Agree 0
   <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
@@ -1479,7 +1479,7 @@ Dung: Agree 0
      at An=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 Em: Agree 0
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=4, MemberCount=5, AgreedMask=29, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=rift[Regenerating+ToxicFloor]
 tick 4
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=4, Member0=An, Member1=Chi, Member2=Dung, Member3=Em
@@ -1539,7 +1539,7 @@ Dung: Agree 0
   -> An Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   -> Em Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=15, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 Em: Agree 0
   <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
@@ -1593,7 +1593,7 @@ Dung: Agree 0
 Em: Agree 0
   -> An Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
   -> Binh Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=4, MemberCount=5, AgreedMask=29, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=rift[Regenerating+ToxicFloor]
 tick 4
   -> Chi Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=3, Member0=Chi, Member1=Dung, Member2=Em
@@ -1655,7 +1655,7 @@ Dung: Agree 0
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=13, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
      at An=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 Em: Agree 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=4, MemberCount=5, AgreedMask=29, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=rift[Regenerating+ToxicFloor]
 tick 3
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=4, Member0=An, Member1=Chi, Member2=Dung, Member3=Em
@@ -1713,7 +1713,7 @@ Dung: Agree 0
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=13, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
      at An=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 Em: Agree 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=4, MemberCount=5, AgreedMask=29, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=rift[Regenerating+ToxicFloor]
 tick 3
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=4, Member0=An, Member1=Chi, Member2=Dung, Member3=Em
@@ -1787,7 +1787,7 @@ Chi: Agree 0
      at An=skyhaven[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor]
 Dung: Agree 0
   -> Em Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=15, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor] Binh=rift[Regenerating+ToxicFloor]
 Em: Agree 0
   <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
@@ -1856,7 +1856,7 @@ Chi: Agree 0
      at An=skyhaven[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor]
 Dung: Agree 0
   -> Em Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=15, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor] Binh=rift[Regenerating+ToxicFloor]
 Em: Agree 0
   <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
@@ -1926,7 +1926,7 @@ Dung: Agree 0
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=13, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
      at An=skyhaven[Regenerating+ToxicFloor] Binh=overworld[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 Em: Agree 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=4, MemberCount=5, AgreedMask=29, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Regenerating+ToxicFloor] Binh=overworld[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=rift[Regenerating+ToxicFloor]
 tick 3
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=4, Member0=An, Member1=Chi, Member2=Dung, Member3=Em
@@ -1985,7 +1985,7 @@ Dung: Agree 0
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=13, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
      at An=skyhaven[Regenerating+ToxicFloor] Binh=overworld[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 Em: Agree 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=4, MemberCount=5, AgreedMask=29, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Regenerating+ToxicFloor] Binh=overworld[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=rift[Regenerating+ToxicFloor]
 tick 3
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=4, Member0=An, Member1=Chi, Member2=Dung, Member3=Em
@@ -2057,7 +2057,7 @@ Dung: Agree 0
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=13, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
      at An=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 Em: Agree 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=4, MemberCount=5, AgreedMask=29, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=rift[Regenerating+ToxicFloor]
 tick 3
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=4, Member0=An, Member1=Chi, Member2=Dung, Member3=Em
@@ -2121,7 +2121,7 @@ Dung: Agree 0
   <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=13, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
      at An=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 Em: Agree 0
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=4, MemberCount=5, AgreedMask=29, AwayMask=2, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=rift[Regenerating+ToxicFloor]
 tick 3
   -> An Status=Ok, Phase=Run, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, Room=1, MonstersLeft=5, SecondsLeft=120, MemberCount=4, Member0=An, Member1=Chi, Member2=Dung, Member3=Em
@@ -2302,7 +2302,7 @@ Chi: Agree 0
      at An=skyhaven[Regenerating+ToxicFloor] Binh=skyhaven[Regenerating+ToxicFloor] Chi=skyhaven[Regenerating+ToxicFloor] Dung=skyhaven[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 Dung: Agree 0
   -> Em Status=Ok, Phase=Ended, EndReason=Cancelled, Tier=1
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=Regenerating, SecondModifier=ToxicFloor, SecondsLeft=3, MaxTier=1, SelfIndex=3, MemberCount=5, AgreedMask=15, Member0=An, Member1=Binh, Member2=Chi, Member3=Dung, Member4=Em
+  <- reply: Status=Ok, IsReply=True
      at An=rift[Regenerating+ToxicFloor] Binh=rift[Regenerating+ToxicFloor] Chi=rift[Regenerating+ToxicFloor] Dung=rift[Regenerating+ToxicFloor] Em=skyhaven[Regenerating+ToxicFloor]
 Em: Agree 0
   <- reply: Status=Invalid, Error=InvalidRequest, IsReply=True
@@ -2531,7 +2531,7 @@ Binh: Agree 0
   .. An RiftFull 
   -> Binh Status=Ok, Phase=Ended, EndReason=Full, Tier=1
   .. Binh RiftFull 
-  <- reply: Status=Ok, IsReply=True, Phase=Offer, Tier=1, Level=10, FirstModifier=ToxicFloor, SecondModifier=Bodyguards, SecondsLeft=3, MaxTier=1, SelfIndex=1, MemberCount=2, AgreedMask=3, Member0=An, Member1=Binh
+  <- reply: Status=Ok, IsReply=True
      at An=skyhaven[ToxicFloor+Bodyguards] Binh=skyhaven[ToxicFloor+Bodyguards]
 == every zone taken at time up
 An: Open 1
