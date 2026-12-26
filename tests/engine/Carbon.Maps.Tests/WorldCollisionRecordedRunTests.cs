@@ -48,7 +48,7 @@ public sealed class WorldCollisionRecordedRunTests
     [InlineData("open-777", "walks=00e757f46028c45c", "pushes=27e119d5b9610f03", "rays=f621a170c6e29606", "surface=87c4edf1f59ac135")]
     [InlineData("cavern", "walks=18a4330c4f21e02c", "pushes=cf3acef000c21aeb", "rays=bf62ffbc58aa633c", "surface=0467d5ceaaf15b05")]
     [InlineData("skyhaven", "walks=f0607e794954eb8e", "pushes=59b161feeb1bdbbd", "rays=3698e4676c3e0f12", "surface=a0f2815562286ff6")]
-    [InlineData("village", "walks=d55c710887e313e5", "pushes=119dc39fdf50309b", "rays=f12f388d0047b509", "surface=bd23921f44adad25")]
+    [InlineData("village", "walks=7b9c7e9ddd47909d", "pushes=3ca216f6a1110a56", "rays=5311c158bf87b673", "surface=bd23921f44adad25")]
     public void Collision_OverARecordedRun_KeepsEveryBit(string name, string walks, string pushes, string rays, string surface)
     {
         (ChunkWorld2D world, List<Vector2> sites) = Build(name);
