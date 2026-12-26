@@ -23,7 +23,7 @@ internal sealed class AccountPasswordInteraction(SettingsWindow window, Func<str
         : this(
             hud.SettingsWindow,
             flow.SignIns.ChangePasswordAsync,
-            (text, isError) => hud.PushNotification(text, isError ? NoticeTone.Warning : NoticeTone.Info))
+            (text, isError) => hud.Toasts.Push(text, isError ? NoticeTone.Warning : NoticeTone.Info))
     {
     }
 

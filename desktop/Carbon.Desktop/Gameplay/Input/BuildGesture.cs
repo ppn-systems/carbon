@@ -58,7 +58,7 @@ internal sealed class BuildGesture(IWorldSession session, HudOverlayRenderer hud
     {
         if (press.HudShown && press.Input.ScrollSlotDelta != 0)
         {
-            _ = hud.BuildPalette.TryHandleBuildPaletteWheel(session, press.Input.MouseScreenPosition, press.Input.ScrollSlotDelta, press.Width, press.Height);
+            _ = hud.Elements.BuildPalette.TryHandleBuildPaletteWheel(session, press.Input.MouseScreenPosition, press.Input.ScrollSlotDelta, press.Width, press.Height);
         }
     }
 

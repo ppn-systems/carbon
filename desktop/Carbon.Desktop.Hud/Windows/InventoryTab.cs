@@ -31,6 +31,18 @@ public sealed class InventoryTab : HudPlayerTab
     /// <summary>Gets or sets the bag slot carried by the cursor, or <c>-1</c>.</summary>
     public int CarriedSlot { get; set; } = -1;
 
+    /// <summary>Gets the split/confirm dialog's state (ADR-020).</summary>
+    public InventoryDialogState Dialog => _widget.Question.State;
+
+    /// <summary>Gets the window-pixel centre of slot <paramref name="slotIndex"/> (screenshot previews).</summary>
+    public Vector2 SlotCenter(int slotIndex, int windowWidth, int windowHeight)
+    {
+        (_, int width, int height) = _surface.ToCanvas(Vector2.Zero, windowWidth, windowHeight);
+        PlayerModalLayout layout = InventoryModalLayout.Compute(width, height, showCreativeCatalog: false);
+        RectangleF rect = InventoryModalLayout.GetSlotRect(in layout, slotIndex);
+        return _surface.Resources.UiScale.ToWindow(new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f)));
+    }
+
     /// <summary>Gets the Creative Mode item catalog state (ADR-078).</summary>
     internal CreativeCatalogState Creative { get; } = new();
 

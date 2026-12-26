@@ -41,11 +41,11 @@ public sealed class HudInputRoutingTests : IDisposable
     [Fact]
     public void TryHitTestHotbar_HiddenHud_HitsNothing()
     {
-        List<Vector2> hits = Hits(p => _hud.Hotbar.TryHitTestHotbar(p, Width, Height, out _));
+        List<Vector2> hits = Hits(p => _hud.Elements.Hotbar.TryHitTestHotbar(p, Width, Height, out _));
         hits.Should().NotBeEmpty("the hotbar is on screen");
 
         _state.IsVisible = false;
-        hits.FindAll(p => _hud.Hotbar.TryHitTestHotbar(p, Width, Height, out _)).Should().BeEmpty();
+        hits.FindAll(p => _hud.Elements.Hotbar.TryHitTestHotbar(p, Width, Height, out _)).Should().BeEmpty();
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class HudInputRoutingTests : IDisposable
         List<byte> slots = new();
         foreach (Vector2 p in Grid())
         {
-            if (_hud.Hotbar.TryHitTestHotbar(p, Width, Height, out byte slot) && !slots.Contains(slot))
+            if (_hud.Elements.Hotbar.TryHitTestHotbar(p, Width, Height, out byte slot) && !slots.Contains(slot))
             {
                 slots.Add(slot);
             }
@@ -66,14 +66,14 @@ public sealed class HudInputRoutingTests : IDisposable
     [Fact]
     public void TryHitTestMinimap_ModalOpenOrHidden_HitsNothing()
     {
-        List<Vector2> hits = Hits(p => _hud.MinimapPanel.TryHitTestMinimap(p, Width));
+        List<Vector2> hits = Hits(p => _hud.Elements.Minimap.TryHitTestMinimap(p, Width));
         hits.Should().NotBeEmpty("the minimap is on screen");
 
         _hud.State.Windows.Open(_hud.ForgeWindow);
-        hits.FindAll(p => _hud.MinimapPanel.TryHitTestMinimap(p, Width)).Should().BeEmpty("a modal covers the HUD");
+        hits.FindAll(p => _hud.Elements.Minimap.TryHitTestMinimap(p, Width)).Should().BeEmpty("a modal covers the HUD");
         _hud.State.Windows.Close(_hud.ForgeWindow);
         _state.IsVisible = false;
-        hits.FindAll(p => _hud.MinimapPanel.TryHitTestMinimap(p, Width)).Should().BeEmpty();
+        hits.FindAll(p => _hud.Elements.Minimap.TryHitTestMinimap(p, Width)).Should().BeEmpty();
     }
 
     [Fact]

@@ -238,7 +238,7 @@ public sealed class DeathScreenTests : IDisposable
         RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Starvation, 0) };
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
         this.Wake(session);
-        RectangleF button = _hud.DeathScreenPanel.GetRespawnButtonRect(Width, Height);
+        RectangleF button = _hud.Elements.DeathScreen.GetRespawnButtonRect(Width, Height);
 
         DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, new Vector2(10f, 10f), Width, Height).Should().BeTrue();
         session.Commands.Should().BeEmpty("a click outside the button does nothing");
@@ -254,7 +254,7 @@ public sealed class DeathScreenTests : IDisposable
         RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Monster, 40, ReviveDiamonds: 3), LocalPlayerDiamonds = 2 };
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
         this.Wake(session);
-        RectangleF reviveBtn = _hud.DeathScreenPanel.GetReviveInPlaceButtonRect(Width, Height);
+        RectangleF reviveBtn = _hud.Elements.DeathScreen.GetReviveInPlaceButtonRect(Width, Height);
         Vector2 center = new(reviveBtn.X + (reviveBtn.Width * 0.5f), reviveBtn.Y + (reviveBtn.Height * 0.5f));
 
         DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, center, Width, Height).Should().BeTrue();
@@ -281,7 +281,7 @@ public sealed class DeathScreenTests : IDisposable
     {
         RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Monster, 40) };
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
-        _hud.DeathScreenPanel.Step(new HudStep(session, 1f / 60f, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
+        _hud.Elements.DeathScreen.Step(new HudStep(session, 1f / 60f, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
 
         _hud.Input.MoveFocus(session, backwards: false, Width, Height);
         _hud.Input.TryGetFocusPoint(session, Width, Height, out _).Should().BeFalse("no button is shown yet");
@@ -296,10 +296,10 @@ public sealed class DeathScreenTests : IDisposable
     {
         foreach (float frameDt in (float[])[1f / 60f, DeathMotion.FallSeconds + DeathMotion.RiseSeconds])
         {
-            _hud.DeathScreenPanel.Step(new HudStep(session, frameDt, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
+            _hud.Elements.DeathScreen.Step(new HudStep(session, frameDt, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
         }
 
-        _hud.DeathScreenPanel.TakesConfirm.Should().BeTrue();
+        _hud.Elements.DeathScreen.TakesConfirm.Should().BeTrue();
     }
 
     // Completes the server's answer so the session's continuation runs here, at once. Under xUnit's AsyncTestSyncContext,

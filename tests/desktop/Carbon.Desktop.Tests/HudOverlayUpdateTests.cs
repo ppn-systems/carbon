@@ -49,9 +49,9 @@ public sealed class HudOverlayUpdateTests : IDisposable
         _world.ActiveCharacterId.Returns(character);
         _state.IsVisible = false;
 
-        _hud.Update(_world, 1280, 720, 0.016f);
+        _hud.Stepper.Update(_world, 1280, 720, 0.016f);
 
-        _hud.Marks.IsFavorite(7).Should().BeTrue();
+        _hud.State.Marks.IsFavorite(7).Should().BeTrue();
     }
 
     [Theory]
@@ -64,7 +64,7 @@ public sealed class HudOverlayUpdateTests : IDisposable
         _state.IsVisible = visible;
         _world.IsReady.Returns(worldReady);
 
-        _hud.Update(_world, width, height, 0.5f);
+        _hud.Stepper.Update(_world, width, height, 0.5f);
 
         _hud.State.Windows.Transition.IsVisible.Should().BeFalse("the open animation must not step while guarded");
         _state.Windows.Displayed.Should().BeNull();

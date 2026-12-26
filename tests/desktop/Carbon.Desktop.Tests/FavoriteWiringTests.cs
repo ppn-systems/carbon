@@ -64,7 +64,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
             Substitute.For<IVectorArtLibrary>(), _state);
         InventoryInputController controller = new(_world);
-        controller.AttachHud(hud);
+        controller.AttachHud(hud.InventoryInput);
 
         controller.RequestQuickStack();
 

@@ -62,9 +62,9 @@ internal sealed class GameplayHotkeyRouter
                     _state.Windows.Close(_hud.SocialWindow);
                 }
             }
-            else if (top == _hud.PlayerWindow && _hud.InventoryDialog.IsOpen)
+            else if (top == _hud.PlayerWindow && _hud.InventoryTab.Dialog.IsOpen)
             {
-                _hud.InventoryDialog.Close();
+                _hud.InventoryTab.Dialog.Close();
             }
             else if (top == _hud.PlayerWindow && _hud.CraftingTab.IsCapturingText)
             {
@@ -74,7 +74,7 @@ internal sealed class GameplayHotkeyRouter
             {
                 _hud.InventoryTab.Creative.SearchInput.IsFocused = false;
             }
-            else if (_hud.StatusStrip.CloseStatusEffectDetails())
+            else if (_hud.Elements.StatusStrip.CloseStatusEffectDetails())
             {
                 // ADR-029: Esc closes the status effect details first.
             }

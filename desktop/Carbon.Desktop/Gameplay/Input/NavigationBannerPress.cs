@@ -9,5 +9,5 @@ namespace Carbon.Desktop.Gameplay.Input;
 internal sealed class NavigationBannerPress(IWorldSession session, HudOverlayRenderer hud) : IPressHandler
 {
     public bool TryHandle(in WorldPress press) =>
-        press.HudShown && hud.MinimapPanel.TryHandleMinimapNavigationBannerClick(session, press.Input.MouseScreenPosition, press.Width);
+        press.HudShown && hud.Elements.Minimap.TryHandleMinimapNavigationBannerClick(session, press.Input.MouseScreenPosition, press.Width);
 }

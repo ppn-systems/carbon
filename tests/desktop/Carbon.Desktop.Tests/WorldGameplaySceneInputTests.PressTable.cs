@@ -466,23 +466,23 @@ public sealed partial class WorldGameplaySceneInputTests
             case PressOn.PingHeld:
                 return s_ground;
             case PressOn.Banner:
-                hud.Explored.Way.RecordDeath(_player + new Vector2(900f, 0f), 32f);
-                hud.Explored.Way.TrackDeath(true);
+                hud.Map.Explored.Way.RecordDeath(_player + new Vector2(900f, 0f), 32f);
+                hud.Map.Explored.Way.TrackDeath(true);
                 return this.FindPoint(this.BannerAt);
             case PressOn.Radar:
-                return this.FindPoint(p => hud.MinimapPanel.TryHitTestMinimap(p, 1280));
+                return this.FindPoint(p => hud.Elements.Minimap.TryHitTestMinimap(p, 1280));
             case PressOn.Palette:
                 palette.IsOpen = true;
-                return this.FindPoint(p => hud.BuildPalette.IsOverBuildPalette(p, 1280, 720));
+                return this.FindPoint(p => hud.Elements.BuildPalette.IsOverBuildPalette(p, 1280, 720));
             case PressOn.Status:
                 _session.LocalStatusEffects.Returns(new List<LocalStatusEffect> { new(1, 1, 30f, 60f, 1f, 0, 0) });
-                return this.FindPoint(p => hud.StatusStrip.IsOverStatusStrip(_fake, p, 1280));
+                return this.FindPoint(p => hud.Elements.StatusStrip.IsOverStatusStrip(_fake, p, 1280));
             case PressOn.Hotbar:
-                return this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+                return this.FindPoint(p => hud.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
             case PressOn.SkillBar:
                 _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
                 _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
-                return this.FindPoint(p => hud.SkillBar.TryHitTestSkill(_fake, p, 1280, 720, out _));
+                return this.FindPoint(p => hud.Elements.SkillBar.TryHitTestSkill(_fake, p, 1280, 720, out _));
             case PressOn.PlaceOne:
             case PressOn.PlaceLine:
                 palette.SelectStructure(StructureKind.WoodWall, StructureCategory.Wall);
@@ -527,31 +527,31 @@ public sealed partial class WorldGameplaySceneInputTests
                 return s_ground;
             case PressOn.CreativeWallUnderHud:
                 _session.IsLocalPlayerCreative.Returns(true);
-                Vector2 over = this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+                Vector2 over = this.FindPoint(p => hud.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
                 this.Wall(_camera.ScreenToWorld(in over));
                 return over;
             case PressOn.ToolOverStatus:
                 palette.SelectOrderTool(BuildToolMode.Demolish);
                 _session.LocalStatusEffects.Returns(new List<LocalStatusEffect> { new(1, 1, 30f, 60f, 1f, 0, 0) });
-                return this.FindPoint(p => hud.StatusStrip.IsOverStatusStrip(_fake, p, 1280));
+                return this.FindPoint(p => hud.Elements.StatusStrip.IsOverStatusStrip(_fake, p, 1280));
             case PressOn.HammerOverSkillBar:
                 _fake.Inventory[0] = new ItemSlot(219U, 1);
                 _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
                 _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
-                return this.FindPoint(p => hud.SkillBar.TryHitTestSkill(_fake, p, 1280, 720, out _));
+                return this.FindPoint(p => hud.Elements.SkillBar.TryHitTestSkill(_fake, p, 1280, 720, out _));
             case PressOn.PingHeldPlacing:
                 palette.SelectStructure(StructureKind.WoodWall, StructureCategory.Wall);
                 palette.DrawMode = BuildDrawMode.SingleTile;
                 return s_ground;
             case PressOn.PingHeldOverHotbar:
-                return this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+                return this.FindPoint(p => hud.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
             case PressOn.PlaceOverHotbar:
                 palette.SelectStructure(StructureKind.WoodWall, StructureCategory.Wall);
                 palette.IsOpen = false;
-                return this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+                return this.FindPoint(p => hud.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
             case PressOn.ToolOverHotbar:
                 palette.SelectOrderTool(BuildToolMode.Demolish);
-                return this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+                return this.FindPoint(p => hud.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
             case PressOn.ToolWithHammer:
                 _fake.Inventory[0] = new ItemSlot(219U, 1);
                 palette.SelectOrderTool(BuildToolMode.Demolish);
@@ -578,15 +578,15 @@ public sealed partial class WorldGameplaySceneInputTests
                 return this.Stand(NpcCapabilities.Auction, far: false);
             case PressOn.PingButtonOnRadar:
                 _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Ping, InputBinding.Of(InputButton.Middle));
-                return this.FindPoint(p => hud.MinimapPanel.TryHitTestMinimap(p, 1280));
+                return this.FindPoint(p => hud.Elements.Minimap.TryHitTestMinimap(p, 1280));
             case PressOn.CreativeOnRadar:
                 _session.IsLocalPlayerCreative.Returns(true);
-                Vector2 radar = this.FindPoint(p => hud.MinimapPanel.TryHitTestMinimap(p, 1280));
+                Vector2 radar = this.FindPoint(p => hud.Elements.Minimap.TryHitTestMinimap(p, 1280));
                 this.Wall(_camera.ScreenToWorld(in radar));
                 return radar;
             case PressOn.StatusOpenOverHotbar:
                 this.OpenStatusDetails();
-                return this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+                return this.FindPoint(p => hud.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
             case PressOn.StatusOpenOverPalette:
                 this.OpenStatusDetails();
                 palette.IsOpen = true;
@@ -594,7 +594,7 @@ public sealed partial class WorldGameplaySceneInputTests
             case PressOn.PingHeldOverSkillBar:
                 _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;
                 _session.GetSkillRank(SkillCatalog.WhirlwindId).Returns((byte)1);
-                return this.FindPoint(p => hud.SkillBar.TryHitTestSkill(_fake, p, 1280, 720, out _));
+                return this.FindPoint(p => hud.Elements.SkillBar.TryHitTestSkill(_fake, p, 1280, 720, out _));
             case PressOn.ToolOnTalkGoal:
                 palette.SelectOrderTool(BuildToolMode.Demolish);
                 _fake.TalkGoals.Add(NpcArchetype);
@@ -617,7 +617,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 this.Wall(_camera.ScreenToWorld(in border));
                 return border;
             case PressOn.HiddenHud:
-                Vector2 slot = this.FindPoint(p => hud.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
+                Vector2 slot = this.FindPoint(p => hud.Elements.Hotbar.TryHitTestHotbar(p, 1280, 720, out _));
                 this.Hud.IsVisible = false;
                 return slot;
             case PressOn.Auction:
@@ -705,12 +705,12 @@ public sealed partial class WorldGameplaySceneInputTests
     private bool BannerAt(Vector2 point)
     {
         HudOverlayRenderer hud = _scene.HudRenderer!;
-        bool hit = hud.MinimapPanel.TryHandleMinimapNavigationBannerClick(_fake, point, 1280);
+        bool hit = hud.Elements.Minimap.TryHandleMinimapNavigationBannerClick(_fake, point, 1280);
         if (hit)
         {
             _scene.HudRenderer!.State.Windows.CloseAll();
-            hud.Explored.Way.RecordDeath(_player + new Vector2(900f, 0f), 32f);
-            hud.Explored.Way.TrackDeath(true);
+            hud.Map.Explored.Way.RecordDeath(_player + new Vector2(900f, 0f), 32f);
+            hud.Map.Explored.Way.TrackDeath(true);
         }
 
         return hit;
@@ -720,29 +720,29 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         HudOverlayRenderer hud = _scene.HudRenderer!;
         Vector2 aside = new(8f, 0f);
-        return !hud.Hotbar.TryHitTestHotbar(point, 1280, 720, out _) &&
-            hud.Hotbar.TryHitTestHotbar(point - aside, 1280, 720, out _) && hud.Hotbar.TryHitTestHotbar(point + aside, 1280, 720, out _);
+        return !hud.Elements.Hotbar.TryHitTestHotbar(point, 1280, 720, out _) &&
+            hud.Elements.Hotbar.TryHitTestHotbar(point - aside, 1280, 720, out _) && hud.Elements.Hotbar.TryHitTestHotbar(point + aside, 1280, 720, out _);
     }
 
     private bool IsOnSkillBarBorder(Vector2 point)
     {
         HudOverlayRenderer hud = _scene.HudRenderer!;
-        return hud.SkillBar.IsOverSkillBar(_fake, point, 1280, 720) && !hud.SkillBar.TryHitTestSkill(_fake, point, 1280, 720, out _);
+        return hud.Elements.SkillBar.IsOverSkillBar(_fake, point, 1280, 720) && !hud.Elements.SkillBar.TryHitTestSkill(_fake, point, 1280, 720, out _);
     }
 
     private void OpenStatusDetails()
     {
         HudOverlayRenderer hud = _scene.HudRenderer!;
         _session.LocalStatusEffects.Returns(new List<LocalStatusEffect> { new(1, 1, 30f, 60f, 1f, 0, 0) });
-        Vector2 icon = this.FindPoint(p => hud.StatusStrip.IsOverStatusStrip(_fake, p, 1280));
-        hud.StatusStrip.TryHandleStatusStripClick(_fake, icon, 1280).Should().BeTrue();
+        Vector2 icon = this.FindPoint(p => hud.Elements.StatusStrip.IsOverStatusStrip(_fake, p, 1280));
+        hud.Elements.StatusStrip.TryHandleStatusStripClick(_fake, icon, 1280).Should().BeTrue();
     }
 
     // The palette's demolish button, found by clicking; the palette is left open with no order armed.
     private bool DemolishOrderAt(Vector2 point)
     {
         BuildPaletteState palette = this.Hud.BuildPalette;
-        _ = _scene.HudRenderer!.BuildPalette.TryHandleBuildPaletteClick(_fake, point, 1280, 720);
+        _ = _scene.HudRenderer!.Elements.BuildPalette.TryHandleBuildPaletteClick(_fake, point, 1280, 720);
         bool hit = palette.ToolMode == BuildToolMode.Demolish;
         palette.SelectOrderTool(BuildToolMode.None);
         palette.IsOpen = true;

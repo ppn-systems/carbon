@@ -106,7 +106,7 @@ public sealed class WindowFrameTests : IAsyncDisposable
     public void InventoryCloseButton_Click_ClosesTheWindow()
     {
         InventoryInputController controller = new(_session);
-        controller.AttachHud(_hud);
+        controller.AttachHud(_hud.InventoryInput);
         Vector2 close = this.OpenInventoryAndGetCloseCenter();
 
         _hud.Input.TryHitTestModalCloseButton(close, Width, Height).Should().BeTrue();
@@ -122,7 +122,7 @@ public sealed class WindowFrameTests : IAsyncDisposable
         Vector2 close = this.OpenInventoryAndGetCloseCenter();
         _hud.InventoryTab.CarriedSlot = PlayerInventoryLayout.BackpackStart;
 
-        ((IInventoryInputHud)_hud).IsPointInActiveModal(close, Width, Height).Should().BeTrue();
+        _hud.InventoryInput.IsPointInActiveModal(close, Width, Height).Should().BeTrue();
     }
 
     private Vector2 OpenInventoryAndGetCloseCenter()

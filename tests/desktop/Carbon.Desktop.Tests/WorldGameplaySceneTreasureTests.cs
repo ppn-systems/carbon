@@ -25,7 +25,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Frame();
         HudOverlayRenderer hud = _scene.HudRenderer!;
         hud.UiScale.Resize(1280, 720);
-        float top = hud.GetTreasureTrackerTop(hud.UiScale.CanvasWidth);
+        float top = hud.Elements.Column.TreasureTrackerTop(hud.UiScale.CanvasWidth);
 
         this.Click(MouseButton.Left, this.Screen(TreasureTrackerWidget.DigRect(hud.UiScale.CanvasWidth, top)));
         this.Click(MouseButton.Left, this.Screen(TreasureTrackerWidget.GiveUpRect(hud.UiScale.CanvasWidth, top)));

@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Hud;
 namespace Carbon.Desktop.Hud.Inventory;
 
 /// <summary>
-/// The slice of <see cref="HudOverlayRenderer"/> that inventory input reads and drives: hit tests, the split/confirm
+/// The slice of the HUD that inventory input reads and drives: hit tests, the split/confirm
 /// dialog, the carried-slot highlight and toasts. Lets the input controller be exercised without an OpenGL device.
 /// </summary>
 public interface IInventoryInputHud

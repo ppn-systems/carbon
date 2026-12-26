@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Hud.StatusEffects;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 
 using System;
@@ -60,6 +61,17 @@ public sealed class StatusEffectsElement : HudElementView
         _strip.ShowMinimap = _surface.Settings.Display.ShowMinimap;
         return _strip.IsOver(mouseScreenPos, world.LocalStatusEffects, viewportWidth);
     }
+
+    /// <summary>Gets the window-pixel centre of status icon <paramref name="index"/> (screenshot previews).</summary>
+    public Vector2 IconCenter(int index, int windowWidth)
+    {
+        (_, int width) = _surface.ToCanvas(Vector2.Zero, windowWidth);
+        RectangleF icon = StatusEffectStripLayout.Icon(index, width, _surface.Settings.Display.ShowMinimap, _strip.ColumnInset);
+        return _surface.Resources.UiScale.ToWindow(new Vector2(icon.X + (icon.Width * 0.5f), icon.Y + (icon.Height * 0.5f)));
+    }
+
+    /// <summary>Opens the details of <paramref name="effectId"/> (screenshot previews).</summary>
+    public void OpenDetails(ushort effectId) => _strip.Open(effectId);
 
     /// <summary>Closes the status effect details panel; returns whether it was open (Esc).</summary>
     public bool CloseStatusEffectDetails() => _strip.Close();

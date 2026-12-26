@@ -43,7 +43,7 @@ internal sealed class WorldModalInputRouter(
     /// <summary>Saves the pack choices once the pause menu no longer shows its mods page, whichever way it was left.</summary>
     public void SaveModChoicesOnLeave(bool leavingWorld = false)
     {
-        if (hud.ModSettings.IsDirty && (leavingWorld || !(hud.SettingsWindow.IsOpen && hud.SettingsWindow.Widget.CurrentPage == SettingsPage.Mods)))
+        if (hud.SettingsWindow.Widget.Mods.State.IsDirty && (leavingWorld || !(hud.SettingsWindow.IsOpen && hud.SettingsWindow.Widget.CurrentPage == SettingsPage.Mods)))
         {
             this.SaveModChoices();
         }
@@ -55,18 +55,18 @@ internal sealed class WorldModalInputRouter(
         {
             try
             {
-                ModToggleStore.Save(modsDir, hud.ModSettings.BuildToggleDocument());
+                ModToggleStore.Save(modsDir, hud.SettingsWindow.Widget.Mods.State.BuildToggleDocument());
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 Console.Error.WriteLine($"[Mods] Could not write the pack choices: {ex.Message}");
-                hud.PushNotification(GameText.Get("settings.mods_save_failed"), NoticeTone.Warning);
-                hud.ModSettings.Load(modsDir, session.ServerModAssets?.ServerMods ?? [], session.IsConnected);
+                hud.Toasts.Push(GameText.Get("settings.mods_save_failed"), NoticeTone.Warning);
+                hud.SettingsWindow.Widget.Mods.State.Load(modsDir, session.ServerModAssets?.ServerMods ?? [], session.IsConnected);
                 return;
             }
         }
 
-        hud.ModSettings.MarkSaved();
+        hud.SettingsWindow.Widget.Mods.State.MarkSaved();
         flow.Mods.ReloadLocalModAssets();
     }
 
@@ -118,7 +118,7 @@ internal sealed class WorldModalInputRouter(
         }
         else if (act == SettingsModalAction.LockedGameModeAttempt)
         {
-            hud.PushNotification(GameText.Get("settings.gamemode_requires_cheats"), NoticeTone.Warning);
+            hud.Toasts.Push(GameText.Get("settings.gamemode_requires_cheats"), NoticeTone.Warning);
         }
         else if (act == SettingsModalAction.ToggleLocalGameMode && flow.Target.IsSingleplayer && hudState.LocalCheatsEnabled)
         {
@@ -127,7 +127,7 @@ internal sealed class WorldModalInputRouter(
                 : Carbon.Contracts.Common.GameMode.Creative;
             if (flow.LocalWorld.TrySetGameMode(nextMode))
             {
-                hud.PushNotification(
+                hud.Toasts.Push(
                     GameText.Get(nextMode == Carbon.Contracts.Common.GameMode.Creative
                         ? "settings.gamemode_switched_creative"
                         : "settings.gamemode_switched_survival"),
@@ -158,11 +158,11 @@ internal sealed class WorldModalInputRouter(
             {
                 // The running world has the change already; only the file is behind.
                 Console.Error.WriteLine($"[Worlds] Could not write the world: {ex.Message}");
-                hud.PushNotification(GameText.Get("singleplayer.status.save_failed"), NoticeTone.Warning);
+                hud.Toasts.Push(GameText.Get("singleplayer.status.save_failed"), NoticeTone.Warning);
                 hudState.LocalCheatsEnabled = nextCheats;
                 hudState.LocalCheatsUsed |= nextCheats;
             }
-            hud.PushNotification(
+            hud.Toasts.Push(
                 GameText.Get(nextCheats ? "settings.local_cheats_enabled" : "settings.local_cheats_disabled"),
                 NoticeTone.Info);
         }
@@ -175,19 +175,19 @@ internal sealed class WorldModalInputRouter(
             return;
         }
 
-        if (hud.InventoryDialog.IsOpen)
+        if (hud.InventoryTab.Dialog.IsOpen)
         {
-            hud.InventoryDialog.Adjust(-scrollSlotDelta);
+            hud.InventoryTab.Dialog.Adjust(-scrollSlotDelta);
         }
         else if (this.WindowTookWheel(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
         {
             // The window on top used the wheel.
         }
-        else if (hud.ChatPanel.HandleChatScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
+        else if (hud.Elements.Chat.HandleChatScroll(scrollSlotDelta, mouseScreenPosition, windowWidth, windowHeight))
         {
             // The wheel over the chat panel scrolls its history (ADR-058).
         }
-        else if (hud.MinimapPanel.TryZoomMinimap(mouseScreenPosition, -scrollSlotDelta, windowWidth))
+        else if (hud.Elements.Minimap.TryZoomMinimap(mouseScreenPosition, -scrollSlotDelta, windowWidth))
         {
             // The wheel over the minimap zooms it instead of cycling the hotbar.
         }
@@ -200,7 +200,7 @@ internal sealed class WorldModalInputRouter(
 
     public void HandlePlayerModalInput(in DesktopInputFrame input, int windowWidth, int windowHeight)
     {
-        if (hud.InventoryDialog.IsOpen && hud.PlayerWindow.ActiveTab == PlayerModalTab.Inventory)
+        if (hud.InventoryTab.Dialog.IsOpen && hud.PlayerWindow.ActiveTab == PlayerModalTab.Inventory)
         {
             inventoryInput.HandleTabInput(in input, windowWidth, windowHeight);
             hud.InventoryTab.CarriedSlot = inventoryInput.CarriedSlot;
@@ -233,7 +233,7 @@ internal sealed class WorldModalInputRouter(
                 }
                 else
                 {
-                    hud.PushNotification(Abstractions.Localization.GameText.Get("notice.skills_need_class"), NoticeTone.Warning);
+                    hud.Toasts.Push(Abstractions.Localization.GameText.Get("notice.skills_need_class"), NoticeTone.Warning);
                 }
             }
             else if (input.LeftClickPressed &&
@@ -270,7 +270,7 @@ internal sealed class WorldModalInputRouter(
 
     public void HandleCarriedDrop(in DesktopInputFrame input)
     {
-        if (!input.DropItemPressed || hudState.IsCapturingText || !hud.PlayerWindow.IsOpen || inventoryInput.CarriedSlot < 0 || hud.InventoryDialog.IsOpen)
+        if (!input.DropItemPressed || hudState.IsCapturingText || !hud.PlayerWindow.IsOpen || inventoryInput.CarriedSlot < 0 || hud.InventoryTab.Dialog.IsOpen)
         {
             return;
         }

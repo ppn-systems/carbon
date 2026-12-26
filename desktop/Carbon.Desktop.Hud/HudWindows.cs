@@ -1,0 +1,133 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Ui.Menu.Widgets;
+
+namespace Carbon.Desktop.Hud;
+
+/// <summary>The HUD's windows and the player window's tabs, registered here once, in the order they are drawn in.</summary>
+internal sealed class HudWindows : IDisposable
+{
+    internal HudWindows(HudSurface surface, HudElements elements, HudMap map, ToastFeedWidget feed, TimeProvider time)
+    {
+        // Every window is registered here, once, in the order they are drawn in.
+        this.InventoryTab = new InventoryTab(surface);
+        this.CharacterTab = new CharacterTab(surface);
+        this.CraftingTab = new CraftingTab(surface);
+        this.SkillsTab = new SkillsTab(surface);
+        HudWindowRegistry windows = surface.State.Windows;
+        this.SettingsWindow = windows.Register(new SettingsWindow(surface, this.Icons));
+        this.PlayerWindow = windows.Register(new PlayerWindow(this.InventoryTab, this.CharacterTab, this.CraftingTab, this.SkillsTab));
+        this.SkillMasterWindow = windows.Register(new SkillMasterWindow(surface));
+        this.LuckyWheelWindow = windows.Register(new LuckyWheelWindow(surface));
+        this.TowerWindow = windows.Register(new TowerWindow(surface));
+        this.FestivalWindow = windows.Register(new FestivalWindow(surface));
+        this.QuestWindow = windows.Register(new QuestWindow(surface));
+        this.RiftWindow = windows.Register(new RiftWindow(surface));
+        this.WaystoneWindow = windows.Register(new WaystoneWindow(surface, map.Villages));
+        RepairWindow repair = new(surface);
+        ForgeWindow forge = new(surface, feed);
+        this.TradeWindow = windows.Register(new TradeWindow(surface, feed, repair, this.SkillMasterWindow, forge, time));
+        this.RepairWindow = windows.Register(repair);
+        this.FurnaceWindow = windows.Register(new FurnaceWindow(surface, feed));
+        this.ChestWindow = windows.Register(new ChestWindow(surface, feed, time));
+        this.GuildVaultWindow = windows.Register(new GuildVaultWindow(surface, feed, time));
+        this.AuctionWindow = windows.Register(new AuctionWindow(surface, feed, time));
+        this.MailWindow = windows.Register(new MailWindow(surface, feed, time));
+        this.PlayerTradeWindow = windows.Register(new PlayerTradeWindow(surface, time));
+        this.ForgeWindow = windows.Register(forge);
+        this.SocialWindow = windows.Register(new SocialWindow(surface, elements.PlayerTarget));
+        this.BountyBoardWindow = windows.Register(new BountyBoardWindow(surface));
+        this.CodexWindow = windows.Register(new CodexWindow(surface));
+        this.PetsWindow = windows.Register(new PetsWindow(surface));
+        this.WorldMapWindow = windows.Register(map.Window);
+    }
+
+    /// <summary>Gets the icons of the mod packs the settings window lists.</summary>
+    internal ModPackIconCache Icons { get; } = new();
+
+    /// <summary>Gets the Inventory tab of the player window.</summary>
+    public InventoryTab InventoryTab { get; }
+
+    /// <summary>Gets the Character tab of the player window.</summary>
+    public CharacterTab CharacterTab { get; }
+
+    /// <summary>Gets the Crafting tab of the player window.</summary>
+    public CraftingTab CraftingTab { get; }
+
+    /// <summary>Gets the Skills tab of the player window.</summary>
+    public SkillsTab SkillsTab { get; }
+
+    /// <summary>Gets the player window.</summary>
+    public PlayerWindow PlayerWindow { get; }
+
+    /// <summary>Gets the repair window.</summary>
+    public RepairWindow RepairWindow { get; }
+
+    /// <summary>Gets the furnace window.</summary>
+    public FurnaceWindow FurnaceWindow { get; }
+
+    /// <summary>Gets the chest window.</summary>
+    public ChestWindow ChestWindow { get; }
+
+    /// <summary>Gets the guild vault window.</summary>
+    public GuildVaultWindow GuildVaultWindow { get; }
+
+    /// <summary>Gets the auction window.</summary>
+    public AuctionWindow AuctionWindow { get; }
+
+    /// <summary>Gets the mail window.</summary>
+    public MailWindow MailWindow { get; }
+
+    /// <summary>Gets the player trade window.</summary>
+    public PlayerTradeWindow PlayerTradeWindow { get; }
+
+    /// <summary>Gets the bounty board window.</summary>
+    public BountyBoardWindow BountyBoardWindow { get; }
+
+    /// <summary>Gets the settings window.</summary>
+    public SettingsWindow SettingsWindow { get; }
+
+    /// <summary>Gets the trader window.</summary>
+    public TradeWindow TradeWindow { get; }
+
+    /// <summary>Gets the forge window.</summary>
+    public ForgeWindow ForgeWindow { get; }
+
+    /// <summary>Gets the world map window.</summary>
+    public WorldMapWindow WorldMapWindow { get; }
+
+    /// <summary>Gets the Social window.</summary>
+    public SocialWindow SocialWindow { get; }
+
+    /// <summary>Gets the Codex window.</summary>
+    public CodexWindow CodexWindow { get; }
+
+    /// <summary>Gets the pet window.</summary>
+    public PetsWindow PetsWindow { get; }
+
+    /// <summary>Gets the Skill Master window.</summary>
+    public SkillMasterWindow SkillMasterWindow { get; }
+
+    /// <summary>Gets the Lucky Wheel window.</summary>
+    public LuckyWheelWindow LuckyWheelWindow { get; }
+
+    /// <summary>Gets the tower window.</summary>
+    public TowerWindow TowerWindow { get; }
+
+    /// <summary>Gets the quest book.</summary>
+    public QuestWindow QuestWindow { get; }
+
+    /// <summary>Gets the festival shop.</summary>
+    public FestivalWindow FestivalWindow { get; }
+
+    /// <summary>Gets the rift window.</summary>
+    public RiftWindow RiftWindow { get; }
+
+    /// <summary>Gets the waystone window (ADR-126).</summary>
+    public WaystoneWindow WaystoneWindow { get; }
+
+    public void Dispose() => this.Icons.Dispose();
+}

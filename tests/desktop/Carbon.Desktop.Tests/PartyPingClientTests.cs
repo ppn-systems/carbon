@@ -130,7 +130,7 @@ public sealed class PartyPingClientTests : IDisposable
     public void AMiddleClickOnTheRadar_PingsTheTileThere()
     {
         Vector2 onRadar = Enumerable.Range(0, Height / 8).SelectMany(y => Enumerable.Range(0, Width / 8).Select(x => new Vector2(x * 8, y * 8)))
-            .First(p => _hud.MinimapPanel.TryGetMinimapTile(p, Width, out _, out _));
+            .First(p => _hud.Elements.Minimap.TryGetMinimapTile(p, Width, out _, out _));
         DesktopInputFrame click = Frame(onRadar) with { MiddleClickPressed = true, PingKind = PartyPingKind.Go };
 
         _input.Handle(in click, Vector2.Zero, Width, Height);

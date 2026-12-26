@@ -148,7 +148,7 @@ public sealed class HudUiStateRulesTests : IDisposable
         _hud.SettingsWindow.IsOpen.Should().BeTrue();
         _hud.PlayerWindow.IsOpen.Should().BeFalse();
         _hud.TradeWindow.Content.Should().BeNull();
-        _hud.CurrentSettingsPage.Should().Be(SettingsPage.Controls);
+        _hud.SettingsWindow.Widget.CurrentPage.Should().Be(SettingsPage.Controls);
     }
 
     [Theory]
@@ -159,7 +159,7 @@ public sealed class HudUiStateRulesTests : IDisposable
         CaptureModalOpener.Open(_hud, _world, modal);
 
         _hud.SettingsWindow.IsOpen.Should().BeTrue();
-        _hud.CurrentSettingsPage.Should().Be(expectedPage);
+        _hud.SettingsWindow.Widget.CurrentPage.Should().Be(expectedPage);
     }
 
     [Fact]
@@ -214,18 +214,18 @@ public sealed class HudUiStateRulesTests : IDisposable
     {
         Vector2 overMap = PointOverMinimap();
         _hud.Settings.Display.ShowMinimap = true;
-        _hud.MinimapPanel.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeTrue();
+        _hud.Elements.Minimap.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeTrue();
 
         _hud.State.Windows.Open(_hud.ForgeWindow);
-        _hud.MinimapPanel.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a window takes the wheel");
+        _hud.Elements.Minimap.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a window takes the wheel");
         _hud.State.Windows.Close(_hud.ForgeWindow);
 
         _state.IsVisible = false;
-        _hud.MinimapPanel.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden HUD takes nothing");
+        _hud.Elements.Minimap.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden HUD takes nothing");
         _state.IsVisible = true;
 
         _hud.Settings.Display.ShowMinimap = false;
-        _hud.MinimapPanel.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden minimap takes nothing");
+        _hud.Elements.Minimap.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden minimap takes nothing");
     }
 
     public void Dispose() => _hud.Dispose();

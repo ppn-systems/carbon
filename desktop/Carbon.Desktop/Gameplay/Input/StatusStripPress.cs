@@ -9,5 +9,5 @@ namespace Carbon.Desktop.Gameplay.Input;
 internal sealed class StatusStripPress(IWorldSession session, HudOverlayRenderer hud) : IPressHandler
 {
     public bool TryHandle(in WorldPress press) =>
-        press.HudShown && hud.StatusStrip.TryHandleStatusStripClick(session, press.Input.MouseScreenPosition, press.Width);
+        press.HudShown && hud.Elements.StatusStrip.TryHandleStatusStripClick(session, press.Input.MouseScreenPosition, press.Width);
 }
